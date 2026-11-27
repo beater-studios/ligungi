@@ -12,9 +12,11 @@ import { KOMUGI_RULES, komugiPlays, komugiReplyMapper, komugiSearchInput, pendin
 export type KomugiFailureCode = EngineFailureCode | 'bridge-error' | 'cancelled';
 /**
  * `code` is what the page shows, as text from the locale files. `message` is diagnostic detail in English (the
- * engine's own words, or ours) for logs and tests; it is never shown to the player.
+ * engine's own words, or ours) for logs and tests; it is never shown to the player. `stage` is `init` when the
+ * engine failed while starting, which includes downloading its runtime: a `timeout` there is a load that did not
+ * finish, not Komugi running out of thinking time.
  */
-export type KomugiFailure = { readonly code: KomugiFailureCode; readonly message: string };
+export type KomugiFailure = { readonly code: KomugiFailureCode; readonly message: string; readonly stage?: 'init' };
 
 /** onnxruntime-web's files and the model card, as absolute URLs. */
 export type KomugiAssets = { readonly ortAssets: KomugiOrtAssets; readonly cardUrl: string };
@@ -153,7 +155,7 @@ const INIT_TIMEOUT_MS = 90_000;
 // fails like any other model failure (the page offers Try again, which starts the download over) instead of keeping
 // Komugi's turn waiting.
 const MODEL_TIMEOUT_MS = 120_000;
-const failed = (code: KomugiFailureCode, message: string) => ({ ok: false, failure: { code, message } }) as const;
+const failed = (code: KomugiFailureCode, message: string, stage?: 'init') => ({ ok: false, failure: { code, message, ...(stage ? { stage } : {}) } }) as const;
 const CANCELLED = failed('cancelled', 'Replaced by another search, or stopped');
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -353,7 +355,7 @@ export class KomugiPlayer {
       if (!(client instanceof KomugiClient)) return { ok: false, failure: client };
       const ready = await client.init();
       if (!live()) return CANCELLED;
-      if (ready.status === 'failed') return failed(ready.failure.code, ready.failure.message);
+      if (ready.status === 'failed') return failed(ready.failure.code, ready.failure.message, 'init');
       // The level's playouts and time cap, at the batch size that suits the backend the engine picked.
       const played = await client.play({ fen, history, rules: KOMUGI_RULES, ...resolveLevel(level, ready.info) });
       // A move that arrives after the search was stopped answers nobody.

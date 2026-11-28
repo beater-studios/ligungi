@@ -1,6 +1,6 @@
 import { BOARD_SIZE, Game, ROLES, isMarshalAttacked, relativeRank, repetitionKey, type Color, type Position, type Role } from '@ligungi/engine';
 import { DEFAULT_WEIGHTS, evaluateForSideToMove, type EvalWeights } from './eval.ts';
-import { chooseMove } from './levels.ts';
+import { chooseMove, type DraftStyle } from './levels.ts';
 import { Searcher, type Random, type SearchLimits } from './search.ts';
 
 /**
@@ -209,6 +209,8 @@ export const roundWeights = (weights: EvalWeights): EvalWeights => {
 export interface Player {
   readonly weights: EvalWeights;
   readonly limits: SearchLimits;
+  /** How the player drafts, when the game starts in the draft. */
+  readonly draft?: DraftStyle;
 }
 
 export interface PlayedGame {
@@ -226,9 +228,16 @@ export const playDraft = (start: Position, random: Random): Position => {
   return game.position;
 };
 
-/** One game between two players from a play position, with repetition and the ply limit as draws. */
+/**
+ * One game between two players, with repetition and the ply limit as draws. A start in the draft is drafted by each
+ * player's style; the ply limit counts only the play.
+ */
 export const playGame = (start: Position, players: Readonly<Record<Color, Player>>, random: Random, maxPlies: number): PlayedGame => {
   const game = new Game(start);
+  while (game.position.phase === 'draft' && !game.outcome) {
+    const player = players[game.position.turn];
+    game.play(chooseMove(game.position, 4, player.draft ? { random, draft: player.draft } : { random }));
+  }
   const positions: Position[] = [];
   const history: string[] = [];
   for (let ply = 0; ply < maxPlies && !game.outcome; ply++) {

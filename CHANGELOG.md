@@ -6,7 +6,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
-- The computer plays stronger at levels 4 and 5: its evaluation was tuned on a thousand games against itself, and the new one scored 68% in 400 games against the old one (about +130 Elo). Levels 1 to 3 are unchanged.
+- The computer plays stronger at levels 4 and 5: its evaluation was tuned on a thousand games against itself, and the new one scored 68% in 400 games against the old one (about +130 Elo). It also builds towers in the draft now, which scored 57% in 400 games against the old draft (about +51 Elo). Levels 1 to 3 are unchanged.
 
 ## [0.12.0] - 2026-11-27
 

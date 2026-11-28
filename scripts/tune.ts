@@ -10,6 +10,9 @@
  *     Plays the new weights against the current ones (DEFAULT_WEIGHTS in packages/@ligungi/bot/src/eval.ts), each start
  *     twice with colors swapped. They are accepted only when the whole 95% interval of their score is above 50%; then
  *     the script prints them, to replace DEFAULT_WEIGHTS by hand.
+ *   node scripts/tune.ts match --draft steps [--base-draft classic]
+ *     Plays a draft style (DRAFT_STYLES in packages/@ligungi/bot/src/levels.ts) against another, both sides with
+ *     DEFAULT_WEIGHTS unless --candidate is given. Each side drafts in every game, in the modes with a draft.
  *
  * Common options: --modes advanced,intermediate,beginner --seed 1 --workers <cores - 1> --max-plies 300. Searches stop
  * at a number of nodes rather than a time, so a run plays the same on any machine and with any load.
@@ -19,7 +22,7 @@ import { availableParallelism } from 'node:os';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { DEFAULT_WEIGHTS, Searcher, chooseMove, type EvalWeights } from '../packages/@ligungi/bot/src/index.ts';
+import { DEFAULT_WEIGHTS, DRAFT_STYLES, Searcher, chooseMove, type DraftStyleName, type EvalWeights } from '../packages/@ligungi/bot/src/index.ts';
 import {
   TUNED_ROLES,
   features,
@@ -53,6 +56,9 @@ interface Config {
   readonly maxPlies: number;
   readonly candidate: EvalWeights;
   readonly base: EvalWeights;
+  /** Draft styles of a draft match; without them both sides share a drafted start. */
+  readonly candidateDraft?: DraftStyleName;
+  readonly baseDraft?: DraftStyleName;
 }
 
 interface Row {
@@ -102,9 +108,10 @@ const points = (winner: Color | null, color: Color): number => (winner === null 
 
 const matchPair = (config: Config, index: number): Outcome => {
   const random = randomFor(config.seed, index);
-  const start = startFor(config, index, random);
-  const candidate: Player = { weights: config.candidate, limits: limitsOf(config) };
-  const base: Player = { weights: config.base, limits: limitsOf(config) };
+  const drafting = config.candidateDraft !== undefined;
+  const start = drafting ? initialPosition(config.modes[index % config.modes.length]!) : startFor(config, index, random);
+  const candidate: Player = { weights: config.candidate, limits: limitsOf(config), ...(drafting ? { draft: DRAFT_STYLES[config.candidateDraft!] } : {}) };
+  const base: Player = { weights: config.base, limits: limitsOf(config), ...(drafting ? { draft: DRAFT_STYLES[config.baseDraft ?? 'classic'] } : {}) };
   const first = playGame(start, { white: candidate, black: base }, randomFor(config.seed + 1, index), config.maxPlies);
   const second = playGame(start, { white: base, black: candidate }, randomFor(config.seed + 2, index), config.maxPlies);
   return { kind: 'match', index, first: points(first.winner, 'white'), second: points(second.winner, 'black') };
@@ -218,7 +225,9 @@ const runMatch = async (config: Config, pairs: number, workers: number): Promise
   });
   const stats = matchStats(results);
   console.log(`Elo ${signed(Math.round(stats.elo))} (${signed(Math.round(stats.eloLow))} to ${signed(Math.round(stats.eloHigh))}, 95%).`);
-  if (stats.low > 0.5) {
+  if (stats.low > 0.5 && config.candidateDraft) {
+    console.log(`Accepted: the ${config.candidateDraft} draft is stronger than ${config.baseDraft ?? 'classic'}. Make it the default in packages/@ligungi/bot/src/levels.ts.`);
+  } else if (stats.low > 0.5) {
     console.log('Accepted: the candidate is stronger. Replace DEFAULT_WEIGHTS in packages/@ligungi/bot/src/eval.ts with:');
     printWeights(config.candidate, config.base);
     console.log(JSON.stringify(config.candidate, null, 2));
@@ -241,8 +250,10 @@ const main = async (): Promise<void> => {
       data: { type: 'string', default: DATA },
       out: { type: 'string' },
       weights: { type: 'string' },
-      candidate: { type: 'string', default: WEIGHTS },
+      candidate: { type: 'string' },
       base: { type: 'string' },
+      draft: { type: 'string' },
+      'base-draft': { type: 'string' },
       epochs: { type: 'string', default: '3000' },
       rate: { type: 'string', default: '0.002' },
       patience: { type: 'string', default: '200' },
@@ -254,9 +265,21 @@ const main = async (): Promise<void> => {
     process.exitCode = 1;
     return;
   }
-  const modes = values.modes.split(',') as Mode[];
+  const styleOf = (name: string | undefined): DraftStyleName | undefined => {
+    if (name === undefined) return undefined;
+    if (!Object.hasOwn(DRAFT_STYLES, name)) throw new Error(`Unknown draft style: ${name} (${Object.keys(DRAFT_STYLES).join(', ')})`);
+    return name as DraftStyleName;
+  };
+  const candidateDraft = styleOf(values.draft);
+  const baseDraft = styleOf(values['base-draft']);
+  if (baseDraft && !candidateDraft) throw new Error('--base-draft needs --draft');
+  let modes = values.modes.split(',') as Mode[];
   const unknown = modes.filter((mode) => !MODES.includes(mode));
   if (unknown.length) throw new Error(`Unknown mode: ${unknown.join(', ')}`);
+  if (candidateDraft) {
+    modes = modes.filter((mode) => MODE_RULES[mode].draft);
+    if (!modes.length) throw new Error('A draft match needs a mode with a draft (intermediate or advanced)');
+  }
   const workers = Math.max(1, Number(values.workers ?? Math.max(1, availableParallelism() - 1)));
   const own = values.weights ? readWeights(values.weights) : DEFAULT_WEIGHTS;
   if (command === 'fit') {
@@ -269,8 +292,10 @@ const main = async (): Promise<void> => {
     modes,
     nodes: Number(values.nodes ?? (command === 'match' ? 8000 : 4000)),
     maxPlies: Number(values['max-plies']),
-    candidate: command === 'match' ? readWeights(values.candidate) : own,
+    candidate: command !== 'match' ? own : values.candidate ? readWeights(values.candidate) : candidateDraft ? DEFAULT_WEIGHTS : readWeights(WEIGHTS),
     base: values.base ? readWeights(values.base) : DEFAULT_WEIGHTS,
+    ...(candidateDraft ? { candidateDraft } : {}),
+    ...(baseDraft ? { baseDraft } : {}),
   };
   if (command === 'selfplay') await runSelfplay(config, Number(values.games), workers, values.out ?? values.data);
   else await runMatch(config, Number(values.pairs), workers);

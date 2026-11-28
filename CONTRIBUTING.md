@@ -49,7 +49,7 @@ npm run build
 - **Server errors** are stable codes in `packages/@ligungi/protocol/src/errors.ts`, translated by the site. Never send free-form error text that the client has to display.
 - **UI components:** forms use the shared components in `apps/web/src/components/ui.tsx`. Run the site and open `/design` to see every component, color and pattern before building a screen.
 - **Look and feel:** the site reuses lichess's styles. The SCSS in `apps/web/vendor/lila` is copied unmodified from lila (see its `NOTICE.md`). Our own styles live in the partials under `apps/web/src/styles/ligungi/`, one per area, imported in order by `apps/web/src/styles/ligungi.scss`.
-- **Assets:** never add HUNTER×HUNTER characters, artwork or logos, nor the lichess name, logo or favicon. Any new asset (image, font, sound) must have a license compatible with the AGPL.
+- **Assets:** never add HUNTER×HUNTER artwork, logos or depictions of its characters, nor the lichess name, logo or favicon. A name that is also an ordinary word (such as Komugi, "wheat" in Japanese) may be used on its own, never with the character's image or the series' branding. Any new asset (image, font, sound) must have a license compatible with the AGPL.
 
 ## Translations
 

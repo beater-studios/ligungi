@@ -79,7 +79,7 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 ## Assets and legal
 
 - License: AGPL-3.0-or-later. Any new asset (image, font, sound, code) must be AGPL-compatible.
-- Never add HUNTER×HUNTER characters, artwork or logos, nor the lichess name, logo or favicon.
+- Never add HUNTER×HUNTER artwork, logos or depictions of its characters (images, likenesses, their story), nor the lichess name, logo or favicon. A name that is also an ordinary word may be used on its own, as Komugi ("wheat" in Japanese) for a computer opponent, but never together with the character's image or the series' branding.
 - `references/` holds third-party material and is git-ignored except its README. Never commit its content.
 
 ## Planning

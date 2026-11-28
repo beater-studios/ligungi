@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-28
+
 ### Changed
 
 - The computer plays stronger at levels 4 and 5: its evaluation was tuned on a thousand games against itself, and the new one scored 68% in 400 games against the old one (about +130 Elo). It also builds towers in the draft now, which scored 57% in 400 games against the old draft (about +51 Elo). Levels 1 to 3 are unchanged.
@@ -439,7 +441,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/beater-studios/ligungi/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/beater-studios/ligungi/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/beater-studios/ligungi/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/beater-studios/ligungi/compare/v0.9.11...v0.10.0

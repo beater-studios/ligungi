@@ -27,6 +27,7 @@ compose.override.y*ml
 docker-compose.override.y*ml
 
 # Runtime data and logs
+/.tuning/
 apps/server/data/
 /data/
 /backups/

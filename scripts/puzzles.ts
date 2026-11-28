@@ -16,8 +16,7 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { Searcher, chooseMove, evaluateForSideToMove, longestDefense, mateDistance, mateSolutions } from '../packages/@ligungi/bot/src/index.ts';
-import { VALUE } from '../packages/@ligungi/bot/src/search.ts';
+import { BASE_WEIGHTS, Searcher, VALUE, chooseMove, evaluateForSideToMove, longestDefense, mateDistance, mateSolutions } from '../packages/@ligungi/bot/src/index.ts';
 import { Game, MODES, applyMove, initialPosition, isMarshalAttacked, moveToString, opposite, parseFen, toFen } from '../packages/@ligungi/engine/src/index.ts';
 import type { Color, Position } from '../packages/@ligungi/engine/src/index.ts';
 import { PUZZLES } from '../packages/@ligungi/content/src/puzzle-data.ts';
@@ -60,7 +59,7 @@ const material = (position: Position, color: Color): number => {
   return total;
 };
 
-const analyser = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 4 }, Math.random);
+const analyser = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 4 }, Math.random, BASE_WEIGHTS);
 
 /** The best move when it beats every other one by `GAP` at depth 3, and stays first at depth 4. */
 const singleBest = (position: Position, deep: boolean) => {
@@ -76,8 +75,8 @@ const singleBest = (position: Position, deep: boolean) => {
 
 /** A material puzzle from this position, or null: see the header for the conditions. */
 const materialPuzzle = (position: Position, random: () => number): Found | null => {
-  const base = evaluateForSideToMove(position);
-  const quick = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 2 }, random).choose(position);
+  const base = evaluateForSideToMove(position, BASE_WEIGHTS);
+  const quick = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 2 }, random, BASE_WEIGHTS).choose(position);
   if (quick.score - base < GAIN || quick.score >= 90_000 || mateDistance(position, 2) !== null) return null;
   const first = singleBest(position, true);
   if (!first || first.score - base < GAIN || first.score >= 90_000) return null;
@@ -91,7 +90,7 @@ const materialPuzzle = (position: Position, random: () => number): Found | null 
     line.push(moveToString(best.move));
     current = applyMove(current, best.move);
     if (material(current, solver) - before >= GAIN) return { fen: toFen(position), line, kind: 'material' };
-    const reply = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 3 }, random).choose(current);
+    const reply = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 3 }, random, BASE_WEIGHTS).choose(current);
     line.push(moveToString(reply.move));
     current = applyMove(current, reply.move);
   }

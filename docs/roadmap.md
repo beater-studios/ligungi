@@ -6,6 +6,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more).
 
 | Item | Why | Size | Notes |
 |---|---|---|---|
+| Draft formations for the computer | Today the computer's draft is close to random (`draftMove` in `packages/@ligungi/bot/src/levels.ts`): it never stacks and its front pieces all stand on tier 1, the weakness stepping exploits. Should strengthen levels 4 and 5 sooner than tuning weights | M | A small library of setups, one picked at random with some variation and adapted to the opponent's placements, like an opening book for the draft. Candidates come from a player's draft studies on the site (towering, stepping, the Great Wall, Marshal steps and the High Throne, the cannon track, Cannon Bait, splitting and the Gateway Marshal, the space saucer, runners): ask them before using them and credit them. Each formation is to be measured against today's draft with the tuning match (`scripts/tune.ts`), which needs an option to play a formation for that. |
 | Game library (curated collections of notable games) | Study material once there are good games to show | M | Collections of games from the site or imported, opened in the analysis board. |
 | Coaches directory | Connects learners with teachers | S | Profiles that opt in, with languages and contact links. |
 | Videos library | Curated learning content | S | A curated list of links (YouTube and similar), filtered by language and level. |

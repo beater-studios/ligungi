@@ -10,8 +10,7 @@ import {
   type Move,
   type Position,
 } from '@ligungi/engine';
-import { VALUE, evaluateForSideToMove } from './eval.ts';
-
+import { DEFAULT_WEIGHTS, VALUE, evaluateForSideToMove, type EvalWeights } from './eval.ts';
 
 export type Random = () => number;
 
@@ -19,6 +18,8 @@ export interface SearchLimits {
   /** Thinking time for the whole move; the deepest search finished in time is used. */
   readonly timeMs: number;
   readonly maxDepth: number;
+  /** Stops after this many nodes, like running out of time: a budget that plays the same on any machine (tuning). */
+  readonly maxNodes?: number;
   readonly now?: () => number;
 }
 
@@ -68,12 +69,12 @@ const capturesMarshal = (position: Position, move: Move): boolean =>
 
 
 /** Material a tactical move wins at once: the captured top piece, and the betrayed ones counted roughly. */
-const gain = (position: Position, move: Move): number => {
+const gain = (position: Position, move: Move, values: EvalWeights['value']): number => {
   let value = 0;
-  if (move.kind === 'move' && move.action === 'capture') value += VALUE[topOf(position.board[move.to]!)!.role];
+  if (move.kind === 'move' && move.action === 'capture') value += values[topOf(position.board[move.to]!)!.role];
   if (isBetrayal(move) && move.kind !== 'done') {
     const tower = position.board[move.to]!;
-    for (const level of move.betray!) value += 2 * VALUE[tower[level]!.role];
+    for (const level of move.betray!) value += 2 * values[tower[level]!.role];
   }
   return value;
 };
@@ -95,6 +96,9 @@ const dropScore = (position: Position, move: Extract<Move, { kind: 'drop' }>): n
 export class Searcher {
   readonly #limits: SearchLimits;
   readonly #random: Random;
+  readonly #weights: EvalWeights;
+  /** The node budget of the current call: `maxNodes` in `choose`, none in the analysis tools. */
+  #maxNodes = Infinity;
   readonly #now: () => number;
   #deadline = 0;
   #nodes = 0;
@@ -102,9 +106,10 @@ export class Searcher {
   /** Positions of the game so far and of the current search line, by repetition key. */
   #seen = new Set<string>();
 
-  constructor(limits: SearchLimits, random: Random) {
+  constructor(limits: SearchLimits, random: Random, weights: EvalWeights = DEFAULT_WEIGHTS) {
     this.#limits = limits;
     this.#random = random;
+    this.#weights = weights;
     this.#now = limits.now ?? (() => performance.now());
   }
 
@@ -116,6 +121,7 @@ export class Searcher {
     const rootMoves = legalMoves(position);
     if (rootMoves.length === 0) throw new Error('No legal moves');
     this.#deadline = this.#now() + this.#limits.timeMs;
+    this.#maxNodes = this.#limits.maxNodes ?? Infinity;
     this.#nodes = 0;
     this.#seen = new Set([...history, repetitionKey(position)]);
     // Shuffled before the (stable) ordering so that equal moves vary from game to game. A random bonus on the scores
@@ -155,6 +161,7 @@ export class Searcher {
    */
   analyse(position: Position, depth: number): Array<{ readonly move: Move; readonly score: number }> {
     this.#deadline = Infinity;
+    this.#maxNodes = Infinity;
     this.#nodes = 0;
     this.#seen = new Set([repetitionKey(position)]);
     return legalMoves(position)
@@ -162,8 +169,18 @@ export class Searcher {
       .sort((a, b) => b.score - a.score);
   }
 
+  /** The quiescence score of a position (captures and betrayals played out), for the tuning to pick quiet positions. */
+  quiescence(position: Position): number {
+    this.#deadline = Infinity;
+    this.#maxNodes = Infinity;
+    this.#nodes = 0;
+    this.#seen = new Set([repetitionKey(position)]);
+    return this.#quiesce(position, -Infinity, Infinity, 0, 0);
+  }
+
   #tick(): void {
-    if (++this.#nodes % TIME_CHECK_EVERY === 0 && this.#now() > this.#deadline) throw new OutOfTime();
+    if (++this.#nodes >= this.#maxNodes) throw new OutOfTime();
+    if (this.#nodes % TIME_CHECK_EVERY === 0 && this.#now() > this.#deadline) throw new OutOfTime();
   }
 
   #negamax(position: Position, depth: number, alpha: number, beta: number, ply: number): number {
@@ -196,8 +213,8 @@ export class Searcher {
     if (moves.some((move) => capturesMarshal(position, move))) return WIN - ply;
     // With the marshal under attack, standing still is not an option: every reply has to be tried.
     const inDanger = isMarshalAttacked(position, position.turn);
-    const stand = inDanger ? -Infinity : evaluateForSideToMove(position);
-    if (inDanger && qdepth >= QUIESCENCE_DEPTH) return evaluateForSideToMove(position) - 300;
+    const stand = inDanger ? -Infinity : evaluateForSideToMove(position, this.#weights);
+    if (inDanger && qdepth >= QUIESCENCE_DEPTH) return evaluateForSideToMove(position, this.#weights) - 300;
     if (!inDanger) {
       if (stand >= beta || qdepth >= QUIESCENCE_DEPTH) return stand;
       if (stand > alpha) alpha = stand;
@@ -206,7 +223,7 @@ export class Searcher {
     if (!inDanger) candidates.sort((a, b) => tacticalScore(position, b) - tacticalScore(position, a));
     let best = inDanger ? -(WIN - ply) : alpha;
     for (const move of candidates) {
-      if (!inDanger && stand + gain(position, move) + DELTA_MARGIN <= alpha) continue;
+      if (!inDanger && stand + gain(position, move, this.#weights.value) + DELTA_MARGIN <= alpha) continue;
       const floor = Math.max(alpha, best);
       const score = -this.#visit(position, move, (child) => this.#quiesce(child, -beta, -floor, ply + 1, qdepth + 1));
       if (score > best) best = score;

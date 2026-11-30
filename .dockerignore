@@ -21,4 +21,5 @@ apps/server/data
 .vscode
 .idea
 .claude
+.cursor
 .DS_Store

@@ -31,7 +31,7 @@ npm run build                    # builds apps/web/dist
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
 
-A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor` and `actionlint` to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
+A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor` and `actionlint` to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
 
 ## Game rules
 
@@ -97,3 +97,4 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 
 - Commit messages follow the Karma convention, `type: description` or `type(scope): description`, with a short description and no body.
 - Do not add AI attribution (`Co-Authored-By` trailers or session links) to commits or pull requests.
+- `main` keeps a linear history and takes only signed commits: pull requests are squash-merged (GitHub signs that commit), and a maintainer pushing directly signs their commits.

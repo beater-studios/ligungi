@@ -36,9 +36,13 @@
     "build": "npm run build -w @ligungi/web",
     "start": "STATIC_DIR=../web/dist npm run start -w @ligungi/server",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --empty-hostname false"
   },
   "overrides": {
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "lockfile-lint": "5.1.0"
   }
 }

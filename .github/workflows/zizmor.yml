@@ -27,7 +27,7 @@ jobs:
         with:
           # The action installs the latest zizmor unless told otherwise.
           # Newest release this version of the action knows about.
-          version: v1.33.0
+          version: v1.33.1
 
   actionlint:
     runs-on: ubuntu-latest

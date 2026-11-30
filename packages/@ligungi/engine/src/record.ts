@@ -25,8 +25,8 @@ const RESULT = /^(1-0|0-1|½-½|1\/2-1\/2|\*|\?)$/;
 const RULEBOOK = /^(\d-\d-\d\s|済み$)/;
 
 /**
- * Reads a game in the export format (`GET /api/games/:id/export`): optional tag pairs, then the moves, one or more per
- * line, each optionally numbered (`12.`). A move is taken from the machine notation in braces when present, otherwise
+ * Reads a game in the export format (`GET /api/games/:id/export`): optional tag pairs, then the moves, each optionally
+ * numbered (`12.`); several moves share a line only when numbered, since a move in rulebook notation contains spaces. A move is taken from the machine notation in braces when present, otherwise
  * from the text itself, in machine or in rulebook notation. Rulebook notation names no starting square, so it is matched
  * against the legal moves of the position, and a move two pieces could make is reported as ambiguous. Every move is
  * checked by the rules. `fallbackMode` is used when no `Mode` tag says otherwise.

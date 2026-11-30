@@ -19,7 +19,7 @@ npm install
 npm run dev        # server on :4000 and site on http://localhost:5173
 ```
 
-Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL and a scan of the dependencies with [vet](https://github.com/safedep/vet), and CodeRabbit may leave review comments:
+Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), and CodeRabbit may leave review comments:
 
 ```sh
 npm run typecheck
@@ -44,6 +44,7 @@ npm run build
 - **Comments only when needed**, to explain a why that the code does not make clear, and always in English.
 - **Server syntax:** the server runs TypeScript directly on Node (type stripping), so it uses only erasable syntax: no `enum`, `namespace` or constructor parameter properties.
 - **Dependencies:** [.npmrc](.npmrc) pins exact versions, only installs releases at least 7 days old, never runs dependency install scripts and only accepts registry packages. Do not bypass these settings. A new dependency must work without install scripts and needs a reason in the pull request.
+- **Workflows:** actions are locked in `.github/workflows/actions.lock`. If you change a file in `.github/workflows/`, run `gh actions-lock` (from the GitHub CLI extension `github/gh-actions-lock`) and commit the updated lockfile in the same change; never edit it by hand.
 - **Server dependencies:** the server has a single runtime dependency (`ws`). Discuss in an issue before adding another one, since each dependency is more surface to keep secure.
 - **Text shown to users** goes through the locale files in `apps/web/src/i18n/locales/`, one JSON file per language in [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/). `en.json` is the source: a new text is a new key there, and a text that takes arguments (`{name}`, a plural, a select or a `<tag>` around a link) is also declared in `apps/web/src/i18n/schema.tsx`, with its arguments in the order the code passes them. Add the Portuguese and Spanish texts too when you can; otherwise leave them to the translators, and the site shows English until then.
 - **Server errors** are stable codes in `packages/@ligungi/protocol/src/errors.ts`, translated by the site. Never send free-form error text that the client has to display.

@@ -31,7 +31,7 @@ npm run build                    # builds apps/web/dist
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
 
-A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
+A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor` and `actionlint` to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
 
 ## Game rules
 
@@ -53,7 +53,10 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 - `.npmrc` enforces exact versions (`save-exact`), a 7-day release age (`min-release-age`), no install scripts (`ignore-scripts`) and registry-only packages. Never override these settings.
 - Ask before adding any dependency. Prefer Node built-ins and the existing stack. Each workspace declares the tools it uses (`typescript`, `vitest`), with exact versions.
 - The Node version is pinned in `.nvmrc` and the Dockerfile image, and the `engines` floor is the latest patched release. When a Node security release comes out, bump all three together.
-- The Dockerfile image is pinned by tag and digest (`node:<version>-alpine@sha256:...`) and workflow actions by commit SHA with the version in a comment (`actions/checkout@<sha> # v7.0.1`). Keep both parts when changing them, so Dependabot still sees the version; never pin by digest or SHA alone.
+- The Dockerfile image is pinned by tag and digest (`node:<version>-alpine@sha256:...`); keep both parts when changing it, so Dependabot still sees the version, and never pin by digest alone. Container images run in workflows (`docker run`) are pinned the same way.
+- Workflow actions use a full version tag (`actions/checkout@v7.0.1`) and are locked to exact commits, transitive dependencies included, in `.github/workflows/actions.lock`, which the runner checks at the start of every job. When you change a workflow or an `action.yml`, run `gh actions-lock` in the same change and commit the lockfile with it. Never edit `.github/workflows/actions.lock` by hand, never use `--accept-moved`, and treat a changed `owner_id` or `repo_id` in the lockfile as blocking until investigated.
+- Workflows keep `permissions: contents: read` at the top and grant more only to the job that needs it; every job has `timeout-minutes`, checkout uses `persist-credentials: false`, event data never goes straight into `run:` (pass it through `env:`), and pull requests run with `pull_request`, never `pull_request_target`.
+- The Docker image runs as a non-root user (`USER 1000:1000`) with a `HEALTHCHECK`; keep both.
 
 ### Server
 
@@ -62,7 +65,7 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 - Errors are stable codes from `packages/@ligungi/protocol/src/errors.ts` (`HttpError(code)`, WebSocket `{ t: 'error', code, message }`). Each code has one HTTP status, in `ERROR_STATUS` (`apps/server/src/errors.ts`). Add new codes there and their English message in `apps/web/src/i18n/locales/en.json` (`errors`).
 - SQL always uses bound parameters. Never interpolate user input into SQL.
 - Schema changes are new entries appended to `MIGRATIONS` in `apps/server/src/db.ts`. Never edit an existing migration.
-- Do not weaken the security checks: JSON content type and same-origin for writes, origin check on WebSocket and CSP in `app.ts`, and the rate limits (defined in `limits.ts`, applied in `routes/`).
+- Do not weaken the security checks: JSON content type and same-origin for writes, origin check on WebSocket, and the headers in `app.ts` (CSP, `X-Frame-Options`, `Permissions-Policy`, HSTS behind HTTPS), the `__Host-sid` session cookie (`auth.ts`), and the rate limits (defined in `limits.ts`, applied in `routes/`).
 
 ### Web
 

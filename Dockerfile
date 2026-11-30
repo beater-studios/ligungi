@@ -1,8 +1,11 @@
 FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 # Git commit of the build; .git is not in the context, so the deploy passes it in.
 ARG LIGUNGI_COMMIT=dev
-# Public site token of Cloudflare Web Analytics; empty means no analytics and no cookie notice.
+# Public site token of Cloudflare Web Analytics; empty means no analytics and no cookie notice. It is sent to every
+# visitor's browser, so it is not a secret.
+# hadolint ignore=DL3064
 ARG VITE_CF_ANALYTICS_TOKEN=
+# hadolint ignore=DL3064
 ENV LIGUNGI_COMMIT=$LIGUNGI_COMMIT \
     VITE_CF_ANALYTICS_TOKEN=$VITE_CF_ANALYTICS_TOKEN
 WORKDIR /app
@@ -40,7 +43,10 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --workspace @ligungi
     && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
        /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* /root/.npm /tmp/* \
     && mkdir -p /data && chown node:node /data
-USER node
+# The image's node user, by id so the host and orchestrators can tell it is not root.
+USER 1000:1000
 VOLUME /data
 EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["sh", "-c", "wget -qO /dev/null http://127.0.0.1:${PORT}/api/health || exit 1"]
 CMD ["node", "--disable-warning=ExperimentalWarning", "apps/server/src/main.ts"]

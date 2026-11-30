@@ -1,0 +1,10 @@
+# Changes to these files ask for the maintainer's review: CI, dependency and supply chain settings.
+/.github/                  @davydmaker
+package.json               @davydmaker
+/package-lock.json         @davydmaker
+/.npmrc                    @davydmaker
+/.nvmrc                    @davydmaker
+/Dockerfile                @davydmaker
+/.dockerignore             @davydmaker
+/.coderabbit.yaml          @davydmaker
+/AGENTS.md                 @davydmaker

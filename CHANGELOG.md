@@ -4,6 +4,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Security
+
+- The site tells browsers to always use HTTPS (HSTS), denies the browser features it never uses (camera, microphone, location and others), refuses to be framed by older browsers too, and moves the session cookie to the stricter `__Host-sid` without signing anyone out.
+- A security contact at `/.well-known/security.txt`, pointing to private vulnerability reporting.
+
 ## [0.12.1] - 2026-11-28
 
 ### Changed

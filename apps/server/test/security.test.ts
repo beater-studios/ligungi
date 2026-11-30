@@ -156,6 +156,20 @@ describe('sessions', () => {
     expect(count()).toBe(2);
   });
 
+  it('uses the __Host- cookie over HTTPS and moves a session from the old cookie without signing anyone out', async () => {
+    server = await startServer({ secureCookies: true });
+    const fresh = (await raw('/api/me')).headers.getSetCookie();
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0]).toMatch(/^__Host-sid=[^;]+; Path=\/; .*Secure/);
+    expect(fresh[0]).not.toMatch(/Domain=/i);
+    const id = fresh[0]!.split(';')[0]!.split('=')[1]!;
+
+    const moved = (await raw('/api/me', { cookie: `sid=${id}` })).headers.getSetCookie();
+    expect(moved).toEqual([expect.stringMatching(new RegExp(`^__Host-sid=${id};`)), expect.stringMatching(/^sid=; Path=\/; Max-Age=0;.*Secure/)]);
+    expect((await raw('/api/me', { cookie: `__Host-sid=${id}` })).headers.getSetCookie()).toEqual([]);
+    expect(count()).toBe(1);
+  });
+
   it('limits new sessions per IP', async () => {
     server = await startServer();
     const statuses: number[] = [];
@@ -219,6 +233,7 @@ describe('static files', () => {
     writeFileSync(join(staticDir, 'preview.gif'), 'x');
     mkdirSync(join(staticDir, '.well-known'));
     writeFileSync(join(staticDir, '.well-known', 'windows-app-web-link'), '[]');
+    writeFileSync(join(staticDir, '.well-known', 'security.txt'), 'Contact: x');
     writeFileSync(join(staticDir, 'assets', 'Move-abc123.ogg'), 'x');
     writeFileSync(join(staticDir, 'assets', 'index-abc123.js'), 'x');
     server = await startServer({ staticDir });
@@ -235,6 +250,7 @@ describe('static files', () => {
     expect((await head('/shot.webp'))[1]).toBe('image/webp');
     expect((await head('/preview.gif'))[1]).toBe('image/gif');
     expect(await head('/.well-known/windows-app-web-link')).toEqual(['public, max-age=86400', 'application/json']);
+    expect((await head('/.well-known/security.txt'))[1]).toBe('text/plain; charset=utf-8');
   });
 
   it('serves the Komugi engine files with their types', async () => {
@@ -358,6 +374,26 @@ describe('headers', () => {
       expect(csp, path).not.toContain("'unsafe-eval'");
       expect(csp, path).toContain("frame-ancestors 'none'");
     }
+  });
+
+  it('denies unused browser features and framing, and forbids <base>, on every page', async () => {
+    server = await startServer();
+    const headers = (await raw('/')).headers;
+    expect(headers.get('permissions-policy')).toContain('camera=()');
+    expect(headers.get('permissions-policy')).toContain('microphone=()');
+    expect(headers.get('x-frame-options')).toBe('DENY');
+    expect(headers.get('content-security-policy')).toContain("base-uri 'none'");
+    // Over plain HTTP (development) there is no HSTS and nothing is upgraded to an HTTPS that is not there.
+    expect(headers.get('strict-transport-security')).toBeNull();
+    expect(headers.get('content-security-policy')).not.toContain('upgrade-insecure-requests');
+  });
+
+  it('pins HTTPS with HSTS and upgrades requests when served over HTTPS', async () => {
+    server = await startServer({ secureCookies: true });
+    for (const path of ['/', '/api/lobby']) {
+      expect((await raw(path)).headers.get('strict-transport-security')).toBe('max-age=63072000; includeSubDomains');
+    }
+    expect((await raw('/')).headers.get('content-security-policy')).toContain('upgrade-insecure-requests');
   });
 
   it('lets the Cloudflare Web Analytics beacon through only when enabled', async () => {

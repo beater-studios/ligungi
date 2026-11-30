@@ -28,11 +28,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 5
     commit-message:
       prefix: ci
 
   # Node.js images: no cooldown, so security releases of Node arrive as soon as they are published.
-  - package-ecosystem: docker
+  - package-ecosystem: docker # zizmor: ignore[dependabot-cooldown] security releases of Node must arrive the same day
     directory: /
     schedule:
       interval: daily
@@ -40,6 +41,7 @@ updates:
       # A new Node major changes .nvmrc, engines and the image together; do it by hand.
       - dependency-name: node
         update-types: ['version-update:semver-major']
+    open-pull-requests-limit: 5
     commit-message:
       prefix: chore
       include: scope

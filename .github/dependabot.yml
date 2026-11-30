@@ -30,8 +30,6 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-      # Major versions wait longer: they are the releases most likely to break or to be pulled.
-      semver-major-days: 30
     open-pull-requests-limit: 5
     commit-message:
       prefix: ci

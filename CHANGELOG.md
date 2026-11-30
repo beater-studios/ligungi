@@ -4,10 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-11-30
+
 ### Security
 
 - The site tells browsers to always use HTTPS (HSTS), denies the browser features it never uses (camera, microphone, location and others), refuses to be framed by older browsers too, and moves the session cookie to the stricter `__Host-sid` without signing anyone out.
-- A security contact at `/.well-known/security.txt`, pointing to private vulnerability reporting.
+- A security contact at `/.well-known/security.txt`, signed with an OpenPGP key published next to it, pointing to private vulnerability reporting.
 
 ## [0.12.1] - 2026-11-28
 
@@ -446,7 +448,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.2...HEAD
+[0.12.2]: https://github.com/beater-studios/ligungi/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/beater-studios/ligungi/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/beater-studios/ligungi/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/beater-studios/ligungi/compare/v0.10.0...v0.11.0

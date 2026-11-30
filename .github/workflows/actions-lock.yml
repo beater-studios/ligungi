@@ -1,0 +1,32 @@
+name: actions-lock
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # A tag moved upstream shows up without any change here.
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actions-lock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Every action of every workflow matches .github/workflows/actions.lock, and every locked commit still exists upstream.
+      - run: gh actions-lock --verify
+        env:
+          GH_TOKEN: ${{ github.token }}

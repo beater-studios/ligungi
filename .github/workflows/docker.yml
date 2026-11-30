@@ -1,0 +1,51 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['Dockerfile', '.dockerignore', 'package-lock.json', '.github/workflows/docker.yml']
+  # New vulnerabilities in the base image or the dependencies show up without any change here.
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # Checks out the code.
+      security-events: write # Uploads the Trivy results to code scanning.
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: Dockerfile
+      - run: docker build --tag ligungi:ci .
+      # Fails on critical or high vulnerabilities that have a fix. The Trivy binary is pinned too: its
+      # releases were briefly compromised in March 2026 (GHSA-69fq-xp46-6x23).
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: ligungi:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: sarif
+          # Without it, a SARIF report drops the severity filter, and the exit code fails on any vulnerability.
+          limit-severities-for-sarif: true
+          output: trivy.sarif
+      - if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@v4.39.3
+        with:
+          sarif_file: trivy.sarif
+          category: trivy

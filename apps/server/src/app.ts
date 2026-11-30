@@ -9,10 +9,11 @@ import {
 } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
 import {
-  SESSION_COOKIE,
+  migratedSessionCookies,
   Sessions,
   parseCookies,
   sessionCookie,
+  sessionIdOf,
   type Session,
 } from './auth.ts';
 import { arenaMessage } from './arena-announce.ts';
@@ -79,7 +80,7 @@ const ANALYTICS_REPORT = 'https://cloudflareinsights.com';
 /** Where Discord shows an Activity: its clients (web, desktop, mobile) and the Activity frames themselves. */
 const DISCORD_FRAMES = 'https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com https://*.discordsays.com';
 
-const contentSecurityPolicy = (analytics: boolean, embedded = false): string =>
+const contentSecurityPolicy = (analytics: boolean, embedded = false, https = false): string =>
   [
     "default-src 'self'",
     `script-src 'self'${analytics ? ` ${ANALYTICS_SCRIPT}` : ''}`,
@@ -89,11 +90,16 @@ const contentSecurityPolicy = (analytics: boolean, embedded = false): string =>
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     "worker-src 'self' blob:",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
     "object-src 'none'",
     embedded ? `frame-ancestors ${DISCORD_FRAMES}` : "frame-ancestors 'none'",
+    // Behind HTTPS only: over plain HTTP in development it would point every request at an HTTPS that is not there.
+    ...(https ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
+
+/** Browser features the site never uses, denied to it and to anything it could embed. */
+const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), browsing-topics=()';
 
 export interface App {
   readonly server: Server;
@@ -117,8 +123,8 @@ const createDeps = (config: ServerConfig) => {
   const notices = new Notices(db, config.now);
   const hub = new Hub();
   const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter } = createLimits(config.now);
-  const csp = contentSecurityPolicy(config.cloudflareWebAnalytics);
-  const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true);
+  const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
+  const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
 
   const toPlayer = (session: Session): Player => {
     const user = session.userId ? users.findById(session.userId) : undefined;
@@ -478,8 +484,13 @@ export const createApp = (config: ServerConfig): App => {
    * the WebSocket. Other reads get a throwaway session, so crawlers and scripts do not fill the database.
    */
   const resolveSession = (req: IncomingMessage, res: ServerResponse, url: URL, ip: string): Session => {
-    const existing = sessions.get(parseCookies(req.headers.cookie).get(SESSION_COOKIE));
-    if (existing) return existing;
+    const cookies = parseCookies(req.headers.cookie);
+    const existing = sessions.get(sessionIdOf(cookies));
+    if (existing) {
+      const migrated = migratedSessionCookies(cookies, existing.id, config.secureCookies, fromActivity(req));
+      if (migrated.length) res.setHeader('set-cookie', migrated);
+      return existing;
+    }
     if (req.method === 'GET' && url.pathname !== '/api/me') return { id: `ephemeral:${randomId(24)}`, userId: null };
     if (!sessionLimiter.allow(ip)) throw new HttpError('tooManyAttempts');
     const created = sessions.create();
@@ -491,6 +502,9 @@ export const createApp = (config: ServerConfig): App => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+    res.setHeader('permissions-policy', PERMISSIONS_POLICY);
+    // SECURE_COOKIES means the site is served over HTTPS; HSTS keeps browsers from ever trying plain HTTP again.
+    if (config.secureCookies) res.setHeader('strict-transport-security', 'max-age=63072000; includeSubDomains');
     if (!url.pathname.startsWith('/api/')) {
       const shortLink = Object.hasOwn(SHORT_LINKS, url.pathname) ? SHORT_LINKS[url.pathname] : undefined;
       if (shortLink && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -502,6 +516,8 @@ export const createApp = (config: ServerConfig): App => {
       // inside its iframe. Everywhere else the site still refuses to be framed.
       const embedded = activityOrigin !== null && (url.searchParams.has('frame_id') || req.headers['sec-fetch-dest'] === 'iframe');
       res.setHeader('content-security-policy', embedded ? activityCsp : csp);
+      // For browsers too old for frame-ancestors; the Activity's page is the one that Discord frames.
+      if (!embedded) res.setHeader('x-frame-options', 'DENY');
       if ((req.method === 'GET' || req.method === 'HEAD') && config.staticDir && serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD')) return;
       sendText(res, 404, 'Not found');
       return;
@@ -548,7 +564,7 @@ export const createApp = (config: ServerConfig): App => {
   server.on('upgrade', (req, socket, head) => {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
-      const session = sessions.get(parseCookies(req.headers.cookie).get(SESSION_COOKIE));
+      const session = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)));
       if (url.pathname !== '/ws' || !session || !sameOrigin(req)) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
         socket.destroy();

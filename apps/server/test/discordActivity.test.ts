@@ -149,5 +149,9 @@ describe('Discord Activity', () => {
     expect(await csp('/')).toContain("frame-ancestors 'none'");
     expect(await csp('/?frame_id=f&instance_id=i')).toContain('frame-ancestors https://discord.com');
     expect(await csp('/computer', { 'sec-fetch-dest': 'iframe' })).toContain('frame-ancestors https://discord.com');
+    // X-Frame-Options has no allow list, so the Activity's page goes without it and relies on frame-ancestors.
+    const xfo = async (path: string) => (await fetch(server!.base + path)).headers.get('x-frame-options');
+    expect(await xfo('/')).toBe('DENY');
+    expect(await xfo('/?frame_id=f&instance_id=i')).toBeNull();
   });
 });

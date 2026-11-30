@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# Third-party license texts keep their original bytes (this one ships with CRLF).
+apps/web/src/assets/font/kanji/OFL-potta-one.txt -text

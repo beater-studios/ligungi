@@ -67,7 +67,13 @@ export const parseCookies = (header: string | undefined): ReadonlyMap<string, st
   return cookies;
 };
 
-export const SESSION_COOKIE = 'sid';
+/**
+ * The session cookie over HTTPS: the `__Host-` prefix makes browsers refuse it unless it is Secure, set by this host
+ * alone (no Domain) and for every path, so a subdomain or a plain HTTP page can never plant or overwrite it.
+ */
+export const SESSION_COOKIE = '__Host-sid';
+/** Its name without the prefix: in development over plain HTTP, and before 2026-12-01, so nobody is signed out. */
+export const LEGACY_SESSION_COOKIE = 'sid';
 const DAY_MS = 86_400_000;
 const SESSION_MAX_AGE = 60 * 60 * 24 * 365;
 /** Server-side expiry by inactivity: anonymous sessions are cheap to lose, signed-in ones match the cookie. */
@@ -81,7 +87,25 @@ const USER_TTL_MS = 365 * DAY_MS;
 export const sessionCookie = (id: string, secure: boolean, embedded = false): string =>
   embedded
     ? `${SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=None; Secure; Partitioned`
-    : `${SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
+    : secure
+      ? `${SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax; Secure`
+      : `${LEGACY_SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax`;
+
+/** The session id a request carries: the prefixed cookie, else the old one. */
+export const sessionIdOf = (cookies: ReadonlyMap<string, string>): string | undefined =>
+  cookies.get(SESSION_COOKIE) ?? cookies.get(LEGACY_SESSION_COOKIE);
+
+/**
+ * When a request still carries only the old cookie: the session moved to the prefixed one, and the old one deleted
+ * (with the same attributes, or the browser keeps it). Nothing over plain HTTP, where the old name is the current one.
+ */
+export const migratedSessionCookies = (cookies: ReadonlyMap<string, string>, id: string, secure: boolean, embedded = false): string[] => {
+  if (!(secure || embedded) || cookies.has(SESSION_COOKIE) || !cookies.has(LEGACY_SESSION_COOKIE)) return [];
+  const expired = embedded
+    ? `${LEGACY_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure; Partitioned`
+    : `${LEGACY_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure`;
+  return [sessionCookie(id, secure, embedded), expired];
+};
 
 export interface Session {
   readonly id: string;

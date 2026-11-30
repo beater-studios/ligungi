@@ -1,0 +1,5 @@
+Contact: https://github.com/beater-studios/ligungi/security/advisories/new
+Expires: 2027-11-29T00:00:00Z
+Preferred-Languages: en, pt, es
+Canonical: https://ligungi.org/.well-known/security.txt
+Policy: https://github.com/beater-studios/ligungi/blob/main/SECURITY.md

@@ -39,7 +39,6 @@ COPY --from=build /app/apps/web/dist ./apps/web/dist
 # Production dependencies of the server only (the equivalent of a pruned tree). Then the npm cache and the
 # package managers themselves are removed: the server never needs them at runtime.
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --workspace @ligungi/server --include-workspace-root=false \
-    && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
        /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* /root/.npm /tmp/* \
     && mkdir -p /data && chown node:node /data

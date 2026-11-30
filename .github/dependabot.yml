@@ -9,6 +9,8 @@ updates:
     # Same window as min-release-age in .npmrc. Security updates are not delayed by it.
     cooldown:
       default-days: 7
+      # Major versions wait longer: they are the releases most likely to break or to be pulled.
+      semver-major-days: 30
     open-pull-requests-limit: 10
     commit-message:
       prefix: chore

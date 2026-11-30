@@ -1,5 +1,18 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+# Signed with the OpenPGP key at https://ligungi.org/.well-known/pgp-key.txt
+# Fingerprint: DC6D5DDF6A55F3BD368785FB4D582220870F7B83
 Contact: https://github.com/beater-studios/ligungi/security/advisories/new
 Expires: 2027-11-29T00:00:00Z
 Preferred-Languages: en, pt, es
 Canonical: https://ligungi.org/.well-known/security.txt
 Policy: https://github.com/beater-studios/ligungi/blob/main/SECURITY.md
+-----BEGIN PGP SIGNATURE-----
+
+iJEEARYKADkWIQTcbV3falXzvTaHhftNWCIghw97gwUCaw2NGRsUgAAAAAAEAA5t
+YW51MiwyLjUrMS4xMiwwLDMACgkQTVgiIIcPe4MKTQEApdcZL64C3++gy9LZVW/Y
+PsJPZrQSAS+c+WAq7t/OKOIBAMgtqJ3MKAQYprJbuys2Bp2m/oKRDNPOpAqBkUNo
+LRUC
+=l/ar
+-----END PGP SIGNATURE-----

@@ -16,6 +16,8 @@ coverage/
 *.pfx
 id_rsa*
 id_ed25519*
+# Exported OpenPGP keys and signatures (a private key backup belongs in a password vault, never here)
+*.asc
 
 # Deployment and infrastructure: kept local, never published
 /deploy/

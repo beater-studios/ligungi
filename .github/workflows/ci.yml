@@ -44,3 +44,5 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       # Every installed package must come from the registry with a valid signature.
       - run: npm ci --no-audit --no-fund && npm audit signatures
+      # Every package in the lockfile resolves to the npm registry over HTTPS, with an integrity hash.
+      - run: npm run lint:lockfile

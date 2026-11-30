@@ -26,7 +26,8 @@ jobs:
       - uses: zizmorcore/zizmor-action@v0.9.0
         with:
           # The action installs the latest zizmor unless told otherwise.
-          version: v1.33.1
+          # Newest release this version of the action knows about.
+          version: v1.33.0
 
   actionlint:
     runs-on: ubuntu-latest

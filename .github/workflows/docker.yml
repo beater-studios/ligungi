@@ -31,19 +31,16 @@ jobs:
         with:
           dockerfile: Dockerfile
       - run: docker build --tag ligungi:ci .
-      # Fails on critical or high vulnerabilities that have a fix. The Trivy binary is pinned too: its
-      # releases were briefly compromised in March 2026 (GHSA-69fq-xp46-6x23).
-      - uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          version: v0.76.2
-          image-ref: ligungi:ci
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: '1'
-          format: sarif
-          # Without it, a SARIF report drops the severity filter, and the exit code fails on any vulnerability.
-          limit-severities-for-sarif: true
-          output: trivy.sarif
+      # Fails on critical or high vulnerabilities that have a fix. Trivy runs from its image, pinned by tag and digest,
+      # rather than trivy-action: its owner's IP allow list keeps gh actions-lock --verify from checking the action, and
+      # its tags were briefly compromised in March 2026 (GHSA-69fq-xp46-6x23).
+      - run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$PWD:/work" -w /work
+          aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+          --format sarif --output trivy.sarif ligungi:ci
       - if: ${{ !cancelled() }}
         uses: github/codeql-action/upload-sarif@v4.39.3
         with:

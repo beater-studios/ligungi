@@ -1,20 +1,31 @@
+import { LESSON_STAGE_IDS, PRACTICE_SECTIONS } from '@ligungi/content';
+import { MODES } from '@ligungi/engine';
 import type { Messages } from './i18n/index.ts';
 import { LINKS, STUDIO } from './i18n/content/shared.tsx';
 import { localeOf } from './i18n/languages.ts';
+import { practiceGoalText } from './learn/practiceGoal.ts';
 import { LANGS, type Lang } from './prefs/prefs.ts';
 import { SITE_URL, SOURCE_URL } from './source.ts';
 
 export type PageKey = Exclude<keyof Messages['seo']['pages'], 'default'>;
 
-export interface Page {
-  readonly path: string;
-  readonly key: PageKey;
-  /** File name of the prerendered HTML (the server maps the path back to it). */
-  readonly slug: string;
+export interface PageText {
+  readonly title: string;
+  readonly description: string;
 }
 
-/** Public pages: prerendered at build in every language and listed in the sitemap. */
-export const PAGES: readonly Page[] = (
+export interface Page {
+  readonly path: string;
+  /** The page itself, or the page a subpage belongs to (a lesson stage belongs to `lessons`). */
+  readonly key: PageKey;
+  /** File name of the prerendered HTML, a path for a subpage (the server maps the route back to it). */
+  readonly slug: string;
+  readonly text: (t: Messages) => PageText;
+}
+
+const slugOf = (path: string): string => (path === '/' ? 'home' : path.slice(1));
+
+const MAIN_PAGES: readonly Page[] = (
   [
     ['/', 'home'],
     ['/lessons', 'lessons'],
@@ -42,13 +53,43 @@ export const PAGES: readonly Page[] = (
     ['/terms', 'terms'],
     ['/privacy', 'privacy'],
   ] as const
-).map(([path, key]) => ({ path, key, slug: path === '/' ? 'home' : path.slice(1) }));
+).map(([path, key]) => ({ path, key, slug: slugOf(path), text: (t: Messages) => t.seo.pages[key] }));
+
+/** Subpages whose list is fixed in the code: the lesson stages, the practice positions and the leaderboard of each mode. */
+const SUBPAGES: readonly Page[] = [
+  ...LESSON_STAGE_IDS.map((stage): Page => ({
+    path: `/lessons/${stage}`,
+    key: 'lessons',
+    slug: `lessons/${stage}`,
+    text: (t) => ({ title: t.seo.subpages.lesson(t.lessons.stages[stage].title), description: t.lessons.stages[stage].intro }),
+  })),
+  ...PRACTICE_SECTIONS.flatMap((section) =>
+    section.positions.map((position): Page => {
+      const name = (t: Messages) => t.practice.positions[position.id as keyof typeof t.practice.positions];
+      return {
+        path: `/practice/${position.id}`,
+        key: 'practice',
+        slug: `practice/${position.id}`,
+        text: (t) => ({
+          title: t.seo.subpages.practice(name(t)),
+          description: `${name(t)}. ${practiceGoalText(t, position.goal)}. ${t.practice.sections[section.id].intro}`,
+        }),
+      };
+    }),
+  ),
+  ...MODES.map((mode): Page => ({
+    path: `/ranking/${mode}`,
+    key: 'ranking',
+    slug: `ranking/${mode}`,
+    text: (t) => ({ title: t.seo.subpages.ranking(t.modes[mode]), description: t.seo.subpages.rankingDescription(t.modes[mode]) }),
+  })),
+];
 
 /**
- * Pages that are personal or empty without an account, and single studies (an unlisted one must not show up in a search):
- * kept out of search results.
+ * Public pages: prerendered at build in every language and listed in the sitemap. Every other route (games, profiles,
+ * studies, settings) is served the shell and kept out of search results.
  */
-const PRIVATE = /^\/(account(\/(privacy|security|data))?|friends|settings|design|login|signup|mod|puzzles\/dashboard|study\/[A-Za-z0-9]+)$/;
+export const PAGES: readonly Page[] = [...MAIN_PAGES, ...SUBPAGES];
 
 /** Open Graph wants language_TERRITORY; the languages without a territory in their tag get their main one. */
 const OG_TERRITORIES: Readonly<Record<string, string>> = { en: 'en_US', es: 'es_ES' };
@@ -61,14 +102,15 @@ export const pageUrl = (path: string, lang?: Lang): string => `${SITE_URL}${path
 
 export const pageFor = (path: string): Page | undefined => PAGES.find((page) => page.path === path);
 
-export interface HeadInfo {
-  readonly title: string;
-  readonly description: string;
+/** The public page a route is shown as: itself, or for a lesson exercise its stage, where the app sends a stage's link. */
+const pageOf = (path: string): Page | undefined => pageFor(path) ?? pageFor(path.replace(/^(\/lessons\/[a-z]+)\/\d+$/, '$1'));
+
+export interface HeadInfo extends PageText {
   readonly noindex: boolean;
 }
 
-/** Routes under a public page (a TV channel, a mate problem, a mode's ranking) take that page's title and description. */
-const SECTIONS: ReadonlyArray<readonly [RegExp, Page['key']]> = [
+/** Other routes under a public page (a TV channel, a puzzle) take that page's title and description. */
+const SECTIONS: ReadonlyArray<readonly [RegExp, PageKey]> = [
   [/^\/tv\//, 'tv'],
   [/^\/puzzles\//, 'puzzles'],
   [/^\/practice\//, 'practice'],
@@ -76,11 +118,15 @@ const SECTIONS: ReadonlyArray<readonly [RegExp, Page['key']]> = [
   [/^\/ranking\//, 'ranking'],
 ];
 
-/** Title and description of any route; routes without their own text get the site defaults. */
+/**
+ * Title and description of any route; routes without their own text get the site defaults. Only the prerendered pages
+ * are indexed, as the shell the server gives every other route says.
+ */
 export const headInfo = (t: Messages, path: string, found: boolean): HeadInfo => {
-  const key = pageFor(path)?.key ?? SECTIONS.find(([pattern]) => pattern.test(path))?.[1] ?? 'default';
-  const text = t.seo.pages[key];
-  return { ...text, noindex: !found || PRIVATE.test(path) };
+  const page = pageOf(path);
+  const key = SECTIONS.find(([pattern]) => pattern.test(path))?.[1];
+  const text = page?.text(t) ?? t.seo.pages[key ?? 'default'];
+  return { ...text, noindex: !found || !page };
 };
 
 const escape = (value: string): string =>
@@ -145,10 +191,12 @@ export interface HeadOptions {
 
 /** The <head> tags a crawler needs: title, description, canonical, hreflang, Open Graph, Twitter and JSON-LD. */
 export const headHtml = ({ t, lang, page, fixedLang, faq }: HeadOptions): string => {
-  const { title, description } = t.seo.pages[page?.key ?? 'default'];
+  const { title, description } = page?.text(t) ?? t.seo.pages.default;
   const tags = [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}" />`,
+    // The shell of the routes that are not prerendered (games, profiles, settings): kept out of search results.
+    ...(page ? [] : [`<meta name="robots" content="noindex" />`]),
     `<meta property="og:site_name" content="ligungi" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${escape(title)}" />`,
@@ -181,7 +229,7 @@ export const applyHead = (t: Messages, path: string, found: boolean): void => {
   document.title = title;
   setMeta('name', 'description', description);
   setMeta('name', 'robots', noindex ? 'noindex' : null);
-  const page = pageFor(path);
+  const page = pageOf(path);
   const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (page) {
     const params = new URLSearchParams(window.location.search);

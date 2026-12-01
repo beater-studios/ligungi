@@ -317,6 +317,14 @@ export const LessonsPage = ({ stage: stageId, exercise }: { stage?: string; exer
       </main>
     );
   }
-  if (exercise === undefined) return <main class="ligungi-page" />;
+  // Shown until the app moves on to the exercise to resume; it is also what the prerendered stage page shows.
+  if (exercise === undefined) {
+    return (
+      <main class="ligungi-page">
+        <h1>{t.lessons.stages[stage.id].title}</h1>
+        <p>{t.lessons.stages[stage.id].intro}</p>
+      </main>
+    );
+  }
   return <Exercise key={`${stage.id}-${exercise}`} stage={stage} index={exercise - 1} progress={progress} record={record} />;
 };

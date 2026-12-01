@@ -1,6 +1,10 @@
+## ¿El Gungi es un juego real?
+
+Sí. El Gungi nació como un juego ficticio en el manga HUNTER×HUNTER, y en 2022 Universal Music lo publicó como un juego de mesa real, con un reglamento oficial. En ligungi puedes jugarlo online y gratis con esas reglas oficiales: [juega ahora](/) o [aprende a jugar](/learn).
+
 ## ¿Qué es el Gungi?
 
-Un juego de estrategia para dos jugadores, creado para el manga HUNTER×HUNTER y publicado como juego real en 2022. Se parece al shogi, pero las piezas pueden apilarse en torres de hasta tres, y la altura de la torre aumenta el alcance de la pieza de arriba. Mira [cómo jugar](/learn).
+Un juego de estrategia para dos jugadores. Se parece al shogi, pero las piezas pueden apilarse en torres de hasta tres, y la altura de la torre aumenta el alcance de la pieza de arriba. Mira [cómo jugar](/learn).
 
 ## ¿Las reglas son de verdad las oficiales?
 

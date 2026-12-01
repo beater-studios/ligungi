@@ -267,6 +267,9 @@ describe('prerendered pages', () => {
         writeFileSync(join(staticDir, 'pages', lang, `${slug}.auto.html`), `${slug} ${lang} auto`);
       }
       writeFileSync(join(staticDir, 'pages', lang, 'shell.html'), `shell ${lang}`);
+      mkdirSync(join(staticDir, 'pages', lang, 'lessons'));
+      writeFileSync(join(staticDir, 'pages', lang, 'lessons', 'towers.html'), `towers ${lang} fixed`);
+      writeFileSync(join(staticDir, 'pages', lang, 'lessons', 'towers.auto.html'), `towers ${lang} auto`);
     }
     return staticDir;
   };
@@ -298,6 +301,15 @@ describe('prerendered pages', () => {
     expect(await get('/', 'fr-FR, es;q=0.5, en;q=0.7')).toMatchObject({ text: 'home fr auto', lang: 'fr' });
     expect((await get('/faq?lang=fr')).text).toBe('faq fr fixed');
     expect((await get('/faq?lang=de', 'de, *;q=0.5')).text).toBe('faq en auto');
+  });
+
+  it('serves the prerendered subpages, and the shell for subpages that were not prerendered', async () => {
+    server = await startServer({ staticDir: site() });
+    expect(await get('/lessons/towers?lang=es')).toMatchObject({ text: 'towers es fixed', lang: 'es' });
+    expect(await get('/lessons/towers', 'pt-BR')).toMatchObject({ text: 'towers pt auto', vary: 'Accept-Language' });
+    expect((await get('/lessons/towers/2', 'es')).text).toBe('shell es');
+    expect((await get('/lessons/nothing?lang=pt')).text).toBe('shell pt');
+    expect((await get('/lessons/..%2Ffaq?lang=pt')).text).not.toContain('faq');
   });
 
   it('gives other routes the shell of their language and hides the page files', async () => {

@@ -2086,12 +2086,12 @@
         "description": "Juega Gungi, el juego de tablero de HUNTER×HUNTER, online y gratis, con las reglas oficiales."
       },
       "home": {
-        "title": "ligungi · Juega Gungi online gratis",
-        "description": "Juega Gungi, el juego de estrategia de HUNTER×HUNTER, online y gratis: partidas puntuadas, contra la computadora o con amigos, con las reglas oficiales de 2022."
+        "title": "Juega Gungi online gratis, con las reglas oficiales · ligungi",
+        "description": "Juega Gungi, el juego de estrategia de HUNTER×HUNTER, online y gratis con las reglas oficiales de 2022: partidas puntuadas, computadora, problemas y lecciones, sin anuncios."
       },
       "learn": {
-        "title": "Cómo jugar Gungi: reglas y piezas · ligungi",
-        "description": "Aprende a jugar Gungi: cómo se mueve cada pieza, torres de hasta tres, el draft y el jaque mate, con práctica interactiva en el tablero."
+        "title": "Reglas del Gungi y cómo jugar, reglamento oficial · ligungi",
+        "description": "Las reglas oficiales del Gungi, del reglamento de 2022: cómo se mueve cada pieza, torres de hasta tres, el draft y el jaque mate, con práctica interactiva en el tablero."
       },
       "about": {
         "title": "Acerca de ligungi",
@@ -2099,7 +2099,7 @@
       },
       "faq": {
         "title": "Preguntas frecuentes sobre Gungi · ligungi",
-        "description": "Respuestas sobre las reglas oficiales del Gungi, cuentas, puntuaciones y partidas en ligungi."
+        "description": "¿El Gungi es un juego real? Respuestas sobre las reglas oficiales, la app, cuentas, puntuaciones y torneos en ligungi."
       },
       "contact": {
         "title": "Contacto · ligungi",
@@ -2185,6 +2185,12 @@
         "title": "Arena semanal · ligungi",
         "description": "Cada sábado a las 18:00 UTC: un torneo de Gungi de 90 minutos en ligungi, modo Avanzado a 5+3, con rating. Entra cuando quieras y juega todas las partidas que puedas."
       }
+    },
+    "subpages": {
+      "lesson": "{stage}: lección interactiva de Gungi · ligungi",
+      "practice": "{position} · práctica de Gungi contra la computadora · ligungi",
+      "ranking": "Clasificación de Gungi, modo {mode} · ligungi",
+      "rankingDescription": "Los mejores jugadores de Gungi en el modo {mode} de ligungi, por rating Glicko-2, con sus partidas, victorias, tablas y derrotas."
     }
   },
   "discordActivity": {

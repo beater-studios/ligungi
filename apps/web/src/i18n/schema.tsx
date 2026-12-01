@@ -73,6 +73,11 @@ export const SCHEMA = {
 
   'consent.text': rich<[]>({ privacy: internal('/privacy') }),
 
+  'seo.subpages.lesson': text<[stage: string]>('stage'),
+  'seo.subpages.practice': text<[position: string]>('position'),
+  'seo.subpages.ranking': text<[mode: string]>('mode'),
+  'seo.subpages.rankingDescription': text<[mode: string]>('mode'),
+
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),
   'account.discord.linked': text<[name: string]>('name'),
   'account.discord.rank': text<[rank: string]>('rank'),

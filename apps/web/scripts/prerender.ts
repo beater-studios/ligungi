@@ -1,8 +1,9 @@
 /**
  * Runs after `vite build` and the SSR build of src/prerender.tsx. Writes, inside dist/:
- * - pages/<lang>/<slug>.html: a public page fixed to one language (served for `?lang=`),
+ * - pages/<lang>/<slug>.html: a public page fixed to one language (served for `?lang=`); a subpage's slug is a path
+ *   (lessons/towers.html),
  * - pages/<lang>/<slug>.auto.html: the same page for the plain URL, whose language comes from the browser,
- * - pages/<lang>/shell.html: the head for every other route (profiles, games), with an empty body,
+ * - pages/<lang>/shell.html: the head for every other route (profiles, games), with an empty body and noindex,
  * - offline/<lang>.html, offline/<lang>.app.html and sw.js: the "no connection" page (the installed app's version
  *   also links to the pages kept offline) and the service worker that shows it and, in the installed app, keeps the
  *   pages that work without a connection (OFFLINE_PAGES),
@@ -112,6 +113,7 @@ for (const lang of app.LANGS) {
   const dir = join(pagesDir, lang);
   mkdirSync(dir, { recursive: true });
   for (const page of app.PAGES) {
+    mkdirSync(dirname(join(dir, page.slug)), { recursive: true });
     writeFileSync(join(dir, `${page.slug}.html`), fill(app.renderPage(page, lang, true)));
     writeFileSync(join(dir, `${page.slug}.auto.html`), fill(app.renderPage(page, lang, false)));
   }

@@ -16,6 +16,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
 | Several server processes (message broker) | Only needed with many concurrent players | L | Low | internal |
+| OpenSSF Baseline Levels 2 and 3 (project 17331 on bestpractices.dev) | Level 1 was reached on 2026-12-01. The higher levels ask for more around releases and process, such as signed releases or attestations, an SBOM per release, a documented security assessment of the design, and a way to confirm contributors may submit their changes (DCO or CLA). Fill in the form for Level 2 first to see exactly which criteria are missing. The README badge (`baseline.svg`) shows the highest level reached, so it needs no change | M | Low | internal |
 
 ## Play
 

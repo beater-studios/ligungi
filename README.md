@@ -4,6 +4,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![Uptime](https://incidents.betterstack.com/status-badges/v2/monitor/3448b.svg)](https://beaterstudios.betteruptime.com/)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17331/badge)](https://www.bestpractices.dev/projects/17331)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17331/baseline.svg)](https://www.bestpractices.dev/projects/17331)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/beater-studios/ligungi/badge)](https://scorecard.dev/viewer/?uri=github.com/beater-studios/ligungi)
 
 A free platform to play Gungi (軍儀), the board game from HUNTER×HUNTER, online, with a lichess-inspired interface and the official 2022 rules.

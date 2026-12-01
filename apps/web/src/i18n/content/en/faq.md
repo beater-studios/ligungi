@@ -1,6 +1,10 @@
+## Is Gungi a real game?
+
+Yes. Gungi began as a fictional game in the HUNTER×HUNTER manga, and in 2022 Universal Music released it as a real board game, with an official rulebook. On ligungi you can play it online for free with those official rules: [play now](/) or [learn how to play](/learn).
+
 ## What is Gungi?
 
-A two-player strategy game created for the HUNTER×HUNTER manga and released as a real game in 2022. It resembles shogi, but pieces can be stacked into towers of up to three, and the height of the tower extends the reach of the piece on top. See [how to play](/learn).
+A two-player strategy game. It resembles shogi, but pieces can be stacked into towers of up to three, and the height of the tower extends the reach of the piece on top. See [how to play](/learn).
 
 ## Are these really the official rules?
 

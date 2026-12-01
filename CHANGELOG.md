@@ -4,6 +4,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- Search engines get clearer titles and descriptions for the home page and the rules, and the FAQ starts by answering whether Gungi is a real game.
+- Each lesson stage, practice position and mode leaderboard now has its own page in search results, with its own title and description. Games, profiles and other pages that are personal or change all the time are kept out of search results.
+
 ## [0.12.2] - 2026-11-30
 
 ### Security

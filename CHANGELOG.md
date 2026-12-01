@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-01
+
 ### Changed
 
 - Search engines get clearer titles and descriptions for the home page and the rules, and the FAQ starts by answering whether Gungi is a real game.
@@ -453,7 +455,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.2...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.3...HEAD
+[0.12.3]: https://github.com/beater-studios/ligungi/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/beater-studios/ligungi/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/beater-studios/ligungi/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/beater-studios/ligungi/compare/v0.11.0...v0.12.0

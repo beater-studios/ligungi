@@ -685,6 +685,24 @@ describe('komugi player', () => {
     expect((await worker(2)).init().type).toBe('init');
   });
 
+  it('starts the engine again in a new game after it failed to start, but keeps a healthy one', async () => {
+    const { player, workers, worker } = setup();
+    const first = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    const w = await worker();
+    w.emit('message', { id: w.init().id, err: 'sha256 differs', code: 'sha-mismatch' });
+    expect(await first).toMatchObject({ ok: false, failure: { code: 'sha-mismatch', stage: 'init' } });
+    player.reset();
+    void player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    const again = await worker(2);
+    expect(again.init().type).toBe('init');
+    again.ready();
+    // That engine is healthy: the next new game keeps it.
+    player.reset();
+    void player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    await vi.waitFor(() => expect(again.searches()).toHaveLength(1));
+    expect(workers).toHaveLength(2);
+  });
+
   it('reports a model that does not load, with no worker and no move, until the player retries', async () => {
     const altered = MODEL.slice();
     altered[0] = (altered[0] ?? 0) ^ 1;

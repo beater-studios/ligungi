@@ -354,7 +354,7 @@ export class KomugiPlayer {
     return entry.result;
   }
 
-  async #play(entry: object, { fen, history }: KomugiSearchInput, level: LevelName): Promise<Search> {
+  async #play(entry: object, { fen, history, start }: KomugiSearchInput, level: LevelName): Promise<Search> {
     const live = () => this.#search === entry;
     try {
       const client = await this.#load();
@@ -368,7 +368,7 @@ export class KomugiPlayer {
         return failed(ready.failure.code, ready.failure.message, 'init');
       }
       // The level's playouts and time cap, at the batch size that suits the backend the engine picked.
-      const played = await client.play({ fen, history, rules: KOMUGI_RULES, ...resolveLevel(level, ready.info) });
+      const played = await client.play({ fen, history, ...(start === undefined ? {} : { start }), rules: KOMUGI_RULES, ...resolveLevel(level, ready.info) });
       // A move that arrives after the search was stopped answers nobody.
       if (played.status === 'move') return live() ? { ok: true, reply: played.reply } : CANCELLED;
       return played.status === 'failed' && live() ? failed(played.failure.code, played.failure.message) : CANCELLED;

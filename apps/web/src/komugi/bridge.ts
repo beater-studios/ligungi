@@ -64,11 +64,28 @@ const canonicalOf = (move: Exclude<Move, { kind: 'done' }>): string => {
   return move.kind === 'drop' ? `D:${move.role}@${squareText(move.to)}${betray}` : `M:${squareText(move.from)}>${squareText(move.to)}:${move.action}${betray}`;
 };
 
+/** A game replayed in Komugi: its SAN history from `start` (the Advanced start when absent), and where it ends. */
+type KomugiReplay = { readonly history: string[]; readonly board: Board; readonly start?: string };
+
+/** A Komugi game from `start` that records the SAN of each move it plays, given as `canonicalMove` text. */
+const komugiRecorder = (start: string) => {
+  const game = new Game(boardFromFen(start), RepetitionRule.FULL, 1, KOMUGI_RULES);
+  const history: string[] = [];
+  const played = (text: string): boolean => {
+    const record = generateRecords(game.board, KOMUGI_RULES).find((r) => canonicalMove(r.struct) === text);
+    if (!record) return false;
+    history.push(buildSan(game.board, record.struct));
+    game.play(record.id);
+    return true;
+  };
+  return { game, history, played };
+};
+
 // The game rewritten in Komugi's draft protocol and replayed: each side's placements in order, alternating
 // while both draft, with 終 on the last placement of a side that finished (by `done` or an empty hand).
 // That reaches the same position, except for a draft Black ended right after a White placement: Komugi
 // finishes Black with a placement, so it cannot leave White a piece ahead.
-const komugiHistory = (moves: readonly Move[]): { history: string[]; board: Board } | null => {
+const komugiHistory = (moves: readonly Move[]): KomugiReplay | null => {
   const drops: Record<Color, Extract<Move, { kind: 'drop' }>[]> = { white: [], black: [] };
   const finished = { white: false, black: false };
   const play: Move[] = [];
@@ -80,15 +97,7 @@ const komugiHistory = (moves: readonly Move[]): { history: string[]; board: Boar
     if (position.phase === 'draft' && (move.kind === 'done' || handSize(position.hands[position.turn]) === 1)) finished[position.turn] = true;
     position = applyMove(position, move);
   }
-  const game = new Game(boardFromFen(ADVANCED_POSITION), RepetitionRule.FULL, 1, KOMUGI_RULES);
-  const history: string[] = [];
-  const played = (text: string): boolean => {
-    const record = generateRecords(game.board, KOMUGI_RULES).find((r) => canonicalMove(r.struct) === text);
-    if (!record) return false;
-    history.push(buildSan(game.board, record.struct));
-    game.play(record.id);
-    return true;
-  };
+  const { game, history, played } = komugiRecorder(ADVANCED_POSITION);
   const queued = { white: 0, black: 0 };
   while (queued.white < drops.white.length || queued.black < drops.black.length) {
     const color: Color = game.board.turn === 0 ? 'white' : 'black';
@@ -100,8 +109,26 @@ const komugiHistory = (moves: readonly Move[]): { history: string[]; board: Boar
   return { history, board: game.board };
 };
 
-/** The history is null when the game has no Komugi equivalent, or was not given. */
-export type KomugiSearchInput = { readonly fen: string; readonly history: string[] | null };
+// For a draft the rewrite cannot express: the position at the end of the draft as the start, and only the play
+// phase as history. Repetition counts only in the play phase, so the history keeps all of it. Komugi counts the
+// network's turn input from the start it is given, though, which is why the rewrite comes first: from this start,
+// that input leaves out the draft's placements.
+const fromDraftEnd = (moves: readonly Move[]): KomugiReplay | null => {
+  let position: Position = initialPosition('advanced', 'white');
+  let index = 0;
+  while (index < moves.length && position.phase === 'draft') position = applyMove(position, moves[index++]!);
+  if (position.phase === 'draft' || !komugiPlays(position)) return null;
+  const start = komugiFen(position);
+  const { game, history, played } = komugiRecorder(start);
+  for (const move of moves.slice(index)) if (move.kind === 'done' || !played(canonicalOf(move))) return null;
+  return { history, board: game.board, start };
+};
+
+/**
+ * `start`, when present, is the Komugi FEN the history starts from (the end of the draft); otherwise it starts from
+ * the Advanced start. The history is null when the moves were not given, or when Komugi cannot replay them.
+ */
+export type KomugiSearchInput = { readonly fen: string; readonly history: string[] | null; readonly start?: string };
 
 const withoutMoveNumber = (fen: string): string => canonicalFen(fen).replace(/ \d+$/, '');
 const bare = (san: string): string => san.replace(/[=#]+$/, '');
@@ -115,9 +142,11 @@ export const komugiSearchInput = (position: KomugiPosition, moves?: readonly Mov
     replayed = moves.reduce(applyMove, initialPosition('advanced', 'white'));
   } catch {} // A move that cannot be played fails the check below.
   if (!replayed || toFen(replayed) !== toFen(position)) fail('history-mismatch', 'The moves do not lead from the Advanced start to the position');
-  const komugi = komugiHistory(moves);
-  if (!komugi || withoutMoveNumber(boardToFen(komugi.board)) !== withoutMoveNumber(fen)) return { fen, history: null };
-  return { fen: boardToFen(komugi.board), history: komugi.history };
+  const reaches = (replay: KomugiReplay | null): replay is KomugiReplay => replay !== null && withoutMoveNumber(boardToFen(replay.board)) === withoutMoveNumber(fen);
+  const rewritten = komugiHistory(moves);
+  const komugi = reaches(rewritten) ? rewritten : fromDraftEnd(moves);
+  if (!reaches(komugi)) return { fen, history: null };
+  return { fen: boardToFen(komugi.board), history: komugi.history, ...(komugi.start === undefined ? {} : { start: komugi.start }) };
 };
 
 /** An action id, a SAN, or both (then they must agree). */

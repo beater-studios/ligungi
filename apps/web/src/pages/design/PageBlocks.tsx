@@ -1,5 +1,6 @@
 import { ActivityHubView } from '../../discord/Hub.tsx';
 import { icons } from '../../icons.ts';
+import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
 import { Example, Section } from './parts.tsx';
 
 export const PageBlocksSection = () => (
@@ -246,6 +247,11 @@ export const PageBlocksSection = () => (
         onInvite={() => undefined}
         onRace={async () => undefined}
       />
+    </Example>
+    <Example label="Invitation to the Discord server (home, under the live game): Discord's color for its button, closed with the X for good in this browser">
+      <div style={{ maxWidth: '20rem' }}>
+        <DiscordInviteCard onClose={() => undefined} />
+      </div>
     </Example>
   </Section>
 );

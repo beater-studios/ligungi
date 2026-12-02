@@ -540,7 +540,13 @@
     "stormBest": "Puzzle Storm, récord",
     "streakBest": "Puzzle Streak, récord",
     "lessons": "Lecciones",
-    "lessonsDone": "{done} de {total} etapas"
+    "lessonsDone": "{done} de {total} etapas",
+    "discord": {
+      "title": "Únete a la comunidad",
+      "text": "Encuentra rivales, recibe los avisos y resultados de la Arena semanal, pregunta sobre las reglas y comparte tus partidas en nuestro servidor de Discord.",
+      "join": "Entrar en Discord",
+      "close": "Cerrar"
+    }
   },
   "create": {
     "speed": "Ritmo",

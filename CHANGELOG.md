@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.6] - 2026-12-01
+
+### Added
+
+- An invitation to the Discord server on the home page, under the live game, for players who never found it in the menus. It can be closed, and accounts already linked to Discord do not see it.
+
 ## [0.12.5] - 2026-12-01
 
 ### Security
@@ -468,7 +474,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.5...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.6...HEAD
+[0.12.6]: https://github.com/beater-studios/ligungi/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/beater-studios/ligungi/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/beater-studios/ligungi/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/beater-studios/ligungi/compare/v0.12.2...v0.12.3

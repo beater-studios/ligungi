@@ -540,7 +540,13 @@
     "stormBest": "Puzzle Storm, best",
     "streakBest": "Puzzle Streak, best",
     "lessons": "Lessons",
-    "lessonsDone": "{done} of {total} stages"
+    "lessonsDone": "{done} of {total} stages",
+    "discord": {
+      "title": "Join the community",
+      "text": "Find opponents, get the Weekly Arena reminders and results, ask about the rules and share your games on our Discord server.",
+      "join": "Join the Discord",
+      "close": "Close"
+    }
   },
   "create": {
     "speed": "Pace",

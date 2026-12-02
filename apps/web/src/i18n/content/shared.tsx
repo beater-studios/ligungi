@@ -27,6 +27,8 @@ export const LINKS = {
   playstrategy: 'https://playstrategy.org/',
   libaduk: 'https://libaduk.com/',
   discord: DISCORD_LINK,
+  /** An invite of its own for the home page's card, so the server's invite list counts who joined from there. */
+  discordHome: 'https://discord.gg/dqp5acUdSA',
   alternativeTo: 'https://alternativeto.net/software/ligungi/about/',
   indieDb: 'https://www.indiedb.com/games/ligungi',
   twitch: 'https://www.twitch.tv/ligungi',

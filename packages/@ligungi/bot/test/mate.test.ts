@@ -1,10 +1,12 @@
 import { applyMove, legalMoves, moveToString, parseFen, parseMove, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
-import { checkingMoves, isForcedMate, longestDefense, mateDistance, mateSolutions } from '../src/index.ts';
+import { checkingMoves, isForcedMate, longestDefense, mateDistance, mateSolutions, solvesMate } from '../src/index.ts';
 
 // Two positions found by scripts/mate-problems.ts, with the solutions it recorded.
 const MATE_IN_TWO = { fen: '4m4/p6(yj)1/p5(fj)2/g1f6/9/7(YN)1/PM2(PR)4/5(FL)3/2r6 b - intro p w', line: ['a6b5', 'b3a2', 'b5b1'] };
 const MATE_IN_ONE = { fen: '9/2M6/mk7/7(fr)1/2P3(sf)2/4P4/9/5(CPF)2(KS)/1(YP)7 w - advanced p w', line: ['c8b7='] };
+// Puzzle 9742ab9c after its first move and the answer: mate in 2 by its line, or at once by a move that attacks nothing.
+const QUIET_WIN = { fen: 'm8/9/1M7/9/5L3/9/9/2F5p/9 w - intro p w', check: 'f5f4', win: 'f5i2x' };
 
 const play = (position: Position, text: string): Position => applyMove(position, parseMove(text)!);
 
@@ -38,5 +40,20 @@ describe('mate search', () => {
     // A quiet move never solves a problem, even if it might lead to mate later.
     const quiet = legalMoves(position).find((move) => !checks.includes(moveToString(move)))!;
     expect(mateSolutions(position, 2).map(moveToString)).not.toContain(moveToString(quiet));
+  });
+
+  it("accepts a solver's move that leaves the defender no move, attacking the Marshal or not", () => {
+    const position = parseFen(QUIET_WIN.fen);
+    const win = play(position, QUIET_WIN.win);
+    expect(legalMoves(win)).toEqual([]);
+    expect(checkingMoves(position).map(({ move }) => moveToString(move))).not.toContain(QUIET_WIN.win);
+    expect(solvesMate(position, win, 2)).toBe(true);
+    expect(solvesMate(position, play(position, QUIET_WIN.check), 2)).toBe(true);
+    // Any other move that attacks nothing, and does not end the game, still fails.
+    const quiet = legalMoves(position).find((move) => {
+      const next = applyMove(position, move);
+      return legalMoves(next).length > 0 && !checkingMoves(position).some((check) => moveToString(check.move) === moveToString(move));
+    })!;
+    expect(solvesMate(position, applyMove(position, quiet), 2)).toBe(false);
   });
 });

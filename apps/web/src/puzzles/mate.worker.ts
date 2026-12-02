@@ -1,4 +1,4 @@
-import { isForcedMate, longestDefense } from '@ligungi/bot';
+import { longestDefense, solvesMate } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, moveToString, opposite, parseFen, parseMove } from '@ligungi/engine';
 
 interface Request {
@@ -12,7 +12,8 @@ interface Request {
 
 /**
  * Checks a solver's move off the stored solution line: it must attack the Marshal and still force mate in the moves
- * left. Answers with the longest defense when the problem goes on.
+ * left, unless it leaves the defender with no legal move, which wins at once. Answers with the longest defense when the
+ * problem goes on.
  */
 self.onmessage = (event: MessageEvent<Request>) => {
   const { id, fen, move, moves } = event.data;
@@ -21,7 +22,7 @@ self.onmessage = (event: MessageEvent<Request>) => {
   if (!parsed) return self.postMessage({ id, check: false, ok: false, defense: null });
   const next = applyMove(position, parsed);
   const check = isMarshalAttacked(next, opposite(position.turn));
-  const ok = check && isForcedMate(next, moves - 1);
+  const ok = solvesMate(position, next, moves);
   const defense = ok && moves > 1 ? longestDefense(next, moves - 1) : null;
   self.postMessage({ id, check, ok, defense: defense ? moveToString(defense) : null });
 };

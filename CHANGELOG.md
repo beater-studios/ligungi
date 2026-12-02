@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.7] - 2026-12-02
+
+### Fixed
+
+- In mate puzzles, Puzzle Racer and the mate lessons, a move that leaves the opponent no move at all now counts as solving, even when it does not attack the Marshal: under the rules it wins at once, a mate like any other. Before, it was marked wrong because every move had to attack the Marshal.
+
 ## [0.12.6] - 2026-12-01
 
 ### Added
@@ -474,7 +480,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.6...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.7...HEAD
+[0.12.7]: https://github.com/beater-studios/ligungi/compare/v0.12.6...v0.12.7
 [0.12.6]: https://github.com/beater-studios/ligungi/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/beater-studios/ligungi/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/beater-studios/ligungi/compare/v0.12.3...v0.12.4

@@ -1,5 +1,5 @@
-import { isForcedMate, longestDefense } from '@ligungi/bot';
-import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove, type Position } from '@ligungi/engine';
+import { longestDefense, solvesMate } from '@ligungi/bot';
+import { applyMove, legalMoves, moveToString, parseFen, parseMove, type Position } from '@ligungi/engine';
 import {
   PUZZLE_RUN_RECENT_MS,
   RACE_COUNTDOWN_MS,
@@ -282,7 +282,7 @@ export class Racers {
     if (racer.onLine && stored.line[racer.played] === text) {
       right = true;
       reply = stored.line[racer.played + 1] ?? null;
-    } else if (info.kind === 'mate' && isMarshalAttacked(after, opposite(position.turn)) && isForcedMate(after, left - 1)) {
+    } else if (info.kind === 'mate' && solvesMate(position, after, left)) {
       right = true;
       racer.onLine = false;
       const defense = left > 1 ? longestDefense(after, left - 1) : null;

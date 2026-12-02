@@ -647,13 +647,31 @@ describe('komugi player', () => {
     const first = player.turn(game([marshal(5, 9), marshal(5, 1)]));
     const w = await worker();
     w.emit('message', { id: w.init().id, err: 'sha256 differs', code: 'sha-mismatch' });
-    expect(await first).toEqual({ ok: false, failure: { code: 'sha-mismatch', message: 'sha256 differs' } });
+    expect(await first).toEqual({ ok: false, failure: { code: 'sha-mismatch', message: 'sha256 differs', stage: 'init' } });
     expect(w.terminated).toBe(true);
     expect(await player.turn(game([marshal(5, 9), marshal(5, 1), soldier(5, 7)]))).toEqual({
       ok: false,
-      failure: { code: 'sha-mismatch', message: 'sha256 differs' },
+      failure: { code: 'sha-mismatch', message: 'sha256 differs', stage: 'init' },
     });
     expect(workers).toHaveLength(1);
+  });
+
+  it('marks a timeout while the engine starts as such, unlike a search that runs out of time', async () => {
+    vi.useFakeTimers();
+    const { player, worker, searched } = setup();
+    const starting = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    await worker();
+    // The engine never reports ready: its runtime did not finish loading.
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(await starting).toMatchObject({ ok: false, failure: { code: 'timeout', stage: 'init' } });
+    player.retry();
+    const searching = player.turn(game([marshal(5, 9), marshal(5, 1)], 'casual'));
+    (await worker(2)).ready();
+    await searched();
+    await vi.advanceTimersByTimeAsync(LEVELS.casual.capMs + 6_000);
+    const result = await searching;
+    expect(result).toMatchObject({ ok: false, failure: { code: 'timeout' } });
+    expect(!result.ok && result.failure.stage).toBeUndefined();
   });
 
   it('retry forgets a failure to start: the next turn starts a fresh worker', async () => {

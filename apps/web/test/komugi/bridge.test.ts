@@ -288,7 +288,7 @@ describe('komugi bridge', () => {
     expect(input.fen.split(' ')[4]).toBe('-');
   });
 
-  it('gives no history when Black ends the draft right after a White placement', () => {
+  it('starts the history at the end of the draft when Black ends it right after a White placement', () => {
     const marshal = (column: number, row: number): Move => ({ kind: 'drop', role: 'marshal', to: fromRulebook(column, row) });
     const soldier = (column: number, row: number): Move => ({ kind: 'drop', role: 'soldier', to: fromRulebook(column, row) });
     const opening = [marshal(5, 9), marshal(5, 1), soldier(5, 7)];
@@ -298,18 +298,28 @@ describe('komugi bridge', () => {
     const reply = komugiReplyToLigungi(before, { action: komugiAction(before, 'D:soldier@3-5+done') });
     expect(reply).toEqual({ moves: [soldier(5, 3)], doneNextTurn: true });
 
-    // White places again, then Black's done ends the draft: White has one more piece than gungi.js allows.
+    // White places again, then Black's done ends the draft: White has one more piece, which Komugi's draft cannot leave.
     const longer = [...opening, soldier(5, 3), soldier(4, 7), { kind: 'done' } as const];
     const endedAhead = advanced(toFen(playAll(start(), longer)));
     expect(endedAhead.phase).toBe('play');
-    expect(komugiSearchInput(endedAhead, longer)).toEqual({ fen: komugiFen(endedAhead), history: null });
+    // So the history starts at the end of the draft: empty there, then the moves of the play phase.
+    expect(komugiSearchInput(endedAhead, longer)).toEqual({ fen: komugiFen(endedAhead), history: [], start: komugiFen(endedAhead) });
+    const played: Move[] = [...longer];
+    for (let ply = 0; ply < 4; ply++) played.push(legalMoves(playAll(start(), played)).find((move) => move.kind === 'move')!);
+    const later = advanced(toFen(playAll(start(), played)));
+    const ahead = komugiSearchInput(later, played);
+    expect(ahead.start).toBe(komugiFen(endedAhead));
+    expect(ahead.history).toHaveLength(4);
+    expect(toFen(positionFromKomugiFen(ahead.fen))).toBe(toFen(later));
+    expect(rootGame(ahead.fen, ahead.history, ahead.start, KOMUGI_RULES).stamp).toBe('present');
 
-    // White declaring done instead keeps the game expressible.
+    // White declaring done instead keeps the game expressible from the Advanced start.
     const even = [...opening, soldier(5, 3), { kind: 'done' } as const, { kind: 'done' } as const];
     const endedEven = advanced(toFen(playAll(start(), even)));
     expect(endedEven.phase).toBe('play');
     const input = komugiSearchInput(endedEven, even);
     expect(input.history).toEqual(['新帥(9-5-1)', '新帥(1-5-1)', '新兵(7-5-1)終', '新兵(3-5-1)終']);
+    expect(input.start).toBeUndefined();
     expect(rootGame(input.fen, input.history, undefined, KOMUGI_RULES).stamp).toBe('present');
   });
 
@@ -371,7 +381,7 @@ describe('komugi bridge', () => {
   it('agrees with Komugi along seeded random Advanced games', () => {
     const GAMES = 20;
     const MAX_PLIES = 80;
-    const seen = { play: 0, deferredDone: 0, placeThenDone: 0, history: 0, noHistory: 0 };
+    const seen = { play: 0, deferredDone: 0, placeThenDone: 0, history: 0, fromDraftEnd: 0 };
 
     for (let game = 0; game < GAMES; game++) {
       const random = makeRandom(20261121 + game);
@@ -382,18 +392,18 @@ describe('komugi bridge', () => {
       const moves: Move[] = [];
       const draftPlaced = { white: 0, black: 0 };
 
-      // Komugi's history, checked by Komugi's own replay. gungi.js cannot end a draft with White a piece ahead.
+      // Komugi's history, checked by Komugi's own replay. Komugi's draft (like gungi.js) cannot end with White a piece
+      // ahead: that history starts at the end of the draft.
       const checkHistory = (where: string): void => {
         const position = advanced(toFen(record.position));
         const input = komugiSearchInput(position, moves);
         expect(toFen(positionFromKomugiFen(input.fen)), where).toBe(toFen(position));
         const expressible = position.phase === 'draft' || draftPlaced.white <= draftPlaced.black;
-        expect(input.history !== null, where).toBe(expressible);
-        if (input.history === null) seen.noHistory++;
-        else {
-          seen.history++;
-          expect(rootGame(input.fen, input.history, undefined, KOMUGI_RULES).stamp, where).toBe('present');
-        }
+        expect(input.history, where).not.toBeNull();
+        expect(input.start === undefined, where).toBe(expressible);
+        if (input.start === undefined) seen.history++;
+        else seen.fromDraftEnd++;
+        expect(rootGame(input.fen, input.history, input.start, KOMUGI_RULES).stamp, where).toBe('present');
       };
 
       for (let ply = 0; ply < MAX_PLIES && !record.outcome; ply++) {
@@ -478,6 +488,6 @@ describe('komugi bridge', () => {
     expect(seen.deferredDone).toBeGreaterThan(0);
     expect(seen.placeThenDone).toBeGreaterThan(0);
     expect(seen.history).toBeGreaterThan(GAMES);
-    expect(seen.noHistory).toBeGreaterThan(0);
+    expect(seen.fromDraftEnd).toBeGreaterThan(0);
   }, 60_000);
 });

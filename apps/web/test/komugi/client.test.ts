@@ -3,7 +3,7 @@ import type { KomugiWorkerLike, ProbeSession, WorkerInitEnv, WorkerInitRequest, 
 import { applyMove, fromRulebook, initialPosition, legalMoves, moveToString, type Move, type Position } from '@ligungi/engine';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KOMUGI_RULES, komugiPlays, komugiReplyToLigungi, komugiSearchInput, type KomugiPosition } from '../../src/komugi/bridge.ts';
+import { KOMUGI_RULES, komugiFen, komugiPlays, komugiReplyToLigungi, komugiSearchInput, type KomugiPosition } from '../../src/komugi/bridge.ts';
 import { KomugiPlayer, findKomugiAssets, komugiRequest, type KomugiAssets, type KomugiTurn, type KomugiTurnInput } from '../../src/komugi/client.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -206,6 +206,19 @@ describe('komugi player', () => {
     void player.turn({ ...input, start: input.position, moves: [] });
     (await worker()).ready();
     expect(await searched()).toMatchObject({ fen: komugiSearchInput(input.position).fen, history: null });
+  });
+
+  it('sends the end of the draft as the start, with the play phase as history, when Black ended the draft a piece behind', async () => {
+    const { player, worker, searched } = setup();
+    // Black's done right after White's third placement leaves White a piece ahead, which Komugi's draft cannot.
+    const draft: Move[] = [marshal(5, 9), marshal(5, 1), soldier(5, 7), soldier(5, 3), soldier(4, 7), { kind: 'done' }];
+    const moves = [...draft];
+    for (let ply = 0; ply < 2; ply++) moves.push(legalMoves(game(moves).position).find((move) => move.kind === 'move')!);
+    void player.turn(game(moves));
+    (await worker()).ready();
+    const search = await searched();
+    expect(search).toMatchObject({ start: komugiFen(game(draft).position), history: komugiSearchInput(game(moves).position, moves).history });
+    expect(search.history).toHaveLength(2);
   });
 
   it('maps a reply to ligungi moves', async () => {

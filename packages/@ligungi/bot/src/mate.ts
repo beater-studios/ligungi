@@ -24,6 +24,15 @@ export const isForcedMate = (position: Position, moves: number): boolean => {
   return replies.every((reply) => matesWithin(applyMove(position, reply), moves));
 };
 
+/**
+ * Whether the attacker's move, leading to `next`, solves a mate problem with `moves` attacker moves left (this one
+ * included): a checking move that still forces mate, or any move that leaves the defender with no legal move. That one
+ * wins on the spot (docs/rules.md, section 9), so it is accepted although the search, which keeps to checking moves to
+ * stay fast, would not find it.
+ */
+export const solvesMate = (before: Position, next: Position, moves: number): boolean =>
+  legalMoves(next).length === 0 || (isMarshalAttacked(next, opposite(before.turn)) && isForcedMate(next, moves - 1));
+
 /** With the attacker to move: whether some checking move forces mate within `moves` attacker moves. */
 export const matesWithin = (position: Position, moves: number): boolean =>
   checkingMoves(position).some(({ next }) => isForcedMate(next, moves - 1));

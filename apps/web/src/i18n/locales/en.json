@@ -540,7 +540,13 @@
     "stormBest": "Puzzle Storm, best",
     "streakBest": "Puzzle Streak, best",
     "lessons": "Lessons",
-    "lessonsDone": "{done} of {total} stages"
+    "lessonsDone": "{done} of {total} stages",
+    "discord": {
+      "title": "Join the community",
+      "text": "Find opponents, get the Weekly Arena reminders and results, ask about the rules and share your games on our Discord server.",
+      "join": "Join the Discord",
+      "close": "Close"
+    }
   },
   "create": {
     "speed": "Pace",
@@ -955,7 +961,7 @@
     "allDone": "You finished every lesson. Keep training with the puzzles.",
     "mateDefends": "Right! Your opponent defends...",
     "mateWrong": "That move does not force mate. Try another one.",
-    "mateNotCheck": "Here every move must attack the Marshal. Try another one.",
+    "mateNotCheck": "Here every move must attack the Marshal, or leave the opponent no move at all. Try another one.",
     "declareDone": "Done (済み)",
     "loginToSave": "Sign in to keep your progress on your account.",
     "notFound": "Lesson not found.",
@@ -1342,7 +1348,7 @@
     "taskMate": "{color, select, white {White} other {Black}} to play and mate in {n}",
     "taskMaterial": "{color, select, white {White} other {Black}} to play and win material",
     "correct": "Right! Your opponent answers...",
-    "notCheck": "In mates, every move must attack the Marshal. Try another one.",
+    "notCheck": "In mates, every move must attack the Marshal, or leave the opponent no move at all. Try another one.",
     "wrong": "That is not the best move. Try another one.",
     "solved": "Solved!",
     "solvedAfterFail": "Solved, but not at the first try.",
@@ -2125,12 +2131,12 @@
         "description": "Play Gungi, the HUNTER×HUNTER board game, online and for free, with the official rules."
       },
       "home": {
-        "title": "ligungi · Play Gungi online for free",
-        "description": "Play Gungi, the HUNTER×HUNTER strategy game, online and for free: rated games, against the computer or with friends, with the official 2022 rules."
+        "title": "Play Gungi online free, with the official rules · ligungi",
+        "description": "Play Gungi, the HUNTER×HUNTER strategy game, online and free with the official 2022 rules: rated games, the computer, puzzles and lessons, no ads."
       },
       "learn": {
-        "title": "How to play Gungi: rules and pieces · ligungi",
-        "description": "Learn to play Gungi: how each piece moves, towers of up to three, the draft and checkmate, with interactive practice on the board."
+        "title": "Gungi rules and how to play (official 2022 rulebook) · ligungi",
+        "description": "The official Gungi rules from the 2022 rulebook: how each piece moves, towers of up to three, the draft and checkmate, with interactive practice on the board."
       },
       "about": {
         "title": "About ligungi",
@@ -2138,7 +2144,7 @@
       },
       "faq": {
         "title": "Gungi frequently asked questions · ligungi",
-        "description": "Answers about the official Gungi rules, accounts, ratings and games on ligungi."
+        "description": "Is Gungi a real game? Answers about the official rules, the app, accounts, ratings and tournaments on ligungi."
       },
       "contact": {
         "title": "Contact · ligungi",
@@ -2222,8 +2228,14 @@
       },
       "arena": {
         "title": "Weekly Arena · ligungi",
-        "description": "Every Saturday at 18:00 UTC: a 90-minute Gungi tournament on ligungi, Advanced mode at 5+3, rated. Join anytime and play as many games as you can."
+        "description": "Every Saturday at 18:00 UTC: a 2-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
       }
+    },
+    "subpages": {
+      "lesson": "{stage}: an interactive Gungi lesson · ligungi",
+      "practice": "{position} · Gungi practice · ligungi",
+      "ranking": "Gungi leaderboard, {mode} mode · ligungi",
+      "rankingDescription": "The best Gungi players in the {mode} mode on ligungi, by Glicko-2 rating, with their games, wins, draws and losses."
     }
   },
   "discordActivity": {
@@ -2286,7 +2298,7 @@
     "minutes": "{n} minutes",
     "seasonZero": "Season 0",
     "howTitle": "How it works",
-    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win.\nLeaving the page pauses you. Come back whenever you like.\nPairings close 8 minutes before the end. Games still running at the end don't count.",
+    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win.\nLeaving the page pauses you. Come back whenever you like.\nPairings close 15 minutes before the end. Games still running at the end don't count.",
     "timezone": "Times in your time zone ({zone}).",
     "playersTitle": "Players ({count})",
     "standings": "Standings",

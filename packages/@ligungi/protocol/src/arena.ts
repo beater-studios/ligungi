@@ -4,13 +4,13 @@ import type { TimeControl } from './time.ts';
 import type { UserRef } from './users.ts';
 
 /**
- * The weekly Arena: one tournament every Saturday at 18:00 UTC, in the Advanced mode at 5+3, for 90 minutes, rated. Players
+ * The weekly Arena: one tournament every Saturday at 18:00 UTC, in the Advanced mode at 10+5, for 2 hours, rated. Players
  * join and leave at any time and are paired again as soon as they finish a game (as in lichess's Arena).
  */
 export const ARENA = {
   mode: 'advanced' as Mode,
-  timeControl: { initial: 300, increment: 3 } as TimeControl,
-  durationMinutes: 90,
+  timeControl: { initial: 600, increment: 5 } as TimeControl,
+  durationMinutes: 120,
   /** Day of the week (0 = Sunday, UTC) and time (UTC) of the weekly start. */
   weekday: 6,
   hour: 18,
@@ -18,8 +18,8 @@ export const ARENA = {
   /** Players needed at the start; with fewer, the Arena waits `startGraceMinutes` and is then canceled. */
   minPlayers: 4,
   startGraceMinutes: 10,
-  /** No new pairings this close to the end: a 5+3 game with a draft rarely ends sooner, and games still running at the end do not count. */
-  pairingCutoffMinutes: 8,
+  /** No new pairings this close to the end: a 10+5 game with a draft rarely ends sooner, and games still running at the end do not count. */
+  pairingCutoffMinutes: 15,
   /** Games a player needs for a trophy. */
   trophyMinGames: 3,
   /** A draw before this many moves of the play phase (the draft does not count) gives no points. */

@@ -1,6 +1,10 @@
+## ¿El Gungi es un juego real?
+
+Sí. El Gungi nació como un juego ficticio en el manga HUNTER×HUNTER, y en 2022 Universal Music lo publicó como un juego de mesa real, con un reglamento oficial. En ligungi puedes jugarlo online y gratis con esas reglas oficiales: [juega ahora](/) o [aprende a jugar](/learn).
+
 ## ¿Qué es el Gungi?
 
-Un juego de estrategia para dos jugadores, creado para el manga HUNTER×HUNTER y publicado como juego real en 2022. Se parece al shogi, pero las piezas pueden apilarse en torres de hasta tres, y la altura de la torre aumenta el alcance de la pieza de arriba. Mira [cómo jugar](/learn).
+Un juego de estrategia para dos jugadores. Se parece al shogi, pero las piezas pueden apilarse en torres de hasta tres, y la altura de la torre aumenta el alcance de la pieza de arriba. Mira [cómo jugar](/learn).
 
 ## ¿Las reglas son de verdad las oficiales?
 
@@ -24,7 +28,7 @@ Usamos Glicko-2, con una puntuación distinta para cada modo. Mientras la puntua
 
 ## ¿Hay torneos?
 
-Sí: la [Arena semanal](/arena), cada sábado a las 18:00 UTC, 90 minutos en el modo Avanzado a 5+3, con puntuación. Entra cuando quieras y juega todas las partidas que puedas: al terminar una, te emparejan de nuevo con alguien cerca de ti en la clasificación. La victoria vale 2 puntos (4 después de dos victorias seguidas) y las tablas 1, y usar el berserk antes de tu primera jugada (la mitad del reloj) da un punto más si ganas. Los trofeos van a tu perfil, y el campeón de cada temporada se lleva el trofeo de la temporada. Los avisos y resultados se publican en nuestro [servidor de Discord](discord).
+Sí: la [Arena semanal](/arena), cada sábado a las 18:00 UTC, 2 horas en el modo Avanzado a 10+5, con puntuación. Entra cuando quieras y juega todas las partidas que puedas: al terminar una, te emparejan de nuevo con alguien cerca de ti en la clasificación. La victoria vale 2 puntos (4 después de dos victorias seguidas) y las tablas 1, y usar el berserk antes de tu primera jugada (la mitad del reloj) da un punto más si ganas. Los trofeos van a tu perfil, y el campeón de cada temporada se lleva el trofeo de la temporada. Los avisos y resultados se publican en nuestro [servidor de Discord](discord).
 
 ## ¿Por qué no puedo hacer una jugada que pone en peligro a mi Mariscal?
 

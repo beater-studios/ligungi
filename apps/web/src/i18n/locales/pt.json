@@ -540,7 +540,13 @@
     "stormBest": "Puzzle Storm, recorde",
     "streakBest": "Puzzle Streak, recorde",
     "lessons": "Lições",
-    "lessonsDone": "{done} de {total} etapas"
+    "lessonsDone": "{done} de {total} etapas",
+    "discord": {
+      "title": "Junte-se à comunidade",
+      "text": "Ache adversários, receba os avisos e resultados da Arena semanal, tire dúvidas sobre as regras e compartilhe suas partidas no nosso servidor do Discord.",
+      "join": "Entrar no Discord",
+      "close": "Fechar"
+    }
   },
   "create": {
     "speed": "Ritmo",
@@ -955,7 +961,7 @@
     "allDone": "Você terminou todas as lições. Continue treinando nos puzzles.",
     "mateDefends": "Isso! O adversário se defende...",
     "mateWrong": "Esse lance não força o mate. Tente outro.",
-    "mateNotCheck": "Aqui cada lance precisa atacar o Marechal. Tente outro.",
+    "mateNotCheck": "Aqui cada lance precisa atacar o Marechal ou deixar o adversário sem nenhum lance. Tente outro.",
     "declareDone": "Pronto (済み)",
     "loginToSave": "Entre para guardar o progresso na sua conta.",
     "notFound": "Lição não encontrada.",
@@ -1342,7 +1348,7 @@
     "taskMate": "{color, select, white {Branco} other {Preto}} joga e dá mate em {n}",
     "taskMaterial": "{color, select, white {Branco} other {Preto}} joga e ganha material",
     "correct": "Isso! O adversário responde...",
-    "notCheck": "Nos mates, todo lance precisa atacar o Marechal. Tente outro.",
+    "notCheck": "Nos mates, todo lance precisa atacar o Marechal ou deixar o adversário sem nenhum lance. Tente outro.",
     "wrong": "Não é o melhor lance. Tente outro.",
     "solved": "Resolvido!",
     "solvedAfterFail": "Resolvido, mas não de primeira.",
@@ -2125,12 +2131,12 @@
         "description": "Jogue Gungi, o jogo de tabuleiro de HUNTER×HUNTER, online e de graça, com as regras oficiais."
       },
       "home": {
-        "title": "ligungi · Jogue Gungi online grátis",
-        "description": "Jogue Gungi, o jogo de estratégia de HUNTER×HUNTER, online e de graça: ranqueadas, contra o computador ou com amigos, com as regras oficiais de 2022."
+        "title": "Jogue Gungi online grátis, com as regras oficiais · ligungi",
+        "description": "Jogue Gungi, o jogo de estratégia de HUNTER×HUNTER, online e de graça com as regras oficiais de 2022: ranqueadas, computador, puzzles e lições, sem anúncios."
       },
       "learn": {
-        "title": "Como jogar Gungi: regras e peças · ligungi",
-        "description": "Aprenda a jogar Gungi: como cada peça se move, torres de até três, draft e xeque-mate, com treino interativo no tabuleiro."
+        "title": "Regras do Gungi e como jogar (livro oficial de 2022) · ligungi",
+        "description": "As regras oficiais do Gungi, do livro de regras de 2022: como cada peça se move, torres de até três, o draft e o xeque-mate, com treino interativo no tabuleiro."
       },
       "about": {
         "title": "Sobre o ligungi",
@@ -2138,7 +2144,7 @@
       },
       "faq": {
         "title": "Perguntas frequentes sobre Gungi · ligungi",
-        "description": "Respostas sobre as regras oficiais do Gungi, contas, ranking e partidas no ligungi."
+        "description": "Gungi é um jogo de verdade? Respostas sobre as regras oficiais, o app, contas, ranking e torneios no ligungi."
       },
       "contact": {
         "title": "Contato · ligungi",
@@ -2222,8 +2228,14 @@
       },
       "arena": {
         "title": "Arena semanal · ligungi",
-        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 90 minutos no ligungi, modo Avançado em 5+3, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
+        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 2 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
       }
+    },
+    "subpages": {
+      "lesson": "{stage}: lição interativa de Gungi · ligungi",
+      "practice": "{position} · prática de Gungi · ligungi",
+      "ranking": "Ranking de Gungi, modo {mode} · ligungi",
+      "rankingDescription": "Os melhores jogadores de Gungi no modo {mode} do ligungi, pelo rating Glicko-2, com suas partidas, vitórias, empates e derrotas."
     }
   },
   "discordActivity": {
@@ -2286,7 +2298,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Como funciona",
-    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 8 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
+    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
     "timezone": "Horários no seu fuso ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Classificação",

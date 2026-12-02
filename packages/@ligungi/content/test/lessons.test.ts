@@ -1,4 +1,4 @@
-import { mateDistance } from '@ligungi/bot';
+import { mateDistance, solvesMate } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, parseFen, positionProblems, toFen } from '@ligungi/engine';
 import { LESSON_EXERCISES, LESSON_STAGES, lessonDone, lessonStars, playLesson, startLesson, type LessonExercise } from '../src/index.ts';
 import { describe, expect, it } from 'vitest';
@@ -42,6 +42,19 @@ describe('lessons', () => {
       } else {
         expect(shortest(exercise, exercise.par + 1), exercise.id).toBe(exercise.par);
       }
+    }
+  });
+
+  // Mate exercises follow the tsume convention, but a move that leaves the defender no move at all wins at once, so the
+  // exercise takes it too: mate-corner has two such moves that attack nothing.
+  it('accepts in a mate exercise any move that leaves the defender no move, attacking the Marshal or not', () => {
+    const exercise = LESSON_EXERCISES.find((candidate) => candidate.id === 'mate-corner')!;
+    const start = parseFen(exercise.fen);
+    for (const text of ['e6f5', 'h6h7']) {
+      const next = applyMove(start, legalMoves(start).find((move) => moveToString(move) === text)!);
+      expect(isMarshalAttacked(next, next.turn), text).toBe(false);
+      expect(legalMoves(next), text).toEqual([]);
+      expect(solvesMate(start, next, 1), text).toBe(true);
     }
   });
 

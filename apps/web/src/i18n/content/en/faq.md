@@ -1,6 +1,10 @@
+## Is Gungi a real game?
+
+Yes. Gungi began as a fictional game in the HUNTER×HUNTER manga, and in 2022 Universal Music released it as a real board game, with an official rulebook. On ligungi you can play it online for free with those official rules: [play now](/) or [learn how to play](/learn).
+
 ## What is Gungi?
 
-A two-player strategy game created for the HUNTER×HUNTER manga and released as a real game in 2022. It resembles shogi, but pieces can be stacked into towers of up to three, and the height of the tower extends the reach of the piece on top. See [how to play](/learn).
+A two-player strategy game. It resembles shogi, but pieces can be stacked into towers of up to three, and the height of the tower extends the reach of the piece on top. See [how to play](/learn).
 
 ## Are these really the official rules?
 
@@ -24,7 +28,7 @@ We use Glicko-2, with a separate rating for each mode. While a rating is still u
 
 ## Are there tournaments?
 
-Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 90 minutes in the Advanced mode at 5+3, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
+Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 2 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
 
 ## Why can I not make a move that puts my Marshal in danger?
 

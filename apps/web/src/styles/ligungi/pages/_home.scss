@@ -215,6 +215,93 @@
   gap: 0.4rem 1rem;
 }
 
+// The invitation to the Discord server, in Discord's own color so it is recognized at a glance (white text on it
+// keeps a 4.6:1 contrast in both themes).
+$discord-blurple: #5865f2;
+
+.ligungi-home__discord {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.1rem;
+
+  h2 {
+    margin: 0;
+    color: $c-font-clear;
+    font-size: 1.15rem;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  // Beside the other cards of a narrower layout, a full-width button would stretch across the page.
+  @media (max-width: at-most($x-large)) {
+    grid-column: 1 / -1;
+  }
+}
+
+.ligungi-home__discord-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 1.5rem;
+
+  svg {
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    fill: $discord-blurple;
+  }
+}
+
+.ligungi-home__discord-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  color: $c-font-dim;
+  cursor: pointer;
+
+  &:hover {
+    color: $c-font-clear;
+  }
+}
+
+.ligungi-home__discord-join {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  align-self: stretch;
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  background: $discord-blurple;
+  color: #fff;
+  font-weight: 600;
+
+  &:hover,
+  &:focus-visible {
+    background: #4752c4;
+    color: #fff;
+  }
+
+  svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: currentColor;
+  }
+
+  @media (min-width: at-least($small)) and (max-width: at-most($x-large)) {
+    align-self: flex-start;
+  }
+}
+
 .ligungi-home__leaders,
 .ligungi-home__training {
   padding: 1rem 1.1rem;
@@ -517,6 +604,11 @@
   }
 
   .ligungi-home__live {
+    order: 7;
+  }
+
+  // After the live game: under it in the page, and still before the leaders.
+  .ligungi-home__discord {
     order: 7;
   }
 

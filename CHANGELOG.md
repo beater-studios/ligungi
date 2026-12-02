@@ -8,6 +8,38 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.12.7] - 2026-12-02
+
+### Fixed
+
+- In mate puzzles, Puzzle Racer and the mate lessons, a move that leaves the opponent no move at all now counts as solving, even when it does not attack the Marshal: under the rules it wins at once, a mate like any other. Before, it was marked wrong because every move had to attack the Marshal.
+
+## [0.12.6] - 2026-12-01
+
+### Added
+
+- An invitation to the Discord server on the home page, under the live game, for players who never found it in the menus. It can be closed, and accounts already linked to Discord do not see it.
+
+## [0.12.5] - 2026-12-01
+
+### Security
+
+- The server image updates OpenSSL to 3.5.10 (CVE-2026-124709), ahead of a rebuilt Node.js image.
+
+## [0.12.4] - 2026-12-01
+
+### Changed
+
+- The Weekly Arena is now played at 10+5 for 2 hours, as voted by the players on Discord (it was 5+3 for 90 minutes). It still starts every Saturday at 18:00 UTC, and new pairings stop 15 minutes before the end.
+- Shorter titles for the practice pages in search results.
+
+## [0.12.3] - 2026-12-01
+
+### Changed
+
+- Search engines get clearer titles and descriptions for the home page and the rules, and the FAQ starts by answering whether Gungi is a real game.
+- Each lesson stage, practice position and mode leaderboard now has its own page in search results, with its own title and description. Games, profiles and other pages that are personal or change all the time are kept out of search results.
+
 ## [0.12.2] - 2026-11-30
 
 ### Security
@@ -452,7 +484,12 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.2...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.7...HEAD
+[0.12.7]: https://github.com/beater-studios/ligungi/compare/v0.12.6...v0.12.7
+[0.12.6]: https://github.com/beater-studios/ligungi/compare/v0.12.5...v0.12.6
+[0.12.5]: https://github.com/beater-studios/ligungi/compare/v0.12.4...v0.12.5
+[0.12.4]: https://github.com/beater-studios/ligungi/compare/v0.12.3...v0.12.4
+[0.12.3]: https://github.com/beater-studios/ligungi/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/beater-studios/ligungi/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/beater-studios/ligungi/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/beater-studios/ligungi/compare/v0.11.0...v0.12.0

@@ -458,6 +458,14 @@ export class Arenas {
   }
 
   #ensureUpcoming(now: number): void {
+    // A new weekly clock or length also applies to the Arena already scheduled, keeping the players who joined it.
+    const { initial, increment } = ARENA.timeControl;
+    this.#db
+      .prepare(
+        `update arenas set clock_initial = ?, clock_increment = ?, duration = ?
+         where status = 'created' and (clock_initial != ? or clock_increment != ? or duration != ?)`,
+      )
+      .run(initial, increment, ARENA.durationMinutes, initial, increment, ARENA.durationMinutes);
     const open = this.#db.prepare(`select 1 from arenas where status in ('created', 'started')`).get();
     if (!open) this.create(nextArenaStart(now));
   }

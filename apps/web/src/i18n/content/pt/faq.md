@@ -1,6 +1,10 @@
+## Gungi é um jogo de verdade?
+
+Sim. O Gungi nasceu como um jogo fictício no mangá HUNTER×HUNTER, e em 2022 a Universal Music o lançou como um jogo de tabuleiro de verdade, com um livro de regras oficial. No ligungi você joga online e de graça, com essas regras oficiais: [jogue agora](/) ou [aprenda a jogar](/learn).
+
 ## O que é Gungi?
 
-Um jogo de estratégia para dois jogadores, criado para o mangá HUNTER×HUNTER e lançado como jogo de verdade em 2022. Lembra o shogi, mas as peças podem ser empilhadas em torres de até três, e a altura da torre aumenta o alcance da peça de cima. Veja [como jogar](/learn).
+Um jogo de estratégia para dois jogadores. Lembra o shogi, mas as peças podem ser empilhadas em torres de até três, e a altura da torre aumenta o alcance da peça de cima. Veja [como jogar](/learn).
 
 ## As regras são mesmo as oficiais?
 
@@ -24,7 +28,7 @@ Usamos o Glicko-2, com um rating separado para cada modo. Enquanto o rating aind
 
 ## Tem torneios?
 
-Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), 90 minutos no modo Avançado em 5+3, ranqueada. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. Os avisos e resultados saem no nosso [servidor do Discord](discord).
+Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), 2 horas no modo Avançado em 10+5, ranqueada. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. Os avisos e resultados saem no nosso [servidor do Discord](discord).
 
 ## Por que não consigo fazer um lance que deixa meu Marechal em perigo?
 

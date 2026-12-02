@@ -1,12 +1,13 @@
 import type { BotLevel } from '@ligungi/bot';
 import { legalMoves, opposite, parseFen, parseMove, repetitionKey, toFen, type Color } from '@ligungi/engine';
-import { PRACTICE_LEVEL, PRACTICE_POSITIONS, PRACTICE_SECTIONS, practiceResult, type PracticeGoal, type PracticePosition } from '@ligungi/content';
+import { PRACTICE_LEVEL, PRACTICE_POSITIONS, PRACTICE_SECTIONS, practiceResult, type PracticePosition } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
-import { useT, type Messages } from '../i18n/index.ts';
+import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { useLocalGame } from '../game/localGame.ts';
+import { practiceGoalText as goalText } from '../learn/practiceGoal.ts';
 import { usePracticeProgress, type PracticeProgress } from '../learn/practiceProgress.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
@@ -14,9 +15,6 @@ import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 
 const MIN_THINK_MS = 450;
-
-const goalText = (t: Messages, goal: PracticeGoal): string =>
-  goal.kind === 'mate' ? t.practice.goalMate(goal.moves) : goal.kind === 'win' ? t.practice.goalWin(goal.moves) : t.practice.goalSurvive(goal.moves);
 
 const LoginLine = () => {
   const t = useT();

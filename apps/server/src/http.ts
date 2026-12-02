@@ -211,7 +211,8 @@ export const pageLang = (search: URLSearchParams, acceptLanguage: string | undef
  * request language when there is one, else that language's shell, else the bare index.html (development builds).
  */
 const pageFile = (base: string, pathname: string, lang: Lang, fixed: boolean): string => {
-  const slug = pathname === '/' ? 'home' : /^\/([a-z]+)$/.exec(pathname)?.[1];
+  // A page or one level of subpage (/lessons/towers), in letters and hyphens only, so it never leaves the folder.
+  const slug = pathname === '/' ? 'home' : /^\/([a-z]+(?:\/[a-z][a-z-]*)?)$/.exec(pathname)?.[1];
   const candidates = [
     ...(slug ? [join(base, 'pages', lang, `${slug}${fixed ? '' : '.auto'}.html`)] : []),
     join(base, 'pages', lang, 'shell.html'),

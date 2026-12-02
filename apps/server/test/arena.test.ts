@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ArenaView, GameView, NoticeView, PlayerArenas, ServerMessage } from '@ligungi/protocol';
+import { ARENA, type ArenaView, type GameView, type NoticeView, type PlayerArenas, type ServerMessage } from '@ligungi/protocol';
 import { pairCandidates } from '../src/arenas.ts';
 import { arenaMessage } from '../src/arena-announce.ts';
 import { firstMove, signup, useServer, type Client } from './helpers.ts';
@@ -41,6 +41,7 @@ describe('arena announcements', () => {
     expect(soon.content).toContain('<@&999>');
     expect(soon.content).toContain('<t:1800000000:t>');
     expect(soon.content).toContain('https://ligungi.org/arena/abc');
+    expect(soon.content).toContain('Advanced · 10+5 · 2 hours · rated.');
     expect(soon.roles).toEqual(['999']);
     const done = arenaMessage(
       {
@@ -217,7 +218,8 @@ describe('weekly arena', () => {
     expect(views[0]!.canBerserk).toBe(true);
     white.send({ t: 'berserk', game: gameId });
     const after = await white.waitGame(gameId, (g) => g.berserk.white);
-    expect(after.clock?.white).toBe(150_000);
+    const half = (ARENA.timeControl.initial * 1000) / 2;
+    expect(after.clock?.white).toBe(half);
     expect(after.canBerserk).toBe(false);
     // White moves; Black may still go berserk, but not once Black has moved.
     white.send({ t: 'move', game: gameId, move: firstMove(after), ply: 0 });
@@ -230,7 +232,7 @@ describe('weekly arena', () => {
     // The halved clock and the flag survive a reload of the stored game.
     const stored = server.app.db.prepare('select berserk, clock_white from games where id = ?').get(gameId) as { berserk: string; clock_white: number };
     expect(stored.berserk).toBe('w');
-    expect(stored.clock_white).toBeLessThanOrEqual(150_000);
+    expect(stored.clock_white).toBeLessThanOrEqual(half);
     // A quick win after berserk scores no extra point.
     black.send({ t: 'resign', game: gameId });
     await white.waitGame(gameId, (g) => g.status === 'ended');
@@ -332,5 +334,21 @@ describe('weekly arena', () => {
     const list = server.app.arenas.list(null);
     expect(list.current?.startsAt).toBe(Date.UTC(2026, 11, 5, 18, 0));
     expect(list.current?.season).toBe('S0');
+  });
+
+  it('moves the scheduled Arena to a new weekly clock and length, keeping who joined', async () => {
+    const clock = Date.UTC(2026, 10, 27, 12, 0);
+    const server = await start({ now: () => clock, arenas: true });
+    const id = server.app.arenas.list(null).current!.id;
+    const c = client();
+    await signup(c, 'early1');
+    expect((await c.request('POST', `/api/arena/${id}/join`)).status).toBe(200);
+    server.app.db.prepare('update arenas set clock_initial = 300, clock_increment = 3, duration = 90 where id = ?').run(id);
+    server.app.arenas.tick();
+    const view = server.app.arenas.list(null).current!;
+    expect(view.id).toBe(id);
+    expect(view.timeControl).toEqual(ARENA.timeControl);
+    expect(view.durationMinutes).toBe(ARENA.durationMinutes);
+    expect(server.app.db.prepare('select count(*) as n from arena_players where arena_id = ?').get(id)).toEqual({ n: 1 });
   });
 });

@@ -13,15 +13,17 @@ const MATE_1 = { id: '0a58673c', line: ['d3b5='] };
 const MATE_1B = { id: '15b08ef7', line: ['e6b3'] };
 const MATE_2 = { id: '233c9982', line: ['e5e2', 'f1g1', 'e2e1'] };
 const SEQUENCE = [MATERIAL.id, MATE_1.id, MATE_2.id, MATE_1B.id, ...Array.from({ length: 60 }, () => MATE_1.id)];
+// A mate in 3 where, after the first move and its answer, a move that does not attack the Marshal leaves it no move at all.
+const MATE_3_QUIET_WIN = { id: '9742ab9c', line: ['c2f5', 'b9a9'], win: 'f5i2x' };
 
-const setup = (randoms: number[] = []) => {
+const setup = (randoms: number[] = [], sequence: readonly string[] = SEQUENCE) => {
   const db = openDatabase(':memory:');
   let now = 1_000_000;
   const changes: string[] = [];
   const racers = new Racers(db, {
     now: () => now,
     random: () => randoms.shift() ?? 0.99,
-    sequence: () => [...SEQUENCE],
+    sequence: () => [...sequence],
     onChange: (id) => changes.push(id),
     schedule: () => undefined,
   });
@@ -108,6 +110,17 @@ describe('Puzzle Racer', () => {
     expect(racers.view(id, me)!.you).toMatchObject({ index: 4, score: 3 });
     // An illegal move is not counted either way.
     expect(racers.move(id, me, 4, 'zz')).toBeNull();
+  });
+
+  it('counts a move that leaves the defender no move as solving a mate, though it does not attack the Marshal', () => {
+    const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
+    const me = guest(1);
+    const id = racers.create(me, 'friends');
+    racers.start(id, me);
+    advance(RACE_COUNTDOWN_MS);
+    expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
+    expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.win)).toBe(true);
+    expect(racers.view(id, me)!.you).toMatchObject({ index: 1, score: 2, combo: 2 });
   });
 
   it('adds a point at each combo mark', () => {

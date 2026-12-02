@@ -16,6 +16,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
 | Several server processes (message broker) | Only needed with many concurrent players | L | Low | internal |
+| Node 24.23.0 (released 2026-12-01; the project is on 24.22.3) | Keeps the runtime current. `.nvmrc`, the `engines` floor and the Dockerfile image (tag and digest) move together, as AGENTS.md asks. Check its release notes first: if it is a security release it is due at once, otherwise it can wait for the next change to the image. Its Alpine image still ships OpenSSL 3.5.9, so the `apk upgrade` of `libssl3` and `libcrypto3` in the Dockerfile stays until a Node image comes with the fixed OpenSSL | S | Medium | internal |
 | OpenSSF Baseline Levels 2 and 3 (project 17331 on bestpractices.dev) | Level 1 was reached on 2026-12-01. The higher levels ask for more around releases and process, such as signed releases or attestations, an SBOM per release, a documented security assessment of the design, and a way to confirm contributors may submit their changes (DCO or CLA). Fill in the form for Level 2 first to see exactly which criteria are missing. The README badge (`baseline.svg`) shows the highest level reached, so it needs no change | M | Low | internal |
 
 ## Play

@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.5] - 2026-12-01
+
+### Security
+
+- The server image updates OpenSSL to 3.5.10 (CVE-2026-124709), ahead of a rebuilt Node.js image.
+
 ## [0.12.4] - 2026-12-01
 
 ### Changed
@@ -462,7 +468,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.4...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.5...HEAD
+[0.12.5]: https://github.com/beater-studios/ligungi/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/beater-studios/ligungi/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/beater-studios/ligungi/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/beater-studios/ligungi/compare/v0.12.1...v0.12.2

@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- Zen mode fills the window: the board grows to the full height of the screen and sits, with the players' column, in the middle both ways. The typed move field and the screen reader panel stay under the board and count in that height.
+
 ## [0.12.8] - 2026-12-02
 
 ### Security

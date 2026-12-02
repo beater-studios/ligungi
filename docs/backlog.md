@@ -10,6 +10,9 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 |---|---|---|---|---|
 | Password recovery by email | Needs an outgoing email service | M | Medium | lichess, internal, lishogi |
 | Captcha instead of the per-username login lockout | Today 20 wrong passwords lock an account for 15 minutes, which an attacker can abuse | M | Low | internal |
+| No computer or analysis help on a rated game in progress: `/computer?fen=` and the analysis board refuse (or hide the computer for) a position that matches one of the account's rated games in progress | Today a player can copy the position of a live game into `/computer?fen=` and see the move the computer would play. The easiest way to cheat, and a stronger one once Komugi is on the site. It does not stop a position set up by hand, but it removes the shortcut. The server knows the account's games in progress, so the page can ask it before offering the computer | S | Medium | lichess |
+| Tab-leave counts in rated games (the "blurs" of lichess): how often a player left the page during their own turn, shown to the moderators on the game and on cheating reports | A cheap signal for reviewing reports. Never a penalty on its own: a second screen, a phone call or a notification also take the focus away, and an engine on another device leaves no trace. Stored per game and player, read only on `/mod` | S | Low | lichess |
+| Refuse synthetic clicks on the board (`event.isTrusted` false on the board's pointer events) | Stops browser extensions that play by clicking the board from JavaScript; it cannot stop automation at the operating-system level. Only the board's pointer handlers check it: typed moves, the keyboard board and every input of the screen reader mode go through other paths and must keep working, and assistive technology (screen readers, voice control, switch access) produces trusted events. Needs a check with VoiceOver and the screen reader mode before shipping | S | Low | internal |
 
 ## Operations
 
@@ -23,7 +26,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
-| Kyu and dan ranks derived from the rating, shown beside names | Japanese-game flavor; easier to read than a number | S | Medium | lishogi |
 | Computer presets on quick pairing (play the bot at each level in one click) | Shortcut for the most common solo game | S | Low | lichess, lishogi |
 | Rotating Arena modes and clocks: each week's Arena in another mode or clock (say advanced one week, intermediate the next) | Asked by players after the first Arena was announced, so those who prefer a mode without a draft or another speed also get their week. Each Arena already stores its own mode and clock, and pairs by that mode's rating; it needs a weekly schedule, the mode and clock shown on the Arena pages, announcements and FAQ, and a decision on the season: today it adds up the points of every Arena, so a champion would mix modes (one season per mode, or count only one). With few active players, players who skip the weeks of a mode they do not play can leave an Arena below its minimum and get it canceled, so it waits for more players | M | Low | internal |
 | Correspondence tournaments: groups that play every game at 1, 3 or 7 days per move, all against all | Asked by a player, as on chess.com. Nobody has to be online at the same time, which suits a small community spread across time zones better than a live event. Builds on the correspondence games that already exist (deadlines, the draft plan). Round robin groups rather than an Arena: pairings, standings, tie-breaks, what a player who stops moving loses, and how it shows on profiles | L | Medium | lichess (Swiss with days per move), internal |
@@ -70,7 +72,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 |---|---|---|---|---|
 | Public API with personal tokens (and OAuth for third-party apps) | Lets the community build tools, bots and integrations | L | Medium | lichess |
 | Donations or patrons | Funding, if wanted | S | Low | lichess, lidraughts, lishogi |
-| Web push notifications with the site closed (correspondence turns, challenges) | Correspondence games last days, and today the turn notice (in the bell or as a browser notification) needs the site open in some tab. Needs a service worker, VAPID keys, a table of subscriptions and the server sending the messages (with `node:crypto`, or the `web-push` package, which would be a new dependency) | M | Medium | lichess |
 
 ## Code
 

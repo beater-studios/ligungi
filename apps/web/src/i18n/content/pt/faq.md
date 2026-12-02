@@ -28,7 +28,7 @@ Usamos o Glicko-2, com um rating separado para cada modo. Enquanto o rating aind
 
 ## Tem torneios?
 
-Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), 90 minutos no modo Avançado em 5+3, ranqueada. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. Os avisos e resultados saem no nosso [servidor do Discord](discord).
+Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), 2 horas no modo Avançado em 10+5, ranqueada. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. Os avisos e resultados saem no nosso [servidor do Discord](discord).
 
 ## Por que não consigo fazer um lance que deixa meu Marechal em perigo?
 

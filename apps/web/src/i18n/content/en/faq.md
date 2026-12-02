@@ -28,7 +28,7 @@ We use Glicko-2, with a separate rating for each mode. While a rating is still u
 
 ## Are there tournaments?
 
-Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 90 minutes in the Advanced mode at 5+3, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
+Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 2 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
 
 ## Why can I not make a move that puts my Marshal in danger?
 

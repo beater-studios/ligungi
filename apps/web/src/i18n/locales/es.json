@@ -2183,12 +2183,12 @@
       },
       "arena": {
         "title": "Arena semanal · ligungi",
-        "description": "Cada sábado a las 18:00 UTC: un torneo de Gungi de 90 minutos en ligungi, modo Avanzado a 5+3, con rating. Entra cuando quieras y juega todas las partidas que puedas."
+        "description": "Cada sábado a las 18:00 UTC: un torneo de Gungi de 2 horas en ligungi, modo Avanzado a 10+5, con rating. Entra cuando quieras y juega todas las partidas que puedas."
       }
     },
     "subpages": {
       "lesson": "{stage}: lección interactiva de Gungi · ligungi",
-      "practice": "{position} · práctica de Gungi contra la computadora · ligungi",
+      "practice": "{position} · práctica de Gungi · ligungi",
       "ranking": "Clasificación de Gungi, modo {mode} · ligungi",
       "rankingDescription": "Los mejores jugadores de Gungi en el modo {mode} de ligungi, por rating Glicko-2, con sus partidas, victorias, tablas y derrotas."
     }
@@ -2253,7 +2253,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Cómo funciona",
-    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos emparejamientos se cierran 8 minutos antes del final. Las partidas que no terminen antes del final no cuentan.",
+    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que no terminen antes del final no cuentan.",
     "timezone": "Horarios en tu zona horaria ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Clasificación",

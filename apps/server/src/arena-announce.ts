@@ -1,4 +1,4 @@
-import type { UserRef } from '@ligungi/protocol';
+import { ARENA, type UserRef } from '@ligungi/protocol';
 import type { ArenaEvent } from './arenas.ts';
 
 /** A message for the Discord channel: its text and who it may mention. */
@@ -15,6 +15,11 @@ const seasonName = (season: string): string => {
   const quarter = /^(\d{4})-Q([1-4])$/.exec(season);
   return quarter ? `the Q${quarter[2]} ${quarter[1]} season` : 'Season 0';
 };
+
+/** The weekly Arena's clock and length, as the announcements say them: "10+5", "2 hours". */
+const clock = `${ARENA.timeControl.initial / 60}+${ARENA.timeControl.increment}`;
+const hours = ARENA.durationMinutes / 60;
+const length = Number.isInteger(hours) ? `${hours} hour${hours === 1 ? '' : 's'}` : `${ARENA.durationMinutes} minutes`;
 
 /** Discord shows `<t:…:F>` in each reader's own time zone and language. */
 const when = (at: number, style: 'F' | 't' = 'F') => `<t:${Math.floor(at / 1000)}:${style}>`;
@@ -47,13 +52,13 @@ export const arenaMessage = (event: ArenaEvent, origin: string, roleId: string |
       const ping = roleId ? `<@&${roleId}> ` : '';
       const joined = event.joined === 1 ? '1 player is in so far' : `${event.joined} players are in so far`;
       return {
-        content: `${ping}The Weekly Arena starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · 5+3 · 90 minutes · rated. ${joined}.\nJoin: ${link}`,
+        content: `${ping}The Weekly Arena starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · ${clock} · ${length} · rated. ${joined}.\nJoin: ${link}`,
         roles: roleId ? [roleId] : [],
         users,
       };
     }
     case 'started':
-      return { content: `The Weekly Arena has started with ${event.joined} players! Jump in anytime in the next 90 minutes: ${link}`, roles: [], users };
+      return { content: `The Weekly Arena has started with ${event.joined} players! Jump in anytime in the next ${length}: ${link}`, roles: [], users };
     case 'canceled': {
       const next = event.next ? ` See you next time, ${when(event.next)}.` : '';
       const joined = event.joined === 1 ? '1 player joined' : `${event.joined} players joined`;

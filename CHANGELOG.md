@@ -4,6 +4,13 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-01
+
+### Changed
+
+- The Weekly Arena is now played at 10+5 for 2 hours, as voted by the players on Discord (it was 5+3 for 90 minutes). It still starts every Saturday at 18:00 UTC, and new pairings stop 15 minutes before the end.
+- Shorter titles for the practice pages in search results.
+
 ## [0.12.3] - 2026-12-01
 
 ### Changed
@@ -455,7 +462,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.3...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.4...HEAD
+[0.12.4]: https://github.com/beater-studios/ligungi/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/beater-studios/ligungi/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/beater-studios/ligungi/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/beater-studios/ligungi/compare/v0.12.0...v0.12.1

@@ -2183,12 +2183,12 @@
       },
       "arena": {
         "title": "Arena semanal · ligungi",
-        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 90 minutos no ligungi, modo Avançado em 5+3, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
+        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 2 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
       }
     },
     "subpages": {
       "lesson": "{stage}: lição interativa de Gungi · ligungi",
-      "practice": "{position} · prática de Gungi contra o computador · ligungi",
+      "practice": "{position} · prática de Gungi · ligungi",
       "ranking": "Ranking de Gungi, modo {mode} · ligungi",
       "rankingDescription": "Os melhores jogadores de Gungi no modo {mode} do ligungi, pelo rating Glicko-2, com suas partidas, vitórias, empates e derrotas."
     }
@@ -2253,7 +2253,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Como funciona",
-    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 8 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
+    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
     "timezone": "Horários no seu fuso ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Classificação",

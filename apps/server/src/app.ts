@@ -58,7 +58,7 @@ import { Studies } from './studies.ts';
 import { Tv } from './tv.ts';
 import { TwoFactor } from './two-factor.ts';
 import { ANONYMOUS_NAME, Users } from './users.ts';
-import { createLimits } from './limits.ts';
+import { SOCKETS_PER_SESSION, createLimits } from './limits.ts';
 import { createPlayerLists } from './player-lists.ts';
 import { createSocketHandler } from './ws.ts';
 
@@ -122,7 +122,7 @@ const createDeps = (config: ServerConfig) => {
   const users = new Users(db, config.now);
   const notices = new Notices(db, config.now);
   const hub = new Hub();
-  const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter } = createLimits(config.now);
+  const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter, lobbyLimiter, socialLimiter } = createLimits(config.now);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
 
@@ -414,6 +414,8 @@ const createDeps = (config: ServerConfig) => {
     studies,
     studyLimiter,
     searchLimiter,
+    lobbyLimiter,
+    socialLimiter,
     tvGames,
     lobbyView,
     publishLobby,
@@ -567,6 +569,12 @@ export const createApp = (config: ServerConfig): App => {
       const session = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)));
       if (url.pathname !== '/ws' || !session || !sameOrigin(req)) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+      // One connection per tab: a session holding many more is a script, not a player.
+      if (hub.clients().filter((client) => client.player.sessionId === session.id).length >= SOCKETS_PER_SESSION) {
+        socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
         socket.destroy();
         return;
       }

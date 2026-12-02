@@ -85,6 +85,15 @@ describe('Gungiground', () => {
     expect(squareEl('e5').classList.contains('gg-last')).toBe(true);
   });
 
+  it('ignores scripted presses when only trusted input counts, as a browser extension clicking the board would make', () => {
+    const played = mount(build({ e5: 'S' }), { trustedInput: true });
+    // Events made with dispatchEvent are untrusted, like those of a script on the page.
+    click('e5');
+    expect(root.querySelector('.gg-selected')).toBeNull();
+    click('e6');
+    expect(played).toEqual([]);
+  });
+
   it('deselects when the selected piece is clicked again', () => {
     mount(build({ e5: 'S' }));
     click('e5');

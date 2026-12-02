@@ -692,6 +692,7 @@
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
     "normalGame": "Game from the start",
+    "gameInProgress": "This is where one of your rated games in progress stands, so the computer cannot play it now. Try it once that game is over.",
     "title": "Play against the computer",
     "level": "Level",
     "intro": "No account and no queue: the computer plays in your browser.",
@@ -1528,6 +1529,7 @@
     "noLog": "No actions logged.",
     "reportedBy": "Reported by {reporter} on {date}",
     "game": "See the game",
+    "blurs": "Left the page during their own turn in this game: {name} {target, plural, one {# time} other {# times}}, the opponent {opponent, plural, one {# time} other {# times}}. A hint, not proof: a second screen or a notification count too.",
     "study": "Open the study",
     "chapter": "Open the chapter at that move",
     "profile": "See the profile",

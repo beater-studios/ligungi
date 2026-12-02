@@ -13,6 +13,11 @@ export interface ReportView {
   readonly reporter: UserRef;
   readonly target: UserRef;
   readonly gameId: string | null;
+  /**
+   * For a report about a rated game: how often the reported player and their opponent left the page during their own
+   * turn in it. A signal for the moderators, never proof: a second screen or a notification also count.
+   */
+  readonly blurs: { readonly target: number; readonly opponent: number } | null;
   /** The study reported, when the report is about one. */
   readonly studyId: string | null;
   /** The chapter of that study the reporter was on, and the move (its path in the chapter's tree, as `0.1.0`). */

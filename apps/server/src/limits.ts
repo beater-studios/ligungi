@@ -1,6 +1,16 @@
 import { DISCORD_PROXY, RateLimiter } from './http.ts';
 
 /**
+ * Messages one WebSocket connection may send per window. A player sends a ping every 25 seconds, a move or two a
+ * second at most and a few subscriptions per page, so this leaves plenty of room; past it the messages are dropped,
+ * and past twice it the connection is closed, as no page sends that much.
+ */
+export const SOCKET_MESSAGES = { limit: 100, windowMs: 10_000 } as const;
+
+/** Open WebSocket connections per session: one per tab, enough for a player with many tabs open. */
+export const SOCKETS_PER_SESSION = 10;
+
+/**
  * Every rate limit of the server, in one place. Each counts requests per key (an IP, a session, a user or a username)
  * over a window; the Discord proxy key gets more, since everyone playing inside Discord shares it.
  */
@@ -29,4 +39,14 @@ export const createLimits = (now: () => number) => ({
   activityRoomsLimiter: new RateLimiter(120, 60_000, now),
   /** Joining and pausing an Arena per session: a player toggles it a few times at most. */
   arenaLimiter: new RateLimiter(30, 60_000, now),
+  /**
+   * Seeks and challenges made, accepted, declined or withdrawn per session and minute. Each one reaches everyone in the
+   * lobby, so a script making and withdrawing seeks in a loop would flood them; a player tries a few pools at most.
+   */
+  lobbyLimiter: new RateLimiter(60, 60_000, now),
+  /**
+   * Follows, blocks and game bookmarks per player and minute, either way. A follow puts a notice in the other player's
+   * bell, so following and unfollowing in a loop would flood it.
+   */
+  socialLimiter: new RateLimiter(30, 60_000, now),
 });

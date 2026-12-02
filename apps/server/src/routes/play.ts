@@ -10,7 +10,10 @@ const SITE_NAME = 'ligungi';
 
 /** Games: the lobby, seeks, challenges, game pages, the TV, bookmarks and search; also the health and version checks. */
 export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
-  const { db, games, hub, lobby, lobbyView, searchLimiter, sendIncoming, tv, tvGames, users } = deps;
+  const { db, games, hub, lobby, lobbyLimiter, lobbyView, searchLimiter, sendIncoming, socialLimiter, tv, tvGames, users } = deps;
+  const lobbyWrite = (ctx: { session: { id: string } }) => {
+    if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+  };
   router
     .add('GET', '/api/health', (ctx) => {
       try {
@@ -28,6 +31,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/games/:id/bookmark', async (ctx) => {
       const userId = requireUser(ctx);
+      if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       if (!games.exists(ctx.params.id!)) throw new HttpError('gameNotFound');
       const { note = '' } = (await ctx.body()) as { note?: unknown };
       if (typeof note !== 'string' || note.length > BOOKMARK_NOTE_MAX) throw new HttpError('invalidBookmarkNote');
@@ -35,6 +39,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('DELETE', '/api/games/:id/bookmark', (ctx) => {
       const userId = requireUser(ctx);
+      if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       if (!games.exists(ctx.params.id!)) throw new HttpError('gameNotFound');
       sendJson(ctx.res, 200, games.removeBookmark(userId, ctx.params.id!));
     })
@@ -73,6 +78,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/version', (ctx) => sendJson(ctx.res, 200, BUILD))
     .add('GET', '/api/lobby', (ctx) => sendJson(ctx.res, 200, lobbyView(ctx.player)))
     .add('POST', '/api/seeks', async (ctx) => {
+      lobbyWrite(ctx);
       const settings = parseSettings(await ctx.body());
       if (isErrorCode(settings)) throw new HttpError(settings);
       const result = lobby.createSeek(ctx.player, settings, hub.hasSession(ctx.session.id));
@@ -80,15 +86,18 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, result);
     })
     .add('POST', '/api/seeks/:id/accept', (ctx) => {
+      lobbyWrite(ctx);
       const result = lobby.acceptSeek(ctx.params.id!, ctx.player);
       if (isErrorCode(result)) throw new HttpError(result);
       sendJson(ctx.res, 200, result);
     })
     .add('DELETE', '/api/seeks/:id', (ctx) => {
+      lobbyWrite(ctx);
       if (!lobby.cancelSeek(ctx.params.id!, ctx.player)) throw new HttpError('seekNotFound');
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('POST', '/api/challenges', async (ctx) => {
+      lobbyWrite(ctx);
       const body = await ctx.body();
       const settings = parseSettings(body);
       if (isErrorCode(settings)) throw new HttpError(settings);
@@ -110,6 +119,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, lobby.challengeView(challenge, ctx.player));
     })
     .add('POST', '/api/challenges/:id/decline', (ctx) => {
+      lobbyWrite(ctx);
       if (!lobby.declineChallenge(ctx.params.id!, ctx.player)) throw new HttpError('challengeNotFound');
       sendJson(ctx.res, 200, { ok: true });
     })
@@ -119,11 +129,13 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, lobby.challengeView(challenge, ctx.player));
     })
     .add('POST', '/api/challenges/:id/accept', (ctx) => {
+      lobbyWrite(ctx);
       const result = lobby.acceptChallenge(ctx.params.id!, ctx.player);
       if (isErrorCode(result)) throw new HttpError(result);
       sendJson(ctx.res, 200, result);
     })
     .add('DELETE', '/api/challenges/:id', (ctx) => {
+      lobbyWrite(ctx);
       if (!lobby.cancelChallenge(ctx.params.id!, ctx.player)) throw new HttpError('challengeNotFound');
       sendJson(ctx.res, 200, { ok: true });
     });

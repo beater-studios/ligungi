@@ -692,6 +692,7 @@
   "computer": {
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",
     "normalGame": "Partida desde el principio",
+    "gameInProgress": "Esta es la posición de una de tus partidas con rating en curso, así que la computadora no puede jugarla ahora. Inténtalo cuando esa partida termine.",
     "title": "Jugar contra la computadora",
     "level": "Nivel",
     "intro": "Sin cuenta y sin cola: la computadora juega en tu navegador.",
@@ -1528,6 +1529,7 @@
     "noLog": "No hay acciones registradas.",
     "reportedBy": "Denunciado por {reporter} el {date}",
     "game": "Ver la partida",
+    "blurs": "Salió de la página en su propio turno en esta partida: {name} {target, plural, one {# vez} other {# veces}}, el rival {opponent, plural, one {# vez} other {# veces}}. Un indicio, no una prueba: una segunda pantalla o una notificación también cuentan.",
     "study": "Ver el estudio",
     "chapter": "Abrir el capítulo en esa jugada",
     "profile": "Ver el perfil",

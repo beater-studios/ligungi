@@ -65,6 +65,7 @@ const DEFAULTS: Config = {
   onDraw: null,
   drawColor: 'green',
   drawMode: false,
+  trustedInput: false,
 };
 
 const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
@@ -273,7 +274,9 @@ export class Board implements Api {
       target.addEventListener(type, handler as EventListener);
       this.#cleanup.push(() => target.removeEventListener(type, handler as EventListener));
     };
-    on(this.#board, 'pointerdown', (event) => this.#onBoardDown(event));
+    // Every move starts with a press on the board, a hand or the action menu: that is where scripted presses stop.
+    const pressed = (event: PointerEvent): boolean => !this.#config.trustedInput || event.isTrusted;
+    on(this.#board, 'pointerdown', (event) => pressed(event) && this.#onBoardDown(event));
     on(this.#board, 'pointerover', (event) => this.#onHover(event));
     // A finger lifting off the screen also fires pointerleave: only the mouse leaving clears the tower looked at, or a
     // tapped tower would be dropped as soon as it was shown.
@@ -281,8 +284,8 @@ export class Board implements Api {
       if (event.pointerType === 'mouse') this.#setHover(null);
     });
     on(this.#board, 'contextmenu', (event) => event.preventDefault());
-    for (const hand of Object.values(this.#hands)) on(hand, 'pointerdown', (event) => this.#onHandDown(event));
-    on(this.#chooserEl, 'pointerdown', (event) => this.#onChooserDown(event));
+    for (const hand of Object.values(this.#hands)) on(hand, 'pointerdown', (event) => pressed(event) && this.#onHandDown(event));
+    on(this.#chooserEl, 'pointerdown', (event) => pressed(event) && this.#onChooserDown(event));
     on(win, 'pointermove', (event) => this.#onDragMove(event));
     on(win, 'pointerup', (event) => this.#onDragEnd(event));
     on(win, 'keydown', (event) => {

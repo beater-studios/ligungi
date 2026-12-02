@@ -20,6 +20,12 @@ Moderators get a Moderation link in the account menu (the `/mod` page), a modera
 
 Any signed-in player can report another from their profile or from a game against them, with a reason (cheating, offensive name or profile, behavior, other) and up to 500 characters. A study is reported from its page, for offensive content or another reason; the report names its author and links the study at the chapter and move the reporter was on, since each drawing belongs to a move. One open report per reporter and player at a time (a report about a study counts apart), and at most 10 reports per hour. Open reports are listed on `/mod`; a moderator closes one with a note on how it was resolved. When `DISCORD_REPORTS_CHANNEL_ID` is set, the bot also posts each new report in that Discord channel, with its links, so the moderators hear of it at once; the player's text is shown as typed, without formatting, mentions or link previews.
 
+### Fair play signals
+
+Cheating is judged by people, from the game and the report. For a report about a rated game, the report also shows how often the reported player and their opponent left the page (another tab or window) during their own turn in it, as lichess's "blurs". It is a hint, never proof: a second screen, a call or a notification also take the focus away, and an engine on another device leaves no trace. Players never see these counts.
+
+Two checks on the site make the easy ways harder, without proving anything either: the computer does not play from a position that is where one of the player's rated games in progress stands (`/computer?fen=`), and the board ignores presses made by a script on the page rather than by the player (`trustedInput`), such as a browser extension clicking it. Typed moves and the screen reader mode do not use the board, and assistive technology makes trusted presses, so neither is affected.
+
 ## Actions
 
 Every action asks for a reason and goes to the moderation log with the moderator, the date and the details.
@@ -35,4 +41,4 @@ Every action asks for a reason and goes to the moderation log with the moderator
 
 ## Privacy
 
-Reports are deleted together with either account. The moderation log keeps its entries after an account is deleted, as the record of the decisions taken. A player's data download includes the reports they made and the actions taken on their account, without naming the moderator.
+Reports are deleted together with either account. The moderation log keeps its entries after an account is deleted, as the record of the decisions taken. A player's data download includes the reports they made and the actions taken on their account, without naming the moderator, and their own page leave counts in rated games (`pageLeaves`). Those counts go with the account: deleting it removes the player's counts and keeps the opponent's. The privacy policy says all this to the players.

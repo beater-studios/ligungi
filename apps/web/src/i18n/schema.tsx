@@ -227,6 +227,7 @@ export const SCHEMA = {
   'study.updated': text<[time: string]>('time'),
 
   'mod.reportedBy': text<[reporter: string, date: string]>('reporter', 'date'),
+  'mod.blurs': text<[name: string, target: number, opponent: number]>('name', 'target', 'opponent'),
   'mod.closedBy': text<[moderator: string, date: string]>('moderator', 'date'),
   'mod.suspendedUntil': text<[date: string]>('date'),
   'mod.reasonLabel': text<[reason: string]>('reason'),

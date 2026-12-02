@@ -32,7 +32,7 @@ export const BoardView = ({ training = false, ...props }: BoardProps & { readonl
   const labels = useT().board;
 
   useEffect(() => {
-    board.current = Gungiground(element.current!, { ...props, pieceNames, moveGuides, pieceStyle, labels, coordinates, coordinateStyle, animation, hoverReach, towerContents });
+    board.current = Gungiground(element.current!, { ...props, pieceNames, moveGuides, pieceStyle, labels, coordinates, coordinateStyle, animation, hoverReach, towerContents, trustedInput: true });
     last.current = { ...props, pieceNames, moveGuides, pieceStyle, labels, coordinates, coordinateStyle, animation, hoverReach, towerContents };
     return () => board.current?.destroy();
   }, []);

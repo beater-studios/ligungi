@@ -69,6 +69,9 @@ export interface GameRow {
   arena_id: string | null;
   /** Arena berserk: `w`, `b` or both; `null` when nobody went berserk. */
   berserk: string | null;
+  /** Page leaves during each player's own turn in a rated game, for the moderators. */
+  white_blurs: number;
+  black_blurs: number;
 }
 
 /** A game search with its player names resolved to ids and its days to milliseconds. */
@@ -103,6 +106,8 @@ export interface GameExport {
   readonly ratingBefore: number | null;
   readonly ratingChange: number | null;
   readonly moves: readonly string[];
+  /** In a rated game: how often the player left the page during their own turn, as counted for the moderators. */
+  readonly pageLeaves: number | null;
 }
 
 export const rowOutcome = (row: GameRow): Outcome | null => {
@@ -215,6 +220,7 @@ export class GameHistory {
         ratingBefore: row[`${color}_rating`],
         ratingChange: row[`${color}_diff`],
         moves: row.moves ? row.moves.split(' ') : [],
+        pageLeaves: row.rated ? row[`${color}_blurs`] : null,
       };
     });
   }

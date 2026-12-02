@@ -438,6 +438,10 @@ const MIGRATIONS = [
     awarded_at integer not null
   );
   `,
+  `
+  alter table games add column white_blurs integer not null default 0;
+  alter table games add column black_blurs integer not null default 0;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

@@ -7,6 +7,8 @@ export interface Client {
   readonly player: Player;
   readonly topics: Set<Topic>;
   alive: boolean;
+  /** Messages received in the current window (`SOCKET_MESSAGES`), and when the window ends. */
+  messages: { count: number; reset: number };
 }
 
 /** Topic-based fan-out over WebSocket clients. */

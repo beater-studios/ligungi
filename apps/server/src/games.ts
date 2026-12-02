@@ -127,6 +127,12 @@ export class Games {
     return room;
   }
 
+  /** Saves a game in progress now, for what changes without a move: its page leave counts, read by the moderators. */
+  save(id: string): void {
+    const room = this.#rooms.get(id);
+    if (room && room.status === 'started') this.#persist(room);
+  }
+
   get(id: string): GameRoom | undefined {
     const cached = this.#rooms.get(id);
     if (cached) {
@@ -152,8 +158,9 @@ export class Games {
   /** Detaches a deleted account from its finished games: they stay in the history under an anonymous name. */
   anonymizeUser(userId: string, anonymousName: string): void {
     for (const color of ['white', 'black'] as const) {
+      // The page leaves counted for the moderators are the player's own and go with them; the opponent's stay.
       this.#db
-        .prepare(`update games set ${color}_user = null, ${color}_name = ? where ${color}_user = ?`)
+        .prepare(`update games set ${color}_user = null, ${color}_name = ?, ${color}_blurs = 0 where ${color}_user = ?`)
         .run(anonymousName, userId);
     }
     for (const [id, room] of this.#rooms) {
@@ -358,6 +365,7 @@ export class Games {
       draftQueue: draftQueueFrom(row.draft_queue),
       arena: row.arena_id,
       berserk: row.berserk ? { white: row.berserk.includes('w'), black: row.berserk.includes('b') } : null,
+      blurs: { white: row.white_blurs, black: row.black_blurs },
     };
     return new GameRoom(init, this.#hooks());
   }
@@ -373,14 +381,15 @@ export class Games {
           white_session, white_user, white_name, white_rating, white_provisional, white_diff,
           black_session, black_user, black_name, black_rating, black_provisional, black_diff,
           moves, status, winner, reason, clock_white, clock_black, clock_running, days_per_move, deadline, rematch_id,
-          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set white_session = excluded.white_session, black_session = excluded.black_session,
           white_diff = excluded.white_diff, black_diff = excluded.black_diff,
           moves = excluded.moves, status = excluded.status, winner = excluded.winner, reason = excluded.reason,
           clock_white = excluded.clock_white, clock_black = excluded.clock_black, clock_running = excluded.clock_running,
           deadline = excluded.deadline, rematch_id = excluded.rematch_id, ended_at = excluded.ended_at, updated_at = excluded.updated_at,
-          board_moves = excluded.board_moves, draft_queue = excluded.draft_queue, berserk = excluded.berserk`,
+          board_moves = excluded.board_moves, draft_queue = excluded.draft_queue, berserk = excluded.berserk,
+          white_blurs = excluded.white_blurs, black_blurs = excluded.black_blurs`,
       )
       .run(
         room.id,
@@ -421,6 +430,8 @@ export class Games {
         room.draftQueue.white.length || room.draftQueue.black.length ? JSON.stringify(room.draftQueue) : null,
         room.arena,
         `${room.berserk.white ? 'w' : ''}${room.berserk.black ? 'b' : ''}` || null,
+        room.blurs.white,
+        room.blurs.black,
       );
   }
 }

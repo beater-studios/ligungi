@@ -6,6 +6,9 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- Fair play: the computer no longer plays from a position that is where one of your rated games in progress stands, and the board ignores clicks that a script on the page makes instead of the player, such as a browser extension. Typed moves and the screen reader mode work as before.
+- For the moderators, reports about a rated game now show how often each player left the page during their own turn in it. Players never see these counts; the privacy policy describes them, and each player's own counts are in their data download and go with the account.
+- The server limits what one WebSocket connection may send (100 messages every 10 seconds) and how many connections one session may hold (10), so a script cannot flood it with moves or other messages. Making and withdrawing seeks and challenges, and following, blocking or bookmarking, also have a per-minute limit, well above what a player does. Nothing changes for players.
 - Zen mode fills the window: the board grows to the full height of the screen and sits, with the players' column, in the middle both ways. The typed move field and the screen reader panel stay under the board and count in that height.
 
 ## [0.12.8] - 2026-12-02

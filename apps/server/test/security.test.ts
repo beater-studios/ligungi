@@ -7,7 +7,8 @@ import { DISCORD_INVITE } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashPassword, needsRehash, verifyPassword } from '../src/auth.ts';
 import { DISCORD_PROXY, RateLimiter, clientIp } from '../src/http.ts';
-import { Client, startServer, type TestServer } from './helpers.ts';
+import { SOCKETS_PER_SESSION, SOCKET_MESSAGES } from '../src/limits.ts';
+import { Client, casual, signup, startServer, type TestServer } from './helpers.ts';
 
 let server: TestServer | undefined;
 const dirs: string[] = [];
@@ -367,5 +368,68 @@ describe('headers', () => {
     const csp = (await raw('/')).headers.get('content-security-policy') ?? '';
     expect(csp).toContain("script-src 'self' https://static.cloudflareinsights.com;");
     expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com;");
+  });
+});
+
+describe('WebSocket limits', () => {
+  it('drops messages past the limit of a connection with one error, then closes a connection that keeps flooding', async () => {
+    server = await startServer();
+    const c = new Client(server.base);
+    await c.connect();
+    for (let i = 0; i < SOCKET_MESSAGES.limit; i++) c.send({ t: 'ping' });
+    c.send({ t: 'ping' });
+    await c.waitFor((m) => m.t === 'error' && m.code === 'tooManyAttempts');
+    const closed = new Promise<number>((resolve) => c.socket!.once('close', (code) => resolve(code)));
+    for (let i = 0; i < SOCKET_MESSAGES.limit; i++) c.send({ t: 'ping' });
+    expect(await closed).toBe(1008);
+  });
+
+  it('refuses a session more connections than tabs would open', async () => {
+    server = await startServer();
+    const first = new Client(server.base);
+    await first.connect();
+    const tabs = [first];
+    for (let i = 1; i < SOCKETS_PER_SESSION; i++) {
+      const tab = new Client(server.base);
+      tab.cookie = first.cookie;
+      await tab.connect();
+      tabs.push(tab);
+    }
+    expect(await upgrade(first.cookie)).toBe(429);
+    tabs.pop()!.disconnect();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await upgrade(first.cookie)).toBe(101);
+    for (const tab of tabs) tab.disconnect();
+  });
+});
+
+describe('lobby and social limits', () => {
+  it('stops a session making and withdrawing seeks in a loop', async () => {
+    server = await startServer();
+    const c = new Client(server.base);
+    await c.connect();
+    let last = 0;
+    for (let i = 0; i < 61; i++) {
+      const made = await c.request<{ seekId?: string; code?: string }>('POST', '/api/seeks', { ...casual, color: 'random' });
+      last = made.status;
+      if (made.status !== 200) break;
+      await c.request('DELETE', `/api/seeks/${made.data.seekId}`);
+    }
+    expect(last).toBe(429);
+  });
+
+  it('stops a player following and unfollowing in a loop, which would flood the other player\'s bell', async () => {
+    server = await startServer();
+    const a = new Client(server.base);
+    const b = new Client(server.base);
+    await signup(a, 'Zushi');
+    await signup(b, 'Wing');
+    const statuses: number[] = [];
+    for (let i = 0; i < 16; i++) {
+      statuses.push((await a.request('POST', '/api/users/wing/follow')).status);
+      statuses.push((await a.request('DELETE', '/api/users/wing/follow')).status);
+    }
+    expect(statuses.slice(0, 30).every((status) => status === 200)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
   });
 });

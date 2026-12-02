@@ -182,6 +182,8 @@ export class KomugiPlayer {
   #turn: Turn | null = null;
   /** Stops the model load under way (its download and its deadline). */
   #stopLoad: (() => void) | null = null;
+  /** The engine failed to start, and stays failed (later turns fail at once) until Try again or a new game. */
+  #startFailed = false;
   #disposed = false;
 
   constructor(options: KomugiPlayerOptions) {
@@ -196,17 +198,23 @@ export class KomugiPlayer {
   retry(): void {
     // Try again always searches anew, never answers with the reply that failed.
     this.#answered = null;
+    this.#startFailed = false;
     if (this.#ready instanceof KomugiClient) this.#ready.retry();
     else if (this.#ready) this.#client = this.#ready = null;
   }
 
-  /** A new game: stops and forgets the previous one, and tries again a model that failed to load (the connection may be back). */
+  /**
+   * A new game: stops and forgets the previous one, and tries again a model that failed to load or an engine that
+   * failed to start (the connection may be back). A healthy engine is kept as it is.
+   */
   reset(): void {
     this.#game++;
     this.cancel();
     this.#owedDone = null;
     this.#answered = null;
     if (this.#ready !== null && !(this.#ready instanceof KomugiClient)) this.#client = this.#ready = null;
+    if (this.#startFailed && this.#ready instanceof KomugiClient) this.#ready.retry();
+    this.#startFailed = false;
   }
 
   /** Stops the turn under way and its search, if any: the turn fails as `cancelled` at once, even one answered from the cache. */
@@ -355,7 +363,10 @@ export class KomugiPlayer {
       if (!(client instanceof KomugiClient)) return { ok: false, failure: client };
       const ready = await client.init();
       if (!live()) return CANCELLED;
-      if (ready.status === 'failed') return failed(ready.failure.code, ready.failure.message, 'init');
+      if (ready.status === 'failed') {
+        this.#startFailed = true;
+        return failed(ready.failure.code, ready.failure.message, 'init');
+      }
       // The level's playouts and time cap, at the batch size that suits the backend the engine picked.
       const played = await client.play({ fen, history, rules: KOMUGI_RULES, ...resolveLevel(level, ready.info) });
       // A move that arrives after the search was stopped answers nobody.

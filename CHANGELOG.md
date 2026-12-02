@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.12.8] - 2026-12-02
+
+### Security
+
+- The server image now takes every security fix in Alpine's repository at build time, not only OpenSSL's, which brings busybox 1.37.0-r32 (CVE-2026-140044) ahead of a rebuilt Node.js image.
+
 ## [0.12.7] - 2026-12-02
 
 ### Fixed
@@ -480,7 +486,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.7...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.8...HEAD
+[0.12.8]: https://github.com/beater-studios/ligungi/compare/v0.12.7...v0.12.8
 [0.12.7]: https://github.com/beater-studios/ligungi/compare/v0.12.6...v0.12.7
 [0.12.6]: https://github.com/beater-studios/ligungi/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/beater-studios/ligungi/compare/v0.12.4...v0.12.5

@@ -43,6 +43,6 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "lockfile-lint": "5.1.0"
+    "lockfile-lint": "5.1.1"
   }
 }

@@ -20,4 +20,5 @@ export * from './insights.ts';
 export * from './notices.ts';
 export * from './links.ts';
 export * from './discord.ts';
+export * from './ranks.ts';
 export * from './arena.ts';

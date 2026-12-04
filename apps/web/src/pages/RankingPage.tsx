@@ -9,6 +9,7 @@ import { useT } from '../i18n/index.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { CommunityNav } from '../players/CommunityNav.tsx';
+import { RankName } from '../players/Rank.tsx';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -56,6 +57,7 @@ const Row = ({ row, me }: { row: RankingRow; me: boolean }) => {
           <i class="line" />
           {row.user.name}
         </a>
+        <RankName rating={row.rating} provisional={false} />
         <Flag country={row.country} />
         {me && <span class="ligungi-tag">{t.players.you}</span>}
         {row.followed && <span class="ligungi-tag">{t.players.followed}</span>}

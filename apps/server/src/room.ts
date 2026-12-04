@@ -530,9 +530,9 @@ export class GameRoom {
 
   summary(): GameSummary {
     const player = (color: Color) => {
-      const { name, rating, ratingDiff } = this.#playerView(color);
+      const { name, rating, provisional, ratingDiff } = this.#playerView(color);
       const seat = this.seats[color];
-      return { name, rating, ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
+      return { name, rating, provisional, ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
     };
     return {
       id: this.id,

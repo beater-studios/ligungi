@@ -9,8 +9,8 @@ const summary = (position: Position, over: Partial<GameSummary> = {}): GameSumma
   rated: true,
   timeControl: { initial: 600, increment: 5 },
   players: {
-    white: { name: 'ana', user: { id: 'u1', name: 'ana' }, rating: 1500, ratingDiff: null },
-    black: { name: 'bia', user: { id: 'u2', name: 'bia' }, rating: 1500, ratingDiff: null },
+    white: { name: 'ana', user: { id: 'u1', name: 'ana' }, rating: 1500, provisional: false, ratingDiff: null },
+    black: { name: 'bia', user: { id: 'u2', name: 'bia' }, rating: 1500, provisional: false, ratingDiff: null },
   },
   status: 'started',
   outcome: null,

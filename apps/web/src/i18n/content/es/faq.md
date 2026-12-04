@@ -26,6 +26,10 @@ Sí. Activa el modo para lectores de pantalla en Preferencias o arriba en la pá
 
 Usamos Glicko-2, con una puntuación distinta para cada modo. Mientras la puntuación aún es incierta aparece con "?" y el jugador no entra en la clasificación. Las partidas casuales no cambian la puntuación.
 
+## ¿Qué significan "3k" y "1d" junto a los nombres?
+
+Son grados kyu y dan, como en el go y el shogi: uno por cada 100 puntos de puntuación en el modo. Los kyu son los grados de aprendiz y bajan a medida que mejoras: todos empiezan con 1500, que es 3 kyu (3k), y 1 kyu (1k) va de 1700 a 1799. Desde 1800 vienen los dan, que suben: 1 dan (1d) va de 1800 a 1899, hasta 7 dan con 2400 o más. El más bajo es 15 kyu, por debajo de 400. Una puntuación provisional (con "?") todavía no muestra grado. Las partidas y los perfiles muestran el nombre completo (3 kyu, 1 dan); las listas muestran la forma corta, con el nombre completo al pasar el ratón. En nuestro [servidor de Discord](discord), los rangos agrupan estos grados, por ejemplo "Major General (1-3 kyu)".
+
 ## ¿Hay torneos?
 
 Sí: la [Arena semanal](/arena), cada sábado a las 18:00 UTC, 2 horas en el modo Avanzado a 10+5, con puntuación. Entra cuando quieras y juega todas las partidas que puedas: al terminar una, te emparejan de nuevo con alguien cerca de ti en la clasificación. La victoria vale 2 puntos (4 después de dos victorias seguidas) y las tablas 1, y usar el berserk antes de tu primera jugada (la mitad del reloj) da un punto más si ganas. Los trofeos van a tu perfil, y el campeón de cada temporada se lleva el trofeo de la temporada. Los avisos y resultados se publican en nuestro [servidor de Discord](discord).

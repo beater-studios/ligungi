@@ -111,13 +111,13 @@ Linking a Discord account is optional and off unless the Discord variables of th
 
 | Role | Rating | Variable with its role id |
 |---|---|---|
-| 大 General | 2000 or more | `DISCORD_ROLE_GENERAL` |
-| 中 Lieutenant General | 1800 to 1999 | `DISCORD_ROLE_LIEUTENANT_GENERAL` |
-| 小 Major General | 1650 to 1799 | `DISCORD_ROLE_MAJOR_GENERAL` |
-| 侍 Samurai | 1500 to 1649 | `DISCORD_ROLE_SAMURAI` |
-| 兵 Soldier | below 1500 | `DISCORD_ROLE_SOLDIER` |
+| 大 General (3 dan and up) | 2000 or more | `DISCORD_ROLE_GENERAL` |
+| 中 Lieutenant General (1-2 dan) | 1800 to 1999 | `DISCORD_ROLE_LIEUTENANT_GENERAL` |
+| 小 Major General (1-3 kyu) | 1500 to 1799 | `DISCORD_ROLE_MAJOR_GENERAL` |
+| 侍 Samurai (4-6 kyu) | 1200 to 1499 | `DISCORD_ROLE_SAMURAI` |
+| 兵 Soldier (7 kyu and below) | below 1200 | `DISCORD_ROLE_SOLDIER` |
 
-The five roles are created by hand on the server, below the bot's own role (Discord only lets a bot manage roles under its own). A sixth role, for every linked account, comes from Discord's Linked Roles: register the fields once with `node src/cli.ts discord metadata` (again only if `DISCORD_METADATA` changes), then give that role a Links requirement on the application with no extra condition, since a provisional rating is sent as 0 and a rating condition would leave those players out.
+Each role groups the site's kyu and dan ranks (`packages/@ligungi/protocol/src/ranks.ts`: 1 dan from 1800, one rank per 100 points, 3 kyu at the starting 1500), and its name on the server says which (`discordRoleName`). The bot finds the roles by id, so renaming one on the server changes nothing for it; a player whose role no longer matches the new bands is moved at their next rated game. The five roles are created by hand on the server, below the bot's own role (Discord only lets a bot manage roles under its own). A sixth role, for every linked account, comes from Discord's Linked Roles: register the fields once with `node src/cli.ts discord metadata` (again only if `DISCORD_METADATA` changes), then give that role a Links requirement on the application with no extra condition, since a provisional rating is sent as 0 and a rating condition would leave those players out.
 
 ### Discord Activity
 

@@ -124,6 +124,8 @@ export const SCHEMA = {
   'game.giveTime': text<[seconds: number]>('seconds'),
   'game.periodsLeft': text<[n: number]>('n'),
   'game.premove': text<[move: string]>('move'),
+  'game.winTitle': text<[winner: Color]>('winner'),
+  'game.byReason': text<[reason: string]>('reason'),
 
   'computer.fromPosition': text<[mode: string, turn: Color]>('mode', 'turn'),
   'computer.bot': text<[level: number]>('level'),
@@ -141,6 +143,9 @@ export const SCHEMA = {
 
   'crosstable.draws': text<[n: number]>('n'),
   'crosstable.win': text<[name: string]>('name'),
+  'crosstable.games': text<[n: number]>('n'),
+  'crosstable.winsLabel': text<[n: number]>('n'),
+  'crosstable.recentOf': text<[name: string]>('name'),
 
   'profile.memberSince': text<[date: string]>('date'),
   'profile.followers': text<[n: number]>('n'),
@@ -170,6 +175,10 @@ export const SCHEMA = {
   'ranking.playerCount': text<[n: number]>('n'),
   'ranking.detail': text<[games: number, wins: number, draws: number, losses: number]>('games', 'wins', 'draws', 'losses'),
   'ranking.range': text<[from: number, to: number, total: number]>('from', 'to', 'total'),
+  'ranks.kyu': text<[level: number]>('level'),
+  'ranks.dan': text<[level: number]>('level'),
+  'ranks.kyuShort': text<[level: number]>('level'),
+  'ranks.danShort': text<[level: number]>('level'),
 
   'friends.login': rich<[]>(AUTH),
   'friends.summary': rich<[n: number, online: number]>({ strong, online: onlineCount }, 'n', 'online'),

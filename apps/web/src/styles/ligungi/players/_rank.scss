@@ -1,0 +1,14 @@
+/* ===== Kyu and dan ranks (players/Rank.tsx): "[3k]" after a name, or "3 kyu" where there is room ===== */
+.ligungi-rank {
+  color: $c-font-dim;
+  font-weight: normal;
+  font-size: 0.85em;
+  white-space: nowrap;
+  margin-inline-start: 0.35em;
+}
+
+/* In a game the name has no room to spare: the full rank leads the line below it, "5 kyu · Offline". */
+.ligungi-ruser__rank:not(:last-child)::after {
+  content: '·';
+  margin-inline-start: 0.5em;
+}

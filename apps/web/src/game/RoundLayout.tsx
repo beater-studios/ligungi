@@ -9,6 +9,7 @@ import { prefs, updatePrefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
 import { playCountdown, playSound, speak } from '../sound.ts';
 import { BeginnerHint } from './BeginnerHint.tsx';
+import { RankName } from '../players/Rank.tsx';
 import { BlindPanel, type BlindCommands } from '../blind/BlindPanel.tsx';
 import { BoardView, type BoardProps } from '../components/BoardView.tsx';
 import { KeyboardMove } from './KeyboardMove.tsx';
@@ -206,6 +207,7 @@ const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPla
           )}
         </span>
         <span class="ligungi-ruser__line">
+          <RankName rating={player.rating} provisional={player.provisional} class="ligungi-ruser__status ligungi-ruser__rank" />
           {player.berserk && (
             <span class="ligungi-berserk-tag" data-icon={icons.Swords} title={t.arena.berserkTitle}>
               {t.arena.berserkTag}

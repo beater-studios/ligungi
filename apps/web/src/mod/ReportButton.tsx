@@ -19,11 +19,14 @@ export const ReportButton = ({
   gameId,
   studyId,
   chapter,
+  iconOnly = false,
 }: {
   username: string;
   gameId?: string;
   studyId?: string;
   chapter?: { readonly id: string; readonly name: string; readonly path: string };
+  /** Only the flag, with the label as its tooltip and accessible name (a game's card, where the row is narrow). */
+  iconOnly?: boolean;
 }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -62,9 +65,20 @@ export const ReportButton = ({
 
   return (
     <>
-      <button type="button" class="button button-empty text" data-icon={icons.FlagOutline} onClick={() => setOpen(true)}>
-        {t.report.button}
-      </button>
+      {iconOnly ? (
+        <button
+          type="button"
+          class="button button-empty ligungi-report-flag"
+          data-icon={icons.FlagOutline}
+          title={t.report.button}
+          aria-label={t.report.button}
+          onClick={() => setOpen(true)}
+        />
+      ) : (
+        <button type="button" class="button button-empty text" data-icon={icons.FlagOutline} onClick={() => setOpen(true)}>
+          {t.report.button}
+        </button>
+      )}
       {open && (
         <Modal title={studyId ? t.report.studyTitle : t.report.title(username)} onClose={close}>
           {sent ? (

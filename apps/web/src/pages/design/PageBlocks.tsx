@@ -205,13 +205,13 @@ export const PageBlocksSection = () => (
             {
               challengeId: 'design1',
               settings: { mode: 'beginner', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'random', freeDraft: false },
-              challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512 },
+              challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false },
               mine: false,
             },
             {
               challengeId: 'design2',
               settings: { mode: 'advanced', rated: false, timeControl: { initial: 300, increment: 3 }, daysPerMove: null, color: 'white', freeDraft: false },
-              challenger: { name: '', user: null, rating: null },
+              challenger: { name: '', user: null, rating: null, provisional: false },
               mine: true,
             },
           ],
@@ -222,8 +222,8 @@ export const PageBlocksSection = () => (
               rated: false,
               timeControl: { initial: 600, increment: 5 },
               players: {
-                white: { name: 'Bruno', user: { id: 'bruno', name: 'Bruno' }, rating: 1480, ratingDiff: null },
-                black: { name: 'Carla', user: { id: 'carla', name: 'Carla' }, rating: 1530, ratingDiff: null },
+                white: { name: 'Bruno', user: { id: 'bruno', name: 'Bruno' }, rating: 1480, provisional: false, ratingDiff: null },
+                black: { name: 'Carla', user: { id: 'carla', name: 'Carla' }, rating: 1530, provisional: false, ratingDiff: null },
               },
               status: 'started',
               outcome: null,

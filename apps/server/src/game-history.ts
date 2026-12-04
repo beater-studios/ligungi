@@ -605,7 +605,7 @@ export class GameHistory {
     }
     const player = (color: Color) => {
       const seat = seatFrom(row, color);
-      return { name: seat.name, rating: seat.rating, ratingDiff: seat.ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
+      return { name: seat.name, rating: seat.rating, provisional: seat.provisional, ratingDiff: seat.ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
     };
     return {
       id: row.id,

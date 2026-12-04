@@ -8,6 +8,7 @@ import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { formatDate, playerName, speedText, useT, type Messages } from '../i18n/index.ts';
+import { RankTag } from '../players/Rank.tsx';
 
 const STATE_CLASS = { playing: 'is-playing', waiting: 'is-waiting', away: 'is-away' } as const;
 
@@ -45,6 +46,7 @@ const Standings = ({ view, youId }: { view: ArenaView; youId: string | null }) =
                 <span class="ligungi-arena__player">
                   {s.state && <span class={`ligungi-arena__dot ${STATE_CLASS[s.state]}`} title={{ playing: a.statePlaying, waiting: a.stateWaiting, away: a.stateAway }[s.state]} />}
                   <a href={`/@/${s.user.name}`}>{s.user.name}</a>
+                  <RankTag rating={s.rating} provisional={s.provisional} />
                   <span class="ligungi-arena__rating">
                     {s.rating}
                     {s.provisional ? '?' : ''}
@@ -270,6 +272,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
                 {view.standings.map((s) => (
                   <li key={s.user.id} class={s.user.id === user?.id ? 'is-you' : ''}>
                     <a href={`/@/${s.user.name}`}>{s.user.name}</a>
+                    <RankTag rating={s.rating} provisional={s.provisional} />
                     <span class="ligungi-arena__rating">
                       {s.rating}
                       {s.provisional ? '?' : ''}

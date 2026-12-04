@@ -687,11 +687,15 @@
     "exportCopy": "Copiar",
     "exportCopied": "Copiado",
     "exportDownload": "Baixar",
-    "heading": "{white} contra {black}"
+    "heading": "{white} contra {black}",
+    "winTitle": "{winner, select, white {Vitória do Branco} other {Vitória do Preto}}",
+    "drawTitle": "Empate",
+    "byReason": "por {reason}"
   },
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",
     "normalGame": "Partida desde o início",
+    "gameInProgress": "Esta é a posição de uma das suas partidas ranqueadas em andamento, então o computador não pode jogá-la agora. Tente quando essa partida terminar.",
     "title": "Jogar contra o computador",
     "level": "Nível",
     "intro": "Sem conta e sem fila: o computador joga no seu navegador.",
@@ -776,12 +780,17 @@
     "load": "Carregar"
   },
   "crosstable": {
-    "title": "Confrontos",
+    "title": "Confronto direto",
     "draws": "{n, plural, =0 {# empates} one {# empate} other {# empates}}",
-    "recent": "Últimas partidas entre os dois",
     "win": "Vitória de {name}",
     "draw": "Empate",
-    "all": "Ver todas as partidas entre os dois"
+    "all": "Ver todas as partidas entre os dois",
+    "games": "{n, plural, =0 {# partidas} one {# partida} other {# partidas}}",
+    "winsLabel": "{n, plural, =0 {vitórias} one {vitória} other {vitórias}}",
+    "recentOf": "Últimas partidas de {name}, da mais antiga para a mais recente",
+    "winShort": "V",
+    "drawShort": "E",
+    "lossShort": "D"
   },
   "profile": {
     "studiesTitle": "Estudos",
@@ -922,6 +931,12 @@
     "next": "Próxima",
     "myPosition": "Ir para a minha posição",
     "seeMine": "Ver minha posição"
+  },
+  "ranks": {
+    "kyu": "{level} kyu",
+    "dan": "{level} dan",
+    "kyuShort": "{level}k",
+    "danShort": "{level}d"
   },
   "friends": {
     "title": "Amigos",
@@ -1567,6 +1582,7 @@
     "noLog": "Nenhuma ação registrada.",
     "reportedBy": "Denunciado por {reporter} em {date}",
     "game": "Ver a partida",
+    "blurs": "Saiu da página na própria vez nesta partida: {name} {target, plural, one {# vez} other {# vezes}}, o adversário {opponent, plural, one {# vez} other {# vezes}}. Um indício, não prova: uma segunda tela ou uma notificação também contam.",
     "study": "Ver o estudo",
     "chapter": "Abrir o capítulo nesse lance",
     "profile": "Ver o perfil",

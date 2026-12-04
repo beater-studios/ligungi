@@ -60,6 +60,8 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const text = typeof details === 'string' ? details.trim() : '';
       if (!REPORT_REASONS.includes(reason as ReportReason) || text.length > REPORT_DETAILS_MAX) throw new HttpError('invalidReport');
       const game = typeof gameId === 'string' && games.get(gameId) ? gameId : null;
+      // A game in progress keeps its page leave counts in memory until its next move: the report reads them saved.
+      if (game) games.save(game);
       const result = moderation.report(userId, target.id, reason as ReportReason, text, game, study?.id ?? null, chapter);
       if (result === 'alreadyReported') throw new HttpError('alreadyReported');
       sendJson(ctx.res, 200, { ok: true });

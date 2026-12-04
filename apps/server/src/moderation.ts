@@ -22,6 +22,9 @@ interface ReportRow {
   target_id: string;
   target_name: string;
   game_id: string | null;
+  game_rated: number | null;
+  target_blurs: number | null;
+  opponent_blurs: number | null;
   study_id: string | null;
   chapter_id: string | null;
   chapter_path: string | null;
@@ -49,6 +52,7 @@ const toReport = (row: ReportRow): ReportView => ({
   reporter: { id: row.reporter_id, name: row.reporter_name },
   target: { id: row.target_id, name: row.target_name },
   gameId: row.game_id,
+  blurs: row.game_rated === 1 ? { target: row.target_blurs ?? 0, opponent: row.opponent_blurs ?? 0 } : null,
   studyId: row.study_id,
   chapterId: row.chapter_id,
   chapterPath: row.chapter_path,
@@ -71,8 +75,12 @@ const toEntry = (row: LogRow): ModLogEntry => ({
   createdAt: row.created_at,
 });
 
-const REPORT_SELECT = `select reports.*, reporter.username as reporter_name, target.username as target_name
-  from reports join users reporter on reporter.id = reports.reporter_id join users target on target.id = reports.target_id`;
+// The page leaves of the reported player and of their opponent, from the color the reported player had in the game.
+const REPORT_SELECT = `select reports.*, reporter.username as reporter_name, target.username as target_name, game.rated as game_rated,
+    case when game.white_user = reports.target_id then game.white_blurs else game.black_blurs end as target_blurs,
+    case when game.white_user = reports.target_id then game.black_blurs else game.white_blurs end as opponent_blurs
+  from reports join users reporter on reporter.id = reports.reporter_id join users target on target.id = reports.target_id
+  left join games game on game.id = reports.game_id`;
 
 /**
  * Moderation records: who moderates, account suspensions, player reports and the log of every moderator action. The

@@ -10,6 +10,7 @@ import {
 } from '@ligungi/protocol';
 import { playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
+import { RankTag } from '../../players/Rank.tsx';
 
 export const QUICK_MODE_KEY = 'ligungi.quickMode';
 
@@ -130,6 +131,7 @@ export const SeekRow = ({ seek, onAccept, onCancel }: { seek: SeekView; onAccept
       <span class="ligungi-seek__player">
         <span class={`is is2 color-icon ${settings.color}`} title={t.colorChoices[settings.color]} />
         <span class="ligungi-seek__name">{playerName(t, seek.player)}</span>
+        <RankTag rating={seek.player.rating} provisional={seek.player.provisional} />
         {seek.player.rating !== null && <span class="ligungi-seek__rating">{seek.player.rating}</span>}
       </span>
       <span class="ligungi-seek__time">{settings.daysPerMove ? t.days(settings.daysPerMove) : speedText(t, settings)}</span>

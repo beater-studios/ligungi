@@ -62,8 +62,8 @@ describe('scores and ranks', () => {
 
   it('gives the Discord rank of the best established rating', () => {
     expect(discordTier(null)).toBeNull();
-    expect(discordTier(1200)).toBe('soldier');
-    expect(discordTier(1499.6)).toBe('samurai');
+    expect(discordTier(1199)).toBe('soldier');
+    expect(discordTier(1199.6)).toBe('samurai');
     expect(discordTier(1650)).toBe('majorGeneral');
     expect(discordTier(1800)).toBe('lieutenantGeneral');
     expect(discordTier(2400)).toBe('general');

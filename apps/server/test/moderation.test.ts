@@ -96,6 +96,58 @@ describe('moderation', () => {
     expect((await mod.request<ModUserView>('GET', '/api/mod/users/player42')).data.log[0]).toMatchObject({ action: 'rename', target: 'Player42', details: 'Riehlvelt → Player42 · Nome ofensivo' });
   });
 
+  it('counts page leaves on the player\'s own turn in rated games and shows them on reports about the game', async () => {
+    server = await startServer();
+    const mod = client();
+    const a = client();
+    const b = client();
+    await signup(mod, 'Palm');
+    await signup(a, 'Ikalgo');
+    await signup(b, 'Welfin');
+    makeModerator(server!, 'palm');
+    const settle = async (c: Client) => {
+      c.send({ t: 'ping' });
+      await c.waitFor((m) => m.t === 'pong');
+    };
+    let { id, view } = await startGame(a, b, { ...casual, rated: true });
+    // White (a) to move: a's leaves count, b's do not, since it is not b's turn.
+    a.send({ t: 'blur', game: id });
+    a.send({ t: 'blur', game: id });
+    b.send({ t: 'blur', game: id });
+    await Promise.all([settle(a), settle(b)]);
+    // Counted in memory only: nothing reaches the database until the game itself is saved, by the move below.
+    const stored = () => server!.app.db.prepare('select white_blurs, black_blurs from games where id = ?').get(id);
+    expect(stored()).toEqual({ white_blurs: 0, black_blurs: 0 });
+    view = await play(a, b, view);
+    expect(stored()).toEqual({ white_blurs: 2, black_blurs: 0 });
+    b.send({ t: 'blur', game: id });
+    await settle(b);
+    expect((await b.request('POST', '/api/reports', { username: 'ikalgo', reason: 'cheating', details: '', gameId: id })).status).toBe(200);
+    const [report] = (await mod.request<ReportView[]>('GET', '/api/mod/reports')).data;
+    expect(report).toMatchObject({ gameId: id, blurs: { target: 2, opponent: 1 } });
+
+    // A casual game counts nothing, and its report says so with no numbers at all.
+    const casualGame = await startGame(a, b);
+    a.send({ t: 'blur', game: casualGame.id });
+    await settle(a);
+    expect((await a.request('POST', '/api/reports', { username: 'welfin', reason: 'cheating', details: '', gameId: casualGame.id })).status).toBe(200);
+    const reports = (await mod.request<ReportView[]>('GET', '/api/mod/reports')).data;
+    expect(reports.find((r) => r.gameId === casualGame.id)).toMatchObject({ blurs: null });
+    expect(server!.app.db.prepare('select white_blurs, black_blurs from games where id = ?').get(casualGame.id)).toEqual({ white_blurs: 0, black_blurs: 0 });
+
+    // Each player's own counts are in their data download (only in rated games), and go with their account.
+    type Exported = { games: Array<{ id: string; pageLeaves: number | null }> };
+    const exported = (await a.request<Exported>('GET', '/api/account/export')).data.games;
+    expect(exported.find((g) => g.id === id)?.pageLeaves).toBe(2);
+    expect(exported.find((g) => g.id === casualGame.id)?.pageLeaves).toBeNull();
+    for (const game of [id, casualGame.id]) {
+      b.send({ t: 'resign', game });
+      await a.waitGame(game, (g) => g.status !== 'started');
+    }
+    expect((await a.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
+    expect(server!.app.db.prepare('select white_blurs, black_blurs from games where id = ?').get(id)).toEqual({ white_blurs: 0, black_blurs: 1 });
+  });
+
   it('voids a rated game: the loser gets the points back and the result leaves the statistics', async () => {
     server = await startServer();
     const mod = client();

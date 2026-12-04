@@ -8,17 +8,41 @@ body.ligungi-zen {
     display: none;
   }
 
-  // Without the side column the board would stay where it was: the game sits in a centered middle column, and the
-  // typed move field starts under the board's left edge.
-  @include mq-at-least-col3 {
-    .round {
-      grid-template-columns: 1fr auto 1fr;
-      grid-template-areas: '. app .' '. under .';
+  // Without the header, the side column and the zoom, the board fills the window: as tall as the window, less the
+  // gaps and what is under it (the typed move field or the screen reader panel, measured by RoundLayout), unless the
+  // width runs out first beside the players' column. Board, column and what is under them sit centered both ways.
+  @include mq-at-least-col2 {
+    ---board-scale: 1;
+    ---col2-uniboard-width: var(--ligungi-zen-board);
+    ---col3-uniboard-width: var(--ligungi-zen-board);
+    --ligungi-zen-board: min(
+      calc(100vh - 2 * #{$block-gap} - var(--ligungi-zen-under, 0px)),
+      calc(100vw - #{$col3-uniboard-table-max} - 4 * #{$block-gap})
+    );
+
+    #main-wrap {
+      margin: 0;
     }
 
+    .round {
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-rows: auto auto;
+      grid-template-areas: '. app .' '. under .';
+      row-gap: 0;
+      align-content: center;
+      min-height: 100vh;
+      padding-block: $block-gap;
+      box-sizing: border-box;
+    }
+
+    // The gap under the board only when something shows there, so a bare board sits exactly in the middle.
     .round__underboard {
       justify-self: start;
-      width: var(---col3-uniboard-width);
+      width: var(--ligungi-zen-board);
+
+      &:has(> .ligungi-keyboard-move, > .ligungi-blind) {
+        padding-top: $block-gap;
+      }
     }
   }
 }

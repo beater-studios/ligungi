@@ -206,6 +206,32 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     };
   }, [myTurn]);
 
+  // Leaving the page during one's own turn in a live rated game is counted for the moderators, as lichess's "blurs":
+  // once per time away, whether by switching tab or window. Correspondence games are left for days by design.
+  const ownTurn = Boolean(view && you && view.rated && view.daysPerMove === null && view.status === 'started' && replay?.game.position.turn === you);
+  useEffect(() => {
+    if (!ownTurn || !view) return;
+    const game = view.id;
+    let away = document.hidden || !document.hasFocus();
+    const leave = () => {
+      if (away) return;
+      away = true;
+      socket.send({ t: 'blur', game });
+    };
+    const back = () => {
+      if (!document.hidden && document.hasFocus()) away = false;
+    };
+    const visibility = () => (document.hidden ? leave() : back());
+    window.addEventListener('blur', leave);
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      window.removeEventListener('blur', leave);
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, [ownTurn, view?.id]);
+
   useEffect(() => {
     if (!premove || !replay || !myTurn) return;
     const key = moveToString(premove);

@@ -298,7 +298,7 @@ describe('Discord link', () => {
     server = await startServer({ discord: discordConfig(), fetch: fake.fetch });
     const a = client();
     const id = await signup(a, 'Pariston');
-    setRating(id, 1550);
+    setRating(id, 1350);
     fake.members.set('d-pariston', new Set());
     await link(a, fake, 'd-pariston');
     expect([...fake.members.get('d-pariston')!]).toEqual([ROLES.samurai]);
@@ -328,7 +328,7 @@ describe('Discord link', () => {
     server = await startServer({ discord: discordConfig(), fetch: fetcher });
     const a = client();
     const id = await signup(a, 'Kurapika');
-    setRating(id, 1550);
+    setRating(id, 1350);
     fake.members.set('d-kurapika', new Set());
     await link(a, fake, 'd-kurapika');
     hold = true;

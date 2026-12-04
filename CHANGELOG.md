@@ -8,6 +8,28 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.13.0] - 2026-12-03
+
+### Added
+
+- Kyu and dan ranks, as in Go and shogi, from each mode's established rating: 1 dan from 1800, one rank for every 100 points, so every player starts at 3 kyu (1500), down to 15 kyu and up to 7 dan. Lists show the short form after the name, such as "ana [3k]", with the full name in its tooltip and for screen readers; a game shows the full name under each player, and the ranking and the profile show it too. A provisional rating shows no rank. The FAQ explains them.
+
+### Changed
+
+- The game's card beside the board is easier to read: the mode first, with the clock and whether it is rated under it, then the result on its own (the winner with a disc of their color, and why it ended in how many moves), then Export and Bookmark side by side, with Report as a flag at the end.
+- The head to head card puts each player's wins under their name, with the draws between them and a bar of the shares, and shows the latest games as W, D and L from the first player's side (yours, when you are one of the two), oldest first. It was a score with squares marked 1, 0 and ½.
+- The Discord rank roles keep their names and now cover groups of these ranks, named in the role: 大 General (3 dan and up, 2000 or more), 中 Lieutenant General (1-2 dan, 1800 to 1999), 小 Major General (1-3 kyu, 1500 to 1799), 侍 Samurai (4-6 kyu, 1200 to 1499) and 兵 Soldier (7 kyu and below, under 1200).
+- Fair play: the computer no longer plays from a position that is where one of your rated games in progress stands, and the board ignores clicks that a script on the page makes instead of the player, such as a browser extension. Typed moves and the screen reader mode work as before.
+- For the moderators, reports about a rated game now show how often each player left the page during their own turn in it. Players never see these counts; the privacy policy describes them, and each player's own counts are in their data download and go with the account.
+- The server limits what one WebSocket connection may send (100 messages every 10 seconds) and how many connections one session may hold (10), so a script cannot flood it with moves or other messages. Making and withdrawing seeks and challenges, and following, blocking or bookmarking, also have a per-minute limit, well above what a player does. Nothing changes for players.
+- Zen mode fills the window: the board grows to the full height of the screen and sits, with the players' column, in the middle both ways. The typed move field and the screen reader panel stay under the board and count in that height.
+
+## [0.12.8] - 2026-12-02
+
+### Security
+
+- The server image now takes every security fix in Alpine's repository at build time, not only OpenSSL's, which brings busybox 1.37.0-r32 (CVE-2026-140044) ahead of a rebuilt Node.js image.
+
 ## [0.12.7] - 2026-12-02
 
 ### Fixed
@@ -484,7 +506,9 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.7...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/beater-studios/ligungi/compare/v0.12.8...v0.13.0
+[0.12.8]: https://github.com/beater-studios/ligungi/compare/v0.12.7...v0.12.8
 [0.12.7]: https://github.com/beater-studios/ligungi/compare/v0.12.6...v0.12.7
 [0.12.6]: https://github.com/beater-studios/ligungi/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/beater-studios/ligungi/compare/v0.12.4...v0.12.5

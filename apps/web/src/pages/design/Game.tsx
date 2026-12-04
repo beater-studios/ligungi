@@ -6,6 +6,7 @@ import { BoardView } from '../../components/BoardView.tsx';
 import { CrosstableView } from '../../game/Crosstable.tsx';
 import { KeyboardMove } from '../../game/KeyboardMove.tsx';
 import { RatingTrend } from '../../players/RatingTrend.tsx';
+import { RankName, RankTag } from '../../players/Rank.tsx';
 import { MiniBoard } from '../../components/MiniBoard.tsx';
 import { Stars } from '../../learn/Stars.tsx';
 import { icons } from '../../icons.ts';
@@ -209,6 +210,28 @@ export const GameSection = () => (
         </span>
         <span>
           <strong>1688</strong> <RatingTrend value={-9} />
+        </span>
+      </span>
+    </Example>
+    <Example label="Kyu and dan ranks (players/Rank.tsx): RankTag, the short form in brackets after a name in lists, with the full name in its tooltip and for screen readers; RankName, the full form where there is room (ranking, profile cards, and leading the line under a player in a game). Nothing while the rating is provisional">
+      <span style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'baseline' }}>
+        {[2412, 1935, 1810, 1720, 1500, 980, 350].map((rating) => (
+          <span key={rating}>
+            <a class="user-link" href="#game">
+              ana
+            </a>
+            <RankTag rating={rating} provisional={false} /> <strong>{rating}</strong>
+          </span>
+        ))}
+        <span>
+          <a class="user-link" href="#game">
+            bia
+          </a>
+          <RankTag rating={1500} provisional={true} /> <strong>1500?</strong>
+        </span>
+        <span>
+          <strong>1935</strong>
+          <RankName rating={1935} provisional={false} />
         </span>
       </span>
     </Example>

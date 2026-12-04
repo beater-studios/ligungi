@@ -1,46 +1,108 @@
-/* ===== Head to head (game/Crosstable.tsx): the score between two players and their latest results ===== */
+/* ===== Head to head (game/Crosstable.tsx): each player's wins, the draws, and their latest results ===== */
 .ligungi-crosstable {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.7rem;
   padding: 1rem 1.1rem;
 
   .round__side & {
     margin-bottom: $block-gap;
   }
 
-  h2 {
-    margin: 0;
-    color: $c-font-clear;
-    font-size: 1.05rem;
-    font-weight: 500;
+  // On a wide card (the profile) the score stays readable instead of spreading to both edges.
+  > * {
+    max-width: 28rem;
   }
 
-  &__score {
+  &__head {
     display: flex;
-    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: baseline;
-    gap: 0.25rem 0.6rem;
-    margin: 0;
+    gap: 0.5rem;
+
+    h2 {
+      margin: 0;
+      color: $c-font-clear;
+      font-size: 1.05rem;
+      font-weight: 500;
+    }
+
+    span {
+      color: $c-font-dim;
+      font-size: 0.85rem;
+    }
+  }
+
+  // Each name above its number of wins, the draws between them.
+  &__score {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: 0.5rem;
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+
+    a {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     strong {
       color: $c-font-clear;
-      font-size: 1.3rem;
+      font-size: 1.9rem;
       font-weight: 500;
+      line-height: 1.1;
       font-variant-numeric: tabular-nums;
+    }
+
+    span {
+      color: $c-font-dim;
+      font-size: 0.78rem;
+    }
+
+    &--end {
+      align-items: flex-end;
+      text-align: end;
     }
   }
 
   &__draws {
+    padding-bottom: 0.1rem;
     color: $c-font-dim;
-    font-size: 0.85em;
+    font-size: 0.8rem;
+    text-align: center;
   }
 
-  // One cell per game, oldest first, from the first player's side.
+  &__bar {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+
+    span {
+      flex-basis: 0;
+    }
+  }
+
+  &__label {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.8rem;
+  }
+
+  // One cell per game, oldest first, from the first player's side: W, D or L.
   &__recent {
     display: flex;
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -48,25 +110,25 @@
     a {
       display: grid;
       place-items: center;
-      width: 1.6rem;
-      height: 1.6rem;
-      border-radius: 3px;
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 4px;
       color: #fff;
       font-size: 0.8rem;
-      font-weight: 600;
+      font-weight: 700;
     }
+  }
 
-    .is-win {
-      background: $c-good;
-    }
+  .is-win {
+    background: $c-good;
+  }
 
-    .is-loss {
-      background: $c-bad;
-    }
+  .is-loss {
+    background: $c-bad;
+  }
 
-    .is-draw {
-      background: $c-font-dimmer;
-    }
+  .is-draw {
+    background: $c-font-dimmer;
   }
 
   &__all {

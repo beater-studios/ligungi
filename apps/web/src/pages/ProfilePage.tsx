@@ -15,6 +15,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { CreateGame } from '../game/CreateGame.tsx';
 import { Flag } from '../players/Flag.tsx';
+import { RankName } from '../players/Rank.tsx';
 import { ModPanel } from '../mod/ModPanel.tsx';
 import { Crosstable } from '../game/Crosstable.tsx';
 import { ProfileAbout } from '../players/ProfileAbout.tsx';
@@ -100,6 +101,7 @@ const RatingCard = ({ profile, mode }: { profile: UserProfile; mode: Mode }) => 
         {rating.rating}
         {rating.provisional ? '?' : ''}
       </strong>
+      <RankName rating={rating.games ? rating.rating : null} provisional={rating.provisional} class="ligungi-rating-card__level" />
       <span class="ligungi-rating-card__games">{t.profile.ratedGames(rating.games)}</span>
       {total > 0 && (
         <>

@@ -3,29 +3,49 @@ import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { useT } from '../i18n/index.ts';
 
-/** The record between two players: the score, the draws and the latest results from the first player's side. */
+/**
+ * The record between two players: each one's wins under their name, the draws between them, a bar of the shares, and
+ * the latest results as W, D and L from the first player's side (the viewer's, when they are one of the two).
+ */
 export const CrosstableView = ({ data, allHref }: { data: CrosstableData; allHref?: string }) => {
   const t = useT();
+  const c = t.crosstable;
   const [first, second] = data.users;
+  const total = data.wins[0] + data.wins[1] + data.draws;
+  const side = (index: 0 | 1) => (
+    <div class={`ligungi-crosstable__side${index === 1 ? ' ligungi-crosstable__side--end' : ''}`}>
+      <a href={`/@/${data.users[index].name}`}>{data.users[index].name}</a>
+      <strong>{data.wins[index]}</strong>
+      <span>{c.winsLabel(data.wins[index])}</span>
+    </div>
+  );
   return (
     <section class="ligungi-card ligungi-crosstable">
-      <h2>{t.crosstable.title}</h2>
-      <p class="ligungi-crosstable__score">
-        <a href={`/@/${first.name}`}>{first.name}</a>
-        <strong>
-          {data.wins[0]} – {data.wins[1]}
-        </strong>
-        <a href={`/@/${second.name}`}>{second.name}</a>
-        {data.draws > 0 && <span class="ligungi-crosstable__draws">{t.crosstable.draws(data.draws)}</span>}
+      <div class="ligungi-crosstable__head">
+        <h2>{c.title}</h2>
+        <span>{c.games(total)}</span>
+      </div>
+      <div class="ligungi-crosstable__score">
+        {side(0)}
+        <span class="ligungi-crosstable__draws">{c.draws(data.draws)}</span>
+        {side(1)}
+      </div>
+      <div class="ligungi-crosstable__bar" aria-hidden="true">
+        {data.wins[0] > 0 && <span class="is-win" style={{ flexGrow: data.wins[0] }} />}
+        {data.draws > 0 && <span class="is-draw" style={{ flexGrow: data.draws }} />}
+        {data.wins[1] > 0 && <span class="is-loss" style={{ flexGrow: data.wins[1] }} />}
+      </div>
+      <p class="ligungi-crosstable__label" id={`crosstable-${first.id}-${second.id}`}>
+        {c.recentOf(first.name)}
       </p>
-      <ol class="ligungi-crosstable__recent" aria-label={t.crosstable.recent}>
+      <ol class="ligungi-crosstable__recent" aria-labelledby={`crosstable-${first.id}-${second.id}`}>
         {data.recent.map((game) => {
           const result = game.winner === null ? 'draw' : game.winner === 0 ? 'win' : 'loss';
-          const label = game.winner === null ? t.crosstable.draw : t.crosstable.win(data.users[game.winner].name);
+          const label = game.winner === null ? c.draw : c.win(data.users[game.winner].name);
           return (
             <li key={game.id}>
               <a class={`is-${result}`} href={`/${game.id}`} title={label} aria-label={label}>
-                {game.winner === null ? '½' : game.winner === 0 ? '1' : '0'}
+                <span aria-hidden="true">{result === 'draw' ? c.drawShort : result === 'win' ? c.winShort : c.lossShort}</span>
               </a>
             </li>
           );
@@ -33,7 +53,7 @@ export const CrosstableView = ({ data, allHref }: { data: CrosstableData; allHre
       </ol>
       {allHref && (
         <a class="ligungi-crosstable__all" href={allHref}>
-          {t.crosstable.all}
+          {c.all}
         </a>
       )}
     </section>

@@ -12,6 +12,7 @@ import {
 } from '@ligungi/protocol';
 import type { ChallengeStore } from './challenges.ts';
 import type { Games, Player } from './games.ts';
+import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
 import type { GameRoom } from './room.ts';
 import type { SeekStore } from './seeks.ts';
@@ -321,9 +322,7 @@ export class Lobby {
       id: challenge.id,
       settings: challenge.settings,
       challenger: this.#opponent(challenge.owner, challenge.settings),
-      destination: destination
-        ? { name: destination.name, user: destination, rating: Math.round(this.#users.rating(destination.id, challenge.settings.mode).rating) }
-        : null,
+      destination: destination ? this.#opponent({ userId: destination.id, name: destination.name }, challenge.settings) : null,
       mine: samePerson(challenge.owner, viewer),
       status: challenge.status,
       gameId: challenge.gameId,
@@ -334,9 +333,14 @@ export class Lobby {
     return this.#seeks.size;
   }
 
-  #opponent(player: Player, settings: GameSettings): Opponent {
-    const rating = player.userId ? Math.round(this.#users.rating(player.userId, settings.mode).rating) : null;
-    return { name: player.name, user: player.userId ? { id: player.userId, name: player.name } : null, rating };
+  #opponent(player: Pick<Player, 'userId' | 'name'>, settings: GameSettings): Opponent {
+    const stored = player.userId ? this.#users.rating(player.userId, settings.mode) : null;
+    return {
+      name: player.name,
+      user: player.userId ? { id: player.userId, name: player.name } : null,
+      rating: stored ? Math.round(stored.rating) : null,
+      provisional: stored ? stored.deviation > PROVISIONAL_DEVIATION : false,
+    };
   }
 
   #start(settings: GameSettings, owner: Player, acceptor: Player): GameRoom {

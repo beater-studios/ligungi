@@ -5,6 +5,7 @@ import {
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { RatingTrend } from '../../players/RatingTrend.tsx';
+import { RankTag } from '../../players/Rank.tsx';
 import { useT } from '../../i18n/index.ts';
 
 /** Leaders shown per mode in the home's leaders card. */
@@ -39,6 +40,7 @@ export const Leaders = () => {
                   <i class="line" />
                   {entry.user.name}
                 </a>
+                <RankTag rating={entry.rating} provisional={false} />
               </span>
               <span class="ligungi-home__leader-rating">
                 <strong>{entry.rating}</strong>

@@ -89,6 +89,12 @@ export interface Config {
    * makes an arrow and a second tap on the same square paints it.
    */
   drawMode: boolean;
+  /**
+   * Ignores presses that a script made rather than the user (`event.isTrusted` false), such as a browser extension
+   * playing by clicking the board from JavaScript. Assistive technology produces trusted events, and typed moves never
+   * go through the board, so neither is affected.
+   */
+  trustedInput: boolean;
 }
 
 export interface Api {

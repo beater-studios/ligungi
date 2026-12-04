@@ -54,6 +54,7 @@ const ReportCard = ({ report, onClosed }: { report: ReportView; onClosed: () => 
           </>
         )}
       </p>
+      {report.blurs && <p class="ligungi-report__meta">{t.mod.blurs(report.target.name, report.blurs.target, report.blurs.opponent)}</p>}
       {report.status === 'closed' ? (
         <p class="ligungi-report__resolution">
           <strong>{t.mod.closedBy(report.closedBy ?? '', formatDate(t, report.closedAt ?? report.createdAt))}:</strong> {report.resolution}

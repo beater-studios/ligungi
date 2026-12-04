@@ -1,5 +1,6 @@
 import type { PlayerView } from '@ligungi/protocol';
 import { playerName, useT } from '../i18n/index.ts';
+import { RankTag } from './Rank.tsx';
 
 type PlayerLike = Pick<PlayerView, 'name' | 'user' | 'rating' | 'ratingDiff'> & Partial<Pick<PlayerView, 'provisional' | 'online'>>;
 
@@ -9,6 +10,7 @@ export const PlayerTag = ({ player, showOnline = false }: { player: PlayerLike; 
   <span class="player-tag">
     {showOnline && <i class={`presence ${player.online ? 'on' : 'off'}`} title={player.online ? t.common.online : t.common.offline} />}
     {player.user ? <a href={`/@/${player.user.name}`}>{player.name}</a> : <span class="anon">{playerName(t, player)}</span>}
+    <RankTag rating={player.rating} provisional={player.provisional} />
     {player.rating !== null && (
       <span class="rating">
         {player.rating}

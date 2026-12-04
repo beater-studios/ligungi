@@ -2,6 +2,7 @@ import type { Color } from '@ligungi/engine';
 import { byoyomiState, isByoyomi, type ClockView, type GameSummary, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { formatClock, playerName, useT } from '../i18n/index.ts';
+import { RankTag } from '../players/Rank.tsx';
 
 /** A clock that keeps ticking between updates, from the time left when the summary arrived. */
 const LiveClock = ({ clock, color, since, timeControl }: { clock: ClockView; color: Color; since: number; timeControl: TimeControl | null }) => {
@@ -28,6 +29,7 @@ export const LivePlayer = ({ game, color, since }: { game: GameSummary; color: C
     <span class="ligungi-live-player">
       <span class="ligungi-live-player__name">
         {playerName(t, player)}
+        <RankTag rating={player.rating} provisional={player.provisional} />
         {player.rating !== null && <span class="ligungi-live-player__rating">{player.rating}</span>}
       </span>
       {game.clock && <LiveClock clock={game.clock} color={color} since={since} timeControl={game.timeControl} />}

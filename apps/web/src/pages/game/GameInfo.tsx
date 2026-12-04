@@ -1,49 +1,86 @@
 import { moveToString, opposite, type Move } from '@ligungi/engine';
-import type { GameView } from '@ligungi/protocol';
+import { speedOf, type GameView } from '@ligungi/protocol';
 import { ExportGame } from '../../game/ExportGame.tsx';
 import { BookmarkPanel } from '../../game/BookmarkPanel.tsx';
-import { outcomeText, speedText, useT } from '../../i18n/index.ts';
+import { speedText, useT } from '../../i18n/index.ts';
+import { icons } from '../../icons.ts';
 import { ReportButton } from '../../mod/ReportButton.tsx';
 import { VoidGame } from '../../mod/VoidGame.tsx';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
 
-/** The game's card beside the board: its settings, result and notices, export, bookmark, report and void. */
+/** How the game ended, once it has: the winner (or a draw) and why, with a disc in the winner's color. */
+const GameResult = ({ view }: { view: GameView }) => {
+  const t = useT();
+  if (view.status === 'aborted') {
+    return (
+      <div class="ligungi-game-info__block ligungi-game-info__result">
+        <p class="ligungi-game-info__status">{t.aborted}</p>
+      </div>
+    );
+  }
+  if (view.status === 'started' || !view.outcome) return null;
+  const { winner, reason } = view.outcome;
+  return (
+    <div class="ligungi-game-info__block ligungi-game-info__result">
+      <span class={`ligungi-game-info__disc is-${winner ?? 'draw'}`} aria-hidden="true" />
+      <div>
+        <p class="ligungi-game-info__status">{winner ? t.game.winTitle(winner) : t.game.drawTitle}</p>
+        <p class="ligungi-game-info__reason">
+          {t.game.byReason(t.reasons[reason])} · {t.profile.moves(view.moves.length)}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/** The game's card beside the board: what game it is, how it ended, its notices, then export, bookmark, report and void. */
 export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: string | null; premove: Move | null }) => {
   const t = useT();
   const { user, moderator } = useStore(session);
   const opponent = view.you ? opposite(view.you) : null;
-  const started = view.status === 'started';
+  const speed = speedOf(view.timeControl, view.daysPerMove);
+  // A player can report their opponent from the game; a moderator can void a finished rated one.
+  const rival = opponent ? view.players[opponent].user : null;
+  const canVoid = moderator && view.status === 'ended' && view.rated && !view.voided;
+  const notices = [
+    view.freeDraft ? t.freeDraftHint : null,
+    notice,
+    premove ? t.game.premove(moveToString(premove)) : null,
+  ].filter((text): text is string => text !== null);
   return (
-  <section class="ligungi-card ligungi-game-info">
-    <p class="ligungi-game-info__setup">
-      {t.modes[view.mode]} · {speedText(t, view)} · {view.rated ? t.rated : t.casual}
-      {view.arena && (
-        <>
-          {' · '}
-          <a href={`/arena/${view.arena}`}>{t.arena.title}</a>
-        </>
-      )}
-    </p>
-    {view.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
-    {!started && <p class="ligungi-game-info__status">{outcomeText(t, view.outcome, view.status === 'aborted')}</p>}
-    {notice && <p class="ligungi-notice">{notice}</p>}
-    {premove && <p class="ligungi-notice">{t.game.premove(moveToString(premove))}</p>}
-    {view.voided && <p class="ligungi-notice ligungi-game-info__voided">{t.mod.voided}</p>}
-    <ExportGame gameId={view.id} />
-    {user && <BookmarkPanel gameId={view.id} />}
-    {(() => {
-      // A player can report their opponent from the game; a moderator can void a finished rated one.
-      const rival = opponent ? view.players[opponent].user : null;
-      const canVoid = moderator && view.status === 'ended' && view.rated && !view.voided;
-      if (!(user && rival) && !canVoid) return null;
-      return (
-        <div class="ligungi-game-info__actions">
-          {user && rival && <ReportButton username={rival.name} gameId={view.id} />}
-          {canVoid && <VoidGame gameId={view.id} />}
+    <section class="ligungi-card ligungi-game-info">
+      <div class="ligungi-game-info__block">
+        <div class="ligungi-game-info__head">
+          <span class="ligungi-game-info__icon" data-icon={icons.Clock} aria-hidden="true" />
+          <div>
+            <h2 class="ligungi-game-info__mode">{t.modes[view.mode]}</h2>
+            <p class="ligungi-game-info__setup">
+              {[speedText(t, view), speed && speed !== 'correspondence' ? t.speeds[speed] : null, view.rated ? t.rated : t.casual]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
         </div>
-      );
-    })()}
-  </section>
+        {view.arena && (
+          <a class="ligungi-game-info__arena" href={`/arena/${view.arena}`} data-icon={icons.Trophy}>
+            {t.arena.title}
+          </a>
+        )}
+        {notices.map((text) => (
+          <p key={text} class="ligungi-notice">
+            {text}
+          </p>
+        ))}
+        {view.voided && <p class="ligungi-notice ligungi-game-info__voided">{t.mod.voided}</p>}
+      </div>
+      <GameResult view={view} />
+      <div class="ligungi-game-info__block ligungi-game-info__actions">
+        <ExportGame gameId={view.id} />
+        {user && <BookmarkPanel gameId={view.id} />}
+        {canVoid && <VoidGame gameId={view.id} />}
+        {user && rival && <ReportButton username={rival.name} gameId={view.id} iconOnly />}
+      </div>
+    </section>
   );
 };

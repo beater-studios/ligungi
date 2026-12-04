@@ -666,7 +666,7 @@
     "keyboardPick": "Coinciden varias jugadas. Elige una:",
     "keyboardWait": "Espera tu turno para escribir una jugada.",
     "keyboardLive": "De vuelta a la posición actual: escribe la jugada otra vez.",
-    "bookmark": "Marcar como favorita",
+    "bookmark": "A favoritas",
     "bookmarked": "En favoritas",
     "bookmarkRemove": "Quitar de favoritas",
     "noteLabel": "Nota privada",
@@ -687,11 +687,15 @@
     "exportCopy": "Copiar",
     "exportCopied": "Copiado",
     "exportDownload": "Descargar",
-    "heading": "{white} contra {black}"
+    "heading": "{white} contra {black}",
+    "winTitle": "{winner, select, white {Ganan las blancas} other {Ganan las negras}}",
+    "drawTitle": "Tablas",
+    "byReason": "por {reason}"
   },
   "computer": {
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",
     "normalGame": "Partida desde el principio",
+    "gameInProgress": "Esta es la posición de una de tus partidas con rating en curso, así que la computadora no puede jugarla ahora. Inténtalo cuando esa partida termine.",
     "title": "Jugar contra la computadora",
     "level": "Nivel",
     "intro": "Sin cuenta y sin cola: la computadora juega en tu navegador.",
@@ -776,12 +780,17 @@
     "load": "Cargar"
   },
   "crosstable": {
-    "title": "Enfrentamientos",
+    "title": "Enfrentamiento directo",
     "draws": "{n, plural, one {# partida en tablas} other {# partidas en tablas}}",
-    "recent": "Últimas partidas entre los dos",
     "win": "Victoria de {name}",
     "draw": "Tablas",
-    "all": "Ver todas las partidas entre los dos"
+    "all": "Ver todas las partidas entre los dos",
+    "games": "{n, plural, one {# partida} other {# partidas}}",
+    "winsLabel": "{n, plural, one {victoria} other {victorias}}",
+    "recentOf": "Últimas partidas de {name}, de la más antigua a la más reciente",
+    "winShort": "V",
+    "drawShort": "T",
+    "lossShort": "D"
   },
   "profile": {
     "studiesTitle": "Estudios",
@@ -922,6 +931,12 @@
     "next": "Siguiente",
     "myPosition": "Ir a mi posición",
     "seeMine": "Ver mi posición"
+  },
+  "ranks": {
+    "kyu": "{level} kyu",
+    "dan": "{level} dan",
+    "kyuShort": "{level}k",
+    "danShort": "{level}d"
   },
   "friends": {
     "title": "Amigos",
@@ -1567,6 +1582,7 @@
     "noLog": "No hay acciones registradas.",
     "reportedBy": "Denunciado por {reporter} el {date}",
     "game": "Ver la partida",
+    "blurs": "Salió de la página en su propio turno en esta partida: {name} {target, plural, one {# vez} other {# veces}}, el rival {opponent, plural, one {# vez} other {# veces}}. Un indicio, no una prueba: una segunda pantalla o una notificación también cuentan.",
     "study": "Ver el estudio",
     "chapter": "Abrir el capítulo en esa jugada",
     "profile": "Ver el perfil",

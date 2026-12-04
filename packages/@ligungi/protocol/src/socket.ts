@@ -18,6 +18,11 @@ export type ClientMessage =
   | { readonly t: 'moretime'; readonly game: string }
   /** In an Arena game, before the player's first move: halves their clock and drops its increment for a bonus point on a win. */
   | { readonly t: 'berserk'; readonly game: string }
+  /**
+   * The player left the page during their own turn in a rated game: counted for the moderators, as lichess's "blurs".
+   * Never shown to the players and never a penalty on its own.
+   */
+  | { readonly t: 'blur'; readonly game: string }
   /** Correspondence draft: the placements (and "done") to play on the sender's next turns, replacing any queue before. */
   | { readonly t: 'queue'; readonly game: string; readonly moves: readonly string[] }
   /** A move in a Puzzle Racer race, on the puzzle at `puzzle` in the race's list; `skip` gives up that puzzle once per race. */

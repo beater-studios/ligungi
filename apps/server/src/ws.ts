@@ -9,6 +9,7 @@ import type { WebSocket } from 'ws';
 import type { Player } from './games.ts';
 import type { Client } from './hub.ts';
 import type { AppDeps } from './app.ts';
+import { SOCKET_MESSAGES } from './limits.ts';
 
 /** Topics one socket may follow at once. */
 const MAX_TOPICS_PER_CLIENT = 32;
@@ -24,11 +25,24 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   const validTopic = (topic: unknown): topic is Topic =>
     typeof topic === 'string' && (topic === 'lobby' || topic === 'tv' || /^(game|challenge|race|arena):[A-Za-z0-9]{1,16}$/.test(topic));
 
+  // Past the limit a message is dropped, with one error per window so the page can tell; past twice the limit, no page
+  // could be behind it, and the connection is closed.
+  const withinLimit = (client: Client): boolean => {
+    const now = deps.config.now();
+    if (now >= client.messages.reset) client.messages = { count: 0, reset: now + SOCKET_MESSAGES.windowMs };
+    const count = ++client.messages.count;
+    if (count <= SOCKET_MESSAGES.limit) return true;
+    if (count === SOCKET_MESSAGES.limit + 1) hub.send(client, { t: 'error', code: 'tooManyAttempts', message: ERROR_MESSAGES.tooManyAttempts });
+    if (count > SOCKET_MESSAGES.limit * 2) client.socket.close(1008, 'Too many messages');
+    return false;
+  };
+
   const onConnection = (socket: WebSocket, player: Player) => {
-    const client: Client = { socket, player, topics: new Set(), alive: true };
+    const client: Client = { socket, player, topics: new Set(), alive: true, messages: { count: 0, reset: 0 } };
     hub.add(client);
     socket.on('pong', () => (client.alive = true));
     socket.on('message', (data) => {
+      if (!withinLimit(client)) return;
       const message = parseClientMessage(data.toString());
       if (message) handleMessage(client, message);
     });
@@ -132,6 +146,11 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         else if (message.t === 'claim') result = room.claim(color);
         else if (message.t === 'moretime') result = room.giveTime(color);
         else if (message.t === 'berserk') result = room.goBerserk(color);
+        else if (message.t === 'blur') {
+          // Counted quietly in the room: no reply, no game update and no database write until the game is saved.
+          room.blur(color);
+          return;
+        }
         else if (message.t === 'queue') {
           result = Array.isArray(message.moves) && message.moves.every((move) => typeof move === 'string')
             ? room.queue(color, message.moves)

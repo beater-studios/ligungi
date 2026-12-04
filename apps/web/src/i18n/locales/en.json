@@ -687,11 +687,15 @@
     "exportCopy": "Copy",
     "exportCopied": "Copied",
     "exportDownload": "Download",
-    "heading": "{white} against {black}"
+    "heading": "{white} against {black}",
+    "winTitle": "{winner, select, white {White wins} other {Black wins}}",
+    "drawTitle": "Draw",
+    "byReason": "by {reason}"
   },
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
     "normalGame": "Game from the start",
+    "gameInProgress": "This is where one of your rated games in progress stands, so the computer cannot play it now. Try it once that game is over.",
     "title": "Play against the computer",
     "level": "Level",
     "intro": "No account and no queue: the computer plays in your browser.",
@@ -778,10 +782,15 @@
   "crosstable": {
     "title": "Head to head",
     "draws": "{n, plural, one {# draw} other {# draws}}",
-    "recent": "Latest games between them",
     "win": "{name} won",
     "draw": "Draw",
-    "all": "See every game between them"
+    "all": "See every game between them",
+    "games": "{n, plural, one {# game} other {# games}}",
+    "winsLabel": "{n, plural, one {win} other {wins}}",
+    "recentOf": "Latest games of {name}, oldest first",
+    "winShort": "W",
+    "drawShort": "D",
+    "lossShort": "L"
   },
   "profile": {
     "studiesTitle": "Studies",
@@ -922,6 +931,12 @@
     "next": "Next",
     "myPosition": "Go to my position",
     "seeMine": "See my position"
+  },
+  "ranks": {
+    "kyu": "{level} kyu",
+    "dan": "{level} dan",
+    "kyuShort": "{level}k",
+    "danShort": "{level}d"
   },
   "friends": {
     "title": "Friends",
@@ -1567,6 +1582,7 @@
     "noLog": "No actions logged.",
     "reportedBy": "Reported by {reporter} on {date}",
     "game": "See the game",
+    "blurs": "Left the page during their own turn in this game: {name} {target, plural, one {# time} other {# times}}, the opponent {opponent, plural, one {# time} other {# times}}. A hint, not proof: a second screen or a notification count too.",
     "study": "Open the study",
     "chapter": "Open the chapter at that move",
     "profile": "See the profile",

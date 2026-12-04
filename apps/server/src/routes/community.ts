@@ -10,7 +10,7 @@ const SEARCH_LIMIT = 10;
 
 /** Players: profiles, stats, games, the feed, follows, blocks, the players page, the ranking and the leaderboards. */
 export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => {
-  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, rankingView, searchLimiter, users } = deps;
+  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, rankingView, searchLimiter, socialLimiter, users } = deps;
 
   /** The game each signed-in player is playing at the board right now, by user id. */
   const playingByUser = () => {
@@ -112,6 +112,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('POST', '/api/users/:name/follow', (ctx) => {
       const userId = requireUser(ctx);
+      if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const target = findUser(ctx.params.name!);
       if (target.id === userId) throw new HttpError('cannotFollowSelf');
       if (!users.social.isFollowing(userId, target.id) && users.social.followCounts(userId).following >= MAX_FOLLOWS) {
@@ -123,12 +124,14 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('DELETE', '/api/users/:name/follow', (ctx) => {
       const userId = requireUser(ctx);
+      if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const target = findUser(ctx.params.name!);
       users.social.unfollow(userId, target.id);
       sendJson(ctx.res, 200, { followed: false, canFollow: users.social.canFollow(userId, target.id), ...users.social.followCounts(target.id) });
     })
     .add('POST', '/api/users/:name/block', (ctx) => {
       const userId = requireUser(ctx);
+      if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const target = findUser(ctx.params.name!);
       if (target.id === userId) throw new HttpError('cannotBlockSelf');
       if (!users.social.hasBlocked(userId, target.id) && users.social.blockCount(userId) >= MAX_BLOCKS) throw new HttpError('tooManyBlocks');
@@ -138,6 +141,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('DELETE', '/api/users/:name/block', (ctx) => {
       const userId = requireUser(ctx);
+      if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const target = findUser(ctx.params.name!);
       users.social.unblock(userId, target.id);
       sendJson(ctx.res, 200, {

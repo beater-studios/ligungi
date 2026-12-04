@@ -18,7 +18,7 @@ import {
   type Move,
   type Position,
 } from '@ligungi/engine';
-import type { ColorChoice } from '@ligungi/protocol';
+import type { ColorChoice, Me } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
@@ -28,6 +28,8 @@ import { OPPONENTS, computerForm, computerStart, failureReason, takebackCount, t
 import { icons } from '../icons.ts';
 import { colorChoiceOptions, outcomeText, useT } from '../i18n/index.ts';
 import { KomugiPlayer, findKomugiAssets, type KomugiAssetsLookup, type KomugiFailure } from '../komugi/client.ts';
+import { api } from '../core/api.ts';
+import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
 import { playSound } from '../sound.ts';
@@ -59,6 +61,21 @@ export const ComputerPage = () => {
   const { search } = useLocation();
   const custom = useMemo(() => startFrom(search), [search]);
   const [opponent, setOpponent] = useState<Opponent>('builtin');
+  // A set-up position that is where one of the player's rated games in progress stands: the computer would play the
+  // game for them. Unknown (null) until the server says which games are in progress.
+  const [inProgress, setInProgress] = useState<boolean | null>(custom ? null : false);
+  useEffect(() => {
+    if (!custom) return setInProgress(false);
+    setInProgress(null);
+    let live = true;
+    api
+      .get<Me>('/api/me')
+      .then((me) => live && setInProgress(isRatedGameInProgress(custom, me.playing)))
+      .catch(() => live && setInProgress(false));
+    return () => {
+      live = false;
+    };
+  }, [custom]);
   const [mode, setMode] = useState<Mode>('beginner');
   const [level, setLevel] = useState<BotLevel>(2);
   const [strength, setStrength] = useState<LevelName>(DEFAULT_LEVEL);
@@ -190,6 +207,7 @@ export const ComputerPage = () => {
   const moves = useMemo(() => (myTurn ? legalMoves(position) : []), [myTurn, replay]);
 
   const start = () => {
+    if (inProgress !== false) return;
     const color = pick(colorChoice);
     setMe(color);
     setFlipped(false);
@@ -245,6 +263,11 @@ export const ComputerPage = () => {
               <p>
                 {t.computer.fromPosition(t.modes[custom.mode], custom.turn)} <a href="/computer">{t.computer.normalGame}</a>
               </p>
+              {inProgress && (
+                <p class="ligungi-notice" role="alert">
+                  {t.computer.gameInProgress}
+                </p>
+              )}
             </div>
           ) : (
             <>
@@ -304,7 +327,7 @@ export const ComputerPage = () => {
             onChange={setColorChoice}
             help={custom ? undefined : t.common.whiteStarts}
           />
-          <SubmitButton>{t.computer.start}</SubmitButton>
+          <SubmitButton disabled={inProgress !== false}>{t.computer.start}</SubmitButton>
         </form>
       </main>
     );

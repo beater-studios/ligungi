@@ -12,6 +12,7 @@ import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { usePolling } from '../core/hooks.ts';
 import { CommunityNav } from '../players/CommunityNav.tsx';
+import { RankTag } from '../players/Rank.tsx';
 
 const REFRESH_MS = 30_000;
 
@@ -38,6 +39,7 @@ const OnlineRow = ({ player, mode, me, onChallenge }: { player: OnlinePlayer; mo
           <i class="line" />
           {player.user.name}
         </a>
+        <RankTag rating={standing?.games ? standing.rating : null} provisional={standing?.provisional} />
         <Flag country={player.country} />
         {player.user.id === me && <span class="ligungi-tag">{t.players.you}</span>}
         {player.followed && <span class="ligungi-tag">{t.players.followed}</span>}

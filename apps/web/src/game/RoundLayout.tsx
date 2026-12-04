@@ -9,6 +9,7 @@ import { prefs, updatePrefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
 import { playCountdown, playSound, speak } from '../sound.ts';
 import { BeginnerHint } from './BeginnerHint.tsx';
+import { RankName } from '../players/Rank.tsx';
 import { BlindPanel, type BlindCommands } from '../blind/BlindPanel.tsx';
 import { BoardView, type BoardProps } from '../components/BoardView.tsx';
 import { KeyboardMove } from './KeyboardMove.tsx';
@@ -206,6 +207,7 @@ const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPla
           )}
         </span>
         <span class="ligungi-ruser__line">
+          <RankName rating={player.rating} provisional={player.provisional} class="ligungi-ruser__status ligungi-ruser__rank" />
           {player.berserk && (
             <span class="ligungi-berserk-tag" data-icon={icons.Swords} title={t.arena.berserkTitle}>
               {t.arena.berserkTag}
@@ -315,6 +317,21 @@ export const RoundLayout = (props: RoundLayoutProps) => {
     return () => document.body.classList.remove('ligungi-zen');
   }, [zen]);
 
+  // In the zen mode the board fills the window height, less what is under it (the typed move field or the screen
+  // reader panel), whose height only the page knows.
+  const underboard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = underboard.current;
+    if (!zen || !element || typeof ResizeObserver === 'undefined') return;
+    const style = document.body.style;
+    const observer = new ResizeObserver(() => style.setProperty('--ligungi-zen-under', `${element.offsetHeight}px`));
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      style.removeProperty('--ligungi-zen-under');
+    };
+  }, [zen]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -386,7 +403,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
           {t.game.zenExit}
         </button>
       )}
-      <div class="round__underboard">
+      <div class="round__underboard" ref={underboard}>
         {keyboardMove && !screenReader && shown && (
           <KeyboardMove
             position={shown}

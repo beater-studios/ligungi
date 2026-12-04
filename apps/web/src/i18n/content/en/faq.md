@@ -26,6 +26,10 @@ Yes. Turn on screen reader mode in Settings or at the top of the sign in page. I
 
 We use Glicko-2, with a separate rating for each mode. While a rating is still uncertain it shows a "?" and the player is not on the leaderboard. Casual games do not change ratings.
 
+## What do "3k" and "1d" next to names mean?
+
+They are kyu and dan ranks, as in Go and shogi: one for each 100 points of rating in the mode. Kyu are the student ranks and count down as you improve: everyone starts at 1500, which is 3 kyu (3k), and 1 kyu (1k) is 1700 to 1799. From 1800 come the dan ranks, which count up: 1 dan (1d) is 1800 to 1899, up to 7 dan at 2400 and above. The lowest is 15 kyu, below 400. A provisional rating (with a "?") shows no rank yet. Games and profiles show the full name (3 kyu, 1 dan); lists show the short one, with the full name in its tooltip. On our [Discord server](discord), the rank roles group these ranks, for example "Major General (1-3 kyu)".
+
 ## Are there tournaments?
 
 Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 2 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).

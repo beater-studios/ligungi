@@ -45,6 +45,8 @@ export interface RoomInit {
   readonly arena?: string | null;
   /** Arena games: who went berserk. */
   readonly berserk?: Readonly<Record<Color, boolean>> | null;
+  /** Page leaves during each player's own turn, as stored. */
+  readonly blurs?: Readonly<Record<Color, number>> | null;
 }
 
 export interface RoomHooks {
@@ -67,6 +69,8 @@ const REPLAY_ERROR = 'Stored game cannot be replayed';
 
 /** setTimeout fires at once beyond this delay (about 24.8 days); later deadlines are reached in steps. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
+/** Where a page leave count stops: past it the number tells the moderators nothing more. */
+const MAX_BLURS = 10_000;
 
 export class GameRoom {
   readonly id: string;
@@ -103,6 +107,8 @@ export class GameRoom {
   draftQueue: Record<Color, readonly string[]>;
   /** The Arena that paired this game: no rematch (the Arena pairs the next game). */
   readonly arena: string | null;
+  /** Page leaves during each player's own turn in a rated game, for the moderators (see `blur`). */
+  readonly blurs: Record<Color, number>;
   readonly #absentSince: Record<Color, number | null>;
   readonly #hooks: RoomHooks;
   #turnStartedAt: number;
@@ -131,6 +137,7 @@ export class GameRoom {
     this.voided = init.voided ?? false;
     this.draftQueue = { white: [...(init.draftQueue?.white ?? [])], black: [...(init.draftQueue?.black ?? [])] };
     this.arena = init.arena ?? null;
+    this.blurs = { white: init.blurs?.white ?? 0, black: init.blurs?.black ?? 0 };
     const now = hooks.now();
     this.#turnStartedAt = now;
     this.#absentSince = { white: now, black: now };
@@ -349,6 +356,16 @@ export class GameRoom {
     return !this.game.moves.some((_, i) => positions[i]!.turn === color);
   }
 
+  /**
+   * Counts a page leave by `color` during their own turn in a rated game in progress; anything else is ignored. Only in
+   * memory: the count is saved with the game at its next change (a move, the end), so a flood of these never touches
+   * the database.
+   */
+  blur(color: Color): void {
+    if (!this.rated || this.status !== 'started' || this.game.position.turn !== color) return;
+    this.blurs[color] = Math.min(this.blurs[color] + 1, MAX_BLURS);
+  }
+
   goBerserk(color: Color): ErrorCode | null {
     if (!this.canBerserk(color)) return 'berserkUnavailable';
     this.clock!.goBerserk(color, this.#hooks.now());
@@ -513,9 +530,9 @@ export class GameRoom {
 
   summary(): GameSummary {
     const player = (color: Color) => {
-      const { name, rating, ratingDiff } = this.#playerView(color);
+      const { name, rating, provisional, ratingDiff } = this.#playerView(color);
       const seat = this.seats[color];
-      return { name, rating, ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
+      return { name, rating, provisional, ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
     };
     return {
       id: this.id,

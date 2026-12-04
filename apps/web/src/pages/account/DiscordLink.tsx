@@ -1,6 +1,7 @@
 import {
   DISCORD_LINK_RESULTS,
   DISCORD_TIERS,
+  discordRoleName,
   DISCORD_VERIFIED_ROLE,
   type DiscordLinkResult,
   type DiscordLinkView,
@@ -71,7 +72,7 @@ export const DiscordLink = () => {
         <>
           <p>
             <strong>{d.linked(link.discordName)}</strong>{' '}
-            {tier ? d.rank(`${tier.kanji} ${tier.name}`) : d.verified(DISCORD_VERIFIED_ROLE)}
+            {tier ? d.rank(discordRoleName(tier)) : d.verified(DISCORD_VERIFIED_ROLE)}
           </p>
           {link.paused && (
             <div class="ligungi-discord-link__paused">
@@ -116,7 +117,7 @@ export const DiscordLink = () => {
           {DISCORD_TIERS.map((entry, index) => (
             <tr key={entry.id} class={entry.id === link?.tier ? 'ligungi-discord-link__current' : undefined}>
               <td>
-                <span lang="ja">{entry.kanji}</span> {entry.name}
+                <span lang="ja">{entry.kanji}</span> {entry.name} ({entry.group})
               </td>
               <td>{range(index)}</td>
             </tr>

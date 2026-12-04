@@ -104,6 +104,8 @@ What each screen shows only visually, and what blind mode needs there. Status: *
 
 Two options of the game screens (online game, computer, puzzles, practice) work the same with a screen reader, outside the screen reader mode: the typed move field (Settings > Preferences > Game) is a labelled input whose help and errors are a polite live region, and the zen mode (Z) only hides the side panel, the move list, what sits under the board and the site header and footer, never the screen reader panel, with a labelled button to leave it.
 
+Kyu and dan ranks beside names (`apps/web/src/players/Rank.tsx`) are read by their full name: in lists the short form in brackets ("[3k]") is hidden from screen readers and followed by the full name ("3 kyu") in `ligungi-sr-only` text, also given as its tooltip; in a game, on the ranking and on profile cards the full name is shown as text. A provisional rating shows no rank, so nothing is read.
+
 ## Checklist for a new or changed screen
 
 - Every control is a real `<button>`, `<a>` or form input with a name a screen reader can read (`aria-label` on icon-only buttons).

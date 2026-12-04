@@ -38,8 +38,9 @@ COPY --from=build /app/apps/server ./apps/server
 COPY --from=build /app/scripts/build-info.ts ./scripts/build-info.ts
 COPY --from=build /app/apps/web/package.json ./apps/web/package.json
 COPY --from=build /app/apps/web/dist ./apps/web/dist
-# OpenSSL fixes reach Alpine's repository before a rebuilt node image, so the image takes them now.
-RUN apk upgrade --no-cache libssl3 libcrypto3
+# Alpine's security fixes (OpenSSL, busybox and others) reach its repository before a rebuilt node image, so every build
+# takes them.
+RUN apk upgrade --no-cache
 # Production dependencies of the server only (the equivalent of a pruned tree). Then the npm cache and the
 # package managers themselves are removed: the server never needs them at runtime.
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --workspace @ligungi/server --include-workspace-root=false \

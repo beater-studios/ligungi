@@ -73,7 +73,7 @@ export interface GameSummary {
   readonly mode: Mode;
   readonly rated: boolean;
   readonly timeControl: TimeControl | null;
-  readonly players: Readonly<Record<Color, Pick<PlayerView, 'name' | 'user' | 'rating' | 'ratingDiff'>>>;
+  readonly players: Readonly<Record<Color, Pick<PlayerView, 'name' | 'user' | 'rating' | 'provisional' | 'ratingDiff'>>>;
   readonly status: GameStatus;
   readonly outcome: Outcome | null;
   readonly plies: number;

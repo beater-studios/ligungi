@@ -9,8 +9,8 @@ const settings = { mode: 'beginner', rated: false, timeControl: { initial: 600, 
 
 const hall: ActivityHallView = {
   rooms: [
-    { challengeId: 'theirs', settings, challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512 }, mine: false },
-    { challengeId: 'mine', settings: { ...settings, color: 'random' }, challenger: { name: '', user: null, rating: null }, mine: true },
+    { challengeId: 'theirs', settings, challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false }, mine: false },
+    { challengeId: 'mine', settings: { ...settings, color: 'random' }, challenger: { name: '', user: null, rating: null, provisional: false }, mine: true },
   ],
   games: [],
   race: null,

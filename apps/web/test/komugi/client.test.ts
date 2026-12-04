@@ -200,12 +200,16 @@ describe('komugi player', () => {
     });
   });
 
-  it('sends no history for a game from a set-up position', async () => {
+  it('sends a set-up position as the start, with the game from it as history', async () => {
     const { player, worker, searched } = setup();
-    const input = game([marshal(5, 9), marshal(5, 1)]);
-    void player.turn({ ...input, start: input.position, moves: [] });
+    const setUp = game([marshal(5, 9), marshal(5, 1)]).position;
+    const moves = [soldier(5, 7), soldier(5, 3)];
+    const position = moves.reduce<Position>(applyMove, setUp);
+    if (!komugiPlays(position)) throw new Error('not a Komugi position');
+    void player.turn({ position, start: setUp, moves, level: 'focused' });
     (await worker()).ready();
-    expect(await searched()).toMatchObject({ fen: komugiSearchInput(input.position).fen, history: null });
+    const search = await searched();
+    expect(search).toMatchObject({ fen: komugiSearchInput(position, moves, setUp).fen, start: komugiFen(setUp), history: ['新兵(7-5-1)', '新兵(3-5-1)'] });
   });
 
   it('sends the end of the draft as the start, with the play phase as history, when Black ended the draft a piece behind', async () => {

@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-04
+
+### Changed
+
+- Node 24.23.0 in the server image and as the minimum version to develop the project.
+
 ## [0.13.0] - 2026-12-03
 
 ### Added
@@ -502,7 +508,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/beater-studios/ligungi/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/beater-studios/ligungi/compare/v0.12.8...v0.13.0
 [0.12.8]: https://github.com/beater-studios/ligungi/compare/v0.12.7...v0.12.8
 [0.12.7]: https://github.com/beater-studios/ligungi/compare/v0.12.6...v0.12.7

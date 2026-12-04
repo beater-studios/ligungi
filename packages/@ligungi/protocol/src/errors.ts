@@ -125,6 +125,8 @@ export const ERROR_MESSAGES = {
   arenaOver: 'Essa Arena já terminou.',
   berserkUnavailable: 'Só dá para usar o berserk numa partida da Arena, antes do seu primeiro lance.',
   seasonNotFound: 'Temporada não encontrada.',
+  pushDisabled: 'Este servidor não envia notificações com o site fechado.',
+  invalidPushSubscription: 'Este navegador enviou uma inscrição de notificações inválida.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

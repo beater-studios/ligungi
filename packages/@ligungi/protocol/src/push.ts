@@ -1,0 +1,64 @@
+import type { Mode } from '@ligungi/engine';
+import type { ErrorCode } from './errors.ts';
+
+/**
+ * Notifications with the site closed (Web Push). The server encrypts a payload for each device the player turned them
+ * on for and sends it through the browser's push service; the site's service worker turns it into a notification in
+ * the site's language.
+ */
+
+/** What the service worker shows: whose turn it is in which game, or who sent a challenge. `name` is null for a player without an account. */
+export type PushPayload =
+  | { readonly kind: 'turn'; readonly path: string; readonly name: string | null; readonly mode: Mode }
+  | { readonly kind: 'challenge'; readonly path: string; readonly name: string | null; readonly mode: Mode };
+
+/** `publicKey` is the server's VAPID key (base64url), null when the server runs without push. */
+export interface PushInfo {
+  readonly publicKey: string | null;
+}
+
+/** A device's subscription, as `PushSubscription.toJSON()` gives it. */
+export interface PushSubscriptionInput {
+  readonly endpoint: string;
+  readonly p256dh: string;
+  readonly auth: string;
+}
+
+/** Each player keeps at most this many devices; turning it on for one more forgets the oldest. */
+export const PUSH_DEVICES_MAX = 10;
+
+const ENDPOINT_MAX = 2048;
+
+/**
+ * The browsers' push services. The server only ever sends to these hosts, so a subscription cannot make it reach
+ * anything else: Chrome and the other Chromium browsers (FCM), Firefox, Edge on Windows (WNS) and Safari.
+ */
+export const PUSH_HOSTS: readonly string[] = ['fcm.googleapis.com', 'push.services.mozilla.com', 'notify.windows.com', 'push.apple.com'];
+
+/** Whether a push endpoint is an HTTPS address on one of the push services, with nothing that could redirect it. */
+export const isPushEndpoint = (endpoint: string): boolean => {
+  if (endpoint.length > ENDPOINT_MAX) return false;
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port !== '' || url.username !== '' || url.password !== '') return false;
+  const host = url.hostname.toLowerCase();
+  return PUSH_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+};
+
+const P256DH = /^[A-Za-z0-9_-]{87}$/;
+const AUTH = /^[A-Za-z0-9_-]{22}$/;
+
+/** Reads a subscription from a request body; the keys are base64url, padded or not. */
+export const parsePushSubscription = (body: unknown): PushSubscriptionInput | ErrorCode => {
+  const { endpoint, keys } = (body ?? {}) as { endpoint?: unknown; keys?: unknown };
+  const { p256dh, auth } = (keys ?? {}) as { p256dh?: unknown; auth?: unknown };
+  if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof auth !== 'string') return 'invalidPushSubscription';
+  const key = p256dh.replace(/=+$/, '');
+  const secret = auth.replace(/=+$/, '');
+  if (!isPushEndpoint(endpoint) || !P256DH.test(key) || !AUTH.test(secret)) return 'invalidPushSubscription';
+  return { endpoint, p256dh: key, auth: secret };
+};

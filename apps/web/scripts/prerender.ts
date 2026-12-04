@@ -6,7 +6,8 @@
  * - pages/<lang>/shell.html: the head for every other route (profiles, games), with an empty body and noindex,
  * - offline/<lang>.html, offline/<lang>.app.html and sw.js: the "no connection" page (the installed app's version
  *   also links to the pages kept offline) and the service worker that shows it and, in the installed app, keeps the
- *   pages that work without a connection (OFFLINE_PAGES),
+ *   pages that work without a connection (OFFLINE_PAGES); the worker also shows the notifications sent with the site
+ *   closed, in the texts of each language (pushTexts),
  * - sitemap.xml, robots.txt, llms.txt and llms-full.txt.
  * The server picks the file (apps/server/src/http.ts); the app takes over the markup when it starts.
  */
@@ -89,6 +90,7 @@ interface Prerender {
     links: ReadonlyArray<{ href: string; label: string }>;
   };
   readonly OFFLINE_PAGES: readonly string[];
+  readonly pushTexts: (lang: Lang) => { lang: string; turn: string; challenge: string; anonymous: string; modes: Readonly<Record<string, string>> };
 }
 
 installBrowserShims();
@@ -189,7 +191,9 @@ for (const lang of app.LANGS) {
 const BUILD_LINE = /^const BUILD = .*;$/m;
 const worker = readFileSync(join(root, 'scripts', 'sw.js'), 'utf8');
 if (!BUILD_LINE.test(worker)) throw new Error('scripts/sw.js lost its BUILD line');
-const build = { cache: `ligungi-offline-${offlineHash.digest('hex').slice(0, 12)}`, langs: app.LANGS, assets, pages: app.OFFLINE_PAGES };
+// The notification texts per language: a push carries only the facts (whose turn, which mode), never words.
+const push = Object.fromEntries(app.LANGS.map((lang) => [lang, app.pushTexts(lang)]));
+const build = { cache: `ligungi-offline-${offlineHash.digest('hex').slice(0, 12)}`, langs: app.LANGS, assets, pages: app.OFFLINE_PAGES, push };
 writeFileSync(join(dist, 'sw.js'), worker.replace(BUILD_LINE, () => `const BUILD = ${JSON.stringify(build)};`));
 
 const alternates = (path: string): string =>

@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Notifications with the site closed: in Settings, players with an account can turn them on for each device, and get a notification when it is their turn in a correspondence game or someone challenges them from their profile, even with no page of the site open. A click opens the game or the challenge. They come in the site's language, and only when no page of the site is open, since an open page already tells you. On iPhone and iPad they need the site added to the Home Screen. Signing out on a device turns them off there; the privacy policy describes what is kept.
+
 ## [0.13.1] - 2026-12-04
 
 ### Changed

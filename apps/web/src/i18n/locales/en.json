@@ -174,7 +174,9 @@
     "arenaNotFound": "Arena not found.",
     "arenaOver": "This Arena is over.",
     "berserkUnavailable": "Berserk is only for Arena games, before your first move.",
-    "seasonNotFound": "Season not found."
+    "seasonNotFound": "Season not found.",
+    "pushDisabled": "This server does not send notifications with the site closed.",
+    "invalidPushSubscription": "The browser sent an invalid notification subscription."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -1694,6 +1696,11 @@
     "notificationsBlocked": "The browser is blocking notifications from this site. Allow them in the site permissions (the icon beside the address) and turn this on again.",
     "notificationsUnsupported": "This browser does not show notifications from the site.",
     "notificationsSample": "Notifications are on.",
+    "push": "Notifications with the site closed",
+    "pushHelp": "On this device, you get a notification when it is your turn in a correspondence game or when someone challenges you, even with the site closed.",
+    "pushSignIn": "Sign in to get them on this device.",
+    "pushUnsupported": "This browser cannot get notifications with the site closed. On iPhone and iPad, add ligungi to the Home Screen first and open it from there.",
+    "pushFailed": "They could not be turned on. Try again in a moment.",
     "viewOnBoard": "View on the board",
     "language": "Language",
     "auto": "Automatic",

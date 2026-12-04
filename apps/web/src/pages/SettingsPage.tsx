@@ -16,6 +16,7 @@ import { speakSample } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 import { TowerTapPreview } from '../prefs/TowerTapPreview.tsx';
 import { SettingsShell } from '../prefs/SettingsShell.tsx';
+import { PushSetting } from '../prefs/PushSetting.tsx';
 
 /** A titled group of settings; with a preview, the rows sit on the left and the preview on the right. */
 const Group = ({ id, title, help, preview, children }: { id: string; title: string; help?: string; preview?: ComponentChildren; children: ComponentChildren }) => (
@@ -351,6 +352,7 @@ export const SettingsPage = () => {
                 }}
               />
             </SettingRow>
+            <PushSetting />
             <div class="ligungi-setting ligungi-tap-setting">
               <OptionCards
                 name="pref-towerTap"

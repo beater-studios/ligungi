@@ -3,7 +3,8 @@
 // in the visitor's language. In the installed app (the page says so with a `keep-offline` message), the pages that
 // need no server (the computer, the lessons, the analysis board and the rules) are kept with the app's code, styles
 // and fonts, and open offline; there the "no connection" page also links to them. A browser tab keeps nothing else.
-const BUILD = { cache: 'ligungi-offline-dev', langs: ['en'], assets: [], pages: [] };
+// It also shows the notifications the server sends with the site closed (Web Push), in the site's language.
+const BUILD = { cache: 'ligungi-offline-dev', langs: ['en'], assets: [], pages: [], push: {} };
 
 const LANG_CACHE = 'ligungi-lang';
 const LANG_KEY = '/offline/lang';
@@ -133,5 +134,71 @@ self.addEventListener('fetch', (event) => {
         return (await cache.match(pageOf(lang))) ?? Response.error();
       }
     })(),
+  );
+});
+
+const NAME_SLOT = '\u0001';
+const MODES = ['intro', 'beginner', 'intermediate', 'advanced'];
+const isSitePath = (path) => typeof path === 'string' && path.startsWith('/') && !path.startsWith('//');
+
+/** The notification for a push: whose turn it is, or who sent a challenge. Anything unexpected still shows the site's name. */
+const pushNotification = (data, texts) => {
+  const valid =
+    data &&
+    (data.kind === 'turn' || data.kind === 'challenge') &&
+    isSitePath(data.path) &&
+    (data.name === null || typeof data.name === 'string') &&
+    MODES.includes(data.mode);
+  if (!valid || !texts) return { title: 'ligungi', options: { icon: '/icon-192.png', data: { path: '/' } } };
+  const name = (data.name ?? texts.anonymous).slice(0, 40);
+  const title = (data.kind === 'turn' ? texts.turn : texts.challenge).replace(NAME_SLOT, () => name);
+  return {
+    title,
+    options: { body: texts.modes[data.mode] ?? '', tag: `${data.kind}:${data.path}`, lang: texts.lang, icon: '/icon-192.png', data: { path: data.path } },
+  };
+};
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      let data = null;
+      try {
+        data = event.data ? event.data.json() : null;
+      } catch {}
+      const lang = await langFor(new URL(self.location.href));
+      const { title, options } = pushNotification(data, BUILD.push[lang] ?? BUILD.push.en);
+      // Browsers require a notification for every push, so one is always shown.
+      await self.registration.showNotification(title, options);
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = isSitePath(event.notification.data?.path) ? event.notification.data.path : '/';
+  event.waitUntil(
+    (async () => {
+      const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const page = pages.find((client) => new URL(client.url).origin === self.location.origin);
+      if (page) {
+        // The open page moves to the game itself, without loading the site again.
+        await page.focus();
+        page.postMessage({ t: 'open', path });
+        return;
+      }
+      await self.clients.openWindow(path);
+    })(),
+  );
+});
+
+// The browser renewed the subscription (its push service changed it): save the new one for the same player.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      const key = event.oldSubscription?.options?.applicationServerKey;
+      const next = event.newSubscription ?? (key ? await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }) : null);
+      if (!next) return;
+      await fetch('/api/push/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next.toJSON()) });
+    })().catch(() => undefined),
   );
 });

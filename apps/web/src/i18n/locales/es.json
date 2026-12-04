@@ -174,7 +174,9 @@
     "arenaNotFound": "Arena no encontrada.",
     "arenaOver": "Esta Arena ya terminó.",
     "berserkUnavailable": "El berserk solo se puede usar en una partida de la Arena, antes de tu primera jugada.",
-    "seasonNotFound": "Temporada no encontrada."
+    "seasonNotFound": "Temporada no encontrada.",
+    "pushDisabled": "Este servidor no envía notificaciones con el sitio cerrado.",
+    "invalidPushSubscription": "El navegador envió una suscripción de notificaciones no válida."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -1694,6 +1696,11 @@
     "notificationsBlocked": "El navegador está bloqueando las notificaciones de este sitio. Permítelas en los permisos del sitio (el icono junto a la dirección) y actívalas de nuevo.",
     "notificationsUnsupported": "Este navegador no muestra notificaciones del sitio.",
     "notificationsSample": "Las notificaciones están activadas.",
+    "push": "Notificaciones con el sitio cerrado",
+    "pushHelp": "En este dispositivo, recibes una notificación cuando es tu turno en una partida por correspondencia o cuando alguien te desafía, aunque el sitio esté cerrado.",
+    "pushSignIn": "Inicia sesión para recibirlas en este dispositivo.",
+    "pushUnsupported": "Este navegador no recibe notificaciones con el sitio cerrado. En iPhone y iPad, añade ligungi a la pantalla de inicio y ábrelo desde allí.",
+    "pushFailed": "No se pudieron activar. Inténtalo de nuevo en un momento.",
     "viewOnBoard": "Ver en el tablero",
     "language": "Idioma",
     "auto": "Automático",

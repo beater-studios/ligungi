@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { Color } from '@ligungi/engine';
+import { opposite, type Color } from '@ligungi/engine';
 import {
+  CORRESPONDENCE_WAIT_DAYS,
   ERROR_MESSAGES,
   SHORT_LINKS,
   type LobbyView,
@@ -30,6 +31,7 @@ import { registerStudiesRoutes } from './routes/studies.ts';
 import { registerCommunityRoutes } from './routes/community.ts';
 import { registerPlayRoutes } from './routes/play.ts';
 import { registerTrainingRoutes } from './routes/training.ts';
+import { registerPushRoutes } from './routes/push.ts';
 import { ChallengeStore } from './challenges.ts';
 import type { ServerConfig } from './config.ts';
 import { openDatabase, type Db } from './db.ts';
@@ -48,10 +50,11 @@ import {
   type Context,
 } from './http.ts';
 import { Hub } from './hub.ts';
-import { Lobby } from './lobby.ts';
+import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
 import { Notices, type NoticeDetails } from './notices.ts';
 import { PuzzleStore } from './puzzles.ts';
+import { Push } from './push.ts';
 import type { GameRoom } from './room.ts';
 import { SeekStore } from './seeks.ts';
 import { Studies } from './studies.ts';
@@ -122,7 +125,7 @@ const createDeps = (config: ServerConfig) => {
   const users = new Users(db, config.now);
   const notices = new Notices(db, config.now);
   const hub = new Hub();
-  const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter, lobbyLimiter, socialLimiter } = createLimits(config.now);
+  const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter, lobbyLimiter, socialLimiter, pushLimiter } = createLimits(config.now);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
 
@@ -149,6 +152,37 @@ const createDeps = (config: ServerConfig) => {
     }
   };
 
+  const push = new Push(db, { config: config.push, fetch: config.fetch, now: config.now });
+  const connected = (userId: string): boolean => hub.clients().some((client) => client.player.userId === userId);
+  /** The ply each correspondence game last told its player to move at, so a broadcast without a move tells nobody again. */
+  const turnPushed = new Map<string, number>();
+
+  /**
+   * Tells the player to move in a correspondence game, on the devices where they turned on notifications with the site
+   * closed. Only when they have no page of the site open: an open page tells them itself.
+   */
+  const pushTurn = (room: GameRoom): void => {
+    if (room.daysPerMove === null) return;
+    if (room.status !== 'started' || room.game.outcome) {
+      turnPushed.delete(room.id);
+      return;
+    }
+    const color = room.game.position.turn;
+    const seat = room.seats[color];
+    if (!seat.userId || turnPushed.get(room.id) === room.plies) return;
+    turnPushed.set(room.id, room.plies);
+    if (connected(seat.userId)) return;
+    const opponent = room.seats[opposite(color)];
+    void push.send(
+      seat.userId,
+      { kind: 'turn', path: `/${room.id}`, name: opponent.userId ? opponent.name : null, mode: room.mode },
+      { ttlSeconds: room.daysPerMove * 86_400, urgency: 'normal', topic: `turn-${room.id}` },
+    );
+  };
+
+  /** Challenges already sent to their player's devices, while they wait for an answer. */
+  const challengePushed = new Set<string>();
+
   /** Records a notice for the bell and shows it at once wherever the player is connected. */
   const notice = (userId: string, kind: NoticeKind, details?: NoticeDetails): void => {
     if (notices.add(userId, kind, details)) sendNotices(userId);
@@ -162,6 +196,7 @@ const createDeps = (config: ServerConfig) => {
     // The other player may be anywhere on the site, waiting for this move.
     if (room.daysPerMove !== null) {
       for (const seat of Object.values(room.seats)) if (seat.userId) sendTurns(seat.userId);
+      pushTurn(room);
     } else publishTv();
   };
 
@@ -175,6 +210,8 @@ const createDeps = (config: ServerConfig) => {
     ratingsChanged: (userIds) => discord.ratingsChanged(userIds),
     finished: (room) => arenas.gameFinished(room),
   });
+  // Games restored on a restart had their turn told before it; only a move from now on tells it again.
+  for (const room of games.ongoing()) if (room.daysPerMove !== null) turnPushed.set(room.id, room.plies);
 
   /** The session of a client where a player has an Arena, or their last Arena game, open; `null` when away. */
   const arenaPresence = (arenaId: string, userId: string, lastGame: string | null): string | null => {
@@ -266,6 +303,7 @@ const createDeps = (config: ServerConfig) => {
         t: 'challenge',
         challenge: lobby.challengeView(challenge, client.player),
       }));
+      if (challenge.status !== 'open') challengePushed.delete(challenge.id);
       if (challenge.destination) sendIncoming(challenge.destination.id);
     },
     onGameStart: (room) => {
@@ -273,9 +311,24 @@ const createDeps = (config: ServerConfig) => {
         hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
         if (room.daysPerMove !== null && seat.userId) sendTurns(seat.userId);
       }
+      pushTurn(room);
       publishLobby();
     },
   });
+
+  /** A new challenge sent from a profile reaches its player's devices when they have no page of the site open. */
+  const pushChallenge = (challenge: Challenge, userId: string, online: boolean): void => {
+    if (challengePushed.has(challenge.id)) return;
+    challengePushed.add(challenge.id);
+    if (online) return;
+    const { owner, settings } = challenge;
+    void push.send(
+      userId,
+      { kind: 'challenge', path: `/challenge/${challenge.id}`, name: owner.userId ? owner.name : null, mode: settings.mode },
+      // A live challenge is worth little once its sender has moved on; a correspondence one waits for days.
+      { ttlSeconds: settings.daysPerMove ? CORRESPONDENCE_WAIT_DAYS * 86_400 : 600, urgency: 'high', topic: `challenge-${challenge.id}` },
+    );
+  };
 
   const updatePresence = (room: GameRoom) => {
     const watchers = hub.subscribers(`game:${room.id}`);
@@ -368,6 +421,8 @@ const createDeps = (config: ServerConfig) => {
       const challenges = lobby.incomingFor(userId).map((challenge) => lobby.challengeView(challenge, client.player));
       hub.send(client, { t: 'incoming', challenges });
     }
+    const online = connected(userId);
+    for (const challenge of lobby.incomingFor(userId)) pushChallenge(challenge, userId, online);
   };
 
   const closeSessionSockets = (ids: readonly string[]): void => {
@@ -416,6 +471,8 @@ const createDeps = (config: ServerConfig) => {
     searchLimiter,
     lobbyLimiter,
     socialLimiter,
+    push,
+    pushLimiter,
     tvGames,
     lobbyView,
     publishLobby,
@@ -467,6 +524,7 @@ export const createApp = (config: ServerConfig): App => {
   registerCommunityRoutes(router, deps);
   registerPlayRoutes(router, deps);
   registerTrainingRoutes(router, deps);
+  registerPushRoutes(router, deps);
 
   const sameOrigin = (req: IncomingMessage) => {
     const origin = req.headers.origin;

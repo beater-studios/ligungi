@@ -127,4 +127,6 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   arenaOver: 409,
   berserkUnavailable: 400,
   seasonNotFound: 404,
+  pushDisabled: 404,
+  invalidPushSubscription: 400,
 };

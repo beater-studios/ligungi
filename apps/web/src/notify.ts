@@ -13,7 +13,7 @@ export interface NotifyMessage {
   readonly path?: string;
 }
 
-// Chrome on Android has the permission but only shows notifications through a service worker, which the site does not have.
+// Chrome on Android has the permission but only shows notifications through a service worker, which these page notifications do not use.
 let broken = false;
 
 const read = (): NotifyPermission => (broken || typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);

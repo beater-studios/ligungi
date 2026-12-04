@@ -2,12 +2,24 @@ import { loadConfig } from './config.ts';
 import { openDatabase } from './db.ts';
 import { DiscordLinks } from './discord.ts';
 import { Moderation, moderatorCommand } from './moderation.ts';
+import { generateVapidKeys } from './push.ts';
 import { Users } from './users.ts';
 
 /** Maintenance commands run on the server, next to the running app (same database). See docs/moderation.md. */
+const args = process.argv.slice(2);
+if (args[0] === 'push') {
+  // Prints a new pair of VAPID keys for the server's environment (the private one stays secret); needs no database.
+  if (args[1] !== 'keys') {
+    console.log('usage: push keys');
+    process.exitCode = 2;
+  } else {
+    const { publicKey, privateKey } = generateVapidKeys();
+    console.log(`VAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${privateKey}`);
+  }
+  process.exit();
+}
 const config = loadConfig();
 const db = openDatabase(config.databasePath);
-const args = process.argv.slice(2);
 if (args[0] === 'discord') {
   // Registers the Linked Roles fields with Discord; run once after setting the Discord variables, and when they change.
   if (args[1] !== 'metadata') {

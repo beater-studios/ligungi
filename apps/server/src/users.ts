@@ -140,6 +140,7 @@ export class Users {
       this.#db.prepare('delete from blocks where user_id = ? or blocked_id = ?').run(userId, userId);
       this.#db.prepare('delete from notices where user_id = ? or actor_id = ?').run(userId, userId);
       this.#db.prepare('delete from ratings where user_id = ?').run(userId);
+      this.#db.prepare('delete from push_subscriptions where user_id = ?').run(userId);
       this.#db.prepare('delete from sessions where user_id = ?').run(userId);
       this.#db.prepare('delete from recovery_codes where user_id = ?').run(userId);
       // Reports go with the account, made or received; the moderation log keeps its entries as the record of what was done.

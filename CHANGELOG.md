@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-03
+
 ### Added
 
 - Kyu and dan ranks, as in Go and shogi, from each mode's established rating: 1 dan from 1800, one rank for every 100 points, so every player starts at 3 kyu (1500), down to 15 kyu and up to 7 dan. Lists show the short form after the name, such as "ana [3k]", with the full name in its tooltip and for screen readers; a game shows the full name under each player, and the ranking and the profile show it too. A provisional rating shows no rank. The FAQ explains them.
@@ -500,7 +502,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.12.8...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/beater-studios/ligungi/compare/v0.12.8...v0.13.0
 [0.12.8]: https://github.com/beater-studios/ligungi/compare/v0.12.7...v0.12.8
 [0.12.7]: https://github.com/beater-studios/ligungi/compare/v0.12.6...v0.12.7
 [0.12.6]: https://github.com/beater-studios/ligungi/compare/v0.12.5...v0.12.6

@@ -5,7 +5,7 @@
 
 import { KomugiClient, loadModel, resolveLevel } from '@komugi-ai/engine';
 import type { KomugiFailureCode as EngineFailureCode, KomugiOrtAssets, KomugiWorkerFactory, LevelName, LoadModelOptions, WorkerReplyOk, WorkerStats } from '@komugi-ai/engine';
-import { initialPosition, moveToString, toFen, type Color, type Move, type Position } from '@ligungi/engine';
+import { moveToString, type Color, type Move, type Position } from '@ligungi/engine';
 import { KOMUGI_RULES, komugiPlays, komugiReplyMapper, komugiSearchInput, pendingDone, type KomugiSearchInput } from './bridge.ts';
 
 /** The engine's codes, plus a game or reply the bridge cannot translate, and a search replaced or stopped. */
@@ -148,7 +148,6 @@ type Search = { readonly ok: true; readonly reply: WorkerReplyOk } | { readonly 
 /** A turn being answered: its key, and `stopped`, which settles as `cancelled` when another turn replaces it. */
 type Turn = { readonly key: string; readonly stopped: Promise<Search>; readonly stop: () => void };
 
-const ADVANCED_START = toFen(initialPosition('advanced', 'white'));
 // The worker fetches onnxruntime-web's wasm runtime, 15 MB: about 25 s over a 5 Mbit/s link, 60 s over 2 Mbit/s.
 const INIT_TIMEOUT_MS = 90_000;
 // The model is 4.7 MB, about 20 s over 2 Mbit/s. A model not loaded within this time (a stalled or very slow download)
@@ -257,9 +256,9 @@ export class KomugiPlayer {
     let key: string | null = null;
     try {
       const played = input.moves.map(moveToString);
-      // Built first: it also checks that the moves lead to the position (a game from the standard start), so an owed
-      // done is never played on a history that does not match.
-      const search = komugiSearchInput(position, toFen(input.start) === ADVANCED_START ? input.moves : undefined);
+      // Built first: it also checks that the moves lead from the start to the position, so an owed done is never played
+      // on a history that does not match.
+      const search = komugiSearchInput(position, input.moves, input.start);
       // The owed done belongs to its placement. It is played when the game has reached that placement (a turn the page
       // dropped, or a takeback back to just after it, gets it again), kept for an earlier view of the game (before the
       // placement), and forgotten once the game takes another line. `pendingDone` plays it only while it is legal.

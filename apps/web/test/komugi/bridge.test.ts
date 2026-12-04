@@ -323,6 +323,39 @@ describe('komugi bridge', () => {
     expect(rootGame(input.fen, input.history, undefined, KOMUGI_RULES).stamp).toBe('present');
   });
 
+  it('starts the history at a set-up position', () => {
+    const marshal = (column: number, row: number): Move => ({ kind: 'drop', role: 'marshal', to: fromRulebook(column, row) });
+    const soldier = (column: number, row: number): Move => ({ kind: 'drop', role: 'soldier', to: fromRulebook(column, row) });
+
+    // A position set up in the play phase (as the board editor and the analysis give), then four moves.
+    const setUp = advanced('4m4/9/9/9/3(pp)1p3/4(PT)4/9/9/4M4 w 2P advanced p w');
+    const moves: Move[] = [];
+    for (let ply = 0; ply < 4; ply++) moves.push(legalMoves(playAll(setUp, moves)).find((move) => move.kind === 'move')!);
+    const position = advanced(toFen(playAll(setUp, moves)));
+    const input = komugiSearchInput(position, moves, setUp);
+    expect(input.start).toBe(komugiFen(setUp));
+    expect(input.history).toHaveLength(4);
+    expect(toFen(positionFromKomugiFen(input.fen))).toBe(toFen(position));
+    expect(rootGame(input.fen, input.history, input.start, KOMUGI_RULES).stamp).toBe('present');
+    // Before any move: an empty history from the set-up position itself.
+    expect(komugiSearchInput(setUp, [], setUp)).toEqual({ fen: komugiFen(setUp), history: [], start: komugiFen(setUp) });
+    // Moves that do not lead from the set-up position to the position are refused, as from the Advanced start.
+    expectBridgeError(() => komugiSearchInput(position, moves.slice(1), setUp), 'history-mismatch');
+
+    // A set-up draft: the placements from there, with 終 on each side's last one.
+    const draftSetUp = advanced(toFen(playAll(start(), [marshal(5, 9), marshal(5, 1)])));
+    const draft: Move[] = [soldier(5, 7), soldier(5, 3), { kind: 'done' }, { kind: 'done' }];
+    const drafted = advanced(toFen(playAll(draftSetUp, draft)));
+    expect(drafted.phase).toBe('play');
+    const fromDraft = komugiSearchInput(drafted, draft, draftSetUp);
+    expect(fromDraft).toMatchObject({ start: komugiFen(draftSetUp), history: ['新兵(7-5-1)終', '新兵(3-5-1)終'] });
+    expect(rootGame(fromDraft.fen, fromDraft.history, fromDraft.start, KOMUGI_RULES).stamp).toBe('present');
+
+    // The Advanced start given as the start is Komugi's default, so it is not sent.
+    const opening = [marshal(5, 9), marshal(5, 1)];
+    expect(komugiSearchInput(draftSetUp, opening, start())).toEqual(komugiSearchInput(draftSetUp, opening));
+  });
+
   it('finishes with the last piece in hand in both engines', () => {
     const position = advanced('9/9/9/9/9/9/9/9/4M4 w Pmgl2j2s3n2r2y2f4pc2akt advanced d w');
     const komugi = komugiCanonicalSet(position);
@@ -381,7 +414,7 @@ describe('komugi bridge', () => {
   it('agrees with Komugi along seeded random Advanced games', () => {
     const GAMES = 20;
     const MAX_PLIES = 80;
-    const seen = { play: 0, deferredDone: 0, placeThenDone: 0, history: 0, fromDraftEnd: 0 };
+    const seen = { play: 0, deferredDone: 0, placeThenDone: 0, history: 0, fromDraftEnd: 0, setUp: 0 };
 
     for (let game = 0; game < GAMES; game++) {
       const random = makeRandom(20261121 + game);
@@ -390,6 +423,9 @@ describe('komugi bridge', () => {
       const neverDone = game % 5 === 4;
       const record = new Game(start());
       const moves: Move[] = [];
+      const positions: Position[] = [record.position];
+      // The game is also checked as if it had been set up at this ply (when Komugi can start there).
+      const setUpAt = 3 + ((game * 7) % 40);
       const draftPlaced = { white: 0, black: 0 };
 
       // Komugi's history, checked by Komugi's own replay. Komugi's draft (like gungi.js) cannot end with White a piece
@@ -404,6 +440,15 @@ describe('komugi bridge', () => {
         if (input.start === undefined) seen.history++;
         else seen.fromDraftEnd++;
         expect(rootGame(input.fen, input.history, input.start, KOMUGI_RULES).stamp, where).toBe('present');
+        const setUp = positions[setUpAt];
+        if (!setUp || !komugiCanStart(setUp)) return;
+        const fromSetUp = `${where} from ply ${setUpAt}`;
+        const from = komugiSearchInput(position, moves.slice(setUpAt), setUp);
+        expect(toFen(positionFromKomugiFen(from.fen)), fromSetUp).toBe(toFen(position));
+        expect(from.history, fromSetUp).not.toBeNull();
+        expect(from.start, fromSetUp).toBeDefined();
+        expect(rootGame(from.fen, from.history, from.start, KOMUGI_RULES).stamp, fromSetUp).toBe('present');
+        seen.setUp++;
       };
 
       for (let ply = 0; ply < MAX_PLIES && !record.outcome; ply++) {
@@ -479,6 +524,7 @@ describe('komugi bridge', () => {
         }
         record.play(move);
         moves.push(move);
+        positions.push(record.position);
         if (ply === 9 || (position.phase === 'draft' && next.phase === 'play')) checkHistory(where);
       }
       checkHistory(`game ${game} end`);
@@ -489,5 +535,6 @@ describe('komugi bridge', () => {
     expect(seen.placeThenDone).toBeGreaterThan(0);
     expect(seen.history).toBeGreaterThan(GAMES);
     expect(seen.fromDraftEnd).toBeGreaterThan(0);
+    expect(seen.setUp).toBeGreaterThan(GAMES);
   }, 60_000);
 });

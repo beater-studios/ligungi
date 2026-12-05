@@ -1,0 +1,95 @@
+import type { UserRef } from '@ligungi/protocol';
+import { me } from './fixtures.ts';
+import { FakeServer, FakeWebSocket } from './server.ts';
+
+/**
+ * The whole site in jsdom, talking to a fake server. Import it before anything from `src` (the test file needs
+ * `// @vitest-environment jsdom`): it replaces `fetch` and `WebSocket` first, since the site's modules use them as they
+ * load. The app stays mounted for the whole file; call `resetSite` before each test and `openSite` to show a page.
+ */
+
+export const server = new FakeServer();
+globalThis.fetch = server.fetch;
+Object.assign(globalThis, {
+  WebSocket: FakeWebSocket,
+  Worker: class {
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+    removeEventListener() {}
+  },
+});
+Element.prototype.scrollIntoView = () => undefined;
+// jsdom has no layout and no audio: scrolling and sounds do nothing, quietly.
+window.scrollTo = () => undefined;
+HTMLMediaElement.prototype.play = () => Promise.resolve();
+
+const { h, render } = await import('preact');
+const { act } = await import('preact/test-utils');
+const { App } = await import('../../src/app.tsx');
+const { navigate } = await import('../../src/core/router.ts');
+const { session } = await import('../../src/core/session.ts');
+const { socket } = await import('../../src/core/socket.ts');
+
+const root = document.createElement('div');
+document.body.append(root);
+let mounted = false;
+
+/** A path no page answers: going there between tests unmounts the previous page, so the next one starts fresh. */
+const BLANK = '/__test-blank';
+
+/** Lets the site's pending work finish: answered requests, socket messages, effects and the renders they cause. */
+export const settle = async (rounds = 5): Promise<void> => {
+  for (let i = 0; i < rounds; i++) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+};
+
+/** Forgets the previous test: routes, calls, socket messages, the account, the page and what the browser kept. */
+export const resetSite = async (): Promise<void> => {
+  server.clear();
+  server.get('/api/me', me(null));
+  for (const opened of FakeWebSocket.opened) opened.sent.length = 0;
+  session.set({ loaded: true, user: null, moderator: false });
+  localStorage.clear();
+  if (mounted) {
+    navigate(BLANK);
+    await settle(1);
+  }
+};
+
+/** Shows `path` as `account` (signed out when null), with the routes the test set before. */
+export const openSite = async (path: string, { account = null, moderator = false }: { account?: UserRef | null; moderator?: boolean } = {}): Promise<HTMLElement> => {
+  if (account) server.get('/api/me', me(account, { moderator }));
+  session.set({ loaded: true, user: account, moderator });
+  navigate(path);
+  if (!mounted) {
+    mounted = true;
+    act(() => render(h(App, null), root));
+  }
+  socket.connect();
+  await settle();
+  return root;
+};
+
+/** Clicks an element and lets the site react. */
+export const click = async (element: Element | null | undefined): Promise<void> => {
+  if (!(element instanceof HTMLElement)) throw new Error('Nothing to click');
+  await act(() => element.click());
+  await settle();
+};
+
+/** The element for `selector` on the page, failing the test when there is none. */
+export const find = <E extends Element = HTMLElement>(selector: string): E => {
+  const element = root.querySelector<E>(selector);
+  if (!element) throw new Error(`No element matches ${selector}`);
+  return element;
+};
+
+/** Every element for `selector` on the page. */
+export const findAll = <E extends Element = HTMLElement>(selector: string): E[] => [...root.querySelectorAll<E>(selector)];
+
+/** The page's visible text, spaces collapsed, for `toContain` checks. */
+export const pageText = (): string => (root.textContent ?? '').replace(/\s+/g, ' ');

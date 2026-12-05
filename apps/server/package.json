@@ -9,7 +9,7 @@
     "dev": "node --disable-warning=ExperimentalWarning --watch src/main.ts",
     "cli": "node --disable-warning=ExperimentalWarning src/cli.ts",
     "test": "vitest run",
-    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text-summary --coverage.reporter=json-summary",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.thresholds.statements=90",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

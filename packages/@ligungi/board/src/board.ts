@@ -12,6 +12,7 @@ import {
   type Color,
   type Move,
   type Piece,
+  type Position,
   type Role,
   type Square,
 } from '@ligungi/engine';
@@ -97,6 +98,10 @@ export class Board implements Api {
   #drawEnd: Square | null = null;
   #rightDrawing = false;
   #squareEls = new Map<Square, HTMLElement>();
+  /** The markup last written into each node, so a redraw rewrites only what changed (a tap mostly changes classes). */
+  #written = new WeakMap<Element, string>();
+  /** The Marshal in check for the last position drawn: finding it walks every enemy piece's reach. */
+  #check: { readonly position: Position; readonly square: Square | undefined } | null = null;
   readonly #root: HTMLElement;
   readonly #wrap: HTMLElement;
   readonly #board: HTMLElement;
@@ -560,14 +565,13 @@ export class Board implements Api {
     void piece.offsetWidth;
     piece.style.transition = 'translate 0.18s ease-out';
     piece.style.translate = '0px 0px';
-    piece.addEventListener(
-      'transitionend',
-      () => {
-        piece.style.zIndex = '';
-        piece.style.transition = '';
-      },
-      { once: true },
-    );
+    // A redraw keeps a square whose markup did not change, so the piece must lose these styles however the move ends.
+    const settle = () => {
+      piece.style.zIndex = '';
+      piece.style.transition = '';
+    };
+    piece.addEventListener('transitionend', settle, { once: true });
+    piece.addEventListener('transitioncancel', settle, { once: true });
   }
 
   #selectedPiece(): Piece | undefined {
@@ -631,10 +635,11 @@ export class Board implements Api {
       premoveSquares.add(premove.to);
       if (premove.kind === 'move') premoveSquares.add(premove.from);
     }
-    const marshal =
-      position.phase === 'play' && isMarshalAttacked(position, position.turn)
-        ? findMarshal(position, position.turn)
-        : undefined;
+    if (this.#check?.position !== position) {
+      const square = position.phase === 'play' && isMarshalAttacked(position, position.turn) ? findMarshal(position, position.turn) : undefined;
+      this.#check = { position, square };
+    }
+    const marshal = this.#check.square;
     const dragging = this.#drag?.ghost && this.#selection?.kind === 'square' ? this.#selection.square : undefined;
     const premoving = this.#isPremoving();
     const targets = new Set(this.#config.targets);
@@ -660,18 +665,22 @@ export class Board implements Api {
       if (dragging === square) classes.push('gg-drag-origin');
       if (targets.has(square)) classes.push('gg-target');
       if (drawOrigin === square) classes.push('gg-draw-origin');
-      node.className = classes.join(' ');
+      const className = classes.join(' ');
+      if (node.className !== className) node.className = className;
       const mark = marks.get(square);
-      node.innerHTML =
+      this.#write(
+        node,
         (mark ? `<span class="gg-mark gg-brush-${mark}" aria-hidden="true"></span>` : '') +
-        this.#towerHtml(square) +
-        (targets.has(square) ? GOAL_STAR : '');
-      node.title = this.#squareTitle(square);
+          this.#towerHtml(square) +
+          (targets.has(square) ? GOAL_STAR : ''),
+      );
+      const title = this.#squareTitle(square);
+      if (node.title !== title) node.title = title;
     }
 
     const { columns, rows } = coordinateLabels(orientation, coordinateStyle);
-    this.#columns.innerHTML = coordinates ? columns.map((c) => `<span>${escapeHtml(c)}</span>`).join('') : '';
-    this.#rows.innerHTML = coordinates ? rows.map((r) => `<span>${escapeHtml(r)}</span>`).join('') : '';
+    this.#write(this.#columns, coordinates ? columns.map((c) => `<span>${escapeHtml(c)}</span>`).join('') : '');
+    this.#write(this.#rows, coordinates ? rows.map((r) => `<span>${escapeHtml(r)}</span>`).join('') : '');
     this.#renderHand('bottom', orientation);
     this.#renderHand('top', opposite(orientation));
     this.#renderShapes();
@@ -713,7 +722,7 @@ export class Board implements Api {
     if (this.#rightDrawing && start !== null && end !== null && end !== start) {
       arrows.push(this.#arrowSvg(start, end, this.#config.drawColor, ' gg-preview'));
     }
-    this.#shapesEl.innerHTML = arrows.join('');
+    this.#write(this.#shapesEl, arrows.join(''));
   }
 
   #renderHand(slot: 'top' | 'bottom', color: Color): void {
@@ -726,7 +735,7 @@ export class Board implements Api {
     node.classList.toggle('gg-hand-active', active);
     node.setAttribute('role', 'group');
     node.setAttribute('aria-label', `${labels.hand} (${colorLabel(color, labels)})`);
-    node.innerHTML = ROLES.filter((role) => hand[role] > 0)
+    this.#write(node, ROLES.filter((role) => hand[role] > 0)
       .map((role) => {
         const selected =
           selection?.kind === 'hand' && selection.color === color && selection.role === role ? ' gg-selected' : '';
@@ -734,7 +743,14 @@ export class Board implements Api {
         const title = escapeHtml(pieceName(role, this.#config.pieceNames));
         return `<div class="gg-hand-piece${selected}" data-color="${safeColor(color)}" data-role="${role}" title="${title}">${this.#pieceHtml({ role, color }, true)}${count}</div>`;
       })
-      .join('');
+      .join(''));
+  }
+
+  /** Writes markup into a node only when it differs from what was written there last. */
+  #write(node: Element, html: string): void {
+    if (this.#written.get(node) === html) return;
+    node.innerHTML = html;
+    this.#written.set(node, html);
   }
 
   #anchor(square: Square): { column: number; row: number } {

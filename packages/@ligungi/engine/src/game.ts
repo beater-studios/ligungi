@@ -1,6 +1,6 @@
 import { applyMove } from './apply.ts';
 import { repetitionKey } from './fen.ts';
-import { legalMoves } from './movegen.ts';
+import { hasLegalMove, legalMoves } from './movegen.ts';
 import { fileOf, rankOf } from './board.ts';
 import { findMarshal, handSize, initialPosition } from './position.ts';
 import { moveToString, parseMove } from './notation.ts';
@@ -133,7 +133,7 @@ export class Game {
       this.#outcome = { winner: null, reason: 'repetition' };
     } else if (isInsufficientMaterial(position)) {
       this.#outcome = { winner: null, reason: 'insufficient' };
-    } else if (this.legalMoves().length === 0) {
+    } else if (!(this.#legal ? this.#legal.length > 0 : hasLegalMove(position))) {
       this.#outcome = { winner: opposite(position.turn), reason: 'mate' };
     }
   }

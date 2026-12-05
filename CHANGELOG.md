@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Fixed
 
 - The home page no longer jumps while it loads. The next Arena and the puzzle of the day kept their place empty until their data came, so the cards under them moved (on phones the quick game card dropped by a third of the screen); they now hold their place from the start. Signed-in players also get the page drawn once, instead of the visitor's version replaced by theirs.
+- The board answers taps faster on slow phones. Selecting a piece no longer redraws every square, only what changed, and finishing a move no longer works out every legal reply just to see whether the game ended. In our tests with the processor slowed down 15 times, as on a low-end phone, the slowest tap went from 440 ms to 256 ms.
 
 ## [0.14.1] - 2026-12-05
 

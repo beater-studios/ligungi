@@ -6,8 +6,10 @@ import {
   MODE_RULES,
   ROLES,
   ROLE_INFO,
+  hasLegalMove,
   initialPosition,
   isMarshalAttacked,
+  legalMoves,
   material,
   opposite,
   parseFen,
@@ -34,6 +36,8 @@ const checkInvariants = (position: Position) => {
     for (const color of COLORS) expect(counts[color].marshal).toBe(1);
   }
   expect(parseFen(toFen(position))).toEqual(position);
+  // The early stop gives the answer of the full list, in every position a game reaches.
+  expect(hasLegalMove(position)).toBe(legalMoves(position).length > 0);
 };
 
 describe('random games', () => {

@@ -1,28 +1,13 @@
 // @vitest-environment jsdom
-import { initialPosition, legalMoves, moveToString, parseMove, toFen, type Move } from '@ligungi/engine';
+import { initialPosition, legalMoves, moveToString, toFen } from '@ligungi/engine';
 import type { StudyChapter, StudyLikes, StudyList, StudyRoot, StudyView } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'preact/test-utils';
 
-/**
- * The board refuses presses a script makes, so a stand-in takes its place: it hands the page the moves and drawings the
- * author would have made on it.
- */
-type Drawn = { kind: 'arrow'; from: number; to: number } | { kind: 'square'; square: number };
-const board = vi.hoisted(() => ({ onMove: null as ((move: Move) => void) | null, onDraw: null as ((shape: Drawn) => void) | null }));
-vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/components/BoardView.tsx')>();
-  const { h } = await import('preact');
-  return {
-    ...actual,
-    BoardView: (props: { onMove?: (move: Move) => void; onDraw?: ((shape: Drawn) => void) | null }) => {
-      board.onMove = props.onMove ?? null;
-      board.onDraw = props.onDraw ?? null;
-      return h('div', { class: 'test-board' });
-    },
-  };
-});
+// The board refuses presses a script makes, so the stand-in in support/board.ts takes its place.
+vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
 
+const { board, drawOnBoard, playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } = await import('../support/site.tsx');
 const { ALICE, BOB } = await import('../support/fixtures.ts');
 const { failure } = await import('../support/server.ts');
@@ -84,13 +69,6 @@ const waitForSave = async () => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 900));
   });
-  await settle();
-};
-
-const playOnBoard = async (text: string) => {
-  const move = parseMove(text);
-  if (!move || !board.onMove) throw new Error('The board takes no move now');
-  await act(() => board.onMove!(move));
   await settle();
 };
 
@@ -205,8 +183,7 @@ describe('writing a study', () => {
     const saved = serve(mine());
     await openSite('/study/study001', { account: ALICE });
     await click(findAll('.ligungi-study__draw button')[1]);
-    await act(() => board.onDraw!({ kind: 'arrow', from: 10, to: 19 }));
-    await settle();
+    await drawOnBoard({ kind: 'arrow', from: 10, to: 19 });
     await waitForSave();
     expect(saved.at(-1)?.shapes).toEqual([{ kind: 'arrow', from: 10, to: 19, color: 'red' }]);
 

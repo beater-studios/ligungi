@@ -10,15 +10,71 @@ import { FakeServer, FakeWebSocket } from './server.ts';
 
 export const server = new FakeServer();
 globalThis.fetch = server.fetch;
-Object.assign(globalThis, {
-  WebSocket: FakeWebSocket,
-  Worker: class {
-    postMessage() {}
-    terminate() {}
-    addEventListener() {}
-    removeEventListener() {}
-  },
-});
+type WorkerHandler = (event: { data: unknown }) => void;
+let mateHandler: WorkerHandler | null = null;
+
+/** The mate checker's own code (`src/puzzles/mate.worker.ts`), loaded once: it sets `self.onmessage`, taken from there. */
+const loadMateWorker = async (): Promise<WorkerHandler> => {
+  if (mateHandler) return mateHandler;
+  const before = self.onmessage;
+  await import('../../src/puzzles/mate.worker.ts');
+  const handler = self.onmessage as unknown as WorkerHandler;
+  self.onmessage = before;
+  return (mateHandler = handler);
+};
+
+/**
+ * Web Workers in jsdom. The mate checker (puzzles, Racer, mate lessons) runs its real code here and answers on the next
+ * tick; the computer's worker never answers, so a test of a game against it sees the computer think.
+ */
+class FakeWorker {
+  readonly #url: string;
+  readonly #listeners = new Set<(event: MessageEvent) => void>();
+  #terminated = false;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+
+  constructor(url: string | URL) {
+    this.#url = String(url);
+  }
+
+  postMessage(data: unknown): void {
+    if (!this.#url.includes('mate.worker')) return;
+    void loadMateWorker().then((handler) => {
+      const replies: unknown[] = [];
+      const original = self.postMessage;
+      self.postMessage = ((message: unknown) => void replies.push(message)) as typeof self.postMessage;
+      try {
+        handler({ data });
+      } finally {
+        self.postMessage = original;
+      }
+      setTimeout(() => {
+        // As in a browser, a worker ended meanwhile (the page left) answers no more.
+        if (this.#terminated) return;
+        for (const reply of replies) {
+          const event = new MessageEvent('message', { data: reply });
+          this.onmessage?.(event);
+          for (const listener of this.#listeners) listener(event);
+        }
+      }, 0);
+    });
+  }
+
+  addEventListener(type: string, listener: (event: MessageEvent) => void): void {
+    if (type === 'message') this.#listeners.add(listener);
+  }
+
+  removeEventListener(type: string, listener: (event: MessageEvent) => void): void {
+    if (type === 'message') this.#listeners.delete(listener);
+  }
+
+  terminate(): void {
+    this.#terminated = true;
+    this.#listeners.clear();
+  }
+}
+
+Object.assign(globalThis, { WebSocket: FakeWebSocket, Worker: FakeWorker });
 Element.prototype.scrollIntoView = () => undefined;
 // jsdom has no layout and no audio: scrolling and sounds do nothing, quietly.
 window.scrollTo = () => undefined;

@@ -103,7 +103,10 @@ export class FakeServer {
   readonly calls: Call[] = [];
   #routes: Route[] = [];
 
-  /** `path` may hold `:params` (`/api/games/:id`); a later route for the same request wins. */
+  /**
+   * `path` may hold `:params` (`/api/games/:id`). A path with fewer `:params` wins over one with more, whatever the order
+   * (`/api/puzzles/daily` over `/api/puzzles/:id`); between equal ones, the route set last wins, so a test can replace one.
+   */
   on(method: string, path: string, answer: Handler): this;
   on(method: string, path: string, answer: Answer): this;
   on(method: string, path: string, answer: Answer): this {
@@ -164,15 +167,17 @@ export class FakeServer {
     const body = typeof init.body === 'string' && init.body ? (JSON.parse(init.body) as unknown) : null;
     const call: Call = { method, path: url.pathname, query: url.searchParams, body };
     this.calls.push(call);
+    let best: { route: Route; match: RegExpExecArray } | null = null;
     for (const route of this.#routes) {
       if (route.method !== method) continue;
       const match = route.pattern.exec(url.pathname);
-      if (!match) continue;
-      const params = Object.fromEntries(route.keys.map((key, index) => [key, decodeURIComponent(match[index + 1]!)]));
-      const answer = typeof route.answer === 'function' ? await (route.answer as Handler)(call, params) : route.answer;
-      return respond(answer);
+      if (match && (!best || route.keys.length < best.route.keys.length)) best = { route, match };
     }
-    return respond(failure(404, 'notFound'));
+    if (!best) return respond(failure(404, 'notFound'));
+    const { route, match } = best;
+    const params = Object.fromEntries(route.keys.map((key, index) => [key, decodeURIComponent(match[index + 1]!)]));
+    const answer = typeof route.answer === 'function' ? await (route.answer as Handler)(call, params) : route.answer;
+    return respond(answer);
   };
 }
 

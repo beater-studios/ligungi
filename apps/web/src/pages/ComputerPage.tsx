@@ -399,6 +399,17 @@ export const ComputerPage = () => {
               <span>{t.game.ctlTakeback}</span>
             </button>
           </div>
+          {/* With the round's buttons, which the zen mode keeps, since the game waits for the player. */}
+          {failure && (
+            <div class="suggestion" role="alert">
+              <p>
+                {t.computer.komugiFailed} {t.computer.komugiFailedReasons[failure]}
+              </p>
+              <button type="button" class="button" onClick={retry}>
+                {t.computer.retry}
+              </button>
+            </div>
+          )}
           {outcome && (
             <div class="follow-up">
               <button type="button" class="fbt" onClick={newGame}>
@@ -414,16 +425,6 @@ export const ComputerPage = () => {
             {t.modes[local.start.mode]} · {rival === 'komugi' ? botName : `${botName} · ${t.computer.levelNames[level]}`}
           </p>
           {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
-          {failure && (
-            <div class="ligungi-notice" role="alert">
-              <p>
-                {t.computer.komugiFailed} {t.computer.komugiFailedReasons[failure]}
-              </p>
-              <button type="button" class="button" onClick={retry}>
-                {t.computer.retry}
-              </button>
-            </div>
-          )}
           <button type="button" class="button button-empty" onClick={newGame}>
             {t.common.newGame}
           </button>

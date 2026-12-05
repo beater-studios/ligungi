@@ -20,6 +20,7 @@ A free platform to play Gungi (軍儀), the board game from HUNTER×HUNTER, onli
 - [docs/rules.md](docs/rules.md): the rules specification, with sources and interpretations.
 - [docs/architecture.md](docs/architecture.md): packages, the flow of an online game, and technical decisions.
 - [docs/api.md](docs/api.md): HTTP and WebSocket API.
+- [docs/security-assessment.md](docs/security-assessment.md): the likeliest and most harmful security problems, how they are guarded against and what risk is left.
 - [docs/roadmap.md](docs/roadmap.md): work confirmed for upcoming versions.
 - [docs/backlog.md](docs/backlog.md): candidate work and ideas, not committed to.
 
@@ -95,7 +96,7 @@ The site and the server share one version, following semver; see [CHANGELOG.md](
 
 ## Contributing
 
-Contributions are welcome: bug reports, rule corrections backed by a source, translations and code. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+Contributions are welcome: bug reports, rule corrections backed by a source, translations and code. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Every commit is signed off under the [Developer Certificate of Origin](DCO). Who runs the project and holds which access is in [GOVERNANCE.md](GOVERNANCE.md). To report a security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## License
 

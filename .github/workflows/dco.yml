@@ -1,0 +1,48 @@
+name: DCO
+
+# Every commit of a pull request must be signed off by its author (Developer Certificate of Origin, see DCO and
+# CONTRIBUTING.md). Merge commits are skipped: they bring in commits that were checked on their own.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dco-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit is signed off by its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for commit in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            name=$(git show -s --format=%an "$commit")
+            email=$(git show -s --format=%ae "$commit")
+            signoffs=$(git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$commit")
+            # GitHub's bots (Dependabot) sign off with a different address than the one they commit with.
+            if [[ "$email" == *"[bot]@users.noreply.github.com" ]]; then
+              expected="$name <"
+            else
+              expected="<$email>"
+            fi
+            if ! grep -qiF -- "$expected" <<<"$signoffs"; then
+              echo "::error::Commit ${commit:0:7} has no Signed-off-by line with its author's email."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Sign off each commit with git commit -s (or git rebase --signoff to fix earlier ones). See CONTRIBUTING.md."
+            exit 1
+          fi

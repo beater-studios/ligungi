@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Fixed
 
 - A draft position with a piece outside its side's first three rows, typed as a FEN, is no longer offered as a start against the computer nor accepted as a study's start: the draft places pieces only there, and nothing moves until play starts.
+- Spoken moves no longer cut each other off: when the opponent answered right away, the voice dropped the move it was saying. Moves now wait their turn, up to a few, and a fast game that outruns the voice starts over from the latest move. The byo-yomi countdown still cuts the second before.
 
 ## [0.15.0] - 2026-12-05
 

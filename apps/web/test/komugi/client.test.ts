@@ -868,8 +868,11 @@ describe('komugi assets', () => {
     expect(await findKomugiAssets('http://localhost/', site({ 'http://localhost/komugi/ort-assets.json': ORT }))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/models.json': { ...INDEX, recommended: {} } }))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/ort-assets.json': { wasm: {} } }))).toBe('missing');
-    // The Vite dev server answers its HTML page for a missing file.
-    expect(await findKomugiAssets('http://localhost/', async () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }))).toBe('missing');
+    // The Vite dev server answers its HTML page for a missing file, the model file too (only asked for with HEAD).
+    const page = () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+    expect(await findKomugiAssets('http://localhost/', async () => page())).toBe('missing');
+    const noModel = Object.fromEntries(Object.entries(INSTALLED).filter(([url]) => !url.endsWith('.onnx')));
+    expect(await findKomugiAssets('http://localhost/', async (url) => (url in noModel ? Response.json(noModel[url]) : page()))).toBe('missing');
   });
 
   it('finds them unreachable when the lookup itself fails, which says nothing about what is installed', async () => {

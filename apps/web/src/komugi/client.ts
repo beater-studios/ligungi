@@ -88,7 +88,12 @@ export const findKomugiAssets = async (
       (await answer(target, 'GET')).json().catch((error: unknown) => {
         throw error instanceof SyntaxError ? error : new Unreachable();
       }),
-    head: (target) => answer(target, 'HEAD'),
+    // The model is not downloaded, so the dev server's HTML page in its place is told by its type.
+    head: async (target) => {
+      const response = await answer(target, 'HEAD');
+      if (response.headers.get('content-type')?.includes('text/html')) throw new Error('an HTML page, not the model');
+      return response;
+    },
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<'unreachable'>((resolve) => {

@@ -93,11 +93,46 @@ In the pull request:
 - add tests for changes to the engine, the protocol or the server;
 - add screenshots for visual changes, in both the light and dark themes when relevant.
 
+## Code review
+
+Every pull request into `main` is reviewed before it is merged. [CodeRabbit](https://coderabbit.ai/) reviews it first, with the instructions in [.coderabbit.yaml](.coderabbit.yaml), and the maintainer reviews it in full; the maintainer aims to give a first review within a week. The checks required on `main` run on every pull request, and a pull request cannot be merged while one fails or a review conversation is still open.
+
+The review checks that:
+
+- the change does what the pull request says, for a reason a player or a contributor would agree with, and nothing else rides along;
+- a rule change cites the rulebook or the FAQ and updates [docs/rules.md](docs/rules.md), with engine tests that reproduce the example;
+- the behavior is tested: new features have tests of what they do, a bug fix has a test that fails without it ([Tests](#tests));
+- the code follows the [code conventions](#code-conventions): strict TypeScript without `any` or unchecked casts, English identifiers, comments only for a why;
+- no security check is weakened (origin and content type checks, CSP and the other headers, the session cookie, rate limits, bound SQL parameters), and every input from the network is validated;
+- texts shown to users go through the locale files, in English and, when possible, Portuguese and Spanish;
+- a new screen or a change to how one is played follows the accessibility checklist in [docs/accessibility.md](docs/accessibility.md), and visual changes work in both themes;
+- documentation, the changelog (`[Unreleased]`) and `REUSE.toml` are updated in the same change, and a new dependency comes with a reason;
+- every commit is signed off ([DCO](DCO)).
+
+A change is accepted when all of the above holds, every required check passes, the review conversations are resolved and the maintainer approves it. It is then squash merged, with the pull request title as the commit message.
+
 ## Versions and releases
 
 The site and the server share one version, in the root `package.json`, following [Semantic Versioning](https://semver.org/): bump the patch for fixes, the minor for new features and the major for breaking changes (for example to the API or to stored data). Each build records its version and git commit; the site shows them in the footer and the server answers them at `GET /api/version`.
 
 Every user-visible change gets a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new version and bumps `package.json` in the same commit. Once the checks pass on `main`, CI tags that commit `vX.Y.Z` and publishes a GitHub release with the version's changelog notes ([scripts/release.ts](scripts/release.ts)); `[Unreleased]` is never published.
+
+### Reproducing a build
+
+The site's build is reproducible: the same commit, built twice, gives bit-for-bit the same files. To check it, build a clean checkout of a release tag with the pinned toolchain and compare the hashes of every file:
+
+```sh
+git checkout vX.Y.Z
+nvm use                    # the Node version in .nvmrc
+npm ci                     # the exact dependencies of package-lock.json
+npm run build
+(cd apps/web/dist && find . -type f | sort | xargs shasum -a 256) > build-1.txt
+npm run build
+(cd apps/web/dist && find . -type f | sort | xargs shasum -a 256) > build-2.txt
+diff build-1.txt build-2.txt && echo identical
+```
+
+The version and commit shown in the footer come from git, so build from a checkout without local changes. The site at ligungi.org is built with the Cloudflare Web Analytics token (`VITE_CF_ANALYTICS_TOKEN`), which changes the files that load it; build with the same token, which is public in the site's pages, to get the same files as production.
 
 ## License
 

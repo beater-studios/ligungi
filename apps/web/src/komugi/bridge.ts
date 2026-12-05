@@ -115,25 +115,30 @@ const komugiHistory = (moves: readonly Move[], from: GameStart): KomugiReplay | 
   return { history, board: game.board, ...(from.fen === undefined ? {} : { start: from.fen }) };
 };
 
-// For a draft the rewrite cannot express: the position at the end of the draft as the start, and only the play
-// phase as history. Repetition counts only in the play phase, so the history keeps all of it. Komugi counts the
-// network's turn input from the start it is given, though, which is why the rewrite comes first: from this start,
-// that input leaves out the draft's placements.
-const fromDraftEnd = (moves: readonly Move[], from: GameStart): KomugiReplay | null => {
+// Where the rewrite may start: the game's start, then the position right after each `done` of the draft. The later
+// ones are for a draft with a `done` Komugi cannot attach to a placement: Black's right after a White placement
+// (Komugi finishes Black with a placement, so it cannot leave White a piece ahead), or one with no placement of its
+// side since a set-up start. After the draft-ending `done`, the history is only the play phase; repetition counts only
+// there, so it keeps all of it. Komugi counts the network's turn input from the start it is given, though, which is
+// why the game's own start comes first: from a later start, that input leaves out the placements before it.
+const historyStarts = (moves: readonly Move[], from: GameStart): { readonly from: GameStart; readonly offset: number }[] => {
+  const starts = [{ from, offset: 0 }];
   let position = from.position;
-  let index = 0;
-  while (index < moves.length && position.phase === 'draft') position = applyMove(position, moves[index++]!);
-  if (position.phase === 'draft' || !komugiPlays(position)) return null;
-  const start = komugiFen(position);
-  const { game, history, played } = komugiRecorder(start);
-  for (const move of moves.slice(index)) if (move.kind === 'done' || !played(canonicalOf(move))) return null;
-  return { history, board: game.board, start };
+  for (let index = 0; index < moves.length && position.phase === 'draft'; ) {
+    const move = moves[index++]!;
+    position = applyMove(position, move);
+    if (move.kind !== 'done' || !komugiPlays(position)) continue;
+    try {
+      starts.push({ from: { position, fen: komugiFen(position) }, offset: index });
+    } catch {} // A position Komugi cannot express gives no start.
+  }
+  return starts;
 };
 
 /**
- * `start`, when present, is the Komugi FEN the history starts from (a set-up position, or the end of the draft);
- * otherwise it starts from the Advanced start. The history is null when the moves were not given, or when Komugi
- * cannot replay them.
+ * `start`, when present, is the Komugi FEN the history starts from (a set-up position, or the position right after a
+ * `done` Komugi cannot attach to a placement); otherwise it starts from the Advanced start. The history is null when
+ * the moves were not given, or when Komugi cannot replay them.
  */
 export type KomugiSearchInput = { readonly fen: string; readonly history: string[] | null; readonly start?: string };
 
@@ -152,10 +157,11 @@ export const komugiSearchInput = (position: KomugiPosition, moves?: readonly Mov
   } catch {} // A move that cannot be played (applyMove does not check) fails the check below.
   if (reached !== toFen(position)) fail('history-mismatch', 'The moves do not lead from the start to the position');
   const reaches = (replay: KomugiReplay | null): replay is KomugiReplay => replay !== null && withoutMoveNumber(boardToFen(replay.board)) === withoutMoveNumber(fen);
-  const rewritten = komugiHistory(moves, from);
-  const komugi = reaches(rewritten) ? rewritten : fromDraftEnd(moves, from);
-  if (!reaches(komugi)) return { fen, history: null };
-  return { fen: boardToFen(komugi.board), history: komugi.history, ...(komugi.start === undefined ? {} : { start: komugi.start }) };
+  for (const { from: begin, offset } of historyStarts(moves, from)) {
+    const komugi = komugiHistory(moves.slice(offset), begin);
+    if (reaches(komugi)) return { fen: boardToFen(komugi.board), history: komugi.history, ...(komugi.start === undefined ? {} : { start: komugi.start }) };
+  }
+  return { fen, history: null };
 };
 
 /** An action id, a SAN, or both (then they must agree). */

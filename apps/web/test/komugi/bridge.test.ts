@@ -365,6 +365,22 @@ describe('komugi bridge', () => {
     expect(komugiSearchInput(draftSetUp, opening, start())).toEqual(komugiSearchInput(draftSetUp, opening));
   });
 
+  it('starts the history right after a done that Komugi cannot attach to a placement, in a set-up draft', () => {
+    const soldier = (column: number, row: number): Move => ({ kind: 'drop', role: 'soldier', to: fromRulebook(column, row) });
+    // White declares done at once from a set-up draft: it has placed nothing since the start, so the rewrite has no
+    // placement to give 終, and Black drafts on, then ends the draft with its last soldier.
+    const setUp = advanced('4m4/9/9/9/9/9/9/9/4M4 w 2P2p advanced d w');
+    const done: Move = { kind: 'done' };
+    const afterDone = advanced(toFen(playAll(setUp, [done])));
+    for (const moves of [[done], [done, soldier(5, 3)], [done, soldier(5, 3), soldier(4, 3)]]) {
+      const position = advanced(toFen(playAll(setUp, moves)));
+      const input = komugiSearchInput(position, moves, setUp);
+      expect(input.start, `${moves.length} moves`).toBe(komugiFen(afterDone));
+      expect(input.history, `${moves.length} moves`).toHaveLength(moves.length - 1);
+      expect(rootGame(input.fen, input.history, input.start, KOMUGI_RULES).stamp, `${moves.length} moves`).toBe('present');
+    }
+  });
+
   it('finishes with the last piece in hand in both engines', () => {
     const position = advanced('9/9/9/9/9/9/9/9/4M4 w Pmgl2j2s3n2r2y2f4pc2akt advanced d w');
     const komugi = komugiCanonicalSet(position);

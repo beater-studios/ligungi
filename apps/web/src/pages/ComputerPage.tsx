@@ -24,7 +24,7 @@ import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Checkbox, OptionCards, SubmitButton } from '../components/ui.tsx';
-import { OPPONENTS, computerForm, computerStart, failureReason, takebackCount, type FailureReason, type KomugiModelState, type Opponent } from './computer/computerOptions.ts';
+import { OPPONENTS, announcedMoves, computerForm, computerStart, failureReason, takebackCount, type FailureReason, type KomugiModelState, type Opponent } from './computer/computerOptions.ts';
 import { icons } from '../icons.ts';
 import { colorChoiceOptions, outcomeText, useT } from '../i18n/index.ts';
 import { KomugiPlayer, findKomugiAssets, type KomugiAssetsLookup, type KomugiFailure } from '../komugi/client.ts';
@@ -179,8 +179,9 @@ export const ComputerPage = () => {
           return;
         }
         let at = from;
+        const announced = announcedMoves(moves);
         for (const move of moves) {
-          if (move.kind !== 'done') moveSound('computer', at, move, 'opponent');
+          if (announced.includes(move)) moveSound('computer', at, move, 'opponent');
           at = applyMove(at, move);
           local.play(move);
         }

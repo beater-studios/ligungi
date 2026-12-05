@@ -52,13 +52,26 @@ export const isPushEndpoint = (endpoint: string): boolean => {
 const P256DH = /^[A-Za-z0-9_-]{87}$/;
 const AUTH = /^[A-Za-z0-9_-]{22}$/;
 
+/**
+ * A base64url value without its padding. Anything longer than a padded value of `length` characters is refused first,
+ * and the padding is dropped with a loop: a regular expression for it backtracks on a long run of `=` (polynomial time
+ * on a value an attacker chooses).
+ */
+const unpadded = (value: string, length: number): string | null => {
+  if (value.length > length + 2) return null;
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '=') end--;
+  return value.slice(0, end);
+};
+
 /** Reads a subscription from a request body; the keys are base64url, padded or not. */
 export const parsePushSubscription = (body: unknown): PushSubscriptionInput | ErrorCode => {
   const { endpoint, keys } = (body ?? {}) as { endpoint?: unknown; keys?: unknown };
   const { p256dh, auth } = (keys ?? {}) as { p256dh?: unknown; auth?: unknown };
   if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof auth !== 'string') return 'invalidPushSubscription';
-  const key = p256dh.replace(/=+$/, '');
-  const secret = auth.replace(/=+$/, '');
+  const key = unpadded(p256dh, 87);
+  const secret = unpadded(auth, 22);
+  if (key === null || secret === null) return 'invalidPushSubscription';
   if (!isPushEndpoint(endpoint) || !P256DH.test(key) || !AUTH.test(secret)) return 'invalidPushSubscription';
   return { endpoint, p256dh: key, auth: secret };
 };

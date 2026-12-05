@@ -4,6 +4,7 @@ import {
   applyMove,
   crossedCells,
   dropFrontier,
+  hasLegalMove,
   initialPosition,
   isMarshalAttacked,
   material,
@@ -138,6 +139,7 @@ describe('end of game', () => {
   it('declares mate when no move keeps the marshal safe, even without check', () => {
     const position = build({ e1: 'M', i9: 'm', a8: 'G', f7: 'L' }, { turn: 'black' });
     expect(isMarshalAttacked(position, 'black')).toBe(false);
+    expect(hasLegalMove(position)).toBe(false);
     const game = new Game(position);
     expect(game.outcome).toEqual({ winner: 'white', reason: 'mate' });
   });

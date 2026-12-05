@@ -226,13 +226,26 @@ export const pseudoLegalMoves = (position: Position): Move[] => {
  */
 export const legalMoves = (position: Position): Move[] => {
   const moves = pseudoLegalMoves(position);
-  if (position.phase === 'draft') return moves;
+  return position.phase === 'draft' ? moves : moves.filter(keepsMarshalSafe(position));
+};
+
+/**
+ * Whether the side to move has a legal move at all: the same answer as `legalMoves(position).length > 0`, but it stops
+ * at the first one, so telling whether a game ended does not check the safety of every move.
+ */
+export const hasLegalMove = (position: Position): boolean => {
+  const moves = pseudoLegalMoves(position);
+  return position.phase === 'draft' ? moves.length > 0 : moves.some(keepsMarshalSafe(position));
+};
+
+/** The rule-1 test of `legalMoves` for the moves of `position`. */
+const keepsMarshalSafe = (position: Position): ((move: Move) => boolean) => {
   const color = position.turn;
   // Capturing the opposing Marshal ends the game, so it is allowed even with the mover's own Marshal left attacked. A
   // position with no opposing Marshal at all (a lesson set up by hand) has nothing to capture, and the check applies.
   const enemyMarshal = findMarshal(position, opposite(color)) !== undefined;
-  return moves.filter((move) => {
+  return (move) => {
     const next = applyMove(position, move);
     return (enemyMarshal && findMarshal(next, opposite(color)) === undefined) || !isMarshalAttacked(next, color);
-  });
+  };
 };

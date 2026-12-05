@@ -207,12 +207,19 @@ export const pageLang = (search: URLSearchParams, acceptLanguage: string | undef
 };
 
 /**
+ * Pages whose content depends on who is signed in. Their prerendered HTML is the signed-out page, which the app would
+ * replace with a different layout for a player, moving everything on screen; a signed-in request gets the shell instead.
+ */
+const PERSONAL_PAGES: ReadonlySet<string> = new Set(['home']);
+
+/**
  * HTML for an app route, prerendered by the web build (apps/web/scripts/prerender.ts): the public page in the
  * request language when there is one, else that language's shell, else the bare index.html (development builds).
  */
-const pageFile = (base: string, pathname: string, lang: Lang, fixed: boolean): string => {
+const pageFile = (base: string, pathname: string, lang: Lang, fixed: boolean, signedIn: boolean): string => {
   // A page or one level of subpage (/lessons/towers), in letters and hyphens only, so it never leaves the folder.
-  const slug = pathname === '/' ? 'home' : /^\/([a-z]+(?:\/[a-z][a-z-]*)?)$/.exec(pathname)?.[1];
+  const found = pathname === '/' ? 'home' : /^\/([a-z]+(?:\/[a-z][a-z-]*)?)$/.exec(pathname)?.[1];
+  const slug = found && signedIn && PERSONAL_PAGES.has(found) ? undefined : found;
   const candidates = [
     ...(slug ? [join(base, 'pages', lang, `${slug}${fixed ? '' : '.auto'}.html`)] : []),
     join(base, 'pages', lang, 'shell.html'),
@@ -227,6 +234,8 @@ export const serveStatic = (
   acceptLanguage: string | undefined,
   res: ServerResponse,
   headOnly = false,
+  /** Asked only for a page route: whether the request comes from a signed-in session. */
+  signedIn: () => boolean = () => false,
 ): boolean => {
   const { pathname } = url;
   const base = resolve(root);
@@ -242,11 +251,13 @@ export const serveStatic = (
   if (!stats?.isFile()) {
     if (extname(pathname)) return false;
     const { lang, fixed } = pageLang(url.searchParams, acceptLanguage, langsOf(base));
-    file = pageFile(base, pathname, lang, fixed);
+    const personal = pathname === '/' || PERSONAL_PAGES.has(pathname.slice(1));
+    file = pageFile(base, pathname, lang, fixed, personal && signedIn());
     stats = safeStat(file);
     if (!stats?.isFile()) return false;
     headers['content-language'] = lang;
-    if (!fixed) headers['vary'] = 'Accept-Language';
+    const vary = [...(fixed ? [] : ['Accept-Language']), ...(personal ? ['Cookie'] : [])];
+    if (vary.length) headers['vary'] = vary.join(', ');
   }
   res.writeHead(200, {
     'content-type': NAMED_MIME[pathname] ?? MIME[extname(file)] ?? 'application/octet-stream',

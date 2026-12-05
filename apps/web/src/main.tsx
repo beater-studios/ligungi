@@ -12,6 +12,7 @@ import { loadPages } from './i18n/content/index.ts';
 import { loadLanguage } from './i18n/index.ts';
 import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
 import { watchPush } from './push.ts';
+import { recordVisit } from './pages/home/SupportCard.tsx';
 import { prefs, resolveLang } from './prefs/prefs.ts';
 import { loadSession, session } from './core/session.ts';
 import { socket } from './core/socket.ts';
@@ -24,6 +25,7 @@ watchConnection(window, () => {
   void loadSession().catch(() => undefined);
 });
 if (inActivity) document.body.classList.add('ligungi-discord');
+else recordVisit();
 // Inside Discord the page lives only as long as the call, so nothing is kept for offline use.
 if (import.meta.env.PROD && !inActivity) {
   registerServiceWorker();

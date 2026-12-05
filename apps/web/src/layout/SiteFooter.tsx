@@ -65,6 +65,7 @@ export const SiteFooter = () => {
         ['/about', t.nav.about],
         ['/faq', t.nav.faq],
         ['/contact', t.nav.contact],
+        [LINKS.support, t.nav.support],
         ['/sites', t.nav.sites],
         [LINKS.status, t.nav.status],
         [SOURCE_URL, t.footer.sourceCode],

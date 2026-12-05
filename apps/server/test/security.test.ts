@@ -347,6 +347,23 @@ describe('prerendered pages', () => {
     expect((await get('/lessons/..%2Ffaq?lang=pt')).text).not.toContain('faq');
   });
 
+  it('gives a signed-in player the shell of the home page, whose prerendered HTML is the signed-out one', async () => {
+    server = await startServer({ staticDir: site() });
+    const player = new Client(server.base);
+    await signup(player, 'Gon');
+    const page = async (path: string, cookie: string) => {
+      const res = await raw(path, { 'accept-language': 'pt-BR', cookie });
+      return { text: await res.text(), vary: res.headers.get('vary') };
+    };
+    expect(await page('/', player.cookie)).toEqual({ text: 'shell pt', vary: 'Accept-Language, Cookie' });
+    expect(await page('/', '')).toEqual({ text: 'home pt auto', vary: 'Accept-Language, Cookie' });
+    expect((await page('/?lang=es', player.cookie)).text).toBe('shell es');
+    // Pages that are the same for everyone keep their prerendered HTML.
+    expect(await page('/faq', player.cookie)).toEqual({ text: 'faq pt auto', vary: 'Accept-Language' });
+    // A session that is not signed in, or not known, gets the page.
+    expect((await page('/', 'sid=unknown')).text).toBe('home pt auto');
+  });
+
   it('gives other routes the shell of their language and hides the page files', async () => {
     server = await startServer({ staticDir: site() });
     expect((await get('/@/someone', 'es')).text).toBe('shell es');

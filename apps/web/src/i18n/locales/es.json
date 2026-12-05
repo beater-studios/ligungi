@@ -300,6 +300,7 @@
     "about": "Acerca de",
     "faq": "FAQ",
     "contact": "Contacto",
+    "support": "Apoya ligungi",
     "discord": "Discord",
     "reportProblem": "Reportar un problema",
     "contribute": "Contribuir",
@@ -547,6 +548,12 @@
       "title": "Únete a la comunidad",
       "text": "Encuentra rivales, recibe los avisos y resultados de la Arena semanal, pregunta sobre las reglas y comparte tus partidas en nuestro servidor de Discord.",
       "join": "Entrar en Discord",
+      "close": "Cerrar"
+    },
+    "support": {
+      "title": "Apoya ligungi",
+      "text": "ligungi es gratis y sin anuncios, y así seguirá. Si te gusta jugar aquí, puedes ayudar a pagar el servidor y el dominio en el Ko-fi de Beater Studios, el estudio que hace ligungi, donde la meta muestra para qué es el apoyo.",
+      "go": "Apoyar en Ko-fi",
       "close": "Cerrar"
     }
   },
@@ -1703,9 +1710,10 @@
     "spokenStyle": "Forma de decirlas",
     "spokenStyles": {
       "short": "Corta",
+      "notation": "Notación",
       "full": "Completa"
     },
-    "spokenStyleHelp": "Corta: \"Samurái, 6-6.\" Completa: \"Las blancas: Samurái de 6-7 a 6-6.\"",
+    "spokenStyleHelp": "Corta: \"Samurái, 6, 6.\" Notación, como la escribe la lista de jugadas (6-6-1 侍): \"6, 6, 1, Samurái.\" Completa: \"Las blancas: Samurái de 6, 7 a 6, 6.\"",
     "spokenPlaces": "Dónde",
     "spokenPlaceNames": {
       "online": "Partidas contra personas",
@@ -1918,6 +1926,10 @@
     "stack": "{piece} apila en {to}, nivel {level}.",
     "capture": "{piece} captura en {to}.",
     "drop": "{piece} de la mano en {to}, nivel {level}.",
+    "notation": "{column}, {row}, {level}, {piece}.",
+    "notationDrop": "de la mano",
+    "notationCapture": "captura",
+    "notationBetray": "traición",
     "betray": "Traición.",
     "done": "Listo.",
     "draftOver": "Fin del draft.",

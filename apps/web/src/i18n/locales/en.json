@@ -300,6 +300,7 @@
     "about": "About",
     "faq": "FAQ",
     "contact": "Contact",
+    "support": "Support ligungi",
     "discord": "Discord",
     "reportProblem": "Report a problem",
     "contribute": "Contribute",
@@ -547,6 +548,12 @@
       "title": "Join the community",
       "text": "Find opponents, get the Weekly Arena reminders and results, ask about the rules and share your games on our Discord server.",
       "join": "Join the Discord",
+      "close": "Close"
+    },
+    "support": {
+      "title": "Support ligungi",
+      "text": "ligungi is free, with no ads, and it will stay that way. If you enjoy playing here, you can help pay for its server and domain on the Ko-fi of Beater Studios, the studio that makes ligungi, where the goal shows what the support is for.",
+      "go": "Support on Ko-fi",
       "close": "Close"
     }
   },
@@ -1703,9 +1710,10 @@
     "spokenStyle": "How moves are said",
     "spokenStyles": {
       "short": "Short",
+      "notation": "Notation",
       "full": "Full"
     },
-    "spokenStyleHelp": "Short: \"Samurai, 6-6.\" Full: \"White: Samurai from 6-7 to 6-6.\"",
+    "spokenStyleHelp": "Short: \"Samurai, 6, 6.\" Notation, as the move list writes it (6-6-1 侍): \"6, 6, 1, Samurai.\" Full: \"White: Samurai from 6, 7 to 6, 6.\"",
     "spokenPlaces": "Where",
     "spokenPlaceNames": {
       "online": "Games against people",
@@ -1918,6 +1926,10 @@
     "stack": "{piece} stacks on {to}, tier {level}.",
     "capture": "{piece} captures on {to}.",
     "drop": "{piece} from the hand on {to}, tier {level}.",
+    "notation": "{column}, {row}, {level}, {piece}.",
+    "notationDrop": "from the hand",
+    "notationCapture": "capture",
+    "notationBetray": "betrayal",
     "betray": "Betrayal.",
     "done": "Done.",
     "draftOver": "Draft over.",

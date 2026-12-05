@@ -1,5 +1,5 @@
 import { applyMove, isMarshalAttacked, type Move, type Position } from '@ligungi/engine';
-import { spokenMoveText, type Speaker } from './blind.ts';
+import { spokenMoveText, spokenSquare, type Speaker } from './blind.ts';
 import { getT, pieceNamesFor } from '../i18n/index.ts';
 import { prefs, type SpeechPlace } from '../prefs/prefs.ts';
 import { playSound, speak } from '../sound.ts';
@@ -9,7 +9,7 @@ export type Mover = 'self' | 'opponent' | 'other';
 
 const speaker = (): Speaker => {
   const t = getT();
-  return { t, names: pieceNamesFor(t, prefs.get().pieceNames) };
+  return { t, names: pieceNamesFor(t, prefs.get().pieceNames), square: spokenSquare };
 };
 
 /**

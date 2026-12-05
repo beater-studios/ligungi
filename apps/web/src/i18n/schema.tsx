@@ -325,6 +325,7 @@ export const SCHEMA = {
   'speech.stack': text<[piece: string, to: string, level: number]>('piece', 'to', 'level'),
   'speech.capture': text<[piece: string, to: string]>('piece', 'to'),
   'speech.drop': text<[piece: string, to: string, level: number]>('piece', 'to', 'level'),
+  'speech.notation': text<[column: number, row: number, level: number, piece: string]>('column', 'row', 'level', 'piece'),
 
   'blind.help': lines,
   'blind.arrow': text<[color: string, from: string, to: string]>('color', 'from', 'to'),

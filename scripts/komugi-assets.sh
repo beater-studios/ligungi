@@ -10,7 +10,8 @@
 # directory, removed when it exits, and refuses it unless every file has the full sha256 pinned below: release
 # assets can be replaced after publishing, so the download is trusted by this repository, not by the release.
 # The assets command then checks the model's sha256 against its card and the card against models.json (for a
-# release directory given, that is the only check).
+# release directory given, that is the only check of its content), and the script installs nothing if the release
+# would put any file other than the runtime's, JSON files and .onnx models on the site.
 #
 # Writes apps/web/public/komugi/ (git-ignored): onnxruntime-web's wasm runtime under ort-<version>/, the
 # model, its card, models.json and ort-assets.json, which lists the runtime files. Only the wasm build is
@@ -50,10 +51,14 @@ if [[ ! -f "$CLI" ]]; then
 	exit 1
 fi
 
-# Temporary directories, removed on exit: the downloaded release and the staged install.
+# Temporary directories, removed on exit: the downloaded release, the staged install and the previous install.
 DOWNLOAD=
 STAGE=
+OLD=
 cleanup() {
+	# Stopped after the previous install was moved aside but before the new one took its place: put it back.
+	if [[ -n "$OLD" && -d "$OLD/komugi" && ! -e "$DEST" ]]; then mv -- "$OLD/komugi" "$DEST"; fi
+	if [[ -n "$OLD" ]]; then rm -rf -- "$OLD"; fi
 	if [[ -n "$STAGE" ]]; then rm -rf -- "$STAGE"; fi
 	if [[ -n "$DOWNLOAD" ]]; then rm -rf -- "$DOWNLOAD"; fi
 }
@@ -92,8 +97,20 @@ DEST="$PUBLIC/komugi"
 # A fresh directory, swapped in only once complete, so no file of an older release stays behind.
 STAGE=$(mktemp -d "$PUBLIC/.komugi-XXXXXX")
 node "$CLI" assets "$STAGE" --release-dir "$RELEASE" >/dev/null
-rm -rf -- "$DEST"
-mv "$STAGE" "$DEST"
+# The site serves each file with the type its extension names, and the model's name comes from the release's card: a
+# release may only install the runtime's modules and wasm, JSON files and .onnx models, never a page or a script.
+unexpected=$(cd "$STAGE" && find . ! -type d ! \( -type f \( -path './ort-*/*.mjs' -o -path './ort-*/*.wasm' -o -name '*.json' -o -name '*.onnx' \) \) | sed 's|^\./||' | tr '\n' ' ')
+if [[ -n "$unexpected" ]]; then
+	echo "error: the release would install ${unexpected% } (only the runtime's .mjs and .wasm, .json and .onnx files may be); nothing was installed" >&2
+	exit 1
+fi
+# The previous install is moved aside, not deleted, until the new one has taken its place: stopped midway, the script
+# leaves one complete install or the other (cleanup puts the previous one back), never a partly deleted one.
+if [[ -e "$DEST" ]]; then
+	OLD=$(mktemp -d "$PUBLIC/.komugi-old-XXXXXX")
+	mv -- "$DEST" "$OLD/komugi"
+fi
+mv -- "$STAGE" "$DEST"
 STAGE=
 chmod 755 "$DEST"
 echo "installed $(cd "$DEST" && find . -type f | sort | sed 's|^\./||' | tr '\n' ' ')into ${DEST#"$ROOT"/}"

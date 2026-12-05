@@ -720,6 +720,35 @@ describe('komugi player', () => {
     expect(workers).toHaveLength(2);
   });
 
+  it('starts the engine again in a new game after it failed to start ahead of the first move', async () => {
+    const { player, workers, worker } = setup();
+    player.prepare();
+    const w = await worker();
+    w.emit('message', { id: w.init().id, err: 'sha256 differs', code: 'sha-mismatch' });
+    expect(w.terminated).toBe(true);
+    player.reset();
+    void player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    expect((await worker(2)).init().type).toBe('init');
+    expect(workers).toHaveLength(2);
+  });
+
+  it('starts the engine again in a new game after it lost three searches in a row', async () => {
+    const { player, worker } = setup();
+    const moves = [marshal(5, 9), marshal(5, 1)];
+    for (let crash = 1; crash <= 3; crash++) {
+      const turn = player.turn(game(moves));
+      const w = await worker(crash);
+      w.ready();
+      await vi.waitFor(() => expect(w.searches()).toHaveLength(1));
+      w.emit('error', 'out of memory');
+      expect(await turn).toMatchObject({ ok: false, failure: { code: 'worker-crash' } });
+    }
+    // The engine now stays failed until it is tried again, which a new game does.
+    player.reset();
+    void player.turn(game(moves));
+    expect((await worker(4)).init().type).toBe('init');
+  });
+
   it('reports a model that does not load, with no worker and no move, until the player retries', async () => {
     const altered = MODEL.slice();
     altered[0] = (altered[0] ?? 0) ^ 1;
@@ -839,8 +868,11 @@ describe('komugi assets', () => {
     expect(await findKomugiAssets('http://localhost/', site({ 'http://localhost/komugi/ort-assets.json': ORT }))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/models.json': { ...INDEX, recommended: {} } }))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/ort-assets.json': { wasm: {} } }))).toBe('missing');
-    // The Vite dev server answers its HTML page for a missing file.
-    expect(await findKomugiAssets('http://localhost/', async () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }))).toBe('missing');
+    // The Vite dev server answers its HTML page for a missing file, the model file too (only asked for with HEAD).
+    const page = () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+    expect(await findKomugiAssets('http://localhost/', async () => page())).toBe('missing');
+    const noModel = Object.fromEntries(Object.entries(INSTALLED).filter(([url]) => !url.endsWith('.onnx')));
+    expect(await findKomugiAssets('http://localhost/', async (url) => (url in noModel ? Response.json(noModel[url]) : page()))).toBe('missing');
   });
 
   it('finds them unreachable when the lookup itself fails, which says nothing about what is installed', async () => {

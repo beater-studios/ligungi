@@ -83,9 +83,11 @@ const DISCORD_FRAMES = 'https://discord.com https://*.discord.com https://discor
 /**
  * The Komugi worker's script (built from `apps/web/src/komugi/engine.worker.ts`) and onnxruntime-web's runtime modules
  * (`scripts/komugi-assets.sh`). A worker loaded from a same-origin URL runs under the policy of its own response, not
- * the page's, so only these responses get the engine's exceptions and every page keeps the strict policy.
+ * the page's, so only these responses get the engine's exceptions and every page keeps the strict policy. The names
+ * allow no `%`: the server decodes the path to find the file, so an encoded `/` could name another file than the one
+ * matched here (the URL parser already resolves `.` and `..` segments).
  */
-const ENGINE_WORKER_PATH = /^\/(?:assets\/engine\.worker-[\w-]+\.js|komugi\/ort-\d[^/]*\/[^/]+\.mjs)$/;
+const ENGINE_WORKER_PATH = /^\/(?:assets\/engine\.worker-[\w-]+\.js|komugi\/ort-\d[\w.-]*\/[\w.-]+\.mjs)$/;
 
 const contentSecurityPolicy = (analytics: boolean, embedded = false, https = false, engine = false): string =>
   [

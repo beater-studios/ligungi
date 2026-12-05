@@ -88,7 +88,12 @@ export const findKomugiAssets = async (
       (await answer(target, 'GET')).json().catch((error: unknown) => {
         throw error instanceof SyntaxError ? error : new Unreachable();
       }),
-    head: (target) => answer(target, 'HEAD'),
+    // The model is not downloaded, so the dev server's HTML page in its place is told by its type.
+    head: async (target) => {
+      const response = await answer(target, 'HEAD');
+      if (response.headers.get('content-type')?.includes('text/html')) throw new Error('an HTML page, not the model');
+      return response;
+    },
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<'unreachable'>((resolve) => {
@@ -181,8 +186,6 @@ export class KomugiPlayer {
   #turn: Turn | null = null;
   /** Stops the model load under way (its download and its deadline). */
   #stopLoad: (() => void) | null = null;
-  /** The engine failed to start, and stays failed (later turns fail at once) until Try again or a new game. */
-  #startFailed = false;
   #disposed = false;
 
   constructor(options: KomugiPlayerOptions) {
@@ -197,14 +200,13 @@ export class KomugiPlayer {
   retry(): void {
     // Try again always searches anew, never answers with the reply that failed.
     this.#answered = null;
-    this.#startFailed = false;
     if (this.#ready instanceof KomugiClient) this.#ready.retry();
     else if (this.#ready) this.#client = this.#ready = null;
   }
 
   /**
    * A new game: stops and forgets the previous one, and tries again a model that failed to load or an engine that
-   * failed to start (the connection may be back). A healthy engine is kept as it is.
+   * stays failed (the connection may be back). A healthy engine is kept as it is.
    */
   reset(): void {
     this.#game++;
@@ -212,8 +214,9 @@ export class KomugiPlayer {
     this.#owedDone = null;
     this.#answered = null;
     if (this.#ready !== null && !(this.#ready instanceof KomugiClient)) this.#client = this.#ready = null;
-    if (this.#startFailed && this.#ready instanceof KomugiClient) this.#ready.retry();
-    this.#startFailed = false;
+    // The engine stays failed (later turns fail at once) once it failed to start, whether a turn or `prepare` started
+    // it, or lost three searches in a row.
+    else if (this.#ready instanceof KomugiClient && this.#ready.state === 'failed') this.#ready.retry();
   }
 
   /** Stops the turn under way and its search, if any: the turn fails as `cancelled` at once, even one answered from the cache. */
@@ -362,10 +365,7 @@ export class KomugiPlayer {
       if (!(client instanceof KomugiClient)) return { ok: false, failure: client };
       const ready = await client.init();
       if (!live()) return CANCELLED;
-      if (ready.status === 'failed') {
-        this.#startFailed = true;
-        return failed(ready.failure.code, ready.failure.message, 'init');
-      }
+      if (ready.status === 'failed') return failed(ready.failure.code, ready.failure.message, 'init');
       // The level's playouts and time cap, at the batch size that suits the backend the engine picked.
       const played = await client.play({ fen, history, ...(start === undefined ? {} : { start }), rules: KOMUGI_RULES, ...resolveLevel(level, ready.info) });
       // A move that arrives after the search was stopped answers nobody.

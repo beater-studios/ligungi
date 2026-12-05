@@ -264,6 +264,9 @@ export const serveStatic = (
  * revalidated so a deploy shows up at once. Anything else keeps a fixed name (the favicon), so it gets a week.
  */
 const cacheControl = (pathname: string, file: string): string => {
+  // First, whatever the path: a path with no extension that names no file gets the app shell, under /assets/ as well.
+  // no-transform: CDNs must not rewrite the page (Cloudflare would inject its analytics beacon before consent).
+  if (extname(file) === '.html') return 'no-cache, no-transform';
   if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
   // Komugi engine files (scripts/komugi-assets.sh): the runtime sits in a versioned ort-<version>/ directory and the
   // model's name ends with its hash (komugi-c6-s580800-c4970e1e.onnx), so both can be cached for a year. The JSON files
@@ -275,8 +278,6 @@ const cacheControl = (pathname: string, file: string): string => {
   }
   // The service worker has a fixed name and changes with a deploy; a cached copy would keep the old one installed.
   if (pathname === '/sw.js') return 'no-cache';
-  // no-transform: CDNs must not rewrite the page (Cloudflare would inject its analytics beacon before consent).
-  if (extname(file) === '.html') return 'no-cache, no-transform';
   // Generated on every build under fixed names, so a deploy must show up within a day.
   if (['.txt', '.xml', '.webmanifest'].includes(extname(file))) return 'public, max-age=86400';
   if (pathname in NAMED_MIME) return 'public, max-age=86400';

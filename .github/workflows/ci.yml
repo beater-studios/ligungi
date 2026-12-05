@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: write # Creates the release tags and releases, nothing else.
     concurrency:
       group: release
       cancel-in-progress: false

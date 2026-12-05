@@ -1,10 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 /**
  * Publishes a GitHub release, with its tag, for each version of CHANGELOG.md newer than the latest release, from the
  * commit that bumped the root package.json to it. [Unreleased] is never published. Releases that already exist and
- * have no notes get them from the changelog. Run by CI on every push to main; `--dry-run` only prints the plan.
+ * have no notes get them from the changelog. Each new release carries the CycloneDX SBOM of its commit. Run by CI on
+ * every push to main; `--dry-run` only prints the plan.
  */
 
 interface Entry {
@@ -76,6 +79,24 @@ const bumpCommit = (version: string): string => {
   throw new Error(`no commit bumps package.json to ${version}`);
 };
 
+/**
+ * Writes the CycloneDX SBOM of a commit, from its lockfile, into `dir`. Built tools are listed too, marked optional
+ * and as development packages; `--omit=dev` would also drop preact, which the site ships.
+ */
+export const writeSbom = (commit: string, version: string, dir: string): string => {
+  // npm names the root component after its folder.
+  const tree = join(dir, 'ligungi');
+  run('git', ['worktree', 'add', '--detach', tree, commit]);
+  try {
+    const sbom = execFileSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+    const file = join(dir, `ligungi-${version}-sbom.cdx.json`);
+    writeFileSync(file, sbom);
+    return file;
+  } finally {
+    run('git', ['worktree', 'remove', '--force', tree]);
+  }
+};
+
 const main = () => {
   const dryRun = process.argv.includes('--dry-run');
   const entries = changelogEntries(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'));
@@ -84,13 +105,15 @@ const main = () => {
   if (!newest) throw new Error('CHANGELOG.md has no released version');
   if (newest.version !== version) throw new Error(`package.json is at ${version} but the newest version in CHANGELOG.md is ${newest.version}`);
 
-  const releases = run('gh', ['api', '--paginate', 'repos/{owner}/{repo}/releases', '--jq', '.[] | select(.draft | not) | [.tag_name, (.body // "" | length)] | @tsv'])
+  const all = run('gh', ['api', '--paginate', 'repos/{owner}/{repo}/releases', '--jq', '.[] | [.tag_name, (.body // "" | length), .draft] | @tsv'])
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [tag, length] = line.split('\t');
-      return { tag: tag!, empty: Number(length) === 0 };
+      const [tag, length, draft] = line.split('\t');
+      return { tag: tag!, empty: Number(length) === 0, draft: draft === 'true' };
     });
+  const releases = all.filter((release) => !release.draft);
+  const drafts = new Set(all.filter((release) => release.draft).map((release) => release.tag));
   const released = new Map(releases.map((release) => [release.tag, release.empty]));
   const latest = releases
     .map((release) => release.tag.slice(1))
@@ -115,15 +138,26 @@ const main = () => {
     if (latest && compare(entry.version, latest) <= 0) continue;
     const isNewest = entry === newest;
     const args = ['release', 'create', tag, '--title', tag, '--notes-file', '-', `--latest=${isNewest}`];
+    let commit: string;
     if (tags.has(tag)) {
+      commit = run('git', ['rev-list', '-n', '1', tag]);
       args.push('--verify-tag');
-      console.log(`${tag}: publishing the release of the existing tag`);
+      console.log(`${tag}: publishing the release of the existing tag, with its SBOM`);
     } else {
-      const commit = bumpCommit(entry.version);
+      commit = bumpCommit(entry.version);
       args.push('--target', commit);
-      console.log(`${tag}: tagging ${commit.slice(0, 7)} and publishing the release`);
+      console.log(`${tag}: tagging ${commit.slice(0, 7)} and publishing the release, with its SBOM`);
     }
-    if (!dryRun) run('gh', args, entry.notes);
+    if (dryRun) continue;
+    // A draft left by a run that failed while uploading (gh publishes only after the upload) is started over.
+    if (drafts.has(tag)) run('gh', ['release', 'delete', tag, '--yes']);
+    const dir = mkdtempSync(join(tmpdir(), 'ligungi-release-'));
+    try {
+      // With an asset, gh publishes the release only once the upload is done, as immutable releases require.
+      run('gh', [...args, writeSbom(commit, entry.version, dir)], entry.notes);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 };
 

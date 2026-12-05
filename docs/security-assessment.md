@@ -1,6 +1,6 @@
 # Security assessment
 
-What could go wrong with ligungi's security, how likely and how harmful each problem is, what already guards against it and what risk is left. It covers the released software (the site, the server and the packages in this repository), the way it is built and released, and the public deployment at https://ligungi.org.
+The threat model of ligungi: its attack surface and critical paths, what could go wrong, how likely and how harmful each problem is, what already guards against it and what risk is left. It covers the released software (the site, the server and the packages in this repository), the way it is built and released, and the public deployment at https://ligungi.org.
 
 Last reviewed for version 0.15.0, on 2026-12-05. It is reviewed again at each minor release and whenever a change adds an entry point, stores a new kind of data or changes who can do what. The controls themselves are described in [architecture.md](architecture.md#security); how to report a problem is in [SECURITY.md](../SECURITY.md).
 
@@ -26,6 +26,26 @@ Last reviewed for version 0.15.0, on 2026-12-05. It is reviewed again at each mi
 ## Entry points
 
 The HTTP API and the WebSocket ([api.md](api.md)), the static site and its service worker, push notifications sent to the browsers' push services, the Discord Activity (the site inside Discord, through Discord's proxy), the server's command line (only on the server itself), and the CI workflows that build and release the code.
+
+## Attack surface and critical paths
+
+The code where a mistake would hurt most, what an attacker controls there and what keeps it safe. A change to any of these paths gets a security look in its review, and tests for the guard it touches.
+
+| Path | What an attacker controls | What keeps it safe | Code |
+|---|---|---|---|
+| Request handling | Method, path, headers, cookies, body | Body limit of 64 KiB, JSON only for writes, same `Origin`, every handler wrapped so no input throws past the error handler, security headers on every response | `apps/server/src/http.ts`, `apps/server/src/app.ts` |
+| Sign-in, sign-up, sessions | Usernames, passwords, TOTP and recovery codes, the session cookie | scrypt, per-IP and per-username limits, single-use codes, session rotation, `__Host-` cookie | `apps/server/src/auth.ts`, `two-factor.ts`, `totp.ts`, `routes/auth.ts`, `routes/guards.ts`, `limits.ts` |
+| Account changes and deletion | Password, profile texts, data export requests | Current password required for sensitive changes, length and format checks in the protocol package, export rate limit | `apps/server/src/routes/account.ts`, `packages/@ligungi/protocol` |
+| Live play over WebSocket | Every message: moves, subscriptions, chat, seeks, challenges | Same origin and a session to connect, 16 KiB messages, per-connection message limit, 32 topics, a move is applied only by its player on their turn and only if the engine finds it legal | `apps/server/src/ws.ts`, `hub.ts`, `room.ts`, `packages/@ligungi/engine` |
+| Game rules | Any move or position sent, FEN in studies and the editor | The engine validates every move and position (`positionProblems`, `phaseProblems`) before the server accepts it; property-based tests | `packages/@ligungi/engine/src` |
+| Ratings, Arena, puzzles | Results, timing, Puzzle Racer answers | Results come only from the server's own game state; puzzle answers are checked on the server, with the mate search for alternatives | `apps/server/src/glicko.ts`, `arenas.ts`, `racer.ts`, `puzzles.ts` |
+| Push subscriptions | Endpoint and keys of a subscription | Only HTTPS addresses on the browsers' push services, no redirects, a timeout, keys checked by length and alphabet in linear time | `packages/@ligungi/protocol/src/push.ts`, `apps/server/src/push.ts`, `routes/push.ts` |
+| Discord Activity | Requests through Discord's proxy, the OAuth code | Discord origins accepted only while the Discord variables are set, separate rate limits, the code exchanged on the server | `apps/server/src/discordActivity.ts`, `discord.ts`, `routes/discordActivity.ts` |
+| Moderation | Reports from players; moderator actions | Moderators set only from the server's command line, reasons logged, no action on another moderator | `apps/server/src/moderation.ts`, `routes/moderation.ts`, `cli.ts` |
+| Database | Everything stored from the paths above | Bound parameters only, append-only migrations | `apps/server/src/db.ts` |
+| The site in the browser | Texts other players wrote (names, profiles, chat, studies) | Preact escaping, the board's `escape.ts`, CSP, a Markdown subset with links only to known pages | `apps/web/src`, `packages/@ligungi/board/src` |
+| Service worker | Push payloads | The payload carries only a kind, a path on the site, a name and a game mode, turned into text by the site's own messages | `apps/web/scripts/sw.js` |
+| Build and release | Pull requests, dependencies, actions | Required checks, locked actions, read-only tokens except the release job, releases only from `main` after `check` and `audit` | `.github/workflows/`, `scripts/release.ts` |
 
 ## Threats
 

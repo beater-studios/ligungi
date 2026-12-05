@@ -29,6 +29,14 @@ npm run build
 
 [docs/architecture.md](docs/architecture.md) explains how the packages fit together and [docs/api.md](docs/api.md) documents the API. [docs/accessibility.md](docs/accessibility.md) maps what each screen will need for screen readers: update it when you add a screen or change how one is played or read.
 
+## Tests
+
+Each workspace has a [Vitest](https://vitest.dev/) suite in its `test/` folder: the rules engine (with property-based tests), the board, the computer, the lessons, practice positions and puzzles (each one is solved and checked), the protocol, the server (routes, WebSocket, security checks, push, the Arena) and the site (components, translations, accessibility, prerendered pages). Run them all with `npm test`, one workspace with `npm test -w @ligungi/engine`, or in watch mode with `npx vitest` inside a workspace. A failing test prints its file, its name and how the actual value differs from the expected one; the run passes only when every test does.
+
+CI runs the whole suite in the `check` job on every pull request and every push to `main`, and a pull request cannot be merged until it passes.
+
+Every change to how the software behaves adds or updates tests: a new feature gets tests of what it does, a bug fix gets a test that fails without the fix, and a rule change gets an engine test that reproduces the rulebook or FAQ example. Changes only to texts, styles or documentation need none.
+
 ## Rules
 
 [docs/rules.md](docs/rules.md) is the source of truth for the engine: if the code and the document disagree, one of them is wrong.

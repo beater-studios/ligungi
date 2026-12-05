@@ -10,6 +10,10 @@ O ligungi é uma plataforma gratuita para jogar Gungi (軍儀), o jogo de tabule
 
 Todo o código do ligungi está no [GitHub](repo), sob a licença [GNU AGPL-3.0](agpl) ou posterior. Correções de regras, traduções e código são bem-vindos.
 
+## Apoie
+
+O ligungi é gratuito e vai continuar assim, sem anúncios. Se você gosta dele, pode ajudar a pagar o servidor e o domínio. O ligungi é feito pela Beater Studios, então o apoio passa pelo [Ko-fi do estúdio](support), onde a meta mostra para que vai e quanto já foi coberto.
+
 ## Créditos
 
 - Visual: [lila](lila), o código aberto do lichess.org (AGPL-3.0).

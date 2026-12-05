@@ -244,6 +244,64 @@ $discord-blurple: #5865f2;
   }
 }
 
+.ligungi-home__support {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.1rem;
+
+  h2 {
+    margin: 0;
+    color: $c-font-clear;
+    font-size: 1.15rem;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  @media (max-width: at-most($x-large)) {
+    grid-column: 1 / -1;
+  }
+}
+
+.ligungi-home__support-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 1.5rem;
+}
+
+.ligungi-home__support-icon {
+  flex: none;
+  color: $c-bad;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.ligungi-home__support-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  color: $c-font-dim;
+  cursor: pointer;
+
+  &:hover {
+    color: $c-font-clear;
+  }
+}
+
+.ligungi-home__support-go {
+  align-self: stretch;
+  text-align: center;
+}
+
 .ligungi-home__discord-head {
   display: flex;
   align-items: center;
@@ -626,6 +684,11 @@ $discord-blurple: #5865f2;
 
   .ligungi-home__learn {
     order: 11;
+  }
+
+  // Last of all: it asks for help, so it never pushes a game or a card above it out of the way.
+  .ligungi-home__support {
+    order: 12;
   }
 
   .ligungi-segmented.ligungi-home__modes {

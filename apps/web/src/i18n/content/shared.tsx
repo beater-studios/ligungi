@@ -20,6 +20,7 @@ export const LINKS = {
   agpl: `${REPO}/blob/main/LICENSE`,
   cloudflarePrivacy: 'https://www.cloudflare.com/privacypolicy/',
   discordPrivacy: 'https://discord.com/privacy',
+  kofiPrivacy: 'https://more.ko-fi.com/privacy',
   status: 'https://beaterstudios.betteruptime.com/',
   lichess: 'https://lichess.org/',
   lishogi: 'https://lishogi.org/',
@@ -37,6 +38,8 @@ export const LINKS = {
   /** The studio's channel, where ligungi videos are published. */
   youtube: 'https://www.youtube.com/@BeaterStudios',
   microsoftStore: 'https://apps.microsoft.com/detail/9nf5zjpld95c',
+  /** The studio's Ko-fi, whose goal covers ligungi's server and domain; the repository's Sponsor button points to it too. */
+  support: 'https://ko-fi.com/beaterstudios',
 } as const;
 
 /** External link, opened in a new tab. */

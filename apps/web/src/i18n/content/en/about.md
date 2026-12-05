@@ -10,6 +10,10 @@ It is made by [Beater Studios](studio) and inspired by lichess.org: the interfac
 
 All of ligungi's code is on [GitHub](repo), under the [GNU AGPL-3.0](agpl) or any later version. Rule corrections, translations and code are welcome.
 
+## Support
+
+ligungi is free and will stay free, with no ads. If you enjoy it, you can help pay for its server and domain. ligungi is made by Beater Studios, so support goes through the [studio's Ko-fi](support), where the goal shows what it is for and how much of it is covered.
+
 ## Credits
 
 - Look and feel: [lila](lila), the open source code of lichess.org (AGPL-3.0).

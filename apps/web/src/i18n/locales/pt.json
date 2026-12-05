@@ -300,6 +300,7 @@
     "about": "Sobre",
     "faq": "FAQ",
     "contact": "Contato",
+    "support": "Apoie o ligungi",
     "discord": "Discord",
     "reportProblem": "Reportar um problema",
     "contribute": "Contribuir",
@@ -547,6 +548,12 @@
       "title": "Junte-se à comunidade",
       "text": "Ache adversários, receba os avisos e resultados da Arena semanal, tire dúvidas sobre as regras e compartilhe suas partidas no nosso servidor do Discord.",
       "join": "Entrar no Discord",
+      "close": "Fechar"
+    },
+    "support": {
+      "title": "Apoie o ligungi",
+      "text": "O ligungi é gratuito e sem anúncios, e vai continuar assim. Se você gosta de jogar aqui, pode ajudar a pagar o servidor e o domínio no Ko-fi da Beater Studios, o estúdio que faz o ligungi, onde a meta mostra para que vai o apoio.",
+      "go": "Apoiar no Ko-fi",
       "close": "Fechar"
     }
   },

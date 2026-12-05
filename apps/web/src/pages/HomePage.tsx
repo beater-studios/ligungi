@@ -17,6 +17,7 @@ import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
 import { DiscordInvite } from './home/DiscordInvite.tsx';
+import { SupportCard } from './home/SupportCard.tsx';
 import { FollowFeed, OnlineFriends } from './home/Friends.tsx';
 import { Leaders } from './home/Leaders.tsx';
 import { Live } from './home/Live.tsx';
@@ -128,6 +129,7 @@ export const HomePage = () => {
           <DailyPuzzleCard />
           <Live lobby={lobby} />
           <DiscordInvite />
+          <SupportCard />
         </div>
 
         <div class="ligungi-home__main">

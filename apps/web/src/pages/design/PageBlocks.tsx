@@ -1,6 +1,7 @@
 import { ActivityHubView } from '../../discord/Hub.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
+import { SupportCardView } from '../home/SupportCard.tsx';
 import { Example, Section } from './parts.tsx';
 
 export const PageBlocksSection = () => (
@@ -251,6 +252,11 @@ export const PageBlocksSection = () => (
     <Example label="Invitation to the Discord server (home, under the live game): Discord's color for its button, closed with the X for good in this browser">
       <div style={{ maxWidth: '20rem' }}>
         <DiscordInviteCard onClose={() => undefined} />
+      </div>
+    </Example>
+    <Example label="Support card (home, at the end of the first column): from the fifth day a browser visits the site, closed with the X until the next Arena season">
+      <div style={{ maxWidth: '20rem' }}>
+        <SupportCardView onClose={() => undefined} />
       </div>
     </Example>
   </Section>

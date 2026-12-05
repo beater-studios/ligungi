@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- A way to support ligungi: a "Support ligungi" link in the footer and a section on the about page lead to the Ko-fi of Beater Studios, the studio that makes ligungi, whose goal shows what the support is for and how much is covered. Returning players also see a card on the home page, from the fifth day they visit; closed, it comes back once each Arena season. The privacy policy says what it keeps (only how many days you visited, in your browser) and that payments happen on Ko-fi.
+
 ### Fixed
 
 - The home page no longer jumps while it loads. The next Arena and the puzzle of the day kept their place empty until their data came, so the cards under them moved (on phones the quick game card dropped by a third of the screen); they now hold their place from the start. Signed-in players also get the page drawn once, instead of the visitor's version replaced by theirs.

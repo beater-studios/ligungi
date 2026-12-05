@@ -224,6 +224,9 @@ export const ComputerPage = () => {
   };
 
   const newGame = () => {
+    // A reply still waiting out its thinking time (MIN_THINK_MS) is dropped now, not when the turn's cleanup runs: its
+    // timer could fire in between and play it into the setup.
+    request.current++;
     komugi.current?.cancel();
     setMe(null);
   };

@@ -16,12 +16,13 @@ export const komugiPlays = (position: Position): position is KomugiPosition => p
 
 /**
  * Whether Komugi can play a game from this start, whichever side it takes. Komugi has no stand-alone `done`, only a
- * 終 placement, so in the draft every side must have a piece to place unless it is done and not to move. A position
- * set up with an empty hand (only `done` left to play) would leave Komugi unable to move.
+ * 終 placement, so in the draft every side must have a piece to place unless it is done. A position set up with an
+ * empty hand (only `done` left to play) would leave Komugi unable to move. The side to move must still be drafting: a
+ * game never gives the turn to a side that is done, and Komugi's position cannot express it.
  */
 export const komugiCanStart = (position: Position): position is KomugiPosition =>
   komugiPlays(position) &&
-  (position.phase !== 'draft' || COLORS.every((side) => handSize(position.hands[side]) > 0 || (position.draftDone[side] && position.turn !== side)));
+  (position.phase !== 'draft' || (!position.draftDone[position.turn] && COLORS.every((side) => handSize(position.hands[side]) > 0 || position.draftDone[side])));
 
 /** Not a Komugi position; moves that do not lead to the position; a reply naming no move; a reply with no legal ligungi move. */
 export type KomugiBridgeErrorCode = 'unsupported-position' | 'history-mismatch' | 'unknown-reply' | 'illegal-reply';

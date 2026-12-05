@@ -4,14 +4,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-05
+
 ### Added
 
 - A way to support ligungi: a "Support ligungi" link in the footer and a section on the about page lead to the Ko-fi of Beater Studios, the studio that makes ligungi, whose goal shows what the support is for and how much is covered. Returning players also see a card on the home page, from the fifth day they visit; closed, it comes back once each Arena season. The privacy policy says what it keeps (only how many days you visited, in your browser) and that payments happen on Ko-fi.
+- A third way to hear spoken moves, Notation: the voice reads each move as the move list writes it, part by part (6-6-1 侍 is "6, 6, 1, Samurai."), with "from the hand", "capture" and "betrayal" for the marks, to help learn the notation by ear. Choose it in Settings, under how moves are said.
 
 ### Fixed
 
 - The home page no longer jumps while it loads. The next Arena and the puzzle of the day kept their place empty until their data came, so the cards under them moved (on phones the quick game card dropped by a third of the screen); they now hold their place from the start. Signed-in players also get the page drawn once, instead of the visitor's version replaced by theirs.
 - The board answers taps faster on slow phones. Selecting a piece no longer redraws every square, only what changed, and finishing a move no longer works out every legal reply just to see whether the game ended. In our tests with the processor slowed down 15 times, as on a low-end phone, the slowest tap went from 440 ms to 256 ms.
+- Spoken moves read a square like 5-4 as "5 to 4" in some browser voices, which sounds like another square. The voice now says "5, 4", with a pause; the screen reader mode and typed moves keep the notation.
 
 ### Security
 
@@ -541,7 +545,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/beater-studios/ligungi/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/beater-studios/ligungi/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/beater-studios/ligungi/compare/v0.13.0...v0.13.1

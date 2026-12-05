@@ -24,6 +24,7 @@ import {
 } from '@ligungi/engine';
 import { SHAPE_COLORS, type ShapeColor, type StudyShape } from '@ligungi/protocol';
 import { ENGLISH, listText, type Messages } from '../i18n/messages.ts';
+import type { SpeechStyle } from '../prefs/prefs.ts';
 
 /**
  * Text for the screen reader mode: moves, squares, towers and hands described in words, and what a player types turned
@@ -32,12 +33,22 @@ import { ENGLISH, listText, type Messages } from '../i18n/messages.ts';
 export interface Speaker {
   readonly t: Messages;
   readonly names: PieceNames;
+  /** How a move's squares are written; `squareText` (the notation, "5-4") unless the text is for the voice. */
+  readonly square?: (square: Square) => string;
 }
 
 export const squareText = (square: Square): string => {
   const { column, row } = toRulebook(square);
   return `${column}-${row}`;
 };
+
+/** A square for the browser's voice, "5, 4": a voice reads the hyphen between two numbers as a range ("5 to 4"). */
+export const spokenSquare = (square: Square): string => {
+  const { column, row } = toRulebook(square);
+  return `${column}, ${row}`;
+};
+
+const squareOf = (s: Speaker, square: Square): string => (s.square ?? squareText)(square);
 
 const name = (s: Speaker, role: Role): string => pieceName(role, s.names);
 const pieceText = (s: Speaker, piece: Piece): string => s.t.blind.piece(name(s, piece.role), piece.color);
@@ -54,11 +65,11 @@ export const describeMove = (s: Speaker, before: Position, move: Move): string =
   const parts = rulebookParts(before, move);
   const level = parts.done ? 1 : parts.level;
   let text: string;
-  if (move.kind === 'drop') text = b.drop(color, name(s, move.role), squareText(move.to), level);
+  if (move.kind === 'drop') text = b.drop(color, name(s, move.role), squareOf(s, move.to), level);
   else {
     const mover = topOf(before.board[move.from]!)!;
-    const from = squareText(move.from);
-    const to = squareText(move.to);
+    const from = squareOf(s, move.from);
+    const to = squareOf(s, move.to);
     if (move.action === 'stack') text = b.stack(color, name(s, mover.role), from, to, pieceText(s, topOf(target)!), level);
     else if (move.action === 'capture') {
       const captured = target.filter((piece) => piece.color !== color);
@@ -86,7 +97,7 @@ export const shortMoveText = (s: Speaker, before: Position, move: Move): string 
   if (move.kind === 'done') return w.done;
   const parts = rulebookParts(before, move);
   const level = parts.done ? 1 : parts.level;
-  const to = squareText(move.to);
+  const to = squareOf(s, move.to);
   let text: string;
   if (move.kind === 'drop') text = w.drop(name(s, move.role), to, level);
   else {
@@ -100,9 +111,29 @@ export const shortMoveText = (s: Speaker, before: Position, move: Move): string 
   return text;
 };
 
-/** The move in the chosen form: the short one, or the full sentences of the screen reader mode. */
-export const spokenMoveText = (s: Speaker, before: Position, move: Move, style: 'short' | 'full'): string =>
-  style === 'short' ? shortMoveText(s, before, move) : [describeMove(s, before, move), ...moveNotes(s, before, applyMove(before, move))].join(' ');
+/**
+ * The move as the rulebook notation writes it (`4-7-2 忍新`), part by part for the voice: "4, 7, 2, Ninja, from the
+ * hand.", for a player learning to read it. The check and the end of the draft follow, as in the short form.
+ */
+export const notationMoveText = (s: Speaker, before: Position, move: Move): string => {
+  const w = s.t.speech;
+  const parts = rulebookParts(before, move);
+  if (parts.done) return w.done;
+  const marks = [parts.drop ? w.notationDrop : '', parts.capture ? w.notationCapture : '', parts.betray ? w.notationBetray : ''].filter(Boolean);
+  let text = w.notation(parts.column, parts.row, parts.level, [name(s, parts.role), ...marks].join(', '));
+  const after = applyMove(before, move);
+  if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
+  if (after.phase === 'play' && isMarshalAttacked(after, after.turn)) text += ` ${w.check}`;
+  return text;
+};
+
+/** The move in the chosen form: the short one, the notation read out, or the full sentences of the screen reader mode. */
+export const spokenMoveText = (s: Speaker, before: Position, move: Move, style: SpeechStyle): string =>
+  style === 'short'
+    ? shortMoveText(s, before, move)
+    : style === 'notation'
+      ? notationMoveText(s, before, move)
+      : [describeMove(s, before, move), ...moveNotes(s, before, applyMove(before, move))].join(' ');
 
 export const describeSquare = (s: Speaker, position: Position, square: Square): string => {
   const b = s.t.blind;

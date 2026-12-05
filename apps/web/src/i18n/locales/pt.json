@@ -1671,9 +1671,10 @@
     "spokenStyle": "Forma da fala",
     "spokenStyles": {
       "short": "Curta",
+      "notation": "Notação",
       "full": "Completa"
     },
-    "spokenStyleHelp": "Curta: \"Samurai, 6-6.\" Completa: \"Branco: Samurai de 6-7 para 6-6.\"",
+    "spokenStyleHelp": "Curta: \"Samurai, 6, 6.\" Notação, como a lista de lances escreve (6-6-1 侍): \"6, 6, 1, Samurai.\" Completa: \"Branco: Samurai de 6, 7 para 6, 6.\"",
     "spokenPlaces": "Onde falar",
     "spokenPlaceNames": {
       "online": "Partidas contra pessoas",
@@ -1886,6 +1887,10 @@
     "stack": "{piece} empilha em {to}, nível {level}.",
     "capture": "{piece} captura em {to}.",
     "drop": "{piece} da mão em {to}, nível {level}.",
+    "notation": "{column}, {row}, {level}, {piece}.",
+    "notationDrop": "da mão",
+    "notationCapture": "captura",
+    "notationBetray": "traição",
     "betray": "Traição.",
     "done": "Pronto.",
     "draftOver": "Fim do draft.",

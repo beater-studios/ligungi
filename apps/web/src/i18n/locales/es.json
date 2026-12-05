@@ -1671,9 +1671,10 @@
     "spokenStyle": "Forma de decirlas",
     "spokenStyles": {
       "short": "Corta",
+      "notation": "Notación",
       "full": "Completa"
     },
-    "spokenStyleHelp": "Corta: \"Samurái, 6-6.\" Completa: \"Las blancas: Samurái de 6-7 a 6-6.\"",
+    "spokenStyleHelp": "Corta: \"Samurái, 6, 6.\" Notación, como la escribe la lista de jugadas (6-6-1 侍): \"6, 6, 1, Samurái.\" Completa: \"Las blancas: Samurái de 6, 7 a 6, 6.\"",
     "spokenPlaces": "Dónde",
     "spokenPlaceNames": {
       "online": "Partidas contra personas",
@@ -1886,6 +1887,10 @@
     "stack": "{piece} apila en {to}, nivel {level}.",
     "capture": "{piece} captura en {to}.",
     "drop": "{piece} de la mano en {to}, nivel {level}.",
+    "notation": "{column}, {row}, {level}, {piece}.",
+    "notationDrop": "de la mano",
+    "notationCapture": "captura",
+    "notationBetray": "traición",
     "betray": "Traición.",
     "done": "Listo.",
     "draftOver": "Fin del draft.",

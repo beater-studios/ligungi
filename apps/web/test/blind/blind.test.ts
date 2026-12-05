@@ -12,8 +12,10 @@ import {
   parseCommand,
   parseDrawing,
   readPieceWords,
+  notationMoveText,
   shortMoveText,
   spokenMoveText,
+  spokenSquare,
   type Speaker,
 } from '../../src/blind/blind.ts';
 import { loadAllLanguages, messagesFor } from '../../src/i18n/messages.ts';
@@ -171,5 +173,26 @@ describe('spoken moves', () => {
     expect(shortMoveText(english, near, move('e7e8'))).toBe('Samurai, 5-2. Check.');
     expect(spokenMoveText(portuguese, start, move('d3d4'), 'full')).toBe('Branco: Samurai de 6-7 para 6-6.');
     expect(spokenMoveText(portuguese, start, move('d3d4'), 'short')).toBe('Samurai, 6-6.');
+  });
+
+  it('says the squares to the voice with a pause instead of a hyphen, which a voice reads as a range', () => {
+    const voice = { ...english, square: spokenSquare };
+    expect(shortMoveText(voice, start, move('e2f3='))).toBe('Lancer stacks on 4, 7, tier 2.');
+    expect(shortMoveText({ ...portuguese, square: spokenSquare }, start, move('d3d4'))).toBe('Samurai, 6, 6.');
+    expect(spokenMoveText({ ...portuguese, square: spokenSquare }, start, move('d3d4'), 'full')).toBe('Branco: Samurai de 6, 7 para 6, 6.');
+    // The screen reader mode and typed commands keep the notation.
+    expect(shortMoveText(english, start, move('e2f3='))).toBe('Lancer stacks on 4-7, tier 2.');
+  });
+
+  it('reads the move as the notation writes it, part by part, when asked', () => {
+    expect(notationMoveText(english, start, move('d3d4'))).toBe('6, 6, 1, Samurai.');
+    expect(notationMoveText(english, start, move('e2f3='))).toBe('4, 7, 2, Lancer.');
+    expect(notationMoveText(portuguese, start, move('J*f3'))).toBe('4, 7, 2, Major-General, da mão.');
+    const facing = parseFen('4m4/9/9/9/4s4/4S4/9/9/4M4 w - beginner p w');
+    expect(notationMoveText(english, facing, move('e4e5x'))).toBe('5, 5, 1, Samurai, capture.');
+    const near = parseFen('4m4/9/4S4/9/9/9/9/9/4M4 w - beginner p w');
+    expect(notationMoveText(english, near, move('e7e8'))).toBe('5, 2, 1, Samurai. Check.');
+    expect(notationMoveText(english, initialPosition('advanced'), { kind: 'done' })).toBe('Done.');
+    expect(spokenMoveText(english, start, move('d3d4'), 'notation')).toBe('6, 6, 1, Samurai.');
   });
 });

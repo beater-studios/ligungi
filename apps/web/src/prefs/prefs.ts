@@ -102,7 +102,7 @@ export type ByoyomiCount = (typeof BYOYOMI_COUNTS)[number];
 export const SPOKEN_MOVES = ['off', 'opponent', 'all'] as const;
 export type SpokenMoves = (typeof SPOKEN_MOVES)[number];
 /** The short form ("Samurai, 6-6.") or the full sentences of the screen reader mode. */
-export const SPEECH_STYLES = ['short', 'full'] as const;
+export const SPEECH_STYLES = ['short', 'notation', 'full'] as const;
 export type SpeechStyle = (typeof SPEECH_STYLES)[number];
 /**
  * Where moves are said: games against people, against the computer, games watched (TV, other people's games), training

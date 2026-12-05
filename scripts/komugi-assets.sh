@@ -51,10 +51,14 @@ if [[ ! -f "$CLI" ]]; then
 	exit 1
 fi
 
-# Temporary directories, removed on exit: the downloaded release and the staged install.
+# Temporary directories, removed on exit: the downloaded release, the staged install and the previous install.
 DOWNLOAD=
 STAGE=
+OLD=
 cleanup() {
+	# Stopped after the previous install was moved aside but before the new one took its place: put it back.
+	if [[ -n "$OLD" && -d "$OLD/komugi" && ! -e "$DEST" ]]; then mv -- "$OLD/komugi" "$DEST"; fi
+	if [[ -n "$OLD" ]]; then rm -rf -- "$OLD"; fi
 	if [[ -n "$STAGE" ]]; then rm -rf -- "$STAGE"; fi
 	if [[ -n "$DOWNLOAD" ]]; then rm -rf -- "$DOWNLOAD"; fi
 }
@@ -100,8 +104,13 @@ if [[ -n "$unexpected" ]]; then
 	echo "error: the release would install ${unexpected% } (only the runtime's .mjs and .wasm, .json and .onnx files may be); nothing was installed" >&2
 	exit 1
 fi
-rm -rf -- "$DEST"
-mv "$STAGE" "$DEST"
+# The previous install is moved aside, not deleted, until the new one has taken its place: stopped midway, the script
+# leaves one complete install or the other (cleanup puts the previous one back), never a partly deleted one.
+if [[ -e "$DEST" ]]; then
+	OLD=$(mktemp -d "$PUBLIC/.komugi-old-XXXXXX")
+	mv -- "$DEST" "$OLD/komugi"
+fi
+mv -- "$STAGE" "$DEST"
 STAGE=
 chmod 755 "$DEST"
 echo "installed $(cd "$DEST" && find . -type f | sort | sed 's|^\./||' | tr '\n' ' ')into ${DEST#"$ROOT"/}"

@@ -3,7 +3,7 @@
 // Every failure comes back as a value: the page says why (in the player's language, from the failure's code)
 // and offers Try again, and no other engine ever moves in Komugi's place.
 
-import { KomugiClient, loadModel, resolveLevel } from '@komugi-ai/engine';
+import { KomugiClient, loadModel, resolveLevel, resolveModelCard } from '@komugi-ai/engine';
 import type { KomugiFailureCode as EngineFailureCode, KomugiOrtAssets, KomugiWorkerFactory, LevelName, LoadModelOptions, WorkerReplyOk, WorkerStats } from '@komugi-ai/engine';
 import { moveToString, type Color, type Move, type Position } from '@ligungi/engine';
 import { KOMUGI_RULES, komugiPlays, komugiReplyMapper, komugiSearchInput, pendingDone, type KomugiSearchInput } from './bridge.ts';
@@ -41,9 +41,10 @@ export const komugiRequest = (url: string): RequestInit => (/\.json(?:[?#]|$)/.t
 
 /**
  * What the server has: the installed assets, `missing` when none are installed or they cannot be used (a 404, the
- * dev server's HTML page in their place, files that are malformed, recommend no model or lead off the site, or a
- * recommended model whose card or model file is not there), or `unreachable` when the lookup itself failed (no
- * connection, a server error, or no answer in time), which says nothing about what is installed.
+ * dev server's HTML page in their place, files that are malformed, recommend no model or lead off the site, a
+ * recommended model whose card or model file is not there, a card the loader would refuse, or a runtime file that is
+ * not there), or `unreachable` when the lookup itself failed (no connection, a server error, or no answer in time),
+ * which says nothing about what is installed.
  */
 export type KomugiAssetsLookup = KomugiAssets | 'missing' | 'unreachable';
 
@@ -117,11 +118,16 @@ const read = async (url: string, { json, head }: Lookup): Promise<KomugiAssetsLo
   if (ort?.status !== 'fulfilled' || index?.status !== 'fulfilled') return 'missing';
   const assets = installed(url, ort.value, index.value);
   if (assets === 'missing') return assets;
-  // The recommended model must be there too: its card, and the model file the card names (asked for, not downloaded).
+  // The recommended model must be there too: a card the loader accepts (its fields, its model's sha256, this engine's
+  // action encoding) and the model file it names, and so must every runtime file listed. Files are asked for with HEAD,
+  // not downloaded.
   try {
-    const card = await json(assets.cardUrl);
-    await head(onSite(assets.cardUrl, text(card, 'assets', 'onnx', 'path')));
-    return assets;
+    const resolution = resolveModelCard(await json(assets.cardUrl), (asset) => onSite(assets.cardUrl, asset.path));
+    if (resolution.status === 'failed') return 'missing';
+    const { wasm, webgpu } = assets.ortAssets;
+    const probes = await Promise.allSettled([resolution.model.url, wasm.mjs, wasm.wasm, ...(webgpu ? [webgpu.mjs, webgpu.wasm] : [])].map(head));
+    if (probes.some((probe) => probe.status === 'rejected' && probe.reason instanceof Unreachable)) return 'unreachable';
+    return probes.every((probe) => probe.status === 'fulfilled') ? assets : 'missing';
   } catch (error) {
     return error instanceof Unreachable ? 'unreachable' : 'missing';
   }
@@ -175,8 +181,11 @@ export class KomugiPlayer {
   #ready: KomugiClient | KomugiFailure | null = null;
   #search: { readonly key: string; result: Promise<Search> } | null = null;
   #answered: { readonly key: string; readonly result: Search } | null = null;
-  /** After a 終 placement that could not end the draft in the same turn: who owes `done`, and the game up to that placement. */
-  #owedDone: { readonly side: Color; readonly moves: readonly string[] } | null = null;
+  /**
+   * After a 終 placement that could not end the draft in the same turn: who owes `done`, the game up to that placement,
+   * and the game before it (the turn that decided it).
+   */
+  #owedDone: { readonly side: Color; readonly moves: readonly string[]; readonly decided: readonly string[] } | null = null;
   /** Bumped by `reset`: part of every search key, so a search of an earlier game never answers the new one. */
   #game = 0;
   /**
@@ -271,9 +280,11 @@ export class KomugiPlayer {
       if (owed !== null && !reached && !earlier) this.#owedDone = null;
       const done = reached && owed.side === position.turn ? pendingDone(position, owed.side) : null;
       if (done) {
-        // This turn replaces any other.
-        this.cancel();
-        return { ok: true, moves: [done], stats: null };
+        // This turn replaces any other, and like any other it delivers nothing once replaced or cancelled.
+        const current = this.#claim(JSON.stringify([this.#game, 'done', played]));
+        this.#stopSearch();
+        await Promise.resolve();
+        return this.#turn === current ? { ok: true, moves: [done], stats: null } : CANCELLED;
       }
       key = JSON.stringify([this.#game, search, input.level]);
       const current = this.#claim(key);
@@ -282,9 +293,14 @@ export class KomugiPlayer {
       if (this.#turn !== current) return CANCELLED;
       if (!result.ok) return result;
       const { moves, doneNextTurn } = komugiReplyMapper(position)(result.reply);
-      if (doneNextTurn) this.#owedDone = { side: position.turn, moves: [...played, ...moves.map(moveToString)] };
+      // A reply for the turn that decided the owed done decides it anew: after a takeback, Komugi may place without 終.
+      const decided = this.#owedDone?.decided;
+      if (decided !== undefined && decided.length === played.length && decided.every((move, index) => played[index] === move)) this.#owedDone = null;
+      if (doneNextTurn) this.#owedDone = { side: position.turn, moves: [...played, ...moves.map(moveToString)], decided: played };
       return { ok: true, moves, stats: result.reply.stats };
     } catch (error) {
+      // Refused before it was claimed (moves that do not lead to the position): it still replaces the turn under way.
+      if (key === null) this.cancel();
       // A reply the bridge rejects is not kept as the answer: asked again, Komugi searches again.
       if (key !== null && this.#answered?.key === key) this.#answered = null;
       return failed('bridge-error', errorText(error));

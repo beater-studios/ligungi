@@ -224,11 +224,17 @@ describe('komugi bridge', () => {
     // drafting, Komugi's position refuses it, so Komugi could not move from there, whichever side it takes. With both
     // done, Komugi would take it for the play phase.
     for (const fen of ['4m4/9/9/9/9/9/9/9/4M4 w Pp advanced dw w', '4m4/9/9/9/9/9/9/9/4M4 b Pp advanced db w']) {
-      const position = parseFen(fen);
+      const position = advanced(fen);
       expect(komugiCanStart(position), fen).toBe(false);
-      expect(() => komugiFen(position as KomugiPosition), fen).toThrow('Invalid position');
+      expect(() => komugiFen(position), fen).toThrow('Invalid position');
     }
     expect(komugiCanStart(parseFen('4m4/9/9/9/9/9/9/9/4M4 w Pp advanced dwb w'))).toBe(false);
+    // A set-up draft that Komugi's position refuses, whatever ligungi makes of it: a White soldier on a5, outside
+    // White's draft area. On a3 it is inside.
+    const outside = advanced('4m4/9/9/9/P8/9/9/9/4M4 w Pp advanced d w');
+    expect(() => komugiFen(outside)).toThrow('Invalid position');
+    expect(komugiCanStart(outside)).toBe(false);
+    expect(komugiCanStart(parseFen('4m4/9/9/9/9/9/P8/9/4M4 w Pp advanced d w'))).toBe(true);
     expect(komugiCanStart(initialPosition('beginner'))).toBe(false);
   });
 
@@ -363,6 +369,22 @@ describe('komugi bridge', () => {
     // The Advanced start given as the start is Komugi's default, so it is not sent.
     const opening = [marshal(5, 9), marshal(5, 1)];
     expect(komugiSearchInput(draftSetUp, opening, start())).toEqual(komugiSearchInput(draftSetUp, opening));
+  });
+
+  it('starts the history right after a done that Komugi cannot attach to a placement, in a set-up draft', () => {
+    const soldier = (column: number, row: number): Move => ({ kind: 'drop', role: 'soldier', to: fromRulebook(column, row) });
+    // White declares done at once from a set-up draft: it has placed nothing since the start, so the rewrite has no
+    // placement to give 終, and Black drafts on, then ends the draft with its last soldier.
+    const setUp = advanced('4m4/9/9/9/9/9/9/9/4M4 w 2P2p advanced d w');
+    const done: Move = { kind: 'done' };
+    const afterDone = advanced(toFen(playAll(setUp, [done])));
+    for (const moves of [[done], [done, soldier(5, 3)], [done, soldier(5, 3), soldier(4, 3)]]) {
+      const position = advanced(toFen(playAll(setUp, moves)));
+      const input = komugiSearchInput(position, moves, setUp);
+      expect(input.start, `${moves.length} moves`).toBe(komugiFen(afterDone));
+      expect(input.history, `${moves.length} moves`).toHaveLength(moves.length - 1);
+      expect(rootGame(input.fen, input.history, input.start, KOMUGI_RULES).stamp, `${moves.length} moves`).toBe('present');
+    }
   });
 
   it('finishes with the last piece in hand in both engines', () => {

@@ -24,10 +24,10 @@ import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Checkbox, OptionCards, SubmitButton } from '../components/ui.tsx';
-import { OPPONENTS, computerForm, computerStart, failureReason, takebackCount, type FailureReason, type KomugiModelState, type Opponent } from './computer/computerOptions.ts';
+import { OPPONENTS, announcedMoves, computerForm, computerStart, failureReason, takebackCount, type FailureReason, type KomugiModelState, type Opponent } from './computer/computerOptions.ts';
 import { icons } from '../icons.ts';
 import { colorChoiceOptions, outcomeText, useT } from '../i18n/index.ts';
-import { KomugiPlayer, findKomugiAssets, type KomugiAssetsLookup, type KomugiFailure } from '../komugi/client.ts';
+import { KomugiPlayer, findKomugiAssets, type KomugiAssets, type KomugiAssetsLookup, type KomugiFailure } from '../komugi/client.ts';
 import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
@@ -96,6 +96,10 @@ export const ComputerPage = () => {
   const local = useLocalGame(initialPosition('beginner'));
   const worker = useRef<Worker | null>(null);
   const komugi = useRef<KomugiPlayer | null>(null);
+  /** The files `komugi` plays with. */
+  const komugiAssets = useRef<KomugiAssets | null>(null);
+  /** Try again is looking for Komugi's files again: further clicks wait for it. */
+  const relooking = useRef(false);
   const request = useRef(0);
   const builtinRequest = useRef(0);
   /** The built-in bot's listener for the move asked for last: the next request drops it, so an abandoned one never lingers. */
@@ -179,8 +183,9 @@ export const ComputerPage = () => {
           return;
         }
         let at = from;
+        const announced = announcedMoves(moves);
         for (const move of moves) {
-          if (move.kind !== 'done') moveSound('computer', at, move, 'opponent');
+          if (announced.includes(move)) moveSound('computer', at, move, 'opponent');
           at = applyMove(at, move);
           local.play(move);
         }
@@ -193,10 +198,33 @@ export const ComputerPage = () => {
     };
   }, [botTurn, replay, failure, attempt]);
 
+  /** The Komugi player for these files: the current one while its files are the same, else a new one. */
+  const komugiFor = (found: KomugiAssets): KomugiPlayer => {
+    if (komugi.current && JSON.stringify(komugiAssets.current) === JSON.stringify(found)) return komugi.current;
+    komugi.current?.dispose();
+    komugiAssets.current = found;
+    return (komugi.current = new KomugiPlayer({ assets: found, createWorker: createKomugiWorker }));
+  };
+
   const retry = () => {
-    komugi.current?.retry();
-    setFailure(null);
-    setAttempt((n) => n + 1);
+    const again = (player: KomugiPlayer | null) => {
+      player?.retry();
+      setFailure(null);
+      setAttempt((n) => n + 1);
+    };
+    if (failure !== 'model' || rival !== 'komugi') return again(komugi.current);
+    // The server may have replaced the model since the page looked for it (a new release), and the files it named are
+    // gone: look again first, and play on with a player for the new files if they changed. Until the lookup answers,
+    // the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer.
+    if (relooking.current) return;
+    relooking.current = true;
+    const id = request.current;
+    void findKomugiAssets(location.href).then((found) => {
+      relooking.current = false;
+      if (request.current !== id) return;
+      setAssets(found);
+      again(typeof found === 'object' ? komugiFor(found) : komugi.current);
+    });
   };
 
   useEffect(() => {
@@ -214,15 +242,19 @@ export const ComputerPage = () => {
     setRival(form.opponent);
     setFailure(null);
     if (form.opponent === 'komugi' && typeof assets === 'object') {
-      komugi.current ??= new KomugiPlayer({ assets, createWorker: createKomugiWorker });
-      komugi.current.reset();
-      komugi.current.prepare();
+      // A new game picks up files that changed since the last one (found again by Check again or Try again).
+      const player = komugiFor(assets);
+      player.reset();
+      player.prepare();
     }
     local.reset(computerStart(form, custom));
     playSound('notify');
   };
 
   const newGame = () => {
+    // A reply still waiting out its thinking time (MIN_THINK_MS) is dropped now, not when the turn's cleanup runs: its
+    // timer could fire in between and play it into the setup.
+    request.current++;
     komugi.current?.cancel();
     setMe(null);
   };

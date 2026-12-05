@@ -1,6 +1,6 @@
 import { applyMove, fromRulebook, initialPosition, MODES, parseFen, toFen, type Color, type Move, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
-import { computerForm, computerStart, failureReason, takebackCount, type ComputerChoices } from '../../../src/pages/computer/computerOptions.ts';
+import { announcedMoves, computerForm, computerStart, failureReason, takebackCount, type ComputerChoices } from '../../../src/pages/computer/computerOptions.ts';
 import { komugiPlays } from '../../../src/komugi/bridge.ts';
 
 const komugi = (mode: ComputerChoices['mode'], freeDraft = false): ComputerChoices => ({ opponent: 'komugi', mode, freeDraft });
@@ -97,5 +97,15 @@ describe('failure reasons', () => {
     for (const code of ['model-fetch', 'sha-mismatch', 'incompatible-model', 'model-not-found'] as const) expect(failureReason({ code, message: '' }), code).toBe('model');
     expect(failureReason({ code: 'worker-crash', message: '', stage: 'init' })).toBe('engine');
     expect(failureReason({ code: 'backend-unavailable', message: '' })).toBe('engine');
+  });
+});
+
+describe('announced moves', () => {
+  it('announces a done played alone, as any other move, but not one after a placement in the same reply', () => {
+    const drop: Move = { kind: 'drop', role: 'soldier', to: fromRulebook(5, 7) };
+    const done: Move = { kind: 'done' };
+    expect(announcedMoves([done])).toEqual([done]);
+    expect(announcedMoves([drop])).toEqual([drop]);
+    expect(announcedMoves([drop, done])).toEqual([drop]);
   });
 });

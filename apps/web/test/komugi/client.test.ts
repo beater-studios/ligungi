@@ -319,6 +319,50 @@ describe('komugi player', () => {
     expect(w.searches()).toHaveLength(2);
   });
 
+  it('decides the owed done anew when Komugi answers the turn that made it again', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([]));
+    const w = await worker();
+    w.ready();
+    answer(w, await searched(), 'D:marshal@9-5+done');
+    await first;
+    // A fresh search of that turn (after a takeback; here at another level, so the answer cache does not answer it)
+    // places the same piece without 終.
+    const again = player.turn(game([], 'sharp'));
+    answer(w, await searched(2), 'D:marshal@9-5');
+    expect(await again).toEqual({ ok: true, moves: [marshal(5, 9)], stats: STATS });
+    // Black places: Komugi searches its next placement instead of playing the done it no longer chose.
+    void player.turn(game([marshal(5, 9), marshal(5, 1)], 'sharp'));
+    await searched(3);
+  });
+
+  it('delivers nothing for an owed done when its turn is cancelled before it resumes, and plays it when asked again', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([]));
+    const w = await worker();
+    w.ready();
+    answer(w, await searched(), 'D:marshal@9-5+done');
+    await first;
+    const owed = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    player.cancel();
+    expect(await owed).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
+    expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toEqual({ ok: true, moves: [{ kind: 'done' }], stats: null });
+    expect(w.searches()).toHaveLength(1);
+  });
+
+  it('cancels the turn under way when the next one is refused, so its search answers nobody', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    const w = await worker();
+    w.ready();
+    const search = await searched();
+    // Moves that do not lead to the position: refused before any search.
+    const other = game([marshal(4, 9), marshal(5, 1)]);
+    expect(await player.turn({ ...other, moves: [marshal(5, 9), marshal(5, 1)] })).toMatchObject({ ok: false, failure: { code: 'bridge-error' } });
+    answer(w, search, 'D:soldier@7-5');
+    expect(await first).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
+  });
+
   it('tries a model that failed to load again in a new game', async () => {
     const { player, server } = setup({ model: MODEL.map((byte, index) => (index === 0 ? byte ^ 1 : byte)) });
     expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toMatchObject({ ok: false, failure: { code: 'sha-mismatch' } });
@@ -733,7 +777,7 @@ describe('komugi player', () => {
   });
 
   it('starts the engine again in a new game after it lost three searches in a row', async () => {
-    const { player, worker } = setup();
+    const { player, workers, worker } = setup();
     const moves = [marshal(5, 9), marshal(5, 1)];
     for (let crash = 1; crash <= 3; crash++) {
       const turn = player.turn(game(moves));
@@ -743,7 +787,10 @@ describe('komugi player', () => {
       w.emit('error', 'out of memory');
       expect(await turn).toMatchObject({ ok: false, failure: { code: 'worker-crash' } });
     }
-    // The engine now stays failed until it is tried again, which a new game does.
+    // The engine now stays failed: the next turn fails at once, with no new worker, until it is tried again, which a
+    // new game does.
+    expect(await player.turn(game(moves))).toMatchObject({ ok: false, failure: { code: 'worker-crash' } });
+    expect(workers).toHaveLength(3);
     player.reset();
     void player.turn(game(moves));
     expect((await worker(4)).init().type).toBe('init');
@@ -852,13 +899,18 @@ describe('komugi assets', () => {
     'http://localhost/komugi/models.json': INDEX,
     [CARD_URL]: CARD,
     'http://localhost/komugi/model.onnx': 'the model',
+    'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs': 'the runtime module',
+    'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm': 'the runtime',
   };
 
   it('reads what the assets step installed, as absolute URLs', async () => {
     const found = await findKomugiAssets('http://localhost/computer', site(INSTALLED));
     expect(found).toEqual(ASSETS);
     const webgpu = { mjs: { path: 'ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs' }, wasm: { path: 'ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm' } };
-    const both = await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }));
+    const webgpuFiles = { 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs': 'module', 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm': 'runtime' };
+    const both = await findKomugiAssets('http://localhost/', site({ ...INSTALLED, ...webgpuFiles, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }));
+    // Every runtime file listed must be there, the WebGPU build's too.
+    expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }))).toBe('missing');
     expect(typeof both === 'object' && both.ortAssets.webgpu).toEqual({ mjs: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs', wasm: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm' });
   });
 
@@ -923,6 +975,30 @@ describe('komugi assets', () => {
     // The model path in the card is held to the same rule.
     const offSite = { ...CARD, assets: { ...CARD.assets, onnx: { ...CARD.assets.onnx, path: 'https://cdn.example/model.onnx' } } };
     expect(await findKomugiAssets('http://localhost/', site({ ...files, [CARD_URL]: offSite }))).toBe('missing');
+  });
+
+  it('finds them missing when a runtime file is not there, or the card is one the loader refuses', async () => {
+    const requests: string[] = [];
+    const served = site(INSTALLED);
+    const recorded = async (url: string, _signal: AbortSignal, method: 'GET' | 'HEAD') => (requests.push(`${method} ${url}`), served(url));
+    expect(await findKomugiAssets('http://localhost/', recorded)).toEqual(ASSETS);
+    // Asked for, not downloaded.
+    expect(requests.filter((request) => request.includes('/ort-1.31.1/')).sort()).toEqual([
+      'HEAD http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs',
+      'HEAD http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm',
+    ]);
+    for (const runtime of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
+      const without = Object.fromEntries(Object.entries(INSTALLED).filter(([url]) => !url.endsWith(`/${runtime}`)));
+      expect(await findKomugiAssets('http://localhost/', site(without)), runtime).toBe('missing');
+    }
+    // A card with no sha256 for its model, or made for another action encoding: the loader would refuse it.
+    const unverifiable = { ...CARD, assets: { ...CARD.assets, onnx: { path: CARD.assets.onnx.path } } };
+    expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, [CARD_URL]: unverifiable }))).toBe('missing');
+    const otherEncoding = { ...CARD, compatibilityKey: { ...CARD.compatibilityKey, actionEncodingVersion: CARD.compatibilityKey.actionEncodingVersion + 1 } };
+    expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, [CARD_URL]: otherEncoding }))).toBe('missing');
+    // A runtime file that gets no answer leaves the lookup unknown.
+    const busy = async (url: string) => (url.endsWith('.wasm') ? new Response('busy', { status: 503 }) : served(url));
+    expect(await findKomugiAssets('http://localhost/', busy)).toBe('unreachable');
   });
 
   it('finds them missing when a path is empty, which would otherwise name the file that holds it', async () => {

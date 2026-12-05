@@ -229,6 +229,12 @@ describe('komugi bridge', () => {
       expect(() => komugiFen(position), fen).toThrow('Invalid position');
     }
     expect(komugiCanStart(parseFen('4m4/9/9/9/9/9/9/9/4M4 w Pp advanced dwb w'))).toBe(false);
+    // A set-up draft that Komugi's position refuses, whatever ligungi makes of it: a White soldier on a5, outside
+    // White's draft area. On a3 it is inside.
+    const outside = advanced('4m4/9/9/9/P8/9/9/9/4M4 w Pp advanced d w');
+    expect(() => komugiFen(outside)).toThrow('Invalid position');
+    expect(komugiCanStart(outside)).toBe(false);
+    expect(komugiCanStart(parseFen('4m4/9/9/9/9/9/P8/9/4M4 w Pp advanced d w'))).toBe(true);
     expect(komugiCanStart(initialPosition('beginner'))).toBe(false);
   });
 

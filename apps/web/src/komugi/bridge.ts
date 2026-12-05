@@ -18,11 +18,14 @@ export const komugiPlays = (position: Position): position is KomugiPosition => p
  * Whether Komugi can play a game from this start, whichever side it takes. Komugi has no stand-alone `done`, only a
  * 終 placement, so in the draft every side must have a piece to place unless it is done. A position set up with an
  * empty hand (only `done` left to play) would leave Komugi unable to move. The side to move must still be drafting: a
- * game never gives the turn to a side that is done, and Komugi's position cannot express it.
+ * game never gives the turn to a side that is done, and Komugi's position cannot express it. Last, Komugi's own
+ * position must accept it: a set-up position can break a rule Komugi checks there, such as a piece outside its side's
+ * draft area.
  */
 export const komugiCanStart = (position: Position): position is KomugiPosition =>
   komugiPlays(position) &&
-  (position.phase !== 'draft' || (!position.draftDone[position.turn] && COLORS.every((side) => handSize(position.hands[side]) > 0 || position.draftDone[side])));
+  (position.phase !== 'draft' || (!position.draftDone[position.turn] && COLORS.every((side) => handSize(position.hands[side]) > 0 || position.draftDone[side]))) &&
+  komugiAccepts(position);
 
 /** Not a Komugi position; moves that do not lead to the position; a reply naming no move; a reply with no legal ligungi move. */
 export type KomugiBridgeErrorCode = 'unsupported-position' | 'history-mismatch' | 'unknown-reply' | 'illegal-reply';
@@ -55,6 +58,15 @@ export const komugiFen = (position: KomugiPosition, moveNumber = 1): string => {
   const hand = (['white', 'black'] as const).flatMap((color) => ROLES.filter((role) => hands[color][role] > 0).map((role) => ({ ...piece(role, color), count: hands[color][role] })));
   const drafting = { w: phase === 'draft' && !draftDone.white, b: phase === 'draft' && !draftDone.black };
   return buildPosition({ cells, hand, turn: COLOR[position.turn], mode: MODE_ADVANCED, drafting, moveNumber });
+};
+
+const komugiAccepts = (position: KomugiPosition): boolean => {
+  try {
+    komugiFen(position);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const squareText = (square: Square): string => toKomugiSquare(square).map((n) => n + 1).join('-');

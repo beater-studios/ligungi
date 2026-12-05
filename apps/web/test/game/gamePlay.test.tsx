@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { GameView } from '@ligungi/protocol';
+import type { BookmarkView, Crosstable, GameView } from '@ligungi/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameView } from '../support/fixtures.ts';
@@ -195,7 +195,7 @@ describe('the correspondence draft', () => {
 
 describe('beside the board', () => {
   it('shows the record between the two players', async () => {
-    server.get('/api/crosstable/:a/:b', { users: [ALICE, BOB], wins: [3, 1], draws: 2, recent: [{ id: 'old00001', winner: 0 }, { id: 'old00002', winner: null }] });
+    server.get('/api/crosstable/:a/:b', { users: [ALICE, BOB], wins: [3, 1], draws: 2, recent: [{ id: 'old00001', winner: 0 }, { id: 'old00002', winner: null }] } satisfies Crosstable);
     await openGame(gameView());
     expect(server.callsTo('/api/crosstable/alice/bob')).toHaveLength(1);
     const card = find('.ligungi-crosstable');
@@ -206,9 +206,9 @@ describe('beside the board', () => {
 
   it('bookmarks the game with a private note, and removes the bookmark', async () => {
     server
-      .get('/api/games/:id/bookmark', { bookmarked: false, note: '' })
-      .post('/api/games/:id/bookmark', (call) => ({ bookmarked: true, note: String((call.body as { note: string }).note).trim() }))
-      .delete('/api/games/:id/bookmark', { bookmarked: false, note: '' });
+      .get('/api/games/:id/bookmark', { bookmarked: false, note: '' } satisfies BookmarkView)
+      .post('/api/games/:id/bookmark', (call) => ({ bookmarked: true, note: String((call.body as { note: string }).note).trim() }) satisfies BookmarkView)
+      .delete('/api/games/:id/bookmark', { bookmarked: false, note: '' } satisfies BookmarkView);
     await openGame(gameView());
 
     await click(find('button.ligungi-bookmark__star'));

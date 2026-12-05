@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { SessionView } from '@ligungi/protocol';
+import type { DiscordLinkView, ProfileDetails, SessionView, TwoFactorSetup, TwoFactorView } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'preact/test-utils';
 import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
@@ -20,7 +20,7 @@ const session = (id: string, current: boolean, userAgent: string | null): Sessio
 
 describe('the password', () => {
   const openSecurity = async () => {
-    server.get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 }).get('/api/account/sessions', []);
+    server.get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 } satisfies TwoFactorView).get('/api/account/sessions', []);
     await openSite('/account/security', { account: ALICE });
   };
 
@@ -65,7 +65,7 @@ describe('the devices signed in', () => {
       session('old', false, null),
     ];
     server
-      .get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 })
+      .get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 } satisfies TwoFactorView)
       .get('/api/account/sessions', () => list)
       .delete('/api/account/sessions/:id', (_, { id }) => {
         list = list.filter((entry) => entry.id !== id);
@@ -102,9 +102,9 @@ describe('two-step verification', () => {
   it('is turned on with the password, the code from the app and the recovery codes shown once', async () => {
     let enabled = false;
     server
-      .get('/api/account/two-factor', () => ({ enabled, recoveryCodesLeft: enabled ? 10 : 0 }))
+      .get('/api/account/two-factor', (): TwoFactorView => ({ enabled, recoveryCodesLeft: enabled ? 10 : 0 }))
       .get('/api/account/sessions', [])
-      .post('/api/account/two-factor/setup', { secret: 'ABCDEFGHIJKLMNOP', uri: 'otpauth://totp/ligungi:alice?secret=ABCDEFGHIJKLMNOP&issuer=ligungi' })
+      .post('/api/account/two-factor/setup', { secret: 'ABCDEFGHIJKLMNOP', uri: 'otpauth://totp/ligungi:alice?secret=ABCDEFGHIJKLMNOP&issuer=ligungi' } satisfies TwoFactorSetup)
       .post('/api/account/two-factor/enable', () => {
         enabled = true;
         return { recoveryCodes: ['aaaa-bbbb', 'cccc-dddd'], revoked: 2 };
@@ -131,9 +131,9 @@ describe('two-step verification', () => {
 
   it('drops a setup left midway, so its secret is not kept', async () => {
     server
-      .get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 })
+      .get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 } satisfies TwoFactorView)
       .get('/api/account/sessions', [])
-      .post('/api/account/two-factor/setup', { secret: 'ABCDEFGHIJKLMNOP', uri: 'otpauth://totp/x' })
+      .post('/api/account/two-factor/setup', { secret: 'ABCDEFGHIJKLMNOP', uri: 'otpauth://totp/x' } satisfies TwoFactorSetup)
       .delete('/api/account/two-factor/setup', { ok: true });
     await openSite('/account/security', { account: ALICE });
     await click(button('Turn on'));
@@ -147,7 +147,7 @@ describe('two-step verification', () => {
   it('makes new recovery codes and turns off with the password and a code', async () => {
     let enabled = true;
     server
-      .get('/api/account/two-factor', () => ({ enabled, recoveryCodesLeft: 3 }))
+      .get('/api/account/two-factor', (): TwoFactorView => ({ enabled, recoveryCodesLeft: 3 }))
       .get('/api/account/sessions', [])
       .post('/api/account/two-factor/recovery', { recoveryCodes: ['eeee-ffff'] })
       .post('/api/account/two-factor/disable', () => {
@@ -174,7 +174,7 @@ describe('two-step verification', () => {
 
   it('keeps the form and shows a wrong code', async () => {
     server
-      .get('/api/account/two-factor', { enabled: true, recoveryCodesLeft: 3 })
+      .get('/api/account/two-factor', { enabled: true, recoveryCodesLeft: 3 } satisfies TwoFactorView)
       .get('/api/account/sessions', [])
       .post('/api/account/two-factor/recovery', failure(400, 'wrongTwoFactorCode'));
     await openSite('/account/security', { account: ALICE });
@@ -222,8 +222,8 @@ describe('privacy', () => {
 describe('the profile', () => {
   it('saves the bio, the country and the links, and refuses a link the site cannot have', async () => {
     server
-      .get('/api/account/profile', { bio: '', country: null, links: {} })
-      .get('/api/account/discord', { enabled: false, link: null })
+      .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
+      .get('/api/account/discord', { enabled: false, link: null } satisfies DiscordLinkView)
       .post('/api/account/profile', (call) => call.body);
     await openSite('/account', { account: ALICE });
     const form = find('form.ligungi-profile-form');
@@ -253,15 +253,15 @@ describe('the profile', () => {
 describe('Discord', () => {
   it('checks a paused link again, and unlinks it', async () => {
     let paused = true;
-    const view = () => ({ enabled: true, link: { discordName: 'alice#1', tier: null, paused, linkedAt: Date.UTC(2026, 10, 1) } });
+    const view = (): DiscordLinkView => ({ enabled: true, link: { discordName: 'alice#1', tier: null, paused, linkedAt: Date.UTC(2026, 10, 1) } });
     server
-      .get('/api/account/profile', { bio: '', country: null, links: {} })
+      .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
       .get('/api/account/discord', view)
       .post('/api/account/discord/check', () => {
         paused = false;
         return view();
       })
-      .delete('/api/account/discord', { enabled: true, link: null });
+      .delete('/api/account/discord', { enabled: true, link: null } satisfies DiscordLinkView);
     await openSite('/account', { account: ALICE });
     const card = () => find('.ligungi-discord-link');
     expect(card().textContent).toContain('Linked to alice#1 on Discord.');
@@ -276,7 +276,7 @@ describe('Discord', () => {
   });
 
   it('shows the result of linking once, when Discord sends the player back', async () => {
-    server.get('/api/account/profile', { bio: '', country: null, links: {} }).get('/api/account/discord', { enabled: true, link: null });
+    server.get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails).get('/api/account/discord', { enabled: true, link: null } satisfies DiscordLinkView);
     await openSite('/account?discord=taken', { account: ALICE });
     expect(find('.ligungi-discord-link').textContent).toContain('That Discord account is already linked to another ligungi account.');
     expect(window.location.search).toBe('');

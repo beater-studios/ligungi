@@ -28,7 +28,11 @@ export const failure = (code: number, errorCode: string, message = errorCode): S
 /** A route answered per request, from the request and the path's `:params`. */
 export type Handler = (call: Call, params: Readonly<Record<string, string>>) => unknown;
 
-/** What a route answers: a JSON body (200), a `status(...)`, or a `Handler`. */
+/**
+ * What a route answers: a JSON body (200), a `status(...)`, or a `Handler`. Nothing checks a body's shape here, so write
+ * each one with `satisfies` and its protocol type (`{ ... } satisfies GameView`): a field guessed wrong then fails the
+ * typecheck instead of letting the test pass on data the server never sends.
+ */
 export type Answer = unknown;
 
 interface Route {

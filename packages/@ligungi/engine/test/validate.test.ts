@@ -51,8 +51,9 @@ describe('position problems in each phase (study start positions)', () => {
     const start = initialPosition('advanced');
     expect(positionProblems(start).map((problem) => problem.kind)).toContain('marshalInHand');
     expect(phaseProblems(start)).toEqual([]);
-    // A Marshal attacked during the draft means nothing: nothing can be captured until play starts.
-    const attacked = draft({ i8: 'P' });
+    // A Marshal attacked during the draft means nothing: nothing can be captured until play starts. A General in White's
+    // territory reaches the Black Marshal down the empty file.
+    const attacked = draft({ i3: 'G' });
     expect(positionProblems({ ...attacked, phase: 'play' })).toContainEqual({ kind: 'waitingInCheck', color: 'black' });
     expect(phaseProblems(attacked)).toEqual([]);
   });
@@ -78,6 +79,17 @@ describe('position problems in each phase (study start positions)', () => {
     expect(phaseProblems(parseFen('4m4/9/9/9/9/9/9/9/4M4 b Pp advanced dwb+ w'))).toEqual([{ kind: 'draftOver' }]);
     // A player declares only after placing the Marshal.
     expect(phaseProblems(parseFen('4m4/9/9/9/9/9/9/9/9 b MPp advanced dw w'))).toEqual([{ kind: 'doneWithMarshalInHand', color: 'white' }]);
+  });
+
+  it("refuses a draft with a piece outside its side's starting territory (rules 7.1)", () => {
+    // White's Soldier on row 5: the draft places only in the first three rows of each side, and nothing moves.
+    expect(phaseProblems(parseFen('4m4/9/9/9/P8/9/9/9/4M4 w Pp advanced d w'))).toEqual([{ kind: 'outsideDraftZone', square: sq('a5') }]);
+    // A Black piece in White's rows, under a White one, is outside Black's territory too.
+    expect(phaseProblems(parseFen('4m4/9/9/9/9/9/(pP)8/9/4M4 w Pp advanced d w'))).toContainEqual({ kind: 'outsideDraftZone', square: sq('a3') });
+    // The same Soldier on row 3 is where a draft can put it.
+    expect(phaseProblems(parseFen('4m4/9/9/9/9/9/P8/9/4M4 w Pp advanced d w'))).toEqual([]);
+    // In play the pieces have moved, so anywhere is fine.
+    expect(phaseProblems(parseFen('4m4/9/9/9/P8/9/9/9/4M4 w Pp advanced p w'))).toEqual([]);
   });
 
   it('accepts every declaration of done a real draft makes', () => {

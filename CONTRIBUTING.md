@@ -29,6 +29,14 @@ npm run build
 
 [docs/architecture.md](docs/architecture.md) explains how the packages fit together and [docs/api.md](docs/api.md) documents the API. [docs/accessibility.md](docs/accessibility.md) maps what each screen will need for screen readers: update it when you add a screen or change how one is played or read.
 
+## Tests
+
+Each workspace has a [Vitest](https://vitest.dev/) suite in its `test/` folder: the rules engine (with property-based tests), the board, the computer, the lessons, practice positions and puzzles (each one is solved and checked), the protocol, the server (routes, WebSocket, security checks, push, the Arena) and the site (components, translations, accessibility, prerendered pages). Run them all with `npm test`, one workspace with `npm test -w @ligungi/engine`, or in watch mode with `npx vitest` inside a workspace. A failing test prints its file, its name and how the actual value differs from the expected one; the run passes only when every test does.
+
+CI runs the whole suite in the `check` job on every pull request and every push to `main`, and a pull request cannot be merged until it passes.
+
+Every change to how the software behaves adds or updates tests: a new feature gets tests of what it does, a bug fix gets a test that fails without the fix, and a rule change gets an engine test that reproduces the rulebook or FAQ example. Changes only to texts, styles or documentation need none.
+
 ## Rules
 
 [docs/rules.md](docs/rules.md) is the source of truth for the engine: if the code and the document disagree, one of them is wrong.
@@ -65,7 +73,7 @@ The site is translated by volunteers. The plan is [Weblate](https://weblate.org/
 
 ## Commits and pull requests
 
-Commit messages follow the [Karma convention](https://karma-runner.github.io/latest/dev/git-commit-msg.html), with a short description and no body:
+Commit messages follow the [Karma convention](https://karma-runner.github.io/latest/dev/git-commit-msg.html), with a short description and no body other than the sign-off line:
 
 ```
 feat: add friends list
@@ -74,6 +82,8 @@ docs: explain the free draft option
 ```
 
 Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+
+Every commit is signed off: a `Signed-off-by: Your Name <you@example.com>` line with the commit author's name and email, which `git commit -s` adds. By signing off you certify that you wrote the change or otherwise have the right to submit it under the project's license, as the [Developer Certificate of Origin](DCO) states. The `DCO` check fails on a pull request with a commit that is not signed off: fix earlier commits with `git rebase --signoff main` and push again. Signing off is not the same as signing a commit with a key.
 
 Pull requests are squash merged, and the commit takes the pull request title, so write the title in the same format.
 
@@ -87,7 +97,7 @@ In the pull request:
 
 The site and the server share one version, in the root `package.json`, following [Semantic Versioning](https://semver.org/): bump the patch for fixes, the minor for new features and the major for breaking changes (for example to the API or to stored data). Each build records its version and git commit; the site shows them in the footer and the server answers them at `GET /api/version`.
 
-Every user-visible change gets a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new version, bumps `package.json` and is tagged `vX.Y.Z`.
+Every user-visible change gets a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new version and bumps `package.json` in the same commit. Once the checks pass on `main`, CI tags that commit `vX.Y.Z` and publishes a GitHub release with the version's changelog notes ([scripts/release.ts](scripts/release.ts)); `[Unreleased]` is never published.
 
 ## License
 

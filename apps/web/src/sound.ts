@@ -57,15 +57,32 @@ const playFile = (file: string): void => {
   }
 };
 
-/** Says a short text with the browser's own voice (Web Speech API), in `locale`, when sounds are on; silent where unsupported. */
-export const speak = (text: string, locale: string): void => {
+/** What the voice is saying or about to say, so a queued text knows how far behind it would start. */
+const voiced = new Set<SpeechSynthesisUtterance>();
+
+/** Texts kept in line at most, counting the one being said: beyond it, a fast game would leave the voice behind the board. */
+export const SPEECH_QUEUE = 3;
+
+/**
+ * Says a short text with the browser's own voice (Web Speech API), in `locale`, when sounds are on; silent where
+ * unsupported. `replace` cuts off whatever is being said, as a countdown wants; `queue` waits for it, so two moves in a
+ * row are both heard, unless the line is already full, which a fast game reaches: then it starts over with this text.
+ */
+export const speak = (text: string, locale: string, mode: 'replace' | 'queue' = 'replace'): void => {
   if (!prefs.get().sound) return;
   try {
     if (typeof speechSynthesis === 'undefined') return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale;
     utterance.rate = 1.2;
-    speechSynthesis.cancel();
+    if (mode === 'replace' || voiced.size >= SPEECH_QUEUE) {
+      speechSynthesis.cancel();
+      voiced.clear();
+    }
+    const done = () => voiced.delete(utterance);
+    utterance.onend = done;
+    utterance.onerror = done;
+    voiced.add(utterance);
     speechSynthesis.speak(utterance);
   } catch {
     /* Speech unavailable: ignore. */

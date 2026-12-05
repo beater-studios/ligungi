@@ -1669,7 +1669,8 @@
       "waitingInCheck": "{color}: el Mariscal está atacado sin que sea su turno, así que la última jugada habría sido ilegal. Cambia el turno o la posición.",
       "doneWithMarshalInHand": "{color}: declaró listo antes de colocar el Mariscal, lo que el draft no permite.",
       "doneToMove": "{color}: ya declaró listo, así que no puede ser su turno en el draft. Cambia el turno.",
-      "draftOver": "El draft ya habría terminado: el segundo jugador declaró listo (en el draft libre, lo declararon los dos)."
+      "draftOver": "El draft ya habría terminado: el segundo jugador declaró listo (en el draft libre, lo declararon los dos).",
+      "outsideDraftZone": "{square}: en el draft, cada lado solo coloca piezas en sus tres primeras filas, y nada se mueve todavía."
     }
   },
   "settings": {

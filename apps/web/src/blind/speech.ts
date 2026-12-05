@@ -21,7 +21,8 @@ export const sayMove = (place: SpeechPlace, before: Position, move: Move, mover:
   if (spokenMoves === 'off' || !sound || screenReader || !spokenPlaces.includes(place)) return false;
   if (spokenMoves === 'opponent' && mover === 'self') return false;
   const s = speaker();
-  speak(spokenMoveText(s, before, move, spokenStyle), s.t.locale);
+  // In line: the opponent's answer must not cut off the move just said.
+  speak(spokenMoveText(s, before, move, spokenStyle), s.t.locale, 'queue');
   return true;
 };
 

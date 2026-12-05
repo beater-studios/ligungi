@@ -260,6 +260,7 @@ export const SCHEMA = {
   'editor.problems.waitingInCheck': text<[color: string]>('color'),
   'editor.problems.doneWithMarshalInHand': text<[color: string]>('color'),
   'editor.problems.doneToMove': text<[color: string]>('color'),
+  'editor.problems.outsideDraftZone': text<[square: string]>('square'),
 
   'trainer.level': text<[n: number]>('n'),
 

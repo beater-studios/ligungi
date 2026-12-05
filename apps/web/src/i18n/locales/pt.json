@@ -1669,7 +1669,8 @@
       "waitingInCheck": "{color}: o Marechal está atacado sem ser a vez dele, então o último lance teria sido ilegal. Troque a vez de jogar ou a posição.",
       "doneWithMarshalInHand": "{color}: declarou pronto antes de colocar o Marechal, o que o draft não permite.",
       "doneToMove": "{color}: já declarou pronto, então não pode ser a vez desse lado no draft. Troque a vez de jogar.",
-      "draftOver": "O draft já teria terminado: o segundo jogador declarou pronto (no draft livre, os dois declararam)."
+      "draftOver": "O draft já teria terminado: o segundo jogador declarou pronto (no draft livre, os dois declararam).",
+      "outsideDraftZone": "{square}: no draft, cada lado só coloca peças nas suas três primeiras linhas, e nada se move ainda."
     }
   },
   "settings": {

@@ -8,6 +8,17 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.15.1] - 2026-12-05
+
+### Changed
+
+- Releases are now published on GitHub by CI from this changelog, each with a signed attestation and, from this one on, a CycloneDX SBOM of its dependencies. SECURITY.md explains how to verify a release, which versions receive fixes and how fast vulnerabilities are fixed.
+
+### Fixed
+
+- A draft position with a piece outside its side's first three rows, typed as a FEN, is no longer offered as a start against the computer nor accepted as a study's start: the draft places pieces only there, and nothing moves until play starts.
+- Spoken moves no longer cut each other off: when the opponent answered right away, the voice dropped the move it was saying. Moves now wait their turn, up to a few, and a fast game that outruns the voice starts over from the latest move. The byo-yomi countdown still cuts the second before.
+
 ## [0.15.0] - 2026-12-05
 
 ### Added
@@ -549,7 +560,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/beater-studios/ligungi/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/beater-studios/ligungi/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/beater-studios/ligungi/compare/v0.13.1...v0.14.0

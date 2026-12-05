@@ -382,6 +382,8 @@ describe('headers', () => {
     const policy = async (path: string) => (await raw(path)).headers.get('content-security-policy') ?? '';
     const directive = (csp: string, name: string) => csp.split('; ').find((entry) => entry.startsWith(`${name} `));
     const strict = ['/', '/computer', '/assets/index-abc123.js', '/assets/bot.worker-abc123.js', '/assets/engine.worker-abc123.css', '/komugi/models.json', '/komugi/komugi-c6-s1-0123abcd.onnx', '/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm'];
+    // Written like a runtime module, but naming another file once decoded (the server decodes the path to find the file).
+    strict.push('/komugi/ort-1.31.1/..%2F..%2Fassets%2Findex-abc123.mjs', '/komugi/ort-1%2F..%2F..%2Fassets/index-abc123.mjs');
     for (const path of strict) {
       const csp = await policy(path);
       expect(directive(csp, 'script-src'), path).toBe("script-src 'self'");

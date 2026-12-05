@@ -90,27 +90,51 @@ const check = async (): Promise<void> => {
 
 export const syncPush = (): Promise<void> => (checking = checking.then(check, check));
 
+/**
+ * How turning them on ended: `on`; `denied`, the browser blocks notifications from the site; `noService`, notifications
+ * are allowed but the browser has no push service (Brave keeps Google's off until the player turns it on); `failed`,
+ * anything else (the connection, the server).
+ */
+export type PushResult = 'on' | 'denied' | 'noService' | 'failed';
+
+const SUBSCRIBE_TIMEOUT_MS = 20_000;
+
 /** Turns them on for this device; it must come from a click, as the browser may ask for permission. */
-export const enablePush = async (): Promise<boolean> => {
+export const enablePush = async (): Promise<PushResult> => {
   const userId = session.get().user?.id;
   const key = await serverKey();
-  if (!userId || !key || !supported()) return false;
+  if (!userId || !key || !supported()) return 'failed';
   if (Notification.permission === 'default') await Notification.requestPermission();
   if (Notification.permission !== 'granted') {
     await syncPush();
-    return false;
+    return Notification.permission === 'denied' ? 'denied' : 'failed';
+  }
+  const registration = await navigator.serviceWorker.ready;
+  let current: PushSubscription;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // A browser whose push service is not ready may never answer (Brave before a restart), which would leave the setting stuck.
+    const stalled = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('push subscription timed out')), SUBSCRIBE_TIMEOUT_MS)));
+    current = await Promise.race([
+      registration.pushManager.getSubscription().then((existing) => existing ?? registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) })),
+      stalled,
+    ]);
+  } catch {
+    // Notifications are allowed, so a subscription refused or never answered means the browser has no push service to give.
+    await syncPush();
+    return 'noService';
+  } finally {
+    clearTimeout(timer);
   }
   try {
-    const registration = await navigator.serviceWorker.ready;
-    const current = (await registration.pushManager.getSubscription()) ?? (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
     await api.post('/api/push/subscribe', current.toJSON());
-    setOwner(userId);
-    pushState.set('on');
-    return true;
   } catch {
     await syncPush();
-    return false;
+    return 'failed';
   }
+  setOwner(userId);
+  pushState.set('on');
+  return 'on';
 };
 
 /** Turns them off for this device, on the server and in the browser. */

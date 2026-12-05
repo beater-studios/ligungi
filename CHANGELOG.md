@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-05
+
+### Fixed
+
+- Notifications with the site closed said only that they could not be turned on when the browser has no service to deliver them. Brave, which keeps that service off, now gets the setting to turn on; other browsers are told to check their notification settings. Both notification settings also ask you to allow notifications for good when the browser asks for how long.
+
 ## [0.14.0] - 2026-12-05
 
 ### Added
@@ -522,7 +528,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/beater-studios/ligungi/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/beater-studios/ligungi/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/beater-studios/ligungi/compare/v0.12.8...v0.13.0

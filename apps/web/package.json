@@ -9,7 +9,7 @@
     "build": "vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.ts",
     "preview": "vite preview",
     "test": "vitest run",
-    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.thresholds.statements=49",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.thresholds.statements=53",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { click, find, findAll, openSite, resetSite, server, submit, type } from '../support/site.tsx';
+import { ALICE } from '../support/fixtures.ts';
+import { failure } from '../support/server.ts';
+
+beforeEach(resetSite);
+
+/** Picks the option labelled `label` in the group of radio buttons `name`. */
+const choose = async (name: string, label: string) => {
+  const input = findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
+  await click(input);
+};
+
+const openCreate = async (button: 'Create a game' | 'Play with a friend', account = ALICE as typeof ALICE | null) => {
+  await openSite('/', { account });
+  await click(findAll('.ligungi-home__actions button').find((element) => element.textContent?.includes(button)));
+  return find('form.ligungi-create');
+};
+
+describe('creating a game', () => {
+  it('seeks a rated 10+5 Advanced game by default, then opens the game once paired', async () => {
+    server.post('/api/seeks', { gameId: 'newgame1' });
+    const form = await openCreate('Create a game');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toEqual({
+      mode: 'advanced',
+      rated: true,
+      timeControl: { initial: 600, increment: 5 },
+      daysPerMove: null,
+      color: 'random',
+      freeDraft: false,
+    });
+    expect(window.location.pathname).toBe('/newgame1');
+  });
+
+  it('sends a byo-yomi clock, a correspondence game or no clock as chosen', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    let form = await openCreate('Create a game');
+    await choose('cg-clock', 'Byo-yomi');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST').at(-1)?.body).toMatchObject({ timeControl: { initial: 600, increment: 0, byoyomi: 30, periods: 1 } });
+
+    form = await openCreate('Create a game');
+    await choose('cg-speed', 'Correspondence');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST').at(-1)?.body).toMatchObject({ timeControl: null, daysPerMove: 3 });
+
+    form = await openCreate('Create a game');
+    await choose('cg-speed', 'No clock');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST').at(-1)?.body).toMatchObject({ timeControl: null, daysPerMove: null, rated: false });
+  });
+
+  it('lets a visitor without an account create only casual live games', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game', null);
+    const option = (name: string, label: string) => findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
+    expect(option('cg-rated', 'Rated')?.disabled).toBe(true);
+    expect(option('cg-speed', 'Correspondence')?.disabled).toBe(true);
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false });
+  });
+
+  it('turns a free draft on only for a casual game', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game');
+    expect(find<HTMLInputElement>('#cg-free').disabled).toBe(true);
+    await choose('cg-rated', 'Casual');
+    await click(find('#cg-free'));
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false, freeDraft: true });
+  });
+
+  it('makes a challenge link for a friend and opens it', async () => {
+    server.post('/api/challenges', { id: 'chal1234' });
+    const form = await openCreate('Play with a friend');
+    await submit(form);
+    expect(server.callsTo('/api/challenges', 'POST')).toHaveLength(1);
+    expect(window.location.pathname).toBe('/challenge/chal1234');
+  });
+
+  it("shows the server's refusal and keeps the form open", async () => {
+    server.post('/api/seeks', failure(429, 'tooManySeeks', 'Too many open games'));
+    const form = await openCreate('Create a game');
+    await submit(form);
+    expect(find('form.ligungi-create').textContent).toContain('You already have too many open seeks.');
+  });
+});
+
+describe('importing a game', () => {
+  const openImport = async () => {
+    await openSite('/analysis?import');
+    return find('form.ligungi-import');
+  };
+
+  it('opens a typed game in the analysis, every move checked first', async () => {
+    const form = await openImport();
+    // Moves share a line only when it is numbered; unnumbered, one per line.
+    await type(find<HTMLTextAreaElement>('#import-text'), 'M*e1\nM*e9\ndone\ndone');
+    await submit(form);
+    expect(window.location.pathname).toBe('/analysis');
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get('mode')).toBe('advanced');
+    expect(params.get('moves')).toBe('M*e1,M*e9,done,done');
+  });
+
+  it('says which line it could not read, and opens nothing', async () => {
+    const form = await openImport();
+    await type(find<HTMLTextAreaElement>('#import-text'), 'M*e1\nhello');
+    await submit(form);
+    expect(find('form.ligungi-import .error').textContent).toBe('Line 2: could not read "hello".');
+    expect(window.location.search).toBe('?import');
+  });
+
+  it('refuses a move the rules do not allow', async () => {
+    const form = await openImport();
+    await type(find<HTMLTextAreaElement>('#import-text'), 'M*e5');
+    await submit(form);
+    expect(find('form.ligungi-import .error').textContent).toMatch(/is not allowed in that position/);
+  });
+});

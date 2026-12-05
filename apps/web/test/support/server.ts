@@ -10,13 +10,17 @@ export interface Call {
 
 const STATUS = Symbol('status');
 
-/** An answer with a status other than 200, such as an error with its code. */
+/** An answer with a status other than 200, such as an error with its code, or a body that is text rather than JSON. */
 export interface Status {
   readonly [STATUS]: number;
   readonly body: unknown;
+  readonly text?: string;
 }
 
 export const status = (code: number, body: unknown = null): Status => ({ [STATUS]: code, body });
+
+/** A plain text answer, such as an exported game record. */
+export const text = (body: string, code = 200): Status => ({ [STATUS]: code, body: null, text: body });
 
 /** The server's error for a code, as `HttpError` sends it. */
 export const failure = (code: number, errorCode: string, message = errorCode): Status => status(code, { error: message, code: errorCode });
@@ -172,5 +176,7 @@ const respond = (answer: unknown): Response => {
   const isStatus = typeof answer === 'object' && answer !== null && STATUS in answer;
   const code = isStatus ? (answer as Status)[STATUS] : 200;
   const body = isStatus ? (answer as Status).body : answer;
+  const raw = isStatus ? (answer as Status).text : undefined;
+  if (raw !== undefined) return new Response(raw, { status: code, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   return new Response(body === undefined || body === null ? '' : JSON.stringify(body), { status: code, headers: { 'content-type': 'application/json' } });
 };

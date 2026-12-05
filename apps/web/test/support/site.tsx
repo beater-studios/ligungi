@@ -30,6 +30,9 @@ const { App } = await import('../../src/app.tsx');
 const { navigate } = await import('../../src/core/router.ts');
 const { session } = await import('../../src/core/session.ts');
 const { socket } = await import('../../src/core/socket.ts');
+const { prefs } = await import('../../src/prefs/prefs.ts');
+/** The preferences of a first visit, given back to every test. */
+const DEFAULT_PREFS = prefs.get();
 
 const root = document.createElement('div');
 document.body.append(root);
@@ -54,6 +57,7 @@ export const resetSite = async (): Promise<void> => {
   for (const opened of FakeWebSocket.opened) opened.sent.length = 0;
   session.set({ loaded: true, user: null, moderator: false });
   localStorage.clear();
+  prefs.set(DEFAULT_PREFS);
   if (mounted) {
     navigate(BLANK);
     await settle(1);
@@ -86,6 +90,23 @@ export const find = <E extends Element = HTMLElement>(selector: string): E => {
   const element = root.querySelector<E>(selector);
   if (!element) throw new Error(`No element matches ${selector}`);
   return element;
+};
+
+/** Types `value` into a field, as a player would, and lets the site react. */
+export const type = async (field: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void> => {
+  await act(() => {
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await settle();
+};
+
+/** Submits a form, as Enter in one of its fields would. */
+export const submit = async (form: Element): Promise<void> => {
+  await act(() => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await settle();
 };
 
 /** Every element for `selector` on the page. */

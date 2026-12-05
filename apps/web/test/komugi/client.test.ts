@@ -733,7 +733,7 @@ describe('komugi player', () => {
   });
 
   it('starts the engine again in a new game after it lost three searches in a row', async () => {
-    const { player, worker } = setup();
+    const { player, workers, worker } = setup();
     const moves = [marshal(5, 9), marshal(5, 1)];
     for (let crash = 1; crash <= 3; crash++) {
       const turn = player.turn(game(moves));
@@ -743,7 +743,10 @@ describe('komugi player', () => {
       w.emit('error', 'out of memory');
       expect(await turn).toMatchObject({ ok: false, failure: { code: 'worker-crash' } });
     }
-    // The engine now stays failed until it is tried again, which a new game does.
+    // The engine now stays failed: the next turn fails at once, with no new worker, until it is tried again, which a
+    // new game does.
+    expect(await player.turn(game(moves))).toMatchObject({ ok: false, failure: { code: 'worker-crash' } });
+    expect(workers).toHaveLength(3);
     player.reset();
     void player.turn(game(moves));
     expect((await worker(4)).init().type).toBe('init');

@@ -224,9 +224,9 @@ describe('komugi bridge', () => {
     // drafting, Komugi's position refuses it, so Komugi could not move from there, whichever side it takes. With both
     // done, Komugi would take it for the play phase.
     for (const fen of ['4m4/9/9/9/9/9/9/9/4M4 w Pp advanced dw w', '4m4/9/9/9/9/9/9/9/4M4 b Pp advanced db w']) {
-      const position = parseFen(fen);
+      const position = advanced(fen);
       expect(komugiCanStart(position), fen).toBe(false);
-      expect(() => komugiFen(position as KomugiPosition), fen).toThrow('Invalid position');
+      expect(() => komugiFen(position), fen).toThrow('Invalid position');
     }
     expect(komugiCanStart(parseFen('4m4/9/9/9/9/9/9/9/4M4 w Pp advanced dwb w'))).toBe(false);
     expect(komugiCanStart(initialPosition('beginner'))).toBe(false);

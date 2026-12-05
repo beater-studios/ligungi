@@ -95,6 +95,8 @@ There is a [Dockerfile](Dockerfile) that builds an image with the server and the
 
 The site and the server share one version, following semver; see [CHANGELOG.md](CHANGELOG.md). The footer of the site shows the running version and commit.
 
+To upgrade a running copy, back up the SQLite file, check out the latest release (its tag, `vX.Y.Z`), run `npm ci` and `npm run build`, and restart the server. The database is migrated when the server starts: migrations run in order and are only ever added, never changed, so a database from any older version moves forward on its own. Read the changelog entries between your version and the new one first, for new or changed environment variables. Only the latest release receives fixes, security fixes included ([SECURITY.md](SECURITY.md#supported-versions)).
+
 ## Contributing
 
 Contributions are welcome: bug reports, rule corrections backed by a source, translations and code. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Every commit is signed off under the [Developer Certificate of Origin](DCO). Who runs the project and holds which access is in [GOVERNANCE.md](GOVERNANCE.md). To report a security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.

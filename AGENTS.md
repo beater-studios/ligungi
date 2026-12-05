@@ -26,6 +26,7 @@ npm run dev                      # server :4000 + Vite :5173
 npm run typecheck                # all workspaces
 npm test                         # all workspaces (vitest)
 npm test -w @ligungi/engine      # one workspace
+npm run coverage                 # statement coverage per workspace (@vitest/coverage-v8)
 npm run build                    # builds apps/web/dist
 ```
 

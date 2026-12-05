@@ -11,6 +11,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text-summary --coverage.reporter=json-summary",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -18,6 +19,7 @@
     "@ligungi/engine": "*"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

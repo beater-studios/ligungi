@@ -2,6 +2,8 @@
 
 Work the maintainer has confirmed. Candidates and ideas live in [backlog.md](backlog.md); an item moves here only once it is confirmed, and leaves this file (for the changelog) once it ships.
 
+It covers the next twelve months, through December 2027: the items below are what the project intends to do in that time, in no fixed order, and the list is reviewed with every minor release. What the project does not intend to do is under [Not planned](#not-planned).
+
 Size: **S** (hours to a day), **M** (a few days), **L** (a week or more).
 
 | Item | Why | Size | Notes |
@@ -16,3 +18,17 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more).
 | Kid mode (no chat or messages) | Safer for young players | S | Hides chat, messages and external links. Matters most once chat or messages exist. |
 | Blind mode for screen readers | Accessibility: lichess is fully playable without seeing the board, and Gungi, whose best-known player in the story is blind, should be too | L | The screen reader mode is built on every screen of the map in [accessibility.md](accessibility.md). An automated check (axe, `apps/web/test/a11y.test.tsx`) runs on every screen in the tests. Still to do: a test with a player who uses a screen reader every day (VoiceOver or NVDA), then the fixes it brings. |
 | Season prizes for the best players | A reason to compete and come back each season, beyond trophies and roles | M | Confirmed on 2026-12-05. Merit only, never a draw: in Brazil a free prize draw needs government authorization (Law 5.768/1971), open only to companies, while a contest decided by skill, free and with no purchase, does not. Candidates: the Arena season's champion and podium, puzzles (best puzzle rating, Puzzle Storm record, most solved with a minimum accuracy), the biggest rating gain of the season and the first players to establish 1 dan. Each winner picks from a menu of the same value (Steam digital gift card, a Steam game, regional gift cards, money for adults). Needs: a rules page (`/prizes`, en, pt and es), season standings for puzzles and rating gain, a command that lists the winners for the moderators' fair play review, a notice to winners, and the privacy policy and terms. |
+| Site test coverage to 80% | Confidence in every change to the site, and the OpenSSF Best Practices Silver badge | L | Confirmed on 2026-12-05. In phases, starting with the game screens, measured with `npm run coverage`; the site is at 47% and the whole project at 68%. |
+| Code style enforced by a formatter | One style for every contributor, checked in CI | S | Confirmed on 2026-12-05. Prettier, after the Komugi pull request is merged, so its branch does not get conflicts from the reformatting. |
+| Docker image built and attested in CI (SLSA) | Anyone can check that what runs on ligungi.org was built from this repository | M | Confirmed on 2026-12-05. The image published to GitHub's registry with build provenance, and the deploy uses that image instead of building its own. |
+
+## Not planned
+
+Within these twelve months, unless the maintainer decides otherwise:
+
+- Ads, paid accounts or anything that gives paying players an advantage: ligungi stays free, supported only by voluntary donations.
+- Rules other than the official 2022 rulebook and its FAQ: no pre-2022 fan rules and no other site's interpretations ([rules.md](rules.md)).
+- HUNTER×HUNTER artwork, characters or branding, and the lichess name, logo or favicon.
+- Prize draws or anything where a prize depends on luck: season prizes are for merit only.
+- Engines or any computer help in games against people.
+- Selling or sharing players' data, or tracking cookies: visit statistics stay cookieless and only with the visitor's consent.

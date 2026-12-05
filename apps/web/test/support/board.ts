@@ -14,17 +14,19 @@ import { act } from 'preact/test-utils';
 
 export type Drawn = { readonly kind: 'arrow'; readonly from: number; readonly to: number } | { readonly kind: 'square'; readonly square: number };
 
-/** What the page last gave the board: who may move, and where the moves and drawings go. */
+/** What the page last gave the board: who may move, which side is at the bottom, and where the moves and drawings go. */
 export const board = {
   onMove: null as ((move: Move) => void) | null,
   onDraw: null as ((shape: Drawn) => void) | null,
   movable: null as string | null,
+  orientation: null as string | null,
 };
 
 interface Props {
   readonly onMove?: (move: Move) => void;
   readonly onDraw?: ((shape: Drawn) => void) | null;
   readonly movableColor?: string | null;
+  readonly orientation?: string;
 }
 
 export const stubBoardView = async <M extends object>(actual: M) => {
@@ -35,6 +37,7 @@ export const stubBoardView = async <M extends object>(actual: M) => {
       board.onMove = props.onMove ?? null;
       board.onDraw = props.onDraw ?? null;
       board.movable = props.movableColor ?? null;
+      board.orientation = props.orientation ?? null;
       return h('div', { class: 'test-board' });
     },
   };

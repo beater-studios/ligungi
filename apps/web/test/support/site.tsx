@@ -23,9 +23,25 @@ const loadMateWorker = async (): Promise<WorkerHandler> => {
   return (mateHandler = handler);
 };
 
+/** What the page asks the computer: the position (FEN), the level and the earlier positions of the game. */
+export interface ComputerRequest {
+  readonly fen: string;
+  readonly level: number;
+  readonly history: readonly string[];
+}
+
+/**
+ * The computer's side in a test: `answer` picks its move (machine notation) for each request, or none to keep it
+ * thinking. Without one it never answers. `resetSite` takes it away.
+ */
+export const computer = {
+  answer: null as ((request: ComputerRequest) => string | null) | null,
+  requests: [] as ComputerRequest[],
+};
+
 /**
  * Web Workers in jsdom. The mate checker (puzzles, Racer, mate lessons) runs its real code here and answers on the next
- * tick; the computer's worker never answers, so a test of a game against it sees the computer think.
+ * tick; the computer's worker answers with `computer.answer`, so a test chooses its moves.
  */
 class FakeWorker {
   readonly #url: string;
@@ -38,6 +54,13 @@ class FakeWorker {
   }
 
   postMessage(data: unknown): void {
+    if (this.#url.includes('bot.worker')) {
+      const { id, ...request } = data as ComputerRequest & { readonly id: number };
+      computer.requests.push(request);
+      const move = computer.answer?.(request);
+      if (move) this.#reply([{ id, move }]);
+      return;
+    }
     if (!this.#url.includes('mate.worker')) return;
     void loadMateWorker().then((handler) => {
       const replies: unknown[] = [];
@@ -48,16 +71,20 @@ class FakeWorker {
       } finally {
         self.postMessage = original;
       }
-      setTimeout(() => {
-        // As in a browser, a worker ended meanwhile (the page left) answers no more.
-        if (this.#terminated) return;
-        for (const reply of replies) {
-          const event = new MessageEvent('message', { data: reply });
-          this.onmessage?.(event);
-          for (const listener of this.#listeners) listener(event);
-        }
-      }, 0);
+      this.#reply(replies);
     });
+  }
+
+  #reply(replies: readonly unknown[]): void {
+    setTimeout(() => {
+      // As in a browser, a worker ended meanwhile (the page left) answers no more.
+      if (this.#terminated) return;
+      for (const reply of replies) {
+        const event = new MessageEvent('message', { data: reply });
+        this.onmessage?.(event);
+        for (const listener of this.#listeners) listener(event);
+      }
+    }, 0);
   }
 
   addEventListener(type: string, listener: (event: MessageEvent) => void): void {
@@ -110,6 +137,8 @@ export const settle = async (rounds = 5): Promise<void> => {
 export const resetSite = async (): Promise<void> => {
   server.clear();
   server.get('/api/me', me(null));
+  computer.answer = null;
+  computer.requests.length = 0;
   for (const opened of FakeWebSocket.opened) opened.sent.length = 0;
   session.set({ loaded: true, user: null, moderator: false });
   localStorage.clear();

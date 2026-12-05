@@ -253,6 +253,40 @@ describe('static files', () => {
     expect(await head('/.well-known/windows-app-web-link')).toEqual(['public, max-age=86400', 'application/json']);
     expect((await head('/.well-known/security.txt'))[1]).toBe('text/plain; charset=utf-8');
   });
+
+  it('serves the Komugi engine files with their types', async () => {
+    const staticDir = mkdtempSync(join(tmpdir(), 'ligungi-static-'));
+    dirs.push(staticDir);
+    // The layout scripts/komugi-assets.sh writes.
+    mkdirSync(join(staticDir, 'komugi', 'ort-1.31.1'), { recursive: true });
+    writeFileSync(join(staticDir, 'index.html'), '<!doctype html>');
+    writeFileSync(join(staticDir, 'komugi', 'ort-1.31.1', 'ort-wasm-simd-threaded.wasm'), 'x');
+    writeFileSync(join(staticDir, 'komugi', 'ort-1.31.1', 'ort-wasm-simd-threaded.mjs'), 'x');
+    writeFileSync(join(staticDir, 'komugi', 'komugi-c6-s1-0123abcd.onnx'), 'x');
+    writeFileSync(join(staticDir, 'komugi', 'unhashed.onnx'), 'x');
+    for (const name of ['komugi-c6-s1-0123abcd.card.json', 'models.json', 'ort-assets.json']) writeFileSync(join(staticDir, 'komugi', name), '{}');
+    server = await startServer({ staticDir });
+    const type = async (path: string) => (await raw(path)).headers.get('content-type');
+    expect(await type('/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm')).toBe('application/wasm');
+    expect(await type('/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs')).toBe('text/javascript; charset=utf-8');
+    expect(await type('/komugi/komugi-c6-s1-0123abcd.onnx')).toBe('application/octet-stream');
+    for (const name of ['komugi-c6-s1-0123abcd.card.json', 'models.json', 'ort-assets.json']) expect(await type(`/komugi/${name}`)).toBe('application/json');
+    const cache = async (path: string) => (await raw(path)).headers.get('cache-control');
+    expect(await cache('/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm')).toBe('public, max-age=31536000, immutable');
+    expect(await cache('/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs')).toBe('public, max-age=31536000, immutable');
+    // The model's name ends with its hash; a model named otherwise keeps revalidating.
+    expect(await cache('/komugi/komugi-c6-s1-0123abcd.onnx')).toBe('public, max-age=31536000, immutable');
+    expect(await cache('/komugi/unhashed.onnx')).toBe('no-cache');
+    for (const name of ['komugi-c6-s1-0123abcd.card.json', 'models.json', 'ort-assets.json']) expect(await cache(`/komugi/${name}`)).toBe('no-cache');
+    expect((await raw('/komugi/absent.json')).status).toBe(404);
+    // A path with no extension that names no file gets the app shell, which revalidates as every page does, even
+    // under the directories whose files are cached for a year.
+    for (const path of ['/komugi/ort-1.31.1/missing', '/assets/missing']) {
+      const response = await raw(path);
+      expect(response.headers.get('content-type'), path).toMatch(/^text\/html/);
+      expect(response.headers.get('cache-control'), path).toBe('no-cache, no-transform');
+    }
+  });
 });
 
 describe('prerendered pages', () => {
@@ -358,6 +392,27 @@ describe('headers', () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).not.toContain('cloudflareinsights');
+  });
+
+  it('lets only the Komugi worker and its runtime compile WebAssembly and read blob: URLs, never JavaScript eval', async () => {
+    server = await startServer();
+    const policy = async (path: string) => (await raw(path)).headers.get('content-security-policy') ?? '';
+    const directive = (csp: string, name: string) => csp.split('; ').find((entry) => entry.startsWith(`${name} `));
+    const strict = ['/', '/computer', '/assets/index-abc123.js', '/assets/bot.worker-abc123.js', '/assets/engine.worker-abc123.css', '/komugi/models.json', '/komugi/komugi-c6-s1-0123abcd.onnx', '/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm'];
+    // Written like a runtime module, but naming another file once decoded (the server decodes the path to find the file).
+    strict.push('/komugi/ort-1.31.1/..%2F..%2Fassets%2Findex-abc123.mjs', '/komugi/ort-1%2F..%2F..%2Fassets/index-abc123.mjs');
+    for (const path of strict) {
+      const csp = await policy(path);
+      expect(directive(csp, 'script-src'), path).toBe("script-src 'self'");
+      expect(directive(csp, 'connect-src'), path).toBe("connect-src 'self'");
+    }
+    for (const path of ['/assets/engine.worker-Cn1QBYzH.js', '/assets/engine.worker-a_b-c.js', '/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs']) {
+      const csp = await policy(path);
+      expect(directive(csp, 'script-src'), path).toBe("script-src 'self' 'wasm-unsafe-eval'");
+      expect(directive(csp, 'connect-src'), path).toBe("connect-src 'self' blob:");
+      expect(csp, path).not.toContain("'unsafe-eval'");
+      expect(csp, path).toContain("frame-ancestors 'none'");
+    }
   });
 
   it('denies unused browser features and framing, and forbids <base>, on every page', async () => {

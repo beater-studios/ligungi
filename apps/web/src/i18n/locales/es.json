@@ -723,7 +723,46 @@
       "5": "Piensa hasta 3 s por jugada."
     },
     "start": "Empezar",
-    "bot": "Computadora · nivel {level}"
+    "bot": "Computadora · nivel {level}",
+    "opponent": "Rival",
+    "opponents": {
+      "builtin": "Integrado",
+      "komugi": "Komugi"
+    },
+    "opponentHints": {
+      "builtin": "Cinco niveles, todos los modos.",
+      "komugi": "Una red neuronal, solo en Avanzado."
+    },
+    "komugiDownload": "Komugi funciona en tu navegador. Su primera partida descarga su red y su runtime, unos 20 MB.",
+    "komugiUnavailable": {
+      "mode": "Komugi solo juega Avanzado, con el draft del reglamento y las blancas empezando.",
+      "freeDraft": "Komugi solo juega con el draft del reglamento, sin la opción de arriba.",
+      "missing": "La red de Komugi no está instalada en este servidor, así que solo pueden jugar los niveles integrados.",
+      "unreachable": "No se pudo comprobar si este servidor tiene Komugi: no respondió. Los niveles integrados siguen disponibles.",
+      "loading": "Comprobando si este servidor tiene Komugi…"
+    },
+    "komugiCheckAgain": "Comprobar de nuevo",
+    "strength": "Fuerza",
+    "strengths": {
+      "casual": "Casual",
+      "focused": "Concentrada",
+      "sharp": "Afilada",
+      "awakened": "Despierta"
+    },
+    "strengthHints": {
+      "casual": "Juega rápido, hasta {seconds} s por jugada.",
+      "focused": "Calcula por adelantado, hasta {seconds} s por jugada.",
+      "sharp": "Castiga los errores, hasta {seconds} s por jugada.",
+      "awakened": "Fuerza máxima, hasta {seconds} s por jugada."
+    },
+    "komugiBot": "Komugi · {strength}",
+    "komugiFailed": "Komugi no pudo hacer su jugada.",
+    "komugiFailedReasons": {
+      "model": "Su red no se pudo cargar.",
+      "time": "Se quedó sin tiempo.",
+      "engine": "Su motor falló."
+    },
+    "retry": "Reintentar"
   },
   "analysis": {
     "importTitle": "Importar partida",

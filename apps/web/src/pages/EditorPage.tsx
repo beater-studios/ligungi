@@ -87,6 +87,8 @@ const problemText = (t: Messages, names: ReturnType<typeof usePieceNames>, probl
       return e.doneToMove(t.colors[problem.color]);
     case 'draftOver':
       return e.draftOver;
+    case 'outsideDraftZone':
+      return e.outsideDraftZone(squareLabel(problem.square));
   }
 };
 

@@ -1630,7 +1630,8 @@
       "waitingInCheck": "{color}: the Marshal is attacked when it is not their turn, so the last move would have been illegal. Change who moves or the position.",
       "doneWithMarshalInHand": "{color}: declared done before placing the Marshal, which the draft does not allow.",
       "doneToMove": "{color}: already declared done, so it cannot be their turn in the draft. Change who moves.",
-      "draftOver": "The draft would already be over: the second player declared done (in a free draft, both players did)."
+      "draftOver": "The draft would already be over: the second player declared done (in a free draft, both players did).",
+      "outsideDraftZone": "{square}: in the draft, each side places pieces only in its first three rows, and nothing moves yet."
     }
   },
   "settings": {

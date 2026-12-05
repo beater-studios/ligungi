@@ -1,4 +1,4 @@
-import { SQUARES } from './board.ts';
+import { SQUARES, relativeRank } from './board.ts';
 import { FIXED_SETUPS, MODE_RULES } from './modes.ts';
 import { isMarshalAttacked } from './movegen.ts';
 import { ROLE_INFO } from './roles.ts';
@@ -18,7 +18,8 @@ export type PositionProblem =
   | { readonly kind: 'waitingInCheck'; readonly color: Color }
   | { readonly kind: 'doneWithMarshalInHand'; readonly color: Color }
   | { readonly kind: 'doneToMove'; readonly color: Color }
-  | { readonly kind: 'draftOver' };
+  | { readonly kind: 'draftOver' }
+  | { readonly kind: 'outsideDraftZone'; readonly square: Square };
 
 /** How many pieces of each role a player has in a mode: the fixed setup and its hand, or the full set of the draft modes. */
 export const pieceLimits = (mode: Mode): Readonly<Record<Role, number>> => {
@@ -56,17 +57,22 @@ export const positionProblems = (position: Position): PositionProblem[] => {
   // The side that just moved cannot have left its Marshal attacked: the move that led here would have been illegal.
   const waiting: Color = position.turn === 'white' ? 'black' : 'white';
   if (marshals.white === 1 && marshals.black === 1 && isMarshalAttacked(position, waiting)) problems.push({ kind: 'waitingInCheck', color: waiting });
-  if (position.phase === 'draft') problems.push(...doneProblems(position));
+  if (position.phase === 'draft') problems.push(...draftProblems(position));
   return problems;
 };
 
 /**
- * The declarations of done must fit the draft (docs/rules.md, 7.1): a player declares only after placing the Marshal and
- * never places again, and the draft is over once the second player declares (in the free draft, once both have).
+ * What only the draft rules out (docs/rules.md, 7.1): pieces are placed in their side's starting territory (its first
+ * three rows) and nothing moves, so no piece stands outside it; and the declarations of done must fit, as a player
+ * declares only after placing the Marshal and never places again, and the draft is over once the second player declares
+ * (in the free draft, once both have).
  */
-const doneProblems = (position: Position): PositionProblem[] => {
+const draftProblems = (position: Position): PositionProblem[] => {
   const { draftDone, turn } = position;
   const problems: PositionProblem[] = [];
+  for (const square of SQUARES) {
+    if (position.board[square]!.some((piece) => relativeRank(square, piece.color) > 2)) problems.push({ kind: 'outsideDraftZone', square });
+  }
   for (const color of COLORS) if (draftDone[color] && position.hands[color].marshal > 0) problems.push({ kind: 'doneWithMarshalInHand', color });
   const over = position.freeDraft ? draftDone.white && draftDone.black : draftDone[opposite(position.firstPlayer)];
   if (over) problems.push({ kind: 'draftOver' });

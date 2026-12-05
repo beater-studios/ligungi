@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Fixed
+
+- A draft position with a piece outside its side's first three rows, typed as a FEN, is no longer offered as a start against the computer nor accepted as a study's start: the draft places pieces only there, and nothing moves until play starts.
+
 ## [0.15.0] - 2026-12-05
 
 ### Added

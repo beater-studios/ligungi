@@ -46,6 +46,8 @@ npm test
 npm run typecheck
 ```
 
+The Komugi opponent comes from the npm package [`@komugi-ai/engine`](https://www.npmjs.com/package/@komugi-ai/engine) (MIT), which `npm install` installs from the tarball in `vendor/` until the dependency moves to the npm registry. Its network and runtime files are not committed: after `npm install`, run `scripts/komugi-assets.sh` to download the published model release from GitHub and install it into `apps/web/public/komugi/` (git-ignored), before `npm run dev` or `npm run build`. To install a release you already have, pass its directory (`scripts/komugi-assets.sh <release-dir>`) or set `KOMUGI_RELEASE_DIR`. Without these files the site shows Komugi disabled. See [docs/architecture.md](docs/architecture.md#komugi-opponent-komugi-aiengine).
+
 ## Production
 
 ```sh
@@ -103,6 +105,6 @@ ligungi is made by [Beater Studios](https://beaterstudios.com/).
 
 Copyright (C) 2026 Beater Studios. Open source under the [GNU AGPL-3.0](LICENSE) (or any later version), like lichess and its derivatives. The files in `apps/web/vendor/lila` remain copyright of the lila authors, under the same license (see their [NOTICE](apps/web/vendor/lila/NOTICE.md)). The documentation (this README, `docs/` and the other guides) and the texts of the site (`apps/web/src/i18n`) are under the same license, except the [code of conduct](CODE_OF_CONDUCT.md), adapted from the Contributor Covenant under CC BY 4.0.
 
-The sounds, fonts and images have their own free licenses, listed next to them: [sounds](apps/web/src/assets/sound/README.md), [fonts](apps/web/src/assets/font/README.md), [kanji fonts](apps/web/src/assets/font/kanji/README.md), [flags](apps/web/src/assets/flags/README.md) and [brand images](apps/web/brand/README.md). The icons of the official profiles in the footer come from [Simple Icons](https://simpleicons.org/), in the public domain (CC0 1.0), as noted in `apps/web/src/layout/SocialLinks.tsx`.
+The sounds, fonts and images have their own free licenses, listed next to them: [sounds](apps/web/src/assets/sound/README.md), [fonts](apps/web/src/assets/font/README.md), [kanji fonts](apps/web/src/assets/font/kanji/README.md), [flags](apps/web/src/assets/flags/README.md) and [brand images](apps/web/brand/README.md). The Komugi opponent's engine (`@komugi-ai/engine`), its model and onnxruntime-web, installed by `scripts/komugi-assets.sh`, are under the MIT license. The icons of the official profiles in the footer come from [Simple Icons](https://simpleicons.org/), in the public domain (CC0 1.0), as noted in `apps/web/src/layout/SocialLinks.tsx`.
 
 Gungi and HUNTER×HUNTER belong to their owners (Yoshihiro Togashi, Shueisha, Universal Music). ligungi is not affiliated with them and uses no characters, artwork or logos from the series.

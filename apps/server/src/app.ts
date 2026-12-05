@@ -83,11 +83,22 @@ const ANALYTICS_REPORT = 'https://cloudflareinsights.com';
 /** Where Discord shows an Activity: its clients (web, desktop, mobile) and the Activity frames themselves. */
 const DISCORD_FRAMES = 'https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com https://*.discordsays.com';
 
-const contentSecurityPolicy = (analytics: boolean, embedded = false, https = false): string =>
+/**
+ * The Komugi worker's script (built from `apps/web/src/komugi/engine.worker.ts`) and onnxruntime-web's runtime modules
+ * (`scripts/komugi-assets.sh`). A worker loaded from a same-origin URL runs under the policy of its own response, not
+ * the page's, so only these responses get the engine's exceptions and every page keeps the strict policy. The names
+ * allow no `%`: the server decodes the path to find the file, so an encoded `/` could name another file than the one
+ * matched here (the URL parser already resolves `.` and `..` segments).
+ */
+const ENGINE_WORKER_PATH = /^\/(?:assets\/engine\.worker-[\w-]+\.js|komugi\/ort-\d[\w.-]*\/[\w.-]+\.mjs)$/;
+
+const contentSecurityPolicy = (analytics: boolean, embedded = false, https = false, engine = false): string =>
   [
     "default-src 'self'",
-    `script-src 'self'${analytics ? ` ${ANALYTICS_SCRIPT}` : ''}`,
-    `connect-src 'self'${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
+    // The engine's 'wasm-unsafe-eval' lets onnxruntime-web compile its WebAssembly; it allows no JavaScript eval.
+    `script-src 'self'${engine ? " 'wasm-unsafe-eval'" : ''}${analytics ? ` ${ANALYTICS_SCRIPT}` : ''}`,
+    // The engine's blob: lets it read the model the page has downloaded and checked (a blob: URL the page made).
+    `connect-src 'self'${engine ? ' blob:' : ''}${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
     // Inside Discord the call's people show with their Discord avatars.
     `img-src 'self' data:${embedded ? ' https://cdn.discordapp.com' : ''}`,
     "style-src 'self' 'unsafe-inline'",
@@ -128,6 +139,7 @@ const createDeps = (config: ServerConfig) => {
   const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter, lobbyLimiter, socialLimiter, pushLimiter } = createLimits(config.now);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
+  const engineCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies, true);
 
   const toPlayer = (session: Session): Player => {
     const user = session.userId ? users.findById(session.userId) : undefined;
@@ -454,6 +466,7 @@ const createDeps = (config: ServerConfig) => {
     reportLimiter,
     csp,
     activityCsp,
+    engineCsp,
     toPlayer,
     sendTurns,
     sendNotices,
@@ -511,7 +524,7 @@ export type AppDeps = ReturnType<typeof createDeps>;
 
 export const createApp = (config: ServerConfig): App => {
   const deps = createDeps(config);
-  const { activityCsp, activityOrigin, csp, db, discord, fromActivity, games, hub, lobby, sessionLimiter, sessions, toPlayer, twoFactor } = deps;
+  const { activityCsp, activityOrigin, csp, db, engineCsp, discord, fromActivity, games, hub, lobby, sessionLimiter, sessions, toPlayer, twoFactor } = deps;
   let closing = false;
   const router = new Router();
   registerAuthRoutes(router, deps);
@@ -575,7 +588,7 @@ export const createApp = (config: ServerConfig): App => {
       // The Activity's page may only be framed by Discord: on its first load (Discord adds `frame_id`) and on a reload
       // inside its iframe. Everywhere else the site still refuses to be framed.
       const embedded = activityOrigin !== null && (url.searchParams.has('frame_id') || req.headers['sec-fetch-dest'] === 'iframe');
-      res.setHeader('content-security-policy', embedded ? activityCsp : csp);
+      res.setHeader('content-security-policy', ENGINE_WORKER_PATH.test(url.pathname) ? engineCsp : embedded ? activityCsp : csp);
       // For browsers too old for frame-ancestors; the Activity's page is the one that Discord frames.
       if (!embedded) res.setHeader('x-frame-options', 'DENY');
       if ((req.method === 'GET' || req.method === 'HEAD') && config.staticDir && serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD')) return;

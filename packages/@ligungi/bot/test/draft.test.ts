@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, initialPosition, relativeRank, type Color, type Position } from '@ligungi/engine';
+import { Game, initialPosition, opposite, reachableSquares, relativeRank, topOf, type Color, type Position } from '@ligungi/engine';
 import { DEFAULT_WEIGHTS, DRAFT_STYLES, chooseMove, type DraftStyle } from '../src/index.ts';
 import { playGame } from '../src/tuning.ts';
 
@@ -19,6 +19,19 @@ const towers = (position: Position, color: Color) =>
   position.board.flatMap((tower, square) => (tower.length && tower[0]!.color === color ? [{ square, height: tower.length }] : []));
 
 const placed = (position: Position, color: Color) => towers(position, color).reduce((sum, tower) => sum + tower.height, 0);
+
+/** How many towers of `color` the other side could capture on its first move of play: tops reaching them with at least their height. */
+const exposed = (position: Position, color: Color): number => {
+  let count = 0;
+  position.board.forEach((tower, from) => {
+    if (topOf(tower)?.color !== opposite(color)) return;
+    for (const to of reachableSquares(position, from)) {
+      const target = position.board[to]!;
+      if (topOf(target)?.color === color && target.length <= tower.length) count++;
+    }
+  });
+  return count;
+};
 
 describe('draft styles', () => {
   const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -59,5 +72,21 @@ describe('draft styles', () => {
     expect(first.phase).toBe('play');
     expect(towers(first, 'black').every((tower) => tower.height === 1)).toBe(true);
     expect(towers(first, 'white').some((tower) => tower.height > 1)).toBe(true);
+  });
+
+  it('answers the opponent when reacting: fewer pieces left to capture, more threats of its own', () => {
+    const total = (style: DraftStyle) => {
+      const sum = { open: 0, threats: 0 };
+      for (const seed of Array.from({ length: 20 }, (_, i) => i + 1)) {
+        const position = draft({ white: DRAFT_STYLES.towers, black: style }, seed);
+        sum.open += exposed(position, 'black');
+        sum.threats += exposed(position, 'white');
+      }
+      return sum;
+    };
+    const plain = total(DRAFT_STYLES.towers);
+    const reacting = total(DRAFT_STYLES.react);
+    expect(reacting.open).toBeLessThan(plain.open);
+    expect(reacting.threats).toBeGreaterThan(plain.threats);
   });
 });

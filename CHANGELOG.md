@@ -8,6 +8,26 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.14.1] - 2026-12-05
+
+### Fixed
+
+- Notifications with the site closed said only that they could not be turned on when the browser has no service to deliver them. Brave, which keeps that service off, now gets the setting to turn on; other browsers are told to check their notification settings. Both notification settings also ask you to allow notifications for good when the browser asks for how long.
+
+## [0.14.0] - 2026-12-05
+
+### Added
+
+- Notifications with the site closed: in Settings, players with an account can turn them on for each device, and get a notification when it is their turn in a correspondence game or someone challenges them from their profile, even with no page of the site open. A click opens the game or the challenge. They come in the site's language, and only when no page of the site is open, since an open page already tells you. On iPhone and iPad they need the site added to the Home Screen. Signing out on a device turns them off there; the privacy policy describes what is kept.
+
+### Changed
+
+- The computer at levels 4 and 5 drafts against your placements: each piece it places weighs what it could capture on the first move of play and what it would leave you to capture, so it leaves fewer pieces open to your first move and sets up more threats of its own. In 400 games against its previous draft it scored 58% (about +56 Elo).
+
+### Fixed
+
+- A draft position that no game can reach, typed as a FEN, is no longer offered as a start against the computer (from the analysis board or `/computer?fen=`) nor accepted as a study's start: a player to move who already declared done, done declared before placing the Marshal, or a draft that the declarations would already have ended. In such a position, a player who had declared done could keep placing pieces.
+
 ## [0.13.1] - 2026-12-04
 
 ### Changed
@@ -512,7 +532,9 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1
+[0.14.0]: https://github.com/beater-studios/ligungi/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/beater-studios/ligungi/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/beater-studios/ligungi/compare/v0.12.8...v0.13.0
 [0.12.8]: https://github.com/beater-studios/ligungi/compare/v0.12.7...v0.12.8

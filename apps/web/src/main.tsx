@@ -11,6 +11,7 @@ import { inActivity, startActivity } from './discord/activity.ts';
 import { loadPages } from './i18n/content/index.ts';
 import { loadLanguage } from './i18n/index.ts';
 import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
+import { watchPush } from './push.ts';
 import { prefs, resolveLang } from './prefs/prefs.ts';
 import { loadSession, session } from './core/session.ts';
 import { socket } from './core/socket.ts';
@@ -43,6 +44,7 @@ Promise.all([inActivity ? signedOut() : loadSession().catch(signedOut), loadLang
   .catch(() => undefined)
   .finally(() => {
     watchIncoming();
+    if (import.meta.env.PROD && !inActivity) watchPush();
     socket.connect();
     render(<App />, root);
   });

@@ -81,6 +81,12 @@ const problemText = (t: Messages, names: ReturnType<typeof usePieceNames>, probl
       return e.marshalStacked(squareLabel(problem.square));
     case 'waitingInCheck':
       return e.waitingInCheck(t.colors[problem.color]);
+    case 'doneWithMarshalInHand':
+      return e.doneWithMarshalInHand(t.colors[problem.color]);
+    case 'doneToMove':
+      return e.doneToMove(t.colors[problem.color]);
+    case 'draftOver':
+      return e.draftOver;
   }
 };
 

@@ -49,4 +49,6 @@ export const createLimits = (now: () => number) => ({
    * bell, so following and unfollowing in a loop would flood it.
    */
   socialLimiter: new RateLimiter(30, 60_000, now),
+  /** Turning notifications with the site closed on or off per session: each page load of a device with them on checks in once. */
+  pushLimiter: new RateLimiter(30, 60_000, now),
 });

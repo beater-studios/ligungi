@@ -7,7 +7,7 @@ import type { UserRecord } from './users.ts';
  * session asking, marked as the current one.
  */
 export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string) => {
-  const { arenas, challengeStore, config, discord, games, moderation, notices, puzzles, racers, seekStore, sessions, studies, twoFactor, users } = deps;
+  const { arenas, challengeStore, config, discord, games, moderation, notices, push, puzzles, racers, seekStore, sessions, studies, twoFactor, users } = deps;
 
   const userId = user.id;
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -70,6 +70,8 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       lastActive: iso(session.seenAt),
       browser: session.userAgent,
     })),
+    // The devices with notifications on while the site is closed: the browser's push service and when, never the keys.
+    pushDevices: push.exportFor(userId).map(({ service, createdAt }) => ({ service, since: iso(createdAt) })),
     games: games.history.exportFor(userId),
     // Only correspondence challenges and seeks are stored; the others live in memory for at most two hours.
     seeks: seekStore.forUser(userId).map((seek) => ({ id: seek.id, createdAt: iso(seek.createdAt), settings: seek.settings })),

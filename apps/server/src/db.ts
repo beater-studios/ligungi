@@ -442,6 +442,18 @@ const MIGRATIONS = [
   alter table games add column white_blurs integer not null default 0;
   alter table games add column black_blurs integer not null default 0;
   `,
+  `
+  create table push_subscriptions (
+    endpoint text primary key,
+    user_id text not null references users(id) on delete cascade,
+    session_id text not null references sessions(id) on delete cascade,
+    p256dh text not null,
+    auth text not null,
+    created_at integer not null
+  );
+  create index push_subscriptions_user on push_subscriptions(user_id);
+  create index push_subscriptions_session on push_subscriptions(session_id);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

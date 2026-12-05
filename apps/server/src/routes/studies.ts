@@ -1,6 +1,6 @@
 import type { AppDeps } from '../app.ts';
 import { isOrientation, STUDIES_MAX, STUDY_CHAPTER_NAME_MAX, STUDY_CHAPTERS_MAX, STUDY_QUERY_MAX, studyStart, studyText, STUDY_DESCRIPTION_MAX, STUDY_TITLE_MAX, emptyRoot, isStudyTopic, isStudyVisibility, parseStudyRoot, parseStudyTopics, STUDY_SORTS, type StudyList, type StudyRoot } from '@ligungi/protocol';
-import { MODES } from '@ligungi/engine';
+import { MODES, parseFen } from '@ligungi/engine';
 import { HttpError, intParam, sendJson, type Router, type Context } from '../http.ts';
 import { requireUser } from './guards.ts';
 import type { ChapterInput, StudyRecord } from '../studies.ts';
@@ -135,7 +135,8 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
       const text = name === undefined ? current.name : studyText(name, STUDY_CHAPTER_NAME_MAX, true);
       const side = orientation === undefined ? current.orientation : orientation;
       if (text === null || !isOrientation(side)) throw new HttpError('invalidChapter');
-      const tree = root === undefined ? current.root : checkedRoot(studyStart(current.fen)!, root);
+      // The stored start was checked when the chapter was made; checks added since must not lock an older chapter.
+      const tree = root === undefined ? current.root : checkedRoot(parseFen(current.fen), root);
       studies.updateChapter(study.id, current.id, { name: text, orientation: side, root: tree });
       sendJson(ctx.res, 200, { ok: true });
     })

@@ -1,4 +1,5 @@
 import { DISCORD_TIERS, type DiscordTier } from '@ligungi/protocol';
+import { vapidKeys, type PushConfig } from './push.ts';
 
 /**
  * Where the client IP comes from, for rate limiting:
@@ -61,6 +62,8 @@ export interface ServerConfig {
   readonly claimAfterMs: number;
   readonly now: () => number;
   readonly discord: DiscordConfig | null;
+  /** Notifications with the site closed (Web Push); null runs without them. */
+  readonly push: PushConfig | null;
   /** Creates the weekly Arena on its own (`ARENAS=off` turns it off). */
   readonly arenas: boolean;
   /** How the server reaches Discord; tests replace it. */
@@ -98,6 +101,18 @@ const parseDiscord = (env: NodeJS.ProcessEnv): DiscordConfig | null => {
   return { clientId, clientSecret, redirectUri, tokenKey, bot, reports, arena };
 };
 
+/**
+ * The VAPID keys that sign each push (RFC 8292): the P-256 public key (65 bytes) and private key (32 bytes) in
+ * base64url, from `node src/cli.ts push keys`, and a contact for the push services (`mailto:` or `https:`). Changing the
+ * keys makes every device turn the notifications on again.
+ */
+const parsePush = (env: NodeJS.ProcessEnv): PushConfig | null => {
+  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } = env;
+  if (!publicKey || !privateKey || !subject) return null;
+  if (!/^(mailto:|https:\/\/)\S+$/.test(subject)) throw new Error('VAPID_SUBJECT must be a mailto: or https: address');
+  return { ...vapidKeys(publicKey, privateKey), subject };
+};
+
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => ({
   port: Number(env.PORT ?? 4000),
   host: env.HOST ?? '0.0.0.0',
@@ -110,6 +125,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig =
   claimAfterMs: Number(env.CLAIM_AFTER_MS ?? 30_000),
   now: Date.now,
   discord: parseDiscord(env),
+  push: parsePush(env),
   arenas: env.ARENAS !== 'off',
   fetch: (input, init) => fetch(input, init),
 });

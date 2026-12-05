@@ -258,6 +258,8 @@ export const SCHEMA = {
   'editor.problems.marshalCovered': text<[square: string]>('square'),
   'editor.problems.marshalStacked': text<[square: string]>('square'),
   'editor.problems.waitingInCheck': text<[color: string]>('color'),
+  'editor.problems.doneWithMarshalInHand': text<[color: string]>('color'),
+  'editor.problems.doneToMove': text<[color: string]>('color'),
 
   'trainer.level': text<[n: number]>('n'),
 

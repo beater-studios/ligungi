@@ -174,7 +174,9 @@
     "arenaNotFound": "Arena not found.",
     "arenaOver": "This Arena is over.",
     "berserkUnavailable": "Berserk is only for Arena games, before your first move.",
-    "seasonNotFound": "Season not found."
+    "seasonNotFound": "Season not found.",
+    "pushDisabled": "This server does not send notifications with the site closed.",
+    "invalidPushSubscription": "The browser sent an invalid notification subscription."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -1657,7 +1659,10 @@
       "tooHigh": "A tower of {height} pieces on {square}; this mode allows {max}.",
       "marshalCovered": "A piece stands on the Marshal on {square}: nothing may be on top of it.",
       "marshalStacked": "The Marshal on {square} stands on another piece, which this mode does not allow.",
-      "waitingInCheck": "{color}: the Marshal is attacked when it is not their turn, so the last move would have been illegal. Change who moves or the position."
+      "waitingInCheck": "{color}: the Marshal is attacked when it is not their turn, so the last move would have been illegal. Change who moves or the position.",
+      "doneWithMarshalInHand": "{color}: declared done before placing the Marshal, which the draft does not allow.",
+      "doneToMove": "{color}: already declared done, so it cannot be their turn in the draft. Change who moves.",
+      "draftOver": "The draft would already be over: the second player declared done (in a free draft, both players did)."
     }
   },
   "settings": {
@@ -1729,10 +1734,17 @@
     },
     "byoyomiCountHelp": "In the last seconds of each period: a beep when they start, the browser's voice counting in your language, or the sound set's countdown, second by second.",
     "notifications": "Browser notifications",
-    "notificationsHelp": "With the site open in another tab or window, the browser tells you when it is your turn, when your game starts and when a challenge arrives.",
+    "notificationsHelp": "With the site open in another tab or window, the browser tells you when it is your turn, when your game starts and when a challenge arrives. If the browser asks for how long to allow them, choose always: an allowance until the site closes turns them off again.",
     "notificationsBlocked": "The browser is blocking notifications from this site. Allow them in the site permissions (the icon beside the address) and turn this on again.",
     "notificationsUnsupported": "This browser does not show notifications from the site.",
     "notificationsSample": "Notifications are on.",
+    "push": "Notifications with the site closed",
+    "pushHelp": "On this device, you get a notification when it is your turn in a correspondence game or when someone challenges you, even with the site closed. If the browser asks for how long to allow them, choose always.",
+    "pushSignIn": "Sign in to get them on this device.",
+    "pushUnsupported": "This browser cannot get notifications with the site closed. On iPhone and iPad, add ligungi to the Home Screen first and open it from there.",
+    "pushFailed": "They could not be turned on. Try again in a moment.",
+    "pushNoService": "This browser allows the site's notifications but has no service to deliver them with the site closed. Check its notification settings, or use another browser.",
+    "pushNoServiceBrave": "Brave keeps the service that delivers them off. In Brave, open Settings > Privacy and security, turn on “Use Google services for push messaging”, restart Brave and try again.",
     "viewOnBoard": "View on the board",
     "language": "Language",
     "auto": "Automatic",

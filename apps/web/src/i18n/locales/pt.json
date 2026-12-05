@@ -174,7 +174,9 @@
     "arenaNotFound": "Arena não encontrada.",
     "arenaOver": "Essa Arena já terminou.",
     "berserkUnavailable": "Só dá para usar o berserk numa partida da Arena, antes do seu primeiro lance.",
-    "seasonNotFound": "Temporada não encontrada."
+    "seasonNotFound": "Temporada não encontrada.",
+    "pushDisabled": "Este servidor não envia notificações com o site fechado.",
+    "invalidPushSubscription": "O navegador enviou uma inscrição de notificações inválida."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -1657,7 +1659,10 @@
       "tooHigh": "Torre de {height} peças em {square}; neste modo o máximo é {max}.",
       "marshalCovered": "Há peça sobre o Marechal em {square}: nada pode ficar em cima dele.",
       "marshalStacked": "O Marechal em {square} está sobre outra peça, o que este modo não permite.",
-      "waitingInCheck": "{color}: o Marechal está atacado sem ser a vez dele, então o último lance teria sido ilegal. Troque a vez de jogar ou a posição."
+      "waitingInCheck": "{color}: o Marechal está atacado sem ser a vez dele, então o último lance teria sido ilegal. Troque a vez de jogar ou a posição.",
+      "doneWithMarshalInHand": "{color}: declarou pronto antes de colocar o Marechal, o que o draft não permite.",
+      "doneToMove": "{color}: já declarou pronto, então não pode ser a vez desse lado no draft. Troque a vez de jogar.",
+      "draftOver": "O draft já teria terminado: o segundo jogador declarou pronto (no draft livre, os dois declararam)."
     }
   },
   "settings": {
@@ -1729,10 +1734,17 @@
     },
     "byoyomiCountHelp": "Nos últimos segundos de cada período: um bipe quando começam, a voz do navegador contando no seu idioma, ou a contagem do conjunto de sons, segundo a segundo.",
     "notifications": "Notificações do navegador",
-    "notificationsHelp": "Com o site aberto em outra aba ou janela, o navegador avisa quando é a sua vez, quando sua partida começa e quando chega um desafio.",
+    "notificationsHelp": "Com o site aberto em outra aba ou janela, o navegador avisa quando é a sua vez, quando sua partida começa e quando chega um desafio. Se o navegador perguntar por quanto tempo permitir, escolha sempre: uma permissão só até fechar o site as desliga de novo.",
     "notificationsBlocked": "O navegador está bloqueando as notificações deste site. Libere nas permissões do site (o ícone ao lado do endereço) e ligue de novo.",
     "notificationsUnsupported": "Este navegador não mostra notificações do site.",
     "notificationsSample": "As notificações estão ligadas.",
+    "push": "Notificações com o site fechado",
+    "pushHelp": "Neste aparelho, você recebe uma notificação quando é a sua vez numa partida por correspondência ou quando alguém te desafia, mesmo com o site fechado. Se o navegador perguntar por quanto tempo permitir, escolha sempre.",
+    "pushSignIn": "Entre na sua conta para recebê-las neste aparelho.",
+    "pushUnsupported": "Este navegador não recebe notificações com o site fechado. No iPhone e no iPad, adicione o ligungi à Tela de Início e abra por lá.",
+    "pushFailed": "Não foi possível ligar. Tente de novo daqui a pouco.",
+    "pushNoService": "Este navegador permite as notificações do site, mas não tem um serviço para entregá-las com o site fechado. Confira as configurações de notificação dele ou use outro navegador.",
+    "pushNoServiceBrave": "O Brave deixa desligado o serviço que entrega essas notificações. No Brave, abra Configurações > Privacidade e segurança, ligue “Usar os serviços do Google para mensagens push”, reinicie o Brave e tente de novo.",
     "viewOnBoard": "Ver no tabuleiro",
     "language": "Idioma",
     "auto": "Automático",

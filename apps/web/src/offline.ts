@@ -1,3 +1,5 @@
+import { navigate } from './core/router.ts';
+
 /**
  * The service worker (built by scripts/prerender.ts from scripts/sw.js) answers page loads that fail for lack of a
  * connection. In the installed app it also keeps the pages that need no server, so they open offline; in a browser
@@ -26,6 +28,11 @@ export const registerServiceWorker = (): void => {
       })
       .catch(() => undefined);
   };
+  // A click on a notification shown with the site closed opens the game in a page that was already open.
+  navigator.serviceWorker.addEventListener('message', (event: MessageEvent<unknown>) => {
+    const { t, path } = (event.data ?? {}) as { t?: unknown; path?: unknown };
+    if (t === 'open' && typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) navigate(path);
+  });
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });
   // Installed from this tab: keep the offline pages now, so the app works offline from its first launch.

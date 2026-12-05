@@ -71,6 +71,23 @@ export const offlineTexts = (lang: Lang): OfflineTexts => {
   };
 };
 
+/** Where the player's name goes in `PushTexts`; the service worker puts the name in its place. */
+const NAME_SLOT = '\u0001';
+
+/** The texts of the notifications shown with the site closed (Web Push), which the service worker builds from a push. */
+export const pushTexts = (lang: Lang): PushTexts => {
+  const t = messagesFor(lang);
+  return { lang: localeOf(lang), turn: t.nav.turnAgainst(NAME_SLOT), challenge: t.notify.challenge(NAME_SLOT), anonymous: t.common.anonymous, modes: t.modes };
+};
+
+export interface PushTexts {
+  readonly lang: string;
+  readonly turn: string;
+  readonly challenge: string;
+  readonly anonymous: string;
+  readonly modes: Readonly<Record<string, string>>;
+}
+
 export interface OfflineTexts {
   readonly lang: string;
   readonly pageTitle: string;

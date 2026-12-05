@@ -194,12 +194,14 @@ export class Sessions {
   /** Logging in or out rotates the session id to prevent fixation. */
   /** The user agent is kept only for signed-in sessions, which list it on the account page. */
   rotate(previous: string, userId: string | null, userAgent?: string): Session {
-    this.#db.prepare('delete from sessions where id = ?').run(previous);
     const id = randomId(24);
     const now = this.#now();
     this.#db
       .prepare('insert into sessions (id, user_id, created_at, seen_at, user_agent) values (?, ?, ?, ?, ?)')
       .run(id, userId, now, now, userId ? userAgentOf(userAgent) : null);
+    // The same player keeps the devices with notifications on (a new password rotates the session); signing out drops them.
+    if (userId) this.#db.prepare('update push_subscriptions set session_id = ? where session_id = ? and user_id = ?').run(id, previous, userId);
+    this.#db.prepare('delete from sessions where id = ?').run(previous);
     return { id, userId };
   }
 }

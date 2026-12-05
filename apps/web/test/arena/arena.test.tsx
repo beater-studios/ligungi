@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ArenaList, ArenaStanding, ArenaView } from '@ligungi/protocol';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, user } from '../support/fixtures.ts';
 
@@ -114,5 +114,67 @@ describe('the Weekly Arena', () => {
     server.get('/api/arena', { current: null, recent: [] } satisfies ArenaList);
     await openSite('/arena', { account: ALICE });
     expect(find('.ligungi-arena .ligungi-notice').textContent).not.toBe('');
+  });
+});
+
+describe("a finished Arena's image for social media", () => {
+  /** What a 2D context was asked to draw: the texts, and the size of the canvas it drew on. */
+  const drawn = { texts: [] as string[], sizes: [] as string[] };
+  const context = new Proxy(
+    {},
+    {
+      get: (_, name) => {
+        if (name === 'fillText') return (text: string) => void drawn.texts.push(String(text));
+        if (name === 'measureText') return (text: string) => ({ width: String(text).length * 10 });
+        if (name === 'createRadialGradient' || name === 'createLinearGradient') return () => ({ addColorStop: () => undefined });
+        return () => undefined;
+      },
+      set: () => true,
+    },
+  );
+
+  beforeEach(() => {
+    drawn.texts.length = 0;
+    drawn.sizes.length = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      drawn.sizes.push(`${this.width}x${this.height}`);
+      return context as unknown as CanvasRenderingContext2D;
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => callback(new Blob(['png'], { type: 'image/png' })));
+    Object.assign(URL, { createObjectURL: () => 'blob:podium', revokeObjectURL: () => undefined });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('draws the podium in the size of each network and saves it with the date', async () => {
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      if (this.download) saved.push(this.download);
+    });
+    server.get(
+      '/api/arena/:id',
+      arena({
+        status: 'finished',
+        startedAt: START,
+        endsAt: START + 7_200_000,
+        finishedAt: START + 7_200_000,
+        players: 4,
+        standings: [standing(1, ALICE, 12, { trophy: 'arenaChampion' }), standing(2, BOB, 8), standing(3, CAROL, 4), standing(4, user('dave'), 0)],
+      }),
+    );
+    await openSite('/arena/arena001', { account: ALICE });
+    const save = async (option: number) => {
+      await click(find('.ligungi-share-image > button'));
+      await click(findAll('.ligungi-share-image__menu button')[option]);
+    };
+    await save(0);
+    // Saving closes the menu, as a choice does.
+    expect(document.querySelector('.ligungi-share-image__menu')).toBeNull();
+    await save(1);
+    const day = new Date(START).toISOString().slice(0, 10);
+    expect(saved).toEqual([`ligungi-arena-${day}-instagram.png`, `ligungi-arena-${day}-x.png`]);
+    expect(drawn.sizes).toEqual(['1080x1350', '1200x675']);
+    expect(drawn.texts).toEqual(expect.arrayContaining(['alice', 'bob', 'carol', '12', 'Weekly Arena']));
+    // Only the podium is drawn: the fourth player is not on it.
+    expect(drawn.texts).not.toContain('dave');
   });
 });

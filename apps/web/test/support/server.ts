@@ -6,6 +6,8 @@ export interface Call {
   readonly path: string;
   readonly query: URLSearchParams;
   readonly body: unknown;
+  /** The request's headers, names in lowercase. */
+  readonly headers: Readonly<Record<string, string>>;
 }
 
 const STATUS = Symbol('status');
@@ -165,7 +167,9 @@ export class FakeServer {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost');
     const method = (init.method ?? 'GET').toUpperCase();
     const body = typeof init.body === 'string' && init.body ? (JSON.parse(init.body) as unknown) : null;
-    const call: Call = { method, path: url.pathname, query: url.searchParams, body };
+    // Headers takes every form fetch accepts (an object, pairs or Headers) and gives the names in lowercase.
+    const headers = Object.fromEntries(new Headers(init.headers).entries());
+    const call: Call = { method, path: url.pathname, query: url.searchParams, body, headers };
     this.calls.push(call);
     let best: { route: Route; match: RegExpExecArray } | null = null;
     for (const route of this.#routes) {

@@ -319,6 +319,50 @@ describe('komugi player', () => {
     expect(w.searches()).toHaveLength(2);
   });
 
+  it('decides the owed done anew when Komugi answers the turn that made it again', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([]));
+    const w = await worker();
+    w.ready();
+    answer(w, await searched(), 'D:marshal@9-5+done');
+    await first;
+    // A fresh search of that turn (after a takeback; here at another level, so the answer cache does not answer it)
+    // places the same piece without 終.
+    const again = player.turn(game([], 'sharp'));
+    answer(w, await searched(2), 'D:marshal@9-5');
+    expect(await again).toEqual({ ok: true, moves: [marshal(5, 9)], stats: STATS });
+    // Black places: Komugi searches its next placement instead of playing the done it no longer chose.
+    void player.turn(game([marshal(5, 9), marshal(5, 1)], 'sharp'));
+    await searched(3);
+  });
+
+  it('delivers nothing for an owed done when its turn is cancelled before it resumes, and plays it when asked again', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([]));
+    const w = await worker();
+    w.ready();
+    answer(w, await searched(), 'D:marshal@9-5+done');
+    await first;
+    const owed = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    player.cancel();
+    expect(await owed).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
+    expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toEqual({ ok: true, moves: [{ kind: 'done' }], stats: null });
+    expect(w.searches()).toHaveLength(1);
+  });
+
+  it('cancels the turn under way when the next one is refused, so its search answers nobody', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    const w = await worker();
+    w.ready();
+    const search = await searched();
+    // Moves that do not lead to the position: refused before any search.
+    const other = game([marshal(4, 9), marshal(5, 1)]);
+    expect(await player.turn({ ...other, moves: [marshal(5, 9), marshal(5, 1)] })).toMatchObject({ ok: false, failure: { code: 'bridge-error' } });
+    answer(w, search, 'D:soldier@7-5');
+    expect(await first).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
+  });
+
   it('tries a model that failed to load again in a new game', async () => {
     const { player, server } = setup({ model: MODEL.map((byte, index) => (index === 0 ? byte ^ 1 : byte)) });
     expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toMatchObject({ ok: false, failure: { code: 'sha-mismatch' } });

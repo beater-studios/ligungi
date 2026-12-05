@@ -899,13 +899,18 @@ describe('komugi assets', () => {
     'http://localhost/komugi/models.json': INDEX,
     [CARD_URL]: CARD,
     'http://localhost/komugi/model.onnx': 'the model',
+    'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs': 'the runtime module',
+    'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm': 'the runtime',
   };
 
   it('reads what the assets step installed, as absolute URLs', async () => {
     const found = await findKomugiAssets('http://localhost/computer', site(INSTALLED));
     expect(found).toEqual(ASSETS);
     const webgpu = { mjs: { path: 'ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs' }, wasm: { path: 'ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm' } };
-    const both = await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }));
+    const webgpuFiles = { 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs': 'module', 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm': 'runtime' };
+    const both = await findKomugiAssets('http://localhost/', site({ ...INSTALLED, ...webgpuFiles, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }));
+    // Every runtime file listed must be there, the WebGPU build's too.
+    expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }))).toBe('missing');
     expect(typeof both === 'object' && both.ortAssets.webgpu).toEqual({ mjs: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs', wasm: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm' });
   });
 
@@ -970,6 +975,30 @@ describe('komugi assets', () => {
     // The model path in the card is held to the same rule.
     const offSite = { ...CARD, assets: { ...CARD.assets, onnx: { ...CARD.assets.onnx, path: 'https://cdn.example/model.onnx' } } };
     expect(await findKomugiAssets('http://localhost/', site({ ...files, [CARD_URL]: offSite }))).toBe('missing');
+  });
+
+  it('finds them missing when a runtime file is not there, or the card is one the loader refuses', async () => {
+    const requests: string[] = [];
+    const served = site(INSTALLED);
+    const recorded = async (url: string, _signal: AbortSignal, method: 'GET' | 'HEAD') => (requests.push(`${method} ${url}`), served(url));
+    expect(await findKomugiAssets('http://localhost/', recorded)).toEqual(ASSETS);
+    // Asked for, not downloaded.
+    expect(requests.filter((request) => request.includes('/ort-1.31.1/')).sort()).toEqual([
+      'HEAD http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs',
+      'HEAD http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm',
+    ]);
+    for (const runtime of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
+      const without = Object.fromEntries(Object.entries(INSTALLED).filter(([url]) => !url.endsWith(`/${runtime}`)));
+      expect(await findKomugiAssets('http://localhost/', site(without)), runtime).toBe('missing');
+    }
+    // A card with no sha256 for its model, or made for another action encoding: the loader would refuse it.
+    const unverifiable = { ...CARD, assets: { ...CARD.assets, onnx: { path: CARD.assets.onnx.path } } };
+    expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, [CARD_URL]: unverifiable }))).toBe('missing');
+    const otherEncoding = { ...CARD, compatibilityKey: { ...CARD.compatibilityKey, actionEncodingVersion: CARD.compatibilityKey.actionEncodingVersion + 1 } };
+    expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, [CARD_URL]: otherEncoding }))).toBe('missing');
+    // A runtime file that gets no answer leaves the lookup unknown.
+    const busy = async (url: string) => (url.endsWith('.wasm') ? new Response('busy', { status: 503 }) : served(url));
+    expect(await findKomugiAssets('http://localhost/', busy)).toBe('unreachable');
   });
 
   it('finds them missing when a path is empty, which would otherwise name the file that holds it', async () => {

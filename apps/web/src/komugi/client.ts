@@ -3,7 +3,7 @@
 // Every failure comes back as a value: the page says why (in the player's language, from the failure's code)
 // and offers Try again, and no other engine ever moves in Komugi's place.
 
-import { KomugiClient, loadModel, resolveLevel } from '@komugi-ai/engine';
+import { KomugiClient, loadModel, resolveLevel, resolveModelCard } from '@komugi-ai/engine';
 import type { KomugiFailureCode as EngineFailureCode, KomugiOrtAssets, KomugiWorkerFactory, LevelName, LoadModelOptions, WorkerReplyOk, WorkerStats } from '@komugi-ai/engine';
 import { moveToString, type Color, type Move, type Position } from '@ligungi/engine';
 import { KOMUGI_RULES, komugiPlays, komugiReplyMapper, komugiSearchInput, pendingDone, type KomugiSearchInput } from './bridge.ts';
@@ -41,9 +41,10 @@ export const komugiRequest = (url: string): RequestInit => (/\.json(?:[?#]|$)/.t
 
 /**
  * What the server has: the installed assets, `missing` when none are installed or they cannot be used (a 404, the
- * dev server's HTML page in their place, files that are malformed, recommend no model or lead off the site, or a
- * recommended model whose card or model file is not there), or `unreachable` when the lookup itself failed (no
- * connection, a server error, or no answer in time), which says nothing about what is installed.
+ * dev server's HTML page in their place, files that are malformed, recommend no model or lead off the site, a
+ * recommended model whose card or model file is not there, a card the loader would refuse, or a runtime file that is
+ * not there), or `unreachable` when the lookup itself failed (no connection, a server error, or no answer in time),
+ * which says nothing about what is installed.
  */
 export type KomugiAssetsLookup = KomugiAssets | 'missing' | 'unreachable';
 
@@ -117,11 +118,16 @@ const read = async (url: string, { json, head }: Lookup): Promise<KomugiAssetsLo
   if (ort?.status !== 'fulfilled' || index?.status !== 'fulfilled') return 'missing';
   const assets = installed(url, ort.value, index.value);
   if (assets === 'missing') return assets;
-  // The recommended model must be there too: its card, and the model file the card names (asked for, not downloaded).
+  // The recommended model must be there too: a card the loader accepts (its fields, its model's sha256, this engine's
+  // action encoding) and the model file it names, and so must every runtime file listed. Files are asked for with HEAD,
+  // not downloaded.
   try {
-    const card = await json(assets.cardUrl);
-    await head(onSite(assets.cardUrl, text(card, 'assets', 'onnx', 'path')));
-    return assets;
+    const resolution = resolveModelCard(await json(assets.cardUrl), (asset) => onSite(assets.cardUrl, asset.path));
+    if (resolution.status === 'failed') return 'missing';
+    const { wasm, webgpu } = assets.ortAssets;
+    const probes = await Promise.allSettled([resolution.model.url, wasm.mjs, wasm.wasm, ...(webgpu ? [webgpu.mjs, webgpu.wasm] : [])].map(head));
+    if (probes.some((probe) => probe.status === 'rejected' && probe.reason instanceof Unreachable)) return 'unreachable';
+    return probes.every((probe) => probe.status === 'fulfilled') ? assets : 'missing';
   } catch (error) {
     return error instanceof Unreachable ? 'unreachable' : 'missing';
   }

@@ -48,6 +48,21 @@ jobs:
       # Every package in the lockfile resolves to the npm registry over HTTPS, with an integrity hash.
       - run: npm run lint:lockfile
 
+  # Every file declares its copyright and license (REUSE.toml, licenses in LICENSES/). The FSFE's own image, pinned by
+  # tag and digest, run as the runner's user so git inside it accepts the checkout.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: >-
+          docker run --rm --user "$(id -u):$(id -g)"
+          -v "$PWD:/data" -w /data
+          fsfe/reuse:6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6
+          lint
+
   # Publishes the tag and release of each new CHANGELOG.md version, once the checks pass on main (scripts/release.ts).
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

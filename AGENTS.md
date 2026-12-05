@@ -31,7 +31,7 @@ npm run build                    # builds apps/web/dist
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
 
-A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint` and `dco` (every commit signed off, `dco.yml`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
+A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint`, `dco` (every commit signed off, `dco.yml`) and `reuse` (every file has its copyright and license) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
 
 ## Game rules
 
@@ -82,6 +82,7 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 ## Assets and legal
 
 - License: AGPL-3.0-or-later. Any new asset (image, font, sound, code) must be AGPL-compatible.
+- The repository follows the REUSE specification: a file from elsewhere, or with a license other than the project's, gets an annotation in `REUSE.toml` (its copyright and SPDX license) and its license text in `LICENSES/` (`reuse download <id>`), next to the README that says where it comes from. CI runs `reuse lint`.
 - Never add HUNTER×HUNTER artwork, logos or depictions of its characters (images, likenesses, their story), nor the lichess name, logo or favicon. A name that is also an ordinary word may be used on its own, as Komugi ("wheat" in Japanese) for a computer opponent, but never together with the character's image or the series' branding.
 - `references/` holds third-party material and is git-ignored except its README. Never commit its content.
 

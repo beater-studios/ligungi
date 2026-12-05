@@ -19,7 +19,7 @@ npm install
 npm run dev        # server on :4000 and site on http://localhost:5173
 ```
 
-Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), and CodeRabbit may leave review comments:
+Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), the license of every file ([REUSE](https://reuse.software/)), and CodeRabbit may leave review comments:
 
 ```sh
 npm run typecheck
@@ -58,7 +58,7 @@ Every change to how the software behaves adds or updates tests: a new feature ge
 - **Server errors** are stable codes in `packages/@ligungi/protocol/src/errors.ts`, translated by the site. Never send free-form error text that the client has to display.
 - **UI components:** forms use the shared components in `apps/web/src/components/ui.tsx`. Run the site and open `/design` to see every component, color and pattern before building a screen.
 - **Look and feel:** the site reuses lichess's styles. The SCSS in `apps/web/vendor/lila` is copied unmodified from lila (see its `NOTICE.md`). Our own styles live in the partials under `apps/web/src/styles/ligungi/`, one per area, imported in order by `apps/web/src/styles/ligungi.scss`.
-- **Assets:** never add HUNTER×HUNTER artwork, logos or depictions of its characters, nor the lichess name, logo or favicon. A name that is also an ordinary word (such as Komugi, "wheat" in Japanese) may be used on its own, never with the character's image or the series' branding. Any new asset (image, font, sound) must have a license compatible with the AGPL.
+- **Assets:** never add HUNTER×HUNTER artwork, logos or depictions of its characters, nor the lichess name, logo or favicon. A name that is also an ordinary word (such as Komugi, "wheat" in Japanese) may be used on its own, never with the character's image or the series' branding. Any new asset (image, font, sound) must have a license compatible with the AGPL. The repository follows [REUSE](https://reuse.software/): a file from elsewhere is declared in [REUSE.toml](REUSE.toml) with its copyright and license, with the license text in `LICENSES/`, and CI checks every file with `reuse lint` (run it locally with `uvx reuse lint` or `pipx run reuse lint`).
 
 ## Translations
 

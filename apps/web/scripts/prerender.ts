@@ -125,7 +125,20 @@ for (const lang of app.LANGS) {
 const escapeHtml = (text: string): string =>
   text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char);
 
-// Self-contained, since nothing else is cached: inline styles and logo, lila's colors, the theme from the system.
+// Self-contained, since nothing else is cached: its own small stylesheet (kept by the worker with the page, so the CSP
+// can refuse every <style> element), the logo inline, lila's colors, the theme from the system.
+const OFFLINE_CSS = `:root { color-scheme: dark; --bg: #161512; --box: #262421; --text: #bababa; --strong: #e2e2e2; --accent: #3692e7; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #edebe9; --box: #fff; --text: #4d4d4d; --strong: #222; --accent: #1b78d0; } }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 26rem; margin: 1rem; padding: 2rem; background: var(--box); border-radius: 6px; text-align: center; }
+.logo svg { width: 4rem; height: 4rem; }
+h1 { margin: 0.5rem 0; color: var(--strong); font-size: 1.5rem; font-weight: 500; }
+a { display: inline-block; margin-top: 1rem; padding: 0.6rem 1.4rem; border-radius: 4px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; }
+.works { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--text) 25%, transparent); }
+.works ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.works a { display: block; margin: 0; padding: 0.5rem 1rem; background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; text-transform: none; }
+`;
+const offlineStyle = `/assets/offline-${createHash('sha256').update(OFFLINE_CSS).digest('hex').slice(0, 12)}.css`;
 const logo = readFileSync(join(root, 'public', 'favicon.svg'), 'utf8').trim();
 /** `installed`: the installed app's version, which also links to the pages kept offline. */
 const offlinePage = (lang: Lang, installed: boolean): string => {
@@ -144,18 +157,7 @@ ${t.links.map((link) => `          <li><a href="${link.href}">${escapeHtml(link.
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>${escapeHtml(t.pageTitle)} · ligungi</title>
-    <style>
-      :root { color-scheme: dark; --bg: #161512; --box: #262421; --text: #bababa; --strong: #e2e2e2; --accent: #3692e7; }
-      @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #edebe9; --box: #fff; --text: #4d4d4d; --strong: #222; --accent: #1b78d0; } }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-      main { max-width: 26rem; margin: 1rem; padding: 2rem; background: var(--box); border-radius: 6px; text-align: center; }
-      .logo svg { width: 4rem; height: 4rem; }
-      h1 { margin: 0.5rem 0; color: var(--strong); font-size: 1.5rem; font-weight: 500; }
-      a { display: inline-block; margin-top: 1rem; padding: 0.6rem 1.4rem; border-radius: 4px; background: var(--accent); color: #fff; text-decoration: none; text-transform: uppercase; }
-      .works { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--text) 25%, transparent); }
-      .works ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
-      .works a { display: block; margin: 0; padding: 0.5rem 1rem; background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; text-transform: none; }
-    </style>
+    <link rel="stylesheet" href="${offlineStyle}" />
   </head>
   <body>
     <main>
@@ -168,6 +170,7 @@ ${t.links.map((link) => `          <li><a href="${link.href}">${escapeHtml(link.
 </html>
 `;
 };
+writeFileSync(join(dist, offlineStyle), OFFLINE_CSS);
 const offlineDir = join(dist, 'offline');
 rmSync(offlineDir, { recursive: true, force: true });
 mkdirSync(offlineDir, { recursive: true });
@@ -193,7 +196,7 @@ const worker = readFileSync(join(root, 'scripts', 'sw.js'), 'utf8');
 if (!BUILD_LINE.test(worker)) throw new Error('scripts/sw.js lost its BUILD line');
 // The notification texts per language: a push carries only the facts (whose turn, which mode), never words.
 const push = Object.fromEntries(app.LANGS.map((lang) => [lang, app.pushTexts(lang)]));
-const build = { cache: `ligungi-offline-${offlineHash.digest('hex').slice(0, 12)}`, langs: app.LANGS, assets, pages: app.OFFLINE_PAGES, push };
+const build = { cache: `ligungi-offline-${offlineHash.digest('hex').slice(0, 12)}`, langs: app.LANGS, style: offlineStyle, assets, pages: app.OFFLINE_PAGES, push };
 writeFileSync(join(dist, 'sw.js'), worker.replace(BUILD_LINE, () => `const BUILD = ${JSON.stringify(build)};`));
 
 const alternates = (path: string): string =>

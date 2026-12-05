@@ -90,7 +90,9 @@ const contentSecurityPolicy = (analytics: boolean, embedded = false, https = fal
     `connect-src 'self'${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
     // Inside Discord the call's people show with their Discord avatars.
     `img-src 'self' data:${embedded ? ' https://cdn.discordapp.com' : ''}`,
+    // Inline style attributes stay allowed (the board and the components set them); a <style> element never is.
     "style-src 'self' 'unsafe-inline'",
+    "style-src-elem 'self'",
     "font-src 'self' data:",
     "worker-src 'self' blob:",
     "base-uri 'none'",

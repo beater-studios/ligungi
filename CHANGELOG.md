@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-05
+
+### Security
+
+- The site's content security policy refuses any `<style>` element, the way injected CSS would come in; style attributes, which the board and the components use, still work. The "no connection" page now loads its own small stylesheet, kept by the service worker with the page. The site also requires TLS 1.3 now.
+
 ## [0.15.1] - 2026-12-05
 
 ### Changed
@@ -556,7 +562,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/beater-studios/ligungi/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/beater-studios/ligungi/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/beater-studios/ligungi/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1

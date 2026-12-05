@@ -357,6 +357,8 @@ describe('headers', () => {
     expect(csp).toContain("connect-src 'self';");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
+    // Style attributes stay allowed, but no <style> element, the way injected CSS would come in.
+    expect(csp).toContain("style-src-elem 'self';");
     expect(csp).not.toContain('cloudflareinsights');
   });
 

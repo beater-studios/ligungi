@@ -74,3 +74,28 @@ describe('service worker notifications', () => {
     expect(closed.openWindow).toHaveBeenCalledWith('/');
   });
 });
+
+describe('service worker offline page', () => {
+  it('keeps the "no connection" pages together with their stylesheet', async () => {
+    const added: string[][] = [];
+    const cache = { addAll: async (urls: string[]) => void added.push(urls), match: async () => undefined };
+    const source = readFileSync(join(__dirname, '..', 'scripts', 'sw.js'), 'utf8').replace(
+      /^const BUILD = .*;$/m,
+      () => `const BUILD = ${JSON.stringify({ cache: 'test', langs: ['en', 'pt'], style: '/assets/offline-abc.css', assets: [], pages: [], push: TEXTS })};`,
+    );
+    const listeners = new Map<string, Listener>();
+    const self = {
+      location: new URL('https://ligungi.org/sw.js'),
+      navigator: { languages: ['en'] },
+      addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
+      skipWaiting: async () => undefined,
+      registration: {},
+      clients: {},
+    };
+    runInNewContext(source, { self, caches: { open: async () => cache, keys: async () => [], match: async () => undefined }, URL, Response, fetch });
+    let pending: Promise<unknown> = Promise.resolve();
+    listeners.get('install')!({ waitUntil: (promise: Promise<unknown>) => void (pending = promise) });
+    await pending;
+    expect(added).toEqual([['/offline/en.html', '/offline/pt.html', '/assets/offline-abc.css']]);
+  });
+});

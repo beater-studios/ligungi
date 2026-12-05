@@ -6,7 +6,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more).
 
 | Item | Why | Size | Notes |
 |---|---|---|---|
-| Draft styles for the computer | The computer's draft was close to random (`draftMove` in `packages/@ligungi/bot/src/levels.ts`): it never stacked and its front pieces all stood on tier 1, the weakness stepping exploits | M | Our own draft rules with a few parameters (where the Marshal goes, how often to stack and where, stepping, how many pieces to keep in hand), with some randomness so the computer stays hard to predict. Each style is measured with the tuning match (`scripts/tune.ts match --draft`) and kept only if it wins by a clear margin, as the weights were. Done: `towers` (stacks on the front rank) is the draft of levels 4 and 5 (+51 Elo against the old draft); `steps` and `reserve` made no clear difference. Retuning the weights on 1,000 games with the new draft changed nothing: every step away from the current weights did worse on the games kept apart, so they already fit it. Still to do: let the style react to the opponent's placements. |
 | Game library (curated collections of notable games) | Study material once there are good games to show | M | Collections of games from the site or imported, opened in the analysis board. |
 | Coaches directory | Connects learners with teachers | S | Profiles that opt in, with languages and contact links. |
 | Videos library | Curated learning content | S | A curated list of links (YouTube and similar), filtered by language and level. |

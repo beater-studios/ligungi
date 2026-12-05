@@ -8,6 +8,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Notifications with the site closed: in Settings, players with an account can turn them on for each device, and get a notification when it is their turn in a correspondence game or someone challenges them from their profile, even with no page of the site open. A click opens the game or the challenge. They come in the site's language, and only when no page of the site is open, since an open page already tells you. On iPhone and iPad they need the site added to the Home Screen. Signing out on a device turns them off there; the privacy policy describes what is kept.
 
+### Changed
+
+- The computer at levels 4 and 5 drafts against your placements: each piece it places weighs what it could capture on the first move of play and what it would leave you to capture, so it leaves fewer pieces open to your first move and sets up more threats of its own. In 400 games against its previous draft it scored 58% (about +56 Elo).
+
 ### Fixed
 
 - A draft position that no game can reach, typed as a FEN, is no longer offered as a start against the computer (from the analysis board or `/computer?fen=`) nor accepted as a study's start: a player to move who already declared done, done declared before placing the Marshal, or a draft that the declarations would already have ended. In such a position, a player who had declared done could keep placing pieces.

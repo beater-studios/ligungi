@@ -241,7 +241,10 @@ export interface ChooseOptions {
   readonly limits?: SearchLimits;
   /** Repetition keys (`repetitionKey`) of the earlier positions of the game, so levels 4 and 5 avoid repeating. */
   readonly history?: readonly string[];
-  /** How to play the draft: by default `towers` for levels 4 and 5, which beat `classic` (+51 Elo over 400 games), and `classic` below. */
+  /**
+   * How to play the draft: by default `react` for levels 4 and 5, which beat `towers` (+56 Elo over 400 games), itself +51
+   * over `classic`; `classic` below.
+   */
   readonly draft?: DraftStyle;
 }
 
@@ -250,7 +253,7 @@ export const chooseMove = (position: Position, level: BotLevel, options: ChooseO
   const random = options.random ?? Math.random;
   const moves = legalMoves(position);
   if (moves.length === 0) throw new Error('No legal moves');
-  if (position.phase === 'draft') return draftMove(position, moves, random, options.draft ?? (level >= 4 ? DRAFT_STYLES.towers : DRAFT_STYLES.classic));
+  if (position.phase === 'draft') return draftMove(position, moves, random, options.draft ?? (level >= 4 ? DRAFT_STYLES.react : DRAFT_STYLES.classic));
   const top = moves.find((m) => m.kind === 'move' && topOf(position.board[m.to]!)?.role === 'marshal');
   if (top) return top;
   if (level === 1) return pick(moves, random);

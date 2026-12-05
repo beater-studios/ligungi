@@ -2,7 +2,7 @@ import { SQUARES } from './board.ts';
 import { FIXED_SETUPS, MODE_RULES } from './modes.ts';
 import { isMarshalAttacked } from './movegen.ts';
 import { ROLE_INFO } from './roles.ts';
-import { COLORS, ROLES, type Color, type Mode, type Position, type Role, type Square } from './types.ts';
+import { COLORS, ROLES, opposite, type Color, type Mode, type Position, type Role, type Square } from './types.ts';
 
 /**
  * Why a position set up by hand (the board editor, a study's start) cannot come from a game. `positionProblems` checks
@@ -15,7 +15,10 @@ export type PositionProblem =
   | { readonly kind: 'tooHigh'; readonly square: Square; readonly height: number; readonly max: number }
   | { readonly kind: 'marshalCovered'; readonly square: Square }
   | { readonly kind: 'marshalStacked'; readonly square: Square }
-  | { readonly kind: 'waitingInCheck'; readonly color: Color };
+  | { readonly kind: 'waitingInCheck'; readonly color: Color }
+  | { readonly kind: 'doneWithMarshalInHand'; readonly color: Color }
+  | { readonly kind: 'doneToMove'; readonly color: Color }
+  | { readonly kind: 'draftOver' };
 
 /** How many pieces of each role a player has in a mode: the fixed setup and its hand, or the full set of the draft modes. */
 export const pieceLimits = (mode: Mode): Readonly<Record<Role, number>> => {
@@ -53,6 +56,21 @@ export const positionProblems = (position: Position): PositionProblem[] => {
   // The side that just moved cannot have left its Marshal attacked: the move that led here would have been illegal.
   const waiting: Color = position.turn === 'white' ? 'black' : 'white';
   if (marshals.white === 1 && marshals.black === 1 && isMarshalAttacked(position, waiting)) problems.push({ kind: 'waitingInCheck', color: waiting });
+  if (position.phase === 'draft') problems.push(...doneProblems(position));
+  return problems;
+};
+
+/**
+ * The declarations of done must fit the draft (docs/rules.md, 7.1): a player declares only after placing the Marshal and
+ * never places again, and the draft is over once the second player declares (in the free draft, once both have).
+ */
+const doneProblems = (position: Position): PositionProblem[] => {
+  const { draftDone, turn } = position;
+  const problems: PositionProblem[] = [];
+  for (const color of COLORS) if (draftDone[color] && position.hands[color].marshal > 0) problems.push({ kind: 'doneWithMarshalInHand', color });
+  const over = position.freeDraft ? draftDone.white && draftDone.black : draftDone[opposite(position.firstPlayer)];
+  if (over) problems.push({ kind: 'draftOver' });
+  else if (draftDone[turn]) problems.push({ kind: 'doneToMove', color: turn });
   return problems;
 };
 

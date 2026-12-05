@@ -1620,7 +1620,10 @@
       "tooHigh": "Torre de {height} peças em {square}; neste modo o máximo é {max}.",
       "marshalCovered": "Há peça sobre o Marechal em {square}: nada pode ficar em cima dele.",
       "marshalStacked": "O Marechal em {square} está sobre outra peça, o que este modo não permite.",
-      "waitingInCheck": "{color}: o Marechal está atacado sem ser a vez dele, então o último lance teria sido ilegal. Troque a vez de jogar ou a posição."
+      "waitingInCheck": "{color}: o Marechal está atacado sem ser a vez dele, então o último lance teria sido ilegal. Troque a vez de jogar ou a posição.",
+      "doneWithMarshalInHand": "{color}: declarou pronto antes de colocar o Marechal, o que o draft não permite.",
+      "doneToMove": "{color}: já declarou pronto, então não pode ser a vez desse lado no draft. Troque a vez de jogar.",
+      "draftOver": "O draft já teria terminado: o segundo jogador declarou pronto (no draft livre, os dois declararam)."
     }
   },
   "settings": {

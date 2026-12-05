@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialPosition, parseSquare, phaseProblems, pieceLimits, positionProblems } from '../src/index.ts';
+import { Game, initialPosition, parseFen, parseMove, parseSquare, phaseProblems, pieceLimits, positionProblems } from '../src/index.ts';
 import { build } from './helpers.ts';
 
 const sq = (name: string) => parseSquare(name)!;
@@ -66,5 +66,29 @@ describe('position problems in each phase (study start positions)', () => {
   it('checks a play position exactly as the board editor does', () => {
     const play = build({ i8: 'P' }, { turn: 'white' });
     expect(phaseProblems(play)).toEqual(positionProblems(play));
+  });
+
+  it('refuses declarations of done that no draft can reach (rules 7.1)', () => {
+    // White declared done, yet it is White's turn while Black still drafts: a player who declared never places again.
+    const doneToMove = parseFen('4m4/9/9/9/9/9/9/9/4M4 w Pp advanced dw w');
+    expect(phaseProblems(doneToMove)).toEqual([{ kind: 'doneToMove', color: 'white' }]);
+    expect(positionProblems(doneToMove)).toContainEqual({ kind: 'doneToMove', color: 'white' });
+    // The second player's done ends the rulebook draft at once; the free draft ends once both have declared.
+    expect(phaseProblems(parseFen('4m4/9/9/9/9/9/9/9/4M4 w Pp advanced db w'))).toEqual([{ kind: 'draftOver' }]);
+    expect(phaseProblems(parseFen('4m4/9/9/9/9/9/9/9/4M4 b Pp advanced dwb+ w'))).toEqual([{ kind: 'draftOver' }]);
+    // A player declares only after placing the Marshal.
+    expect(phaseProblems(parseFen('4m4/9/9/9/9/9/9/9/9 b MPp advanced dw w'))).toEqual([{ kind: 'doneWithMarshalInHand', color: 'white' }]);
+  });
+
+  it('accepts every declaration of done a real draft makes', () => {
+    for (const freeDraft of [false, true]) {
+      const game = new Game(initialPosition('advanced', 'white', { freeDraft }));
+      // White declares first, Black keeps placing, then declares; in the free draft White's done does not end it either.
+      for (const text of ['M*e1', 'M*e9', 'done', 'P*e7', 'P*d7', 'done']) {
+        game.play(parseMove(text)!);
+        if (game.position.phase === 'draft') expect(phaseProblems(game.position), text).toEqual([]);
+      }
+      expect(game.position.phase).toBe('play');
+    }
   });
 });

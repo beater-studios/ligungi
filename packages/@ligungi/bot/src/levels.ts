@@ -1,4 +1,4 @@
-import { BOARD_SIZE, applyMove, fileOf, isMarshalAttacked, legalMoves, rankOf, relativeRank, squareAt, topOf, type Move, type Position, type Role } from '@ligungi/engine';
+import { BOARD_SIZE, applyMove, fileOf, isMarshalAttacked, legalMoves, opposite, rankOf, reachableSquares, relativeRank, squareAt, topOf, type Color, type Move, type Position, type Role, type Tower } from '@ligungi/engine';
 import { VALUE, evaluate } from './eval.ts';
 import { Searcher, type Random, type SearchLimits } from './search.ts';
 
@@ -45,14 +45,20 @@ export interface DraftStyle {
   readonly stepping: boolean;
   /** As the second player, which ends the draft by declaring done: stops as soon as it has placed as many as the first player. */
   readonly cut: boolean;
+  /**
+   * How much each placement answers the opponent's: 0 ignores them; above 0 it weighs what the placement leaves open to
+   * capture and what it threatens once play starts (`reaction`), against the style's other preferences.
+   */
+  readonly react: number;
 }
 
 /** Named styles: `classic` is the draft the computer has always played, never stacking. */
 export const DRAFT_STYLES = {
-  classic: { marshalRank: 0, placed: [14, 19], stack: 0, towerRank: 2, stepping: false, cut: false },
-  towers: { marshalRank: 0, placed: [14, 19], stack: 0.4, towerRank: 2, stepping: false, cut: false },
-  steps: { marshalRank: 0, placed: [14, 19], stack: 0.4, towerRank: 1, stepping: true, cut: false },
-  reserve: { marshalRank: 0, placed: [10, 13], stack: 0.4, towerRank: 1, stepping: true, cut: true },
+  classic: { marshalRank: 0, placed: [14, 19], stack: 0, towerRank: 2, stepping: false, cut: false, react: 0 },
+  towers: { marshalRank: 0, placed: [14, 19], stack: 0.4, towerRank: 2, stepping: false, cut: false, react: 0 },
+  steps: { marshalRank: 0, placed: [14, 19], stack: 0.4, towerRank: 1, stepping: true, cut: false, react: 0 },
+  reserve: { marshalRank: 0, placed: [10, 13], stack: 0.4, towerRank: 1, stepping: true, cut: true, react: 0 },
+  react: { marshalRank: 0, placed: [14, 19], stack: 0.4, towerRank: 2, stepping: false, cut: false, react: 1 },
 } as const satisfies Record<string, DraftStyle>;
 
 export type DraftStyleName = keyof typeof DRAFT_STYLES;
@@ -78,6 +84,71 @@ const stackScore = (position: Position, move: Extract<Move, { kind: 'drop' }>, s
   return score;
 };
 
+const sideValue = (tower: Tower, color: Color): number => tower.reduce((sum, piece) => sum + (piece.color === color ? VALUE[piece.role] : 0), 0);
+
+/** Taking a Marshal ends the game, so a tower with one is worth more than any army. */
+const MARSHAL_AT_RISK = 5000;
+
+/**
+ * The best capture `color` would have once play starts, as the value it wins: each of its tops reaching an enemy tower
+ * no taller than its own takes every enemy piece there, less the attacker when the other side can take it back.
+ */
+const bestCapture = (position: Position, color: Color): number => {
+  const enemy = opposite(color);
+  const reach = new Map<number, number[]>();
+  const reachOf = (square: number) => {
+    let squares = reach.get(square);
+    if (!squares) reach.set(square, (squares = reachableSquares(position, square)));
+    return squares;
+  };
+  // A capture leaves the attacker alone on the square (every enemy piece there goes), so any enemy top reaching it takes it back.
+  const defended = (target: number) => position.board.some((tower, from) => from !== target && topOf(tower)?.color === enemy && reachOf(from).includes(target));
+  let best = 0;
+  position.board.forEach((tower, from) => {
+    const attacker = topOf(tower);
+    if (!attacker || attacker.color !== color) return;
+    for (const to of reachOf(from)) {
+      const target = position.board[to]!;
+      const top = topOf(target);
+      if (!top || top.color === color || target.length > tower.length) continue;
+      if (top.role === 'marshal') {
+        best = MARSHAL_AT_RISK;
+        return;
+      }
+      const gain = sideValue(target, enemy) - (defended(to) ? VALUE[attacker.role] : 0);
+      if (gain > best) best = gain;
+    }
+  });
+  return best;
+};
+
+/**
+ * How a placement answers the opponent's, in piece value: what it lets `color` capture once play starts, less what it
+ * leaves the opponent. The first player moves first, so the opponent's captures count in full against the second player
+ * and by half against the first, who can answer them before they happen.
+ */
+const reaction = (position: Position, move: Move, color: Color): number => {
+  const after = applyMove(position, move);
+  const ours = bestCapture(after, color);
+  const theirs = bestCapture(after, opposite(color));
+  return ours - theirs * (color === position.firstPlayer ? 0.5 : 1);
+};
+
+/** At most this many placements are weighed against the opponent's, drawn at random, to keep each choice quick. */
+const REACTION_SAMPLE = 40;
+
+/** A random placement among `moves`, or with `style.react`, the one that best answers the opponent's (with some randomness). */
+const choose = (position: Position, moves: readonly Move[], random: Random, style: DraftStyle): Move | undefined => {
+  if (style.react <= 0 || moves.length <= 1) return moves.length ? pick(moves, random) : undefined;
+  let best: Move | undefined;
+  let bestScore = -Infinity;
+  for (const move of shuffle(moves, random).slice(0, REACTION_SAMPLE)) {
+    const score = (style.react * reaction(position, move, position.turn)) / 100 + random() * 1.5;
+    if (score > bestScore) [best, bestScore] = [move, score];
+  }
+  return best;
+};
+
 const draftMove = (position: Position, moves: readonly Move[], random: Random, style: DraftStyle): Move => {
   const color = position.turn;
   const hand = position.hands[color];
@@ -97,12 +168,12 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, s
     // With nothing to build on where towers go, a cheap piece starts one there.
     if (!stacks.some((m) => relativeRank(m.to, color) === style.towerRank)) {
       const bases = drops.filter((m) => position.board[m.to]!.length === 0 && relativeRank(m.to, color) === style.towerRank && VALUE[m.role] <= CHEAP);
-      if (bases.length) return pick(bases, random);
+      if (bases.length) return choose(position, bases, random, style)!;
     }
     let best: Move | undefined;
     let bestScore = -Infinity;
     for (const move of stacks) {
-      const score = stackScore(position, move, style, random);
+      const score = stackScore(position, move, style, random) + (style.react > 0 ? (style.react * reaction(position, move, color)) / 100 : 0);
       if (score > bestScore) [best, bestScore] = [move, score];
     }
     if (best) return best;
@@ -111,7 +182,7 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, s
   const candidates = flat.length ? flat : drops;
   const preferredRank = (role: Role) => (FRONT_ROLES.has(role) ? 2 : BACK_ROLES.has(role) ? 0 : 1);
   const fitting = candidates.filter((m) => relativeRank(m.to, color) === preferredRank(m.role));
-  return pick(fitting.length ? fitting : candidates, random) ?? done ?? moves[0]!;
+  return choose(position, fitting.length ? fitting : candidates, random, style) ?? done ?? moves[0]!;
 };
 
 const limitDrops = (moves: readonly Move[], random: Random, limit: number): Move[] => {

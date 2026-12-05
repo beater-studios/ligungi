@@ -1620,7 +1620,10 @@
       "tooHigh": "A tower of {height} pieces on {square}; this mode allows {max}.",
       "marshalCovered": "A piece stands on the Marshal on {square}: nothing may be on top of it.",
       "marshalStacked": "The Marshal on {square} stands on another piece, which this mode does not allow.",
-      "waitingInCheck": "{color}: the Marshal is attacked when it is not their turn, so the last move would have been illegal. Change who moves or the position."
+      "waitingInCheck": "{color}: the Marshal is attacked when it is not their turn, so the last move would have been illegal. Change who moves or the position.",
+      "doneWithMarshalInHand": "{color}: declared done before placing the Marshal, which the draft does not allow.",
+      "doneToMove": "{color}: already declared done, so it cannot be their turn in the draft. Change who moves.",
+      "draftOver": "The draft would already be over: the second player declared done (in a free draft, both players did)."
     }
   },
   "settings": {

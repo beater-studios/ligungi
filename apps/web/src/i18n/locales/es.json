@@ -1620,7 +1620,10 @@
       "tooHigh": "Torre de {height} piezas en {square}; en este modo el máximo es {max}.",
       "marshalCovered": "Hay una pieza sobre el Mariscal en {square}: nada puede estar encima de él.",
       "marshalStacked": "El Mariscal en {square} está sobre otra pieza, lo que este modo no permite.",
-      "waitingInCheck": "{color}: el Mariscal está atacado sin que sea su turno, así que la última jugada habría sido ilegal. Cambia el turno o la posición."
+      "waitingInCheck": "{color}: el Mariscal está atacado sin que sea su turno, así que la última jugada habría sido ilegal. Cambia el turno o la posición.",
+      "doneWithMarshalInHand": "{color}: declaró listo antes de colocar el Mariscal, lo que el draft no permite.",
+      "doneToMove": "{color}: ya declaró listo, así que no puede ser su turno en el draft. Cambia el turno.",
+      "draftOver": "El draft ya habría terminado: el segundo jugador declaró listo (en el draft libre, lo declararon los dos)."
     }
   },
   "settings": {

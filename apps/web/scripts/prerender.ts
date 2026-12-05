@@ -226,7 +226,6 @@ writeFileSync(
     'Disallow: /api/',
     'Disallow: /account',
     'Disallow: /friends',
-    'Disallow: /design',
     'Disallow: /offline/',
     '',
     `Sitemap: ${app.SITE_URL}/sitemap.xml`,

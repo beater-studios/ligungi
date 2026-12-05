@@ -10,6 +10,7 @@ import { FeedbackSection } from './design/Feedback.tsx';
 import { PageBlocksSection } from './design/PageBlocks.tsx';
 import { DataSection } from './design/Data.tsx';
 import { GameSection } from './design/Game.tsx';
+import '../styles/design.scss';
 
 /**
  * Living reference of ligungi's UI: real components rendered with the real styles. Developer-facing, so it is in

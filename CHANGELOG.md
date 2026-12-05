@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-05
+
+### Changed
+
+- Releases are now published on GitHub by CI from this changelog, each with a signed attestation and, from this one on, a CycloneDX SBOM of its dependencies. SECURITY.md explains how to verify a release, which versions receive fixes and how fast vulnerabilities are fixed.
+
 ### Fixed
 
 - A draft position with a piece outside its side's first three rows, typed as a FEN, is no longer offered as a start against the computer nor accepted as a study's start: the draft places pieces only there, and nothing moves until play starts.
@@ -550,7 +556,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/beater-studios/ligungi/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/beater-studios/ligungi/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/beater-studios/ligungi/compare/v0.13.1...v0.14.0

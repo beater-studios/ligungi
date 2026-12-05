@@ -1,4 +1,4 @@
-import type { ArenaList, ArenaView } from '@ligungi/protocol';
+import { ARENA, nextArenaStart, type ArenaList, type ArenaView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaTime, countdown, useNow } from '../../arena/arena.ts';
 import { Trophy } from '../../arena/Trophy.tsx';
@@ -12,14 +12,15 @@ const REFRESH_MS = 60_000;
 export const NextArena = () => {
   const t = useT();
   const a = t.arena;
-  const [arena, setArena] = useState<ArenaView | null>(null);
+  // undefined while the first answer is on its way; null when there is no Arena to show.
+  const [arena, setArena] = useState<ArenaView | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     const load = () =>
       api
         .get<ArenaList>('/api/arena')
         .then((list) => live && setArena(list.current))
-        .catch(() => {});
+        .catch(() => live && setArena((current) => current ?? null));
     load();
     const timer = setInterval(load, REFRESH_MS);
     return () => {
@@ -27,12 +28,17 @@ export const NextArena = () => {
       clearInterval(timer);
     };
   }, []);
-  const now = useNow(arena !== null);
-  if (!arena) return null;
-  const running = arena.status === 'started';
-  const joined = arena.standings.length;
+  const now = useNow(Boolean(arena));
+  if (arena === null) return null;
+  // Until the answer arrives (and in the prerendered page), the card keeps its place with the next weekly Arena's fixed
+  // settings, its lines hidden, so nothing below it moves when they fill in.
+  const pending = arena === undefined;
+  const running = arena?.status === 'started';
+  const joined = arena?.standings.length ?? 0;
+  const startsAt = arena?.startsAt ?? nextArenaStart(now);
+  const lines = pending ? 'ligungi-home__pending' : undefined;
   return (
-    <section class={`ligungi-card ligungi-home__arena${running ? ' is-live' : ''}`}>
+    <section class={`ligungi-card ligungi-home__arena${running ? ' is-live' : ''}`} aria-busy={pending}>
       <div class="ligungi-home__arena-head">
         <Trophy kind="arenaChampion" size={36} />
         <div>
@@ -40,16 +46,22 @@ export const NextArena = () => {
           <h2>{a.title}</h2>
         </div>
       </div>
-      <p>
+      <p class={lines}>
         {running && arena.endsAt !== null
           ? `${a.homeEnds(countdown(arena.endsAt - now))} · ${a.homePlaying(arena.standings.filter((s) => s.state === 'playing').length)}`
-          : `${arenaTime(t, arena.startsAt)} · ${a.homeStarts(countdown(arena.startsAt - now))}`}
+          : `${arenaTime(t, startsAt)} · ${a.homeStarts(countdown(startsAt - now))}`}
       </p>
-      <p class="ligungi-home__arena-meta">
-        {[t.modes[arena.mode], speedText(t, { timeControl: arena.timeControl, daysPerMove: null }), a.minutes(arena.durationMinutes), t.rated, a.homeJoined(joined)].join(' · ')}
+      <p class={`ligungi-home__arena-meta${lines ? ` ${lines}` : ''}`}>
+        {[
+          t.modes[arena?.mode ?? ARENA.mode],
+          speedText(t, { timeControl: arena?.timeControl ?? ARENA.timeControl, daysPerMove: null }),
+          a.minutes(arena?.durationMinutes ?? ARENA.durationMinutes),
+          t.rated,
+          a.homeJoined(joined),
+        ].join(' · ')}
       </p>
-      <a class={`button${running ? ' ligungi-button-good' : ''}`} href={`/arena/${arena.id}`}>
-        {running ? a.enterNow : arena.you?.joined ? a.open : a.join}
+      <a class={`button${running ? ' ligungi-button-good' : ''}`} href={arena ? `/arena/${arena.id}` : '/arena'}>
+        {running ? a.enterNow : arena?.you?.joined ? a.open : a.join}
       </a>
     </section>
   );

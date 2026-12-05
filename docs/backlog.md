@@ -68,7 +68,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
 | Public API with personal tokens (and OAuth for third-party apps) | Lets the community build tools, bots and integrations | L | Medium | lichess |
-| Donations or patrons | Funding, if wanted | S | Low | lichess, lidraughts, lishogi |
+| Donations or patrons | Funding for the hosting, if wanted. The repository's Sponsor button already points to the studio's Ko-fi (`ko-fi.com/beaterstudios`, from the organization's default `FUNDING.yml` in `beater-studios/.github`), but players on the site have no way to help and the costs are shown nowhere. First step: a "Support ligungi" link in the footer and the about page (the address in `LINKS`, the text in en, pt and es), a Ko-fi Goal with the monthly hosting cost for transparency, and a line in the privacy policy (payments happen on Ko-fi, under its policy). Optionally a Ko-fi of ligungi's own, set in the repository's own `.github/FUNDING.yml`, which takes precedence over the organization's. Later, once the project has traction: Open Collective, which shows every donation and expense publicly; Open Source Collective takes 10% and has asked for some traction (about 100 stars, case by case). Any patron badge stays a thank-you with no advantage in play, and nothing tied to HUNTER×HUNTER is ever sold | S | Medium | lichess, lidraughts, lishogi |
 
 ## Code
 

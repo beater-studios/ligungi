@@ -677,3 +677,8 @@ $discord-blurple: #5865f2;
     max-width: none;
   }
 }
+
+/* A line whose text is still on its way: it keeps its place, invisible, so the page does not move when it arrives. */
+.ligungi-home__pending {
+  visibility: hidden;
+}

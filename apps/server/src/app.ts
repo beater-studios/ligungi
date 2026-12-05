@@ -578,7 +578,8 @@ export const createApp = (config: ServerConfig): App => {
       res.setHeader('content-security-policy', embedded ? activityCsp : csp);
       // For browsers too old for frame-ancestors; the Activity's page is the one that Discord frames.
       if (!embedded) res.setHeader('x-frame-options', 'DENY');
-      if ((req.method === 'GET' || req.method === 'HEAD') && config.staticDir && serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD')) return;
+      const signedIn = () => Boolean(sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId);
+      if ((req.method === 'GET' || req.method === 'HEAD') && config.staticDir && serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn)) return;
       sendText(res, 404, 'Not found');
       return;
     }

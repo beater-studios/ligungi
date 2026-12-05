@@ -10,6 +10,8 @@ import {
 } from '@ligungi/protocol';
 import { playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
+import { session } from '../../core/session.ts';
+import { useStore } from '../../core/store.ts';
 import { RankTag } from '../../players/Rank.tsx';
 
 export const QUICK_MODE_KEY = 'ligungi.quickMode';
@@ -55,11 +57,16 @@ const Waiting = ({ seeks, onCancel }: { seeks: readonly SeekView[]; onCancel: (s
   );
 };
 
-/** Points a signed-out visitor who has not started the lessons to them and to the computer, before the human queue. */
+/**
+ * Points a visitor who has not started the lessons to them and to the computer, before the human queue. Shown to a
+ * signed-out visitor until their progress is read (the prerendered page shows it too, for the visitors it is for), so
+ * the queue below moves only for the fewer who already started.
+ */
 const NewcomerHint = () => {
   const t = useT();
+  const { user } = useStore(session);
   const { progress } = useLessonProgress();
-  if (!progress || Object.keys(progress).length > 0) return null;
+  if (progress === null ? user !== null : Object.keys(progress).length > 0) return null;
   return <p class="ligungi-home__newcomer">{t.home.newcomer}</p>;
 };
 

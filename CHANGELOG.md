@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Fixed
+
+- The home page no longer jumps while it loads. The next Arena and the puzzle of the day kept their place empty until their data came, so the cards under them moved (on phones the quick game card dropped by a third of the screen); they now hold their place from the start. Signed-in players also get the page drawn once, instead of the visitor's version replaced by theirs.
+
 ## [0.14.1] - 2026-12-05
 
 ### Fixed

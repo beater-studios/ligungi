@@ -279,6 +279,13 @@ describe('static files', () => {
     expect(await cache('/komugi/unhashed.onnx')).toBe('no-cache');
     for (const name of ['komugi-c6-s1-0123abcd.card.json', 'models.json', 'ort-assets.json']) expect(await cache(`/komugi/${name}`)).toBe('no-cache');
     expect((await raw('/komugi/absent.json')).status).toBe(404);
+    // A path with no extension that names no file gets the app shell, which revalidates as every page does, even
+    // under the directories whose files are cached for a year.
+    for (const path of ['/komugi/ort-1.31.1/missing', '/assets/missing']) {
+      const response = await raw(path);
+      expect(response.headers.get('content-type'), path).toMatch(/^text\/html/);
+      expect(response.headers.get('cache-control'), path).toBe('no-cache, no-transform');
+    }
   });
 });
 

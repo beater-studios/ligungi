@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Fixed
+
+- Studies: moving the open chapter in Edit chapter no longer switches to another chapter. With no chapter in the address, the page showed the first one, so after moving the open chapter down the dialog went on with a different chapter, and Delete chapter could remove a chapter the author never picked.
+
 ## [0.15.2] - 2026-12-05
 
 ### Security

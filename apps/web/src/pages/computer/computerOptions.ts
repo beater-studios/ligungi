@@ -5,7 +5,7 @@
 // the format it plays (Advanced, with the rulebook draft); picking it never changes the format, and
 // a game against Komugi is always played by Komugi.
 
-import { initialPosition, type Color, type Mode, type Position } from '@ligungi/engine';
+import { initialPosition, type Color, type Mode, type Move, type Position } from '@ligungi/engine';
 import { komugiCanStart } from '../../komugi/bridge.ts';
 import type { KomugiFailure } from '../../komugi/client.ts';
 
@@ -77,6 +77,13 @@ export const takebackCount = (positions: readonly Position[], moves: number, me:
   for (let back = 1; back <= moves; back++) if (positions[moves - back]?.turn === me) return back;
   return 0;
 };
+
+/**
+ * The moves of the computer's reply that are announced (spoken moves): all but a `done` right after a placement in the
+ * same reply (Komugi's 終 placement once the player is done), which the placement stands for. A `done` played alone is
+ * announced like any other move.
+ */
+export const announcedMoves = (moves: readonly Move[]): readonly Move[] => moves.filter((move, index) => move.kind !== 'done' || index === 0);
 
 /** Why Komugi made no move, as the game says it: its files did not load, its thinking time ran out, or its engine failed. */
 export type FailureReason = 'model' | 'time' | 'engine';

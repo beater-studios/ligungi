@@ -98,8 +98,8 @@ export const ComputerPage = () => {
   const komugi = useRef<KomugiPlayer | null>(null);
   /** The files `komugi` plays with. */
   const komugiAssets = useRef<KomugiAssets | null>(null);
-  /** Try again is looking for Komugi's files again: further clicks wait for it. */
-  const relooking = useRef(false);
+  /** The request for which Try again is looking for Komugi's files again: further clicks for it wait for the answer. */
+  const relooking = useRef<number | null>(null);
   const request = useRef(0);
   const builtinRequest = useRef(0);
   /** The built-in bot's listener for the move asked for last: the next request drops it, so an abandoned one never lingers. */
@@ -215,12 +215,13 @@ export const ComputerPage = () => {
     if (failure !== 'model' || rival !== 'komugi') return again(komugi.current);
     // The server may have replaced the model since the page looked for it (a new release), and the files it named are
     // gone: look again first, and play on with a player for the new files if they changed. Until the lookup answers,
-    // the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer.
-    if (relooking.current) return;
-    relooking.current = true;
+    // the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer, and its Try again looks
+    // anew rather than waiting for it.
     const id = request.current;
+    if (relooking.current === id) return;
+    relooking.current = id;
     void findKomugiAssets(location.href).then((found) => {
-      relooking.current = false;
+      if (relooking.current === id) relooking.current = null;
       if (request.current !== id) return;
       setAssets(found);
       again(typeof found === 'object' ? komugiFor(found) : komugi.current);
@@ -424,6 +425,8 @@ export const ComputerPage = () => {
               data-icon={icons.Back}
               disabled={thinking || takeback === 0}
               onClick={() => {
+                // After a failed turn no bot turn is under way, so no cleanup moves this on: a lookup of Try again drops its answer.
+                request.current++;
                 setFailure(null);
                 local.undo(takeback);
               }}

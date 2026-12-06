@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment-options { "url": "https://123456789012345678.discordsays.com/?frame_id=frame-1&instance_id=instance-1&platform=desktop" }
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ActivityHallView } from '@ligungi/protocol';
 import type { RoomSettings } from '../../src/discord/activity.ts';
 
 /**
@@ -46,7 +47,7 @@ vi.mock('@discord/embedded-app-sdk', () => ({
 
 // Discord serves the Activity from its own domain with these parameters (the environment options above); the site
 // reads them as it loads, and only on that domain.
-const { openSite, server, settle } = await import('../support/site.tsx');
+const { click, find, findAll, openSite, server, settle } = await import('../support/site.tsx');
 const { ALICE } = await import('../support/fixtures.ts');
 const activity = await import('../../src/discord/activity.ts');
 const { SITE_URL } = await import('../../src/source.ts');
@@ -158,5 +159,38 @@ describe('the Discord Activity', () => {
     activity.inviteToCall();
     await settle();
     expect(commands('openInviteDialog')).toHaveLength(1);
+  });
+
+  it("shows the call's rooms on the home page, joins one, and switches to the site's own pages and back", async () => {
+    const hall: ActivityHallView = {
+      rooms: [
+        {
+          challengeId: 'chal0002',
+          settings: { mode: 'beginner', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false },
+          challenger: { name: 'bob', user: { id: 'id-bob', name: 'bob' }, rating: 1600, provisional: false },
+          mine: false,
+        },
+      ],
+      games: [],
+      race: null,
+    };
+    server.get('/api/activity/rooms', hall).post('/api/activity/rooms/:id/join', { gameId: 'game0002' });
+    await openSite('/', { account: ALICE });
+    await settle();
+    const tab = (label: string) => findAll<HTMLButtonElement>('.ligungi-hub-switch button').find((button) => button.textContent === label);
+    expect(document.body.classList.contains('ligungi-discord--call')).toBe(true);
+    expect(tab('Call')?.getAttribute('aria-pressed')).toBe('true');
+    expect(find('.ligungi-hub__row').textContent).toContain('bob');
+    expect(findAll<HTMLAnchorElement>('.ligungi-hub-footer a').at(-1)?.getAttribute('href')).toBe(SITE_URL);
+
+    await click(tab('Site'));
+    expect(document.body.classList.contains('ligungi-discord--call')).toBe(false);
+    expect(document.querySelector('.ligungi-home')).not.toBeNull();
+    await click(tab('Call'));
+    expect(document.body.classList.contains('ligungi-discord--call')).toBe(true);
+
+    await click(findAll<HTMLButtonElement>('.ligungi-hub__row button').find((button) => button.textContent === 'Join'));
+    expect(server.callsTo('/api/activity/rooms/chal0002/join', 'POST')).toHaveLength(1);
+    expect(window.location.pathname).toBe('/game0002');
   });
 });

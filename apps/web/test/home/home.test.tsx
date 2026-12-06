@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { TIME_PRESETS, type GameSettings, type LobbyView, type SeekView } from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
+import { ALICE, BOB, gameSummary, me, player } from '../support/fixtures.ts';
+import { failure } from '../support/server.ts';
+import { navigate } from '../../src/core/router.ts';
+
+beforeEach(resetSite);
+
+const settings = (overrides: Partial<GameSettings> = {}): GameSettings => ({
+  mode: 'advanced',
+  rated: true,
+  timeControl: TIME_PRESETS[1]!,
+  daysPerMove: null,
+  color: 'random',
+  freeDraft: false,
+  ...overrides,
+});
+
+const seek = (id: string, overrides: Partial<SeekView> = {}): SeekView => ({
+  id,
+  settings: settings(),
+  player: { name: 'bob', user: BOB, rating: 1600, provisional: false },
+  mine: false,
+  createdAt: Date.UTC(2026, 11, 5),
+  ...overrides,
+});
+
+const lobby = (seeks: SeekView[]): LobbyView => ({ seeks, playing: 3, online: 12 });
+const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
+const pools = () => findAll<HTMLButtonElement>('.ligungi-pool');
+
+describe('the home page', () => {
+  it('shows a visitor the quick games, unrated, with how many wait in each, and the open games', async () => {
+    server.get('/api/lobby', lobby([seek('seek0001', { settings: settings({ rated: false }) }), seek('seek0002', { settings: settings({ timeControl: null, daysPerMove: 3 }) })]));
+    await openSite('/');
+    expect(pools()).toHaveLength(TIME_PRESETS.length);
+    expect(pools()[1]!.textContent).toContain('Casual');
+    expect(pools()[1]!.querySelector('.ligungi-pool__waiting')?.textContent).toBe('1 waiting');
+    expect(pools()[0]!.querySelector('.ligungi-pool__waiting')?.textContent).toBe('nobody waiting');
+    expect(find('.ligungi-home__newcomer').textContent).toContain('New to Gungi?');
+    expect(find('.ligungi-home__account a').getAttribute('href')).toBe('/signup');
+
+    // Live games and correspondence ones are listed apart.
+    expect(findAll('.ligungi-seek')).toHaveLength(1);
+    await click(findAll('.ligungi-home__open-tabs button')[1]);
+    expect(findAll('.ligungi-seek')).toHaveLength(1);
+    expect(find('.ligungi-seek__time').textContent).toContain('3');
+  });
+
+  it('keeps the open games up to date over the socket, and joins one', async () => {
+    server.get('/api/lobby', lobby([])).post('/api/seeks/:id/accept', { gameId: 'game0001' });
+    await openSite('/', { account: ALICE });
+    expect(server.sent('sub')).toContainEqual({ t: 'sub', topic: 'lobby' });
+    expect(pageText()).toContain('No open games.');
+    server.push({ t: 'lobby', lobby: lobby([seek('seek0003')]) });
+    await settle();
+    await click(button('Join'));
+    expect(server.callsTo('/api/seeks/seek0003/accept', 'POST')).toHaveLength(1);
+    expect(window.location.pathname).toBe('/game0001');
+  });
+
+  it('says why joining failed', async () => {
+    server.get('/api/lobby', lobby([seek('seek0004')])).post('/api/seeks/:id/accept', failure(409, 'seekNotFound', 'Seek not found'));
+    await openSite('/', { account: ALICE });
+    await click(button('Join'));
+    expect(find('.ligungi-home__error').textContent).toBe('Seek not found.');
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('seeks a rated quick game in the mode picked, waits for it, and cancels it after asking', async () => {
+    server.get('/api/lobby', lobby([])).post('/api/seeks', { seekId: 'seek0005' }).delete('/api/seeks/:id', { ok: true });
+    await openSite('/', { account: ALICE });
+    expect(document.querySelector('.ligungi-home__newcomer')).toBeNull();
+    await click(findAll('.ligungi-home__modes button').find((element) => element.textContent === 'Beginner'));
+    expect(localStorage.getItem('ligungi.quickMode')).toBe('beginner');
+    expect(pools()[0]!.textContent).toContain('Rated');
+    await click(pools()[0]);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toEqual({ mode: 'beginner', rated: true, timeControl: TIME_PRESETS[0], color: 'random', freeDraft: false });
+
+    const mine = seek('seek0005', { mine: true, player: { name: 'alice', user: ALICE, rating: 1500, provisional: false }, settings: settings({ mode: 'beginner', timeControl: TIME_PRESETS[0]! }) });
+    server.push({ t: 'lobby', lobby: lobby([mine]) });
+    await settle();
+    expect(find('.ligungi-waiting h2').textContent).toBe('Waiting for an opponent');
+
+    await click(button('Cancel game'));
+    await click(button('Keep waiting'));
+    expect(server.callsTo('/api/seeks/seek0005', 'DELETE')).toEqual([]);
+    await click(button('Cancel game'));
+    await click(button('Yes, cancel'));
+    expect(server.callsTo('/api/seeks/seek0005', 'DELETE')).toHaveLength(1);
+  });
+
+  it('shows a correspondence game just created in its own tab', async () => {
+    server.get('/api/lobby', lobby([]));
+    await openSite('/', { account: ALICE });
+    server.push({ t: 'lobby', lobby: lobby([seek('seek0006', { mine: true, settings: settings({ timeControl: null, daysPerMove: 3 }) })]) });
+    await settle();
+    expect(findAll('.ligungi-home__open-tabs button')[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(findAll('.ligungi-seek--mine')).toHaveLength(1);
+    // Correspondence seeks never hold the quick pairing grid.
+    expect(pools()).toHaveLength(TIME_PRESETS.length);
+  });
+
+  it("lists the player's games in progress, those waiting for their move first", async () => {
+    server.get('/api/lobby', lobby([]));
+    // Signed in on another page first: opening the site answers /api/me with an account and no games.
+    await openSite('/learn', { account: ALICE });
+    server.get(
+      '/api/me',
+      me(ALICE, {
+        playing: [
+          gameSummary({ id: 'theirs01', status: 'started', outcome: null, endedAt: null, turn: 'black', daysPerMove: 3, deadlineIn: 86_400_000 }),
+          gameSummary({ id: 'mine0001', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: 3_600_000, players: { white: player(ALICE), black: player(BOB) } }),
+        ],
+      }),
+    );
+    await act(() => navigate('/'));
+    await settle();
+    const strips = findAll('.ligungi-live-strip');
+    expect(strips.map((strip) => strip.querySelector('a')?.getAttribute('href'))).toEqual(['/mine0001', '/theirs01']);
+    expect(strips[0]!.classList.contains('is-my-turn')).toBe(true);
+    expect(strips[0]!.textContent).toContain('1:00:00 left');
+    expect(strips[1]!.textContent).toContain("opponent's turn");
+  });
+
+  it('opens the game creation from the menu link, and drops it from the address', async () => {
+    server.get('/api/lobby', lobby([]));
+    await openSite('/?create=friend', { account: ALICE });
+    expect(window.location.search).toBe('');
+    expect(find('[role="dialog"]').getAttribute('aria-label')).toBe('Play with a friend');
+  });
+});

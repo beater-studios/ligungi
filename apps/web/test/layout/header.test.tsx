@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import type { ChallengeView, GameSettings, NoticeView, UserSearchResult } from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { click, find, findAll, openSite, resetSite, server, settle, type } from '../support/site.tsx';
+import { ALICE, BOB, gameSummary, player, user } from '../support/fixtures.ts';
+import { failure } from '../support/server.ts';
+import { watchIncoming } from '../../src/game/challenges.ts';
+import { prefs, updatePrefs } from '../../src/prefs/prefs.ts';
+
+beforeEach(resetSite);
+afterEach(() => vi.restoreAllMocks());
+
+// The bell follows what the server sends over the socket from the moment the app starts.
+watchIncoming();
+
+const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+const wait = async (ms: number) => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+  await settle();
+};
+
+describe('the player search in the header', () => {
+  const input = () => find<HTMLInputElement>('#clinput input');
+  const results = () => findAll('.ligungi-search__results [role="option"]');
+  const key = async (name: string) => {
+    await act(() => {
+      input().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    });
+    await settle();
+  };
+
+  it('looks players up as the name is typed, from two letters on', async () => {
+    server.get('/api/users', (call) =>
+      call.query.get('q') === 'bo'
+        ? ([
+            { user: BOB, online: true },
+            { user: user('bobby'), online: false },
+          ] satisfies UserSearchResult[])
+        : [],
+    );
+    await openSite('/');
+    await act(() => input().focus());
+    await type(input(), 'b');
+    await wait(200);
+    expect(server.callsTo('/api/users')).toEqual([]);
+
+    await type(input(), 'bo');
+    await wait(200);
+    expect(server.callsTo('/api/users')).toHaveLength(1);
+    expect(results().map((option) => option.textContent)).toEqual(['bob', 'bobby']);
+    expect(results()[0]!.querySelector('a')?.className).toContain('online');
+    expect(results()[0]!.getAttribute('aria-selected')).toBe('true');
+
+    await key('ArrowDown');
+    expect(results()[1]!.getAttribute('aria-selected')).toBe('true');
+    await key('ArrowDown');
+    expect(results()[0]!.getAttribute('aria-selected')).toBe('true');
+    await key('ArrowUp');
+    await key('Enter');
+    expect(window.location.pathname).toBe('/@/bobby');
+  });
+
+  it('says when nobody matches, and closes with Escape or a click elsewhere', async () => {
+    server.get('/api/users', []);
+    await openSite('/');
+    await act(() => input().focus());
+    await type(input(), 'zz');
+    await wait(200);
+    expect(find('.ligungi-search__empty').textContent).toBe('No players found.');
+    expect(document.body.classList.contains('clinput')).toBe(true);
+
+    await key('Escape');
+    expect(document.querySelector('.ligungi-search__results')).toBeNull();
+    expect(document.body.classList.contains('clinput')).toBe(false);
+
+    await act(() => input().focus());
+    expect(document.querySelector('.ligungi-search__results')).not.toBeNull();
+    await click(find('main'));
+    expect(document.querySelector('.ligungi-search__results')).toBeNull();
+  });
+});
+
+describe('the menu under the player name', () => {
+  const open = () => click(find('.dasher .toggle'));
+
+  it('links to the profile, friends, settings and account, and signs out', async () => {
+    server.post('/api/logout', { ok: true });
+    await openSite('/learn', { account: ALICE });
+    expect(find('#user_tag').textContent).toBe('alice');
+    await open();
+    const links = findAll<HTMLAnchorElement>('.ligungi-dasher .links a').map((link) => link.getAttribute('href'));
+    expect(links).toEqual(['/@/alice', '/friends', '/settings', '/account']);
+    await click(button('Sign out'));
+    expect(server.callsTo('/api/logout', 'POST')).toHaveLength(1);
+    expect(window.location.pathname).toBe('/');
+    expect(document.querySelector('#user_tag')).toBeNull();
+  });
+
+  it('adds the moderation page for a moderator, and offers a visitor only the settings', async () => {
+    await openSite('/learn', { account: ALICE, moderator: true });
+    await open();
+    expect(findAll('.ligungi-dasher .links a').map((link) => link.getAttribute('href'))).toContain('/mod');
+
+    await resetSite();
+    await openSite('/learn');
+    await open();
+    expect(findAll('.ligungi-dasher .links a').map((link) => link.getAttribute('href'))).toEqual(['/settings']);
+  });
+
+  it('changes the theme, board and pieces from its submenus, each with a way back', async () => {
+    await openSite('/learn');
+    await open();
+    await click(findAll('.ligungi-dasher .sub')[1]);
+    await click(findAll<HTMLButtonElement>('.ligungi-dasher .langs [role="group"] button').find((element) => element.getAttribute('aria-pressed') === 'false'));
+    expect(prefs.get().theme).toBe('light');
+    await click(find('.ligungi-dasher .head'));
+    expect(findAll('.ligungi-dasher .sub')).toHaveLength(4);
+
+    await click(findAll('.ligungi-dasher .sub')[2]);
+    expect(find('.ligungi-dasher__more').getAttribute('href')).toBe('/settings');
+    const boards = findAll<HTMLButtonElement>('.ligungi-dasher .langs [role="group"] button');
+    await click(boards.at(-1));
+    expect(boards.at(-1)!.getAttribute('aria-pressed')).toBe('true');
+    expect(prefs.get().boardTheme).toBe('custom');
+    await click(find('.ligungi-dasher .head'));
+
+    await click(findAll('.ligungi-dasher .sub')[3]);
+    const before = prefs.get();
+    const groups = findAll('.ligungi-dasher .langs [role="group"]');
+    for (const group of groups) await click([...group.querySelectorAll<HTMLButtonElement>('button')].find((element) => element.getAttribute('aria-pressed') === 'false'));
+    const after = prefs.get();
+    expect([after.pieceShape !== before.pieceShape, after.pieceStyle !== before.pieceStyle]).toEqual([true, true]);
+  });
+
+  it('switches the language at once', async () => {
+    await openSite('/learn');
+    await open();
+    await click(findAll('.ligungi-dasher .sub')[0]);
+    await click(find('.ligungi-dasher .langs button[lang^="pt"]'));
+    await settle(10);
+    expect(prefs.get().lang).toBe('pt');
+    expect(find('.ligungi-dasher .head').textContent).toBe('Idioma');
+  });
+});
+
+describe('the notification bell', () => {
+  const settings: GameSettings = { mode: 'advanced', rated: true, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false };
+  const challenge = (id: string, overrides: Partial<ChallengeView> = {}): ChallengeView => ({
+    id,
+    settings,
+    challenger: { name: 'bob', user: BOB, rating: 1600, provisional: false },
+    destination: { name: 'alice', user: ALICE, rating: 1500, provisional: false },
+    mine: false,
+    status: 'open',
+    gameId: null,
+    ...overrides,
+  });
+  const notice = (id: number, overrides: Partial<NoticeView> = {}): NoticeView => ({ id, kind: 'follow', actor: 'bob', subject: null, ref: null, createdAt: Date.now() - 60_000, read: false, ...overrides });
+  const bell = () => find<HTMLButtonElement>('.ligungi-challenges .toggle');
+
+  /** A browser that allows the site's notifications, with the page in the background; it keeps what was shown. */
+  const shown: { title: string; body: string | undefined; tag: string | undefined }[] = [];
+  const background = () => {
+    shown.length = 0;
+    class FakeNotification {
+      static permission = 'granted';
+      onclose: (() => void) | null = null;
+      onclick: (() => void) | null = null;
+      constructor(title: string, options: NotificationOptions) {
+        shown.push({ title, body: options.body, tag: options.tag });
+      }
+      close() {}
+    }
+    vi.stubGlobal('Notification', FakeNotification);
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    updatePrefs({ notifications: true });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('counts the challenges, the games waiting for a move and the unread notices', async () => {
+    await openSite('/learn', { account: ALICE });
+    expect(bell().getAttribute('aria-label')).toBe('Notifications');
+    server.push({ t: 'incoming', challenges: [challenge('chal0001')] });
+    server.push({ t: 'turns', games: [gameSummary({ id: 'corr0001', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: 3_600_000 })] });
+    server.push({ t: 'notices', notices: [notice(1), notice(2, { kind: 'gameVoided', actor: null, ref: 'game0001', read: true })] });
+    await settle();
+    expect(bell().getAttribute('aria-label')).toBe('Notifications (3)');
+
+    await click(bell());
+    const list = find('.ligungi-bell');
+    expect(list.textContent).toContain('3 new');
+    expect(list.textContent).toContain('Your turn against bob');
+    expect(find('.ligungi-bell__urgent').textContent).toBe('1:00:00 left');
+    expect(find('.ligungi-bell__item--challenge').textContent).toContain('You play Black');
+    expect(findAll('.ligungi-bell__item--notice')).toHaveLength(2);
+    expect(find('.ligungi-bell__item--notice.is-unread a').getAttribute('href')).toBe('/@/bob');
+    expect(find('.ligungi-bell__item--notice:not(.is-unread) a').getAttribute('href')).toBe('/game0001');
+
+    // Closing the list marks the notices as read.
+    server.post('/api/notices/read', { ok: true });
+    await click(bell());
+    expect(server.callsTo('/api/notices/read', 'POST')).toHaveLength(1);
+  });
+
+  it('accepts a challenge and opens its game, or declines it, and says why when that fails', async () => {
+    server.post('/api/challenges/:id/accept', { gameId: 'newgame1' }).post('/api/challenges/:id/decline', failure(404, 'challengeNotFound', 'Challenge not found'));
+    await openSite('/learn', { account: ALICE });
+    server.push({ t: 'incoming', challenges: [challenge('chal0002', { settings: { ...settings, color: 'random', freeDraft: true, rated: false } })] });
+    await settle();
+    await click(bell());
+    expect(find('.ligungi-bell__item--challenge').textContent).toContain('Colors drawn at the start');
+    await click(button('Decline'));
+    expect(server.callsTo('/api/challenges/chal0002/decline', 'POST')).toHaveLength(1);
+    expect(find('.ligungi-bell .error').textContent).toBe('Challenge not found.');
+
+    await click(button('Accept'));
+    expect(window.location.pathname).toBe('/newgame1');
+    // Going to another page closes the list.
+    expect(document.querySelector('.ligungi-bell')).toBeNull();
+  });
+
+  it('says so when there is nothing', async () => {
+    await openSite('/learn', { account: BOB });
+    server.push({ t: 'incoming', challenges: [] });
+    server.push({ t: 'turns', games: [] });
+    server.push({ t: 'notices', notices: [] });
+    await settle();
+    await click(bell());
+    expect(find('.ligungi-bell__empty').textContent).toBe('No notifications.');
+    // With nothing unread, closing the list tells the server nothing.
+    await click(bell());
+    expect(server.callsTo('/api/notices/read')).toEqual([]);
+  });
+
+  it('notifies, with the page in the background, only what arrives after the first list', async () => {
+    background();
+    await openSite('/learn', { account: user('carol') });
+    server.push({ t: 'incoming', challenges: [challenge('chal0003')] });
+    server.push({ t: 'turns', games: [gameSummary({ id: 'corr0002', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: null })] });
+    server.push({ t: 'notices', notices: [notice(5)] });
+    await settle();
+    expect(shown).toEqual([]);
+
+    server.push({ t: 'incoming', challenges: [challenge('chal0003'), challenge('chal0004', { challenger: { ...player(user('dave')), rating: 1500 } })] });
+    server.push({
+      t: 'turns',
+      games: [
+        gameSummary({ id: 'corr0002', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: null }),
+        gameSummary({ id: 'corr0003', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: null }),
+      ],
+    });
+    server.push({ t: 'notices', notices: [notice(6, { kind: 'arenaResult', actor: null, subject: '1/12/trophy', ref: 'arena001' }), notice(5)] });
+    await settle();
+    expect(shown.map((entry) => entry.tag)).toEqual(['challenge:chal0004', 'turn:corr0003', 'notice:6']);
+    expect(shown[0]!.title).toBe('dave challenged you');
+    expect(shown[1]!.title).toBe('Your turn against bob');
+  });
+
+  it('starts over when another account signs in on the same browser', async () => {
+    await openSite('/learn', { account: user('erin') });
+    server.push({ t: 'incoming', challenges: [challenge('chal0005')] });
+    await settle();
+    expect(bell().getAttribute('aria-label')).toBe('Notifications (1)');
+    await openSite('/learn', { account: user('frank') });
+    expect(bell().getAttribute('aria-label')).toBe('Notifications');
+  });
+});

@@ -19,7 +19,7 @@ npm install
 npm run dev        # server on :4000 and site on http://localhost:5173
 ```
 
-Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), the license of every file ([REUSE](https://reuse.software/)), and CodeRabbit may leave review comments:
+Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), the license of every file ([REUSE](https://reuse.software/)), the coverage floor of each workspace (`npm run coverage`, see [Tests](#tests)), and CodeRabbit may leave review comments:
 
 ```sh
 npm run typecheck

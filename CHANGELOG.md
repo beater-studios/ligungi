@@ -4,6 +4,16 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-05
+
+### Added
+
+- The repository has a `CITATION.cff` for citing ligungi, is archived in Software Heritage, and each release gets a DOI on Zenodo.
+
+### Changed
+
+- The component gallery at `/design` is no longer part of the site: it only runs in development, with `npm run dev`.
+
 ### Fixed
 
 - Studies: moving the open chapter in Edit chapter no longer switches to another chapter. With no chapter in the address, the page showed the first one, so after moving the open chapter down the dialog went on with a different chapter, and Delete chapter could remove a chapter the author never picked.
@@ -566,7 +576,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.3...HEAD
+[0.15.3]: https://github.com/beater-studios/ligungi/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/beater-studios/ligungi/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/beater-studios/ligungi/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/beater-studios/ligungi/compare/v0.14.1...v0.15.0

@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-12-06
+
 ### Added
 
 - An accessibility statement at `/accessibility`, linked in the footer and from the FAQ: the WCAG 2.2 AA target, what helps (the screen reader mode, typed and spoken moves, the keyboard, themes and colors, less movement, games without a clock), how it is checked, the known limitations and how to report a barrier. In English, Portuguese and Spanish.
@@ -11,6 +13,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Puzzle Racer in the screen reader mode: each puzzle's result is announced, and `r` also reads every racer's score.
 - The server image is built by CI from each commit of `main` and published to GitHub's container registry with a build provenance attestation (SLSA), and ligungi.org runs only that image; [SECURITY.md](SECURITY.md) shows how to check it.
 - Every source file declares its copyright and license in an SPDX header, checked in CI.
+
+### Changed
+
+- Creating an account asks for your date of birth: accounts are for players 16 or older, following Brazil's ECA Digital (Lei 15.211/2025). Younger players play as guests, as anyone can. The date is only checked, never stored.
+- The privacy policy and the terms say who runs ligungi and controls its data (Davyd, under the name Beater Studios, which is not a registered company). The policy also names the channel for data protection requests, lists every right under the LGPD with a 15-day answer and the right to complain to the ANPD, says where data may go outside Brazil (the encrypted backups included), and commits to notifying the ANPD and those affected of a serious incident within three business days.
 
 ### Fixed
 
@@ -588,7 +595,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.3...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.4...HEAD
+[0.15.4]: https://github.com/beater-studios/ligungi/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/beater-studios/ligungi/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/beater-studios/ligungi/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/beater-studios/ligungi/compare/v0.15.0...v0.15.1

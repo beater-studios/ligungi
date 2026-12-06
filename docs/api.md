@@ -19,7 +19,7 @@ Rate limits (all in `apps/server/src/limits.ts`) answer `429 tooManyAttempts`. B
 | `GET /api/version` | `{ version, commit }`: the project version and the git commit of the running build. |
 | `GET /api/health` | `{ ok: true, version, commit }` after a database query succeeds, `503` otherwise. Meant for uptime monitors. |
 | `GET /api/me` | The session's user, their ongoing games, whether they moderate the site and their puzzle rating (`null` without an account). |
-| `POST /api/signup` `{ username, password }` | Creates an account and signs in. |
+| `POST /api/signup` `{ username, password, birthDate }` | Creates an account and signs in. `birthDate` is `YYYY-MM-DD`: a date that does not exist or is not in the past gets `400 invalidBirthDate`, and a player under `MIN_ACCOUNT_AGE` (16) gets `403 tooYoungForAccount`. The date is only checked, never stored. |
 | `POST /api/login` `{ username, password, code? }` | Signs in. A suspended account gets `403 accountSuspended` with `until` (epoch ms, `null` for a permanent suspension) and `reason`. For an account with two-step verification on, a request without `code` answers `401 twoFactorRequired` after checking the password; the client sends the password again with `code`, a 6-digit code from the authenticator app or a recovery code (`401 wrongTwoFactorCode` when wrong or already used). Wrong codes count as failed logins of the account. |
 | `POST /api/logout` | Signs out. |
 | `POST /api/account/password` `{ current, next }` | Changes the password (`wrongPassword` when `current` does not match). Signs out every other session and rotates the current one. |

@@ -1,4 +1,4 @@
-This policy explains what data ligungi.org processes and why, in line with Brazil's General Data Protection Law (LGPD). The data controller is [Beater Studios](studio). Contact: {email}.
+This policy explains what data ligungi.org processes and why, in line with Brazil's General Data Protection Law (LGPD). The data controller is Davyd, who runs ligungi under the name [Beater Studios](studio), which is not a registered company. Contact: {email}. As a small processing agent, the controller is not required to appoint a data protection officer (ANPD Resolution CD/ANPD 2/2022); this address is the channel for anyone whose data we process, and Davyd answers it.
 
 ## Summary
 
@@ -8,7 +8,7 @@ This policy explains what data ligungi.org processes and why, in line with Brazi
 
 ## What we process
 
-- **Account (if you create one):** username and password. The password is only stored as a cryptographic hash, which not even we can read. If you turn on two-step verification, we also store the key that generates the codes of your authenticator app and the recovery codes, these only as hashes. All of it is deleted when you turn the verification off or delete your account (an unfinished setup is deleted when cancelled or after 30 minutes), and your data download only says whether it is on.
+- **Account (if you create one):** username and password. To create one we ask your date of birth, only to check that you are 16 or older; it is not stored. The password is only stored as a cryptographic hash, which not even we can read. If you turn on two-step verification, we also store the key that generates the codes of your authenticator app and the recovery codes, these only as hashes. All of it is deleted when you turn the verification off or delete your account (an unfinished setup is deleted when cancelled or after 30 minutes), and your data download only says whether it is on.
 - **Games and activity:** moves, results, ratings, players you follow and your account creation date. This data appears on your public profile. Who may challenge you, who may follow you and the players you blocked are saved with your account, and so are the notices of the bell (who started following you and what the moderators decided about your account or your reports), up to 50, deleted with the account. Challenges for live games are kept only in the server's memory while they wait for an answer. Correspondence challenges and open games, which wait up to 7 days, are stored in the database so a server restart does not lose them: open games are deleted when they expire and challenges 14 days after they were made, or sooner if you delete your account, and they are part of your data download.
 - **Session cookie (sid):** an essential cookie that identifies your browser to keep you signed in and keep your games. It is not used for tracking. Sessions without an account expire after 30 days unused; with an account, after a year. With each signed-in session we also keep a description of the browser (the "user agent", for example "Chrome on Windows") and when it signed in and was last used, so you can see on the Account page where your account is open.
 - **Moderation:** reports (who reported whom, the reason, the text and the game or the study) are kept for the moderators to look into, and are deleted when either account is deleted. So the moderators hear of a new report at once, the same details also go to a private moderators' channel on the ligungi Discord server, where Discord keeps them under its own privacy policy. Moderator actions (suspensions, name changes, voided games, hidden or deleted studies and cleared drawings) go to a log with the moderator, the date and the reason. In rated live games, we also count how often each player leaves the page (another tab or window) during their own turn; the moderators see these counts only on a report about that game, as a hint, never as proof, and other players never see them. Your data download includes the reports you made, the actions on your account and your own counts, which are deleted with the account.
@@ -34,18 +34,22 @@ This policy explains what data ligungi.org processes and why, in line with Brazi
 
 ## Who we share it with
 
-The site's traffic goes through Cloudflare, which provides a content delivery network (CDN), protection against attacks and the visit statistics, and may process technical data such as IP addresses, including outside Brazil (see [Cloudflare's policy](cloudflarePrivacy)). The site runs on a hosting provider contracted by Beater Studios. Discord receives the fields described above only if you link your account to it (see [Discord's privacy policy](discordPrivacy)). If you turn on notifications with the site closed, they go through your browser's push service, encrypted. Otherwise, we only share data when the law requires it.
+The site's traffic goes through Cloudflare, which provides a content delivery network (CDN), protection against attacks and the visit statistics, and may process technical data such as IP addresses, including outside Brazil (see [Cloudflare's policy](cloudflarePrivacy)). The site runs on a hosting provider contracted by Beater Studios, on a server in Brazil (São Paulo), where the database is. Discord receives the fields described above only if you link your account to it (see [Discord's privacy policy](discordPrivacy)). If you turn on notifications with the site closed, they go through your browser's push service, encrypted. The database backups are encrypted on the server, with a key only Beater Studios holds, before they go to Cloudflare's storage service (R2). Cloudflare, Discord and the push services may process data outside Brazil, in countries such as the United States: these transfers serve the service you asked for or what you consented to (LGPD, article 33). Otherwise, we only share data when the law requires it.
 
 ## How long
 
 - Account and games: while the account exists. Games are part of the site's public history.
 - Sessions: until they expire, as described above.
-- Backups: up to 14 days.
+- Backups: up to 14 days, encrypted.
 - Moderation log: kept even after an account is deleted, as the record of the decisions taken.
 
 ## Your rights
 
-Under the LGPD you may request access to, correction or deletion of your data, and information about how it is processed. On the [Account](/account) page you can download a copy of your data, sign out other devices, change your password and delete your account yourself; for anything else, write to {email} with the subject "Privacy", including your username. Deleting your account removes your personal data; games already played may remain in the history anonymously.
+Under the LGPD (article 18) you may ask us to confirm whether we process your data, and for access to it, its correction, the anonymization, blocking or deletion of what is unnecessary or excessive, a copy to take elsewhere, the list of who we share it with, and information about not consenting: without your consent only what depends on it stays off (the visit statistics, the Discord link and notifications with the site closed), and the rest of the site works the same. You may withdraw a consent at any time, and object to processing based on legitimate interest. On the [Account](/account) page you can download a copy of your data, sign out other devices, change your password and delete your account yourself; for anything else, write to {email} with the subject "Privacy", including your username. We answer within 15 days. Deleting your account removes your personal data; games already played may remain in the history anonymously. You may also file a complaint with Brazil's National Data Protection Authority ([ANPD](anpd)).
+
+## Security incidents
+
+If a security incident may cause relevant risk or harm to the people whose data we process, we notify the ANPD and those affected within three business days of learning that it involved personal data, as the ANPD requires (Resolution CD/ANPD 15/2024): what happened, which data, what we did and what you can do.
 
 ## Changes
 

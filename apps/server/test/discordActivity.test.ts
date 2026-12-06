@@ -67,7 +67,7 @@ describe('Discord Activity', () => {
     expect((await new Client(server.base).request('GET', '/api/activity/config')).data).toEqual({ clientId: 'app' });
 
     const owner = new Client(server.base);
-    await owner.request('POST', '/api/signup', { username: 'Gon', password: 'segredo123' });
+    await owner.request('POST', '/api/signup', { username: 'Gon', password: 'segredo123', birthDate: '1990-01-01' });
     const gonId = (await owner.request<{ user: { id: string } }>('GET', '/api/me')).data.user.id;
     server.app.db
       .prepare('insert into discord_links (user_id, discord_id, discord_name, access_token, refresh_token, expires_at, linked_at) values (?, ?, ?, ?, ?, ?, ?)')

@@ -22,6 +22,8 @@ export const ERROR_MESSAGES = {
   invalidUsername: 'Nome de usuário: 3 a 20 caracteres, letras, números, _ ou -.',
   invalidPassword: 'A senha precisa ter pelo menos 8 caracteres.',
   usernameTaken: 'Esse nome de usuário já existe.',
+  invalidBirthDate: 'Informe uma data de nascimento válida.',
+  tooYoungForAccount: 'É preciso ter 16 anos ou mais para criar uma conta. Sem conta, você pode jogar como visitante.',
   wrongCredentials: 'Usuário ou senha incorretos.',
   wrongPassword: 'Senha atual incorreta.',
   twoFactorRequired: 'Digite o código do seu app autenticador.',

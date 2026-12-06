@@ -32,7 +32,7 @@ const start = async () => {
 
 const signup = async (name: string): Promise<Client> => {
   const c = new Client(server!.base);
-  expect((await c.request('POST', '/api/signup', { username: name, password: 'segredo123' })).status).toBe(200);
+  expect((await c.request('POST', '/api/signup', { username: name, password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
   return c;
 };
 

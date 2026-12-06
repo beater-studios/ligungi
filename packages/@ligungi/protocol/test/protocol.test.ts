@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { TIME_PRESETS, byoyomiState, formatTimeControl, speedOf, gameFiltersQuery, parseClientMessage, parseGameFilters, parseSettings, type GameFilters } from '../src/index.ts';
+import { MIN_ACCOUNT_AGE, TIME_PRESETS, ageOn, byoyomiState, formatTimeControl, speedOf, gameFiltersQuery, parseClientMessage, parseGameFilters, parseSettings, type GameFilters } from '../src/index.ts';
 
 describe('protocol', () => {
   it('names the speed of a game as lichess does, from its estimated length', () => {
@@ -97,6 +97,22 @@ describe('parseGameFilters', () => {
   it('rejects unknown values', () => {
     for (const query of ['mode=blitz', 'result=maybe', 'rated=yes', 'color=red', `vs=${'x'.repeat(21)}`]) {
       expect(parseGameFilters(new URLSearchParams(query))).toBe('invalidFilter');
+    }
+  });
+});
+
+describe('the age to create an account', () => {
+  it('counts whole years, a birthday reached only on its day', () => {
+    expect(MIN_ACCOUNT_AGE).toBe(16);
+    expect(ageOn('2010-12-06', '2026-12-06')).toBe(16);
+    expect(ageOn('2010-12-07', '2026-12-06')).toBe(15);
+    expect(ageOn('2008-02-29', '2026-02-28')).toBe(17);
+    expect(ageOn('2008-02-29', '2026-03-01')).toBe(18);
+  });
+
+  it('refuses a date that does not exist, is not written as YYYY-MM-DD, or is not in the past', () => {
+    for (const date of ['2010-02-30', '2010-13-01', '1899-12-31', '06/12/2010', '2010-1-1', '2026-12-06', '2027-01-01']) {
+      expect(ageOn(date, '2026-12-06'), date).toBeNull();
     }
   });
 });

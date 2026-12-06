@@ -125,7 +125,7 @@ describe('client IP', () => {
   it('limits failed logins per username across IPs', async () => {
     server = await startServer({ trustProxy: 'proxy' });
     const owner = new Client(server.base);
-    expect((await owner.request('POST', '/api/signup', { username: 'Target', password: 'correct-horse' })).status).toBe(200);
+    expect((await owner.request('POST', '/api/signup', { username: 'Target', password: 'correct-horse', birthDate: '1990-01-01' })).status).toBe(200);
     for (let i = 0; i < 20; i++) {
       expect((await login({ 'x-forwarded-for': `10.1.0.${i}` }, 'target', 'wrong-guess')).status).toBe(401);
     }
@@ -188,7 +188,7 @@ describe('sessions', () => {
     const anon = new Client(server.base);
     const user = new Client(server.base);
     await anon.request('GET', '/api/me');
-    await user.request('POST', '/api/signup', { username: 'Sleeper', password: 'segredo123' });
+    await user.request('POST', '/api/signup', { username: 'Sleeper', password: 'segredo123', birthDate: '1990-01-01' });
     now += 31 * 86_400_000;
     expect((await anon.request<{ user: unknown }>('GET', '/api/me')).data.user).toBeNull();
     expect((await user.request<{ user: { name: string } }>('GET', '/api/me')).data.user?.name).toBe('Sleeper');
@@ -215,7 +215,7 @@ describe('passwords', () => {
   it('upgrades an old hash on the next successful login', async () => {
     server = await startServer();
     const c = new Client(server.base);
-    await c.request('POST', '/api/signup', { username: 'Veteran', password: 'segredo123' });
+    await c.request('POST', '/api/signup', { username: 'Veteran', password: 'segredo123', birthDate: '1990-01-01' });
     const salt = randomBytes(16);
     const legacy = `scrypt$16384$${salt.toString('base64')}$${scryptSync('segredo123', salt, 32, { N: 16384 }).toString('base64')}`;
     server.app.db.prepare('update users set password_hash = ? where username = ?').run(legacy, 'Veteran');

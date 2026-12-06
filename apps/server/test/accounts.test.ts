@@ -17,11 +17,29 @@ describe('accounts', () => {
     const me = (await c.request<Me>('GET', '/api/me')).data;
     expect(me.user?.name).toBe('Komugi');
     expect(me.puzzleRating).toEqual({ rating: 1500, provisional: true, games: 0 });
-    expect((await c.request('POST', '/api/signup', { username: 'komugi', password: 'outrasenha' })).status).toBe(409);
+    expect((await c.request('POST', '/api/signup', { username: 'komugi', password: 'outrasenha', birthDate: '1990-01-01' })).status).toBe(409);
     await c.request('POST', '/api/logout', {});
     expect((await c.request<Me>('GET', '/api/me')).data).toMatchObject({ user: null, puzzleRating: null });
     expect((await c.request('POST', '/api/login', { username: 'komugi', password: 'errada123' })).status).toBe(401);
     expect((await c.request('POST', '/api/login', { username: 'KOMUGI', password: 'segredo123' })).status).toBe(200);
+  });
+
+  it('creates an account only for a player who is 16 or older, from a real date of birth', async () => {
+    server = await startServer();
+    const today = new Date();
+    const yearsAgo = (years: number, days = 0) =>
+      new Date(Date.UTC(today.getUTCFullYear() - years, today.getUTCMonth(), today.getUTCDate() + days)).toISOString().slice(0, 10);
+    const attempt = (username: string, birthDate?: unknown) =>
+      client().request<{ code?: string }>('POST', '/api/signup', { username, password: 'segredo123', ...(birthDate === undefined ? {} : { birthDate }) });
+
+    const young = await attempt('Kalluto', yearsAgo(16, 1));
+    expect([young.status, young.data.code]).toEqual([403, 'tooYoungForAccount']);
+    for (const bad of [undefined, '', '2010-02-30', '31/12/1990', 123, yearsAgo(0, 1)]) {
+      const res = await attempt('Kalluto', bad);
+      expect([res.status, res.data.code], String(bad)).toEqual([400, 'invalidBirthDate']);
+    }
+    // Turning 16 today is enough.
+    expect((await attempt('Alluka', yearsAgo(16))).status).toBe(200);
   });
 
   it('rejects cross-site and non-JSON writes', async () => {
@@ -70,7 +88,7 @@ describe('account', () => {
     expect(game.players.white).toMatchObject({ name: 'Anonymous', user: null });
     expect(game.players.black.user?.name).toBe('Pouf');
     expect((await client().request('POST', '/api/login', { username: 'pitou', password: 'segredo123' })).status).toBe(401);
-    expect((await client().request('POST', '/api/signup', { username: 'Pitou', password: 'segredo123' })).status).toBe(200);
+    expect((await client().request('POST', '/api/signup', { username: 'Pitou', password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
   });
 
   it('requires a signed-in user for account actions', async () => {

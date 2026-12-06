@@ -1,4 +1,4 @@
-These terms apply to the use of ligungi.org, run by [Beater Studios](studio). By using the site you agree to them.
+These terms apply to the use of ligungi.org, run by Davyd under the name [Beater Studios](studio). By using the site you agree to them.
 
 ## The service
 
@@ -8,7 +8,7 @@ ligungi is free and provided as is, with no guarantee of continuous availability
 
 - You are responsible for your password and for everything done with your account.
 - Use a username that is not offensive and does not impersonate anyone.
-- Children under 13 may only create an account with their parents' or guardians' permission.
+- You need to be 16 or older to create an account. Anyone can play without one, as a guest.
 
 ## Conduct
 

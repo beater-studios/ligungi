@@ -69,8 +69,11 @@ describe('signing up', () => {
     server.post('/api/signup', { user: ALICE });
     await openSite('/signup');
     await fillIn('alice', 'correct horse');
+    expect(find('label[for="auth-birth-date"]').textContent).toBe('Date of birth');
+    await type(find<HTMLInputElement>('#auth-birth-date'), '1990-05-17');
     await submit(find('form'));
-    expect(server.callsTo('/api/signup', 'POST')[0]?.body).toEqual({ username: 'alice', password: 'correct horse' });
+    // The date goes with the signup for the server to check the age, and nowhere else.
+    expect(server.callsTo('/api/signup', 'POST')[0]?.body).toEqual({ username: 'alice', password: 'correct horse', birthDate: '1990-05-17' });
     expect(session.get().user).toEqual(ALICE);
     expect(window.location.pathname).toBe('/');
   });
@@ -81,5 +84,20 @@ describe('signing up', () => {
     await fillIn('alice', 'correct horse');
     await submit(find('form'));
     expect(find('form').textContent).toContain('That username is already taken.');
+  });
+
+  it('tells a player under 16 that they can still play as a guest', async () => {
+    server.post('/api/signup', failure(403, 'tooYoungForAccount'));
+    await openSite('/signup');
+    await fillIn('alice', 'correct horse');
+    await type(find<HTMLInputElement>('#auth-birth-date'), '2015-05-17');
+    await submit(find('form'));
+    expect(find('form').textContent).toContain('You need to be 16 or older to create an account. Without one, you can still play as a guest.');
+    expect(session.get().user).toBeNull();
+  });
+
+  it('asks for no date of birth to sign in', async () => {
+    await openSite('/login');
+    expect(document.querySelector('#auth-birth-date')).toBeNull();
   });
 });

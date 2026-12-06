@@ -71,6 +71,17 @@ How fast findings are fixed:
 
 No release is published while a critical or high vulnerability in a production dependency is open, since the `release` job runs only after `check` and `audit` pass on the release commit, nor while a critical or high CodeQL alert is open, which the maintainer checks before each version bump. A finding that does not affect ligungi (the vulnerable code is never reached, or only runs at build time) may stay open instead of being fixed, if it is declared as not exploitable: an [OpenVEX](https://openvex.dev/) statement in `.github/vex.json` with the reason, and the same reason when the alert is dismissed. A false positive of a scanner is dismissed with a written reason.
 
+## Incidents involving personal data
+
+If a vulnerability was exploited, or personal data may have been exposed in any other way (a leak, unauthorized access, data lost or changed), the maintainer:
+
+1. Contains it: closes the hole, revokes the credentials and sessions involved and keeps the logs.
+2. Assesses it: which data, of how many people, and whether it may cause relevant risk or harm to them (sensitive data, authentication data, data that allows fraud or discrimination, or many people affected).
+3. If it may, notifies the ANPD (Brazil's data protection authority) through its incident form and the people affected, within three business days of learning that personal data was involved, as Resolution CD/ANPD 15/2024 requires: what happened, which data, the risks, what was done and what they can do. If something is not known yet, the notice says so and is completed later.
+4. Records every incident, notified or not, with its facts, effects and the measures taken, and keeps the record for at least five years.
+
+The privacy policy (`/privacy`) tells players the same.
+
 ## Published vulnerabilities
 
 Vulnerabilities fixed in ligungi are published as [GitHub security advisories](https://github.com/beater-studios/ligungi/security/advisories), with the affected and fixed versions, and listed under Security in [CHANGELOG.md](CHANGELOG.md). Vulnerabilities in dependencies that do not affect ligungi are listed in `.github/vex.json` once there is one to list.

@@ -45,6 +45,7 @@ export const LINKS = {
   support: 'https://ko-fi.com/beaterstudios',
   wcag: 'https://www.w3.org/TR/WCAG22/',
   axe: 'https://github.com/dequelabs/axe-core',
+  anpd: 'https://www.gov.br/anpd/',
 } as const;
 
 /** External link, opened in a new tab. */

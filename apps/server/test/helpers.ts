@@ -169,7 +169,7 @@ export const useServer = () => {
 };
 
 export const signup = async (c: Client, username: string) => {
-  const res = await c.request('POST', '/api/signup', { username, password: 'segredo123' });
+  const res = await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01' });
   expect(res.status).toBe(200);
 };
 

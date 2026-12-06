@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { MODES, type Color, type Mode, type Outcome } from '@ligungi/engine';
 import type { ErrorCode } from './errors.ts';
 import type { GameSummary } from './games.ts';

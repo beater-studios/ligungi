@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Db } from './db.ts';
 import { hashRecoveryCode, isRecoveryCode, matchStep, newRecoveryCodes, newSecret, normalizeCode, TOTP_STEP_MS } from './totp.ts';
 

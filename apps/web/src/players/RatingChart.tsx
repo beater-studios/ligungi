@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { RATING_BAND, type RatingBand } from '@ligungi/protocol';
 import { useT } from '../i18n/index.ts';
 

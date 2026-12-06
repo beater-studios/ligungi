@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ARENA, nextArenaStart, type ArenaList, type ArenaView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaTime, countdown, useNow } from '../../arena/arena.ts';

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import { contrast, customBoardStyle, DEFAULT_CUSTOM_BOARD, isHexColor } from '../../src/prefs/boardColors.ts';
 

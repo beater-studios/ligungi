@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-FileCopyrightText: Simple Icons contributors <https://simpleicons.org/>
+// SPDX-License-Identifier: AGPL-3.0-or-later AND CC0-1.0
+
 import { LINKS } from '../i18n/content/shared.tsx';
 import { SOURCE_URL } from '../source.ts';
 

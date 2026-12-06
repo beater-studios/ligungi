@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { MODES } from '@ligungi/engine';
 import { GAME_REASONS, GAME_SEARCH_PAGES_MAX, type GameSearchResult, type GameSummary } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';

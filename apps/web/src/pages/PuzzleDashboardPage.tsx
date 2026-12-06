@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { PUZZLE_RUN_KINDS, type PuzzleDashboard, type RatingPoint } from '@ligungi/protocol';
 import { PUZZLE_THEMES } from '@ligungi/content';
 import { useEffect, useState } from 'preact/hooks';

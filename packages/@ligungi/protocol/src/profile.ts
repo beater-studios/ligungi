@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ErrorCode } from './errors.ts';
 
 /** ISO 3166-1 alpha-2 codes, lowercase, each with a flag in the site. Names come from the browser in the page's language. */

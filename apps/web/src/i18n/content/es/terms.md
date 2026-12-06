@@ -1,4 +1,4 @@
-Estas condiciones se aplican al uso de ligungi.org, mantenido por [Beater Studios](studio). Al usar el sitio, las aceptas.
+Estas condiciones se aplican al uso de ligungi.org, mantenido por Davyd con el nombre [Beater Studios](studio). Al usar el sitio, las aceptas.
 
 ## El servicio
 
@@ -8,7 +8,7 @@ ligungi es gratuito y se ofrece tal cual, sin garantía de disponibilidad contin
 
 - Eres responsable de tu contraseña y de todo lo que se haga con tu cuenta.
 - Usa un nombre de usuario que no sea ofensivo ni suplante a otra persona.
-- Los menores de 13 años solo pueden crear una cuenta con permiso de sus padres o tutores.
+- Necesitas tener 16 años o más para crear una cuenta. Cualquiera puede jugar sin cuenta, como invitado.
 
 ## Conducta
 

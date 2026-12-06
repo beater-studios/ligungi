@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { DISCORD_LINK } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { SOURCE_URL } from '../../source.ts';
@@ -40,6 +43,9 @@ export const LINKS = {
   microsoftStore: 'https://apps.microsoft.com/detail/9nf5zjpld95c',
   /** The studio's Ko-fi, whose goal covers ligungi's server and domain; the repository's Sponsor button points to it too. */
   support: 'https://ko-fi.com/beaterstudios',
+  wcag: 'https://www.w3.org/TR/WCAG22/',
+  axe: 'https://github.com/dequelabs/axe-core',
+  anpd: 'https://www.gov.br/anpd/',
 } as const;
 
 /** External link, opened in a new tab. */

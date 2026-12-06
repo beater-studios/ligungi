@@ -6,6 +6,9 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17331/badge)](https://www.bestpractices.dev/projects/17331)
 [![OpenSSF Baseline](https://www.bestpractices.dev/projects/17331/baseline.svg)](https://www.bestpractices.dev/projects/17331)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/beater-studios/ligungi/badge)](https://scorecard.dev/viewer/?uri=github.com/beater-studios/ligungi)
+[![REUSE status](https://api.reuse.software/badge/github.com/beater-studios/ligungi)](https://api.reuse.software/info/github.com/beater-studios/ligungi)
+[![Software Heritage](https://archive.softwareheritage.org/badge/origin/https://github.com/beater-studios/ligungi/)](https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/beater-studios/ligungi)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24883665.svg)](https://doi.org/10.5281/zenodo.24883665)
 
 A free platform to play Gungi (軍儀), the board game from HUNTER×HUNTER, online, with a lichess-inspired interface and the official 2022 rules.
 
@@ -90,11 +93,13 @@ Behind HTTPS (a reverse proxy or a CDN in front of the server), use `SECURE_COOK
 
 Set `TRUST_PROXY` to match how traffic reaches the server, otherwise rate limits see every user as the same IP (behind a proxy) or can be bypassed with forged headers. Use `cloudflare` only when the origin accepts traffic from Cloudflare alone (Cloudflare Tunnel or a firewall limited to Cloudflare's IP ranges); if the origin is reachable directly, anyone can forge `CF-Connecting-IP`.
 
-There is a [Dockerfile](Dockerfile) that builds an image with the server and the site, with the database in `/data`. The build context has no `.git`, so pass the commit for the footer and `/api/version`: `docker build --build-arg LIGUNGI_COMMIT=$(git rev-parse --short HEAD) .`
+There is a [Dockerfile](Dockerfile) that builds an image with the server and the site, with the database in `/data`. The build context has no `.git`, so pass the commit for the footer and `/api/version`: `docker build --build-arg LIGUNGI_COMMIT=$(git rev-parse --short HEAD) .` Every commit of `main` is also published, built by CI and with a build provenance attestation, as `ghcr.io/beater-studios/ligungi:<commit>`, with Komugi's model and runtime installed by `scripts/komugi-assets.sh`; see "The server image" in [SECURITY.md](SECURITY.md) to check one.
 
 ## Versions
 
 The site and the server share one version, following semver; see [CHANGELOG.md](CHANGELOG.md). The footer of the site shows the running version and commit.
+
+To upgrade a running copy, back up the SQLite file, check out the latest release (its tag, `vX.Y.Z`), run `npm ci` and `npm run build`, and restart the server. The database is migrated when the server starts: migrations run in order and are only ever added, never changed, so a database from any older version moves forward on its own. Read the changelog entries between your version and the new one first, for new or changed environment variables. Only the latest release receives fixes, security fixes included ([SECURITY.md](SECURITY.md#supported-versions)).
 
 ## Contributing
 
@@ -106,6 +111,6 @@ ligungi is made by [Beater Studios](https://beaterstudios.com/).
 
 Copyright (C) 2026 Beater Studios. Open source under the [GNU AGPL-3.0](LICENSE) (or any later version), like lichess and its derivatives. The files in `apps/web/vendor/lila` remain copyright of the lila authors, under the same license (see their [NOTICE](apps/web/vendor/lila/NOTICE.md)). The documentation (this README, `docs/` and the other guides) and the texts of the site (`apps/web/src/i18n`) are under the same license, except the [code of conduct](CODE_OF_CONDUCT.md), adapted from the Contributor Covenant under CC BY 4.0.
 
-The sounds, fonts and images have their own free licenses, listed next to them: [sounds](apps/web/src/assets/sound/README.md), [fonts](apps/web/src/assets/font/README.md), [kanji fonts](apps/web/src/assets/font/kanji/README.md), [flags](apps/web/src/assets/flags/README.md) and [brand images](apps/web/brand/README.md). The Komugi opponent's engine (`@komugi-ai/engine`), its model and onnxruntime-web, installed by `scripts/komugi-assets.sh`, are under the MIT license. The icons of the official profiles in the footer come from [Simple Icons](https://simpleicons.org/), in the public domain (CC0 1.0), as noted in `apps/web/src/layout/SocialLinks.tsx`.
+The repository follows the [REUSE](https://reuse.software/) specification: [REUSE.toml](REUSE.toml) gives the copyright and license of every file, and the license texts are in [LICENSES](LICENSES). The sounds, fonts and images have their own free licenses, listed next to them: [sounds](apps/web/src/assets/sound/README.md), [fonts](apps/web/src/assets/font/README.md), [kanji fonts](apps/web/src/assets/font/kanji/README.md), [flags](apps/web/src/assets/flags/README.md) and [brand images](apps/web/brand/README.md). The Komugi opponent's engine (`@komugi-ai/engine`), its model and onnxruntime-web, installed by `scripts/komugi-assets.sh`, are under the MIT license. The icons of the official profiles in the footer come from [Simple Icons](https://simpleicons.org/), in the public domain (CC0 1.0), as noted in `apps/web/src/layout/SocialLinks.tsx`.
 
 Gungi and HUNTER×HUNTER belong to their owners (Yoshihiro Togashi, Shueisha, Universal Music). ligungi is not affiliated with them and uses no characters, artwork or logos from the series.

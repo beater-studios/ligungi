@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useT } from '../i18n/index.ts';
 
 /** The community tabs shared by the players, ranking and friends pages. */

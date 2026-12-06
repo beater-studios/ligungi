@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { toFen, type Color, type Move, type Position } from '@ligungi/engine';
 import { byoyomiState, type TimeControl } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
@@ -15,6 +18,7 @@ import { BoardView, type BoardProps } from '../components/BoardView.tsx';
 import { KeyboardMove } from './KeyboardMove.tsx';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { useTowerTap } from '../prefs/towerTap.ts';
+import { withJapanese } from '../components/Japanese.tsx';
 
 export interface RoundPlayer {
   readonly name: string;
@@ -266,7 +270,7 @@ const MoveTable = ({ positions, moves, ply, onPly, onFlip, analysisHref, status 
       const { text, full } = moveText(positions[j]!, move);
       rows.push(
         <z7yx key={`m${j}`} class={j + 1 === current ? 'a1t' : ''} title={full} aria-label={full} onClick={() => go(j + 1)}>
-          {text}
+          {withJapanese(text)}
         </z7yx>,
       );
     }

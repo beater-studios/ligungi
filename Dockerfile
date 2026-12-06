@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
 # Git commit of the build; .git is not in the context, so the deploy passes it in.
 ARG LIGUNGI_COMMIT=dev

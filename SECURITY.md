@@ -43,6 +43,17 @@ The command succeeds and reports the file as verified; an error such as `attesta
 
 To check who authored the code, look at the commit the tag points to: every commit on `main` since 0.12.2 is signed, either by GitHub (`web-flow`, for squash-merged pull requests) or by the maintainer, [@davydmaker](https://github.com/davydmaker), whose SSH signing key has the fingerprint `SHA256:5B/Hgkn9BztPCv9N0M9A3l+LznIvgst5zVP3z/6v9+c`. `git verify-commit` or the "Verified" badge on GitHub shows which one.
 
+### The server image
+
+The Docker image that runs ligungi.org is built by the `publish` job of [docker.yml](.github/workflows/docker.yml) on every push to `main`, scanned with Trivy, and published to GitHub's container registry as `ghcr.io/beater-studios/ligungi:<commit>` (the full commit SHA) with a build provenance attestation (SLSA): a record, signed through GitHub, of the workflow, the repository and the commit it was built from. The site is deployed only from that image, after its attestation is checked. To check an image yourself:
+
+```sh
+gh attestation verify oci://ghcr.io/beater-studios/ligungi:<commit> --repo beater-studios/ligungi \
+  --signer-workflow beater-studios/ligungi/.github/workflows/docker.yml --source-ref refs/heads/main
+```
+
+The command succeeds only for an image built by that workflow from `main`. The footer of the site shows the short commit it runs; `git rev-parse <short commit>` gives the full one.
+
 ## Vulnerabilities in dependencies and code
 
 Dependencies are checked on every pull request and push by `npm audit`, `npm audit signatures`, lockfile-lint and [vet](https://github.com/safedep/vet) ([policy](.github/vet/policy.yml)), and Dependabot opens updates. The code is checked by CodeQL, and the workflows by zizmor. All of these are required checks on `main`, and CodeQL alerts of medium severity or higher block a merge.
@@ -59,6 +70,17 @@ How fast findings are fixed:
 | A low vulnerability, a low CodeQL alert or a vulnerability only in development tools | With the next routine update, within 90 days. |
 
 No release is published while a critical or high vulnerability in a production dependency is open, since the `release` job runs only after `check` and `audit` pass on the release commit, nor while a critical or high CodeQL alert is open, which the maintainer checks before each version bump. A finding that does not affect ligungi (the vulnerable code is never reached, or only runs at build time) may stay open instead of being fixed, if it is declared as not exploitable: an [OpenVEX](https://openvex.dev/) statement in `.github/vex.json` with the reason, and the same reason when the alert is dismissed. A false positive of a scanner is dismissed with a written reason.
+
+## Incidents involving personal data
+
+If a vulnerability was exploited, or personal data may have been exposed in any other way (a leak, unauthorized access, data lost or changed), the maintainer:
+
+1. Contains it: closes the hole, revokes the credentials and sessions involved and keeps the logs.
+2. Assesses it: which data, of how many people, and whether it may cause relevant risk or harm to them (sensitive data, authentication data, data that allows fraud or discrimination, or many people affected).
+3. If it may, notifies the ANPD (Brazil's data protection authority) through its incident form and the people affected, within three business days of learning that personal data was involved, as Resolution CD/ANPD 15/2024 requires: what happened, which data, the risks, what was done and what they can do. If something is not known yet, the notice says so and is completed later.
+4. Records every incident, notified or not, with its facts, effects and the measures taken, and keeps the record for at least five years.
+
+The privacy policy (`/privacy`) tells players the same.
 
 ## Published vulnerabilities
 

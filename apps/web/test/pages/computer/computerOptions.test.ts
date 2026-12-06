@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, fromRulebook, initialPosition, MODES, parseFen, toFen, type Color, type Move, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import { announcedMoves, computerForm, computerStart, failureReason, takebackCount, type ComputerChoices } from '../../../src/pages/computer/computerOptions.ts';

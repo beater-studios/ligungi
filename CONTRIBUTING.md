@@ -19,7 +19,7 @@ npm install
 npm run dev        # server on :4000 and site on http://localhost:5173
 ```
 
-Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), and CodeRabbit may leave review comments:
+Before opening a pull request, make sure these pass. CI runs the same checks, plus CodeQL, a scan of the dependencies with [vet](https://github.com/safedep/vet), a scan of the Docker image with Trivy and checks of the workflows (zizmor, actionlint and the actions lockfile), the license of every file ([REUSE](https://reuse.software/)), the coverage floor of each workspace (`npm run coverage`, see [Tests](#tests)), and CodeRabbit may leave review comments:
 
 ```sh
 npm run typecheck
@@ -31,7 +31,9 @@ npm run build
 
 ## Tests
 
-Each workspace has a [Vitest](https://vitest.dev/) suite in its `test/` folder: the rules engine (with property-based tests), the board, the computer, the lessons, practice positions and puzzles (each one is solved and checked), the protocol, the server (routes, WebSocket, security checks, push, the Arena) and the site (components, translations, accessibility, prerendered pages). Run them all with `npm test`, one workspace with `npm test -w @ligungi/engine`, or in watch mode with `npx vitest` inside a workspace. A failing test prints its file, its name and how the actual value differs from the expected one; the run passes only when every test does.
+Each workspace has a [Vitest](https://vitest.dev/) suite in its `test/` folder: the rules engine (with property-based tests), the board, the computer, the lessons, practice positions and puzzles (each one is solved and checked), the protocol, the server (routes, WebSocket, security checks, push, the Arena) and the site (components, translations, accessibility, prerendered pages). Run them all with `npm test`, one workspace with `npm test -w @ligungi/engine`, or in watch mode with `npx vitest` inside a workspace. `npm run coverage` measures, per workspace, how much of `src` the tests run (statements, branches and functions), with `@vitest/coverage-v8`. Each workspace's `coverage` script has a floor (`--coverage.thresholds.statements`) and fails below it, in CI too: when your change raises the coverage, raise the floor to the new whole number; never lower it.
+
+The site's screens are tested with the whole site mounted in jsdom against a fake server: [apps/web/test/support/site.tsx](apps/web/test/support/site.tsx) opens a page as a player (`openSite`), the server answers the routes the test sets (`server.get('/api/games/:id', ...)`), takes what the site sends over the WebSocket (`server.sent('resign')`) and pushes messages to it (`server.push(...)`). Each answer of the fake server is written with `satisfies` and its protocol type (`{ ... } satisfies GameView`), so the test data has the shape the real server sends; example data with the protocol's types is in [fixtures.ts](apps/web/test/support/fixtures.ts), and [gamePage.test.tsx](apps/web/test/game/gamePage.test.tsx) shows a complete example. A failing test prints its file, its name and how the actual value differs from the expected one; the run passes only when every test does.
 
 CI runs the whole suite in the `check` job on every pull request and every push to `main`, and a pull request cannot be merged until it passes.
 
@@ -56,9 +58,10 @@ Every change to how the software behaves adds or updates tests: a new feature ge
 - **Server dependencies:** the server has a single runtime dependency (`ws`). Discuss in an issue before adding another one, since each dependency is more surface to keep secure.
 - **Text shown to users** goes through the locale files in `apps/web/src/i18n/locales/`, one JSON file per language in [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/). `en.json` is the source: a new text is a new key there, and a text that takes arguments (`{name}`, a plural, a select or a `<tag>` around a link) is also declared in `apps/web/src/i18n/schema.tsx`, with its arguments in the order the code passes them. Add the Portuguese and Spanish texts too when you can; otherwise leave them to the translators, and the site shows English until then.
 - **Server errors** are stable codes in `packages/@ligungi/protocol/src/errors.ts`, translated by the site. Never send free-form error text that the client has to display.
-- **UI components:** forms use the shared components in `apps/web/src/components/ui.tsx`. Run the site and open `/design` to see every component, color and pattern before building a screen.
+- **UI components:** forms use the shared components in `apps/web/src/components/ui.tsx`. Run the site with `npm run dev` and open `/design` to see every component, color and pattern before building a screen; the page exists only in development and is not in the production build.
 - **Look and feel:** the site reuses lichess's styles. The SCSS in `apps/web/vendor/lila` is copied unmodified from lila (see its `NOTICE.md`). Our own styles live in the partials under `apps/web/src/styles/ligungi/`, one per area, imported in order by `apps/web/src/styles/ligungi.scss`.
-- **Assets:** never add HUNTER×HUNTER artwork, logos or depictions of its characters, nor the lichess name, logo or favicon. A name that is also an ordinary word (such as Komugi, "wheat" in Japanese) may be used on its own, never with the character's image or the series' branding. Any new asset (image, font, sound) must have a license compatible with the AGPL.
+- **Assets:** never add HUNTER×HUNTER artwork, logos or depictions of its characters, nor the lichess name, logo or favicon. A name that is also an ordinary word (such as Komugi, "wheat" in Japanese) may be used on its own, never with the character's image or the series' branding. Any new asset (image, font, sound) must have a license compatible with the AGPL. The repository follows [REUSE](https://reuse.software/): a file from elsewhere is declared in [REUSE.toml](REUSE.toml) with its copyright and license, with the license text in `LICENSES/`, and CI checks every file with `reuse lint` (run it locally with `uvx reuse lint` or `pipx run reuse lint`).
+- **License headers:** each source file of our own (TypeScript, JavaScript, styles, Python, HTML and the Dockerfile) starts with its copyright and license in two SPDX lines, as the others do: `SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors` and `SPDX-License-Identifier: AGPL-3.0-or-later`, in the file's comment syntax (in a test, after its `@vitest-environment` lines). `npm run lint:headers` checks it, in CI too.
 
 ## Translations
 
@@ -93,11 +96,46 @@ In the pull request:
 - add tests for changes to the engine, the protocol or the server;
 - add screenshots for visual changes, in both the light and dark themes when relevant.
 
+## Code review
+
+Every pull request into `main` is reviewed before it is merged. [CodeRabbit](https://coderabbit.ai/) reviews it first, with the instructions in [.coderabbit.yaml](.coderabbit.yaml), and the maintainer reviews it in full; the maintainer aims to give a first review within a week. The checks required on `main` run on every pull request, and a pull request cannot be merged while one fails or a review conversation is still open.
+
+The review checks that:
+
+- the change does what the pull request says, for a reason a player or a contributor would agree with, and nothing else rides along;
+- a rule change cites the rulebook or the FAQ and updates [docs/rules.md](docs/rules.md), with engine tests that reproduce the example;
+- the behavior is tested: new features have tests of what they do, a bug fix has a test that fails without it ([Tests](#tests));
+- the code follows the [code conventions](#code-conventions): strict TypeScript without `any` or unchecked casts, English identifiers, comments only for a why;
+- no security check is weakened (origin and content type checks, CSP and the other headers, the session cookie, rate limits, bound SQL parameters), and every input from the network is validated;
+- texts shown to users go through the locale files, in English and, when possible, Portuguese and Spanish;
+- a new screen or a change to how one is played follows the accessibility checklist in [docs/accessibility.md](docs/accessibility.md), and visual changes work in both themes;
+- documentation, the changelog (`[Unreleased]`) and `REUSE.toml` are updated in the same change, and a new dependency comes with a reason;
+- every commit is signed off ([DCO](DCO)).
+
+A change is accepted when all of the above holds, every required check passes, the review conversations are resolved and the maintainer approves it. It is then squash merged, with the pull request title as the commit message.
+
 ## Versions and releases
 
 The site and the server share one version, in the root `package.json`, following [Semantic Versioning](https://semver.org/): bump the patch for fixes, the minor for new features and the major for breaking changes (for example to the API or to stored data). Each build records its version and git commit; the site shows them in the footer and the server answers them at `GET /api/version`.
 
 Every user-visible change gets a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new version and bumps `package.json` in the same commit. Once the checks pass on `main`, CI tags that commit `vX.Y.Z` and publishes a GitHub release with the version's changelog notes ([scripts/release.ts](scripts/release.ts)); `[Unreleased]` is never published.
+
+### Reproducing a build
+
+The site's build is reproducible: the same commit, built twice, gives bit-for-bit the same files. To check it, build a clean checkout of a release tag with the pinned toolchain and compare the hashes of every file:
+
+```sh
+git checkout vX.Y.Z
+nvm use                    # the Node version in .nvmrc
+npm ci                     # the exact dependencies of package-lock.json
+npm run build
+(cd apps/web/dist && find . -type f | sort | xargs shasum -a 256) > build-1.txt
+npm run build
+(cd apps/web/dist && find . -type f | sort | xargs shasum -a 256) > build-2.txt
+diff build-1.txt build-2.txt && echo identical
+```
+
+The version and commit shown in the footer come from git, so build from a checkout without local changes. The site at ligungi.org is built with the Cloudflare Web Analytics token (`VITE_CF_ANALYTICS_TOKEN`), which changes the files that load it; build with the same token, which is public in the site's pages, to get the same files as production.
 
 ## License
 

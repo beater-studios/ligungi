@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { AppDeps } from '../app.ts';
 import { REPORT_DETAILS_MAX, REPORT_REASONS, SUSPENSION_DAYS, type ModUserView, type ReportReason, type StudyRoot } from '@ligungi/protocol';
 import { HttpError, sendJson, type Router, type Context } from '../http.ts';

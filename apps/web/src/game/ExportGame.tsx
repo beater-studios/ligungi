@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useEffect, useState } from 'preact/hooks';
 import { inActivity, openExternal } from '../discord/activity.ts';
 import { useT } from '../i18n/index.ts';

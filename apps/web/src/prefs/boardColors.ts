@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * The custom board theme: from the two colors a player picks (board and lines), the CSS variables the board package
  * reads under `gg-theme-custom`, with move marks chosen to stand out on that board, and warnings when the choice

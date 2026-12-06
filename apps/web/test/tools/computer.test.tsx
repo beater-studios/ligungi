@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { LESSON_STAGES } from '@ligungi/content';
+import { Game, applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, repetitionKey, toFen } from '@ligungi/engine';
+import { act } from 'preact/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The board refuses presses a script makes, so the stand-in in support/board.ts takes its place.
+vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
+
+const { board, playOnBoard } = await import('../support/board.ts');
+const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle, submit } = await import('../support/site.tsx');
+const { ALICE, gameSummary, me } = await import('../support/fixtures.ts');
+
+beforeEach(resetSite);
+
+/** The computer's side in these tests: its first legal move, as the engine lists them. */
+const firstLegal = ({ fen }: { fen: string }) => moveToString(legalMoves(parseFen(fen))[0]!);
+
+/** A position where White mates at once: the first exercise of the lessons' mate stage. */
+const MATE = parseFen(LESSON_STAGES.find((stage) => stage.id === 'mate')!.exercises[0]!.fen);
+const MATE_MOVE = moveToString(
+  legalMoves(MATE).find((move) => {
+    const game = new Game(MATE);
+    game.play(move);
+    return game.outcome?.winner === 'white';
+  })!,
+);
+
+const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
+const choose = (name: string, label: string) => click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
+const think = async () => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+  await settle();
+};
+
+describe('a game against the computer', () => {
+  it('starts in the mode and level picked, sends each position to the computer and plays its answer', async () => {
+    computer.answer = firstLegal;
+    await openSite('/computer');
+    await choose('ai-level', 'Careful');
+    await click(button('Start'));
+    expect(find('.ligungi-game-info__setup').textContent).toBe('Beginner · Computer · level 3 · Careful');
+    expect(computer.requests).toEqual([]);
+
+    const first = moveToString(legalMoves(initialPosition('beginner'))[0]!);
+    await playOnBoard(first);
+    expect(computer.requests).toHaveLength(1);
+    // The position after the player's move, and the one before it, so the computer can tell a repetition.
+    expect(computer.requests[0]).toEqual({ fen: toFen(applyMove(initialPosition('beginner'), parseMove(first)!)), level: 3, history: [repetitionKey(initialPosition('beginner'))] });
+    await think();
+    expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(2);
+
+    // Taking back on the player's turn undoes the computer's move and the player's.
+    await click(find('button[title="Take back"]'));
+    expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(0);
+    expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toBe('/analysis?mode=beginner&first=white&moves=');
+  });
+
+  it('lets the computer open the game when the player takes Black', async () => {
+    computer.answer = firstLegal;
+    await openSite('/computer');
+    await choose('ai-color', 'Black');
+    await click(button('Start'));
+    expect(board.orientation).toBe('black');
+    expect(computer.requests).toHaveLength(1);
+    await think();
+    expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(1);
+  });
+
+  it('offers the free draft in a mode with a draft, and says so during the game', async () => {
+    await openSite('/computer');
+    expect(document.querySelector('#ai-free')).toBeNull();
+    await choose('ai-mode', 'Advanced');
+    await click(find('#ai-free'));
+    await click(button('Start'));
+    expect(find('.ligungi-game-info').textContent).toContain('Each player places pieces until they declare done');
+    await click(findAll('.ligungi-game-info button').find((element) => element.textContent === 'New game'));
+    expect(find('.ligungi-computer__form')).toBeDefined();
+  });
+
+  it('starts from a position set up elsewhere, and offers a new game when it ends', async () => {
+    server.get('/api/me', me(ALICE));
+    await openSite(`/computer?fen=${encodeURIComponent(toFen(MATE))}`);
+    expect(find('.ligungi-computer__custom').textContent).toContain('White to move');
+    expect(document.querySelector('input[name="ai-mode"]')).toBeNull();
+    await click(button('Start'));
+    await playOnBoard(MATE_MOVE);
+    expect(findAll('.follow-up button').map((element) => element.textContent)).toEqual(['New game']);
+    expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toMatch(/^\/analysis\?fen=/);
+    await click(find('.follow-up button'));
+    expect(find('.ligungi-computer__form')).toBeDefined();
+  });
+
+  it("refuses a position where one of the player's rated games in progress stands", async () => {
+    server.get('/api/me', me(ALICE, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, rated: true, fen: toFen(MATE) })] }));
+    await openSite(`/computer?fen=${encodeURIComponent(toFen(MATE))}`);
+    expect(find('.ligungi-computer__custom [role="alert"]').textContent).toContain('one of your rated games in progress');
+    expect(find<HTMLButtonElement>('.ligungi-computer__form button[type="submit"]').disabled).toBe(true);
+    // Nor does Enter start it.
+    await submit(find('.ligungi-computer__form'));
+    expect(find('.ligungi-computer__form')).toBeDefined();
+    expect(document.querySelector('.ligungi-game-info')).toBeNull();
+  });
+
+  it('ignores a position from the address that a game cannot reach', async () => {
+    await openSite('/computer?fen=nonsense');
+    expect(document.querySelector('.ligungi-computer__custom')).toBeNull();
+    expect(pageText()).toContain('Play against the computer');
+  });
+});

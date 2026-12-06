@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /* ===== Home ===== */
 // Three columns: the puzzle of the day and the strongest live game, quick pairing with open games and the leaders, the
 // actions and the account cards. Narrower, the first column goes under the middle one, its two cards side by side.
@@ -486,6 +489,21 @@ $discord-blurple: #5865f2;
     color: $c-font-clear;
     font-size: 1.25rem;
     font-weight: 500;
+  }
+}
+
+.ligungi-home__live-pause {
+  margin-left: auto;
+  min-height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: $c-link;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 

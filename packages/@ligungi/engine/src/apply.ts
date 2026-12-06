@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { handSize } from './position.ts';
 import { opposite, type Color, type Move, type Piece, type Position, type Role } from './types.ts';
 

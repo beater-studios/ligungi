@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** The invite to the community Discord server. */
 export const DISCORD_INVITE = 'https://discord.gg/RgtNN7yXU5';
 

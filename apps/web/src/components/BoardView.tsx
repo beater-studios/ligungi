@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Gungiground, type Api, type Config } from '@ligungi/board';
 import { useEffect, useRef } from 'preact/hooks';
 import { usePieceNames, useT } from '../i18n/index.ts';

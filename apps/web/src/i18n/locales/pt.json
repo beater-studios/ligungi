@@ -69,6 +69,8 @@
     "invalidUsername": "Nome de usuário: 3 a 20 caracteres, letras, números, _ ou -.",
     "invalidPassword": "A senha precisa ter pelo menos 8 caracteres.",
     "usernameTaken": "Esse nome de usuário já existe.",
+    "invalidBirthDate": "Informe uma data de nascimento válida.",
+    "tooYoungForAccount": "É preciso ter 16 anos ou mais para criar uma conta. Sem conta, você pode jogar como visitante.",
     "wrongCredentials": "Usuário ou senha incorretos.",
     "wrongPassword": "Senha atual incorreta.",
     "twoFactorRequired": "Digite o código do seu app autenticador.",
@@ -309,6 +311,7 @@
     "account": "Conta",
     "moderation": "Moderação",
     "privacy": "Privacidade",
+    "accessibility": "Acessibilidade",
     "status": "Status",
     "arena": "Arena semanal"
   },
@@ -529,6 +532,8 @@
     "openHint": "entre numa partida criada por outro jogador",
     "liveTitle": "Ao vivo",
     "tvLink": "Gungi TV",
+    "pauseLive": "Pausar",
+    "resumeLive": "Continuar",
     "online": "{n, plural, =0 {conectados} one {conectado} other {conectados}}",
     "live": "ao vivo",
     "playersLink": "Jogadores",
@@ -616,6 +621,8 @@
     "password": "Senha",
     "passwordHelp": "Pelo menos 8 caracteres.",
     "usernameHelp": "De 3 a 20 caracteres: letras, números, _ ou -.",
+    "birthDate": "Data de nascimento",
+    "birthDateHelp": "Só para conferir que você tem 16 anos ou mais. Ela não é guardada.",
     "tabs": "Entrar ou criar conta",
     "pitchTitle": "Jogue de graça, com ou sem conta",
     "pitchIntro": "Sem conta você joga partidas casuais. Com uma conta:",
@@ -2202,6 +2209,10 @@
       "privacy": {
         "title": "Política de privacidade · ligungi",
         "description": "Quais dados o ligungi guarda, por quanto tempo e como exercer seus direitos pela LGPD."
+      },
+      "accessibility": {
+        "title": "Declaração de acessibilidade · ligungi",
+        "description": "Quão acessível é o ligungi: a meta WCAG 2.2 AA, o modo para leitores de tela, como é verificado, as limitações conhecidas e como avisar de uma barreira."
       },
       "players": {
         "title": "Jogadores de Gungi online · ligungi",

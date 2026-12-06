@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { AppDeps } from './app.ts';
 import { ACTIVITY_DAYS, ACTIVITY_MAX, DAY_MS, FEED_DAYS, FEED_MAX, type ActivityEvent, type ActivityView, type FeedItem } from '@ligungi/protocol';
 import type { UserRecord } from './users.ts';

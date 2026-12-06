@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
 /* Palette of the board, also used by pieces drawn outside it (add `gg-palette` to their container). */
 .gg-wrap,
 .gg-palette {

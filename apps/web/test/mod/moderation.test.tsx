@@ -1,0 +1,409 @@
+// @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { initialPosition, toFen } from '@ligungi/engine';
+import type { ModeStats, ModLogEntry, ModUserView, PlayerArenas, ReportView, StudyChapter, StudyList, StudyView } from '@ligungi/protocol';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
+import { ALICE, BOB, gameView, user, userProfile } from '../support/fixtures.ts';
+import { failure } from '../support/server.ts';
+
+beforeEach(resetSite);
+
+const MOD = user('mod');
+const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+
+const report = (overrides: Partial<ReportView> = {}): ReportView => ({
+  id: 'rep00001',
+  reporter: ALICE,
+  target: BOB,
+  gameId: null,
+  blurs: null,
+  studyId: null,
+  chapterId: null,
+  chapterPath: null,
+  reason: 'cheating',
+  details: 'Too many perfect moves.',
+  createdAt: Date.UTC(2026, 11, 1),
+  status: 'open',
+  resolution: null,
+  closedBy: null,
+  closedAt: null,
+  ...overrides,
+});
+
+const entry = (overrides: Partial<ModLogEntry> = {}): ModLogEntry => ({
+  id: 1,
+  moderator: 'mod',
+  action: 'suspend',
+  target: 'bob',
+  gameId: null,
+  details: 'Abuse in chat.',
+  createdAt: Date.UTC(2026, 11, 2),
+  ...overrides,
+});
+
+describe('the moderation page', () => {
+  it('turns away an account that is not a moderator, without asking for reports', async () => {
+    await openSite('/mod', { account: ALICE });
+    expect(find('.ligungi-mod__denied').textContent).toBe('Only moderators can do that.');
+    expect(server.callsTo('/api/mod/reports')).toEqual([]);
+  });
+
+  it('lists the open reports with links to what was reported, and closes one with how it was resolved', async () => {
+    let open = [
+      report({ gameId: 'game0001', blurs: { target: 5, opponent: 1 } }),
+      report({ id: 'rep00002', reason: 'content', details: '', studyId: 'study001', chapterId: 'chap0002', chapterPath: '0.1' }),
+      report({ id: 'rep00003', reason: 'content', studyId: 'study002' }),
+    ];
+    server
+      .get('/api/mod/reports', (call) => (call.query.get('status') === 'open' ? open : []))
+      .post('/api/mod/reports/:id/close', (_, { id = '' }) => {
+        open = open.filter((candidate) => candidate.id !== id);
+        return { ok: true };
+      });
+    await openSite('/mod', { account: MOD, moderator: true });
+    const cards = findAll('.ligungi-report');
+    expect(cards).toHaveLength(3);
+    expect(cards[0]!.querySelector('.ligungi-report__target')?.getAttribute('href')).toBe('/@/bob');
+    expect(cards[0]!.textContent).toContain('Cheating');
+    expect(cards[0]!.textContent).toContain('Reported by alice');
+    expect(cards[0]!.querySelector('a[href="/game0001"]')).not.toBeNull();
+    expect(cards[0]!.textContent).toContain('bob 5 times, the opponent 1 time');
+    // A study report lands on the chapter and move the reporter was on, or on the study.
+    expect(cards[1]!.querySelector('a[href="/study/study001?chapter=chap0002&move=0.1"]')).not.toBeNull();
+    expect(cards[1]!.querySelector('.ligungi-report__details')).toBeNull();
+    expect(cards[2]!.querySelector('a[href="/study/study002"]')).not.toBeNull();
+
+    await type(find<HTMLInputElement>('#resolution-rep00001'), 'Warned the player.');
+    await submit(cards[0]!.querySelector('form')!);
+    expect(server.callsTo('/api/mod/reports/rep00001/close', 'POST')[0]?.body).toEqual({ resolution: 'Warned the player.' });
+    // The list comes again from the server, without the closed report.
+    expect(findAll('.ligungi-report')).toHaveLength(2);
+  });
+
+  it('keeps the report open and says why when closing it fails', async () => {
+    server.get('/api/mod/reports', [report()]).post('/api/mod/reports/:id/close', failure(403, 'notModerator', 'Only moderators can do that.'));
+    await openSite('/mod', { account: MOD, moderator: true });
+    await type(find<HTMLInputElement>('#resolution-rep00001'), 'Nothing found.');
+    await submit(find('.ligungi-report form'));
+    expect(find('.ligungi-report .error').textContent).toBe('Only moderators can do that.');
+    expect(find<HTMLButtonElement>('.ligungi-report button[type="submit"]').disabled).toBe(false);
+  });
+
+  it('shows closed reports with who closed them, and the log of every action', async () => {
+    server
+      .get('/api/mod/reports', (call) =>
+        call.query.get('status') === 'closed' ? [report({ status: 'closed', resolution: 'Suspended for a week.', closedBy: 'mod', closedAt: Date.UTC(2026, 11, 3) })] : [],
+      )
+      .get('/api/mod/log', [entry(), entry({ id: 2, action: 'void', target: null, gameId: 'game0001', details: null })]);
+    await openSite('/mod', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod__empty').textContent).toBe('No reports here.');
+
+    await click(button('Reports: Closed'));
+    expect(button('Reports: Closed')?.getAttribute('aria-pressed')).toBe('true');
+    expect(find('.ligungi-report__resolution').textContent).toContain('Closed by mod');
+    expect(find('.ligungi-report__resolution').textContent).toContain('Suspended for a week.');
+    expect(document.querySelector('.ligungi-report form')).toBeNull();
+
+    await click(button('Log'));
+    const lines = findAll('.ligungi-mod-log li');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]!.textContent).toContain('Suspension');
+    expect(lines[0]!.querySelector('a[href="/@/bob"]')).not.toBeNull();
+    expect(lines[0]!.textContent).toContain('Abuse in chat.');
+    expect(lines[1]!.textContent).toContain('Game voided');
+    expect(lines[1]!.querySelector('a[href="/game0001"]')).not.toBeNull();
+  });
+
+  it('says so when the log is empty or the reports cannot be loaded', async () => {
+    server.get('/api/mod/reports', failure(500, 'internal', 'Something went wrong')).get('/api/mod/log', []);
+    await openSite('/mod', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod .error').textContent).not.toBe('');
+    await click(button('Log'));
+    expect(document.querySelector('.ligungi-mod .error')).toBeNull();
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toBe('No actions logged.');
+  });
+});
+
+describe("a moderator's card on a profile", () => {
+  /** Bob's profile, with a bio, as a moderator sees it; the card shows `view`. */
+  const profileWith = (view: ModUserView) => {
+    server
+      .get('/api/users/bob', userProfile(BOB, { details: { bio: 'Buy cheap coins here.', country: null, links: {} } }))
+      .get('/api/users/bob/games', [])
+      .get('/api/users/bob/stats/:mode', { mode: 'advanced', history: [], peak: null, lowest: null, byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } }, byLength: [] } satisfies ModeStats)
+      .get('/api/users/bob/arenas', { counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 }, seasons: [], trophies: [], history: [] } satisfies PlayerArenas)
+      .get('/api/studies', { studies: [], more: false } satisfies StudyList)
+      .get('/api/mod/users/:name', view);
+  };
+  const standing = (overrides: Partial<ModUserView> = {}): ModUserView => ({ user: BOB, moderator: false, suspension: null, openReports: 2, log: [], ...overrides });
+
+  it('is not on the profile for a player who is not a moderator', async () => {
+    profileWith(standing());
+    await openSite('/@/bob', { account: ALICE });
+    expect(document.querySelector('.ligungi-mod-panel')).toBeNull();
+    expect(server.callsTo('/api/mod/users/bob')).toEqual([]);
+  });
+
+  it("shows the player's standing and suspends them for the length picked, with the reason", async () => {
+    let view = standing();
+    profileWith(view);
+    server.get('/api/mod/users/:name', () => view).post('/api/mod/users/:name/suspend', () => {
+      view = standing({ suspension: { until: Date.UTC(2027, 0, 4), reason: 'abuse in chat' }, log: [entry({ details: 'abuse in chat' })] });
+      return { ok: true };
+    });
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-panel__status').textContent).toBe('Not suspended. 2 open reports.');
+    expect(find('.ligungi-mod-panel').textContent).toContain('No actions logged.');
+
+    await click(button('Suspend'));
+    const days = find<HTMLSelectElement>('#mod-days');
+    expect(days.value).toBe('7');
+    days.value = '30';
+    days.dispatchEvent(new Event('change', { bubbles: true }));
+    await type(find<HTMLInputElement>('#mod-reason'), 'abuse in chat');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/suspend', 'POST')[0]?.body).toEqual({ days: 30, reason: 'abuse in chat' });
+    expect(find('.ligungi-mod-panel .ligungi-success').textContent).toBe('Done.');
+    expect(document.querySelector('.ligungi-mod-panel__form')).toBeNull();
+    // The card shows the standing the server now has, the reason ending as a sentence.
+    expect(find('.ligungi-mod-panel__status').textContent).toContain('Suspended until');
+    expect(find('.ligungi-mod-panel__status').textContent).toContain('Reason: abuse in chat.');
+    expect(findAll('.ligungi-mod-panel .ligungi-mod-log li')).toHaveLength(1);
+  });
+
+  it('suspends for good, and lifts a suspension', async () => {
+    profileWith(standing({ suspension: { until: null, reason: 'Cheating.' }, openReports: 0 }));
+    server.post('/api/mod/users/:name/suspend', { ok: true }).post('/api/mod/users/:name/unsuspend', { ok: true });
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-panel__status').textContent).toBe('Banned: permanent suspension. Reason: Cheating. No open reports.');
+
+    await click(button('Suspend'));
+    const days = find<HTMLSelectElement>('#mod-days');
+    days.value = 'null';
+    days.dispatchEvent(new Event('change', { bubbles: true }));
+    await type(find<HTMLInputElement>('#mod-reason'), 'Cheating again.');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/suspend', 'POST')[0]?.body).toEqual({ days: null, reason: 'Cheating again.' });
+
+    await click(button('Lift suspension'));
+    await type(find<HTMLInputElement>('#mod-reason'), 'Appeal accepted.');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/unsuspend', 'POST')[0]?.body).toEqual({ reason: 'Appeal accepted.' });
+  });
+
+  it('closes the form when the same action is picked again, starting the next one empty', async () => {
+    profileWith(standing());
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    await click(button('Rename'));
+    await type(find<HTMLInputElement>('#mod-reason'), 'Offensive name.');
+    await click(button('Rename'));
+    expect(document.querySelector('.ligungi-mod-panel__form')).toBeNull();
+    await click(button('Clear profile'));
+    expect(find<HTMLInputElement>('#mod-reason').value).toBe('');
+  });
+
+  it('renames the player and goes to their profile under the new name', async () => {
+    profileWith(standing());
+    server.post('/api/mod/users/:name/rename', { user: { name: 'bobby' } });
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    await click(button('Rename'));
+    await type(find<HTMLInputElement>('#mod-name'), 'bobby');
+    await type(find<HTMLInputElement>('#mod-reason'), 'Offensive name.');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/rename', 'POST')[0]?.body).toEqual({ username: 'bobby', reason: 'Offensive name.' });
+    expect(window.location.pathname).toBe('/@/bobby');
+  });
+
+  it("clears the profile's bio and links, which leave the page at once", async () => {
+    profileWith(standing());
+    server.post('/api/mod/users/:name/clear-profile', { ok: true });
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-profile-about__bio').textContent).toBe('Buy cheap coins here.');
+    await click(button('Clear profile'));
+    await type(find<HTMLInputElement>('#mod-reason'), 'Spam.');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/clear-profile', 'POST')[0]?.body).toEqual({ reason: 'Spam.' });
+    expect(document.querySelector('.ligungi-profile-about__bio')).toBeNull();
+  });
+
+  it('says why an action failed, and keeps the form', async () => {
+    profileWith(standing());
+    server.post('/api/mod/users/:name/rename', failure(409, 'usernameTaken', 'Username taken'));
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    await click(button('Rename'));
+    await type(find<HTMLInputElement>('#mod-name'), 'alice');
+    await type(find<HTMLInputElement>('#mod-reason'), 'Offensive name.');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(find('.ligungi-mod-panel .error').textContent).toBe('That username is already taken.');
+    expect(document.querySelector('.ligungi-mod-panel__form')).not.toBeNull();
+    expect(window.location.pathname).toBe('/@/bob');
+  });
+
+  it('offers no action on another moderator', async () => {
+    profileWith(standing({ moderator: true }));
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-panel').textContent).toContain('This account is a moderator');
+    expect(button('Suspend')).toBeUndefined();
+  });
+
+  it("shows only the error when the player's standing cannot be loaded", async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name', failure(404, 'userNotFound', 'User not found'));
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(document.querySelector('.ligungi-mod-panel')).toBeNull();
+    expect(pageText()).toContain('User not found');
+  });
+});
+
+describe('voiding a game', () => {
+  const ended = gameView({ moves: ['M*e1', 'M*e9'], status: 'ended', outcome: { winner: 'white', reason: 'resign' }, canAbort: false });
+
+  it('is offered to a moderator on a finished rated game, with the reason', async () => {
+    server.get('/api/games/:id', ended).post('/api/mod/games/:id/void', { ok: true });
+    await openSite('/abcd1234', { account: MOD, moderator: true });
+    await click(button('Void game'));
+    expect(find('.ligungi-notice').textContent).toContain('For games won by cheating');
+    await type(find<HTMLInputElement>('#void-reason'), 'Engine use.');
+    await submit(find('#void-reason').closest('form')!);
+    expect(server.callsTo('/api/mod/games/abcd1234/void', 'POST')[0]?.body).toEqual({ reason: 'Engine use.' });
+    expect(document.querySelector('#void-reason')).toBeNull();
+  });
+
+  it('keeps the dialog open with the error when the server refuses', async () => {
+    server.get('/api/games/:id', ended).post('/api/mod/games/:id/void', failure(409, 'gameNotVoidable', 'Game not voidable'));
+    await openSite('/abcd1234', { account: MOD, moderator: true });
+    await click(button('Void game'));
+    await type(find<HTMLInputElement>('#void-reason'), 'Engine use.');
+    await submit(find('#void-reason').closest('form')!);
+    expect(find('#void-reason').closest('form')!.querySelector('.error')?.textContent).toBe('Only finished rated games that are not voided yet can be voided.');
+  });
+
+  it.each([
+    ['a game in progress', gameView({ id: 'live0001', moves: ['M*e1', 'M*e9'], canAbort: false }), MOD],
+    ['a casual game', { ...ended, id: 'casual01', rated: false }, MOD],
+    ['a player', { ...ended, id: 'rated001' }, ALICE],
+  ])('is not offered on %s', async (_, game, account) => {
+    server.get('/api/games/:id', game);
+    await openSite(`/${game.id}`, { account, moderator: account === MOD });
+    expect(server.callsTo(`/api/games/${game.id}`)).toHaveLength(1);
+    expect(button('Void game')).toBeUndefined();
+  });
+});
+
+describe("a moderator's tools on a study", () => {
+  const view = (overrides: Partial<StudyView> = {}): StudyView => ({
+    id: 'study001',
+    title: 'Beginner openings',
+    description: '',
+    visibility: 'public',
+    owner: BOB,
+    hidden: false,
+    createdAt: Date.UTC(2026, 10, 1),
+    updatedAt: Date.UTC(2026, 11, 1),
+    chapters: [{ id: 'chap0001', name: 'The general' }],
+    mine: false,
+    likes: 0,
+    liked: false,
+    topics: [],
+    modes: ['beginner'],
+    listedFrom: null,
+    ...overrides,
+  });
+  const serve = (study: StudyView) =>
+    server
+      .get('/api/studies/:id', study)
+      .get('/api/studies/:id/chapters/:chapter', { id: 'chap0001', name: 'The general', fen: toFen(initialPosition('beginner')), orientation: 'white', root: { comment: '', shapes: [], children: [] } } satisfies StudyChapter);
+
+  it('need a reason before hiding, clearing or deleting', async () => {
+    serve(view());
+    await openSite('/study/study001', { account: MOD, moderator: true });
+    expect(['Hide study', "Clear this chapter's drawings", 'Delete study'].map((label) => button(label)?.disabled)).toEqual([true, true, true]);
+    await type(find<HTMLTextAreaElement>('#study-mod-reason'), '   ');
+    expect(button('Hide study')?.disabled).toBe(true);
+  });
+
+  it('hide the study and show it again, each with its reason', async () => {
+    serve(view());
+    server.post('/api/mod/studies/:id/hide', { ok: true });
+    await openSite('/study/study001', { account: MOD, moderator: true });
+    await type(find<HTMLTextAreaElement>('#study-mod-reason'), 'Offensive drawings.');
+    await click(button('Hide study'));
+    expect(server.callsTo('/api/mod/studies/study001/hide', 'POST')[0]?.body).toEqual({ reason: 'Offensive drawings.', hidden: true });
+    // The reason is spent, and the button now shows the study again.
+    expect(find<HTMLTextAreaElement>('#study-mod-reason').value).toBe('');
+    await type(find<HTMLTextAreaElement>('#study-mod-reason'), 'Fixed by the author.');
+    await click(button('Show study again'));
+    expect(server.callsTo('/api/mod/studies/study001/hide', 'POST')[1]?.body).toEqual({ reason: 'Fixed by the author.', hidden: false });
+  });
+
+  it("clear the open chapter's drawings", async () => {
+    serve(view());
+    server.post('/api/mod/studies/:id/chapters/:chapter/clear-drawings', { ok: true });
+    await openSite('/study/study001', { account: MOD, moderator: true });
+    await type(find<HTMLTextAreaElement>('#study-mod-reason'), 'Offensive drawings.');
+    await click(button("Clear this chapter's drawings"));
+    expect(server.callsTo('/api/mod/studies/study001/chapters/chap0001/clear-drawings', 'POST')[0]?.body).toEqual({ reason: 'Offensive drawings.' });
+  });
+
+  it('delete the study and go back to the list, or say why they could not', async () => {
+    serve(view());
+    server.post('/api/mod/studies/:id/delete', failure(404, 'studyNotFound', 'Study not found'));
+    await openSite('/study/study001', { account: MOD, moderator: true });
+    await type(find<HTMLTextAreaElement>('#study-mod-reason'), 'Spam.');
+    await click(button('Delete study'));
+    expect(find('.ligungi-study__mod .error').textContent).toBe('Study not found.');
+    expect(find<HTMLTextAreaElement>('#study-mod-reason').value).toBe('Spam.');
+
+    server.post('/api/mod/studies/:id/delete', { ok: true }).get('/api/studies', { studies: [], more: false } satisfies StudyList);
+    await click(button('Delete study'));
+    expect(server.callsTo('/api/mod/studies/study001/delete', 'POST')[1]?.body).toEqual({ reason: 'Spam.' });
+    expect(window.location.pathname).toBe('/study');
+  });
+
+  it('are not on a study for a player who is not a moderator', async () => {
+    serve(view());
+    await openSite('/study/study001', { account: ALICE });
+    expect(document.querySelector('.ligungi-study__mod')).toBeNull();
+  });
+});
+
+describe('reporting a study', () => {
+  it('sends the study with the chapter and move the reader is on, and thanks them', async () => {
+    server
+      .get('/api/studies/:id', {
+        id: 'study001',
+        title: 'Openings',
+        description: '',
+        visibility: 'public',
+        owner: BOB,
+        hidden: false,
+        createdAt: Date.UTC(2026, 10, 1),
+        updatedAt: Date.UTC(2026, 11, 1),
+        chapters: [{ id: 'chap0001', name: 'The general' }],
+        mine: false,
+        likes: 0,
+        liked: false,
+        topics: [],
+        modes: ['beginner'],
+        listedFrom: null,
+      } satisfies StudyView)
+      .get('/api/studies/:id/chapters/:chapter', { id: 'chap0001', name: 'The general', fen: toFen(initialPosition('beginner')), orientation: 'white', root: { comment: '', shapes: [], children: [] } } satisfies StudyChapter)
+      .post('/api/reports', failure(429, 'tooManyAttempts', 'Too many attempts'));
+    await openSite('/study/study001', { account: ALICE });
+    await click(button('Report'));
+    expect(pageText()).toContain('The general');
+    // A study is reported for what it shows, or anything else: not for cheating.
+    expect(findAll('.ligungi-report-form .ligungi-choice__label').map((label) => label.textContent)).toEqual(['Offensive content', 'Other']);
+    await type(find<HTMLTextAreaElement>('#report-details'), 'Insults drawn on the board.');
+    await submit(find('form.ligungi-report-form'));
+    expect(find('form.ligungi-report-form .error').textContent).toBe('Too many attempts. Wait a minute.');
+
+    server.post('/api/reports', { ok: true });
+    await submit(find('form.ligungi-report-form'));
+    expect(server.callsTo('/api/reports', 'POST')[1]?.body).toEqual({ reason: 'content', details: 'Insults drawn on the board.', studyId: 'study001', chapterId: 'chap0001', chapterPath: '' });
+    expect(find('.ligungi-success').textContent).not.toBe('');
+  });
+});

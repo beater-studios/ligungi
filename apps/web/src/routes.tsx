@@ -1,5 +1,8 @@
-import type { VNode } from 'preact';
-import { useEffect } from 'preact/hooks';
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { ComponentType, VNode } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { useT } from './i18n/index.ts';
 import { AnalysisPage } from './pages/AnalysisPage.tsx';
 import { ArenaPage } from './pages/ArenaPage.tsx';
@@ -8,7 +11,6 @@ import { AuthPage } from './pages/AuthPage.tsx';
 import { ChallengePage } from './pages/ChallengePage.tsx';
 import { ComputerPage } from './pages/ComputerPage.tsx';
 import { CoordinatesPage } from './pages/CoordinatesPage.tsx';
-import { DesignPage } from './pages/DesignPage.tsx';
 import { FriendsPage } from './pages/FriendsPage.tsx';
 import { GameSearchPage } from './pages/GameSearchPage.tsx';
 import { InsightsPage } from './pages/InsightsPage.tsx';
@@ -60,6 +62,18 @@ const Home = () => {
   return inActivity && tab === 'call' ? <ActivityHub /> : <HomePage />;
 };
 
+/**
+ * The design page (every component, color and pattern) is for building the site: it exists only in development
+ * (`npm run dev`), loaded when opened, so none of it reaches the production bundle.
+ */
+const DevDesignPage = () => {
+  const [Page, setPage] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    void import('./pages/DesignPage.tsx').then((module) => setPage(() => module.DesignPage));
+  }, []);
+  return Page ? <Page /> : <main class="ligungi-page" />;
+};
+
 export const ROUTES: Route<VNode>[] = [
   ...Object.entries(SHORT_LINKS).map(([path, to]): Route<VNode> => ({ pattern: new RegExp(`^${path}$`), render: () => <ShortLink to={to} /> })),
   { pattern: /^\/$/, render: () => <Home /> },
@@ -99,7 +113,8 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/account\/(privacy|security|data)$/, render: ([section]) => <AccountPage section={section === 'security' ? 'security' : section === 'data' ? 'data' : 'privacy'} /> },
   { pattern: /^\/mod$/, render: () => <ModPage /> },
   { pattern: /^\/friends$/, render: () => <FriendsPage /> },
-  { pattern: /^\/design$/, render: () => <DesignPage /> },
+  // A tool for building the site, in development only (see DevDesignPage).
+  ...(import.meta.env.DEV ? [{ pattern: /^\/design$/, render: () => <DevDesignPage /> }] : []),
   { pattern: new RegExp(`^/(${INFO_KINDS.join('|')})$`), render: ([kind]) => (isInfoKind(kind!) ? <InfoPage kind={kind} /> : <NotFound />) },
   { pattern: /^\/players$/, render: () => <PlayersPage /> },
   { pattern: /^\/ranking$/, render: () => <RankingPage /> },

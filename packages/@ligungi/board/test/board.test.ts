@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { afterEach, describe, expect, it } from 'vitest';
 import { ROLES, initialPosition, legalMoves, moveToString, type Move, type Position } from '@ligungi/engine';
 import { Gungiground, JAPANESE_PIECE_NAMES, PIECE_ICONS, guidesSvg, type Api, type Shape } from '../src/index.ts';

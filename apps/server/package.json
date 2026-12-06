@@ -9,6 +9,7 @@
     "dev": "node --disable-warning=ExperimentalWarning --watch src/main.ts",
     "cli": "node --disable-warning=ExperimentalWarning src/cli.ts",
     "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.thresholds.statements=90",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@types/node": "24.19.4",
     "@types/ws": "8.18.2",
+    "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

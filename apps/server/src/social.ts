@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { CHALLENGE_POLICIES, FOLLOW_POLICIES, type FollowPolicy, type ChallengePolicy, type UserRef } from '@ligungi/protocol';
 import type { Db } from './db.ts';
 

@@ -1,9 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, parseMove, type Position } from '@ligungi/engine';
 import type { StudyNode, StudyRoot } from '@ligungi/protocol';
 import type { VNode } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { useMoveText } from '../game/notation.ts';
 import { samePath, type Path } from './studyTree.ts';
+import { withJapanese } from '../components/Japanese.tsx';
 
 interface Props {
   readonly start: Position;
@@ -40,7 +44,7 @@ export const StudyMoves = ({ start, root, current, onSelect, empty }: Props) => 
     return (
       <move key={`m${path.join('.')}`} class={samePath(path, current) ? 'active' : ''} title={full} aria-label={full} onClick={() => onSelect(path)}>
         {withIndex && <index>{indexText(ply)}</index>}
-        {text}
+        {withJapanese(text)}
         {node.shapes.length > 0 && <shapes />}
       </move>
     );

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ACTION_SIZE, LEVELS, boardFromFen, buildSan, canonicalMove, describeMove, generateRecords, installWorkerHost, makeFakeMlhEvaluator } from '@komugi-ai/engine';
 import type { KomugiWorkerLike, ProbeSession, WorkerInitEnv, WorkerInitRequest, WorkerReplyOk, WorkerRequest, WorkerStats } from '@komugi-ai/engine';
 import { applyMove, fromRulebook, initialPosition, legalMoves, moveToString, type Move, type Position } from '@ligungi/engine';

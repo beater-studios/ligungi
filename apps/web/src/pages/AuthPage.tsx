@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useEffect, useState } from 'preact/hooks';
 import { ApiError } from '../core/api.ts';
 import { Field, SubmitButton } from '../components/ui.tsx';
@@ -23,6 +26,7 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
   const keep = next ? `?next=${encodeURIComponent(next)}` : '';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   // Asked only after the password, for accounts with two-step verification on.
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState('');
@@ -38,7 +42,7 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
     setBusy(true);
     setError(null);
     try {
-      await login(username.trim(), password, signup, needCode && !signup ? code.trim() : undefined);
+      await login(username.trim(), password, signup, needCode && !signup ? code.trim() : undefined, signup ? birthDate : undefined);
       if (next?.startsWith('/api/')) window.location.assign(next);
       else navigate(next ?? '/');
     } catch (err) {
@@ -116,6 +120,21 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
               onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
             />
           </Field>
+          {signup && (
+            <Field label={t.auth.birthDate} htmlFor="auth-birth-date" help={t.auth.birthDateHelp}>
+              <input
+                id="auth-birth-date"
+                type="date"
+                class="form-control"
+                autoComplete="bday"
+                required
+                min="1900-01-01"
+                max={new Date().toISOString().slice(0, 10)}
+                value={birthDate}
+                onInput={(e) => setBirthDate((e.target as HTMLInputElement).value)}
+              />
+            </Field>
+          )}
           {needCode && !signup && (
             <Field label={t.auth.code} htmlFor="auth-code" help={t.auth.codeHelp}>
               <input

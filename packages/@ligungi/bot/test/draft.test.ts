@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import { Game, initialPosition, opposite, reachableSquares, relativeRank, topOf, type Color, type Position } from '@ligungi/engine';
 import { DEFAULT_WEIGHTS, DRAFT_STYLES, chooseMove, type DraftStyle } from '../src/index.ts';

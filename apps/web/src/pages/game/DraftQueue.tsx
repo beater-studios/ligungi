@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, parseMove, type Color, type Move, type Position } from '@ligungi/engine';
 import { useT } from '../../i18n/index.ts';
 import { useMoveText } from '../../game/notation.ts';

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { LESSON_STAGE_IDS, PRACTICE_SECTIONS } from '@ligungi/content';
 import { MODES } from '@ligungi/engine';
 import type { Messages } from './i18n/index.ts';
@@ -52,6 +55,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/sites', 'sites'],
     ['/terms', 'terms'],
     ['/privacy', 'privacy'],
+    ['/accessibility', 'accessibility'],
   ] as const
 ).map(([path, key]) => ({ path, key, slug: slugOf(path), text: (t: Messages) => t.seo.pages[key] }));
 

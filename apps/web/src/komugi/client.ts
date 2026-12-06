@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // The page's side of the Komugi opponent: finds the files `scripts/komugi-assets.sh` installs, loads the
 // model, runs the engine through KomugiClient, builds each search with the bridge and maps the reply back.
 // Every failure comes back as a value: the page says why (in the player's language, from the failure's code)

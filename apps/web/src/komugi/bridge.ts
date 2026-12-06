@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Translation between ligungi and Komugi (@komugi-ai/engine): positions, game histories and replies.
 // Komugi numbers squares rank-file from Black's side and indexes piece types in `ROLES` order; its
 // `canonicalMove` writes a move in ligungi's terms, so moves are matched on that text. In the draft

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { randomBytes } from 'node:crypto';
 import type { ChallengeView, DiscordLinkView, GameView, Me } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -97,7 +100,7 @@ const client = () => {
 };
 
 const signup = async (c: Client, username: string): Promise<string> => {
-  expect((await c.request('POST', '/api/signup', { username, password: 'segredo123' })).status).toBe(200);
+  expect((await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
   return (await c.request<Me>('GET', '/api/me')).data.user!.id;
 };
 
@@ -155,9 +158,9 @@ describe('Discord link', () => {
     const fake = new FakeDiscord();
     server = await startServer({ discord: { ...discordConfig(), reports: { token: 'bot-token', channelId: 'mods' } }, fetch: fake.fetch });
     const reporter = new Client(server.base);
-    await reporter.request('POST', '/api/signup', { username: 'Palm', password: 'segredo123' });
+    await reporter.request('POST', '/api/signup', { username: 'Palm', password: 'segredo123', birthDate: '1990-01-01' });
     const target = new Client(server.base);
-    await target.request('POST', '/api/signup', { username: 'Kite_2', password: 'segredo123' });
+    await target.request('POST', '/api/signup', { username: 'Kite_2', password: 'segredo123', birthDate: '1990-01-01' });
     expect((await reporter.request('POST', '/api/reports', { username: 'Kite_2', reason: 'name', details: '@everyone look *here*' })).status).toBe(200);
     await new Promise((resolve) => setTimeout(resolve, 50));
     const post = fake.calls.find((call) => call.method === 'POST' && call.path === '/channels/mods/messages');

@@ -1,0 +1,12 @@
+# Copied unmodified from elsewhere, or generated.
+apps/web/vendor/
+references/
+media/
+deploy/
+**/dist/
+**/dist-ssr/
+**/coverage/
+package-lock.json
+.github/workflows/actions.lock
+# Prose has its own rules (no hard wrap), and the locale files are edited by translators.
+*.md

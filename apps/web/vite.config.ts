@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { defaultClientConditions, defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { buildCommit, buildVersion } from '../../scripts/build-info.ts';

@@ -1,10 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Template of /sw.js: scripts/prerender.ts replaces the BUILD line and writes the result to dist/sw.js.
 // Online, every page load goes to the network as before. Without a connection, a page shows the "no connection" page
 // in the visitor's language. In the installed app (the page says so with a `keep-offline` message), the pages that
 // need no server (the computer, the lessons, the analysis board and the rules) are kept with the app's code, styles
 // and fonts, and open offline; there the "no connection" page also links to them. A browser tab keeps nothing else.
 // It also shows the notifications the server sends with the site closed (Web Push), in the site's language.
-const BUILD = { cache: 'ligungi-offline-dev', langs: ['en'], assets: [], pages: [], push: {} };
+const BUILD = { cache: 'ligungi-offline-dev', langs: ['en'], style: null, assets: [], pages: [], push: {} };
 
 const LANG_CACHE = 'ligungi-lang';
 const LANG_KEY = '/offline/lang';
@@ -57,7 +60,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(BUILD.cache);
-      await cache.addAll(BUILD.langs.map(pageOf));
+      // The "no connection" pages and their stylesheet, which `fromAssets` serves from here once the network is gone.
+      await cache.addAll([...BUILD.langs.map(pageOf), ...(BUILD.style ? [BUILD.style] : [])]);
       if (await keptBefore()) await keepApp();
       await self.skipWaiting();
     })(),

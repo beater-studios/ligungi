@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { TV_CHANNELS, type TvChannel, type TvChannelView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { api } from '../core/api.ts';

@@ -69,6 +69,8 @@
     "invalidUsername": "Username: 3 to 20 characters, letters, digits, _ or -.",
     "invalidPassword": "The password needs at least 8 characters.",
     "usernameTaken": "That username is already taken.",
+    "invalidBirthDate": "Enter a valid date of birth.",
+    "tooYoungForAccount": "You need to be 16 or older to create an account. Without one, you can still play as a guest.",
     "wrongCredentials": "Wrong username or password.",
     "wrongPassword": "Current password is incorrect.",
     "twoFactorRequired": "Enter the code from your authenticator app.",
@@ -309,6 +311,7 @@
     "account": "Account",
     "moderation": "Moderation",
     "privacy": "Privacy",
+    "accessibility": "Accessibility",
     "status": "Status",
     "arena": "Weekly Arena"
   },
@@ -529,6 +532,8 @@
     "openHint": "join a game created by another player",
     "liveTitle": "Live",
     "tvLink": "Gungi TV",
+    "pauseLive": "Pause",
+    "resumeLive": "Resume",
     "online": "{n, plural, other {online}}",
     "live": "live",
     "playersLink": "Players",
@@ -616,6 +621,8 @@
     "password": "Password",
     "passwordHelp": "At least 8 characters.",
     "usernameHelp": "3 to 20 characters: letters, numbers, _ or -.",
+    "birthDate": "Date of birth",
+    "birthDateHelp": "Only to check that you are 16 or older. It is not kept.",
     "tabs": "Sign in or sign up",
     "pitchTitle": "Play for free, with or without an account",
     "pitchIntro": "Without an account you play casual games. With one:",
@@ -2202,6 +2209,10 @@
       "privacy": {
         "title": "Privacy policy · ligungi",
         "description": "What data ligungi keeps, for how long, and how to exercise your rights under the LGPD."
+      },
+      "accessibility": {
+        "title": "Accessibility statement · ligungi",
+        "description": "How accessible ligungi is: the WCAG 2.2 AA target, the screen reader mode, how it is checked, the known limitations and how to report a barrier."
       },
       "players": {
         "title": "Gungi players online · ligungi",

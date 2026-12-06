@@ -20,7 +20,7 @@ ligungi works in the browser on any device, and the browser can also install it 
 
 ## Can I play with a screen reader?
 
-Yes. Turn on screen reader mode in Settings or at the top of the sign in page. In games, every move is announced in words, and a field takes typed moves (for example, 6-6 samurai) and questions about the position, the hands, a square or the clocks, and there is a board you can move through with the arrow keys. It works on every screen with a board: games, TV, the analysis board, studies, the editor, lessons, puzzles, practice and the coordinate trainer. The board stays on screen for anyone helping.
+Yes. Turn on screen reader mode in Settings or at the top of the sign in page. In games, every move is announced in words, and a field takes typed moves (for example, 6-6 samurai) and questions about the position, the hands, a square or the clocks, and there is a board you can move through with the arrow keys. It works on every screen with a board: games, TV, the analysis board, studies, the editor, lessons, puzzles, practice and the coordinate trainer. The board stays on screen for anyone helping. The [accessibility statement](/accessibility) says what else helps and what is still missing.
 
 ## How does the rating work?
 

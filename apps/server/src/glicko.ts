@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** Glicko-2 (Glickman, 2012) for a single game per rating period, as lichess does. */
 export interface Rating {
   readonly rating: number;

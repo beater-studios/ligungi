@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { opposite, type Color } from '@ligungi/engine';
 import {
@@ -101,7 +104,9 @@ const contentSecurityPolicy = (analytics: boolean, embedded = false, https = fal
     `connect-src 'self'${engine ? ' blob:' : ''}${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
     // Inside Discord the call's people show with their Discord avatars.
     `img-src 'self' data:${embedded ? ' https://cdn.discordapp.com' : ''}`,
+    // Inline style attributes stay allowed (the board and the components set them); a <style> element never is.
     "style-src 'self' 'unsafe-inline'",
+    "style-src-elem 'self'",
     "font-src 'self' data:",
     "worker-src 'self' blob:",
     "base-uri 'none'",

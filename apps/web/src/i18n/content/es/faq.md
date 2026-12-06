@@ -20,7 +20,7 @@ ligungi funciona en el navegador en cualquier dispositivo, y el propio navegador
 
 ## ¿Se puede jugar con un lector de pantalla?
 
-Sí. Activa el modo para lectores de pantalla en Preferencias o arriba en la página de iniciar sesión. En las partidas, cada jugada se anuncia con palabras, y un campo acepta jugadas escritas (por ejemplo, 6-6 samurai) y preguntas sobre la posición, las manos, una casilla o los relojes, y hay un tablero que se recorre con las flechas. Funciona en todas las pantallas con tablero: partidas, TV, análisis, estudios, editor, lecciones, puzzles, práctica y entrenamiento de coordenadas. El tablero sigue en pantalla para quien esté ayudando.
+Sí. Activa el modo para lectores de pantalla en Preferencias o arriba en la página de iniciar sesión. En las partidas, cada jugada se anuncia con palabras, y un campo acepta jugadas escritas (por ejemplo, 6-6 samurai) y preguntas sobre la posición, las manos, una casilla o los relojes, y hay un tablero que se recorre con las flechas. Funciona en todas las pantallas con tablero: partidas, TV, análisis, estudios, editor, lecciones, puzzles, práctica y entrenamiento de coordenadas. El tablero sigue en pantalla para quien esté ayudando. La [declaración de accesibilidad](/accessibility) cuenta qué más ayuda y qué falta todavía.
 
 ## ¿Cómo funciona la puntuación?
 

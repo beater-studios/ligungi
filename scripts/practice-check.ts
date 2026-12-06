@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Checks that every practice position can be done: the computer plays the player's side at a lower level against the
  * practice opponent at its strongest, a few times per position, and the report says how often the goal was reached.

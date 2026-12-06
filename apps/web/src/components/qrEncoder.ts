@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * A QR code encoder for short texts (ISO/IEC 18004): byte mode, error correction level M, versions 1 to 10 (up to 213
  * bytes), enough for the otpauth links of two-factor setup. Written here so the site needs no dependency for it.

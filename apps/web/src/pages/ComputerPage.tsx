@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { DEFAULT_LEVEL, LEVELS, LEVEL_NAMES, type LevelName } from '@komugi-ai/engine';
 import { BOT_LEVELS, type BotLevel } from '@ligungi/bot';
 import {

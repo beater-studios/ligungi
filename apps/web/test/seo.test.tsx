@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { beforeAll, describe, expect, it } from 'vitest';
 import { matchRoute } from '../src/core/router.ts';
 import { loadAllLanguages, messagesFor } from '../src/i18n/messages.ts';

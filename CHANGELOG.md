@@ -8,6 +8,45 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.15.4] - 2026-12-06
+
+### Added
+
+- An accessibility statement at `/accessibility`, linked in the footer and from the FAQ: the WCAG 2.2 AA target, what helps (the screen reader mode, typed and spoken moves, the keyboard, themes and colors, less movement, games without a clock), how it is checked, the known limitations and how to report a barrier. In English, Portuguese and Spanish.
+- The live game on the home page can be paused: its board and clocks stay as they are until you resume it.
+- Puzzle Racer in the screen reader mode: each puzzle's result is announced, and `r` also reads every racer's score.
+- The server image is built by CI from each commit of `main` and published to GitHub's container registry with a build provenance attestation (SLSA), and ligungi.org runs only that image; [SECURITY.md](SECURITY.md) shows how to check it.
+- Every source file declares its copyright and license in an SPDX header, checked in CI.
+
+### Changed
+
+- Creating an account asks for your date of birth: accounts are for players 16 or older, following Brazil's ECA Digital (Lei 15.211/2025). Younger players play as guests, as anyone can. The date is only checked, never stored.
+- The privacy policy and the terms say who runs ligungi and controls its data (Davyd, under the name Beater Studios, which is not a registered company). The policy also names the channel for data protection requests, lists every right under the LGPD with a 15-day answer and the right to complain to the ANPD, says where data may go outside Brazil (the encrypted backups included), and commits to notifying the ANPD and those affected of a serious incident within three business days.
+
+### Fixed
+
+- Screen readers read the kanji of the pieces as Japanese: in the rulebook notation of the move lists, the move waiting for confirmation, the tower panel and the rules page.
+
+## [0.15.3] - 2026-12-05
+
+### Added
+
+- The repository has a `CITATION.cff` for citing ligungi, is archived in Software Heritage, and each release gets a DOI on Zenodo.
+
+### Changed
+
+- The component gallery at `/design` is no longer part of the site: it only runs in development, with `npm run dev`.
+
+### Fixed
+
+- Studies: moving the open chapter in Edit chapter no longer switches to another chapter. With no chapter in the address, the page showed the first one, so after moving the open chapter down the dialog went on with a different chapter, and Delete chapter could remove a chapter the author never picked.
+
+## [0.15.2] - 2026-12-05
+
+### Security
+
+- The site's content security policy refuses any `<style>` element, the way injected CSS would come in; style attributes, which the board and the components use, still work. The "no connection" page now loads its own small stylesheet, kept by the service worker with the page. The site also requires TLS 1.3 now.
+
 ## [0.15.1] - 2026-12-05
 
 ### Changed
@@ -560,7 +599,10 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.4...HEAD
+[0.15.4]: https://github.com/beater-studios/ligungi/compare/v0.15.3...v0.15.4
+[0.15.3]: https://github.com/beater-studios/ligungi/compare/v0.15.2...v0.15.3
+[0.15.2]: https://github.com/beater-studios/ligungi/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/beater-studios/ligungi/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/beater-studios/ligungi/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/beater-studios/ligungi/compare/v0.14.0...v0.14.1

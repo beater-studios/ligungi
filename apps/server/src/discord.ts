@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { DISCORD_TIERS, discordTier, type DiscordLinkResult, type DiscordLinkView, type DiscordTier } from '@ligungi/protocol';
 import type { DiscordConfig } from './config.ts';

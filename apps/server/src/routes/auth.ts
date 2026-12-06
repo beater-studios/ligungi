@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { AppDeps } from '../app.ts';
-import type { Me, TwoFactorSetup, TwoFactorView } from '@ligungi/protocol';
+import { ageOn, MIN_ACCOUNT_AGE, type Me, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
 import { hashPassword, needsRehash, verifyPassword, type Session } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { requirePassword, requireUser } from './guards.ts';
@@ -40,13 +43,17 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/signup', async (ctx) => {
       if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
-      const { username, password } = (await ctx.body()) as { username?: unknown; password?: unknown };
+      const { username, password, birthDate } = (await ctx.body()) as { username?: unknown; password?: unknown; birthDate?: unknown };
       if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) {
         throw new HttpError('invalidUsername');
       }
       if (typeof password !== 'string' || password.length < 8 || password.length > 200) {
         throw new HttpError('invalidPassword');
       }
+      // The date only decides whether the account may exist; it is never stored.
+      const age = typeof birthDate === 'string' ? ageOn(birthDate, new Date().toISOString().slice(0, 10)) : null;
+      if (age === null) throw new HttpError('invalidBirthDate');
+      if (age < MIN_ACCOUNT_AGE) throw new HttpError('tooYoungForAccount');
       const user = users.create(username, await hashPassword(password));
       if (!user) throw new HttpError('usernameTaken');
       rotateSession(ctx, user.id);

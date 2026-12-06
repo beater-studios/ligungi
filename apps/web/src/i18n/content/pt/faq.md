@@ -20,7 +20,7 @@ O ligungi funciona no navegador em qualquer aparelho, e o próprio navegador tam
 
 ## Dá para jogar com um leitor de tela?
 
-Sim. Ative o modo para leitores de tela em Preferências ou no topo da página de entrar. Nas partidas, cada lance é anunciado em palavras, e um campo aceita lances digitados (por exemplo, 6-6 samurai) e perguntas sobre a posição, as mãos, uma casa ou os relógios, e há um tabuleiro navegável pelas setas. O modo vale em todas as telas com tabuleiro: partidas, TV, análise, estudos, editor, lições, puzzles, prática e treino de coordenadas. O tabuleiro continua na tela para quem estiver ajudando.
+Sim. Ative o modo para leitores de tela em Preferências ou no topo da página de entrar. Nas partidas, cada lance é anunciado em palavras, e um campo aceita lances digitados (por exemplo, 6-6 samurai) e perguntas sobre a posição, as mãos, uma casa ou os relógios, e há um tabuleiro navegável pelas setas. O modo vale em todas as telas com tabuleiro: partidas, TV, análise, estudos, editor, lições, puzzles, prática e treino de coordenadas. O tabuleiro continua na tela para quem estiver ajudando. A [declaração de acessibilidade](/accessibility) conta o que mais ajuda e o que ainda falta.
 
 ## Como funciona o rating?
 

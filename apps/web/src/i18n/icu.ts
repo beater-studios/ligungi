@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * A small ICU MessageFormat interpreter for the translations: `{name}` arguments, `{n, plural, =0 {…} one {…} other {…}}`
  * with `#` for the number, `{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}` for places, `{x, select, a {…} other {…}}`, and `<tag>…</tag>` around a part of the text, which the

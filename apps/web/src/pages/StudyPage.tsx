@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { legalMoves, moveToString, opposite, parseMove, toFen, type Move } from '@ligungi/engine';
 import type { Shape } from '@ligungi/board';
 import {
@@ -483,7 +486,12 @@ export const StudyPage = ({ id }: { id: string }) => {
           study={study}
           chapter={chapter}
           onClose={() => setModal(null)}
-          onMoved={setStudy}
+          onMoved={(next) => {
+            setStudy(next);
+            // Without ?chapter the page shows the first chapter: moving the open one would switch to another, with this
+            // dialog then editing (or deleting) a chapter the author never picked. The address keeps it open.
+            navigate(`/study/${study.id}?chapter=${chapter.id}`, true, false);
+          }}
           onSaved={(name, side) => {
             setStudy({ ...study, chapters: study.chapters.map((c) => (c.id === chapter.id ? { ...c, name } : c)) });
             setChapter({ ...chapter, name, orientation: side });

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { LESSON_STAGE_IDS, PRACTICE_POSITIONS } from '@ligungi/content';
 import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
@@ -40,6 +43,7 @@ const PATHS = [
   '/sites',
   '/terms',
   '/privacy',
+  '/accessibility',
   '/arena',
   '/arena/abcd1234',
   '/arena/season',

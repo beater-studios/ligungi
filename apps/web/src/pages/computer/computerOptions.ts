@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // The rules of the "play against the computer" form: which opponents can be picked for the chosen
 // format. Kept apart from the page so they can be tested.
 //

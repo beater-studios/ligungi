@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useT } from '../i18n/index.ts';
 
 /** How much a rating moved over the last week, as on lichess's leaderboards; nothing when it did not move. */

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { MODE_RULES, MODES, type Color, type Mode } from '@ligungi/engine';
 import type { ErrorCode } from './errors.ts';
 import { BYOYOMI_PERIODS_MAX, BYOYOMI_SECONDS, CORRESPONDENCE_DAYS, type TimeControl } from './time.ts';

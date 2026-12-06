@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { BookmarkedGame, ModeStats, PlayerArenas, StudyList } from '@ligungi/protocol';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
+import { ALICE, BOB, gameSummary, userProfile } from '../support/fixtures.ts';
+import { failure } from '../support/server.ts';
+
+beforeEach(resetSite);
+
+const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
+
+/** Bob's profile with `games` in his history, the other sections empty. */
+const bobWith = (games = [gameSummary()]) => {
+  server
+    .get('/api/users/bob', userProfile())
+    .get('/api/users/bob/games', games)
+    .get('/api/users/bob/stats/:mode', { mode: 'advanced', history: [], peak: null, lowest: null, byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } }, byLength: [] } satisfies ModeStats)
+    .get('/api/users/bob/arenas', { counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 }, seasons: [], trophies: [], history: [] } satisfies PlayerArenas)
+    .get('/api/studies', { studies: [], more: false } satisfies StudyList);
+};
+
+describe("a player's profile", () => {
+  it('shows the player, the rating of each mode played and the finished games', async () => {
+    bobWith();
+    await openSite('/@/bob', { account: ALICE });
+    expect(find('.ligungi-profile__hero').textContent).toContain('bob');
+    expect(pageText()).toContain('1620');
+    const list = find('.ligungi-game-list');
+    expect(list.textContent).toContain('alice');
+    expect(list.querySelector('a')?.getAttribute('href')).toBe('/game0001');
+  });
+
+  it('says so when the player has no games yet, and when the filters match none', async () => {
+    bobWith([]);
+    await openSite('/@/bob', { account: ALICE });
+    expect(find('.ligungi-profile__games').textContent).toContain('No finished games yet.');
+    server.get('/api/users/bob/counts', { games: 0, rated: 0, wins: 0, losses: 0, draws: 0 });
+    await openSite('/@/bob?mode=intro', { account: ALICE });
+    expect(find('.ligungi-profile__games').textContent).toContain('No games match these filters.');
+  });
+
+  it('loads older games after the last one, page by page', async () => {
+    const page = Array.from({ length: 20 }, (_, i) => gameSummary({ id: `game${String(i).padStart(4, '0')}`, createdAt: Date.UTC(2026, 11, 1) - i * 60_000 }));
+    bobWith(page);
+    server.get('/api/users/bob/games', (call) => (call.query.has('before') ? [gameSummary({ id: 'oldgame1', createdAt: Date.UTC(2026, 10, 1) })] : page));
+    await openSite('/@/bob', { account: ALICE });
+    expect(findAll('.ligungi-game-list > li')).toHaveLength(20);
+
+    await click(button('Load more'));
+    const older = server.calls.find((call) => call.path === '/api/users/bob/games' && call.query.has('before'));
+    expect(older?.query.get('before')).toBe(String(page[19]!.createdAt));
+    expect(findAll('.ligungi-game-list > li')).toHaveLength(21);
+    // Fewer than a page came back: there is nothing older.
+    expect(button('Load more')).toBeUndefined();
+  });
+
+  it('follows and unfollows, with the count of followers from the server', async () => {
+    bobWith();
+    server
+      .post('/api/users/bob/follow', { followed: true, canFollow: true, followers: 4 })
+      .delete('/api/users/bob/follow', { followed: false, canFollow: true, followers: 3 });
+    await openSite('/@/bob', { account: ALICE });
+    await click(button('Follow'));
+    expect(server.callsTo('/api/users/bob/follow', 'POST')).toHaveLength(1);
+    expect(find('.ligungi-profile__hero').textContent).toContain('4');
+    await click(button('Unfollow'));
+    expect(server.callsTo('/api/users/bob/follow', 'DELETE')).toHaveLength(1);
+  });
+
+  it('blocks only on a second click, and unblocks with one', async () => {
+    bobWith();
+    server
+      .post('/api/users/bob/block', { blocked: true, followed: false, canFollow: false, canChallenge: false, followers: 3 })
+      .delete('/api/users/bob/block', { blocked: false, followed: false, canFollow: true, canChallenge: true, followers: 3 });
+    await openSite('/@/bob', { account: ALICE });
+    await click(button('Block'));
+    expect(server.callsTo('/api/users/bob/block')).toEqual([]);
+    await click(button('Click again to block'));
+    expect(server.callsTo('/api/users/bob/block', 'POST')).toHaveLength(1);
+    expect(find('.ligungi-profile__blocked').textContent).not.toBe('');
+    // Blocked, the player can neither be followed nor challenged: the buttons stay, disabled.
+    expect(button('Follow')?.disabled).toBe(true);
+    expect(button('Challenge')?.disabled).toBe(true);
+
+    await click(button('Unblock'));
+    expect(server.callsTo('/api/users/bob/block', 'DELETE')).toHaveLength(1);
+    expect(document.querySelector('.ligungi-profile__blocked')).toBeNull();
+  });
+
+  it('reports the player with a reason and details', async () => {
+    bobWith();
+    server.post('/api/reports', { ok: true });
+    await openSite('/@/bob', { account: ALICE });
+    await click(button('Report'));
+    await click(findAll<HTMLInputElement>('input[name="report-reason"]').find((radio) => radio.closest('label')?.textContent?.includes('Behavior')));
+    await type(find<HTMLTextAreaElement>('#report-details'), 'Insults after the game.');
+    await submit(find('form.ligungi-report-form'));
+    expect(server.callsTo('/api/reports', 'POST')[0]?.body).toMatchObject({ reason: 'behavior', details: 'Insults after the game.', username: 'bob' });
+    expect(pageText()).toContain('Report sent. The moderators will look into it.');
+  });
+
+  it('offers no follow, block or report on the own profile, but the link to edit it and the bookmarks', async () => {
+    server
+      .get('/api/users/alice', userProfile(ALICE))
+      .get('/api/users/alice/games', [])
+      .get('/api/bookmarks', [{ game: gameSummary({ id: 'kept0001' }), note: 'A good draft', bookmarkedAt: Date.UTC(2026, 11, 2) }] satisfies BookmarkedGame[]);
+    await openSite('/@/alice', { account: ALICE });
+    expect(button('Follow')).toBeUndefined();
+    expect(button('Block')).toBeUndefined();
+    expect(find<HTMLAnchorElement>('.ligungi-profile__actions a[href="/account"]').textContent).toContain('Edit profile');
+
+    await openSite('/@/alice?bookmarks=1', { account: ALICE });
+    expect(server.callsTo('/api/bookmarks')).toHaveLength(1);
+    expect(find('.ligungi-game-list').textContent).toContain('A good draft');
+  });
+
+  it('asks a visitor without an account to sign in to follow', async () => {
+    bobWith();
+    await openSite('/@/bob');
+    expect(find<HTMLAnchorElement>('.ligungi-profile__actions a[href="/login"]')).toBeTruthy();
+    expect(button('Block')).toBeUndefined();
+  });
+
+  it('says so when the player does not exist', async () => {
+    server.get('/api/users/:name', failure(404, 'userNotFound', 'User not found'));
+    await openSite('/@/nobody', { account: ALICE });
+    expect(find('main .error').textContent).not.toBe('');
+  });
+});
+
+describe('the rating history', () => {
+  it('shows the figures of the mode played most and links to the insights', async () => {
+    bobWith();
+    server.get('/api/users/bob/stats/:mode', {
+      mode: 'advanced',
+      history: [
+        { at: Date.UTC(2026, 10, 1), rating: 1550, change: 50, gameId: 'g1' },
+        { at: Date.UTC(2026, 10, 20), rating: 1700, change: 150, gameId: 'g2' },
+        { at: Date.UTC(2026, 11, 1), rating: 1620, change: -80, gameId: 'g3' },
+      ],
+      peak: { rating: 1700, at: Date.UTC(2026, 10, 20) },
+      lowest: { rating: 1550, at: Date.UTC(2026, 10, 1) },
+      byColor: { white: { wins: 10, draws: 1, losses: 4 }, black: { wins: 8, draws: 1, losses: 6 } },
+      byLength: [{ wins: 5, draws: 0, losses: 2 }, { wins: 10, draws: 1, losses: 5 }, { wins: 3, draws: 1, losses: 3 }],
+    } satisfies ModeStats);
+    await openSite('/@/bob', { account: ALICE });
+    expect(server.callsTo('/api/users/bob/stats/advanced')).toHaveLength(1);
+    const history = find('.ligungi-history');
+    expect(history.textContent).toContain('1700');
+    expect(history.textContent).toContain('1550');
+    expect(history.querySelector('a[href="/@/bob/insights?mode=advanced"]')).toBeTruthy();
+  });
+});
+
+describe('who is playing', () => {
+  it('shows a game the player is in now, with a link to watch it', async () => {
+    bobWith();
+    server.get('/api/users/bob', userProfile(BOB, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, turn: 'white' })] }));
+    await openSite('/@/bob', { account: ALICE });
+    expect(find<HTMLAnchorElement>('.ligungi-live-strip a').getAttribute('href')).toBe('/live0001');
+  });
+});

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { PROFILE_LINKS, PROFILE_SITES, profileLinkUrl, type ProfileDetails, type ProfileSite } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useT } from '../i18n/index.ts';

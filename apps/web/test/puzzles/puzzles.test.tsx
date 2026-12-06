@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen } from '@ligungi/engine';
+import { puzzleInfo } from '@ligungi/content';
+import { PUZZLES } from '@ligungi/content/puzzles';
+import type { DailyPuzzle, PuzzleAttemptResult, PuzzleDashboard, PuzzleRunsView, PuzzleView } from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The board refuses presses a script makes, so the stand-in in support/board.ts takes its place.
+vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
+
+const { playOnBoard } = await import('../support/board.ts');
+const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
+const { ALICE } = await import('../support/fixtures.ts');
+
+beforeEach(resetSite);
+
+const find_ = (test: (info: ReturnType<typeof puzzleInfo>) => boolean) => {
+  const puzzle = PUZZLES.find((candidate) => test(puzzleInfo(candidate)));
+  if (!puzzle) throw new Error('No such puzzle in the collection');
+  return puzzle;
+};
+const MATE_IN_1 = find_((info) => info.kind === 'mate' && info.moves === 1);
+const MATE_IN_2 = find_((info) => info.kind === 'mate' && info.moves === 2);
+const MATERIAL = find_((info) => info.kind === 'material');
+
+/** A legal first move of `puzzle` off its solution that does not attack the Marshal. */
+const quietMove = (puzzle: (typeof PUZZLES)[number]) => {
+  const start = parseFen(puzzle.fen);
+  const move = legalMoves(start).find((candidate) => {
+    const text = moveToString(candidate);
+    return text !== puzzle.line[0] && text !== 'done' && !isMarshalAttacked(applyMove(start, candidate), opposite(start.turn));
+  });
+  if (!move) throw new Error('No quiet move in this puzzle');
+  return moveToString(move);
+};
+
+const view = (id: string, rating = 1500): PuzzleView => ({ id, rating, plays: 12, attempt: null });
+
+/** Waits for the computer's reply in a longer puzzle (it waits a moment before answering). */
+const waitForReply = async () => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+  });
+  await settle();
+};
+
+describe('a puzzle', () => {
+  it('on /puzzles, asks for one near the player and puts it in the address', async () => {
+    server.get('/api/puzzles/next', { id: MATE_IN_1.id }).get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    expect(window.location.pathname).toBe(`/puzzles/${MATE_IN_1.id}`);
+  });
+
+  it('is solved by the mating move, and the first try moves the rating', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true });
+    expect(pageText()).toContain('Solved!');
+    expect(pageText()).toContain('Puzzle rating: 1512 (+12)');
+  });
+
+  it('answers each move of a longer mate with the defense, until the mate', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1510, provisional: false, games: 20 }, change: 10, counted: true } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_2.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_2.line[0]!);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_2.id}/attempt`)).toEqual([]);
+    await waitForReply();
+    expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(2);
+    await playOnBoard(MATE_IN_2.line[2]!);
+    expect(pageText()).toContain('Solved!');
+  });
+
+  it('refuses, with the mate checker, a move that does not attack the Marshal, and counts the try as lost', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', { win: false, rating: { rating: 1490, provisional: false, games: 20 }, change: -10, counted: true } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(quietMove(MATE_IN_1));
+    await settle(10);
+    expect(pageText()).toContain('In mates, every move must attack the Marshal');
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: false });
+
+    // Starting over sends the new try too; the server decides whether it counts (only the first one does).
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain('Solved!');
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ win: false }, { win: true }]);
+  });
+
+  it('refuses a move off the line of a material puzzle at once', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', { win: false, rating: { rating: 1490, provisional: false, games: 20 }, change: -10, counted: true } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATERIAL.id}`, { account: ALICE });
+    await settle(10);
+    const start = parseFen(MATERIAL.fen);
+    const other = moveToString(legalMoves(start).find((move) => moveToString(move) !== MATERIAL.line[0] && move.kind !== 'done')!);
+    await playOnBoard(other);
+    expect(pageText()).toContain('That is not the best move. Try another one.');
+  });
+
+  it('keeps a solved puzzle in the browser for a visitor without an account', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite(`/puzzles/${MATE_IN_1.id}`);
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`)).toEqual([]);
+    expect(JSON.stringify(Object.values(localStorage))).toContain(MATE_IN_1.id);
+  });
+
+  it('opens the puzzle of the day', async () => {
+    const info = puzzleInfo(MATE_IN_1);
+    server
+      .get('/api/puzzles/daily', { id: MATE_IN_1.id, day: '2026-12-05', fen: MATE_IN_1.fen, color: info.color, kind: info.kind, moves: info.moves } satisfies DailyPuzzle)
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles/daily', { account: ALICE });
+    await settle(10);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}`)).toHaveLength(1);
+    expect(find('.ligungi-drill__title').textContent).not.toBe('');
+  });
+});
+
+describe('Puzzle Streak', () => {
+  it('goes from puzzle to puzzle until the first wrong move, then keeps the score', async () => {
+    let saved: unknown = null;
+    server
+      .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id, MATE_IN_1.id, MATE_IN_2.id] })
+      .get('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 0 } } satisfies PuzzleRunsView)
+      .post('/api/puzzles/runs', (call) => {
+        saved = call.body;
+        return { runs: [], best: { streak: 1, storm: 0 } } satisfies PuzzleRunsView;
+      });
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await waitForReply();
+    await playOnBoard(quietMove(MATE_IN_1));
+    await waitForReply();
+    expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 1 }] });
+  });
+});
+
+describe('the puzzle dashboard', () => {
+  it("shows the player's puzzle rating, latest tries and themes", async () => {
+    server.get('/api/puzzles/dashboard', {
+      rating: { rating: 1580, provisional: false, games: 40 },
+      history: [{ id: MATE_IN_1.id, win: true, rating: 1580, change: 9, at: Date.UTC(2026, 11, 5) }],
+      themes: { mateIn1: { tries: 10, wins: 8 } },
+    } satisfies PuzzleDashboard);
+    await openSite('/puzzles/dashboard', { account: ALICE });
+    expect(pageText()).toContain('1580');
+    expect(findAll(`a[href="/puzzles/${MATE_IN_1.id}"]`).length).toBeGreaterThan(0);
+  });
+});

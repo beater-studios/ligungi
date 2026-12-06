@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Mode, Outcome, Role } from '@ligungi/engine';
 import type { ModeRecord } from './players.ts';
 import type { UserRef } from './users.ts';

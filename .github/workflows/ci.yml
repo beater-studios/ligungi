@@ -28,6 +28,7 @@ jobs:
       # Install scripts are disabled and the release-age window is applied by .npmrc.
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run lint:headers
       - run: npm test
       - run: npm run build
 
@@ -47,6 +48,36 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm audit signatures
       # Every package in the lockfile resolves to the npm registry over HTTPS, with an integrity hash.
       - run: npm run lint:lockfile
+
+  # Statement coverage per workspace, each with a floor that only goes up (the `coverage` scripts); see CONTRIBUTING.md.
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run coverage
+
+  # Every file declares its copyright and license (REUSE.toml, licenses in LICENSES/). The FSFE's own image, pinned by
+  # tag and digest, run as the runner's user so git inside it accepts the checkout.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: >-
+          docker run --rm --user "$(id -u):$(id -g)"
+          -v "$PWD:/data" -w /data
+          fsfe/reuse:6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6
+          lint
 
   # Publishes the tag and release of each new CHANGELOG.md version, once the checks pass on main (scripts/release.ts).
   release:

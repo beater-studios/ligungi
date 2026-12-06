@@ -1,6 +1,6 @@
 # Security assessment
 
-The threat model of ligungi: its attack surface and critical paths, what could go wrong, how likely and how harmful each problem is, what already guards against it and what risk is left. It covers the released software (the site, the server and the packages in this repository), the way it is built and released, and the public deployment at https://ligungi.org.
+The threat model and assurance case of ligungi: its attack surface and critical paths, what could go wrong, how likely and how harmful each problem is, what already guards against it and what risk is left. It covers the released software (the site, the server and the packages in this repository), the way it is built and released, and the public deployment at https://ligungi.org.
 
 Last reviewed for version 0.15.0, on 2026-12-05. It is reviewed again at each minor release and whenever a change adds an entry point, stores a new kind of data or changes who can do what. The controls themselves are described in [architecture.md](architecture.md#security); how to report a problem is in [SECURITY.md](../SECURITY.md).
 
@@ -104,6 +104,60 @@ Ordered from the highest risk (likelihood and impact together) to the lowest.
 - **Likelihood:** low. **Impact:** low to medium.
 - **Guards:** no email address or real name is collected; players can export their data and delete their account; analytics are Cloudflare's, without cookies; the privacy page lists what is stored and why.
 - **Left:** game records and usernames are public by design.
+
+## Assurance case
+
+Why the security requirements in [SECURITY.md](../SECURITY.md) and this document hold. The claim: ligungi keeps accounts, games and players' data safe from the threats above, as far as the residual risks listed with each one allow. It rests on four arguments: the trust boundaries are known and every one is guarded, the design follows secure design principles, the common implementation weaknesses are ruled out one by one, and all of this is checked continuously.
+
+### Trust boundaries
+
+| Boundary | What crosses it | Treated as | Guard |
+|---|---|---|---|
+| Browser to server, over the internet and through Cloudflare | HTTP requests, WebSocket messages, cookies | Untrusted | TLS 1.3 only, same `Origin` and a JSON body for writes, a session for the WebSocket, size and rate limits, validation in `packages/@ligungi/protocol` and the engine before anything is applied |
+| Discord's proxy to server (Activity) | The same, from Discord's own origin | Untrusted | Accepted only while the Discord variables are set, its own rate limits, the OAuth code exchanged on the server |
+| Server to outside services (push services, Discord API) | Outgoing requests and their answers | Answers untrusted | Only allowlisted HTTPS hosts, certificates verified by Node, no redirects, timeouts, answers parsed and checked |
+| Server to database | SQL | Trusted store, untrusted values | Bound parameters only, migrations append-only, the file only inside the container |
+| Page to its workers (the computer, the service worker) | Positions and moves, push payloads | Same origin, but payloads are data | Workers come only from the site (`worker-src 'self'`); a push carries a kind, a path on the site, a name and a mode, turned into text by the site's own messages |
+| Operator to server | The command line, environment secrets | Trusted, maintainer only | Run on the server itself; moderators are set only there; secrets never in the repository ([GOVERNANCE.md](../GOVERNANCE.md)) |
+| Contributors to repository and CI | Pull requests, dependencies, actions | Untrusted until reviewed | Required checks, read-only workflow tokens, locked actions, signed commits, the release job only on `main` |
+
+### Secure design principles
+
+The principles of Saltzer and Schroeder, as the Best Practices criteria list them:
+
+- **Economy of mechanism:** one runtime dependency on the server (`ws`), Node's own HTTP, crypto and SQLite, a rules engine with no dependency.
+- **Fail-safe defaults:** a request is refused unless every check passes; the CSP starts from `default-src 'self'`; unknown WebSocket topics, unknown push hosts and invalid positions are refused, not ignored.
+- **Complete mediation:** every write goes through the same session, origin and content type checks, and every move through the engine on the server, never the client's word.
+- **Open design:** the code, this assessment and the protocol are public; nothing relies on being hidden.
+- **Separation of privilege:** moderator powers come only from the server's command line; turning off two-step verification needs the password and a code.
+- **Least privilege:** the app runs in its container as a non-root user; workflow tokens are read-only except the release job; moderators cannot act on each other.
+- **Least common mechanism:** reads that need no session get a throwaway one; each connection has its own limits.
+- **Psychological acceptability:** no email address needed, an account optional, two-step verification with any authenticator app, security that does not get in the way of playing.
+- **Input validation with allowlists:** usernames, profile links, positions, moves, push endpoints and keys are checked against what is allowed, not against what is forbidden.
+
+### Common implementation weaknesses
+
+The OWASP Top 10 (2021), with the related CWE Top 25 entries:
+
+| Weakness | Why it does not apply |
+|---|---|
+| Broken access control (A01; CWE-862, CWE-863) | Every route that needs an account calls the guards in `routes/guards.ts`; a move is applied only for the player whose seat and turn it is; private studies never reach a moderator |
+| Cryptographic failures (A02; CWE-327) | TLS 1.3 only and HSTS; scrypt for passwords with their parameters stored; random ids and codes from Node's CSPRNG with no bias; Web Push encrypted per RFC 8291 |
+| Injection (A03; CWE-89, CWE-79, CWE-78) | SQL only with bound parameters; no shell command anywhere in the server; Preact escapes text and the board escapes the HTML it writes; the CSP refuses inline scripts and `<style>` elements |
+| Insecure design (A04) | This threat model, reviewed at each minor release |
+| Security misconfiguration (A05) | Security headers set in one place (`app.ts`) and checked by `security.test.ts`; Mozilla Observatory A+ |
+| Vulnerable and outdated components (A06; CWE-1104) | `npm audit`, `npm audit signatures`, vet and Dependabot on every change, with the deadlines in SECURITY.md |
+| Identification and authentication failures (A07; CWE-287, CWE-307) | Per-IP and per-username limits on sign-in, optional TOTP with single-use codes, `__Host-` session cookie rotated at sign-in |
+| Software and data integrity failures (A08; CWE-494) | Lockfile integrity and registry signatures, actions locked to commits, signed commits on `main`, releases with signed attestations and an SBOM |
+| Security logging and monitoring failures (A09) | Every moderator action logged with its reason; uptime monitoring; code scanning alerts reviewed against the deadlines in SECURITY.md |
+| Server-side request forgery (A10; CWE-918) | The only outgoing requests built from user input are push sends, limited to the browsers' push services, over HTTPS, without redirects |
+| Path traversal (CWE-22) | Static files are resolved inside the site's folder and refused if they would leave it or contain a null byte |
+| Uncontrolled resource consumption and ReDoS (CWE-400, CWE-1333) | Body and message size limits, rate limits, bounded caches, and CodeQL on every change (two ReDoS alerts found and fixed in 0.15.0) |
+| Prototype pollution (CWE-1321) | Cookies are read into a `Map` and lookups use `Object.hasOwn`, so names like `__proto__` are plain keys |
+
+### Evidence that it keeps holding
+
+The required checks on every change (tests, including `security.test.ts`, CodeQL, the dependency scans, zizmor, the DCO and REUSE checks), the code scanning alerts, the Trivy scan of the image, the public scores (OpenSSF Scorecard, Best Practices, Mozilla Observatory, internet.nl) and this document's review at each minor release.
 
 ## Follow-up
 

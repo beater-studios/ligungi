@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ErrorCode } from '@ligungi/protocol';
 
 /**
@@ -21,6 +24,8 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   invalidUsername: 400,
   invalidPassword: 400,
   usernameTaken: 409,
+  invalidBirthDate: 400,
+  tooYoungForAccount: 403,
   wrongCredentials: 401,
   wrongPassword: 401,
   twoFactorRequired: 401,

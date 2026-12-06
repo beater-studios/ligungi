@@ -1,6 +1,6 @@
 {
   "name": "ligungi",
-  "version": "0.15.1",
+  "version": "0.15.4",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "homepage": "https://ligungi.org",
@@ -37,12 +37,15 @@
     "start": "STATIC_DIR=../web/dist npm run start -w @ligungi/server",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "coverage": "npm run coverage --workspaces --if-present",
+    "lint:headers": "node scripts/lint-headers.ts",
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --empty-hostname false"
   },
   "overrides": {
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "lockfile-lint": "5.1.1"
+    "lockfile-lint": "5.1.1",
+    "prettier": "3.10.1"
   }
 }

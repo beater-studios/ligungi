@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Mode } from '@ligungi/engine';
 import { type ActivityEvent, PUZZLE_RUN_KINDS, PUZZLE_RUN_RECENT_MS, type PuzzleRun, type PuzzleRunKind, type PuzzleRunsView, type DailyPuzzle, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleRatingView, type PuzzleView } from '@ligungi/protocol';
 import { puzzleInfo, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { AddressInfo } from 'node:net';
 import { legalMoves, moveToString, parseFen, type Position } from '@ligungi/engine';
 import type { ChallengeView, ClientMessage, GameView, ServerMessage } from '@ligungi/protocol';
@@ -166,7 +169,7 @@ export const useServer = () => {
 };
 
 export const signup = async (c: Client, username: string) => {
-  const res = await c.request('POST', '/api/signup', { username, password: 'segredo123' });
+  const res = await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01' });
   expect(res.status).toBe(200);
 };
 

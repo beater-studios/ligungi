@@ -1,13 +1,19 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createStore } from '../../core/store.ts';
 import { LANGS, type Lang } from '../languages.ts';
 import { markdownProblems, placeholdersOf } from './markdown.tsx';
 
 /** The long pages, one Markdown file per language in `content/<lang>/<page>.md`. */
-export const LONG_PAGES = ['about', 'faq', 'contact', 'sites', 'terms', 'privacy', 'sources'] as const;
+export const LONG_PAGES = ['about', 'faq', 'contact', 'sites', 'terms', 'privacy', 'accessibility', 'sources'] as const;
 export type LongPage = (typeof LONG_PAGES)[number];
 
 /** Date of the terms and privacy policy in force, shown at their top. */
-export const LEGAL_UPDATED = '2026-12-05';
+export const LEGAL_UPDATED = '2026-12-06';
+
+/** Date of the accessibility statement, shown at its top. */
+export const ACCESSIBILITY_UPDATED = '2026-12-05';
 
 const ENGLISH = import.meta.glob<string>('./en/*.md', { query: '?raw', import: 'default', eager: true });
 const FILES = import.meta.glob<string>(['./*/*.md', '!./en/*.md'], { query: '?raw', import: 'default' });

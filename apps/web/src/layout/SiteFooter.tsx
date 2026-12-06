@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useT } from '../i18n/index.ts';
 import logoUrl from '../assets/logo.svg';
 import { SOURCE_URL } from '../source.ts';
@@ -72,6 +75,7 @@ export const SiteFooter = () => {
         [LINKS.lila, t.footer.basedOnLila],
         ['/terms', t.nav.terms],
         ['/privacy', t.nav.privacy],
+        ['/accessibility', t.nav.accessibility],
       ],
     },
   ];

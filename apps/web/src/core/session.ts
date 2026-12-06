@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Me, UserRef } from '@ligungi/protocol';
 import { api } from './api.ts';
 import { socket } from './socket.ts';
@@ -12,9 +15,17 @@ export const loadSession = async (): Promise<Me> => {
   return me;
 };
 
-/** `code` is the two-factor code, sent with the password again once the server asked for it. */
-export const login = async (username: string, password: string, signup: boolean, code?: string): Promise<void> => {
-  const { user } = await api.post<{ user: UserRef }>(signup ? '/api/signup' : '/api/login', { username, password, ...(code ? { code } : {}) });
+/**
+ * `code` is the two-factor code, sent with the password again once the server asked for it; `birthDate` (`YYYY-MM-DD`)
+ * goes only with a signup, for the server to check the minimum age.
+ */
+export const login = async (username: string, password: string, signup: boolean, code?: string, birthDate?: string): Promise<void> => {
+  const { user } = await api.post<{ user: UserRef }>(signup ? '/api/signup' : '/api/login', {
+    username,
+    password,
+    ...(code ? { code } : {}),
+    ...(signup && birthDate ? { birthDate } : {}),
+  });
   session.set({ loaded: true, user, moderator: false });
   socket.reset();
   // Whether the account moderates comes with /api/me.

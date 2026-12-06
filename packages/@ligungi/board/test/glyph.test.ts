@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ROLES } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import { ENGLISH_PIECE_NAMES, glyphClass, JAPANESE_PIECE_NAMES, pieceGlyph, pieceLetters, PIECE_STYLES, TRACE_ICONS } from '../src/index.ts';

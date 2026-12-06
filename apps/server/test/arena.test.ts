@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import { ARENA, type ArenaView, type GameView, type NoticeView, type PlayerArenas, type ServerMessage } from '@ligungi/protocol';
 import { pairCandidates } from '../src/arenas.ts';

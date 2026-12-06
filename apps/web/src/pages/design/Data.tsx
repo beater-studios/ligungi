@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Trophy } from '../../arena/Trophy.tsx';
 import { RaceTrack } from '../../puzzles/RaceTrack.tsx';
 import { Flag } from '../../players/Flag.tsx';

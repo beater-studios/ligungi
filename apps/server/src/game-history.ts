@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { MODE_RULES, ROLES, applyMove, initialPosition, opposite, parseMove, toFen, type Color, type Mode, type Outcome, type Role } from '@ligungi/engine';
 import {
   CROSSTABLE_RECENT,

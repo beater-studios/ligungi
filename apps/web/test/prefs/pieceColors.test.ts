@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import { mixColors } from '../../src/prefs/boardColors.ts';
 import { customPieceStyle, DEFAULT_CUSTOM_PIECES } from '../../src/prefs/pieceColors.ts';

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { coordinateLabels, visualSquares } from '@ligungi/board';
 import { squareName, toRulebook, type Color, type Square } from '@ligungi/engine';
 import type { ColorChoice } from '@ligungi/protocol';

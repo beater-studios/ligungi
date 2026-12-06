@@ -27,12 +27,13 @@ npm run dev                      # server :4000 + Vite :5173
 npm run typecheck                # all workspaces
 npm test                         # all workspaces (vitest)
 npm test -w @ligungi/engine      # one workspace
+npm run coverage                 # statement coverage per workspace (@vitest/coverage-v8)
 npm run build                    # builds apps/web/dist
 ```
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
 
-A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint` and `dco` (every commit signed off, `dco.yml`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
+A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint`, `dco` (every commit signed off, `dco.yml`), `reuse` (every file has its copyright and license) and `coverage` (each workspace's coverage floor, `npm run coverage`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`, whose `publish` job on `main` pushes the image to `ghcr.io/beater-studios/ligungi` with a build provenance attestation; the deploy runs only that image), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
 
 ## Game rules
 
@@ -45,7 +46,7 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 ## Conventions
 
 - All code is in English: file names, identifiers, database schema, routes, environment variables, log messages. Only user-facing text is translated.
-- Write comments only for a why that the code does not make clear, in English.
+- Write comments only for a why that the code does not make clear, in English. The exception is the SPDX license header every source file starts with (see "License headers" in CONTRIBUTING.md), checked by `npm run lint:headers`.
 - Strict TypeScript with `exactOptionalPropertyTypes`. Avoid `any` and unchecked casts.
 - Repository docs (README, `docs/`, templates) are in English. In Markdown, do not hard-wrap paragraphs and do not use em or en dashes.
 
@@ -76,13 +77,14 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 - Long-form page content (about, FAQ, contact, friendly sites, terms, privacy, rule sources) lives in `src/i18n/content/<lang>/<page>.md`, in the Markdown subset of `src/i18n/content/markdown.tsx`, read through `usePage()`. English is the source, and a page missing or invalid in a language falls back to English. Links name a page of the site (`/learn`) or a key of `LINKS`, never a raw address. Shared external links and the repository URL (`SOURCE_URL`, set by `VITE_SOURCE_URL`) live in `src/i18n/content/shared.tsx` and `src/source.ts`; never hardcode them elsewhere.
 - Piece names come from `usePieceNames()` and board labels from `t.board`, so they follow the chosen language.
 - Public pages are prerendered for crawlers (see "Search engines" in `docs/architecture.md`). A new public page goes in `PAGES` in `src/seo.ts` with its title and description in `t.seo`; code that runs while modules load or render must not assume a full browser (the prerender only shims a few globals).
-- Forms are built only with the components in `src/components/ui.tsx` (Field, FieldRow, Select, Checkbox, RadioGroup, OptionCards, SubmitButton). The `/design` page (not linked in the menus) shows every component, color token and pattern; check it before building a screen and add new patterns there.
+- Forms are built only with the components in `src/components/ui.tsx` (Field, FieldRow, Select, Checkbox, RadioGroup, OptionCards, SubmitButton). The `/design` page (development only, with `npm run dev`; it is not in the production build) shows every component, color token and pattern; check it before building a screen and add new patterns there.
 - For UI changes, check both themes and at least two languages.
 - A new screen, or a change to how one is played or read, updates the screen map in [docs/accessibility.md](docs/accessibility.md) (what the planned blind mode will need there) and follows its checklist.
 
 ## Assets and legal
 
 - License: AGPL-3.0-or-later. Any new asset (image, font, sound, code) must be AGPL-compatible.
+- The repository follows the REUSE specification: a file from elsewhere, or with a license other than the project's, gets an annotation in `REUSE.toml` (its copyright and SPDX license) and its license text in `LICENSES/` (`reuse download <id>`), next to the README that says where it comes from. CI runs `reuse lint`.
 - Never add HUNTER×HUNTER artwork, logos or depictions of its characters (images, likenesses, their story), nor the lichess name, logo or favicon. A name that is also an ordinary word may be used on its own, as Komugi ("wheat" in Japanese) for a computer opponent, but never together with the character's image or the series' branding.
 - `references/` holds third-party material and is git-ignored except its README. Never commit its content.
 

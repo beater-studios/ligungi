@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ROLE_INFO, type Role } from '@ligungi/engine';
 import { escapeHtml } from './escape.ts';
 import { guideMarks, guidesSvg } from './guides.ts';

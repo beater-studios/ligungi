@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** The languages the site offers (translated enough, see scripts/languages.ts), by their own names. Set at build time. */
 declare const __LIGUNGI_LANGUAGES__: ReadonlyArray<{ readonly code: string; readonly locale: string; readonly name: string }>;
 

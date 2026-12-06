@@ -1,8 +1,12 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { opposite } from '@ligungi/engine';
 import type { GameView } from '@ligungi/protocol';
 import { useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 import { socket } from '../../core/socket.ts';
+import { withJapanese } from '../../components/Japanese.tsx';
 
 /** Sends a game command of the viewer: resign, abort or claim, and the answers to draw, takeback and rematch offers. */
 export const gameCommands = (gameId: string) => ({
@@ -49,7 +53,7 @@ export const GameControls = ({
       <div class="question ligungi-confirm-move" role="group" aria-label={t.game.confirmMove}>
         <button type="button" class="no" title={t.game.cancel} aria-label={t.game.cancel} data-icon={icons.X} onClick={onCancelPending} />
         <p>
-          {t.game.confirmMove} <strong>{pendingText}</strong>
+          {t.game.confirmMove} <strong>{withJapanese(pendingText)}</strong>
         </p>
         <button type="button" class="yes" title={t.game.confirm} aria-label={t.game.confirm} data-icon={icons.Checkmark} onClick={onConfirmPending} />
       </div>

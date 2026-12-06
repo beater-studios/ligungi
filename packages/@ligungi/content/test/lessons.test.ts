@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { mateDistance, solvesMate } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, parseFen, positionProblems, toFen } from '@ligungi/engine';
 import { LESSON_EXERCISES, LESSON_STAGES, lessonDone, lessonStars, playLesson, startLesson, type LessonExercise } from '../src/index.ts';

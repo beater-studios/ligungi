@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Color, Move, Position, Role, Square } from '@ligungi/engine';
 import type { CoordinateStyle } from './geometry.ts';
 import type { PieceStyle } from './glyph.ts';

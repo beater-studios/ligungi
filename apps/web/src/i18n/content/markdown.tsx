@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Fragment, type ComponentChildren } from 'preact';
 import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
 

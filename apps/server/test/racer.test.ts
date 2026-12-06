@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { legalMoves, moveToString, parseFen } from '@ligungi/engine';
 import { RACE_COUNTDOWN_MS, RACE_MAX_PLAYERS, RACE_PUBLIC_WAIT_MS, RACE_TIME_MS, racerBonus } from '@ligungi/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';

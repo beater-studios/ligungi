@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ArenaList, PlayerArenas, PlayerSeason, TrophyView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaTime, seasonLabel, trophyTitle } from '../arena/arena.ts';

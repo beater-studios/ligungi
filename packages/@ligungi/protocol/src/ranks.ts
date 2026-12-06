@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Kyu and dan ranks, as in Go and shogi: a name for each 100 points of rating. 1 dan starts at `DAN_FROM`; below it the
  * kyu count up as the rating goes down (3 kyu is the rating every player starts from), down to `MAX_KYU`, and the dan

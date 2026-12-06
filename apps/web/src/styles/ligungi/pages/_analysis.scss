@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /* ===== Analysis board: Gungi hands need two rows, lila's crazyhouse pockets assume one (60px) ===== */
 .analyse.variant-crazyhouse {
   @include mq-at-least-col2 {

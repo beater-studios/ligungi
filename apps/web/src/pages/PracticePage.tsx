@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { BotLevel } from '@ligungi/bot';
 import { legalMoves, opposite, parseFen, parseMove, repetitionKey, toFen, type Color } from '@ligungi/engine';
 import { PRACTICE_LEVEL, PRACTICE_POSITIONS, PRACTICE_SECTIONS, practiceResult, type PracticePosition } from '@ligungi/content';

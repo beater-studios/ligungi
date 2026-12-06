@@ -78,7 +78,6 @@ export const takebackCount = (positions: readonly Position[], moves: number, me:
   return 0;
 };
 
-/** Why Komugi made no move, as the game says it: its files did not load, its thinking time ran out, or its engine failed. */
 /**
  * The moves of the computer's reply that are announced (spoken moves): all but a `done` right after a placement in the
  * same reply (Komugi's 終 placement once the player is done), which the placement stands for. A `done` played alone is
@@ -86,6 +85,7 @@ export const takebackCount = (positions: readonly Position[], moves: number, me:
  */
 export const announcedMoves = (moves: readonly Move[]): readonly Move[] => moves.filter((move, index) => move.kind !== 'done' || index === 0);
 
+/** Why Komugi made no move, as the game says it: its files did not load, its thinking time ran out, or its engine failed. */
 export type FailureReason = 'model' | 'time' | 'engine';
 
 const MODEL_FAILURES: readonly KomugiFailure['code'][] = ['model-fetch', 'sha-mismatch', 'incompatible-model', 'model-not-found'];

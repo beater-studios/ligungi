@@ -79,6 +79,7 @@ describe('bot', () => {
     expect(result.depth).toBeLessThan(20);
   });
 
+  // About a minute on a CI runner while measuring coverage, so its time limit leaves room above that.
   it('plays complete games against itself without illegal moves', () => {
     for (const [mode, level] of [['intro', 3], ['advanced', 2], ['intermediate', 1], ['beginner', 4]] as const) {
       const random = seeded(level * 11);
@@ -86,5 +87,5 @@ describe('bot', () => {
       for (let ply = 0; ply < 120 && !game.outcome; ply++) game.play(chooseMove(game.position, level, { random, limits: fixed(1) }));
       expect(game.moves.length).toBeGreaterThan(10);
     }
-  }, 60_000);
+  }, 180_000);
 });

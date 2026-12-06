@@ -135,13 +135,14 @@ describe('the menu under the player name', () => {
     expect([after.pieceShape !== before.pieceShape, after.pieceStyle !== before.pieceStyle]).toEqual([true, true]);
   });
 
-  it('switches the language at once', async () => {
+  it('switches the language once its messages are in', async () => {
     await openSite('/learn');
     await open();
     await click(findAll('.ligungi-dasher .sub')[0]);
     await click(find('.ligungi-dasher .langs button[lang^="pt"]'));
-    await settle(10);
-    expect(prefs.get().lang).toBe('pt');
+    // The messages load before the switch, slower on a busy machine: waiting for it keeps it out of the next test.
+    await vi.waitFor(() => expect(prefs.get().lang).toBe('pt'), { timeout: 3000 });
+    await settle();
     expect(find('.ligungi-dasher .head').textContent).toBe('Idioma');
   });
 });

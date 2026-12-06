@@ -8,6 +8,7 @@ authors:
     website: https://beaterstudios.com/
   - name: The ligungi contributors
     website: https://github.com/beater-studios/ligungi/graphs/contributors
+doi: 10.5281/zenodo.24883665
 repository-code: https://github.com/beater-studios/ligungi
 url: https://ligungi.org/
 license: AGPL-3.0-or-later

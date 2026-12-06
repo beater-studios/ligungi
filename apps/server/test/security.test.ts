@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { randomBytes, scryptSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request as httpRequest, type IncomingMessage } from 'node:http';

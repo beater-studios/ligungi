@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Runs after `vite build` and the SSR build of src/prerender.tsx. Writes, inside dist/:
  * - pages/<lang>/<slug>.html: a public page fixed to one language (served for `?lang=`); a subpage's slug is a path
@@ -272,6 +275,7 @@ The site works like lichess: rated and casual games with Glicko-2 ratings, live 
 - [Friendly sites](${en('/sites')}): other free board game sites built on lila (lichess, lishogi, lidraughts, PlayStrategy) and libaduk for go
 - [Terms of service](${en('/terms')})
 - [Privacy policy](${en('/privacy')})
+- [Accessibility statement](${en('/accessibility')}): the WCAG 2.2 AA target, the screen reader mode, how it is checked and the known limitations
 
 ## Community
 

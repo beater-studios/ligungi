@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { PRACTICE_LEVEL, PRACTICE_POSITIONS, PRACTICE_SECTIONS } from '@ligungi/content';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

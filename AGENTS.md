@@ -32,7 +32,7 @@ npm run build                    # builds apps/web/dist
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
 
-A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint`, `dco` (every commit signed off, `dco.yml`), `reuse` (every file has its copyright and license) and `coverage` (each workspace's coverage floor, `npm run coverage`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
+A change is not done until `npm run typecheck`, `npm test` and `npm run build` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint`, `dco` (every commit signed off, `dco.yml`), `reuse` (every file has its copyright and license) and `coverage` (each workspace's coverage floor, `npm run coverage`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`, whose `publish` job on `main` pushes the image to `ghcr.io/beater-studios/ligungi` with a build provenance attestation; the deploy runs only that image), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
 
 ## Game rules
 
@@ -45,7 +45,7 @@ A change is not done until `npm run typecheck`, `npm test` and `npm run build` p
 ## Conventions
 
 - All code is in English: file names, identifiers, database schema, routes, environment variables, log messages. Only user-facing text is translated.
-- Write comments only for a why that the code does not make clear, in English.
+- Write comments only for a why that the code does not make clear, in English. The exception is the SPDX license header every source file starts with (see "License headers" in CONTRIBUTING.md), checked by `npm run lint:headers`.
 - Strict TypeScript with `exactOptionalPropertyTypes`. Avoid `any` and unchecked casts.
 - Repository docs (README, `docs/`, templates) are in English. In Markdown, do not hard-wrap paragraphs and do not use em or en dashes.
 

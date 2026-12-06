@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { AppDeps } from '../app.ts';
 import { BOOKMARK_NOTE_MAX, DAY_MS, dayStart, isErrorCode, parseGameSearch, parseSettings, type GameSearchResult, type UserRef } from '@ligungi/protocol';
 import { BUILD } from '../build.ts';

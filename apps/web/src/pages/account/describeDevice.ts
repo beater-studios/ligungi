@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** Short "Browser · OS" label for a session's user agent, or null when nothing is recognized. */
 export const describeDevice = (userAgent: string | null): string | null => {
   if (!userAgent) return null;

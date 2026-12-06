@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Generates the puzzles: the computer plays games against itself, and two kinds of positions become puzzles, each with
  * its solution line.

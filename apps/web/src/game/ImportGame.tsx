@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { MODES, moveToString, parseGameRecord, type Mode, type RecordError } from '@ligungi/engine';
 import { useState } from 'preact/hooks';
 import { useT, type Messages } from '../i18n/index.ts';

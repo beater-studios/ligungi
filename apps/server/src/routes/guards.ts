@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { verifyPassword } from '../auth.ts';
 import { HttpError, type Context } from '../http.ts';
 import type { UserRecord, Users } from '../users.ts';

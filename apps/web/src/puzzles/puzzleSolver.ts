@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import { puzzleInfo, type Puzzle, type PuzzleInfo } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';

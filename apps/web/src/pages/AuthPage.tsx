@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useEffect, useState } from 'preact/hooks';
 import { ApiError } from '../core/api.ts';
 import { Field, SubmitButton } from '../components/ui.tsx';

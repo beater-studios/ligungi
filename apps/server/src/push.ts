@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import { PUSH_DEVICES_MAX, isPushEndpoint, type PushPayload, type PushSubscriptionInput } from '@ligungi/protocol';
 import type { Db } from './db.ts';

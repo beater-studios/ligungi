@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Template of /sw.js: scripts/prerender.ts replaces the BUILD line and writes the result to dist/sw.js.
 // Online, every page load goes to the network as before. Without a connection, a page shows the "no connection" page
 // in the visitor's language. In the installed app (the page says so with a `keep-offline` message), the pages that

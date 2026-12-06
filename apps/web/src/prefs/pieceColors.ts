@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { contrast, mixColors } from './boardColors.ts';
 
 /** The custom piece palette: the face and the ink (kanji, icon or letters) of each side. */

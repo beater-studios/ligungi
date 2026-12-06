@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createStore, useStore } from './store.ts';
 
 const location = createStore({ path: window.location.pathname, search: window.location.search });

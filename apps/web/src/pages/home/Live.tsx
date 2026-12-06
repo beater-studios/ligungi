@@ -1,21 +1,39 @@
-import {
-  type LobbyView,
-} from '@ligungi/protocol';
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { GameSummary, LobbyView } from '@ligungi/protocol';
+import { useState } from 'preact/hooks';
 import { LivePlayer } from '../../game/LivePlayer.tsx';
 import { MiniBoard } from '../../components/MiniBoard.tsx';
 import { speedText, useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 import { useLiveGames } from '../../game/liveGames.ts';
 
-/** The strongest live game, following every move with its clocks, as on the TV, and how many are online and playing. */
+/** `game` as it stands now, with the clock of the side to move stopped at the time it shows. */
+const stopped = (game: GameSummary, since: number): GameSummary => {
+  if (!game.clock?.running) return game;
+  const { running } = game.clock;
+  return { ...game, clock: { ...game.clock, [running]: Math.max(0, game.clock[running] - (performance.now() - since)), running: null } };
+};
+
+/**
+ * The strongest live game, following every move with its clocks, as on the TV, and how many are online and playing.
+ * It moves beside the rest of the page, so it can be paused (WCAG 2.2.2): the board and clocks stay as they were.
+ */
 export const Live = ({ lobby }: { lobby: LobbyView | null }) => {
   const t = useT();
   const { games, since, failed } = useLiveGames();
-  const game = games?.[0];
+  const [paused, setPaused] = useState<GameSummary | null>(null);
+  const game = paused ?? games?.[0];
   return (
     <section class="ligungi-card ligungi-home__live">
       <div class="ligungi-home__card-head">
         <h2>{t.home.liveTitle}</h2>
+        {game && (
+          <button type="button" class="ligungi-home__live-pause" onClick={() => setPaused(paused ? null : stopped(game, since))}>
+            {paused ? t.home.resumeLive : t.home.pauseLive}
+          </button>
+        )}
         <a class="text" data-icon={icons.AnalogTv} href="/tv">
           {t.home.tvLink}
         </a>

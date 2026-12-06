@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Build-time entry (vite build --ssr), never shipped to browsers: renders the public pages to HTML so crawlers and
  * link previews that do not run JavaScript still see the content. scripts/prerender.ts drives it.

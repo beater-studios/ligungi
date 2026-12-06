@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { DISCORD_TIERS, type DiscordTier } from '@ligungi/protocol';
 import { vapidKeys, type PushConfig } from './push.ts';
 

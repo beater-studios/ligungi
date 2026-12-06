@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, legalMoves, moveToString, parseFen, parseMove, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import { checkingMoves, isForcedMate, longestDefense, mateDistance, mateSolutions, solvesMate } from '../src/index.ts';

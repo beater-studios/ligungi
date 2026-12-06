@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { UserRef } from '@ligungi/protocol';
 import { me } from './fixtures.ts';
 import { FakeServer, FakeWebSocket } from './server.ts';

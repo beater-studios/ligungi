@@ -309,6 +309,7 @@
     "account": "Cuenta",
     "moderation": "Moderación",
     "privacy": "Privacidad",
+    "accessibility": "Accesibilidad",
     "status": "Estado",
     "arena": "Arena semanal"
   },
@@ -529,6 +530,8 @@
     "openHint": "entra en una partida creada por otro jugador",
     "liveTitle": "En vivo",
     "tvLink": "Gungi TV",
+    "pauseLive": "Pausar",
+    "resumeLive": "Reanudar",
     "online": "{n, plural, one {conectado} other {conectados}}",
     "live": "en vivo",
     "playersLink": "Jugadores",
@@ -2163,6 +2166,10 @@
       "privacy": {
         "title": "Política de privacidad · ligungi",
         "description": "Qué datos guarda ligungi, durante cuánto tiempo y cómo ejercer tus derechos según la LGPD."
+      },
+      "accessibility": {
+        "title": "Declaración de accesibilidad · ligungi",
+        "description": "Qué tan accesible es ligungi: la meta WCAG 2.2 AA, el modo para lectores de pantalla, cómo se comprueba, las limitaciones conocidas y cómo avisar de una barrera."
       },
       "players": {
         "title": "Jugadores de Gungi en línea · ligungi",

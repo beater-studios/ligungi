@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { AppDeps } from '../app.ts';
 import { MODES, parseFen } from '@ligungi/engine';
 import { isErrorCode, parseLessonProgress, parsePracticeProgress, parsePuzzleRuns, EXPLORER_BANDS, EXPLORER_MODES, PUZZLE_BATCH, PUZZLE_RUN_KINDS } from '@ligungi/protocol';

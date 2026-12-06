@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { pieceName } from '@ligungi/board';
 import {
   MODES,
@@ -156,7 +159,7 @@ export const LearnPage = () => {
                 <span class="ligungi-learn__piece-text">
                   <span class="ligungi-learn__piece-name">{pieceName(r, pieceNames)}</span>
                   <span class="ligungi-learn__piece-meta">
-                    {ROLE_INFO[r].kanji} · ×{ROLE_INFO[r].count}
+                    <span lang="ja">{ROLE_INFO[r].kanji}</span> · ×{ROLE_INFO[r].count}
                   </span>
                 </span>
               </button>
@@ -169,7 +172,7 @@ export const LearnPage = () => {
               <div class="ligungi-learn__nav">
                 <button type="button" class="button button-empty" data-icon={icons.JumpPrev} aria-label={l.previousPiece} title={l.previousPiece} onClick={() => step(-1)} />
                 <h3>
-                  {ROLE_INFO[role].kanji} {pieceName(role, pieceNames)}
+                  <span lang="ja">{ROLE_INFO[role].kanji}</span> {pieceName(role, pieceNames)}
                 </h3>
                 <button type="button" class="button button-empty" data-icon={icons.JumpNext} aria-label={l.nextPiece} title={l.nextPiece} onClick={() => step(1)} />
               </div>

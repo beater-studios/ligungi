@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { pieceName } from '@ligungi/board';
 import { MODES, ROLES, type Mode } from '@ligungi/engine';
 import { PACES, type InsightsView, type UserProfile } from '@ligungi/protocol';

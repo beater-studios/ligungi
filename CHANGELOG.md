@@ -4,6 +4,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- An accessibility statement at `/accessibility`, linked in the footer and from the FAQ: the WCAG 2.2 AA target, what helps (the screen reader mode, typed and spoken moves, the keyboard, themes and colors, less movement, games without a clock), how it is checked, the known limitations and how to report a barrier. In English, Portuguese and Spanish.
+- The live game on the home page can be paused: its board and clocks stay as they are until you resume it.
+- Puzzle Racer in the screen reader mode: each puzzle's result is announced, and `r` also reads every racer's score.
+- The server image is built by CI from each commit of `main` and published to GitHub's container registry with a build provenance attestation (SLSA), and ligungi.org runs only that image; [SECURITY.md](SECURITY.md) shows how to check it.
+- Every source file declares its copyright and license in an SPDX header, checked in CI.
+
+### Fixed
+
+- Screen readers read the kanji of the pieces as Japanese: in the rulebook notation of the move lists, the move waiting for confirmation, the tower panel and the rules page.
+
 ## [0.15.3] - 2026-12-05
 
 ### Added

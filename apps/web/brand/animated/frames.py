@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Frames of the animated Discord emojis and stickers, as one SVG per frame.
 
 Usage: python3 frames.py <out-dir>. Writes <out-dir>/<name>/NNNN.svg and <out-dir>/manifest.json. Each frame is

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ActivityView, ArenaList, FeedItem, FriendView, InsightsView, PlayerArenas, PlayersView, RankingRow, RankingView, StudyList } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { find, findAll, openSite, pageText, resetSite, server } from '../support/site.tsx';

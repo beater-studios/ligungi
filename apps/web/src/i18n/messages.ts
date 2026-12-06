@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { JAPANESE_PIECE_NAMES, type PieceNames } from '@ligungi/board';
 import { ROLES } from '@ligungi/engine';
 import { createElement, Fragment, type ComponentChildren } from 'preact';

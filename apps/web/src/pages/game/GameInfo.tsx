@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { moveToString, opposite, type Move } from '@ligungi/engine';
 import { speedOf, type GameView } from '@ligungi/protocol';
 import { ExportGame } from '../../game/ExportGame.tsx';

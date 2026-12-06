@@ -28,6 +28,7 @@ jobs:
       # Install scripts are disabled and the release-age window is applied by .npmrc.
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run lint:headers
       - run: npm test
       - run: npm run build
 

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, submit, type } from '../support/site.tsx';
 import { ALICE } from '../support/fixtures.ts';

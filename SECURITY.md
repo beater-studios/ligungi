@@ -43,6 +43,17 @@ The command succeeds and reports the file as verified; an error such as `attesta
 
 To check who authored the code, look at the commit the tag points to: every commit on `main` since 0.12.2 is signed, either by GitHub (`web-flow`, for squash-merged pull requests) or by the maintainer, [@davydmaker](https://github.com/davydmaker), whose SSH signing key has the fingerprint `SHA256:5B/Hgkn9BztPCv9N0M9A3l+LznIvgst5zVP3z/6v9+c`. `git verify-commit` or the "Verified" badge on GitHub shows which one.
 
+### The server image
+
+The Docker image that runs ligungi.org is built by the `publish` job of [docker.yml](.github/workflows/docker.yml) on every push to `main`, scanned with Trivy, and published to GitHub's container registry as `ghcr.io/beater-studios/ligungi:<commit>` (the full commit SHA) with a build provenance attestation (SLSA): a record, signed through GitHub, of the workflow, the repository and the commit it was built from. The site is deployed only from that image, after its attestation is checked. To check an image yourself:
+
+```sh
+gh attestation verify oci://ghcr.io/beater-studios/ligungi:<commit> --repo beater-studios/ligungi \
+  --signer-workflow beater-studios/ligungi/.github/workflows/docker.yml --source-ref refs/heads/main
+```
+
+The command succeeds only for an image built by that workflow from `main`. The footer of the site shows the short commit it runs; `git rev-parse <short commit>` gives the full one.
+
 ## Vulnerabilities in dependencies and code
 
 Dependencies are checked on every pull request and push by `npm audit`, `npm audit signatures`, lockfile-lint and [vet](https://github.com/safedep/vet) ([policy](.github/vet/policy.yml)), and Dependabot opens updates. The code is checked by CodeQL, and the workflows by zizmor. All of these are required checks on `main`, and CodeQL alerts of medium severity or higher block a merge.

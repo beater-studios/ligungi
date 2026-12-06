@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Move, Position } from '@ligungi/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { describeMove, matchMoves, type Speaker } from '../blind/blind.ts';

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen } from '@ligungi/engine';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
@@ -12,6 +15,8 @@ const { board, playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
 const { ALICE, BOB } = await import('../support/fixtures.ts');
 const { failure } = await import('../support/server.ts');
+const { submit, type } = await import('../support/site.tsx');
+const { updatePrefs } = await import('../../src/prefs/prefs.ts');
 
 beforeEach(resetSite);
 
@@ -101,6 +106,26 @@ describe('Puzzle Racer', () => {
     await settle();
     await playOnBoard(MATES[1]!.line[0]!);
     expect(server.sent('raceMove').at(-1)).toEqual({ t: 'raceMove', race: 'race0001', puzzle: 1, move: MATES[1]!.line[0] });
+  });
+
+  it('in the screen reader mode, says how each puzzle ended and reads every racer\'s score', async () => {
+    updatePrefs({ screenReader: true });
+    server.get('/api/racer/:id', racing({ players: [player('alice', 2, true), player('bob', 5)], you: { index: 0, score: 2, combo: 1, skipUsed: false } }));
+    await openSite('/racer/race0001', { account: ALICE });
+    await settle(10);
+    const log = () => findAll('.ligungi-blind__log p').map((entry) => entry.textContent ?? '');
+    await type(find<HTMLInputElement>('#blind-command'), 'r');
+    await submit(find('#blind-command').closest('form')!);
+    expect(log().at(-1)).toMatch(/Score: 2\. Combo: 1\. Players: bob 5, You 2\.$/);
+
+    await playOnBoard(quietMove(MATES[0]!));
+    await vi.waitFor(() => expect(log().at(-1)).toBe('Wrong.'));
+    // The next puzzle starts over without reading the last one's outcome again.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await settle();
+    expect(log()).not.toContain('Wrong.');
+    await playOnBoard(MATES[1]!.line[0]!);
+    await vi.waitFor(() => expect(log()).toContain('Right.'));
   });
 
   it('names the winner at the end, and races again', async () => {

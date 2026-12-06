@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { TIME_PRESETS, type GameSettings, type LobbyView, type SeekView } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -124,6 +127,29 @@ describe('the home page', () => {
     expect(strips[0]!.classList.contains('is-my-turn')).toBe(true);
     expect(strips[0]!.textContent).toContain('1:00:00 left');
     expect(strips[1]!.textContent).toContain("opponent's turn");
+  });
+
+  it('pauses the live game, which then keeps its board and clocks until resumed', async () => {
+    const live = (id: string) => gameSummary({ id, status: 'started', outcome: null, endedAt: null, clock: { white: 300_000, black: 300_000, running: 'white' } });
+    server.get('/api/lobby', lobby([])).get('/api/tv', [live('live0001')]);
+    await openSite('/');
+    const shown = () => find('.ligungi-home__live-game').getAttribute('href');
+    // White is to move, and its clock is the last one of the card.
+    const clock = () => findAll('.ligungi-home__live-game .ligungi-live-player__clock').at(-1)!;
+    expect(shown()).toBe('/live0001');
+
+    await click(button('Pause'));
+    expect(document.querySelector('.ligungi-live-player__clock.is-running')).toBeNull();
+    const frozen = clock().textContent;
+    server.push({ t: 'tv', games: [live('live0002')] });
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await settle();
+    expect(shown()).toBe('/live0001');
+    expect(clock().textContent).toBe(frozen);
+
+    await click(button('Resume'));
+    expect(shown()).toBe('/live0002');
+    expect(document.querySelector('.ligungi-live-player__clock.is-running')).not.toBeNull();
   });
 
   it('opens the game creation from the menu link, and drops it from the address', async () => {

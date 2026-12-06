@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, initialPosition, parseMove, toFen, type Color } from '@ligungi/engine';
 import type { ExplorerBand, ExplorerMode, ExplorerStats, ExplorerView } from '@ligungi/protocol';
 import type { Db } from './db.ts';

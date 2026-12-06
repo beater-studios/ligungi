@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ROLE_INFO, ROLES, type Color, type Role } from '@ligungi/engine';
 
 /** What a piece is called: its full name, a short one for tight spaces (the move list) and two letters for the letters style. */

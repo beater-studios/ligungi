@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { LESSON_STAGES } from '@ligungi/content';
 import { Game, applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, repetitionKey, toFen } from '@ligungi/engine';
 import { act } from 'preact/test-utils';

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { MODES, type Mode } from '@ligungi/engine';
 import { STUDY_QUERY_MAX, STUDY_TOPICS, isStudyTopic, type StudyList, type StudyListItem, type StudySort, type StudyTopic } from '@ligungi/protocol';
 import { Field, FieldRow, Select } from '../components/ui.tsx';

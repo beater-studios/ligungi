@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Game, initialPosition, moveToRulebook, moveToString, type Color } from '@ligungi/engine';
 import { formatTimeControl } from '@ligungi/protocol';
 import type { GameRoom } from './room.ts';

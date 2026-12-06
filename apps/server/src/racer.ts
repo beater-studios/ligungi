@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { longestDefense, solvesMate } from '@ligungi/bot';
 import { applyMove, legalMoves, moveToString, parseFen, parseMove, type Position } from '@ligungi/engine';
 import {

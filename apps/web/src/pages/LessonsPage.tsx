@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, legalMoves, moveToString, parseMove, parseSquare, toFen, type Move, type Position } from '@ligungi/engine';
 import { LESSON_STAGES, LESSON_STARS_MAX, lessonDone, lessonStars, lessonTargets, playLesson, startLesson, type LessonExercise, type LessonStage, type LessonState } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';

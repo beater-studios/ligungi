@@ -1,9 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Game, initialPosition, parseMove, type Move, type Position } from '@ligungi/engine';
 import { JAPANESE_PIECE_NAMES } from '@ligungi/board';
 import { pieceNamesFor, useT } from '../i18n/index.ts';
 import { moveText, type Notation } from '../game/notation.ts';
 import { prefs } from './prefs.ts';
 import { useStore } from '../core/store.ts';
+import { withJapanese } from '../components/Japanese.tsx';
 
 const NOTATIONS: readonly Notation[] = ['named', 'rulebook', 'machine'];
 
@@ -56,7 +60,7 @@ export const MoveListPreview = () => {
       const others = NOTATIONS.flatMap((n) => [local, JAPANESE_PIECE_NAMES].map((names) => moveText(n, step.position, step.move, t, names, true)));
       rows.push(
         <span key={j} class={`ligungi-moves-preview__move${j === steps.length - 1 ? ' active' : ''}`}>
-          <span>{moveText(notation, step.position, step.move, t, shown, true)}</span>
+          <span>{withJapanese(moveText(notation, step.position, step.move, t, shown, true))}</span>
           {others.map((text, k) => (
             <span key={k} class="ligungi-moves-preview__sizer">
               {text}

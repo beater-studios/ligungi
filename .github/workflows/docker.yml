@@ -17,7 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pull requests and the weekly run: build and scan only, with no write access.
   image:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -46,3 +48,59 @@ jobs:
         with:
           sarif_file: trivy.sarif
           category: trivy
+
+  # On main: the same build and scan, then the image goes to GitHub's registry with a signed record of how and from which
+  # commit it was built (SLSA build provenance). The deploy runs this image, checked against that record, and never one
+  # built elsewhere.
+  publish:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # Checks out the code.
+      security-events: write # Uploads the Trivy results to code scanning.
+      packages: write # Pushes the image to ghcr.io.
+      id-token: write # Signs the provenance.
+      attestations: write # Stores the provenance.
+    env:
+      IMAGE: ghcr.io/beater-studios/ligungi
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: Dockerfile
+      # The analytics token is not a secret: it is in every page of the site. The commit is shown in the footer.
+      - run: >-
+          docker build --platform linux/amd64 --tag "$IMAGE:$GITHUB_SHA"
+          --build-arg "LIGUNGI_COMMIT=${GITHUB_SHA::7}"
+          --build-arg "VITE_CF_ANALYTICS_TOKEN=$CF_ANALYTICS_TOKEN" .
+        env:
+          CF_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}
+      - run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$PWD:/work" -w /work
+          aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+          --format sarif --output trivy.sarif "$IMAGE:$GITHUB_SHA"
+      - if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@v4.39.5
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+      - id: push
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")"
+          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
+          docker logout ghcr.io
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bestScores } from '../src/puzzles/puzzleRuns.ts';
 import { localJson, sendOrKeep } from '../src/syncedProgress.ts';

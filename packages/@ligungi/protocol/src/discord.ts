@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Ranks on the community Discord server for players who link their account: one role per player, named after a piece
  * (Gungi's pieces are military ranks), from their best established rating across the modes. Each role covers a group

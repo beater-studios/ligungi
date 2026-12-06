@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { pieceName } from '@ligungi/board';
 import { ROLE_INFO, handSize, type Color, type Position, type Square } from '@ligungi/engine';
 import { usePieceNames, useT } from '../i18n/index.ts';
@@ -30,7 +33,11 @@ export const TowerPanel = ({ position, square, training = false }: { position: P
                 </span>
                 <span class="ligungi-tower__name">
                   {pieceName(piece.role, pieceNames)}
-                  {pieceStyle !== 'kanji' && <span class="ligungi-tower__kanji">{ROLE_INFO[piece.role].kanji}</span>}
+                  {pieceStyle !== 'kanji' && (
+                    <span class="ligungi-tower__kanji" lang="ja">
+                      {ROLE_INFO[piece.role].kanji}
+                    </span>
+                  )}
                 </span>
                 <span class="ligungi-tower__meta">
                   {t.colors[piece.color]} · {t.panels.level(level + 1)}

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * Stable error codes sent by the server. Clients translate them; `ERROR_MESSAGES` is the
  * Portuguese fallback sent alongside the code.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { LESSON_STARS_MAX } from '@ligungi/content';
 
 /** Lesson stars drawn with CSS, filled up to `filled`; `label` says the score to screen readers and on hover. */

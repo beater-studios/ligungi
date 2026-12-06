@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { parseFen, topOf, type Color, type Position, type Square } from '@ligungi/engine';
 import { PieceGlyph } from './PieceGlyph.tsx';
 import { visualSquares as visualOrder } from '@ligungi/board';

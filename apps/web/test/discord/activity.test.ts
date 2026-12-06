@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 // @vitest-environment-options { "url": "https://123456789012345678.discordsays.com/?frame_id=frame-1&instance_id=instance-1&platform=desktop" }
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ActivityHallView } from '@ligungi/protocol';
 import type { RoomSettings } from '../../src/discord/activity.ts';

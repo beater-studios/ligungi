@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Game, initialPosition, parseMove, type Color, type Mode, type Move, type Position } from '@ligungi/engine';
 
 export interface Replay {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { opposite, type Color, type Move } from '@ligungi/engine';
 import { type PuzzleRunKind } from '@ligungi/protocol';
 import { STORM_PENALTY_MS, STORM_TIME_MS, stormBonus } from '@ligungi/content';

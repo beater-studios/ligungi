@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { LESSON_PROGRESS_BATCH } from '@ligungi/protocol';
 import { LESSON_EXERCISES, LESSON_STARS_MAX } from '@ligungi/content';
 import { useCallback } from 'preact/hooks';

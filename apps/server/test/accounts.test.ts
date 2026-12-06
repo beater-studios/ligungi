@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import { type GameView, type Me, type RankingView, type ModUserView, type ProfileDetails, type SessionView, type TwoFactorSetup, type TwoFactorView, type UserProfile } from '@ligungi/protocol';
 import { base32Decode, hotp, TOTP_STEP_MS } from '../src/totp.ts';

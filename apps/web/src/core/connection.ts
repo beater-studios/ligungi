@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createStore } from './store.ts';
 
 /** Whether the browser has a network connection. The prerender has no `navigator.onLine`, so a missing value counts as online. */

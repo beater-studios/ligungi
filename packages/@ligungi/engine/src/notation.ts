@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { parseSquare, squareName, toRulebook } from './board.ts';
 import { topOf } from './position.ts';
 import { ROLE_INFO, roleFromLetter } from './roles.ts';

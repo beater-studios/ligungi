@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import { type FriendView, type GameSummary, type GameView, type LeaderEntry, type Leaderboard, type LobbyView, type PlayersView, type RankingView, type ModeStats, type Crosstable, type UserProfile, type UserSearchResult } from '@ligungi/protocol';
 import { Client, casual, makeModerator, play, signup, startGame, useServer, type TestServer } from './helpers.ts';

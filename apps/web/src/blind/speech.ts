@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { applyMove, isMarshalAttacked, type Move, type Position } from '@ligungi/engine';
 import { spokenMoveText, spokenSquare, type Speaker } from './blind.ts';
 import { getT, pieceNamesFor } from '../i18n/index.ts';

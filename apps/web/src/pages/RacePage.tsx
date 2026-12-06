@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { moveToString, opposite, type Color, type Move } from '@ligungi/engine';
 import { RACE_TIME_MS, type RaceView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -105,14 +108,19 @@ export const RacePage = ({ id }: { id: string }) => {
   const indexRef = useRef(0);
   indexRef.current = index;
   const next = (from: number) => setIndex((i) => (i === from ? from + 1 : i));
+  // How each puzzle ended, for the screen reader mode; tied to the puzzle so the next one does not read it again.
+  const [outcome, setOutcome] = useState<{ readonly index: number; readonly right: boolean } | null>(null);
   const solver = usePuzzleSolver(
     {
       onCorrect: (finished) => {
         const from = indexRef.current;
-        if (finished) later(() => next(from), NEXT_DELAY_MS);
+        if (!finished) return;
+        setOutcome({ index: from, right: true });
+        later(() => next(from), NEXT_DELAY_MS);
       },
       onWrong: () => {
         const from = indexRef.current;
+        setOutcome({ index: from, right: false });
         playSound('error');
         later(() => next(from), WRONG_DELAY_MS);
       },
@@ -282,8 +290,11 @@ export const RacePage = ({ id }: { id: string }) => {
       status={status}
       gameKey={entry.puzzle.id}
       goal={racing ? task : null}
+      notice={outcome?.index === index ? (outcome.right ? t.blind.right : t.blind.wrong) : null}
       result={over ? `${status} ${r.score}: ${you.score}.` : null}
-      timeInfo={`${t.puzzleRuns.timeLeft}: ${formatClock(left)}. ${r.score}: ${you.score}. ${t.puzzleRuns.combo}: ${you.combo}.`}
+      timeInfo={`${t.puzzleRuns.timeLeft}: ${formatClock(left)}. ${r.score}: ${you.score}. ${t.puzzleRuns.combo}: ${you.combo}. ${r.players}: ${ranked
+        .map((player) => `${player.me ? t.common.you : racerName(t, player)} ${player.score}`)
+        .join(', ')}.`}
       controls={
         <div class="follow-up">
           {over ? (

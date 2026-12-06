@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ClockView, GameView, TimeControl } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -144,6 +147,18 @@ describe('the move list of a game', () => {
     await submit(find('.ligungi-keyboard-move'));
     expect(shownMove()).toBe(1);
     expect(server.sent('move')).toEqual([]);
+  });
+});
+
+describe('the kanji on the game screen', () => {
+  it('are marked as Japanese in the rulebook notation, so a screen reader reads them as such', async () => {
+    updatePrefs({ notation: 'rulebook' });
+    await openGame(beginner({ moves: ['d1d2', 'f9f8'] }));
+    const marked = findAll('.rmoves z7yx span[lang="ja"]');
+    expect(marked).toHaveLength(2);
+    expect(marked.every((span) => /^[\u4e00-\u9fff]+$/.test(span.textContent ?? ''))).toBe(true);
+    // The move number and squares stay in the page's language.
+    expect(findAll('.rmoves z7yx')[0]!.textContent).toMatch(/^\d-\d-\d/);
   });
 });
 

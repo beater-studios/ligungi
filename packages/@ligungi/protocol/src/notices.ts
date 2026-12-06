@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** Who may follow a player. `following` means only the players they follow themselves. */
 export const FOLLOW_POLICIES = ['everyone', 'following', 'nobody'] as const;
 export type FollowPolicy = (typeof FOLLOW_POLICIES)[number];

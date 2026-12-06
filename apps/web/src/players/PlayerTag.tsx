@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { PlayerView } from '@ligungi/protocol';
 import { playerName, useT } from '../i18n/index.ts';
 import { RankTag } from './Rank.tsx';

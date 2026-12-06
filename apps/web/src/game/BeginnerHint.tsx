@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useState } from 'preact/hooks';
 import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';

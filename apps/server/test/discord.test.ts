@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { randomBytes } from 'node:crypto';
 import type { ChallengeView, DiscordLinkView, GameView, Me } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';

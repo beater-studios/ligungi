@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { LESSON_EXERCISES, LESSON_STARS_MAX, PRACTICE_POSITIONS } from '@ligungi/content';
 
 /** Lesson results a player saves in one request. */

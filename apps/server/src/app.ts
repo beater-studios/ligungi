@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { opposite, type Color } from '@ligungi/engine';
 import {

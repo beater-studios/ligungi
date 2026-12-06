@@ -309,6 +309,7 @@
     "account": "Account",
     "moderation": "Moderation",
     "privacy": "Privacy",
+    "accessibility": "Accessibility",
     "status": "Status",
     "arena": "Weekly Arena"
   },
@@ -529,6 +530,8 @@
     "openHint": "join a game created by another player",
     "liveTitle": "Live",
     "tvLink": "Gungi TV",
+    "pauseLive": "Pause",
+    "resumeLive": "Resume",
     "online": "{n, plural, other {online}}",
     "live": "live",
     "playersLink": "Players",
@@ -2163,6 +2166,10 @@
       "privacy": {
         "title": "Privacy policy · ligungi",
         "description": "What data ligungi keeps, for how long, and how to exercise your rights under the LGPD."
+      },
+      "accessibility": {
+        "title": "Accessibility statement · ligungi",
+        "description": "How accessible ligungi is: the WCAG 2.2 AA target, the screen reader mode, how it is checked, the known limitations and how to report a barrier."
       },
       "players": {
         "title": "Gungi players online · ligungi",

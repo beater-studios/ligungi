@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { BOARD_SIZE, Game, ROLES, isMarshalAttacked, relativeRank, repetitionKey, type Color, type Position, type Role } from '@ligungi/engine';
 import { DEFAULT_WEIGHTS, evaluateForSideToMove, type EvalWeights } from './eval.ts';
 import { chooseMove, type DraftStyle } from './levels.ts';

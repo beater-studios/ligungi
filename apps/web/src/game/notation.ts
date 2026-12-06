@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { pieceName, pieceShortName, type PieceNames } from '@ligungi/board';
 import { moveToRulebook, moveToString, rulebookParts, type Move, type Position } from '@ligungi/engine';
 import { usePieceNames, useT, type Messages } from '../i18n/index.ts';

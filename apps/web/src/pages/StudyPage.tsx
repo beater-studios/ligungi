@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { legalMoves, moveToString, opposite, parseMove, toFen, type Move } from '@ligungi/engine';
 import type { Shape } from '@ligungi/board';
 import {

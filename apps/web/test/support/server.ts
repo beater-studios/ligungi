@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { ClientMessage, ServerMessage } from '@ligungi/protocol';
 
 /** A request the site made, as the server received it. */

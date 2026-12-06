@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SQUARE_COUNT, fromRulebook } from './board.ts';
 import { FIXED_SETUPS, MODE_RULES } from './modes.ts';
 import { ROLE_INFO } from './roles.ts';

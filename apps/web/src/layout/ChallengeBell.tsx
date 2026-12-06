@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { opposite } from '@ligungi/engine';
 import { DAY_MS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';

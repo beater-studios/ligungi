@@ -51,9 +51,10 @@ html .form3 .form-group:not(.is-invalid) .form-control:invalid:not(:user-invalid
   background-color: var(--ligungi-control-border);
 }
 
-// Links inside a sentence are told apart by more than their color (1.4.1).
-:is(.ligungi-info__body, .ligungi-faq__answer, .ligungi-learn__body, .ligungi-arena__cta) :is(p, li) a:not(.button),
-.ligungi-home__newcomer a,
+// Links inside a sentence are told apart by more than their color (1.4.1); a paragraph that is only a row of links
+// keeps them plain.
+p:not(.ligungi-puzzle__links, .ligungi-home__daily-links, .ligungi-history__more, .ligungi-footer__studio) a:not(.button),
+:is(.ligungi-info__body, .ligungi-faq__answer, .ligungi-learn__body) li a:not(.button),
 .ligungi-study__by a {
   text-decoration: underline;
   text-underline-offset: 0.15em;

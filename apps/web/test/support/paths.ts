@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { LESSON_STAGE_IDS, PRACTICE_POSITIONS } from '@ligungi/content';
+
+/**
+ * Every screen of the site, as checked for accessibility: by axe in jsdom (test/a11y.test.tsx) and in a real browser
+ * (scripts/a11y/browser.ts). `abcd1234` stands for a game or an Arena and `someone` for a player; the browser check puts
+ * real ones in their place.
+ */
+export const PATHS: readonly string[] = [
+  '/',
+  '/learn',
+  '/lessons',
+  `/lessons/${LESSON_STAGE_IDS[0]}/1`,
+  '/practice',
+  `/practice/${PRACTICE_POSITIONS[0]!.id}`,
+  '/computer',
+  '/analysis',
+  '/editor',
+  '/coordinates',
+  '/puzzles',
+  '/puzzles/daily',
+  '/streak',
+  '/storm',
+  '/explorer',
+  '/games',
+  '/study',
+  '/tv',
+  '/players',
+  '/ranking',
+  '/settings',
+  '/account',
+  '/login',
+  '/signup',
+  '/about',
+  '/faq',
+  '/contact',
+  '/sites',
+  '/terms',
+  '/privacy',
+  '/accessibility',
+  '/arena',
+  '/arena/abcd1234',
+  '/arena/season',
+  '/arena/season/S0',
+  '/abcd1234',
+  '/@/someone',
+  '/nowhere',
+];

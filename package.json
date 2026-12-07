@@ -1,6 +1,6 @@
 {
   "name": "ligungi",
-  "version": "0.15.4",
+  "version": "0.16.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "homepage": "https://ligungi.org",
@@ -41,6 +41,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint:headers": "node scripts/lint-headers.ts",
+    "a11y:browser": "node --disable-warning=ExperimentalWarning scripts/a11y/browser.ts",
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --empty-hostname false"
   },
   "overrides": {

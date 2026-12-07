@@ -65,6 +65,23 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run coverage
 
+  # WCAG 2.2 AA in a real browser over the production build (scripts/a11y/browser.ts), with the Chrome the runner image
+  # ships; see docs/accessibility-conformance.md.
+  a11y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run a11y:browser
+
   # Every file declares its copyright and license (REUSE.toml, licenses in LICENSES/). The FSFE's own image, pinned by
   # tag and digest, run as the runner's user so git inside it accepts the checkout.
   reuse:

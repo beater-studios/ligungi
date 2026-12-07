@@ -3,7 +3,7 @@
 An evaluation of ligungi.org against the Web Content Accessibility Guidelines (WCAG) 2.2, level AA, following the W3C's [WCAG-EM](https://www.w3.org/TR/WCAG-EM/) methodology. It backs the accessibility statement at `/accessibility` (`apps/web/src/i18n/content/<lang>/accessibility.md`); the screen map and the checklist for new screens are in [accessibility.md](accessibility.md).
 
 - **Date:** 2026-12-07
-- **Version evaluated:** the `main` branch after 0.15.4, with the fixes listed under [Changes made during the evaluation](#changes-made-during-the-evaluation)
+- **Version evaluated:** 0.16.0, which includes the fixes listed under [Changes made during the evaluation](#changes-made-during-the-evaluation)
 - **Evaluated by:** the project, not an outside organization
 
 ## Scope
@@ -32,6 +32,8 @@ The routes of `apps/web/src/routes.tsx`, each in the dark and the light theme, a
    - **Input purpose (1.3.5):** `autocomplete` on the personal fields.
 3. **Code review** of the criteria that need judgement: keyboard shortcuts, content on hover, page titles, timing, errors, authentication.
 4. **The automated check in the tests** (`apps/web/test/a11y.test.tsx`, axe in jsdom) on every screen with the screen reader mode on and off, which every change must pass.
+
+Steps 1 and 2 run again on every pull request: `npm run a11y:browser` (`scripts/a11y/browser.ts`), the `a11y` job in CI.
 
 ## Results
 
@@ -105,4 +107,3 @@ The routes of `apps/web/src/routes.tsx`, each in the dark and the light theme, a
 ## Open items
 
 - A test with a player who uses a screen reader every day (VoiceOver or NVDA), then the fixes it brings (see the roadmap). Not a WCAG criterion by itself, but the screen reader mode cannot be called proven without it.
-- Running axe in a real browser in CI, so the browser checks above repeat on every change. It needs a new development dependency (Playwright or similar), to be agreed first.

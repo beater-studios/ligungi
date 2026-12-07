@@ -64,7 +64,8 @@ The same panel (`BlindPanel`) serves every screen with a board, with what each s
 ### Testing
 
 - Automated: `apps/web/test/a11y.test.tsx` runs axe on every screen that renders without a server (in their empty or error state where they need one), with the screen reader mode on and off, plus a game against the computer in play, and checks that each screen has one `h1`. It runs in jsdom, which has no layout, so color contrast and sizes are not covered there.
-- Manual: VoiceOver (macOS, iOS) and NVDA (Windows). Not done yet: every screen was checked in a browser (focus, the board hidden from screen readers, the log filling in, typed moves and commands, the board by keyboard) but not with a real screen reader. Color contrast is checked by hand in both themes.
+- Automated in a real browser: `npm run a11y:browser` (`scripts/a11y/browser.ts`, the `a11y` job in CI) runs over the production build (`npm run build` first): it starts the server with an empty database, makes two players, a game and a challenge, and checks the same screens and the signed-in ones in headless Chrome, in both themes: axe with color contrast and target size at 1280 and 320 px, no sideways scrolling, a visible and unhidden focus on every Tab stop, text spacing, the borders of form fields and the create game dialog. `A11Y_PATHS=/,/learn` limits it to some screens.
+- Manual: VoiceOver (macOS, iOS) and NVDA (Windows). Not done yet: every screen was checked in a browser (focus, the board hidden from screen readers, the log filling in, typed moves and commands, the board by keyboard) but not with a real screen reader. Color contrast is checked by the browser check above.
 - Before calling it done, a player who uses a screen reader every day tries it.
 
 ## Screen map
@@ -114,5 +115,5 @@ Kyu and dan ranks beside names (`apps/web/src/players/Rank.tsx`) are read by the
 - Anything that changes on its own (a move, a result, a timer running out) is also announced in text, not only drawn.
 - Anything shown on a board or a chart can also be read as text.
 - The screen map above says what blind mode will need on this screen.
-- The screen has one `h1` (`ligungi-sr-only` when the design shows none) and its path is in `PATHS` of `apps/web/test/a11y.test.tsx`, which must pass.
+- The screen has one `h1` (`ligungi-sr-only` when the design shows none) and its path is in `PATHS` (`apps/web/test/support/paths.ts`), so `apps/web/test/a11y.test.tsx` and `npm run a11y:browser` check it; both must pass.
 - When the screen reader mode reaches a new screen, also update what the site says about it: the screen reader question of the FAQ (`src/i18n/content/*/faq.md`), `accessibilitySummary` in the home's JSON-LD (`src/seo.ts`), the summary of `llms.txt` (`scripts/prerender.ts`) and the accessibility statement (`src/i18n/content/*/accessibility.md`, with its date in `ACCESSIBILITY_UPDATED`), whose known limitations must match the map above.

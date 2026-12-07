@@ -14,6 +14,12 @@
 
 .ligungi-modal__box {
   position: relative;
+
+  // The dialog itself takes the focus when it opens, only so the next Tab starts inside it; it is not a control.
+  &:focus {
+    outline: none;
+  }
+
   width: min(32rem, 100%);
   max-height: calc(100vh - 32px);
   overflow: auto;

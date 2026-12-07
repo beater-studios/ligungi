@@ -37,6 +37,8 @@
   align-items: start;
   column-gap: 0.6rem;
   row-gap: 0.25rem;
+  // Checkboxes one under another stay 24 px apart (WCAG 2.5.8).
+  min-height: 24px;
 
   input[type='checkbox'] {
     width: 1.1rem;

@@ -112,13 +112,13 @@
     gap: 0.35rem;
     min-width: 0;
 
+    // A long name wraps instead of being cut, also with wider letter and word spacing (WCAG 1.4.12).
     a,
     name {
-      overflow: hidden;
       flex: 0 1 auto;
+      min-width: 0;
       color: $c-font-clear;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     rating {

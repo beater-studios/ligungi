@@ -14,6 +14,7 @@ export const LINKS = {
   rulebookEnglish: 'https://planetbanatt.net/docs/gungi_rulebook_en.pdf',
   gungiWeb: 'https://gungi.2410.dev/rules.html',
   spec: `${REPO}/blob/main/docs/rules.md`,
+  conformance: `${REPO}/blob/main/docs/accessibility-conformance.md`,
   issues: `${REPO}/issues`,
   contributing: `${REPO}/blob/main/CONTRIBUTING.md`,
   security: `${REPO}/security/advisories/new`,

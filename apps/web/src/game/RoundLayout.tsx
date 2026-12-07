@@ -340,7 +340,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
-      if (event.key.toLowerCase() !== 'z' || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.toLowerCase() !== 'z' || event.ctrlKey || event.metaKey || event.altKey || !prefs.get().zenKey) return;
       event.preventDefault();
       updatePrefs({ zen: !prefs.get().zen });
     };

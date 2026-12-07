@@ -80,6 +80,8 @@ export const SCHEMA = {
   'seo.subpages.practice': text<[position: string]>('position'),
   'seo.subpages.ranking': text<[mode: string]>('mode'),
   'seo.subpages.rankingDescription': text<[mode: string]>('mode'),
+  'seo.titles.profile': text<[name: string]>('name'),
+  'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),
   'account.discord.linked': text<[name: string]>('name'),

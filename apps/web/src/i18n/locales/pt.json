@@ -1827,7 +1827,9 @@
     "keyboardMove": "Digitar lances",
     "keyboardMoveHelp": "Mostra um campo abaixo do tabuleiro para digitar lances, como 6-6 samurai ou 6-7 6-6. Digitar em qualquer lugar da página leva a ele. Lances digitados são enviados na hora, sem a confirmação de lance.",
     "zen": "Modo zen",
-    "zenHelp": "Nas partidas, esconde tudo menos o tabuleiro, as mãos, os jogadores e os relógios. Aperte Z numa partida para ligar ou desligar.",
+    "zenHelp": "Nas partidas, esconde tudo menos o tabuleiro, as mãos, os jogadores e os relógios.",
+    "zenKey": "Tecla Z para o modo zen",
+    "zenKeyHelp": "Apertar Z numa partida liga ou desliga o modo zen. Desligue se você controla o computador por voz ou aperta teclas sem querer.",
     "animation": "Animação das peças",
     "saved": "As preferências ficam salvas neste navegador."
   },
@@ -2256,6 +2258,20 @@
       "practice": "{position} · prática de Gungi · ligungi",
       "ranking": "Ranking de Gungi, modo {mode} · ligungi",
       "rankingDescription": "Os melhores jogadores de Gungi no modo {mode} do ligungi, pelo rating Glicko-2, com suas partidas, vitórias, empates e derrotas."
+    },
+    "titles": {
+      "settings": "Configurações · ligungi",
+      "login": "Entrar · ligungi",
+      "signup": "Criar conta · ligungi",
+      "account": "Conta · ligungi",
+      "friends": "Amigos · ligungi",
+      "season": "Temporadas da Arena · ligungi",
+      "profile": "{name} · ligungi",
+      "insights": "Estatísticas de {name} · ligungi",
+      "game": "Partida de Gungi · ligungi",
+      "challenge": "Desafio · ligungi",
+      "moderation": "Moderação · ligungi",
+      "notFound": "Página não encontrada · ligungi"
     }
   },
   "discordActivity": {

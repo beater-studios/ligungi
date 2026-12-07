@@ -6,6 +6,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- A setting turns off the Z key for the zen mode, for players who control the computer by voice or press keys by accident.
+- A conformance report ([docs/accessibility-conformance.md](docs/accessibility-conformance.md)) of the evaluation of the whole site against WCAG 2.2 AA.
 - Export on games against the computer and on the analysis board: the whole game as text, to copy or download, in the same format as online games. A game from a position set up in the editor keeps its start, and Import a game reads it back.
 
 ### Changed
@@ -14,6 +16,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Puzzles, Puzzle Streak, Puzzle Storm and Puzzle Racer show the mode of each puzzle with its task from the start, not only once it is solved: the mode changes how high towers go and whether the Marshal stacks.
 - Spoken moves and the screen reader mode say "Checkmate" when a move ends the game, instead of only "Check", and say when a side is left with no move, which loses as well.
 - Quick pairing highlights the clock suggested for the mode, 10+5 for every mode today (the clock most games are played with, and the weekly Arena's), so players looking for a game of the same mode meet on the same seeks. Creating a game also starts from the mode's suggested clock, until you change the clock yourself.
+- ligungi meets WCAG 2.2 AA, after an evaluation of every page in a real browser, and the accessibility statement says so. Text, links and buttons have enough contrast in both themes, links inside sentences are underlined, form fields and switches have visible borders, the selected option of a choice is marked by a bar, small links are easier to hit, long names wrap instead of being cut, Escape closes the header menus, dialogs keep the keyboard focus inside them and give it back when they close, and every page has a title of its own.
 
 ## [0.15.4] - 2026-12-06
 

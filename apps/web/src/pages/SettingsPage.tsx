@@ -314,6 +314,7 @@ export const SettingsPage = () => {
             {choice('confirmMove', s.confirmMove, CONFIRM_MOVES.map((value) => [value, s.confirmMoves[value]]), { help: s.confirmMoveHelp })}
             {toggle('keyboardMove', s.keyboardMove, s.keyboardMoveHelp)}
             {toggle('zen', s.zen, s.zenHelp)}
+            {toggle('zenKey', s.zenKey, s.zenKeyHelp)}
             <SettingRow title={s.sound} htmlFor="pref-sound" help={s.soundHelp}>
               <div class="ligungi-setting__inline">
                 <button type="button" class="button button-empty" onClick={() => playSound('move')}>

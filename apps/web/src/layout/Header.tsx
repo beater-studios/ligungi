@@ -23,6 +23,16 @@ export const Header = () => {
   const toggle = useRef<HTMLInputElement>(null);
   const { path } = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  // The menus open on hover and cover the page, so Escape closes them without moving the pointer (WCAG 1.4.13); they
+  // open on hover again once the pointer comes back into the menu bar.
+  const [hoverMenus, setHoverMenus] = useState(true);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHoverMenus(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   useEffect(() => {
     if (toggle.current) toggle.current.checked = false;
   }, [path]);
@@ -48,7 +58,7 @@ export const Header = () => {
           </div>
         </a>
         {inActivity && <ActivitySwitch />}
-        <nav id="topnav" class="hover" aria-label={t.nav.navigation}>
+        <nav id="topnav" class={hoverMenus ? 'hover' : undefined} aria-label={t.nav.navigation} onMouseEnter={() => setHoverMenus(true)}>
           <section>
             <a href="/">
               <span class="play">{t.nav.play}</span>

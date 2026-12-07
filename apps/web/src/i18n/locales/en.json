@@ -1827,7 +1827,9 @@
     "keyboardMove": "Type moves",
     "keyboardMoveHelp": "Adds a field under the board where you type moves, such as 6-6 samurai or 6-7 6-6. Typing anywhere on the page goes to it. Typed moves are sent at once, without the move confirmation.",
     "zen": "Zen mode",
-    "zenHelp": "During games, hides everything but the board, the hands, the players and the clocks. Press Z in a game to turn it on or off.",
+    "zenHelp": "During games, hides everything but the board, the hands, the players and the clocks.",
+    "zenKey": "Z key for zen mode",
+    "zenKeyHelp": "Pressing Z in a game turns zen mode on or off. Turn this off if you control the computer by voice or press keys by accident.",
     "animation": "Piece animation",
     "saved": "Preferences are saved in this browser."
   },
@@ -2256,6 +2258,20 @@
       "practice": "{position} · Gungi practice · ligungi",
       "ranking": "Gungi leaderboard, {mode} mode · ligungi",
       "rankingDescription": "The best Gungi players in the {mode} mode on ligungi, by Glicko-2 rating, with their games, wins, draws and losses."
+    },
+    "titles": {
+      "settings": "Settings · ligungi",
+      "login": "Sign in · ligungi",
+      "signup": "Sign up · ligungi",
+      "account": "Account · ligungi",
+      "friends": "Friends · ligungi",
+      "season": "Arena seasons · ligungi",
+      "profile": "{name} · ligungi",
+      "insights": "{name}'s insights · ligungi",
+      "game": "Gungi game · ligungi",
+      "challenge": "Challenge · ligungi",
+      "moderation": "Moderation · ligungi",
+      "notFound": "Page not found · ligungi"
     }
   },
   "discordActivity": {

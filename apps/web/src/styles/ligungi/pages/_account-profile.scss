@@ -275,12 +275,12 @@
   }
 
   &--win &__result {
-    background: color-mix(in srgb, #{$c-good} 20%, transparent);
+    background: color-mix(in srgb, #{$c-good} 10%, transparent);
     color: $c-good;
   }
 
   &--loss &__result {
-    background: color-mix(in srgb, #{$c-bad} 20%, transparent);
+    background: color-mix(in srgb, #{$c-bad} 10%, transparent);
     color: $c-bad;
   }
 

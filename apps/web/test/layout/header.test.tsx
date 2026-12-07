@@ -25,6 +25,22 @@ const wait = async (ms: number) => {
   await settle();
 };
 
+describe('the menus in the header', () => {
+  it('close on Escape while hovered and open on hover again once the pointer comes back', async () => {
+    await openSite('/');
+    const nav = find('#topnav');
+    expect(nav.classList.contains('hover')).toBe(true);
+    await act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav.classList.contains('hover')).toBe(false);
+    await act(() => {
+      nav.dispatchEvent(new MouseEvent('mouseenter'));
+    });
+    expect(nav.classList.contains('hover')).toBe(true);
+  });
+});
+
 describe('the player search in the header', () => {
   const input = () => find<HTMLInputElement>('#clinput input');
   const results = () => findAll('.ligungi-search__results [role="option"]');

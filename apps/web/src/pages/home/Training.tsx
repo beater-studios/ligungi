@@ -64,8 +64,9 @@ export const DailyPuzzleCard = () => {
         <h2>{t.home.dailyPuzzle}</h2>
         <a href="/puzzles">{t.nav.puzzles}</a>
       </div>
-      <a class="ligungi-home__daily-board" href="/puzzles/daily" aria-label={daily ? `${t.home.dailyPuzzle}: ${task}` : t.home.dailyPuzzle}>
+      <a class="ligungi-home__daily-board" href="/puzzles/daily">
         {daily ? <MiniBoard fen={daily.fen} orientation={daily.color} /> : <MiniBoard position={EMPTY_BOARD} />}
+        <span class="ligungi-sr-only">{daily ? `${t.home.dailyPuzzle}: ${task}` : t.home.dailyPuzzle}</span>
       </a>
       <p class={daily ? undefined : 'ligungi-home__pending'}>{task}</p>
       <a class="button ligungi-home__solve" href="/puzzles/daily">

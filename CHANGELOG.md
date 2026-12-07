@@ -17,6 +17,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Spoken moves and the screen reader mode say "Checkmate" when a move ends the game, instead of only "Check", and say when a side is left with no move, which loses as well.
 - Quick pairing highlights the clock suggested for the mode, 10+5 for every mode today (the clock most games are played with, and the weekly Arena's), so players looking for a game of the same mode meet on the same seeks. Creating a game also starts from the mode's suggested clock, until you change the clock yourself.
 - ligungi meets WCAG 2.2 AA, after an evaluation of every page in a real browser, and the accessibility statement says so. Text, links and buttons have enough contrast in both themes, links inside sentences are underlined, form fields and switches have visible borders, the selected option of a choice is marked by a bar, small links are easier to hit, long names wrap instead of being cut, Escape closes the header menus, dialogs keep the keyboard focus inside them and give it back when they close, and every page has a title of its own.
+- The code is formatted with Prettier, and CI checks it on every pull request.
 
 ## [0.15.4] - 2026-12-06
 

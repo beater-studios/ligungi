@@ -25,6 +25,7 @@ Before opening a pull request, make sure these pass. CI runs the same checks, pl
 npm run typecheck
 npm test
 npm run build
+npm run format:check   # npm run format fixes it
 ```
 
 [docs/architecture.md](docs/architecture.md) explains how the packages fit together and [docs/api.md](docs/api.md) documents the API. [docs/accessibility.md](docs/accessibility.md) maps what each screen will need for screen readers: update it when you add a screen or change how one is played or read.

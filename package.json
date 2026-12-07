@@ -38,6 +38,8 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint:headers": "node scripts/lint-headers.ts",
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity --empty-hostname false"
   },

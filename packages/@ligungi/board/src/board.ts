@@ -329,7 +329,8 @@ export class Board implements Api {
     }
     this.#selection = null;
     if (this.#config.premove) this.#setPremove(null);
-    this.#inspected = this.#inspected === square ? null : square;
+    // A second tap hides the tower again; a mouse already shows it by hovering, so its click keeps it shown.
+    this.#inspected = this.#inspected === square && event.pointerType !== 'mouse' ? null : square;
     this.#render();
   }
 

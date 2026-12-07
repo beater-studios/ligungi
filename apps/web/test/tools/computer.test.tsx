@@ -46,7 +46,10 @@ describe('a game against the computer', () => {
     await openSite('/computer');
     await choose('ai-level', 'Careful');
     await click(button('Start'));
-    expect(find('.ligungi-game-info__setup').textContent).toBe('Beginner · Computer · level 3 · Careful');
+    expect(find('.ligungi-game-info__mode').textContent).toBe('Beginner');
+    expect(find('.ligungi-game-info__setup').textContent).toBe('Computer · level 3 · Careful · Casual');
+    expect(document.querySelector('.ligungi-game-info__result')).toBeNull();
+    expect(find('.ligungi-game-info__actions .button').classList.contains('button-empty')).toBe(true);
     expect(computer.requests).toEqual([]);
 
     const first = moveToString(legalMoves(initialPosition('beginner'))[0]!);
@@ -97,6 +100,9 @@ describe('a game against the computer', () => {
     await click(button('Start'));
     await playOnBoard(MATE_MOVE);
     expect(findAll('.follow-up button').map((element) => element.textContent)).toEqual(['New game']);
+    // The card says how it ended, and a new game becomes its main action.
+    expect(find('.ligungi-game-info__status').textContent).toBe('White wins');
+    expect(find('.ligungi-game-info__actions .button').classList.contains('button-empty')).toBe(false);
     expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toMatch(/^\/analysis\?fen=/);
     await click(find('.follow-up button'));
     expect(find('.ligungi-computer__form')).toBeDefined();

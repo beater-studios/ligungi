@@ -35,6 +35,7 @@ import { useLocation } from '../core/router.ts';
 import { playSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { ExportGame } from '../game/ExportGame.tsx';
+import { OutcomeBlock } from './game/GameInfo.tsx';
 import { session } from '../core/session.ts';
 import { SITE_URL } from '../source.ts';
 
@@ -297,15 +298,26 @@ export const ComputerPage = () => {
         </>
       }
       side={
+        // The same card as an online game's (GameInfo): what game it is, how it ended, then its actions.
         <section class="ligungi-card ligungi-game-info">
-          <p class="ligungi-game-info__setup">
-            {t.modes[local.start.mode]} · {t.computer.bot(level)} · {t.computer.levelNames[level]}
-          </p>
-          {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
-          <button type="button" class="button button-empty" onClick={() => setMe(null)}>
-            {t.common.newGame}
-          </button>
-          <ExportGame record={record} fileName="ligungi-computer.txt" />
+          <div class="ligungi-game-info__block">
+            <div class="ligungi-game-info__head">
+              <span class="ligungi-game-info__icon" data-icon={icons.Cogs} aria-hidden="true" />
+              <div>
+                <h2 class="ligungi-game-info__mode">{t.modes[local.start.mode]}</h2>
+                <p class="ligungi-game-info__setup">{[t.computer.bot(level), t.computer.levelNames[level], t.casual].join(' · ')}</p>
+              </div>
+            </div>
+            {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
+          </div>
+          {outcome && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
+          <div class="ligungi-game-info__block ligungi-game-info__actions">
+            {/* Once the game is over, a new one is what comes next. */}
+            <button type="button" class={`button text${outcome ? '' : ' button-empty'}`} data-icon={icons.PlusButton} onClick={() => setMe(null)}>
+              {t.common.newGame}
+            </button>
+            <ExportGame record={record} fileName="ligungi-computer.txt" />
+          </div>
         </section>
       }
     />

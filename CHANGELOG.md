@@ -4,6 +4,14 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- The card beside the board in a game against the computer follows the one of online games: the mode as its title with the computer's level and style under it, how the game ended once it has, and New game and Export side by side, with New game as the main button once the game is over.
+
+### Fixed
+
+- Clicking a piece you cannot move no longer clears it from the Piece panel: hovering already shows it there, and the click now keeps it. A second tap on a touch screen still hides it.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-07
+
 ### Added
 
 - An optional clock against the computer, to practice under time pressure before a rated game: pick one of the quick pairing clocks (10+5 is the weekly Arena's) when starting the game. Only your clock runs, with its increment after each move, the computer takes its usual time, and running out of time loses the game.
@@ -626,7 +628,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/beater-studios/ligungi/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/beater-studios/ligungi/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/beater-studios/ligungi/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/beater-studios/ligungi/compare/v0.15.2...v0.15.3

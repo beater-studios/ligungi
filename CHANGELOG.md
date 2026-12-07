@@ -6,6 +6,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- An optional clock against the computer, to practice under time pressure before a rated game: pick one of the quick pairing clocks (10+5 is the weekly Arena's) when starting the game. Only your clock runs, with its increment after each move, the computer takes its usual time, and running out of time loses the game.
 - A streaming overlay: the address `ligungi.org/@/<name>/overlay`, added as a browser source in OBS or other streaming software, shows only the board, the hands, the players and the clocks of that player's live game, over a transparent background, and moves on to each new game by itself. It shows what any spectator sees, never the player's draft plan, even in a browser where they are signed in, and `?coords=0` hides the coordinates. The FAQ explains how to set it up.
 
 ### Changed

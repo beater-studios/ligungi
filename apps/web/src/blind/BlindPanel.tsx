@@ -55,7 +55,8 @@ export interface BlindPanelProps {
   readonly onLive?: (() => void) | undefined;
   readonly names?: Readonly<Record<Color, string>> | undefined;
   readonly orientation?: Color;
-  readonly clocks?: Readonly<Record<Color, BlindClock>> | null | undefined;
+  /** A side may have no clock: against the computer, only the player's runs. */
+  readonly clocks?: Readonly<Partial<Record<Color, BlindClock>>> | null | undefined;
   /** What `r` answers when the page has no clocks of its own, such as a puzzle run's timer and combo. */
   readonly timeInfo?: string | null | undefined;
   /** The result, once the game is over. */
@@ -306,7 +307,7 @@ export const BlindPanel = (props: BlindPanelProps) => {
   }, [whereText]);
 
   useEffect(() => {
-    const mine = props.clocks ? COLORS.map((color) => props.clocks![color]).find((clock) => clock.mine && clock.running) : undefined;
+    const mine = props.clocks ? COLORS.map((color) => props.clocks![color]).find((clock) => clock?.mine && clock.running) : undefined;
     if (!mine) return;
     const check = () => {
       const left = timeLeft(mine);
@@ -372,7 +373,13 @@ export const BlindPanel = (props: BlindPanelProps) => {
       }
       case 'clocks': {
         const clocks = props.clocks;
-        if (clocks) return say(COLORS.map((color) => b.clock(`${t.colors[color]}, ${names[color]}`, formatClock(timeLeft(clocks[color])))).join(' '));
+        if (clocks)
+          return say(
+            COLORS.flatMap((color) => {
+              const clock = clocks[color];
+              return clock ? [b.clock(`${t.colors[color]}, ${names[color]}`, formatClock(timeLeft(clock)))] : [];
+            }).join(' '),
+          );
         return say(props.timeInfo ?? b.noClock);
       }
       case 'draw':

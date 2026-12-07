@@ -5,7 +5,7 @@
 import { LESSON_STAGES } from '@ligungi/content';
 import { Game, applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, repetitionKey, toFen } from '@ligungi/engine';
 import { act } from 'preact/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The board refuses presses a script makes, so the stand-in in support/board.ts takes its place.
 vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
@@ -40,6 +40,11 @@ const think = async () => {
   await settle();
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
 describe('a game against the computer', () => {
   it('starts in the mode and level picked, sends each position to the computer and plays its answer', async () => {
     computer.answer = firstLegal;
@@ -68,6 +73,42 @@ describe('a game against the computer', () => {
     await click(find('button[title="Take back"]'));
     expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(0);
     expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toBe('/analysis?mode=beginner&first=white&moves=');
+  });
+
+  it("runs only the player's clock when the game has one, with the increment after each move", async () => {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    computer.answer = firstLegal;
+    await openSite('/computer');
+    expect(pageText()).not.toContain('Only your clock runs');
+    await choose('ai-clock', '5+3');
+    expect(pageText()).toContain('Only your clock runs');
+    await click(button('Start'));
+    expect(find('.ligungi-game-info__setup').textContent).toBe('Computer · level 2 · Greedy · 5+3 · Casual');
+    expect(findAll('.rclock')).toHaveLength(1);
+    expect(find('.rclock .time').textContent).toBe('5:00');
+
+    // Ten seconds on the first move, then three back.
+    now = 11_000;
+    await playOnBoard(moveToString(legalMoves(initialPosition('beginner'))[0]!));
+    await think();
+    expect(computer.requests).toHaveLength(1);
+    expect(find('.rclock .time').textContent).toBe('4:53');
+  });
+
+  it('ends the game when the player runs out of time', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    await openSite('/computer');
+    await choose('ai-clock', '5+3');
+    await click(button('Start'));
+    act(() => {
+      vi.advanceTimersByTime(300_000);
+    });
+    await settle();
+    expect(find('.ligungi-game-info__status').textContent).toBe('Black wins');
+    expect(find('.ligungi-game-info__reason').textContent).toContain('by timeout');
+    expect(findAll('.follow-up button').map((element) => element.textContent)).toEqual(['New game']);
+    expect(computer.requests).toEqual([]);
   });
 
   it('lets the computer open the game when the player takes Black', async () => {

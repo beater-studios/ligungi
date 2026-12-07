@@ -18,16 +18,17 @@ import {
   toFen,
   type Color,
   type Mode,
+  type Outcome,
   type Position,
 } from '@ligungi/engine';
-import { formatTimeControl, type ColorChoice, type Me } from '@ligungi/protocol';
+import { TIME_PRESETS, formatTimeControl, type ColorChoice, type Me, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Checkbox, OptionCards, SubmitButton } from '../components/ui.tsx';
 import { icons } from '../icons.ts';
-import { colorChoiceOptions, outcomeText, useT } from '../i18n/index.ts';
+import { colorChoiceOptions, outcomeText, timeControlText, useT } from '../i18n/index.ts';
 import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
@@ -78,7 +79,11 @@ export const ComputerPage = () => {
   const [level, setLevel] = useState<BotLevel>(2);
   const [colorChoice, setColorChoice] = useState<ColorChoice>('white');
   const [freeDraft, setFreeDraft] = useState(false);
+  const [clockChoice, setClockChoice] = useState<number>(-1);
   const [me, setMe] = useState<Color | null>(null);
+  // The player's clock, when the game has one: the time left at `since` (performance.now()) while it runs, else null.
+  const [timing, setTiming] = useState<{ tc: TimeControl; left: number; since: number | null } | null>(null);
+  const [flagged, setFlagged] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [thinking, setThinking] = useState(false);
   const local = useLocalGame(initialPosition('beginner'));
@@ -92,7 +97,8 @@ export const ComputerPage = () => {
 
   const { replay } = local;
   const position = replay.game.position;
-  const outcome = replay.game.outcome ?? null;
+  // The replay only knows the moves; running out of time ends the game on top of them.
+  const outcome: Outcome | null = replay.game.outcome ?? (flagged && me ? { winner: opposite(me), reason: 'timeout' } : null);
   const botColor = me ? opposite(me) : null;
   const botTurn = Boolean(me && !outcome && local.ply === null && position.turn === botColor);
   usePresence(me && { kind: 'computer', mode: local.start.mode, level: String(level), color: me, status: outcome ? 'ended' : 'started' });
@@ -133,6 +139,25 @@ export const ComputerPage = () => {
     if (outcome) playSound('notify');
   }, [Boolean(outcome)]);
 
+  // Only the player's clock runs, on their turn in the game (looking back through the moves does not stop it), and their
+  // move adds the increment. The computer keeps the time it always takes.
+  const clockRuns = Boolean(me && timing && !outcome && position.turn === me);
+  useEffect(() => {
+    setTiming((current) => {
+      if (!current) return current;
+      const now = performance.now();
+      if (clockRuns && current.since === null) return { ...current, since: now };
+      if (clockRuns || current.since === null) return current;
+      const left = current.left - (now - current.since);
+      return { ...current, left: outcome ? left : left + current.tc.increment * 1000, since: null };
+    });
+  }, [clockRuns]);
+  useEffect(() => {
+    if (!timing || timing.since === null) return;
+    const id = setTimeout(() => setFlagged(true), Math.max(0, timing.left - (performance.now() - timing.since)));
+    return () => clearTimeout(id);
+  }, [timing]);
+
   const myTurn = Boolean(me && !outcome && local.ply === null && position.turn === me);
   const moves = useMemo(() => (myTurn ? legalMoves(position) : []), [myTurn, replay]);
 
@@ -141,6 +166,9 @@ export const ComputerPage = () => {
     const color = pick(colorChoice);
     setMe(color);
     setFlipped(false);
+    setFlagged(false);
+    const tc = TIME_PRESETS[clockChoice] ?? null;
+    setTiming(tc ? { tc, left: tc.initial * 1000, since: null } : null);
     local.reset(custom ?? initialPosition(mode, 'white', { freeDraft }));
     playSound('notify');
   };
@@ -192,6 +220,15 @@ export const ComputerPage = () => {
             </>
           )}
           <OptionCards
+            name="ai-clock"
+            legend={t.create.clock}
+            layout="segmented"
+            value={clockChoice}
+            options={[{ value: -1, label: t.noClock }, ...TIME_PRESETS.map((tc, index) => ({ value: index, label: timeControlText(t, tc) }))]}
+            onChange={setClockChoice}
+            help={clockChoice >= 0 ? t.computer.clockHelp : undefined}
+          />
+          <OptionCards
             name="ai-color"
             legend={t.common.yourColor}
             layout="row"
@@ -231,7 +268,7 @@ export const ComputerPage = () => {
         ['Black', name('black')],
         ['FirstPlayer', local.start.firstPlayer],
         ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
-        ['TimeControl', formatTimeControl(null)],
+        ['TimeControl', formatTimeControl(timing?.tc ?? null)],
         ['Rated', 'no'],
         ['Result', result],
         ['Termination', outcome?.reason ?? 'started'],
@@ -259,6 +296,7 @@ export const ComputerPage = () => {
       }}
       orientation={orientation}
       players={players}
+      clocks={timing && me ? { [me]: { ms: timing.left, since: timing.since ?? 0, running: timing.since !== null, mine: true } } : null}
       turn={outcome ? null : position.turn}
       positions={replay.positions}
       moves={replay.moves}
@@ -305,7 +343,9 @@ export const ComputerPage = () => {
               <span class="ligungi-game-info__icon" data-icon={icons.Cogs} aria-hidden="true" />
               <div>
                 <h2 class="ligungi-game-info__mode">{t.modes[local.start.mode]}</h2>
-                <p class="ligungi-game-info__setup">{[t.computer.bot(level), t.computer.levelNames[level], t.casual].join(' · ')}</p>
+                <p class="ligungi-game-info__setup">
+                  {[t.computer.bot(level), t.computer.levelNames[level], ...(timing ? [timeControlText(t, timing.tc)] : []), t.casual].join(' · ')}
+                </p>
               </div>
             </div>
             {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}

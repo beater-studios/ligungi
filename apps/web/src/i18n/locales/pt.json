@@ -730,6 +730,7 @@
       "4": "Calcula mais fundo, até 1 s.",
       "5": "Pensa até 3 s por lance."
     },
+    "clockHelp": "Só o seu relógio corre: o computador leva o tempo de sempre. Bom treino para o 10+5 da Arena.",
     "start": "Começar",
     "bot": "Computador · nível {level}"
   },

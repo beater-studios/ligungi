@@ -730,6 +730,7 @@
       "4": "Searches deeper, up to 1 s.",
       "5": "Thinks up to 3 s per move."
     },
+    "clockHelp": "Only your clock runs: the computer takes its usual time. Good practice for the Arena's 10+5.",
     "start": "Start",
     "bot": "Computer · level {level}"
   },

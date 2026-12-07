@@ -52,7 +52,8 @@ interface RoundLayoutProps {
   readonly played?: Position;
   readonly orientation: Color;
   readonly players: Readonly<Record<Color, RoundPlayer>>;
-  readonly clocks?: Readonly<Record<Color, RoundClock>> | null;
+  /** A side may have no clock: against the computer, only the player's runs. */
+  readonly clocks?: Readonly<Partial<Record<Color, RoundClock>>> | null;
   readonly turn: Color | null;
   readonly positions: readonly Position[];
   readonly moves: readonly Move[];
@@ -371,7 +372,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
   // The turn beside the clocks, for a player: whose move it is, said from their side. A spectator has no turn.
   const clocks = props.clocks;
   const turnLabel = (color: Color): string | null =>
-    clocks && props.turn === color && (clocks.white.mine || clocks.black.mine) ? (clocks[color].mine ? t.common.yourTurn : t.common.theirTurn) : null;
+    clocks && props.turn === color && (clocks.white?.mine || clocks.black?.mine) ? (clocks[color]?.mine ? t.common.yourTurn : t.common.theirTurn) : null;
 
   return (
     <main class="round">
@@ -406,8 +407,8 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <div class="round__app__table" />
         <UserBox player={props.players[top]} color={top} position="top" />
         <UserBox player={props.players[bottom]} color={bottom} position="bottom" myTurn={props.myTurn ?? false} />
-        {props.clocks && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
-        {props.clocks && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
+        {props.clocks?.[top] && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
+        {props.clocks?.[bottom] && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
         <MoveTable
           positions={props.positions}
           moves={props.moves}

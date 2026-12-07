@@ -11,7 +11,7 @@ import { Field, Select } from '../components/ui.tsx';
 import { errorText, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
-import { usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
+import { puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
@@ -180,7 +180,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const changeFilter = (next: { theme: PuzzleTheme | null; mode: Mode | null }) => navigate(`/puzzles${filterQuery(next)}`);
   const finished = stage === 'done';
   const solvedHere = filtered.filter((entry) => solved?.has(entry.puzzle.id)).length;
-  const task = info.kind === 'mate' ? t.puzzles.taskMate(solverColor, info.moves) : t.puzzles.taskMaterial(solverColor);
+  const task = puzzleTask(t, info);
   const players = {
     [solverColor]: { name: t.common.you },
     [opposite(solverColor)]: { name: t.puzzles.opponent },
@@ -240,7 +240,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
             ))}
           {finished && view && (
             <p class="ligungi-game-info__setup">
-              {t.puzzles.details(puzzle.id, view.rating, view.plays)} · {t.modes[info.mode]} · {info.themes.map((theme) => t.puzzles.themes[theme]).join(', ')}
+              {t.puzzles.details(puzzle.id, view.rating, view.plays)} · {info.themes.map((theme) => t.puzzles.themes[theme]).join(', ')}
             </p>
           )}
           {!daily && (

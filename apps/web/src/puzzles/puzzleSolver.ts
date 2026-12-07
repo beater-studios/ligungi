@@ -6,6 +6,14 @@ import { puzzleInfo, type Puzzle, type PuzzleInfo } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocalGame } from '../game/localGame.ts';
 import { moveSound } from '../blind/speech.ts';
+import type { Messages } from '../i18n/index.ts';
+
+/**
+ * The task of a puzzle, with its mode first: the mode decides how high towers go and whether the Marshal stacks, so a
+ * player must know it before the first move, not after.
+ */
+export const puzzleTask = (t: Messages, info: PuzzleInfo): string =>
+  t.puzzles.taskInMode(t.modes[info.mode], info.kind === 'mate' ? t.puzzles.taskMate(info.color, info.moves) : t.puzzles.taskMaterial(info.color));
 
 export interface PuzzleEntry {
   readonly puzzle: Puzzle;

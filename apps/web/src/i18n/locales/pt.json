@@ -1340,6 +1340,7 @@
     "intro": "Encontre o melhor lance: dê mate ou ganhe material. Cada puzzle tem rating, e o seu muda a cada primeira tentativa.",
     "taskMate": "{color, select, white {Branco} other {Preto}} joga e dá mate em {n}",
     "taskMaterial": "{color, select, white {Branco} other {Preto}} joga e ganha material",
+    "taskInMode": "{mode}: {task}",
     "correct": "Isso! O adversário responde...",
     "notCheck": "Nos mates, todo lance precisa atacar o Marechal ou deixar o adversário sem nenhum lance. Tente outro.",
     "wrong": "Não é o melhor lance. Tente outro.",
@@ -1903,7 +1904,9 @@
     "betray": "Traição.",
     "done": "Pronto.",
     "draftOver": "Fim do draft.",
-    "check": "Xeque."
+    "check": "Xeque.",
+    "mate": "Xeque-mate.",
+    "stuck": "Sem lances."
   },
   "blind": {
     "setting": "Modo para leitores de tela",
@@ -1965,6 +1968,8 @@
     "done": "{color, select, white {Branco declarou pronto.} other {Preto declarou pronto.}}",
     "draftOver": "O draft terminou, a partida começa.",
     "check": "{color, select, white {Xeque: o Marechal do Branco está atacado.} other {Xeque: o Marechal do Preto está atacado.}}",
+    "mate": "{color, select, white {Xeque-mate: o Marechal do Branco está atacado e o Branco não tem lance.} other {Xeque-mate: o Marechal do Preto está atacado e o Preto não tem lance.}}",
+    "stuck": "{color, select, white {O Branco não tem mais lances e perde.} other {O Preto não tem mais lances e perde.}}",
     "takeback": "Lance desfeito.",
     "lowTime": "Seus últimos 20 segundos.",
     "side": "{color, select, white {Branco: {entries}.} other {Preto: {entries}.}}",

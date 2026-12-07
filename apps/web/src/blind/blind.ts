@@ -5,6 +5,7 @@ import { JAPANESE_PIECE_NAMES, pieceName, type PieceNames } from '@ligungi/board
 import {
   applyMove,
   COLORS,
+  Game,
   ROLES,
   ROLE_INFO,
   SQUARES,
@@ -86,15 +87,28 @@ export const describeMove = (s: Speaker, before: Position, move: Move): string =
   return text;
 };
 
-/** What a move changed beyond itself: the end of the draft, a Marshal under attack. */
+/**
+ * What a move leaves the side to move facing: check, checkmate, or no move at all, which loses as well (docs/rules.md),
+ * so a player hears that the game is over without looking at the board.
+ */
+const threatAfter = (after: Position): 'check' | 'mate' | 'stuck' | null => {
+  if (after.phase !== 'play') return null;
+  const attacked = isMarshalAttacked(after, after.turn);
+  // The engine's own verdict, so a Marshal captured in the first move after the draft is not taken for a lack of moves.
+  if (new Game(after).outcome?.reason === 'mate') return attacked ? 'mate' : 'stuck';
+  return attacked ? 'check' : null;
+};
+
+/** What a move changed beyond itself: the end of the draft, a Marshal under attack, the end of the game. */
 export const moveNotes = (s: Speaker, before: Position, after: Position): string[] => {
   const notes: string[] = [];
   if (before.phase === 'draft' && after.phase === 'play') notes.push(s.t.blind.draftOver);
-  if (after.phase === 'play' && isMarshalAttacked(after, after.turn)) notes.push(s.t.blind.check(after.turn));
+  const threat = threatAfter(after);
+  if (threat) notes.push(s.t.blind[threat](after.turn));
   return notes;
 };
 
-/** The short form, quick enough for fast games: "Samurai, 6-6.", "Lancer stacks on 4-7, tier 2.", "Check." */
+/** The short form, quick enough for fast games: "Samurai, 6-6.", "Lancer stacks on 4-7, tier 2.", "Check.", "Checkmate." */
 export const shortMoveText = (s: Speaker, before: Position, move: Move): string => {
   const w = s.t.speech;
   if (move.kind === 'done') return w.done;
@@ -110,7 +124,8 @@ export const shortMoveText = (s: Speaker, before: Position, move: Move): string 
   if (move.betray?.length) text += ` ${w.betray}`;
   const after = applyMove(before, move);
   if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
-  if (after.phase === 'play' && isMarshalAttacked(after, after.turn)) text += ` ${w.check}`;
+  const threat = threatAfter(after);
+  if (threat) text += ` ${w[threat]}`;
   return text;
 };
 
@@ -126,7 +141,8 @@ export const notationMoveText = (s: Speaker, before: Position, move: Move): stri
   let text = w.notation(parts.column, parts.row, parts.level, [name(s, parts.role), ...marks].join(', '));
   const after = applyMove(before, move);
   if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
-  if (after.phase === 'play' && isMarshalAttacked(after, after.turn)) text += ` ${w.check}`;
+  const threat = threatAfter(after);
+  if (threat) text += ` ${w[threat]}`;
   return text;
 };
 

@@ -11,7 +11,7 @@ import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { formatClock, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { runRecords, usePuzzleRuns, type RunRecords } from '../puzzles/puzzleRuns.ts';
-import { usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
+import { puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
 import { useStore } from '../core/store.ts';
@@ -225,7 +225,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
   const { info } = entry;
   const solverColor: Color = info.color;
   const { local } = solver;
-  const task = info.kind === 'mate' ? t.puzzles.taskMate(solverColor, info.moves) : t.puzzles.taskMaterial(solverColor);
+  const task = puzzleTask(t, info);
   const last = state.played[state.played.length - 1];
   const lastLost = kind === 'streak' && over && last?.outcome === 'lost' ? last : undefined;
   const allDone = over && state.played.length === sequence.length && (kind === 'storm' ? state.leftAtEnd > 0 : !lastLost);

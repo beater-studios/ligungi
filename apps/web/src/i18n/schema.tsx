@@ -219,6 +219,7 @@ export const SCHEMA = {
 
   'puzzles.taskMate': text<[color: Color, n: number]>('color', 'n'),
   'puzzles.taskMaterial': text<[color: Color]>('color'),
+  'puzzles.taskInMode': text<[mode: string, task: string]>('mode', 'task'),
   'puzzles.progress': text<[solved: number, total: number]>('solved', 'total'),
   'puzzles.ratingChange': text<[change: string, rating: number]>('change', 'rating'),
   'puzzles.details': text<[id: string, rating: number, plays: number]>('id', 'rating', 'plays'),
@@ -356,6 +357,8 @@ export const SCHEMA = {
   'blind.atLevel': text<[piece: string, level: number]>('piece', 'level'),
   'blind.done': text<[color: Color]>('color'),
   'blind.check': text<[color: Color]>('color'),
+  'blind.mate': text<[color: Color]>('color'),
+  'blind.stuck': text<[color: Color]>('color'),
   'blind.side': text<[color: Color, entries: string]>('color', 'entries'),
   'blind.noPieces': text<[color: Color]>('color'),
   'blind.onSquare': text<[piece: string, square: string]>('piece', 'square'),

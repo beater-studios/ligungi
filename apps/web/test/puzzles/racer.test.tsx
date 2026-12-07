@@ -17,6 +17,7 @@ const { ALICE, BOB } = await import('../support/fixtures.ts');
 const { failure } = await import('../support/server.ts');
 const { submit, type } = await import('../support/site.tsx');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+const { ENGLISH } = await import('../../src/i18n/messages.ts');
 
 beforeEach(resetSite);
 
@@ -83,6 +84,7 @@ describe('Puzzle Racer', () => {
     await settle(10);
     // Already racing and in it: nothing to join.
     expect(server.callsTo('/api/racer/race0001/join')).toEqual([]);
+    expect(pageText()).toContain(`${ENGLISH.modes[puzzleInfo(MATES[0]!).mode]}: `);
     await playOnBoard(MATES[0]!.line[0]!);
     expect(server.sent('raceMove')).toEqual([{ t: 'raceMove', race: 'race0001', puzzle: 0, move: MATES[0]!.line[0] }]);
 

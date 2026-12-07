@@ -15,6 +15,7 @@ vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await i
 const { playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
 const { ALICE } = await import('../support/fixtures.ts');
+const { ENGLISH } = await import('../../src/i18n/messages.ts');
 
 beforeEach(resetSite);
 
@@ -62,6 +63,9 @@ describe('a puzzle', () => {
       .post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
+    // The mode comes with the task from the start: it decides how high towers go and whether the Marshal stacks.
+    const info = puzzleInfo(MATE_IN_1);
+    expect(find('.ligungi-drill__task strong').textContent).toBe(`${ENGLISH.modes[info.mode]}: ${ENGLISH.puzzles.taskMate(info.color, 1)}`);
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true });
     expect(pageText()).toContain('Solved!');
@@ -139,6 +143,7 @@ describe('Puzzle Streak', () => {
       });
     await openSite('/streak', { account: ALICE });
     await settle(10);
+    expect(pageText()).toContain(`${ENGLISH.modes[puzzleInfo(MATE_IN_1).mode]}: `);
     await playOnBoard(MATE_IN_1.line[0]!);
     await waitForReply();
     await playOnBoard(quietMove(MATE_IN_1));

@@ -1340,6 +1340,7 @@
     "intro": "Encuentra la mejor jugada: da mate o gana material. Cada puzzle tiene puntuación, y la tuya cambia con cada primer intento.",
     "taskMate": "Juegan las {color, select, white {blancas} other {negras}} y dan mate en {n}",
     "taskMaterial": "Juegan las {color, select, white {blancas} other {negras}} y ganan material",
+    "taskInMode": "{mode}: {task}",
     "correct": "¡Bien! El rival responde...",
     "notCheck": "En los mates, cada jugada debe atacar al Mariscal o dejar al rival sin ninguna jugada. Prueba otra.",
     "wrong": "No es la mejor jugada. Prueba otra.",
@@ -1903,7 +1904,9 @@
     "betray": "Traición.",
     "done": "Listo.",
     "draftOver": "Fin del draft.",
-    "check": "Jaque."
+    "check": "Jaque.",
+    "mate": "Jaque mate.",
+    "stuck": "Sin jugadas."
   },
   "blind": {
     "setting": "Modo para lectores de pantalla",
@@ -1965,6 +1968,8 @@
     "done": "{color, select, white {Las blancas declararon listo.} other {Las negras declararon listo.}}",
     "draftOver": "El draft terminó, empieza la partida.",
     "check": "{color, select, white {Jaque: el Mariscal de las blancas está atacado.} other {Jaque: el Mariscal de las negras está atacado.}}",
+    "mate": "{color, select, white {Jaque mate: el Mariscal de las blancas está atacado y las blancas no tienen jugada.} other {Jaque mate: el Mariscal de las negras está atacado y las negras no tienen jugada.}}",
+    "stuck": "{color, select, white {Las blancas no tienen más jugadas y pierden.} other {Las negras no tienen más jugadas y pierden.}}",
     "takeback": "Jugada deshecha.",
     "lowTime": "Tus últimos 20 segundos.",
     "side": "{color, select, white {Las blancas: {entries}.} other {Las negras: {entries}.}}",

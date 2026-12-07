@@ -1340,6 +1340,7 @@
     "intro": "Find the best move: mate or win material. Every puzzle has a rating, and yours moves with each first try.",
     "taskMate": "{color, select, white {White} other {Black}} to play and mate in {n}",
     "taskMaterial": "{color, select, white {White} other {Black}} to play and win material",
+    "taskInMode": "{mode}: {task}",
     "correct": "Right! Your opponent answers...",
     "notCheck": "In mates, every move must attack the Marshal, or leave the opponent no move at all. Try another one.",
     "wrong": "That is not the best move. Try another one.",
@@ -1903,7 +1904,9 @@
     "betray": "Betrayal.",
     "done": "Done.",
     "draftOver": "Draft over.",
-    "check": "Check."
+    "check": "Check.",
+    "mate": "Checkmate.",
+    "stuck": "No moves left."
   },
   "blind": {
     "setting": "Screen reader mode",
@@ -1965,6 +1968,8 @@
     "done": "{color, select, white {White declared done.} other {Black declared done.}}",
     "draftOver": "The draft is over, the game starts.",
     "check": "{color, select, white {Check: the white Marshal is attacked.} other {Check: the black Marshal is attacked.}}",
+    "mate": "{color, select, white {Checkmate: the white Marshal is attacked and White has no move.} other {Checkmate: the black Marshal is attacked and Black has no move.}}",
+    "stuck": "{color, select, white {White has no move left and loses.} other {Black has no move left and loses.}}",
     "takeback": "Move taken back.",
     "lowTime": "Your last 20 seconds.",
     "side": "{color, select, white {White: {entries}.} other {Black: {entries}.}}",

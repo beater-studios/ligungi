@@ -11,6 +11,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Changed
 
 - The analysis opened from a game against the computer that started from a set-up position now shows every move of the game, not only where it stands.
+- Puzzles, Puzzle Streak, Puzzle Storm and Puzzle Racer show the mode of each puzzle with its task from the start, not only once it is solved: the mode changes how high towers go and whether the Marshal stacks.
+- Spoken moves and the screen reader mode say "Checkmate" when a move ends the game, instead of only "Check", and say when a side is left with no move, which loses as well.
 
 ## [0.15.4] - 2026-12-06
 

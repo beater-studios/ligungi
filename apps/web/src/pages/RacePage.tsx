@@ -12,7 +12,7 @@ import { discordActivity, inActivity } from '../discord/activity.ts';
 import { formatClock, useT } from '../i18n/index.ts';
 import { racerName, setShowGhosts, showGhosts } from '../puzzles/racer.ts';
 import { navigate } from '../core/router.ts';
-import { usePuzzleEntries, usePuzzleSolver } from '../puzzles/puzzleSolver.ts';
+import { puzzleTask, usePuzzleEntries, usePuzzleSolver } from '../puzzles/puzzleSolver.ts';
 import { socket } from '../core/socket.ts';
 import { playSound } from '../sound.ts';
 import { useStore } from '../core/store.ts';
@@ -252,7 +252,7 @@ export const RacePage = ({ id }: { id: string }) => {
   const { info } = entry;
   const solverColor: Color = info.color;
   const { local } = solver;
-  const task = info.kind === 'mate' ? t.puzzles.taskMate(solverColor, info.moves) : t.puzzles.taskMaterial(solverColor);
+  const task = puzzleTask(t, info);
   const players = {
     [solverColor]: { name: t.common.you },
     [opposite(solverColor)]: { name: t.puzzles.opponent },

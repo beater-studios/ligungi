@@ -24,7 +24,7 @@ The visual board stays on screen for a sighted helper, hidden from screen reader
 - a drop: "White drops a Ninja from the hand on 4-7, tier 1."
 - a betrayal: "Betrayal: the black Soldier on tier 1 turns white."
 - the draft: "Black declared done." / "The draft is over, the game starts."
-- "Check: the black Marshal is attacked." / "Your last 20 seconds." / "Black wins by resignation."
+- "Check: the black Marshal is attacked." / "Checkmate: the black Marshal is attacked and Black has no move." / "Black has no move left and loses." / "Your last 20 seconds." / "Black wins by resignation."
 - in online games, a draw offer or a takeback proposal from the opponent, and a declined offer.
 
 **2. A command field**: type a move or a request, then Enter.
@@ -80,7 +80,7 @@ What each screen shows only visually, and what blind mode needs there. Status: *
 | Study | `/study/<id>` | board, move tree with variations, arrows and painted squares | as the analysis board, plus the comment of each move read with it, the drawings read as text ("green arrow from 5-7 to 5-5; red square on 4-5"), and for the author typed commands to draw and erase them; the previous and next chapter are plain links below the chapter list, and reordering chapters is in the Edit chapter dialog, with text buttons; the like button is a toggle (`aria-pressed`) whose label says the count | built |
 | Study list and forms | `/study`, (dialogs) | none: text cards, forms from `ui.tsx`; tabs (public, liked, mine) and the order (updated, most liked) are links; the mode and topic filters are labelled selects, the author filter a line with the name and a link to every author; topics and modes are text tags, and the topics of a study are checkboxes in a fieldset with a legend | check the labels read well | ok |
 | Board editor | `/editor` | placing pieces by click | placing and removing pieces by typed commands (`4-7 white samurai`), the position read back | built |
-| Puzzles, puzzle of the day | `/puzzles`, `/puzzles/<id>`, `/puzzles/daily` | board, the task, right and wrong marks | the task read, the position on request, moves typed, feedback announced (already in a `role="status"` element) | built |
+| Puzzles, puzzle of the day | `/puzzles`, `/puzzles/<id>`, `/puzzles/daily` | board, the task (with the mode, which changes how high towers go and whether the Marshal stacks), right and wrong marks | the task read with its mode, the position on request, moves typed, feedback announced (already in a `role="status"` element) | built |
 | Puzzle Streak and Storm | `/streak`, `/storm` | board, clock, combo | as puzzles, plus the clock and combo read on request and the bonus or penalty announced | built |
 | Weekly Arena | `/arena`, `/arena/<id>` | none on the page itself (the games are played on the game page); the countdown, the standings with each player's score sheet and live state, the featured game's small board and the podium | a table with a caption (rank, player, games or score sheet, points), the streak as an icon with a label, each live state as text on the dot (`title`), the viewer's state in a `role="status"` bar with its button, and the podium's places and points as text; still to do: announce new pairings and the end without a page change | built |
 | Arena season | `/arena/season`, `/arena/season/<id>` | none | a table with a caption (rank, player, the results Arena by Arena as links, points); each result's accessible name says its date, score and whether it counts (not only its color) | built |

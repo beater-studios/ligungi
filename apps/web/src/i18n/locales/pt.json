@@ -2141,6 +2141,9 @@
     "held": "Até 2\n3 a 5\n6 ou mais",
     "back": "Voltar ao perfil"
   },
+  "overlay": {
+    "title": "Overlay de transmissão de {name}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, o jogo de tabuleiro de HUNTER×HUNTER",
     "pages": {

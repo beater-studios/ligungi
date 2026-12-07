@@ -252,7 +252,15 @@ try {
   const arena = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/arena'), 'arena').current;
 
   const real = (path: string) =>
-    path === '/abcd1234' ? `/${gameId}` : path === '/@/someone' ? `/@/${ally}` : path === '/arena/abcd1234' ? (arena ? `/arena/${arena.id}` : null) : path;
+    path === '/abcd1234'
+      ? `/${gameId}`
+      : path.startsWith('/@/someone')
+        ? path.replace('/@/someone', `/@/${ally}`)
+        : path === '/arena/abcd1234'
+          ? arena
+            ? `/arena/${arena.id}`
+            : null
+          : path;
   const visitor = { page: await browser.page() };
   await visitor.page.goto(`${base}/`);
   const player = { page: first };
@@ -273,7 +281,7 @@ try {
 
   for (const theme of THEMES) {
     await setTheme(visitor.page, theme);
-    for (const path of PATHS.map(real)) if (path && only(path)) await checkPage(visitor, browser, base, path, theme, 'visitor');
+    for (const path of PATHS.filter(only).map(real)) if (path) await checkPage(visitor, browser, base, path, theme, 'visitor');
     await setTheme(player.page, theme);
     for (const path of signedIn) if (only(path)) await checkPage(player, browser, base, path, theme, ally);
   }

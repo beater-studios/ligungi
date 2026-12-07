@@ -2141,6 +2141,9 @@
     "held": "Up to 2\n3 to 5\n6 or more",
     "back": "Back to the profile"
   },
+  "overlay": {
+    "title": "Stream overlay of {name}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, the HUNTER×HUNTER board game",
     "pages": {

@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== Streaming overlay (pages/OverlayPage.tsx): the zen mode's layout over a transparent page ===== */
+// The dark theme's color-scheme would also paint the canvas behind a transparent page dark; the preferences set it on
+// the root element's own style, which only an important rule overrides.
+html:has(body.ligungi-overlay) {
+  color-scheme: normal !important;
+}
+
+html:has(body.ligungi-overlay),
+body.ligungi-overlay {
+  background: transparent;
+}
+
+body.ligungi-overlay {
+  // Streaming software shows the page at the source's size: nothing scrolls.
+  overflow: hidden;
+
+  // One column (a narrow source): the board as wide as the height left by the players and hands above and below it.
+  @include mq-is-col1 {
+    .round__app {
+      width: min(100%, calc(100vh - 17rem));
+      margin-inline: auto;
+    }
+  }
+}

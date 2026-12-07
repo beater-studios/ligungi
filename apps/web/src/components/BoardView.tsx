@@ -17,14 +17,19 @@ export type BoardProps = Partial<
  */
 /**
  * `training` marks the boards where the hidden pieces preference applies (casual games, the computer and analysis): a
- * rated game always shows the pieces.
+ * rated game always shows the pieces. `showCoordinates` overrides the preference (the streaming overlay's address).
  */
-export const BoardView = ({ training = false, ...props }: BoardProps & { readonly training?: boolean }) => {
+export const BoardView = ({
+  training = false,
+  showCoordinates,
+  ...props
+}: BoardProps & { readonly training?: boolean; readonly showCoordinates?: boolean | undefined }) => {
   const element = useRef<HTMLDivElement>(null);
   const board = useRef<Api | null>(null);
   const last = useRef<Partial<Config>>({});
   const current = useStore(prefs);
-  const { coordinates, animation, pieceStyle, notation, hidePieces, peekPieces } = current;
+  const { animation, pieceStyle, notation, hidePieces, peekPieces } = current;
+  const coordinates = showCoordinates ?? current.coordinates;
   // The preference, unless the page shows the board one way on purpose (the design page).
   const towerContents = props.towerContents ?? current.towerContents;
   const moveGuides = guidesShown(current);

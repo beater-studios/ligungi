@@ -14,6 +14,7 @@ import { CoordinatesPage } from './pages/CoordinatesPage.tsx';
 import { FriendsPage } from './pages/FriendsPage.tsx';
 import { GameSearchPage } from './pages/GameSearchPage.tsx';
 import { InsightsPage } from './pages/InsightsPage.tsx';
+import { OverlayPage } from './pages/OverlayPage.tsx';
 import { INFO_KINDS, InfoPage, isInfoKind } from './pages/InfoPage.tsx';
 import { GamePage } from './pages/GamePage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
@@ -74,6 +75,9 @@ const DevDesignPage = () => {
   return Page ? <Page /> : <main class="ligungi-page" />;
 };
 
+/** The streaming overlay: a page with nothing around it, for streaming software. */
+export const OVERLAY_PATH = /^\/@\/([A-Za-z0-9_-]+)\/overlay$/;
+
 export const ROUTES: Route<VNode>[] = [
   ...Object.entries(SHORT_LINKS).map(([path, to]): Route<VNode> => ({ pattern: new RegExp(`^${path}$`), render: () => <ShortLink to={to} /> })),
   { pattern: /^\/$/, render: () => <Home /> },
@@ -126,6 +130,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/signup$/, render: () => <AuthPage signup /> },
   { pattern: /^\/@\/([A-Za-z0-9_-]+)$/, render: ([name]) => <ProfilePage name={name!} /> },
   { pattern: /^\/@\/([A-Za-z0-9_-]+)\/insights$/, render: ([name]) => <InsightsPage name={name!} /> },
+  { pattern: OVERLAY_PATH, render: ([name]) => <OverlayPage name={name!} /> },
   { pattern: /^\/challenge\/([A-Za-z0-9]+)$/, render: ([id]) => <ChallengePage id={id!} /> },
   { pattern: /^\/([A-Za-z0-9]{8})$/, render: ([id]) => <GamePage id={id!} /> },
 ];

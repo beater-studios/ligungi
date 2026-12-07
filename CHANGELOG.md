@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- A streaming overlay: the address `ligungi.org/@/<name>/overlay`, added as a browser source in OBS or other streaming software, shows only the board, the hands, the players and the clocks of that player's live game, over a transparent background, and moves on to each new game by itself. It shows what any spectator sees, never the player's draft plan, even in a browser where they are signed in, and `?coords=0` hides the coordinates. The FAQ explains how to set it up.
+
 ### Changed
 
 - The card beside the board in a game against the computer follows the one of online games: the mode as its title with the computer's level and style under it, how the game ended once it has, and New game and Export side by side, with New game as the main button once the game is over.

@@ -116,7 +116,7 @@ const announcePeriod = (period: number, warning: number, spoken: { current: numb
 };
 
 /** `turn`: what to say beside the clock of the side to move, for a viewer who plays; null otherwise. */
-const ClockBox = ({ color, position, clock, turn }: { color: Color; position: 'top' | 'bottom'; clock: RoundClock; turn: string | null }) => {
+export const ClockBox = ({ color, position, clock, turn }: { color: Color; position: 'top' | 'bottom'; clock: RoundClock; turn: string | null }) => {
   const t = useT();
   const [, setTick] = useState(0);
   const warned = useRef(false);
@@ -171,7 +171,7 @@ const ClockBox = ({ color, position, clock, turn }: { color: Color; position: 't
 };
 
 /** A player row: initial, name, rating and first-player mark, with the turn or presence below; the clock shares the row. */
-const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPlayer; color: Color; position: 'top' | 'bottom'; myTurn?: boolean }) => {
+export const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPlayer; color: Color; position: 'top' | 'bottom'; myTurn?: boolean }) => {
   const t = useT();
   const presence = player.online === undefined ? null : player.online ? t.common.online : t.common.offline;
   return (

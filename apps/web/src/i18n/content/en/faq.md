@@ -34,6 +34,10 @@ They are kyu and dan ranks, as in Go and shogi: one for each 100 points of ratin
 
 Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 2 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
 
+## Can I show my games on a stream?
+
+Yes. In OBS or other streaming software, add a browser source with the address ligungi.org/@/your-name/overlay, with your username. It shows only the board, the hands, the players and the clocks of the game you are playing, over a transparent background, and moves on to each new game by itself. Make the source wide (16:9) to have the players beside the board, or narrow to have them above and below it, and add ?coords=0 to the address to hide the coordinates. It shows what spectators see, never your draft plan.
+
 ## Why can I not make a move that puts my Marshal in danger?
 
 By the rulebook, whoever lets their Marshal be captured loses. Instead of allowing the move and waiting for the capture, the site simply does not offer it. If you have no move that keeps your Marshal safe, the game ends in mate, even if it is not under attack at that moment.

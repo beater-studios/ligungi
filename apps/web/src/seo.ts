@@ -134,6 +134,7 @@ const TITLES: ReadonlyArray<readonly [RegExp, (t: Messages, match: RegExpExecArr
   [/^\/friends$/, (t) => t.seo.titles.friends],
   [/^\/arena\/season(\/[^/]+)?$/, (t) => t.seo.titles.season],
   [/^\/@\/([^/]+)\/insights$/, (t, match) => t.seo.titles.insights(match[1]!)],
+  [/^\/@\/([^/]+)\/overlay$/, (t, match) => `${t.overlay.title(match[1]!)} · ligungi`],
   [/^\/@\/([^/]+)$/, (t, match) => t.seo.titles.profile(match[1]!)],
   [/^\/challenge\/[^/]+$/, (t) => t.seo.titles.challenge],
   [/^\/mod$/, (t) => t.seo.titles.moderation],

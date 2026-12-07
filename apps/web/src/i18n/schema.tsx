@@ -81,6 +81,7 @@ export const SCHEMA = {
   'seo.subpages.ranking': text<[mode: string]>('mode'),
   'seo.subpages.rankingDescription': text<[mode: string]>('mode'),
   'seo.titles.profile': text<[name: string]>('name'),
+  'overlay.title': text<[name: string]>('name'),
   'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),

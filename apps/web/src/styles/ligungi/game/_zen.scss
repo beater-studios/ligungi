@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /* ===== Zen mode (RoundLayout): only the board, the hands, the players and the clocks; a button to leave ===== */
-body.ligungi-zen {
+// The streaming overlay (OverlayPage) is laid out the same way.
+body:is(.ligungi-zen, .ligungi-overlay) {
   #top,
   .ligungi-footer,
   .round__side,

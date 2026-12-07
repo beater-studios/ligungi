@@ -107,6 +107,10 @@ if [[ -n "$unexpected" ]]; then
 	echo "error: the release would install ${unexpected% } (only the runtime's .mjs and .wasm, .json and .onnx files may be); nothing was installed" >&2
 	exit 1
 fi
+# Readable by everyone whatever the umask (mktemp makes the stage 0700): the server image copies these modes as they
+# are, and its server runs as another user than the one who ran the script.
+find "$STAGE" -type d -exec chmod 755 {} +
+find "$STAGE" -type f -exec chmod 644 {} +
 # The previous install is moved aside, not deleted, until the new one has taken its place: stopped midway, the script
 # leaves one complete install or the other (cleanup puts the previous one back), never a partly deleted one.
 if [[ -e "$DEST" ]]; then
@@ -115,5 +119,4 @@ if [[ -e "$DEST" ]]; then
 fi
 mv -- "$STAGE" "$DEST"
 STAGE=
-chmod 755 "$DEST"
 echo "installed $(cd "$DEST" && find . -type f | sort | sed 's|^\./||' | tr '\n' ' ')into ${DEST#"$ROOT"/}"

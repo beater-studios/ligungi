@@ -105,7 +105,9 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
   for (; index < lines.length; index++) {
     const lineNumber = index + 1;
     // Several numbered moves may share a line; the numbers themselves are dropped.
-    const entries = lines[index]!.split(/(?:^|\s)\d+\.(?=\s)/).map((entry) => entry.trim()).filter(Boolean);
+    const entries = lines[index]!.split(/(?:^|\s)\d+\.(?=\s)/)
+      .map((entry) => entry.trim())
+      .filter(Boolean);
     for (const entry of entries) {
       if (RESULT.test(entry)) continue;
       if (game.outcome) return { kind: 'afterEnd', line: lineNumber, text: entry };

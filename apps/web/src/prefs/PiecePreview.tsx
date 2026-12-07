@@ -13,9 +13,19 @@ import { useStore } from '../core/store.ts';
  * pieces under each tower show their order and colors.
  */
 const SQUARES: ReadonlyArray<ReadonlyArray<readonly [Role, Color]> | null> = [
-  [['spy', 'black']], null, [['fortress', 'black']],
-  null, [['soldier', 'black'], ['samurai', 'white'], ['general', 'white']], null,
-  [['archer', 'white']], null, [['rider', 'white']],
+  [['spy', 'black']],
+  null,
+  [['fortress', 'black']],
+  null,
+  [
+    ['soldier', 'black'],
+    ['samurai', 'white'],
+    ['general', 'white'],
+  ],
+  null,
+  [['archer', 'white']],
+  null,
+  [['rider', 'white']],
 ];
 
 /** The board drawn as in a game, with the current theme, piece style, movement indicators, tower contents and coordinates. */

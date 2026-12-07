@@ -20,7 +20,11 @@ for (const file of readdirSync(themeDir)) {
     variables.add(line.split(':')[0].trim().replace('--', ''));
   }
 }
-const output = [...variables].sort().map((name) => `$${name}: var(--${name});`).join('\n') + '\n';
+const output =
+  [...variables]
+    .sort()
+    .map((name) => `$${name}: var(--${name});`)
+    .join('\n') + '\n';
 mkdirSync(join(themeDir, 'gen'), { recursive: true });
 writeFileSync(join(themeDir, 'gen', '_wrap.scss'), output);
 console.log(`lila-wrap: ${variables.size} theme variables`);

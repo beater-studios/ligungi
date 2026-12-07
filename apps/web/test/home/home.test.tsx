@@ -37,7 +37,10 @@ const pools = () => findAll<HTMLButtonElement>('.ligungi-pool');
 
 describe('the home page', () => {
   it('shows a visitor the quick games, unrated, with how many wait in each, and the open games', async () => {
-    server.get('/api/lobby', lobby([seek('seek0001', { settings: settings({ rated: false }) }), seek('seek0002', { settings: settings({ timeControl: null, daysPerMove: 3 }) })]));
+    server.get(
+      '/api/lobby',
+      lobby([seek('seek0001', { settings: settings({ rated: false }) }), seek('seek0002', { settings: settings({ timeControl: null, daysPerMove: 3 }) })]),
+    );
     await openSite('/');
     expect(pools()).toHaveLength(TIME_PRESETS.length);
     expect(pools()[1]!.textContent).toContain('Casual');
@@ -84,9 +87,19 @@ describe('the home page', () => {
     expect(localStorage.getItem('ligungi.quickMode')).toBe('beginner');
     expect(pools()[0]!.textContent).toContain('Rated');
     await click(pools()[0]);
-    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toEqual({ mode: 'beginner', rated: true, timeControl: TIME_PRESETS[0], color: 'random', freeDraft: false });
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toEqual({
+      mode: 'beginner',
+      rated: true,
+      timeControl: TIME_PRESETS[0],
+      color: 'random',
+      freeDraft: false,
+    });
 
-    const mine = seek('seek0005', { mine: true, player: { name: 'alice', user: ALICE, rating: 1500, provisional: false }, settings: settings({ mode: 'beginner', timeControl: TIME_PRESETS[0]! }) });
+    const mine = seek('seek0005', {
+      mine: true,
+      player: { name: 'alice', user: ALICE, rating: 1500, provisional: false },
+      settings: settings({ mode: 'beginner', timeControl: TIME_PRESETS[0]! }),
+    });
     server.push({ t: 'lobby', lobby: lobby([mine]) });
     await settle();
     expect(find('.ligungi-waiting h2').textContent).toBe('Waiting for an opponent');
@@ -119,7 +132,16 @@ describe('the home page', () => {
       me(ALICE, {
         playing: [
           gameSummary({ id: 'theirs01', status: 'started', outcome: null, endedAt: null, turn: 'black', daysPerMove: 3, deadlineIn: 86_400_000 }),
-          gameSummary({ id: 'mine0001', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: 3_600_000, players: { white: player(ALICE), black: player(BOB) } }),
+          gameSummary({
+            id: 'mine0001',
+            status: 'started',
+            outcome: null,
+            endedAt: null,
+            turn: 'white',
+            daysPerMove: 3,
+            deadlineIn: 3_600_000,
+            players: { white: player(ALICE), black: player(BOB) },
+          }),
         ],
       }),
     );
@@ -133,7 +155,8 @@ describe('the home page', () => {
   });
 
   it('pauses the live game, which then keeps its board and clocks until resumed', async () => {
-    const live = (id: string) => gameSummary({ id, status: 'started', outcome: null, endedAt: null, clock: { white: 300_000, black: 300_000, running: 'white' } });
+    const live = (id: string) =>
+      gameSummary({ id, status: 'started', outcome: null, endedAt: null, clock: { white: 300_000, black: 300_000, running: 'white' } });
     server.get('/api/lobby', lobby([])).get('/api/tv', [live('live0001')]);
     await openSite('/');
     const shown = () => find('.ligungi-home__live-game').getAttribute('href');

@@ -4,24 +4,11 @@
 import { SQUARE_COUNT, fromRulebook } from './board.ts';
 import { FIXED_SETUPS, MODE_RULES } from './modes.ts';
 import { ROLE_INFO } from './roles.ts';
-import {
-  COLORS,
-  ROLES,
-  type Color,
-  type Hand,
-  type Mode,
-  type Piece,
-  type Position,
-  type Role,
-  type Square,
-  type Tower,
-} from './types.ts';
+import { COLORS, ROLES, type Color, type Hand, type Mode, type Piece, type Position, type Role, type Square, type Tower } from './types.ts';
 
-export const emptyHand = (): Record<Role, number> =>
-  Object.fromEntries(ROLES.map((role) => [role, 0])) as Record<Role, number>;
+export const emptyHand = (): Record<Role, number> => Object.fromEntries(ROLES.map((role) => [role, 0])) as Record<Role, number>;
 
-export const fullHand = (): Record<Role, number> =>
-  Object.fromEntries(ROLES.map((role) => [role, ROLE_INFO[role].count])) as Record<Role, number>;
+export const fullHand = (): Record<Role, number> => Object.fromEntries(ROLES.map((role) => [role, ROLE_INFO[role].count])) as Record<Role, number>;
 
 export const handSize = (hand: Hand): number => ROLES.reduce((sum, role) => sum + hand[role], 0);
 

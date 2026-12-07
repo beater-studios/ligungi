@@ -117,8 +117,7 @@ export const material = (position: Position, color: Color, weights: EvalWeights)
 };
 
 /** The search's evaluation: material from the side to move's point of view. */
-export const evaluateForSideToMove = (position: Position, weights: EvalWeights = DEFAULT_WEIGHTS): number =>
-  material(position, position.turn, weights);
+export const evaluateForSideToMove = (position: Position, weights: EvalWeights = DEFAULT_WEIGHTS): number => material(position, position.turn, weights);
 
 /** The shallow levels' evaluation: material from `color`'s point of view, plus a bonus for attacking the enemy Marshal. */
 export const evaluate = (position: Position, color: Color): number =>

@@ -14,10 +14,12 @@ import type { RoomSettings } from '../../src/discord/activity.ts';
 const discord = vi.hoisted(() => {
   const handlers: Record<string, (payload: never) => void> = {};
   const calls: { command: string; args: unknown }[] = [];
-  const command = (name: string, answer: unknown = {}) => async (args?: unknown) => {
-    calls.push({ command: name, args });
-    return answer;
-  };
+  const command =
+    (name: string, answer: unknown = {}) =>
+    async (args?: unknown) => {
+      calls.push({ command: name, args });
+      return answer;
+    };
   return { handlers, calls, command };
 });
 
@@ -58,7 +60,9 @@ const { SITE_URL } = await import('../../src/source.ts');
 const commands = (name: string) => discord.calls.filter((call) => call.command === name).map((call) => call.args);
 
 beforeAll(async () => {
-  server.get('/api/activity/config', { clientId: '123456789012345678' }).post('/api/activity/session', { user: ALICE, reason: null, accessToken: 'access-token' });
+  server
+    .get('/api/activity/config', { clientId: '123456789012345678' })
+    .post('/api/activity/session', { user: ALICE, reason: null, accessToken: 'access-token' });
   await openSite('/', { account: ALICE });
   await activity.startActivity();
   await settle();
@@ -77,9 +81,11 @@ describe('the Discord Activity', () => {
     expect(activity.discordActivity.get()).toEqual({ status: 'ready', instanceId: 'instance-1', reason: null });
   });
 
-  it("lists who is in the call, and keeps the list up to date", async () => {
+  it('lists who is in the call, and keeps the list up to date', async () => {
     expect(activity.callPeople.get()).toEqual([{ id: '42', name: 'Bob', avatar: 'https://cdn.discordapp.com/avatars/42/abc.png?size=64' }]);
-    discord.handlers.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE!({ participants: [{ id: '7', username: 'carol', global_name: null, nickname: 'Caz', avatar: null }] } as never);
+    discord.handlers.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE!({
+      participants: [{ id: '7', username: 'carol', global_name: null, nickname: 'Caz', avatar: null }],
+    } as never);
     expect(activity.callPeople.get()).toEqual([{ id: '7', name: 'Caz', avatar: null }]);
   });
 
@@ -101,12 +107,18 @@ describe('the Discord Activity', () => {
   });
 
   it('says watching for a spectator, reviewing after the end, and browsing elsewhere', () => {
-    expect(activity.presenceOf({ kind: 'game', mode: 'beginner', role: 'spectator', status: 'started' })).toEqual({ details: 'Beginner', state: 'Watching a game' });
-    expect(activity.presenceOf({ kind: 'game', mode: 'beginner', role: 'player', status: 'ended' })).toEqual({ details: 'Beginner', state: 'Reviewing a game' });
+    expect(activity.presenceOf({ kind: 'game', mode: 'beginner', role: 'spectator', status: 'started' })).toEqual({
+      details: 'Beginner',
+      state: 'Watching a game',
+    });
+    expect(activity.presenceOf({ kind: 'game', mode: 'beginner', role: 'player', status: 'ended' })).toEqual({
+      details: 'Beginner',
+      state: 'Reviewing a game',
+    });
     expect(activity.presenceOf({})).toEqual({ state: 'Browsing the site' });
   });
 
-  it("shows only the board while Discord shows the Activity minimized", () => {
+  it('shows only the board while Discord shows the Activity minimized', () => {
     discord.handlers.ACTIVITY_LAYOUT_MODE_UPDATE!({ layout_mode: 1 } as never);
     expect(document.body.classList.contains('ligungi-discord--pip')).toBe(true);
     discord.handlers.ACTIVITY_LAYOUT_MODE_UPDATE!({ layout_mode: 0 } as never);
@@ -153,7 +165,9 @@ describe('the Discord Activity', () => {
       .delete('/api/challenges/:id', { ok: true });
     await activity.callRooms();
     expect(server.callsTo('/api/activity/rooms', 'GET').at(-1)?.query.get('instanceId')).toBe('instance-1');
-    expect(await activity.openRoom({ mode: 'advanced', timeControl: { initial: 600, increment: 5 }, color: 'random' } satisfies RoomSettings)).toEqual({ challengeId: 'chal0001' });
+    expect(await activity.openRoom({ mode: 'advanced', timeControl: { initial: 600, increment: 5 }, color: 'random' } satisfies RoomSettings)).toEqual({
+      challengeId: 'chal0001',
+    });
     expect(server.callsTo('/api/activity/rooms', 'POST').at(-1)?.body).toMatchObject({ instanceId: 'instance-1', mode: 'advanced' });
     expect(await activity.joinRoom('chal0001')).toEqual({ gameId: 'game0001' });
     expect(await activity.raceWithCall()).toEqual({ id: 'race0001' });

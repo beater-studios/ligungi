@@ -84,7 +84,11 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   );
 
   useEffect(() => {
-    if (daily) api.get<DailyPuzzle>('/api/puzzles/daily').then(setDailyPuzzle).catch(() => setNone(true));
+    if (daily)
+      api
+        .get<DailyPuzzle>('/api/puzzles/daily')
+        .then(setDailyPuzzle)
+        .catch(() => setNone(true));
   }, [daily]);
 
   const known = useMemo(() => (entries ? new Set(entries.map((entry) => entry.puzzle.id)) : null), [entries]);
@@ -171,7 +175,10 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     solver.stop();
     report(false);
     setFailed(true);
-    local.reset(start, puzzle.line.map((text) => parseMove(text)!));
+    local.reset(
+      start,
+      puzzle.line.map((text) => parseMove(text)!),
+    );
     local.setPly(0);
     setRevealed(true);
     setMessage(t.puzzles.revealed);
@@ -234,7 +241,9 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
           )}
           {result &&
             (result.counted ? (
-              <p class={`ligungi-puzzle__change ${result.change >= 0 ? 'is-up' : 'is-down'}`}>{t.puzzles.ratingChange(signed(result.change), result.rating.rating)}</p>
+              <p class={`ligungi-puzzle__change ${result.change >= 0 ? 'is-up' : 'is-down'}`}>
+                {t.puzzles.ratingChange(signed(result.change), result.rating.rating)}
+              </p>
             ) : (
               <p class="ligungi-drill__intro">{t.puzzles.alreadyTried}</p>
             ))}

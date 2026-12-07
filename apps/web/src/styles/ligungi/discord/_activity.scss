@@ -5,9 +5,8 @@
 body.ligungi-discord {
   // Discord's mobile app draws over the edges of the frame and gives the insets as these variables. On desktop they
   // are zero, and the header would touch the top of the frame, so it keeps a small margin.
-  padding: max(var(--discord-safe-area-inset-top, env(safe-area-inset-top, 0px)), 8px)
-    var(--discord-safe-area-inset-right, env(safe-area-inset-right, 0px)) var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
-    var(--discord-safe-area-inset-left, env(safe-area-inset-left, 0px));
+  padding: max(var(--discord-safe-area-inset-top, env(safe-area-inset-top, 0px)), 8px) var(--discord-safe-area-inset-right, env(safe-area-inset-right, 0px))
+    var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--discord-safe-area-inset-left, env(safe-area-inset-left, 0px));
 
   // The analytics the consent banner asks about never load inside Discord.
   .ligungi-consent {

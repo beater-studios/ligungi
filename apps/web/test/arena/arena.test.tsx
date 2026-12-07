@@ -75,7 +75,13 @@ describe('the Weekly Arena', () => {
     // The server pushes the Arena as it starts: the standings show, best score first.
     server.push({
       t: 'arena',
-      arena: arena({ status: 'started', startedAt: START, endsAt: START + 120 * 60_000, players: 3, standings: [standing(1, BOB, 6), standing(2, ALICE, 4), standing(3, CAROL, 0)] }),
+      arena: arena({
+        status: 'started',
+        startedAt: START,
+        endsAt: START + 120 * 60_000,
+        players: 3,
+        standings: [standing(1, BOB, 6), standing(2, ALICE, 4), standing(3, CAROL, 0)],
+      }),
     });
     await settle();
     const rows = findAll('.ligungi-arena__table tbody tr');
@@ -84,7 +90,18 @@ describe('the Weekly Arena', () => {
   });
 
   it("sends a player in a game of the Arena to it, and shows a finished Arena's podium", async () => {
-    server.get('/api/arena/:id', arena({ status: 'started', startedAt: START, endsAt: START + 7_200_000, players: 2, standings: [standing(1, ALICE, 2, { state: 'playing' }), standing(2, BOB, 0, { state: 'playing' })], games: [gameSummary({ id: 'arenag01', status: 'started', outcome: null, arena: 'arena001' })], you: { joined: true, paused: false, game: 'arenag01' } }));
+    server.get(
+      '/api/arena/:id',
+      arena({
+        status: 'started',
+        startedAt: START,
+        endsAt: START + 7_200_000,
+        players: 2,
+        standings: [standing(1, ALICE, 2, { state: 'playing' }), standing(2, BOB, 0, { state: 'playing' })],
+        games: [gameSummary({ id: 'arenag01', status: 'started', outcome: null, arena: 'arena001' })],
+        you: { joined: true, paused: false, game: 'arenag01' },
+      }),
+    );
     await openSite('/arena/arena001', { account: ALICE });
     expect(findAll('a[href="/arenag01"]').length).toBeGreaterThan(0);
 
@@ -96,7 +113,12 @@ describe('the Weekly Arena', () => {
         endsAt: START + 7_200_000,
         finishedAt: START + 7_200_000,
         players: 4,
-        standings: [standing(1, ALICE, 12, { trophy: 'arenaChampion', performance: 1750 }), standing(2, BOB, 8, { performance: 1650 }), standing(3, CAROL, 4, { performance: 1500 }), standing(4, user('dave'), 0, { performance: 1300 })],
+        standings: [
+          standing(1, ALICE, 12, { trophy: 'arenaChampion', performance: 1750 }),
+          standing(2, BOB, 8, { performance: 1650 }),
+          standing(3, CAROL, 4, { performance: 1500 }),
+          standing(4, user('dave'), 0, { performance: 1300 }),
+        ],
         you: { joined: true, paused: false, game: null },
       }),
     });

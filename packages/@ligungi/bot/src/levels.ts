@@ -1,7 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { BOARD_SIZE, applyMove, fileOf, isMarshalAttacked, legalMoves, opposite, rankOf, reachableSquares, relativeRank, squareAt, topOf, type Color, type Move, type Position, type Role, type Tower } from '@ligungi/engine';
+import {
+  BOARD_SIZE,
+  applyMove,
+  fileOf,
+  isMarshalAttacked,
+  legalMoves,
+  opposite,
+  rankOf,
+  reachableSquares,
+  relativeRank,
+  squareAt,
+  topOf,
+  type Color,
+  type Move,
+  type Position,
+  type Role,
+  type Tower,
+} from '@ligungi/engine';
 import { VALUE, evaluate } from './eval.ts';
 import { Searcher, type Random, type SearchLimits } from './search.ts';
 
@@ -15,10 +32,8 @@ export const SEARCH_LIMITS: Readonly<Record<4 | 5, SearchLimits>> = {
   5: { timeMs: 2500, maxDepth: 12 },
 };
 
-
 const MATE = 1_000_000;
 const ROOT_DROP_LIMIT = 24;
-
 
 const pick = <T>(items: readonly T[], random: Random): T => items[Math.floor(random() * items.length)]!;
 

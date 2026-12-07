@@ -36,9 +36,21 @@ const Standings = ({ view, youId }: { view: ArenaView; youId: string | null }) =
           <tr>
             <th scope="col">{a.rank}</th>
             <th scope="col">{a.player}</th>
-            {running ? <th scope="col">{a.games}</th> : <th scope="col" class="num">{a.games}</th>}
-            {!running && <th scope="col" class="num">{a.performance}</th>}
-            <th scope="col" class="num">{a.points}</th>
+            {running ? (
+              <th scope="col">{a.games}</th>
+            ) : (
+              <th scope="col" class="num">
+                {a.games}
+              </th>
+            )}
+            {!running && (
+              <th scope="col" class="num">
+                {a.performance}
+              </th>
+            )}
+            <th scope="col" class="num">
+              {a.points}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -47,7 +59,12 @@ const Standings = ({ view, youId }: { view: ArenaView; youId: string | null }) =
               <td class="rank">{s.rank}</td>
               <td>
                 <span class="ligungi-arena__player">
-                  {s.state && <span class={`ligungi-arena__dot ${STATE_CLASS[s.state]}`} title={{ playing: a.statePlaying, waiting: a.stateWaiting, away: a.stateAway }[s.state]} />}
+                  {s.state && (
+                    <span
+                      class={`ligungi-arena__dot ${STATE_CLASS[s.state]}`}
+                      title={{ playing: a.statePlaying, waiting: a.stateWaiting, away: a.stateAway }[s.state]}
+                    />
+                  )}
                   <a href={`/@/${s.user.name}`}>{s.user.name}</a>
                   <RankTag rating={s.rating} provisional={s.provisional} />
                   <span class="ligungi-arena__rating">
@@ -196,7 +213,11 @@ export const ArenaPage = ({ id }: { id?: string }) => {
           <h1>{view.status === 'finished' || view.status === 'canceled' ? a.heading(formatDate(t, view.startsAt)) : a.title}</h1>
           <span class="ligungi-arena__meta">
             {meta(t, view)}
-            {view.status === 'finished' ? ` · ${a.statusFinished} · ${a.playersCount(view.players)}` : view.status === 'canceled' ? ` · ${a.statusCanceled}` : ''}
+            {view.status === 'finished'
+              ? ` · ${a.statusFinished} · ${a.playersCount(view.players)}`
+              : view.status === 'canceled'
+                ? ` · ${a.statusCanceled}`
+                : ''}
           </span>
         </div>
       </div>
@@ -252,7 +273,12 @@ export const ArenaPage = ({ id }: { id?: string }) => {
               </div>
               <div class="ligungi-arena__cta">
                 {user ? (
-                  <button type="button" class={you?.joined ? 'button button-empty' : 'button'} disabled={busy} onClick={() => void act(you?.joined ? 'pause' : 'join')}>
+                  <button
+                    type="button"
+                    class={you?.joined ? 'button button-empty' : 'button'}
+                    disabled={busy}
+                    onClick={() => void act(you?.joined ? 'pause' : 'join')}
+                  >
                     {you?.joined ? a.leave : a.join}
                   </button>
                 ) : (
@@ -295,13 +321,14 @@ export const ArenaPage = ({ id }: { id?: string }) => {
   if (view.status === 'started') {
     const closed = view.endsAt !== null && now >= view.endsAt - ARENA.pairingCutoffMinutes * 60_000;
     const [featured] = view.games;
-    const bar = !user || !you?.joined
-      ? { text: closed ? a.closedBar : a.notJoinedBar, tone: '', button: user && !closed ? { label: a.join, run: () => void act('join') } : null }
-      : you.game
-        ? { text: a.playingBar, tone: 'is-playing', link: `/${you.game}` }
-        : you.paused
-          ? { text: a.pausedBar, tone: 'is-away', button: { label: a.resume, run: () => void act('join') } }
-          : { text: closed ? a.closedBar : a.waitingBar, tone: 'is-waiting', button: { label: a.pause, run: () => void act('pause') } };
+    const bar =
+      !user || !you?.joined
+        ? { text: closed ? a.closedBar : a.notJoinedBar, tone: '', button: user && !closed ? { label: a.join, run: () => void act('join') } : null }
+        : you.game
+          ? { text: a.playingBar, tone: 'is-playing', link: `/${you.game}` }
+          : you.paused
+            ? { text: a.pausedBar, tone: 'is-away', button: { label: a.resume, run: () => void act('join') } }
+            : { text: closed ? a.closedBar : a.waitingBar, tone: 'is-waiting', button: { label: a.pause, run: () => void act('pause') } };
     return (
       <main class="ligungi-page ligungi-arena">
         <div class="ligungi-arena__layout">

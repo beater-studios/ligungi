@@ -54,7 +54,10 @@ describe('lessons', () => {
     const exercise = LESSON_EXERCISES.find((candidate) => candidate.id === 'mate-corner')!;
     const start = parseFen(exercise.fen);
     for (const text of ['e6f5', 'h6h7']) {
-      const next = applyMove(start, legalMoves(start).find((move) => moveToString(move) === text)!);
+      const next = applyMove(
+        start,
+        legalMoves(start).find((move) => moveToString(move) === text)!,
+      );
       expect(isMarshalAttacked(next, next.turn), text).toBe(false);
       expect(legalMoves(next), text).toEqual([]);
       expect(solvesMate(start, next, 1), text).toBe(true);

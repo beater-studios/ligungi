@@ -80,9 +80,21 @@ export const ExplorerPage = () => {
             <button type="button" class="button button-empty" disabled={path.length === 0} onClick={() => setPath([])}>
               {t.explorer.start}
             </button>
-            <button type="button" class="button button-empty" data-icon={icons.JumpPrev} aria-label={t.explorer.back} disabled={path.length === 0} onClick={() => setPath(path.slice(0, -1))} />
+            <button
+              type="button"
+              class="button button-empty"
+              data-icon={icons.JumpPrev}
+              aria-label={t.explorer.back}
+              disabled={path.length === 0}
+              onClick={() => setPath(path.slice(0, -1))}
+            />
             {path.map((move, i) => (
-              <button key={i} type="button" class={`ligungi-explorer__step${i === path.length - 1 ? ' is-current' : ''}`} onClick={() => setPath(path.slice(0, i + 1))}>
+              <button
+                key={i}
+                type="button"
+                class={`ligungi-explorer__step${i === path.length - 1 ? ' is-current' : ''}`}
+                onClick={() => setPath(path.slice(0, i + 1))}
+              >
                 {moveText(replay.positions[i]!, move).text}
               </button>
             ))}
@@ -91,13 +103,13 @@ export const ExplorerPage = () => {
           {hands && (
             <div aria-hidden={hidden}>
               <BoardView
-              position={position}
-              orientation="white"
-              movableColor={inDraft ? position.turn : null}
-              moves={boardMoves}
-              lastMove={path[path.length - 1] ?? null}
-              handElements={hands}
-              onMove={go}
+                position={position}
+                orientation="white"
+                movableColor={inDraft ? position.turn : null}
+                moves={boardMoves}
+                lastMove={path[path.length - 1] ?? null}
+                handElements={hands}
+                onMove={go}
               />
             </div>
           )}
@@ -120,8 +132,7 @@ export const ExplorerPage = () => {
           </div>
           {!inDraft ? (
             <p class="ligungi-notice">
-              {t.explorer.draftOver}{' '}
-              <a href={`/analysis?fen=${encodeURIComponent(fen)}`}>{t.explorer.analyse}</a>
+              {t.explorer.draftOver} <a href={`/analysis?fen=${encodeURIComponent(fen)}`}>{t.explorer.analyse}</a>
             </p>
           ) : error ? (
             <p class="error">{t.genericError}</p>

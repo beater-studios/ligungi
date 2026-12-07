@@ -39,7 +39,7 @@ export const StudyModTools = ({
     try {
       await api.post(`/api/mod/studies/${study.id}/${route}`, { reason, ...(hidden === undefined ? {} : { hidden }) });
       setReason('');
-      onChange(route === 'delete' ? null : hidden ?? true);
+      onChange(route === 'delete' ? null : (hidden ?? true));
     } catch (err) {
       setError((err as Error).message);
     }

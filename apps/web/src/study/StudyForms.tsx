@@ -199,12 +199,24 @@ const ChapterFields = ({ value, onChange }: { value: ChapterState; onChange: (va
         )}
         {value.source === 'fen' && (
           <Field label="FEN" htmlFor="chapter-fen" help={t.study.fenHelp}>
-            <input id="chapter-fen" class="form-control" spellcheck={false} value={value.fen} onInput={(e) => set({ fen: (e.target as HTMLInputElement).value })} />
+            <input
+              id="chapter-fen"
+              class="form-control"
+              spellcheck={false}
+              value={value.fen}
+              onInput={(e) => set({ fen: (e.target as HTMLInputElement).value })}
+            />
           </Field>
         )}
         {value.source === 'game' && (
           <Field label={t.study.gameLink} htmlFor="chapter-game" help={t.study.gameHelp}>
-            <input id="chapter-game" class="form-control" spellcheck={false} value={value.game} onInput={(e) => set({ game: (e.target as HTMLInputElement).value })} />
+            <input
+              id="chapter-game"
+              class="form-control"
+              spellcheck={false}
+              value={value.game}
+              onInput={(e) => set({ game: (e.target as HTMLInputElement).value })}
+            />
           </Field>
         )}
         {value.source === 'import' && (
@@ -303,7 +315,12 @@ export const NewChapterModal = ({ study, onClose, onCreated }: { study: StudyVie
 const DeleteButton = ({ label, confirm, onDelete }: { label: string; confirm: string; onDelete: () => void }) => {
   const [asking, setAsking] = useState(false);
   return (
-    <button type="button" class={`button button-empty ${asking ? 'button-red' : ''} text`} data-icon={icons.Trash} onClick={() => (asking ? onDelete() : setAsking(true))}>
+    <button
+      type="button"
+      class={`button button-empty ${asking ? 'button-red' : ''} text`}
+      data-icon={icons.Trash}
+      onClick={() => (asking ? onDelete() : setAsking(true))}
+    >
       {asking ? confirm : label}
     </button>
   );
@@ -312,7 +329,12 @@ const DeleteButton = ({ label, confirm, onDelete }: { label: string; confirm: st
 /** The author changes the study's title, description and visibility, or deletes it. */
 export const StudySettingsModal = ({ study, onClose, onSaved }: { study: StudyView; onClose: () => void; onSaved: (study: StudyView) => void }) => {
   const t = useT();
-  const [fields, setFields] = useState<StudyFieldsValue>({ title: study.title, description: study.description, visibility: study.visibility, topics: study.topics });
+  const [fields, setFields] = useState<StudyFieldsValue>({
+    title: study.title,
+    description: study.description,
+    visibility: study.visibility,
+    topics: study.topics,
+  });
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: Event) => {

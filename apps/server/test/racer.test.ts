@@ -48,7 +48,12 @@ describe('Puzzle Racer', () => {
   it('opens a public race that starts after a wait, and starts sooner once full', () => {
     const { racers, advance } = setup();
     const id = racers.joinPublic(guest(1));
-    expect(racers.view(id, guest(1))).toMatchObject({ kind: 'public', status: 'countdown', startsIn: RACE_PUBLIC_WAIT_MS, endsIn: RACE_PUBLIC_WAIT_MS + RACE_TIME_MS });
+    expect(racers.view(id, guest(1))).toMatchObject({
+      kind: 'public',
+      status: 'countdown',
+      startsIn: RACE_PUBLIC_WAIT_MS,
+      endsIn: RACE_PUBLIC_WAIT_MS + RACE_TIME_MS,
+    });
     expect(racers.joinPublic(guest(2))).toBe(id);
     expect(racers.waiting()).toBe(2);
     for (let n = 3; n <= RACE_MAX_PLAYERS; n++) racers.joinPublic(guest(n));
@@ -101,7 +106,9 @@ describe('Puzzle Racer', () => {
 
     // A wrong move on the mate in 1: no point, combo lost, next puzzle.
     const position = parseFen('9/4(nl)4/p2(fr)4(py)/m6(pj)1/1Ry6/4(FP)f3/3(SJ)3P(PN)/1Y2(NR)4/1M7 w - intro p w');
-    const wrong = legalMoves(position).map(moveToString).find((text) => text !== MATE_1.line[0]);
+    const wrong = legalMoves(position)
+      .map(moveToString)
+      .find((text) => text !== MATE_1.line[0]);
     expect(racers.move(id, me, 1, wrong!)).toBe(false);
     expect(racers.view(id, me)!.you).toMatchObject({ index: 2, score: 2, combo: 0 });
 
@@ -173,7 +180,17 @@ describe('Puzzle Racer', () => {
     // A new public race reuses that set: Ana runs alongside as a ghost, with her score along the race.
     const next = racers.joinPublic(guest(3));
     const view = racers.view(next, guest(3))!;
-    expect(view.ghosts).toEqual([{ name: 'Ana', user: { id: ana.id, name: 'Ana' }, guest: null, points: [[0, 1], [0, 2]] }]);
+    expect(view.ghosts).toEqual([
+      {
+        name: 'Ana',
+        user: { id: ana.id, name: 'Ana' },
+        guest: null,
+        points: [
+          [0, 1],
+          [0, 2],
+        ],
+      },
+    ]);
     expect(view.puzzles).toEqual(SEQUENCE);
     // Ana herself never gets her own set back.
     advance(RACE_PUBLIC_WAIT_MS + RACE_TIME_MS + 2_000);

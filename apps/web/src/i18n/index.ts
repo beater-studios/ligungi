@@ -35,17 +35,14 @@ export const activityRecord = (t: Messages, wins: number, draws: number, losses:
   [wins && t.activity.wins(wins), draws && t.activity.draws(draws), losses && t.activity.losses(losses)].filter(Boolean).join(', ');
 
 /** Players without an account are stored with a placeholder name; show it in the reader's language. */
-export const playerName = (t: Messages, player: { readonly name: string; readonly user: unknown }): string =>
-  player.user ? player.name : t.common.anonymous;
+export const playerName = (t: Messages, player: { readonly name: string; readonly user: unknown }): string => (player.user ? player.name : t.common.anonymous);
 
-export const themeLabel = (t: Messages, theme: Theme): string =>
-  ({ auto: t.settings.auto, light: t.settings.light, dark: t.settings.dark })[theme];
+export const themeLabel = (t: Messages, theme: Theme): string => ({ auto: t.settings.auto, light: t.settings.light, dark: t.settings.dark })[theme];
 
 export const colorChoiceOptions = (t: Messages): { value: ColorChoice; label: string }[] =>
   (['white', 'random', 'black'] as const).map((value) => ({ value, label: t.colorChoices[value] }));
 
-export const errorText = (t: Messages, code: unknown, fallback?: string): string =>
-  isErrorCode(code) ? t.errors[code] : (fallback ?? t.genericError);
+export const errorText = (t: Messages, code: unknown, fallback?: string): string => (isErrorCode(code) ? t.errors[code] : (fallback ?? t.genericError));
 
 export const outcomeText = (t: Messages, outcome: Outcome | null, aborted = false): string => {
   if (aborted) return t.aborted;
@@ -96,8 +93,7 @@ export const countryName = (t: Messages, code: string): string => {
   return names?.of(code.toUpperCase()) ?? code.toUpperCase();
 };
 
-export const formatDate = (t: Messages, ms: number): string =>
-  new Date(ms).toLocaleDateString(t.locale, { day: '2-digit', month: 'short', year: 'numeric' });
+export const formatDate = (t: Messages, ms: number): string => new Date(ms).toLocaleDateString(t.locale, { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** How long ago `ms` was, in the language's words ("3 min ago", "yesterday"); past a week, the date. */
 export const timeAgo = (t: Messages, ms: number, now = Date.now()): string => {

@@ -7,16 +7,24 @@ import { Example, Section } from './parts.tsx';
 export const ButtonsSection = () => (
   <Section id="buttons" title="Buttons">
     <Example label="Primary (.button)">
-      <button type="button" class="button">Create game</button>
+      <button type="button" class="button">
+        Create game
+      </button>
     </Example>
     <Example label="Secondary (.button.button-empty)">
-      <button type="button" class="button button-empty">Cancel</button>
+      <button type="button" class="button button-empty">
+        Cancel
+      </button>
     </Example>
     <Example label="Danger (.button.button-red)">
-      <button type="button" class="button button-red">Cancel challenge</button>
+      <button type="button" class="button button-red">
+        Cancel challenge
+      </button>
     </Example>
     <Example label="Large menu (.button.button-metal)">
-      <button type="button" class="button button-metal">Play with a friend</button>
+      <button type="button" class="button button-metal">
+        Play with a friend
+      </button>
     </Example>
     <Example label="Disabled">
       <button type="button" class="button" disabled>

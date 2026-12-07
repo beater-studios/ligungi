@@ -2,16 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, type Mode } from '@ligungi/engine';
-import {
-  SUGGESTED_TIME,
-  TIME_PRESETS,
-  sameTimeControl,
-  speedOf,
-  type GameSettings,
-  type LobbyView,
-  type SeekView,
-  type TimeControl,
-} from '@ligungi/protocol';
+import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, speedOf, type GameSettings, type LobbyView, type SeekView, type TimeControl } from '@ligungi/protocol';
 import { playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
 import { session } from '../../core/session.ts';

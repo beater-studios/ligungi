@@ -16,7 +16,12 @@ const GAME_ICONS = {
   // A shogi piece.
   lishogi: <path d="M12 2l6.5 3 2 17h-17l2-17z" />,
   // A draughts man, with its rings.
-  lidraughts: <path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 3a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />,
+  lidraughts: (
+    <path
+      fill-rule="evenodd"
+      d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 3a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"
+    />
+  ),
   // A black and a white go stone.
   libaduk: (
     <>

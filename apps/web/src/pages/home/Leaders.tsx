@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES } from '@ligungi/engine';
-import {
-  type Leaderboard,
-} from '@ligungi/protocol';
+import { type Leaderboard } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { RatingTrend } from '../../players/RatingTrend.tsx';
@@ -19,7 +17,10 @@ export const Leaders = () => {
   const t = useT();
   const [board, setBoard] = useState<Leaderboard | null>(null);
   useEffect(() => {
-    api.get<Leaderboard>('/api/leaderboard').then(setBoard).catch(() => {});
+    api
+      .get<Leaderboard>('/api/leaderboard')
+      .then(setBoard)
+      .catch(() => {});
   }, []);
   if (!board) return null;
   const rows = MODES.flatMap((mode) => board[mode].slice(0, LEADERS_PER_MODE).map((entry) => ({ mode, entry })));

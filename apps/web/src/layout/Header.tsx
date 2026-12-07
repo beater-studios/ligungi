@@ -125,9 +125,7 @@ export const Header = () => {
         </nav>
       </div>
       <div class="site-buttons">
-        {status !== 'open' && (
-          <span class="link ligungi-reconnecting" title={t.nav.reconnecting} data-icon={icons.ChasingArrows} />
-        )}
+        {status !== 'open' && <span class="link ligungi-reconnecting" title={t.nav.reconnecting} data-icon={icons.ChasingArrows} />}
         <HeaderSearch />
         {user && <ChallengeBell />}
         {!user && (

@@ -59,7 +59,9 @@ describe('the settings page', () => {
     await pick('pref-board-color', '#808080');
     await pick('pref-line-color', '#828282');
     expect(prefs.get().customBoard).toMatchObject({ board: '#808080', line: '#828282' });
-    expect(findAll('.ligungi-custom-board .ligungi-warnings li').map((item) => item.textContent)).toContain('Lines and coordinates are hard to see: pick colors further apart in lightness.');
+    expect(findAll('.ligungi-custom-board .ligungi-warnings li').map((item) => item.textContent)).toContain(
+      'Lines and coordinates are hard to see: pick colors further apart in lightness.',
+    );
 
     await click(button('Back to the default colors'));
     expect(findAll('.ligungi-custom-board .ligungi-warnings li')).toHaveLength(0);
@@ -72,7 +74,9 @@ describe('the settings page', () => {
     await click(custom('pref-discPalette'));
     await pick('pref-white-face', '#ffffff');
     await pick('pref-white-ink', '#fefefe');
-    expect(findAll('.ligungi-custom-board .ligungi-warnings li').map((item) => item.textContent)).toContain('The symbol of the white pieces has little contrast with the face.');
+    expect(findAll('.ligungi-custom-board .ligungi-warnings li').map((item) => item.textContent)).toContain(
+      'The symbol of the white pieces has little contrast with the face.',
+    );
     await click(button('Back to the default colors'));
     expect(button('Back to the default colors')).toBeUndefined();
   });

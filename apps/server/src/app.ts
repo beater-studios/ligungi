@@ -3,23 +3,9 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { opposite, type Color } from '@ligungi/engine';
-import {
-  CORRESPONDENCE_WAIT_DAYS,
-  ERROR_MESSAGES,
-  SHORT_LINKS,
-  type LobbyView,
-  type NoticeKind,
-  type NoticeView,
-} from '@ligungi/protocol';
+import { CORRESPONDENCE_WAIT_DAYS, ERROR_MESSAGES, SHORT_LINKS, type LobbyView, type NoticeKind, type NoticeView } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
-import {
-  migratedSessionCookies,
-  Sessions,
-  parseCookies,
-  sessionCookie,
-  sessionIdOf,
-  type Session,
-} from './auth.ts';
+import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { arenaMessage } from './arena-announce.ts';
 import { Arenas } from './arenas.ts';
 import { ActivityHalls } from './discordActivity.ts';
@@ -42,16 +28,7 @@ import { DiscordLinks } from './discord.ts';
 import { DraftExplorer } from './explorer.ts';
 import { Games, type Player } from './games.ts';
 import { randomId } from './ids.ts';
-import {
-  HttpError,
-  Router,
-  clientIp,
-  readJson,
-  sendError,
-  sendText,
-  serveStatic,
-  type Context,
-} from './http.ts';
+import { HttpError, Router, clientIp, readJson, sendError, sendText, serveStatic, type Context } from './http.ts';
 import { Hub } from './hub.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
@@ -107,7 +84,8 @@ const contentSecurityPolicy = (analytics: boolean, embedded = false, https = fal
   ].join('; ');
 
 /** Browser features the site never uses, denied to it and to anything it could embed. */
-const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), browsing-topics=()';
+const PERMISSIONS_POLICY =
+  'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), browsing-topics=()';
 
 export interface App {
   readonly server: Server;
@@ -130,7 +108,23 @@ const createDeps = (config: ServerConfig) => {
   const users = new Users(db, config.now);
   const notices = new Notices(db, config.now);
   const hub = new Hub();
-  const { authLimiter, loginFailures, sessionLimiter, exportLimiter, reportLimiter, discordLimiter, studyLimiter, searchLimiter, activityLimiter, raceLimiter, activityRoomsLimiter, arenaLimiter, lobbyLimiter, socialLimiter, pushLimiter } = createLimits(config.now);
+  const {
+    authLimiter,
+    loginFailures,
+    sessionLimiter,
+    exportLimiter,
+    reportLimiter,
+    discordLimiter,
+    studyLimiter,
+    searchLimiter,
+    activityLimiter,
+    raceLimiter,
+    activityRoomsLimiter,
+    arenaLimiter,
+    lobbyLimiter,
+    socialLimiter,
+    pushLimiter,
+  } = createLimits(config.now);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
 
@@ -275,7 +269,11 @@ const createDeps = (config: ServerConfig) => {
   });
   const explorer = new DraftExplorer(db, config.now);
   const studies = new Studies(db, config.now);
-  const tvGames = () => tv.live().slice(0, TV_GAMES).map((room) => room.summary());
+  const tvGames = () =>
+    tv
+      .live()
+      .slice(0, TV_GAMES)
+      .map((room) => room.summary());
   // Every move of every live game changes the list, so changes are gathered and sent at most every TV_PUBLISH_MS.
   let tvTimer: ReturnType<typeof setTimeout> | null = null;
   const publishTv = () => {
@@ -339,10 +337,7 @@ const createDeps = (config: ServerConfig) => {
     const watchers = hub.subscribers(`game:${room.id}`);
     for (const color of ['white', 'black'] as Color[]) {
       const seat = room.seats[color];
-      const online = watchers.some(
-        (client) =>
-          client.player.sessionId === seat.sessionId || (seat.userId !== null && client.player.userId === seat.userId),
-      );
+      const online = watchers.some((client) => client.player.sessionId === seat.sessionId || (seat.userId !== null && client.player.userId === seat.userId));
       room.setPresence(color, online);
     }
   };
@@ -584,7 +579,12 @@ export const createApp = (config: ServerConfig): App => {
       // For browsers too old for frame-ancestors; the Activity's page is the one that Discord frames.
       if (!embedded) res.setHeader('x-frame-options', 'DENY');
       const signedIn = () => Boolean(sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId);
-      if ((req.method === 'GET' || req.method === 'HEAD') && config.staticDir && serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn)) return;
+      if (
+        (req.method === 'GET' || req.method === 'HEAD') &&
+        config.staticDir &&
+        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn)
+      )
+        return;
       sendText(res, 404, 'Not found');
       return;
     }

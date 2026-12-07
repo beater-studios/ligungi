@@ -11,7 +11,8 @@ import { ANONYMOUS_NAME } from '../users.ts';
 
 /** The signed-in player's own account: password, deletion, sessions, data export, settings, profile, blocks and read notices. */
 export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
-  const { authLimiter, closeSessionSockets, closeUserSockets, discord, exportLimiter, games, lobby, notices, rotateSession, sendNotices, sessions, users } = deps;
+  const { authLimiter, closeSessionSockets, closeUserSockets, discord, exportLimiter, games, lobby, notices, rotateSession, sendNotices, sessions, users } =
+    deps;
   router
     .add('POST', '/api/account/password', async (ctx) => {
       const userId = requireUser(ctx);
@@ -76,7 +77,11 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('GET', '/api/account/blocks', (ctx) => {
       const userId = requireUser(ctx);
-      sendJson(ctx.res, 200, users.social.blocked(userId).map((user) => user.name));
+      sendJson(
+        ctx.res,
+        200,
+        users.social.blocked(userId).map((user) => user.name),
+      );
     })
     .add('GET', '/api/account/settings', (ctx) => {
       const userId = requireUser(ctx);

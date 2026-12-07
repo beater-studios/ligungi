@@ -12,7 +12,28 @@ import { Checkbox, ColorField, FieldRow, OptionCards, SettingRow, Toggle } from 
 import { setLanguage, themeLabel, useT, type Messages } from '../i18n/index.ts';
 import { languageName } from '../i18n/languages.ts';
 import { Swatch, boardThemeLabel, paletteFaces, paletteLabel, shapeLabel, styleLabel } from '../prefs/appearanceOptions.tsx';
-import { BOARD_SIZES, BOARD_THEMES, BOARD_VIEWS, BYOYOMI_COUNTS, CONFIRM_MOVES, KANJI_FONTS, LANGS, OPPONENT_PIECES, PIECE_PALETTES, PIECE_SHAPES, SOUND_SETS, SPEECH_PLACES, SPEECH_STYLES, SPOKEN_MOVES, THEMES, TOWER_TAPS, prefs, updatePrefs, type Prefs, type SpeechPlace } from '../prefs/prefs.ts';
+import {
+  BOARD_SIZES,
+  BOARD_THEMES,
+  BOARD_VIEWS,
+  BYOYOMI_COUNTS,
+  CONFIRM_MOVES,
+  KANJI_FONTS,
+  LANGS,
+  OPPONENT_PIECES,
+  PIECE_PALETTES,
+  PIECE_SHAPES,
+  SOUND_SETS,
+  SPEECH_PLACES,
+  SPEECH_STYLES,
+  SPOKEN_MOVES,
+  THEMES,
+  TOWER_TAPS,
+  prefs,
+  updatePrefs,
+  type Prefs,
+  type SpeechPlace,
+} from '../prefs/prefs.ts';
 import { enableNotifications, notifyPermission } from '../notify.ts';
 import { playSound } from '../sound.ts';
 import { speakSample } from '../blind/speech.ts';
@@ -22,7 +43,19 @@ import { SettingsShell } from '../prefs/SettingsShell.tsx';
 import { PushSetting } from '../prefs/PushSetting.tsx';
 
 /** A titled group of settings; with a preview, the rows sit on the left and the preview on the right. */
-const Group = ({ id, title, help, preview, children }: { id: string; title: string; help?: string; preview?: ComponentChildren; children: ComponentChildren }) => (
+const Group = ({
+  id,
+  title,
+  help,
+  preview,
+  children,
+}: {
+  id: string;
+  title: string;
+  help?: string;
+  preview?: ComponentChildren;
+  children: ComponentChildren;
+}) => (
   <section id={id} class={`ligungi-card ligungi-settings__card ligungi-prefs-group${preview ? ' ligungi-prefs-group--preview' : ''}`}>
     <h2>{title}</h2>
     {help && <p class="ligungi-prefs-group__help">{help}</p>}
@@ -44,8 +77,7 @@ const SAMPLE = (() => {
 const SpeechSettings = () => {
   const s = useT().settings;
   const { spokenStyle, spokenPlaces } = useStore(prefs);
-  const toggle = (place: SpeechPlace, on: boolean) =>
-    updatePrefs({ spokenPlaces: SPEECH_PLACES.filter((p) => (p === place ? on : spokenPlaces.includes(p))) });
+  const toggle = (place: SpeechPlace, on: boolean) => updatePrefs({ spokenPlaces: SPEECH_PLACES.filter((p) => (p === place ? on : spokenPlaces.includes(p))) });
   return (
     <>
       <div class="ligungi-setting">
@@ -63,7 +95,13 @@ const SpeechSettings = () => {
         <fieldset class="ligungi-speech-places">
           <legend class="ligungi-choice__legend">{s.spokenPlaces}</legend>
           {SPEECH_PLACES.map((place) => (
-            <Checkbox key={place} id={`pref-speech-${place}`} checked={spokenPlaces.includes(place)} label={s.spokenPlaceNames[place]} onChange={(on) => toggle(place, on)} />
+            <Checkbox
+              key={place}
+              id={`pref-speech-${place}`}
+              checked={spokenPlaces.includes(place)}
+              label={s.spokenPlaceNames[place]}
+              onChange={(on) => toggle(place, on)}
+            />
           ))}
           <small class="form-help">{s.spokenPlacesHelp}</small>
           <button type="button" class="button button-empty" onClick={() => speakSample(SAMPLE.start, SAMPLE.move)}>
@@ -191,217 +229,253 @@ export const SettingsPage = () => {
 
   return (
     <SettingsShell active="settings" title={s.title}>
-        <nav class="ligungi-chips ligungi-prefs-index" aria-label={s.groupsIndex}>
-          {GROUPS.map(([id, label]) => (
-            <button key={id} type="button" class="ligungi-chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              {label(s)}
-            </button>
-          ))}
-        </nav>
-        <form class="form3 ligungi-prefs" onSubmit={(e) => e.preventDefault()}>
-          <Group id="prefs-appearance" title={s.groupAppearance} help={s.groupAppearanceHelp} preview={<PiecePreview />}>
-            {choice('lang', s.language, [['auto', s.auto], ...LANGS.map((lang): [Prefs['lang'], string] => [lang, languageName(lang)])], { onChange: (lang) => void setLanguage(lang) })}
-            {choice('theme', s.theme, THEMES.map((theme) => [theme, themeLabel(t, theme)]))}
-            {choice('boardView', s.boardView, BOARD_VIEWS.map((view) => [view, s.boardViews[view]]), { help: s.boardViewHelp })}
-            {choice(
-              'boardTheme',
-              s.boardTheme,
-              BOARD_THEMES.map((name) => [name, boardThemeLabel(s, name)]),
-              { help: s.boardThemeHelp, layout: 'row' },
-            )}
-            {current.boardTheme === 'custom' && <CustomBoardColors />}
-            {choice(
-              'pieceShape',
-              s.pieceShape,
-              PIECE_SHAPES.map((shape) => [shape, shapeLabel(s, shape)]),
-              { help: s.pieceShapeHelp },
-            )}
-            {choice(
-              'pieceStyle',
-              s.pieceStyle,
-              PIECE_STYLES.map((style) => [style, styleLabel(s, style)]),
-              { help: s.pieceStyleHelp },
-            )}
-            {current.pieceStyle === 'kanji' && (
-              <div class="ligungi-setting">
-                <OptionCards
-                  name="pref-kanjiFont"
-                  legend={s.kanjiFont}
-                  layout="row"
-                  value={current.kanjiFont}
-                  options={KANJI_FONTS.map((font) => ({
-                    value: font,
-                    label: { system: s.kanjiFontSystem, brush: s.kanjiFontBrush, serif: s.kanjiFontSerif, gothic: s.kanjiFontGothic, pop: s.kanjiFontPop }[font],
-                    icon: (
-                      <span class={`ligungi-font-sample ligungi-font-sample--${font}`} aria-hidden="true">
-                        帥
-                      </span>
-                    ),
-                  }))}
-                  onChange={(kanjiFont) => updatePrefs({ kanjiFont })}
-                  help={s.kanjiFontHelp}
-                />
-              </div>
-            )}
-            {(current.pieceStyle === 'kanji' || current.pieceStyle === 'letters') &&
-              choice(
-                'opponentPieces',
-                s.opponentPieces,
-                OPPONENT_PIECES.map((value) => [value, value === 'turned' ? s.opponentPiecesTurned : s.opponentPiecesUpright]),
-                { help: s.opponentPiecesHelp },
-              )}
-            <div class="ligungi-setting">
-              {current.pieceShape === 'koma' ? (
-                <OptionCards
-                  name="pref-komaPalette"
-                  legend={s.pieceColors}
-                  layout="row"
-                  value={current.komaPalette}
-                  options={PIECE_PALETTES.koma.map((palette) => ({
-                    value: palette,
-                    label: paletteLabel(s, palette),
-                    icon: <Swatch faces={paletteFaces(palette, current.customPieces)} />,
-                  }))}
-                  onChange={(komaPalette) => updatePrefs({ komaPalette })}
-                />
-              ) : (
-                <OptionCards
-                  name="pref-discPalette"
-                  legend={s.pieceColors}
-                  layout="row"
-                  value={current.discPalette}
-                  options={PIECE_PALETTES.disc.map((palette) => ({
-                    value: palette,
-                    label: paletteLabel(s, palette),
-                    icon: <Swatch faces={paletteFaces(palette, current.customPieces)} />,
-                  }))}
-                  onChange={(discPalette) => updatePrefs({ discPalette })}
-                />
-              )}
-            </div>
-            {(current.pieceShape === 'koma' ? current.komaPalette : current.discPalette) === 'custom' && <CustomPieceColors />}
-            <SettingRow title={s.moveGuides} htmlFor="pref-moveGuides" help={current.pieceShape === 'koma' ? s.moveGuidesKoma : s.moveGuidesHelp}>
-              <Toggle
-                id="pref-moveGuides"
-                checked={current.moveGuides && current.pieceShape === 'disc'}
-                disabled={current.pieceShape === 'koma'}
-                label={s.moveGuides}
-                onChange={(moveGuides) => updatePrefs({ moveGuides })}
-              />
-            </SettingRow>
-            {choice('towerContents', s.towerContents, TOWER_CONTENTS.map((mode) => [mode, s.towerContentsModes[mode]]), { help: s.towerContentsHelp })}
-            {toggle('coordinates', s.coordinates, s.coordinatesHelp)}
-            {choice(
-              'zoom',
-              s.boardSize,
-              [
-                [BOARD_SIZES[0], s.sizeSmall],
-                [BOARD_SIZES[1], s.sizeMedium],
-                [BOARD_SIZES[2], s.sizeLarge],
-                [BOARD_SIZES[3], s.sizeMax],
-              ],
-              {
-                help: (
-                  <a href="/analysis" target="_blank" rel="noopener">
-                    {s.viewOnBoard}
-                  </a>
-                ),
-              },
-            )}
-          </Group>
-
-          <Group id="prefs-game" title={s.groupGame} help={s.groupGameHelp}>
-            {choice('confirmMove', s.confirmMove, CONFIRM_MOVES.map((value) => [value, s.confirmMoves[value]]), { help: s.confirmMoveHelp })}
-            {toggle('keyboardMove', s.keyboardMove, s.keyboardMoveHelp)}
-            {toggle('zen', s.zen, s.zenHelp)}
-            {toggle('zenKey', s.zenKey, s.zenKeyHelp)}
-            <SettingRow title={s.sound} htmlFor="pref-sound" help={s.soundHelp}>
-              <div class="ligungi-setting__inline">
-                <button type="button" class="button button-empty" onClick={() => playSound('move')}>
-                  {s.test}
-                </button>
-                <Toggle id="pref-sound" checked={current.sound} label={s.sound} onChange={(sound) => updatePrefs({ sound })} />
-              </div>
-            </SettingRow>
+      <nav class="ligungi-chips ligungi-prefs-index" aria-label={s.groupsIndex}>
+        {GROUPS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            class="ligungi-chip"
+            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            {label(s)}
+          </button>
+        ))}
+      </nav>
+      <form class="form3 ligungi-prefs" onSubmit={(e) => e.preventDefault()}>
+        <Group id="prefs-appearance" title={s.groupAppearance} help={s.groupAppearanceHelp} preview={<PiecePreview />}>
+          {choice('lang', s.language, [['auto', s.auto], ...LANGS.map((lang): [Prefs['lang'], string] => [lang, languageName(lang)])], {
+            onChange: (lang) => void setLanguage(lang),
+          })}
+          {choice(
+            'theme',
+            s.theme,
+            THEMES.map((theme) => [theme, themeLabel(t, theme)]),
+          )}
+          {choice(
+            'boardView',
+            s.boardView,
+            BOARD_VIEWS.map((view) => [view, s.boardViews[view]]),
+            { help: s.boardViewHelp },
+          )}
+          {choice(
+            'boardTheme',
+            s.boardTheme,
+            BOARD_THEMES.map((name) => [name, boardThemeLabel(s, name)]),
+            { help: s.boardThemeHelp, layout: 'row' },
+          )}
+          {current.boardTheme === 'custom' && <CustomBoardColors />}
+          {choice(
+            'pieceShape',
+            s.pieceShape,
+            PIECE_SHAPES.map((shape) => [shape, shapeLabel(s, shape)]),
+            { help: s.pieceShapeHelp },
+          )}
+          {choice(
+            'pieceStyle',
+            s.pieceStyle,
+            PIECE_STYLES.map((style) => [style, styleLabel(s, style)]),
+            { help: s.pieceStyleHelp },
+          )}
+          {current.pieceStyle === 'kanji' && (
             <div class="ligungi-setting">
               <OptionCards
-                name="pref-soundSet"
-                legend={s.soundSet}
-                layout="segmented"
-                value={current.soundSet}
-                options={SOUND_SETS.map((value) => ({ value, label: s.soundSets[value] }))}
-                onChange={(soundSet) => {
-                  updatePrefs({ soundSet });
-                  playSound('move');
-                }}
-                help={s.soundSetHelp}
-              />
-            </div>
-            {choice('byoyomiCount', s.byoyomiCount, BYOYOMI_COUNTS.map((value) => [value, s.byoyomiCounts[value]]), { help: s.byoyomiCountHelp })}
-            {choice('spokenMoves', s.spokenMoves, SPOKEN_MOVES.map((value) => [value, s.spokenMovesOptions[value]]), { help: s.spokenMovesHelp })}
-            {current.spokenMoves !== 'off' && <SpeechSettings />}
-            <SettingRow
-              title={s.notifications}
-              htmlFor="pref-notifications"
-              help={permission === 'unsupported' ? s.notificationsUnsupported : permission === 'denied' ? s.notificationsBlocked : s.notificationsHelp}
-            >
-              <Toggle
-                id="pref-notifications"
-                checked={current.notifications && permission === 'granted'}
-                disabled={permission === 'unsupported'}
-                label={s.notifications}
-                onChange={(on) => {
-                  if (on) void enableNotifications({ title: s.notifications, body: s.notificationsSample });
-                  else updatePrefs({ notifications: false });
-                }}
-              />
-            </SettingRow>
-            <PushSetting />
-            <div class="ligungi-setting ligungi-tap-setting">
-              <OptionCards
-                name="pref-towerTap"
-                legend={s.towerTap}
+                name="pref-kanjiFont"
+                legend={s.kanjiFont}
                 layout="row"
-                value={current.towerTap}
-                options={TOWER_TAPS.map((value) => ({ value, label: s.towerTaps[value] }))}
-                onChange={(towerTap) => updatePrefs({ towerTap })}
-                help={s.towerTapHelp}
+                value={current.kanjiFont}
+                options={KANJI_FONTS.map((font) => ({
+                  value: font,
+                  label: { system: s.kanjiFontSystem, brush: s.kanjiFontBrush, serif: s.kanjiFontSerif, gothic: s.kanjiFontGothic, pop: s.kanjiFontPop }[font],
+                  icon: (
+                    <span class={`ligungi-font-sample ligungi-font-sample--${font}`} aria-hidden="true">
+                      帥
+                    </span>
+                  ),
+                }))}
+                onChange={(kanjiFont) => updatePrefs({ kanjiFont })}
+                help={s.kanjiFontHelp}
               />
-              <TowerTapPreview mode={current.towerTap} />
             </div>
-            {toggle('hoverReach', s.hoverReach, s.hoverReachHelp)}
-            {toggle('animation', s.animation, s.animationHelp)}
-            {toggle('hidePieces', s.hidePieces, s.hidePiecesHelp)}
-            {current.hidePieces && toggle('peekPieces', s.peekPieces, s.peekPiecesHelp)}
-          </Group>
-
-          <Group id="prefs-record" title={s.groupRecord} help={s.groupRecordHelp} preview={<MoveListPreview />}>
-            {choice(
-              'pieceNames',
-              s.pieceNames,
-              [
-                ['local', s.pieceNamesLocal],
-                ['ja', s.pieceNamesJapanese],
-              ],
-              { help: s.pieceNamesHelp },
+          )}
+          {(current.pieceStyle === 'kanji' || current.pieceStyle === 'letters') &&
+            choice(
+              'opponentPieces',
+              s.opponentPieces,
+              OPPONENT_PIECES.map((value) => [value, value === 'turned' ? s.opponentPiecesTurned : s.opponentPiecesUpright]),
+              { help: s.opponentPiecesHelp },
             )}
-            {choice(
-              'notation',
-              s.notation,
-              [
-                ['named', s.notationNamed],
-                ['rulebook', s.notationRulebook],
-                ['machine', s.notationMachine],
-              ],
-              { help: s.notationHelp },
+          <div class="ligungi-setting">
+            {current.pieceShape === 'koma' ? (
+              <OptionCards
+                name="pref-komaPalette"
+                legend={s.pieceColors}
+                layout="row"
+                value={current.komaPalette}
+                options={PIECE_PALETTES.koma.map((palette) => ({
+                  value: palette,
+                  label: paletteLabel(s, palette),
+                  icon: <Swatch faces={paletteFaces(palette, current.customPieces)} />,
+                }))}
+                onChange={(komaPalette) => updatePrefs({ komaPalette })}
+              />
+            ) : (
+              <OptionCards
+                name="pref-discPalette"
+                legend={s.pieceColors}
+                layout="row"
+                value={current.discPalette}
+                options={PIECE_PALETTES.disc.map((palette) => ({
+                  value: palette,
+                  label: paletteLabel(s, palette),
+                  icon: <Swatch faces={paletteFaces(palette, current.customPieces)} />,
+                }))}
+                onChange={(discPalette) => updatePrefs({ discPalette })}
+              />
             )}
-          </Group>
+          </div>
+          {(current.pieceShape === 'koma' ? current.komaPalette : current.discPalette) === 'custom' && <CustomPieceColors />}
+          <SettingRow title={s.moveGuides} htmlFor="pref-moveGuides" help={current.pieceShape === 'koma' ? s.moveGuidesKoma : s.moveGuidesHelp}>
+            <Toggle
+              id="pref-moveGuides"
+              checked={current.moveGuides && current.pieceShape === 'disc'}
+              disabled={current.pieceShape === 'koma'}
+              label={s.moveGuides}
+              onChange={(moveGuides) => updatePrefs({ moveGuides })}
+            />
+          </SettingRow>
+          {choice(
+            'towerContents',
+            s.towerContents,
+            TOWER_CONTENTS.map((mode) => [mode, s.towerContentsModes[mode]]),
+            { help: s.towerContentsHelp },
+          )}
+          {toggle('coordinates', s.coordinates, s.coordinatesHelp)}
+          {choice(
+            'zoom',
+            s.boardSize,
+            [
+              [BOARD_SIZES[0], s.sizeSmall],
+              [BOARD_SIZES[1], s.sizeMedium],
+              [BOARD_SIZES[2], s.sizeLarge],
+              [BOARD_SIZES[3], s.sizeMax],
+            ],
+            {
+              help: (
+                <a href="/analysis" target="_blank" rel="noopener">
+                  {s.viewOnBoard}
+                </a>
+              ),
+            },
+          )}
+        </Group>
 
-          <Group id="prefs-accessibility" title={s.groupAccessibility} help={s.groupAccessibilityHelp}>
-            {toggle('screenReader', t.blind.setting, t.blind.settingHelp)}
-          </Group>
-        </form>
-        <p class="ligungi-notice">{s.saved}</p>
+        <Group id="prefs-game" title={s.groupGame} help={s.groupGameHelp}>
+          {choice(
+            'confirmMove',
+            s.confirmMove,
+            CONFIRM_MOVES.map((value) => [value, s.confirmMoves[value]]),
+            { help: s.confirmMoveHelp },
+          )}
+          {toggle('keyboardMove', s.keyboardMove, s.keyboardMoveHelp)}
+          {toggle('zen', s.zen, s.zenHelp)}
+          {toggle('zenKey', s.zenKey, s.zenKeyHelp)}
+          <SettingRow title={s.sound} htmlFor="pref-sound" help={s.soundHelp}>
+            <div class="ligungi-setting__inline">
+              <button type="button" class="button button-empty" onClick={() => playSound('move')}>
+                {s.test}
+              </button>
+              <Toggle id="pref-sound" checked={current.sound} label={s.sound} onChange={(sound) => updatePrefs({ sound })} />
+            </div>
+          </SettingRow>
+          <div class="ligungi-setting">
+            <OptionCards
+              name="pref-soundSet"
+              legend={s.soundSet}
+              layout="segmented"
+              value={current.soundSet}
+              options={SOUND_SETS.map((value) => ({ value, label: s.soundSets[value] }))}
+              onChange={(soundSet) => {
+                updatePrefs({ soundSet });
+                playSound('move');
+              }}
+              help={s.soundSetHelp}
+            />
+          </div>
+          {choice(
+            'byoyomiCount',
+            s.byoyomiCount,
+            BYOYOMI_COUNTS.map((value) => [value, s.byoyomiCounts[value]]),
+            { help: s.byoyomiCountHelp },
+          )}
+          {choice(
+            'spokenMoves',
+            s.spokenMoves,
+            SPOKEN_MOVES.map((value) => [value, s.spokenMovesOptions[value]]),
+            { help: s.spokenMovesHelp },
+          )}
+          {current.spokenMoves !== 'off' && <SpeechSettings />}
+          <SettingRow
+            title={s.notifications}
+            htmlFor="pref-notifications"
+            help={permission === 'unsupported' ? s.notificationsUnsupported : permission === 'denied' ? s.notificationsBlocked : s.notificationsHelp}
+          >
+            <Toggle
+              id="pref-notifications"
+              checked={current.notifications && permission === 'granted'}
+              disabled={permission === 'unsupported'}
+              label={s.notifications}
+              onChange={(on) => {
+                if (on) void enableNotifications({ title: s.notifications, body: s.notificationsSample });
+                else updatePrefs({ notifications: false });
+              }}
+            />
+          </SettingRow>
+          <PushSetting />
+          <div class="ligungi-setting ligungi-tap-setting">
+            <OptionCards
+              name="pref-towerTap"
+              legend={s.towerTap}
+              layout="row"
+              value={current.towerTap}
+              options={TOWER_TAPS.map((value) => ({ value, label: s.towerTaps[value] }))}
+              onChange={(towerTap) => updatePrefs({ towerTap })}
+              help={s.towerTapHelp}
+            />
+            <TowerTapPreview mode={current.towerTap} />
+          </div>
+          {toggle('hoverReach', s.hoverReach, s.hoverReachHelp)}
+          {toggle('animation', s.animation, s.animationHelp)}
+          {toggle('hidePieces', s.hidePieces, s.hidePiecesHelp)}
+          {current.hidePieces && toggle('peekPieces', s.peekPieces, s.peekPiecesHelp)}
+        </Group>
+
+        <Group id="prefs-record" title={s.groupRecord} help={s.groupRecordHelp} preview={<MoveListPreview />}>
+          {choice(
+            'pieceNames',
+            s.pieceNames,
+            [
+              ['local', s.pieceNamesLocal],
+              ['ja', s.pieceNamesJapanese],
+            ],
+            { help: s.pieceNamesHelp },
+          )}
+          {choice(
+            'notation',
+            s.notation,
+            [
+              ['named', s.notationNamed],
+              ['rulebook', s.notationRulebook],
+              ['machine', s.notationMachine],
+            ],
+            { help: s.notationHelp },
+          )}
+        </Group>
+
+        <Group id="prefs-accessibility" title={s.groupAccessibility} help={s.groupAccessibilityHelp}>
+          {toggle('screenReader', t.blind.setting, t.blind.settingHelp)}
+        </Group>
+      </form>
+      <p class="ligungi-notice">{s.saved}</p>
     </SettingsShell>
   );
 };

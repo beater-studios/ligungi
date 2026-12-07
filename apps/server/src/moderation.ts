@@ -116,8 +116,7 @@ export class Moderation {
   /** The suspension in force, or `null` once it has ended (an ended one is simply ignored). */
   suspension(userId: string): Suspension | null {
     const row = this.#db.prepare('select suspended_until, suspension_reason from users where id = ?').get(userId) as
-      | { suspended_until: number | null; suspension_reason: string | null }
-      | undefined;
+      { suspended_until: number | null; suspension_reason: string | null } | undefined;
     if (!row || row.suspended_until === null || row.suspended_until <= this.#now()) return null;
     return { until: row.suspended_until >= PERMANENT_SUSPENSION ? null : row.suspended_until, reason: row.suspension_reason ?? '' };
   }
@@ -195,11 +194,9 @@ export class Moderation {
 
   /** The latest log entries, all of them or about one user. */
   entries(targetId: string | null = null, limit = 100): ModLogEntry[] {
-    const rows = (
-      targetId === null
-        ? this.#db.prepare('select * from mod_log order by id desc limit ?').all(limit)
-        : this.#db.prepare('select * from mod_log where target_id = ? order by id desc limit ?').all(targetId, limit)
-    ) as unknown as LogRow[];
+    const rows = (targetId === null
+      ? this.#db.prepare('select * from mod_log order by id desc limit ?').all(limit)
+      : this.#db.prepare('select * from mod_log where target_id = ? order by id desc limit ?').all(targetId, limit)) as unknown as LogRow[];
     return rows.map(toEntry);
   }
 }

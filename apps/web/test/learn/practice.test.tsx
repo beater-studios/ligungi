@@ -76,7 +76,7 @@ describe('a practice position', () => {
     expect(next.getAttribute('href')).toBe(`/practice/${NEXT.id}`);
   });
 
-  it("starts over without the reply the computer was still thinking about", async () => {
+  it('starts over without the reply the computer was still thinking about', async () => {
     computer.answer = () => LINE.reply;
     await openSite(`/practice/${ID}`);
     await playOnBoard(LINE.first);

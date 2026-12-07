@@ -47,7 +47,10 @@ describe('draft styles', () => {
   });
 
   it('builds towers where the style says', () => {
-    for (const [style, rank] of [[DRAFT_STYLES.towers, 2], [DRAFT_STYLES.steps, 1]] as const) {
+    for (const [style, rank] of [
+      [DRAFT_STYLES.towers, 2],
+      [DRAFT_STYLES.steps, 1],
+    ] as const) {
       const tall = seeds.flatMap((seed) => towers(draft({ white: style, black: style }, seed), 'white').filter((tower) => tower.height > 1));
       expect(tall.length).toBeGreaterThan(seeds.length);
       const onRank = tall.filter((tower) => relativeRank(tower.square, 'white') === rank).length;

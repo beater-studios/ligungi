@@ -29,9 +29,10 @@ export const followingFeed = (deps: AppDeps, userId: string): FeedItem[] => {
   const played = games.history.activityGames(followed, since, FEED_MAX * 2).filter(({ game }) => !seen.has(game.id) && Boolean(seen.add(game.id)));
   const items: FeedItem[] = [
     ...played.map(({ userId: id, at, game }): FeedItem => ({ user: { id, name: names.get(id) ?? '' }, event: { kind: 'game', at, game } })),
-    ...studies
-      .createdBy(followed, since, FEED_MAX)
-      .map(({ ownerId, ownerName, id, title, at }): FeedItem => ({ user: { id: ownerId, name: ownerName }, event: { kind: 'study', at, study: { id, title } } })),
+    ...studies.createdBy(followed, since, FEED_MAX).map(({ ownerId, ownerName, id, title, at }): FeedItem => ({
+      user: { id: ownerId, name: ownerName },
+      event: { kind: 'study', at, study: { id, title } },
+    })),
   ];
   return items.sort((a, b) => b.event.at - a.event.at).slice(0, FEED_MAX);
 };

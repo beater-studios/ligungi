@@ -75,19 +75,35 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
       ) : (
         <>
           <p class="ligungi-mod-panel__status">
-            {suspension === null ? t.mod.notSuspended : suspension.until === null ? t.mod.suspendedForever : t.mod.suspendedUntil(formatDate(t, suspension.until))}
+            {suspension === null
+              ? t.mod.notSuspended
+              : suspension.until === null
+                ? t.mod.suspendedForever
+                : t.mod.suspendedUntil(formatDate(t, suspension.until))}
             {suspension && ` ${t.mod.reasonLabel(asSentence(suspension.reason))}`} {t.mod.openReports(view.openReports)}
           </p>
           <div class="ligungi-mod-panel__actions">
-            <button type="button" class={`button button-empty${action === 'suspend' ? ' active' : ''}`} onClick={() => start(action === 'suspend' ? null : 'suspend')}>
+            <button
+              type="button"
+              class={`button button-empty${action === 'suspend' ? ' active' : ''}`}
+              onClick={() => start(action === 'suspend' ? null : 'suspend')}
+            >
               {t.mod.suspend}
             </button>
             {suspension && (
-              <button type="button" class={`button button-empty${action === 'unsuspend' ? ' active' : ''}`} onClick={() => start(action === 'unsuspend' ? null : 'unsuspend')}>
+              <button
+                type="button"
+                class={`button button-empty${action === 'unsuspend' ? ' active' : ''}`}
+                onClick={() => start(action === 'unsuspend' ? null : 'unsuspend')}
+              >
                 {t.mod.unsuspend}
               </button>
             )}
-            <button type="button" class={`button button-empty${action === 'rename' ? ' active' : ''}`} onClick={() => start(action === 'rename' ? null : 'rename')}>
+            <button
+              type="button"
+              class={`button button-empty${action === 'rename' ? ' active' : ''}`}
+              onClick={() => start(action === 'rename' ? null : 'rename')}
+            >
               {t.mod.rename}
             </button>
             <button
@@ -140,7 +156,9 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
                   onInput={(e) => setReason((e.target as HTMLInputElement).value)}
                 />
               </Field>
-              <SubmitButton disabled={busy}>{{ suspend: t.mod.suspend, unsuspend: t.mod.unsuspend, rename: t.mod.rename, clearProfile: t.mod.clearProfile }[action]}</SubmitButton>
+              <SubmitButton disabled={busy}>
+                {{ suspend: t.mod.suspend, unsuspend: t.mod.unsuspend, rename: t.mod.rename, clearProfile: t.mod.clearProfile }[action]}
+              </SubmitButton>
             </form>
           )}
         </>

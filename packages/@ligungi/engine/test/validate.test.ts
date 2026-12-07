@@ -23,12 +23,21 @@ describe('position problems (board editor)', () => {
   it('needs exactly one Marshal per side, on the board', () => {
     expect(positionProblems(build({ a1: 'P', b1: 'M', c1: 'M' }))).toContainEqual({ kind: 'marshalCount', color: 'white', count: 2 });
     expect(positionProblems(build({ i9: 'p' }, { hands: { black: { marshal: 1 } } }))).toEqual(
-      expect.arrayContaining([{ kind: 'marshalCount', color: 'black', count: 0 }, { kind: 'marshalInHand', color: 'black' }]),
+      expect.arrayContaining([
+        { kind: 'marshalCount', color: 'black', count: 0 },
+        { kind: 'marshalInHand', color: 'black' },
+      ]),
     );
   });
 
   it('keeps piece counts, tower heights and the Marshal on top within the rules', () => {
-    expect(positionProblems(build({ a2: 'P', b2: 'P', c2: 'P', d2: 'P', e2: 'P' }))).toContainEqual({ kind: 'tooMany', color: 'white', role: 'soldier', count: 5, max: 4 });
+    expect(positionProblems(build({ a2: 'P', b2: 'P', c2: 'P', d2: 'P', e2: 'P' }))).toContainEqual({
+      kind: 'tooMany',
+      color: 'white',
+      role: 'soldier',
+      count: 5,
+      max: 4,
+    });
     expect(positionProblems(build({ e5: 'PPF' }, { mode: 'intermediate' }))).toContainEqual({ kind: 'tooHigh', square: sq('e5'), height: 3, max: 2 });
     expect(positionProblems(build({ e5: 'PPF' }))).toEqual([]);
     expect(positionProblems(build({ a1: 'MP' }))).toContainEqual({ kind: 'marshalCovered', square: sq('a1') });
@@ -64,7 +73,13 @@ describe('position problems in each phase (study start positions)', () => {
   it('still refuses in the draft what no draft can reach', () => {
     expect(phaseProblems(draft({ a1: 'M', b1: 'M' }))).toContainEqual({ kind: 'marshalCount', color: 'white', count: 2 });
     expect(phaseProblems(draft({ a1: 'MP' }))).toContainEqual({ kind: 'marshalCovered', square: sq('a1') });
-    expect(phaseProblems(draft({ a2: 'P', b2: 'P', c2: 'P', d2: 'P', e2: 'P' }))).toContainEqual({ kind: 'tooMany', color: 'white', role: 'soldier', count: 5, max: 4 });
+    expect(phaseProblems(draft({ a2: 'P', b2: 'P', c2: 'P', d2: 'P', e2: 'P' }))).toContainEqual({
+      kind: 'tooMany',
+      color: 'white',
+      role: 'soldier',
+      count: 5,
+      max: 4,
+    });
   });
 
   it('checks a play position exactly as the board editor does', () => {

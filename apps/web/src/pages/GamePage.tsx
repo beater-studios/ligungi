@@ -42,7 +42,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const { confirmMove } = useStore(prefs);
   const listedMove = useMoveText();
   const [confirming, setConfirming] = useState<'resign' | 'draw' | null>(null);
-  const previous = useRef<Pick<GameView, 'status' | 'drawOffer' | 'takebackOffer' | 'rematchOffer'> & { plies: number } | null>(null);
+  const previous = useRef<(Pick<GameView, 'status' | 'drawOffer' | 'takebackOffer' | 'rematchOffer'> & { plies: number }) | null>(null);
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
   const { view, receivedAt, error } = useGameSocket(id, setNotice);
@@ -132,7 +132,13 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const moves = useMemo(() => (replay && myTurn ? legalMoves(replay.game.position) : []), [replay, myTurn]);
   // Correspondence draft, on the opponent's turn: the viewer plans their next placements on the board.
   const queuing = Boolean(
-    view && you && live && view.status === 'started' && view.daysPerMove !== null && replay?.game.position.phase === 'draft' && replay.game.position.turn !== you,
+    view &&
+    you &&
+    live &&
+    view.status === 'started' &&
+    view.daysPerMove !== null &&
+    replay?.game.position.phase === 'draft' &&
+    replay.game.position.turn !== you,
   );
   const plan = useMemo(
     () => (queuing && replay && view && you ? draftPlan(replay.game.position, view.draftQueue, you) : null),
@@ -258,9 +264,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const started = view.status === 'started';
   const turn = replay.game.position.turn;
   const { action, offer } = gameCommands(view.id);
-  const giveTime = view.canGiveTime
-    ? { label: t.game.giveTime(EXTRA_TIME_SECONDS), onClick: () => socket.send({ t: 'moretime', game: view.id }) }
-    : null;
+  const giveTime = view.canGiveTime ? { label: t.game.giveTime(EXTRA_TIME_SECONDS), onClick: () => socket.send({ t: 'moretime', game: view.id }) } : null;
   const doneAvailable = myTurn && position.phase === 'draft' && moves.some((m) => m.kind === 'done');
 
   const player = (color: Color): RoundPlayer => {
@@ -286,16 +290,28 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const byoyomi = isByoyomi(view.timeControl) ? view.timeControl : null;
   const clocks = view.clock
     ? {
-        white: { ms: view.clock.white, since: receivedAt, running: started && view.clock.running === 'white', mine: you === 'white', giveTime: opponent === 'white' ? giveTime : null, byoyomi },
-        black: { ms: view.clock.black, since: receivedAt, running: started && view.clock.running === 'black', mine: you === 'black', giveTime: opponent === 'black' ? giveTime : null, byoyomi },
+        white: {
+          ms: view.clock.white,
+          since: receivedAt,
+          running: started && view.clock.running === 'white',
+          mine: you === 'white',
+          giveTime: opponent === 'white' ? giveTime : null,
+          byoyomi,
+        },
+        black: {
+          ms: view.clock.black,
+          since: receivedAt,
+          running: started && view.clock.running === 'black',
+          mine: you === 'black',
+          giveTime: opponent === 'black' ? giveTime : null,
+          byoyomi,
+        },
       }
     : view.daysPerMove && started
       ? { white: correspondenceClock('white'), black: correspondenceClock('black') }
       : null;
 
-  const status = started
-    ? t.turnStatus(position.phase === 'draft', turn, myTurn ? 'you' : null)
-    : outcomeText(t, view.outcome, view.status === 'aborted');
+  const status = started ? t.turnStatus(position.phase === 'draft', turn, myTurn ? 'you' : null) : outcomeText(t, view.outcome, view.status === 'aborted');
 
   const pendingText = pending ? (({ text, full }) => full ?? text)(listedMove(position, pending)) : null;
   const controls = (
@@ -312,19 +328,13 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     />
   );
 
-  const queuePanel = plan ? (
-    <DraftQueue plan={plan} canDone={planMoves.some((m) => m.kind === 'done')} onChange={sendQueue} />
-  ) : null;
+  const queuePanel = plan ? <DraftQueue plan={plan} canDone={planMoves.some((m) => m.kind === 'done')} onChange={sendQueue} /> : null;
   const info = <GameInfo view={view} notice={notice} premove={premove} />;
   // Between two accounts, their record so far, from the viewer's side when they play; reloaded when the game ends.
   const [whiteUser, blackUser] = [view.players.white.user, view.players.black.user];
   const crosstable =
     whiteUser && blackUser ? (
-      <Crosstable
-        a={(you === 'black' ? blackUser : whiteUser).name}
-        b={(you === 'black' ? whiteUser : blackUser).name}
-        version={view.status}
-      />
+      <Crosstable a={(you === 'black' ? blackUser : whiteUser).name} b={(you === 'black' ? whiteUser : blackUser).name} version={view.status} />
     ) : null;
   const side = (
     <>
@@ -387,9 +397,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               ? { draw: t.game.drawDeclined, takeback: t.game.takebackDeclined, rematch: t.game.rematchDeclined }[declined]
               : null
       }
-      {...(you && started
-        ? { commands: { resign: () => action('resign'), draw: () => offer('draw', view.drawOffer === opponent ? 'accept' : 'offer') } }
-        : {})}
+      {...(you && started ? { commands: { resign: () => action('resign'), draw: () => offer('draw', view.drawOffer === opponent ? 'accept' : 'offer') } } : {})}
       controls={
         <>
           {queuePanel}

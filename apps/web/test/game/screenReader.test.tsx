@@ -41,7 +41,10 @@ const command = async (text: string): Promise<string[]> => {
 const beginner = (overrides: Partial<GameView> = {}) => gameView({ mode: 'beginner', canAbort: false, ...overrides });
 
 /** The keyboard board's button for a square, found by how it is read (`5-9`). */
-const square = (name: string) => findAll<HTMLButtonElement>('.ligungi-blind__square').find((button) => button.getAttribute('aria-label')?.startsWith(`${name}:`) || button.getAttribute('aria-label')?.startsWith(`${name},`));
+const square = (name: string) =>
+  findAll<HTMLButtonElement>('.ligungi-blind__square').find(
+    (button) => button.getAttribute('aria-label')?.startsWith(`${name}:`) || button.getAttribute('aria-label')?.startsWith(`${name},`),
+  );
 const keyOn = async (element: Element, key: string) => {
   await act(() => {
     element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));

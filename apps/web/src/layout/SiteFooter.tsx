@@ -111,7 +111,8 @@ export const SiteFooter = () => {
               ` (${COMMIT})`
             ) : (
               <>
-                {' '}(
+                {' '}
+                (
                 <a href={`${SOURCE_URL}/commit/${COMMIT}`} target="_blank" rel="noopener noreferrer">
                   {COMMIT}
                 </a>

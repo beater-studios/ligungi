@@ -79,7 +79,10 @@ export const AnalysisPage = () => {
         .catch((err: Error) => setError(err.message));
     } else if (fen) {
       // A set-up position, with the moves played from it when they came along (an imported game, a game against the computer).
-      const moves = (params.get('moves') ?? '').split(',').map(parseMove).filter((m): m is Move => Boolean(m));
+      const moves = (params.get('moves') ?? '')
+        .split(',')
+        .map(parseMove)
+        .filter((m): m is Move => Boolean(m));
       try {
         local.reset(parseFen(fen), moves);
       } catch {
@@ -87,7 +90,10 @@ export const AnalysisPage = () => {
       }
     } else if (queryMode && (MODES as readonly string[]).includes(queryMode)) {
       const first = params.get('first') === 'black' ? 'black' : 'white';
-      const moves = (params.get('moves') ?? '').split(',').map(parseMove).filter((m): m is Move => Boolean(m));
+      const moves = (params.get('moves') ?? '')
+        .split(',')
+        .map(parseMove)
+        .filter((m): m is Move => Boolean(m));
       local.reset(initialPosition(queryMode, first, { freeDraft: params.get('free') === '1' }), moves);
       setMode(queryMode);
     }
@@ -119,7 +125,14 @@ export const AnalysisPage = () => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      const keys: Record<string, number> = { ArrowLeft: current - 1, ArrowRight: current + 1, ArrowUp: 0, Home: 0, ArrowDown: replay.moves.length, End: replay.moves.length };
+      const keys: Record<string, number> = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        ArrowUp: 0,
+        Home: 0,
+        ArrowDown: replay.moves.length,
+        End: replay.moves.length,
+      };
       const next = keys[event.key];
       if (next === undefined) return;
       event.preventDefault();
@@ -161,9 +174,7 @@ export const AnalysisPage = () => {
     }
   }
 
-  const status = outcome
-    ? outcomeText(t, outcome)
-    : t.turnStatus(position.phase === 'draft', position.turn, null);
+  const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, null);
 
   return (
     <main class={`analyse variant-crazyhouse${tap.strip ? ' ligungi-has-strip' : ''}`}>
@@ -174,16 +185,14 @@ export const AnalysisPage = () => {
             <div class="game__meta__infos" data-icon={icons.Microscope}>
               <div>
                 <div class="header">
-                  <div class="setup">{t.analysis.title} · {t.modes[local.start.mode]}</div>
+                  <div class="setup">
+                    {t.analysis.title} · {t.modes[local.start.mode]}
+                  </div>
                 </div>
               </div>
             </div>
           </section>
-          {source && (
-            <section>
-              {t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}
-            </section>
-          )}
+          {source && <section>{t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}</section>}
           <section class="status">{status}</section>
           {error && <section class="ligungi-error">{error}</section>}
         </div>

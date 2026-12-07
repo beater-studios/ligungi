@@ -42,25 +42,11 @@ export interface FixedSetup {
 
 export const FIXED_SETUPS: Readonly<Partial<Record<Mode, FixedSetup>>> = {
   intro: {
-    layout: [
-      ...FRONT_ROW,
-      [8, 8, 'spy'],
-      [5, 8, 'lancer'],
-      [2, 8, 'spy'],
-      ...BACK_ROW,
-    ],
+    layout: [...FRONT_ROW, [8, 8, 'spy'], [5, 8, 'lancer'], [2, 8, 'spy'], ...BACK_ROW],
     hand: { major: 2, lancer: 2, rider: 2, soldier: 1 },
   },
   beginner: {
-    layout: [
-      ...FRONT_ROW,
-      [8, 8, 'spy'],
-      [7, 8, 'archer'],
-      [5, 8, 'lancer'],
-      [3, 8, 'archer'],
-      [2, 8, 'rider'],
-      ...BACK_ROW,
-    ],
+    layout: [...FRONT_ROW, [8, 8, 'spy'], [7, 8, 'archer'], [5, 8, 'lancer'], [3, 8, 'archer'], [2, 8, 'rider'], ...BACK_ROW],
     hand: { major: 2, lancer: 2, spy: 1, rider: 1, soldier: 1 },
   },
 };

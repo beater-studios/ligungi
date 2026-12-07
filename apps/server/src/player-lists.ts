@@ -74,8 +74,15 @@ export const createPlayerLists = ({
     const query = (params.get('q') ?? '').trim().slice(0, RANKING_QUERY_MAX);
     const followerId = viewerId && params.get('followed') === '1' ? viewerId : null;
     const { rows, total } = users.rankings.rankingPage(mode, { query, followerId }, (page - 1) * RANKING_PAGE_SIZE, RANKING_PAGE_SIZE);
-    const records = games.history.recordsIn(mode, rows.map((row) => row.user.id));
-    const trends = games.history.ratingTrends(mode, rows.map((row) => row.user.id), trendSince());
+    const records = games.history.recordsIn(
+      mode,
+      rows.map((row) => row.user.id),
+    );
+    const trends = games.history.ratingTrends(
+      mode,
+      rows.map((row) => row.user.id),
+      trendSince(),
+    );
     const online = onlineUsers(viewerId);
     const followed = new Set(viewerId ? users.social.following(viewerId).map((user) => user.id) : []);
     const place = viewerId ? users.rankings.rankingPlace(viewerId, mode) : null;
@@ -105,7 +112,12 @@ export const createPlayerLists = ({
         at: now,
         stats: { gamesLastDay: recent, gamesTotal: finished, players: users.count() },
         distribution: { intro: bands('intro'), beginner: bands('beginner'), intermediate: bands('intermediate'), advanced: bands('advanced') },
-        ranks: { intro: users.rankings.ranks('intro'), beginner: users.rankings.ranks('beginner'), intermediate: users.rankings.ranks('intermediate'), advanced: users.rankings.ranks('advanced') },
+        ranks: {
+          intro: users.rankings.ranks('intro'),
+          beginner: users.rankings.ranks('beginner'),
+          intermediate: users.rankings.ranks('intermediate'),
+          advanced: users.rankings.ranks('advanced'),
+        },
         recent: { games: games.history.recentlyFinished(RECENT_GAMES), players: users.newest(RECENT_PLAYERS) },
       };
     }
@@ -155,7 +167,11 @@ export const createPlayerLists = ({
   const trendSince = () => config.now() - RATING_TREND_DAYS * DAY_MS;
   const leaders = (mode: Mode, limit: number, online: Set<string>): LeaderEntry[] => {
     const rows = users.rankings.leaderboard(mode, limit);
-    const trends = games.history.ratingTrends(mode, rows.map((row) => row.user.id), trendSince());
+    const trends = games.history.ratingTrends(
+      mode,
+      rows.map((row) => row.user.id),
+      trendSince(),
+    );
     return rows.map((row) => ({ ...row, online: online.has(row.user.id), trend: trends.get(row.user.id) ?? 0 }));
   };
 

@@ -156,7 +156,13 @@ export const GameSection = () => (
     </Example>
     <Example label="Typed moves under the board (KeyboardMove, Settings > Preferences > Type moves): here from the Beginner start, try 6-8 general">
       <div style={{ maxWidth: '24rem' }}>
-        <KeyboardMove position={initialPosition('beginner')} legal={legalMoves(initialPosition('beginner'))} live onMove={() => undefined} onLive={() => undefined} />
+        <KeyboardMove
+          position={initialPosition('beginner')}
+          legal={legalMoves(initialPosition('beginner'))}
+          live
+          onMove={() => undefined}
+          onLive={() => undefined}
+        />
       </div>
     </Example>
     <Example label="Home cards: the leaders, one row per mode (.ligungi-home__leaders), and a signed-in player's training links (.ligungi-home__training)">
@@ -320,10 +326,7 @@ export const GameSection = () => (
     <Example label="Tower on tap, on a phone (the towerTap preference): the strip under the board (TowerStrip, .ligungi-tower-strip), empty and with a tower. The balloon choice is the board's own floating panel (inspector and inspectSelection)">
       <div style={{ display: 'grid', gap: '0.75rem', width: '100%', maxWidth: '24rem' }}>
         <TowerStrip position={initialPosition('intro')} square={null} />
-        <TowerStrip
-          position={parseFen('4m4/9/9/9/4(Psp)4/9/9/9/4M4 w - advanced p w')}
-          square={parseSquare('e5')!}
-        />
+        <TowerStrip position={parseFen('4m4/9/9/9/4(Psp)4/9/9/9/4M4 w - advanced p w')} square={parseSquare('e5')!} />
       </div>
     </Example>
     <Example label="Activity (.ligungi-activity, one day of the profile's last 30) and the feed of followed players (FeedList, home and friends page)">
@@ -360,10 +363,22 @@ export const GameSection = () => (
                 event: {
                   kind: 'game',
                   at: Date.now() - 600_000,
-                  game: { id: 'abcd1234', mode: 'advanced', rated: true, color: 'white', result: 'win', reason: 'mate', ratingDiff: 9, opponent: { name: 'kanji_fan', user: null } },
+                  game: {
+                    id: 'abcd1234',
+                    mode: 'advanced',
+                    rated: true,
+                    color: 'white',
+                    result: 'win',
+                    reason: 'mate',
+                    ratingDiff: 9,
+                    opponent: { name: 'kanji_fan', user: null },
+                  },
                 },
               },
-              { user: { id: 'b', name: 'torre_alta' }, event: { kind: 'study', at: Date.now() - 7_200_000, study: { id: 'efgh5678', title: 'Endgames with the Fortress' } } },
+              {
+                user: { id: 'b', name: 'torre_alta' },
+                event: { kind: 'study', at: Date.now() - 7_200_000, study: { id: 'efgh5678', title: 'Endgames with the Fortress' } },
+              },
             ]}
           />
         </section>

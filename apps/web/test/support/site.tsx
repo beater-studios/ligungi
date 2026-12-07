@@ -153,7 +153,10 @@ export const resetSite = async (): Promise<void> => {
 };
 
 /** Shows `path` as `account` (signed out when null), with the routes the test set before. */
-export const openSite = async (path: string, { account = null, moderator = false }: { account?: UserRef | null; moderator?: boolean } = {}): Promise<HTMLElement> => {
+export const openSite = async (
+  path: string,
+  { account = null, moderator = false }: { account?: UserRef | null; moderator?: boolean } = {},
+): Promise<HTMLElement> => {
   if (account) server.get('/api/me', me(account, { moderator }));
   session.set({ loaded: true, user: account, moderator });
   navigate(path);

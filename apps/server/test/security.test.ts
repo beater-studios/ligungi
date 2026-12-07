@@ -76,8 +76,7 @@ describe('malformed input', () => {
 });
 
 describe('client IP', () => {
-  const req = (headers: Record<string, string>) =>
-    ({ headers, socket: { remoteAddress: '203.0.113.9' } }) as unknown as IncomingMessage;
+  const req = (headers: Record<string, string>) => ({ headers, socket: { remoteAddress: '203.0.113.9' } }) as unknown as IncomingMessage;
   const spoofed = { 'x-forwarded-for': '1.1.1.1, 198.51.100.7', 'cf-connecting-ip': '192.0.2.44' };
 
   it('ignores forwarding headers unless a proxy is trusted', () => {
@@ -88,7 +87,7 @@ describe('client IP', () => {
     expect(clientIp(req({}), 'proxy')).toBe('203.0.113.9');
   });
 
-  it('puts every request from Discord\'s Activity proxy under one key with larger limits', () => {
+  it("puts every request from Discord's Activity proxy under one key with larger limits", () => {
     const worker = { 'cf-connecting-ip': '2a06:98c0:3600::103' };
     expect(clientIp(req({ ...worker, 'cf-worker': 'discordsays.com' }), 'cloudflare')).toBe(DISCORD_PROXY);
     // Another Worker, or a client sending the header itself, keeps its own address.
@@ -440,7 +439,7 @@ describe('lobby and social limits', () => {
     expect(last).toBe(429);
   });
 
-  it('stops a player following and unfollowing in a loop, which would flood the other player\'s bell', async () => {
+  it("stops a player following and unfollowing in a loop, which would flood the other player's bell", async () => {
     server = await startServer();
     const a = new Client(server.base);
     const b = new Client(server.base);

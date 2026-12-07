@@ -52,7 +52,8 @@ describe('ICU messages', () => {
   });
 
   it('refuses broken messages', () => {
-    for (const broken of ['{n, plural, one {x}}', '{n, number}', 'open {name', '<b>bold', "it'{s"]) expect(() => checkMessage(broken), broken).toThrow(IcuError);
+    for (const broken of ['{n, plural, one {x}}', '{n, number}', 'open {name', '<b>bold', "it'{s"])
+      expect(() => checkMessage(broken), broken).toThrow(IcuError);
   });
 });
 
@@ -139,7 +140,9 @@ describe('languages', () => {
     expect(renderToString(<>{messagesFor('pt').challenge.ratedLogin}</>)).toBe(
       'Esta partida é ranqueada. <a href="/login">Entre</a> ou <a href="/signup">crie uma conta</a> para aceitar.',
     );
-    expect(renderToString(<>{ENGLISH.friends.summary(1, 2)}</>)).toBe('You follow <strong>1</strong> player · <strong class="ligungi-friends-page__online">2 online</strong>');
+    expect(renderToString(<>{ENGLISH.friends.summary(1, 2)}</>)).toBe(
+      'You follow <strong>1</strong> player · <strong class="ligungi-friends-page__online">2 online</strong>',
+    );
     expect(renderToString(<>{ENGLISH.study.by(<b>Ana</b>)}</>)).toBe('by <b>Ana</b>');
   });
 });
@@ -159,16 +162,16 @@ describe('long pages', () => {
   });
 
   it('never links where the code does not', () => {
-    expect(html('[bad](https://evil.example) and [worse](javascript:alert(1)) <script>x</script>')).toBe(
-      '<p>bad and worse) &lt;script>x&lt;/script></p>',
-    );
+    expect(html('[bad](https://evil.example) and [worse](javascript:alert(1)) <script>x</script>')).toBe('<p>bad and worse) &lt;script>x&lt;/script></p>');
     expect(markdownProblems('[bad](https://evil.example) {name} **open')).toHaveLength(3);
     expect(usablePage('contact', 'Write to us.')).toBe(false);
     expect(usablePage('contact', 'Write to {email}.')).toBe(true);
   });
 
   it('are usable in every language that has them', () => {
-    for (const lang of readdirSync(CONTENT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
+    for (const lang of readdirSync(CONTENT, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)) {
       for (const page of LONG_PAGES) {
         const file = `${CONTENT}/${lang}/${page}.md`;
         let source: string;
@@ -189,7 +192,9 @@ describe('long pages', () => {
     await loadAllLanguages();
     const date = (lang: string) => {
       const t = messagesFor(lang);
-      return t.info.updated(new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
+      return t.info.updated(
+        new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      );
     };
     expect(date('en')).toBe('Last updated: December 6, 2026.');
     expect(date('pt')).toBe('Última atualização: 6 de dezembro de 2026.');

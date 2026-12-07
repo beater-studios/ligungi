@@ -43,7 +43,13 @@ export const useStudyChapter = (id: string, wanted: string | null, onNotice: (te
     if (!next) return;
     if (keepalive) {
       pending.current = null;
-      void fetch(next.url, { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ root: next.root }) });
+      void fetch(next.url, {
+        method: 'POST',
+        keepalive: true,
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ root: next.root }),
+      });
       return;
     }
     if (saving.current) return;

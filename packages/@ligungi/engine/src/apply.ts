@@ -31,8 +31,7 @@ export const applyMove = (position: Position, move: Move): Position => {
     const piece = origin.pop()!;
     board[move.from] = origin;
     if (move.action === 'move') board[move.to] = [piece];
-    else if (move.action === 'capture')
-      board[move.to] = [...board[move.to]!.filter((p) => p.color === color), piece];
+    else if (move.action === 'capture') board[move.to] = [...board[move.to]!.filter((p) => p.color === color), piece];
     else land(move.to, piece, move.betray);
   } else if (move.kind === 'drop') {
     hand[move.role]--;

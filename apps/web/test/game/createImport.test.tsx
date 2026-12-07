@@ -59,7 +59,8 @@ describe('creating a game', () => {
   it('lets a visitor without an account create only casual live games', async () => {
     server.post('/api/seeks', { seekId: 'seek1' });
     const form = await openCreate('Create a game', null);
-    const option = (name: string, label: string) => findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
+    const option = (name: string, label: string) =>
+      findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
     expect(option('cg-rated', 'Rated')?.disabled).toBe(true);
     expect(option('cg-speed', 'Correspondence')?.disabled).toBe(true);
     await submit(form);

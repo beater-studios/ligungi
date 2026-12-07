@@ -18,10 +18,7 @@ body.ligungi-zen {
     ---board-scale: 1;
     ---col2-uniboard-width: var(--ligungi-zen-board);
     ---col3-uniboard-width: var(--ligungi-zen-board);
-    --ligungi-zen-board: min(
-      calc(100vh - 2 * #{$block-gap} - var(--ligungi-zen-under, 0px)),
-      calc(100vw - #{$col3-uniboard-table-max} - 4 * #{$block-gap})
-    );
+    --ligungi-zen-board: min(calc(100vh - 2 * #{$block-gap} - var(--ligungi-zen-under, 0px)), calc(100vw - #{$col3-uniboard-table-max} - 4 * #{$block-gap}));
 
     #main-wrap {
       margin: 0;

@@ -2,7 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ActivityView, ArenaList, FeedItem, FriendView, InsightsView, PlayerArenas, PlayersView, RankingRow, RankingView, StudyList } from '@ligungi/protocol';
+import type {
+  ActivityView,
+  ArenaList,
+  FeedItem,
+  FriendView,
+  InsightsView,
+  PlayerArenas,
+  PlayersView,
+  RankingRow,
+  RankingView,
+  StudyList,
+} from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { find, findAll, openSite, pageText, resetSite, server } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, perMode, user, userProfile } from '../support/fixtures.ts';
@@ -49,7 +60,14 @@ describe('the players page', () => {
   it('lists who is online with their rating, and the numbers of the site', async () => {
     server.get('/api/players', {
       online: [
-        { user: BOB, country: 'br', ratings: { advanced: { rating: 1620, provisional: false, games: 30, rank: 4 } }, playing: null, followed: false, canChallenge: true },
+        {
+          user: BOB,
+          country: 'br',
+          ratings: { advanced: { rating: 1620, provisional: false, games: 30, rank: 4 } },
+          playing: null,
+          followed: false,
+          canChallenge: true,
+        },
         { user: CAROL, country: null, ratings: {}, playing: 'live0001', followed: true, canChallenge: false },
       ],
       counts: { online: 5, signedIn: 2, free: 1, playing: 2, gamesLastDay: 12, gamesTotal: 340, players: 57 },
@@ -69,7 +87,16 @@ describe('friends', () => {
     server
       .get('/api/following', [
         { user: CAROL, online: false, playing: null, ratings: perMode({ rating: 1500, deviation: 350, games: 0, provisional: true }), canChallenge: true },
-        { user: BOB, online: true, playing: 'live0001', ratings: { ...perMode({ rating: 1500, deviation: 350, games: 0, provisional: true }), advanced: { rating: 1620, deviation: 80, games: 30, provisional: false } }, canChallenge: true },
+        {
+          user: BOB,
+          online: true,
+          playing: 'live0001',
+          ratings: {
+            ...perMode({ rating: 1500, deviation: 350, games: 0, provisional: true }),
+            advanced: { rating: 1620, deviation: 80, games: 30, provisional: false },
+          },
+          canChallenge: true,
+        },
       ] satisfies FriendView[])
       .get('/api/feed', [{ user: BOB, event: { kind: 'study', at: NOW - DAY, study: { id: 'study001', title: 'Tower openings' } } }] satisfies FeedItem[]);
     await openSite('/friends', { account: ALICE });
@@ -82,18 +109,29 @@ describe('friends', () => {
 
 describe('insights', () => {
   it("shows a player's results in a mode", async () => {
-    server
-      .get('/api/users/bob', userProfile())
-      .get('/api/users/bob/insights/:mode', {
-        mode: 'advanced',
-        games: 30,
-        byOpponent: [{ wins: 1, draws: 0, losses: 3 }, { wins: 5, draws: 1, losses: 2 }, { wins: 6, draws: 1, losses: 3 }, { wins: 4, draws: 0, losses: 1 }, { wins: 2, draws: 0, losses: 1 }],
-        endings: { win: { mate: 12, resign: 6 }, draw: { agreement: 2 }, loss: { timeout: 4, mate: 6 } },
-        byPace: { clock: { wins: 15, draws: 2, losses: 8 }, none: { wins: 1, draws: 0, losses: 1 }, correspondence: { wins: 2, draws: 0, losses: 1 } },
-        length: { win: 48, draw: 90, loss: 52 },
-        opponents: [{ user: CAROL, record: { wins: 4, draws: 1, losses: 2 } }],
-        draft: { placed: { soldier: 3, lancer: 2 }, byHeld: [{ wins: 5, draws: 0, losses: 2 }, { wins: 8, draws: 1, losses: 5 }, { wins: 5, draws: 1, losses: 3 }] },
-      } satisfies InsightsView);
+    server.get('/api/users/bob', userProfile()).get('/api/users/bob/insights/:mode', {
+      mode: 'advanced',
+      games: 30,
+      byOpponent: [
+        { wins: 1, draws: 0, losses: 3 },
+        { wins: 5, draws: 1, losses: 2 },
+        { wins: 6, draws: 1, losses: 3 },
+        { wins: 4, draws: 0, losses: 1 },
+        { wins: 2, draws: 0, losses: 1 },
+      ],
+      endings: { win: { mate: 12, resign: 6 }, draw: { agreement: 2 }, loss: { timeout: 4, mate: 6 } },
+      byPace: { clock: { wins: 15, draws: 2, losses: 8 }, none: { wins: 1, draws: 0, losses: 1 }, correspondence: { wins: 2, draws: 0, losses: 1 } },
+      length: { win: 48, draw: 90, loss: 52 },
+      opponents: [{ user: CAROL, record: { wins: 4, draws: 1, losses: 2 } }],
+      draft: {
+        placed: { soldier: 3, lancer: 2 },
+        byHeld: [
+          { wins: 5, draws: 0, losses: 2 },
+          { wins: 8, draws: 1, losses: 5 },
+          { wins: 5, draws: 1, losses: 3 },
+        ],
+      },
+    } satisfies InsightsView);
     await openSite('/@/bob/insights?mode=advanced', { account: ALICE });
     expect(server.callsTo('/api/users/bob/insights/advanced')).toHaveLength(1);
     expect(findAll('a[href="/@/carol"]').length).toBeGreaterThan(0);
@@ -106,16 +144,41 @@ describe("the profile's sections", () => {
     server
       .get('/api/users/bob', userProfile())
       .get('/api/users/bob/games', [])
-      .get('/api/users/bob/stats/:mode', { mode: 'advanced', history: [], peak: null, lowest: null, byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } }, byLength: [] });
+      .get('/api/users/bob/stats/:mode', {
+        mode: 'advanced',
+        history: [],
+        peak: null,
+        lowest: null,
+        byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } },
+        byLength: [],
+      });
 
   it('lists what the player did lately, day by day', async () => {
     bob()
-      .get('/api/users/bob/arenas', { counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 }, seasons: [], trophies: [], history: [] } satisfies PlayerArenas)
+      .get('/api/users/bob/arenas', {
+        counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 },
+        seasons: [],
+        trophies: [],
+        history: [],
+      } satisfies PlayerArenas)
       .get('/api/studies', { studies: [], more: false } satisfies StudyList)
       .get('/api/users/bob/activity', {
         mine: false,
         events: [
-          { kind: 'game', at: NOW - DAY, game: { id: 'game0001', mode: 'advanced', rated: true, color: 'white', result: 'win', reason: 'mate', ratingDiff: 9, opponent: { name: 'carol', user: CAROL } } },
+          {
+            kind: 'game',
+            at: NOW - DAY,
+            game: {
+              id: 'game0001',
+              mode: 'advanced',
+              rated: true,
+              color: 'white',
+              result: 'win',
+              reason: 'mate',
+              ratingDiff: 9,
+              opponent: { name: 'carol', user: CAROL },
+            },
+          },
           { kind: 'study', at: NOW - 2 * DAY, study: { id: 'study001', title: 'Tower openings' } },
           { kind: 'joined', at: NOW - 20 * DAY },
         ],
@@ -129,7 +192,25 @@ describe("the profile's sections", () => {
     bob()
       .get('/api/studies', (call) =>
         call.query.get('author') === 'bob'
-          ? ({ studies: [{ id: 'study001', title: 'Tower openings', description: '', owner: BOB, visibility: 'public', hidden: false, chapters: 3, likes: 2, updatedAt: NOW - DAY, topics: ['draft'], modes: ['advanced'], listedFrom: null }], more: false } satisfies StudyList)
+          ? ({
+              studies: [
+                {
+                  id: 'study001',
+                  title: 'Tower openings',
+                  description: '',
+                  owner: BOB,
+                  visibility: 'public',
+                  hidden: false,
+                  chapters: 3,
+                  likes: 2,
+                  updatedAt: NOW - DAY,
+                  topics: ['draft'],
+                  modes: ['advanced'],
+                  listedFrom: null,
+                },
+              ],
+              more: false,
+            } satisfies StudyList)
           : ({ studies: [], more: false } satisfies StudyList),
       )
       .get('/api/users/bob/arenas', {

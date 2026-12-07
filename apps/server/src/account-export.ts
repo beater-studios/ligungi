@@ -66,7 +66,9 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     following: users.social.following(userId).map((entry) => entry.name),
     followers: users.social.followers(userId).map((entry) => entry.name),
     blocked: users.social.blocked(userId).map((entry) => entry.name),
-    notices: notices.list(userId, NOTICES_KEPT).map(({ kind, actor, subject, ref, createdAt, read }) => ({ kind, player: actor, subject, ref, date: iso(createdAt), read })),
+    notices: notices
+      .list(userId, NOTICES_KEPT)
+      .map(({ kind, actor, subject, ref, createdAt, read }) => ({ kind, player: actor, subject, ref, date: iso(createdAt), read })),
     sessions: sessions.listForUser(userId).map((session) => ({
       current: session.id === sessionId,
       createdAt: iso(session.createdAt),

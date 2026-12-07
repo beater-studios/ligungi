@@ -31,7 +31,8 @@ const MATE_MOVE = moveToString(
 );
 
 const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
-const choose = (name: string, label: string) => click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
+const choose = (name: string, label: string) =>
+  click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
 const think = async () => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -52,7 +53,11 @@ describe('a game against the computer', () => {
     await playOnBoard(first);
     expect(computer.requests).toHaveLength(1);
     // The position after the player's move, and the one before it, so the computer can tell a repetition.
-    expect(computer.requests[0]).toEqual({ fen: toFen(applyMove(initialPosition('beginner'), parseMove(first)!)), level: 3, history: [repetitionKey(initialPosition('beginner'))] });
+    expect(computer.requests[0]).toEqual({
+      fen: toFen(applyMove(initialPosition('beginner'), parseMove(first)!)),
+      level: 3,
+      history: [repetitionKey(initialPosition('beginner'))],
+    });
     await think();
     expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(2);
 
@@ -106,7 +111,13 @@ describe('a game against the computer', () => {
     await think();
     await click(button('Export'));
     const text = find<HTMLTextAreaElement>('.ligungi-export__text').value;
-    expect(text.split('\n').slice(0, 5)).toEqual([`[Site "${SITE_URL}/computer"]`, expect.stringMatching(/^\[Date "\d{4}\.\d{2}\.\d{2}"\]$/), '[Mode "beginner"]', '[White "Anonymous"]', '[Black "Computer (level 2)"]']);
+    expect(text.split('\n').slice(0, 5)).toEqual([
+      `[Site "${SITE_URL}/computer"]`,
+      expect.stringMatching(/^\[Date "\d{4}\.\d{2}\.\d{2}"\]$/),
+      '[Mode "beginner"]',
+      '[White "Anonymous"]',
+      '[Black "Computer (level 2)"]',
+    ]);
     expect(text).toContain('[Rated "no"]');
     expect(text).not.toContain('[FEN');
     expect(text).toContain(`1. `);
@@ -130,7 +141,10 @@ describe('a game against the computer', () => {
   });
 
   it("refuses a position where one of the player's rated games in progress stands", async () => {
-    server.get('/api/me', me(ALICE, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, rated: true, fen: toFen(MATE) })] }));
+    server.get(
+      '/api/me',
+      me(ALICE, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, rated: true, fen: toFen(MATE) })] }),
+    );
     await openSite(`/computer?fen=${encodeURIComponent(toFen(MATE))}`);
     expect(find('.ligungi-computer__custom [role="alert"]').textContent).toContain('one of your rated games in progress');
     expect(find<HTMLButtonElement>('.ligungi-computer__form button[type="submit"]').disabled).toBe(true);

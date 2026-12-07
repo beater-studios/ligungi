@@ -120,7 +120,11 @@ export const ProfileArenas = ({ name, own }: { name: string; own: boolean }) => 
                   </span>
                   <small>{a.trophyCount(trophies.length)}</small>
                 </summary>
-                {trophies.length > 0 ? <TrophyList t={t} trophies={trophies} size={48} /> : <p class="ligungi-arena__note">{a.seasonPlace(season.rank, season.players, season.points, season.arenas)}</p>}
+                {trophies.length > 0 ? (
+                  <TrophyList t={t} trophies={trophies} size={48} />
+                ) : (
+                  <p class="ligungi-arena__note">{a.seasonPlace(season.rank, season.players, season.points, season.arenas)}</p>
+                )}
               </details>
             );
           })}
@@ -132,9 +136,15 @@ export const ProfileArenas = ({ name, own }: { name: string; own: boolean }) => 
           <thead>
             <tr>
               <th scope="col">{a.date}</th>
-              <th scope="col" class="num">{a.placeColumn}</th>
-              <th scope="col" class="num">{a.games}</th>
-              <th scope="col" class="num">{a.points}</th>
+              <th scope="col" class="num">
+                {a.placeColumn}
+              </th>
+              <th scope="col" class="num">
+                {a.games}
+              </th>
+              <th scope="col" class="num">
+                {a.points}
+              </th>
             </tr>
           </thead>
           <tbody>

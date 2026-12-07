@@ -27,12 +27,9 @@ export const ROLE_INFO: Readonly<Record<Role, RoleInfo>> = {
   tactician: { kanji: '謀', reading: 'bōshō', letter: 'T', count: 1 },
 };
 
-const LETTER_TO_ROLE = new Map<string, Role>(
-  Object.entries(ROLE_INFO).map(([role, info]) => [info.letter, role as Role]),
-);
+const LETTER_TO_ROLE = new Map<string, Role>(Object.entries(ROLE_INFO).map(([role, info]) => [info.letter, role as Role]));
 
-export const roleFromLetter = (letter: string): Role | undefined =>
-  LETTER_TO_ROLE.get(letter.toUpperCase());
+export const roleFromLetter = (letter: string): Role | undefined => LETTER_TO_ROLE.get(letter.toUpperCase());
 
 /** Direction vectors from the mover's point of view: `dr > 0` is forward. */
 type Vector = readonly [df: number, dr: number];
@@ -59,8 +56,7 @@ export type MoveRule =
   | { readonly type: 'jump'; readonly dir: Vector; readonly min: number; readonly base: number }
   | { readonly type: 'volley' };
 
-const slides = (dirs: readonly Vector[], base: number): MoveRule[] =>
-  dirs.map((dir) => ({ type: 'slide', dir, base }));
+const slides = (dirs: readonly Vector[], base: number): MoveRule[] => dirs.map((dir) => ({ type: 'slide', dir, base }));
 
 export const MOVE_RULES: Readonly<Record<Role, readonly MoveRule[]>> = {
   marshal: slides([...ORTHOGONAL, ...DIAGONAL], 1),

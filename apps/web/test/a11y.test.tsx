@@ -55,7 +55,14 @@ const PATHS = [
 
 // No server: every API call fails, as when the site cannot be reached; the screens show their empty or error state.
 globalThis.fetch = async () => new Response(JSON.stringify({ error: 'x', code: 'notFound' }), { status: 404, headers: { 'content-type': 'application/json' } });
-Object.assign(globalThis, { Worker: class { postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} } });
+Object.assign(globalThis, {
+  Worker: class {
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+    removeEventListener() {}
+  },
+});
 Element.prototype.scrollIntoView = () => undefined;
 
 const { h, render } = await import('preact');

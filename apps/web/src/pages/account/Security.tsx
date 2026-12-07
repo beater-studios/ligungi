@@ -1,11 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  type SessionView,
-  type TwoFactorSetup,
-  type TwoFactorView,
-} from '@ligungi/protocol';
+import { type SessionView, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { QrCode } from '../../components/QrCode.tsx';

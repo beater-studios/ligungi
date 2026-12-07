@@ -78,10 +78,14 @@ export const promote = (root: StudyRoot, path: Path): { root: StudyRoot; path: P
     const index = path[depth]!;
     if (index === 0) continue;
     // Earlier levels were already moved to the front, so the parent is reached through first children.
-    next = updateAt(next, path.slice(0, depth).map(() => 0), (n) => ({
-      ...n,
-      children: [n.children[index]!, ...n.children.filter((_, i) => i !== index)],
-    }));
+    next = updateAt(
+      next,
+      path.slice(0, depth).map(() => 0),
+      (n) => ({
+        ...n,
+        children: [n.children[index]!, ...n.children.filter((_, i) => i !== index)],
+      }),
+    );
   }
   return { root: next, path: path.map(() => 0) };
 };

@@ -236,7 +236,14 @@ export const CoordinatesPage = () => {
                 ]}
                 onChange={setStyle}
               />
-              <OptionCards name="coords-color" legend={t.coordinates.side} layout="segmented" value={colorChoice} options={colorChoiceOptions(t)} onChange={setColorChoice} />
+              <OptionCards
+                name="coords-color"
+                legend={t.coordinates.side}
+                layout="segmented"
+                value={colorChoice}
+                options={colorChoiceOptions(t)}
+                onChange={setColorChoice}
+              />
               <Checkbox id="coords-labels" checked={labels} onChange={setLabels} label={t.coordinates.showLabels} />
               <p class="ligungi-coords__best">{t.coordinates.best(best[key] ?? 0)}</p>
               <button type="submit" class="button">

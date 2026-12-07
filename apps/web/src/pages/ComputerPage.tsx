@@ -116,7 +116,10 @@ export const ComputerPage = () => {
     };
     worker.current.addEventListener('message', onMessage);
     // Earlier positions of the game, so the bot can tell when a move would repeat one.
-    const history = replay.positions.slice(0, -1).filter((p) => p.phase === 'play').map(repetitionKey);
+    const history = replay.positions
+      .slice(0, -1)
+      .filter((p) => p.phase === 'play')
+      .map(repetitionKey);
     worker.current.postMessage({ id, fen: toFen(position), level, history });
     return () => {
       worker.current?.removeEventListener('message', onMessage);
@@ -184,9 +187,7 @@ export const ComputerPage = () => {
                 onChange={setMode}
                 help={t.modeDescriptions[mode]}
               />
-              {MODE_RULES[mode].draft && (
-                <Checkbox id="ai-free" checked={freeDraft} onChange={setFreeDraft} label={t.freeDraftLabel} help={t.freeDraftHint} />
-              )}
+              {MODE_RULES[mode].draft && <Checkbox id="ai-free" checked={freeDraft} onChange={setFreeDraft} label={t.freeDraftLabel} help={t.freeDraftHint} />}
             </>
           )}
           <OptionCards
@@ -206,9 +207,7 @@ export const ComputerPage = () => {
 
   const orientation = flipped ? opposite(me) : me;
   const bot = opposite(me);
-  const status = outcome
-    ? outcomeText(t, outcome)
-    : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
+  const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
   const doneAvailable = myTurn && position.phase === 'draft' && moves.some((m) => m.kind === 'done');
   const playedMoves = encodeURIComponent(replay.moves.map(moveToString).join(','));
   // A game from a set-up position replays from it, not from the mode's start.

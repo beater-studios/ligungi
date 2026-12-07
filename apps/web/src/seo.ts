@@ -161,12 +161,10 @@ export const headInfo = (t: Messages, path: string, found: boolean): HeadInfo =>
   return { ...text, ...(title ? { title } : {}), noindex: !found || !page };
 };
 
-const escape = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** JSON inside <script>: `<` is escaped so the text can never close the element. */
-const jsonLd = (data: object): string =>
-  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+const jsonLd = (data: object): string => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
 const organization = { '@type': 'Organization', name: 'Beater Studios', url: STUDIO, sameAs: [LINKS.youtube] };
 
@@ -266,7 +264,10 @@ export const applyHead = (t: Messages, path: string, found: boolean): void => {
   if (page) {
     const params = new URLSearchParams(window.location.search);
     const fixed = params.get('lang');
-    const canonical = pageUrl(page.path, LANGS.find((code) => code === fixed));
+    const canonical = pageUrl(
+      page.path,
+      LANGS.find((code) => code === fixed),
+    );
     if (link) link.href = canonical;
     else document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: canonical }));
   } else link?.remove();

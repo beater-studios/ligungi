@@ -37,8 +37,7 @@ export const solvesMate = (before: Position, next: Position, moves: number): boo
   legalMoves(next).length === 0 || (isMarshalAttacked(next, opposite(before.turn)) && isForcedMate(next, moves - 1));
 
 /** With the attacker to move: whether some checking move forces mate within `moves` attacker moves. */
-export const matesWithin = (position: Position, moves: number): boolean =>
-  checkingMoves(position).some(({ next }) => isForcedMate(next, moves - 1));
+export const matesWithin = (position: Position, moves: number): boolean => checkingMoves(position).some(({ next }) => isForcedMate(next, moves - 1));
 
 /** With the attacker to move: every checking move that forces mate within `moves` attacker moves. */
 export const mateSolutions = (position: Position, moves: number): Move[] =>

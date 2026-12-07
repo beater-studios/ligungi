@@ -20,8 +20,7 @@ import { SITE_NAMES } from '../../players/profileLinks.ts';
 
 type LinkDrafts = Record<ProfileSite, string>;
 
-const drafts = (details: ProfileDetails): LinkDrafts =>
-  Object.fromEntries(PROFILE_SITES.map((site) => [site, details.links[site] ?? ''])) as LinkDrafts;
+const drafts = (details: ProfileDetails): LinkDrafts => Object.fromEntries(PROFILE_SITES.map((site) => [site, details.links[site] ?? ''])) as LinkDrafts;
 
 /**
  * Bio, country and linked profiles. Each link is only the name on that site, typed after the fixed part of its address,

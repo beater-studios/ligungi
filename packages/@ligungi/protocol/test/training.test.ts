@@ -52,7 +52,13 @@ describe('training progress sent by the player', () => {
     ]) {
       expect(parsePuzzleRuns(bad, 100, now)).toBe('invalidPuzzleRun');
     }
-    expect(parsePuzzleRuns(Array.from({ length: PUZZLE_RUN_BATCH + 1 }, () => ({ kind: 'streak', score: 1, at: now })), 100, now)).toBe('invalidPuzzleRun');
+    expect(
+      parsePuzzleRuns(
+        Array.from({ length: PUZZLE_RUN_BATCH + 1 }, () => ({ kind: 'streak', score: 1, at: now })),
+        100,
+        now,
+      ),
+    ).toBe('invalidPuzzleRun');
   });
 });
 

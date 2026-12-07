@@ -7,7 +7,9 @@ import { usePieceNames, useT } from '../i18n/index.ts';
 import { guidesShown, prefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
 
-export type BoardProps = Partial<Omit<Config, 'pieceNames' | 'moveGuides' | 'pieceStyle' | 'labels' | 'coordinates' | 'coordinateStyle' | 'animation' | 'hoverReach'>>;
+export type BoardProps = Partial<
+  Omit<Config, 'pieceNames' | 'moveGuides' | 'pieceStyle' | 'labels' | 'coordinates' | 'coordinateStyle' | 'animation' | 'hoverReach'>
+>;
 
 /**
  * Preact wrapper around the framework-free board. Only props that changed identity are pushed,
@@ -35,7 +37,19 @@ export const BoardView = ({ training = false, ...props }: BoardProps & { readonl
   const labels = useT().board;
 
   useEffect(() => {
-    board.current = Gungiground(element.current!, { ...props, pieceNames, moveGuides, pieceStyle, labels, coordinates, coordinateStyle, animation, hoverReach, towerContents, trustedInput: true });
+    board.current = Gungiground(element.current!, {
+      ...props,
+      pieceNames,
+      moveGuides,
+      pieceStyle,
+      labels,
+      coordinates,
+      coordinateStyle,
+      animation,
+      hoverReach,
+      towerContents,
+      trustedInput: true,
+    });
     last.current = { ...props, pieceNames, moveGuides, pieceStyle, labels, coordinates, coordinateStyle, animation, hoverReach, towerContents };
     return () => board.current?.destroy();
   }, []);

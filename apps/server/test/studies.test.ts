@@ -126,7 +126,9 @@ describe('studies', () => {
     let line: StudyNode | null = null;
     const moves = ['e3e4', 'e7e6', 'e4e3', 'e6e7'];
     for (let i = STUDY_NODES_MAX; i >= 0; i--) line = node(moves[i % 4]!, { children: line ? [line] : [] });
-    const res = await author.request('POST', `/api/studies/${study.id}/chapters/${study.chapters[0]!.id}`, { root: { comment: '', shapes: [], children: [line] } });
+    const res = await author.request('POST', `/api/studies/${study.id}/chapters/${study.chapters[0]!.id}`, {
+      root: { comment: '', shapes: [], children: [line] },
+    });
     expect(res.data).toMatchObject({ code: 'chapterTooLarge' });
   });
 
@@ -144,7 +146,7 @@ describe('studies', () => {
     expect((await author.request('DELETE', `/api/studies/${study.id}/chapters/${left.chapters[0]!.id}`)).data).toMatchObject({ code: 'lastChapter' });
   });
 
-  it('lists public studies to everyone, keeps private ones to the author and lists a new account\'s public studies after a week', async () => {
+  it("lists public studies to everyone, keeps private ones to the author and lists a new account's public studies after a week", async () => {
     await start();
     const author = await signup('Kite');
     const anonymous = new Client(server!.base);
@@ -173,9 +175,9 @@ describe('studies', () => {
 
     const mine = (await author.request<StudyList>('GET', '/api/studies?list=mine')).data.studies;
     expect(mine.map((s) => s.title)).toEqual(['Finais com o General', 'Pelo link', 'Rascunho', 'Cedo']);
-    expect((await author.request<StudyView>('POST', `/api/studies/${listed.id}`, { title: 'Finais', description: '', visibility: 'private' })).data.visibility).toBe(
-      'private',
-    );
+    expect(
+      (await author.request<StudyView>('POST', `/api/studies/${listed.id}`, { title: 'Finais', description: '', visibility: 'private' })).data.visibility,
+    ).toBe('private');
     expect((await anonymous.request<StudyList>('GET', '/api/studies')).data.studies).toEqual([]);
   });
 
@@ -202,7 +204,9 @@ describe('studies', () => {
     expect(await titles('author=kite&topic=games')).toEqual(['Partida comentada']);
     expect(await titles('author=nobody')).toEqual([]);
 
-    expect((await kite.request<StudyView>('POST', `/api/studies/${drafts.id}`, { title: 'Drafts', visibility: 'public', topics: ['tactics'] })).data).toMatchObject({
+    expect(
+      (await kite.request<StudyView>('POST', `/api/studies/${drafts.id}`, { title: 'Drafts', visibility: 'public', topics: ['tactics'] })).data,
+    ).toMatchObject({
       topics: ['tactics'],
     });
     expect(await titles('topic=draft')).toEqual([]);
@@ -216,21 +220,33 @@ describe('studies', () => {
     moderatorCommand(new Moderation(server!.app.db, Date.now), new Users(server!.app.db, Date.now), ['moderator', 'add', 'Netero']);
     const study = await createStudy(author);
 
-    expect((await author.request('POST', '/api/reports', { studyId: study.id, reason: 'content', details: '' })).data).toMatchObject({ code: 'cannotReportSelf' });
-    expect((await reader.request('POST', '/api/reports', { studyId: 'missing1', reason: 'content', details: '' })).data).toMatchObject({ code: 'studyNotFound' });
+    expect((await author.request('POST', '/api/reports', { studyId: study.id, reason: 'content', details: '' })).data).toMatchObject({
+      code: 'cannotReportSelf',
+    });
+    expect((await reader.request('POST', '/api/reports', { studyId: 'missing1', reason: 'content', details: '' })).data).toMatchObject({
+      code: 'studyNotFound',
+    });
     expect((await reader.request('POST', '/api/reports', { studyId: study.id, reason: 'content', details: 'Desenho ofensivo' })).status).toBe(200);
     // A report about the study does not block a report about its author, and the other way round.
     expect((await reader.request('POST', '/api/reports', { username: 'Kite', reason: 'behavior', details: '' })).status).toBe(200);
-    expect((await reader.request('POST', '/api/reports', { studyId: study.id, reason: 'content', details: '' })).data).toMatchObject({ code: 'alreadyReported' });
+    expect((await reader.request('POST', '/api/reports', { studyId: study.id, reason: 'content', details: '' })).data).toMatchObject({
+      code: 'alreadyReported',
+    });
     // A report on a chapter keeps the chapter and the move; a chapter of another study, or a made-up path, is dropped.
     const chapterId = study.chapters[0]!.id;
-    expect((await reader.request('POST', '/api/reports', { studyId: study.id, chapterId, chapterPath: '0.1', reason: 'content', details: '' })).status).toBe(200);
-    expect((await reader.request('POST', '/api/reports', { studyId: study.id, chapterId, chapterPath: '0.1', reason: 'content', details: '' })).data).toMatchObject({
+    expect((await reader.request('POST', '/api/reports', { studyId: study.id, chapterId, chapterPath: '0.1', reason: 'content', details: '' })).status).toBe(
+      200,
+    );
+    expect(
+      (await reader.request('POST', '/api/reports', { studyId: study.id, chapterId, chapterPath: '0.1', reason: 'content', details: '' })).data,
+    ).toMatchObject({
       code: 'alreadyReported',
     });
     const other = await signup('Gon');
     const otherStudy = await createStudy(author);
-    expect((await other.request('POST', '/api/reports', { studyId: otherStudy.id, chapterId, chapterPath: 'x;drop', reason: 'content', details: '' })).status).toBe(200);
+    expect(
+      (await other.request('POST', '/api/reports', { studyId: otherStudy.id, chapterId, chapterPath: 'x;drop', reason: 'content', details: '' })).status,
+    ).toBe(200);
     const reports = (await mod.request<ReportView[]>('GET', '/api/mod/reports')).data;
     expect(reports.map((report) => [report.target.name, report.studyId, report.chapterId, report.chapterPath, report.reason])).toEqual([
       ['Kite', study.id, null, null, 'content'],
@@ -253,11 +269,17 @@ describe('studies', () => {
 
     // Clearing a chapter's drawings keeps its moves and comments, tells the author and is logged.
     const drawn = `/api/studies/${study.id}/chapters/${chapterId}`;
-    const shaped = { comment: 'Veja', shapes: [{ kind: 'square', square: 40, color: 'red' }], children: [node('e3e4', { shapes: [{ kind: 'arrow', from: 22, to: 31, color: 'red' }] })] };
+    const shaped = {
+      comment: 'Veja',
+      shapes: [{ kind: 'square', square: 40, color: 'red' }],
+      children: [node('e3e4', { shapes: [{ kind: 'arrow', from: 22, to: 31, color: 'red' }] })],
+    };
     expect((await author.request('POST', drawn, { root: shaped })).status).toBe(200);
     expect((await reader.request('POST', `${drawn.replace('/api/studies', '/api/mod/studies')}/clear-drawings`, { reason: 'x' })).status).toBe(403);
     expect((await mod.request('POST', `/api/mod/studies/${study.id}/chapters/nothere1/clear-drawings`, { reason: 'x' })).status).toBe(404);
-    expect((await mod.request('POST', `/api/mod/studies/${study.id}/chapters/${chapterId}/clear-drawings`, { reason: '' })).data).toMatchObject({ code: 'reasonRequired' });
+    expect((await mod.request('POST', `/api/mod/studies/${study.id}/chapters/${chapterId}/clear-drawings`, { reason: '' })).data).toMatchObject({
+      code: 'reasonRequired',
+    });
     expect((await mod.request('POST', `/api/mod/studies/${study.id}/chapters/${chapterId}/clear-drawings`, { reason: 'Desenho obsceno' })).status).toBe(200);
     const cleared = (await reader.request<StudyChapter>('GET', drawn)).data.root;
     expect(cleared).toMatchObject({ comment: 'Veja', shapes: [], children: [{ move: 'e3e4', shapes: [] }] });

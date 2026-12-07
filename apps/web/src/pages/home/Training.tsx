@@ -57,7 +57,11 @@ export const DailyPuzzleCard = () => {
   if (daily === null) return null;
   // Until the puzzle arrives (and in the prerendered page), an empty board of the same size and a hidden task keep the
   // card's place, so the cards under it do not move.
-  const task = !daily ? t.puzzles.taskMaterial('white') : daily.kind === 'mate' ? t.puzzles.taskMate(daily.color, daily.moves) : t.puzzles.taskMaterial(daily.color);
+  const task = !daily
+    ? t.puzzles.taskMaterial('white')
+    : daily.kind === 'mate'
+      ? t.puzzles.taskMate(daily.color, daily.moves)
+      : t.puzzles.taskMaterial(daily.color);
   return (
     <section class="ligungi-card ligungi-home__daily" aria-busy={!daily}>
       <div class="ligungi-home__card-head">

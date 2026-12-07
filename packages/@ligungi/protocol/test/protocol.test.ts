@@ -3,7 +3,21 @@
 
 import { describe, expect, it } from 'vitest';
 import { MODES } from '@ligungi/engine';
-import { MIN_ACCOUNT_AGE, SUGGESTED_TIME, TIME_PRESETS, ageOn, sameTimeControl, byoyomiState, formatTimeControl, speedOf, gameFiltersQuery, parseClientMessage, parseGameFilters, parseSettings, type GameFilters } from '../src/index.ts';
+import {
+  MIN_ACCOUNT_AGE,
+  SUGGESTED_TIME,
+  TIME_PRESETS,
+  ageOn,
+  sameTimeControl,
+  byoyomiState,
+  formatTimeControl,
+  speedOf,
+  gameFiltersQuery,
+  parseClientMessage,
+  parseGameFilters,
+  parseSettings,
+  type GameFilters,
+} from '../src/index.ts';
 
 describe('protocol', () => {
   it('names the speed of a game as lichess does, from its estimated length', () => {
@@ -48,7 +62,9 @@ describe('protocol', () => {
     const byoyomi = { initial: 600, increment: 0, byoyomi: 30, periods: 3 };
     expect(parseSettings({ ...base, timeControl: byoyomi })).toMatchObject({ rated: true, timeControl: byoyomi });
     // Byo-yomi alone, from the first move.
-    expect(parseSettings({ ...base, timeControl: { ...byoyomi, initial: 0, periods: 1 } })).toMatchObject({ timeControl: { initial: 0, byoyomi: 30, periods: 1 } });
+    expect(parseSettings({ ...base, timeControl: { ...byoyomi, initial: 0, periods: 1 } })).toMatchObject({
+      timeControl: { initial: 0, byoyomi: 30, periods: 1 },
+    });
     for (const timeControl of [
       { ...byoyomi, byoyomi: 25 },
       { ...byoyomi, periods: 0 },

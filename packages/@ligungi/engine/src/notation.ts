@@ -64,12 +64,7 @@ export const rulebookParts = (position: Position, move: Move): RulebookParts => 
     return { done: false, column, row, level: target.length + 1, role: move.role, drop: true, capture: false, betray };
   }
   const piece = topOf(position.board[move.from]!)!;
-  const level =
-    move.action === 'move'
-      ? 1
-      : move.action === 'capture'
-        ? target.filter((p) => p.color === piece.color).length + 1
-        : target.length + 1;
+  const level = move.action === 'move' ? 1 : move.action === 'capture' ? target.filter((p) => p.color === piece.color).length + 1 : target.length + 1;
   return { done: false, column, row, level, role: piece.role, drop: false, capture: move.action === 'capture', betray };
 };
 

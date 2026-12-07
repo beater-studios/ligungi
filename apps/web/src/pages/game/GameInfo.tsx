@@ -46,11 +46,9 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
   // A player can report their opponent from the game; a moderator can void a finished rated one.
   const rival = opponent ? view.players[opponent].user : null;
   const canVoid = moderator && view.status === 'ended' && view.rated && !view.voided;
-  const notices = [
-    view.freeDraft ? t.freeDraftHint : null,
-    notice,
-    premove ? t.game.premove(moveToString(premove)) : null,
-  ].filter((text): text is string => text !== null);
+  const notices = [view.freeDraft ? t.freeDraftHint : null, notice, premove ? t.game.premove(moveToString(premove)) : null].filter(
+    (text): text is string => text !== null,
+  );
   return (
     <section class="ligungi-card ligungi-game-info">
       <div class="ligungi-game-info__block">
@@ -59,9 +57,7 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
           <div>
             <h2 class="ligungi-game-info__mode">{t.modes[view.mode]}</h2>
             <p class="ligungi-game-info__setup">
-              {[speedText(t, view), speed && speed !== 'correspondence' ? t.speeds[speed] : null, view.rated ? t.rated : t.casual]
-                .filter(Boolean)
-                .join(' · ')}
+              {[speedText(t, view), speed && speed !== 'correspondence' ? t.speeds[speed] : null, view.rated ? t.rated : t.casual].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>

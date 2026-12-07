@@ -94,10 +94,16 @@ export const ModPage = () => {
   const load = () => {
     setError(null);
     if (tab === 'log') {
-      api.get<ModLogEntry[]>('/api/mod/log').then(setLog).catch((err: Error) => setError(err.message));
+      api
+        .get<ModLogEntry[]>('/api/mod/log')
+        .then(setLog)
+        .catch((err: Error) => setError(err.message));
     } else {
       setReports(null);
-      api.get<ReportView[]>(`/api/mod/reports?status=${tab}`).then(setReports).catch((err: Error) => setError(err.message));
+      api
+        .get<ReportView[]>(`/api/mod/reports?status=${tab}`)
+        .then(setReports)
+        .catch((err: Error) => setError(err.message));
     }
   };
   useEffect(() => {

@@ -60,7 +60,12 @@ describe('a puzzle', () => {
   it('is solved by the mating move, and the first try moves the rating', async () => {
     server
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
-      .post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true } satisfies PuzzleAttemptResult);
+      .post('/api/puzzles/:id/attempt', {
+        win: true,
+        rating: { rating: 1512, provisional: false, games: 20 },
+        change: 12,
+        counted: true,
+      } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
     // The mode comes with the task from the start: it decides how high towers go and whether the Marshal stacks.
@@ -73,7 +78,14 @@ describe('a puzzle', () => {
   });
 
   it('answers each move of a longer mate with the defense, until the mate', async () => {
-    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1510, provisional: false, games: 20 }, change: 10, counted: true } satisfies PuzzleAttemptResult);
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: true,
+        rating: { rating: 1510, provisional: false, games: 20 },
+        change: 10,
+        counted: true,
+      } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_2.id}`, { account: ALICE });
     await settle(10);
     await playOnBoard(MATE_IN_2.line[0]!);
@@ -85,7 +97,14 @@ describe('a puzzle', () => {
   });
 
   it('refuses, with the mate checker, a move that does not attack the Marshal, and counts the try as lost', async () => {
-    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', { win: false, rating: { rating: 1490, provisional: false, games: 20 }, change: -10, counted: true } satisfies PuzzleAttemptResult);
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+      } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
     await playOnBoard(quietMove(MATE_IN_1));
@@ -101,7 +120,14 @@ describe('a puzzle', () => {
   });
 
   it('refuses a move off the line of a material puzzle at once', async () => {
-    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', { win: false, rating: { rating: 1490, provisional: false, games: 20 }, change: -10, counted: true } satisfies PuzzleAttemptResult);
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+      } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATERIAL.id}`, { account: ALICE });
     await settle(10);
     const start = parseFen(MATERIAL.fen);
@@ -122,7 +148,14 @@ describe('a puzzle', () => {
   it('opens the puzzle of the day', async () => {
     const info = puzzleInfo(MATE_IN_1);
     server
-      .get('/api/puzzles/daily', { id: MATE_IN_1.id, day: '2026-12-05', fen: MATE_IN_1.fen, color: info.color, kind: info.kind, moves: info.moves } satisfies DailyPuzzle)
+      .get('/api/puzzles/daily', {
+        id: MATE_IN_1.id,
+        day: '2026-12-05',
+        fen: MATE_IN_1.fen,
+        color: info.color,
+        kind: info.kind,
+        moves: info.moves,
+      } satisfies DailyPuzzle)
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id));
     await openSite('/puzzles/daily', { account: ALICE });
     await settle(10);

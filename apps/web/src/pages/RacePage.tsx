@@ -221,7 +221,14 @@ export const RacePage = ({ id }: { id: string }) => {
           {watching && <p class="ligungi-notice">{r.watching}</p>}
           {race?.kind === 'friends' && phase === 'waiting' && !inActivity && (
             <div class="copy-me">
-              <input class="copy-me__target" readOnly spellcheck={false} aria-label={r.linkLabel} value={link} onFocus={(e) => (e.target as HTMLInputElement).select()} />
+              <input
+                class="copy-me__target"
+                readOnly
+                spellcheck={false}
+                aria-label={r.linkLabel}
+                value={link}
+                onFocus={(e) => (e.target as HTMLInputElement).select()}
+              />
               <button type="button" class="copy-me__button button" onClick={() => void copy(link)}>
                 {copied ? r.copied : r.copy}
               </button>
@@ -277,7 +284,13 @@ export const RacePage = ({ id }: { id: string }) => {
   return (
     <RoundLayout
       training
-      board={{ position: local.position, movableColor: racing && solver.yourTurn ? solverColor : null, moves: racing ? solver.moves : [], lastMove: local.lastMove, onMove }}
+      board={{
+        position: local.position,
+        movableColor: racing && solver.yourTurn ? solverColor : null,
+        moves: racing ? solver.moves : [],
+        lastMove: local.lastMove,
+        onMove,
+      }}
       orientation={flipped ? opposite(solverColor) : solverColor}
       players={players}
       turn={racing ? local.position.turn : null}

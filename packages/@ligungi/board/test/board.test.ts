@@ -59,7 +59,8 @@ describe('Gungiground', () => {
 
   it('labels the board with the machine notation squares when asked', () => {
     mount(initialPosition('intro'), { coordinateStyle: 'algebraic' });
-    const labels = () => [root.querySelectorAll('.gg-columns span'), root.querySelectorAll('.gg-rows span')].map((list) => [...list].map((n) => n.textContent).join(''));
+    const labels = () =>
+      [root.querySelectorAll('.gg-columns span'), root.querySelectorAll('.gg-rows span')].map((list) => [...list].map((n) => n.textContent).join(''));
     expect(labels()).toEqual(['abcdefghi', '987654321']);
     api!.set({ orientation: 'black' });
     expect(labels()).toEqual(['ihgfedcba', '123456789']);

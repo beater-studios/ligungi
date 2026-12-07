@@ -2,25 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import {
-  Game,
-  initialPosition,
-  legalMoves,
-  moveToRulebook,
-  rulebookParts,
-  moveToString,
-  parseFen,
-  parseMove,
-  toFen,
-} from '../src/index.ts';
+import { Game, initialPosition, legalMoves, moveToRulebook, rulebookParts, moveToString, parseFen, parseMove, toFen } from '../src/index.ts';
 import { build } from './helpers.ts';
 
 describe('FEN', () => {
   it('round-trips towers, hands, mode and phase', () => {
-    const position = build(
-      { e5: 'PpA', d4: 'Y' },
-      { turn: 'black', mode: 'intermediate', hands: { white: { major: 2 }, black: { cannon: 1 } } },
-    );
+    const position = build({ e5: 'PpA', d4: 'Y' }, { turn: 'black', mode: 'intermediate', hands: { white: { major: 2 }, black: { cannon: 1 } } });
     const fen = toFen(position);
     expect(fen).toContain('(PpA)');
     expect(fen).toContain(' b 2Jc intermediate p');
@@ -63,7 +50,14 @@ describe('move notation', () => {
   it('gives the parts of a rulebook move for other notations', () => {
     const stack = build({ f2: 'S', f3: 'P' });
     expect(rulebookParts(stack, parseMove('f2f3=')!)).toEqual({
-      done: false, column: 4, row: 7, level: 2, role: 'samurai', drop: false, capture: false, betray: false,
+      done: false,
+      column: 4,
+      row: 7,
+      level: 2,
+      role: 'samurai',
+      drop: false,
+      capture: false,
+      betray: false,
     });
     const drop = build({ a1: 'M', f3: 'P' }, { hands: { white: { spy: 1 } } });
     expect(rulebookParts(drop, parseMove('Y*f3')!)).toMatchObject({ level: 2, role: 'spy', drop: true });

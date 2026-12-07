@@ -200,9 +200,7 @@ const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPla
             </rating>
           )}
           {player.ratingDiff !== null && player.ratingDiff !== undefined && (
-            <rating class={player.ratingDiff >= 0 ? 'good' : 'bad'}>
-              {player.ratingDiff >= 0 ? `+${player.ratingDiff}` : player.ratingDiff}
-            </rating>
+            <rating class={player.ratingDiff >= 0 ? 'good' : 'bad'}>{player.ratingDiff >= 0 ? `+${player.ratingDiff}` : player.ratingDiff}</rating>
           )}
           {player.first && (
             <span class="ligungi-first" title={t.common.startsGame}>
@@ -229,7 +227,15 @@ const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPla
 };
 
 /** Move list with lila's markup: navigation buttons, then index + moves, two plies per row. */
-const MoveTable = ({ positions, moves, ply, onPly, onFlip, analysisHref, status }: Pick<RoundLayoutProps, 'positions' | 'moves' | 'ply' | 'onPly' | 'onFlip' | 'analysisHref' | 'status'>) => {
+const MoveTable = ({
+  positions,
+  moves,
+  ply,
+  onPly,
+  onFlip,
+  analysisHref,
+  status,
+}: Pick<RoundLayoutProps, 'positions' | 'moves' | 'ply' | 'onPly' | 'onFlip' | 'analysisHref' | 'status'>) => {
   const t = useT();
   const moveText = useMoveText();
   const list = useRef<HTMLElement>(null);
@@ -282,8 +288,22 @@ const MoveTable = ({ positions, moves, ply, onPly, onFlip, analysisHref, status 
         <button type="button" class="fbt flip" title={t.common.flip} data-icon={icons.ChasingArrows} onClick={onFlip} />
         <button type="button" class="fbt" title={t.common.first} data-icon={icons.JumpFirst} disabled={current === 0} onClick={() => go(0)} />
         <button type="button" class="fbt" title={t.common.prev} data-icon={icons.JumpPrev} disabled={current === 0} onClick={() => go(current - 1)} />
-        <button type="button" class="fbt" title={t.common.next} data-icon={icons.JumpNext} disabled={current === moves.length} onClick={() => go(current + 1)} />
-        <button type="button" class="fbt" title={t.common.last} data-icon={icons.JumpLast} disabled={current === moves.length} onClick={() => go(moves.length)} />
+        <button
+          type="button"
+          class="fbt"
+          title={t.common.next}
+          data-icon={icons.JumpNext}
+          disabled={current === moves.length}
+          onClick={() => go(current + 1)}
+        />
+        <button
+          type="button"
+          class="fbt"
+          title={t.common.last}
+          data-icon={icons.JumpLast}
+          disabled={current === moves.length}
+          onClick={() => go(moves.length)}
+        />
         {analysisHref && <a class="fbt analysis" title={t.common.analyse} href={analysisHref} data-icon={icons.Microscope} />}
         <button type="button" class="fbt" title={t.game.zenShortcut} aria-label={t.game.zen} data-icon={icons.Eye} onClick={() => updatePrefs({ zen: true })} />
       </bo3>
@@ -361,10 +381,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <BeginnerHint />
         <div class="ligungi-panels ligungi-card">
           {props.board.position && (
-            <DraftPanel
-              position={props.played ?? props.board.position}
-              names={{ white: props.players.white.name, black: props.players.black.name }}
-            />
+            <DraftPanel position={props.played ?? props.board.position} names={{ white: props.players.white.name, black: props.players.black.name }} />
           )}
           {props.board.position && <TowerPanel position={props.board.position} square={inspected} training={props.training ?? false} />}
         </div>
@@ -403,7 +420,13 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <div class="rcontrols">{props.controls}</div>
       </div>
       {zen && (
-        <button type="button" class="button button-empty text ligungi-zen-exit" data-icon={icons.Eye} title={t.game.zenShortcut} onClick={() => updatePrefs({ zen: false })}>
+        <button
+          type="button"
+          class="button button-empty text ligungi-zen-exit"
+          data-icon={icons.Eye}
+          title={t.game.zenShortcut}
+          onClick={() => updatePrefs({ zen: false })}
+        >
           {t.game.zenExit}
         </button>
       )}

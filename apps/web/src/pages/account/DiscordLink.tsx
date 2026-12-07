@@ -1,14 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  DISCORD_LINK_RESULTS,
-  DISCORD_TIERS,
-  discordRoleName,
-  DISCORD_VERIFIED_ROLE,
-  type DiscordLinkResult,
-  type DiscordLinkView,
-} from '@ligungi/protocol';
+import { DISCORD_LINK_RESULTS, DISCORD_TIERS, discordRoleName, DISCORD_VERIFIED_ROLE, type DiscordLinkResult, type DiscordLinkView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { useT } from '../../i18n/index.ts';
@@ -74,8 +67,7 @@ export const DiscordLink = () => {
       {link ? (
         <>
           <p>
-            <strong>{d.linked(link.discordName)}</strong>{' '}
-            {tier ? d.rank(discordRoleName(tier)) : d.verified(DISCORD_VERIFIED_ROLE)}
+            <strong>{d.linked(link.discordName)}</strong> {tier ? d.rank(discordRoleName(tier)) : d.verified(DISCORD_VERIFIED_ROLE)}
           </p>
           {link.paused && (
             <div class="ligungi-discord-link__paused">
@@ -91,12 +83,27 @@ export const DiscordLink = () => {
                 type="button"
                 class="button"
                 disabled={busy}
-                onClick={() => void act(() => api.post<DiscordLinkView>('/api/account/discord/check'), (next) => (next.link?.paused ? d.stillAway : d.back))}
+                onClick={() =>
+                  void act(
+                    () => api.post<DiscordLinkView>('/api/account/discord/check'),
+                    (next) => (next.link?.paused ? d.stillAway : d.back),
+                  )
+                }
               >
                 {d.check}
               </button>
             )}
-            <button type="button" class="button button-empty button-red" disabled={busy} onClick={() => void act(() => api.delete<DiscordLinkView>('/api/account/discord'), () => d.unlinked)}>
+            <button
+              type="button"
+              class="button button-empty button-red"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  () => api.delete<DiscordLinkView>('/api/account/discord'),
+                  () => d.unlinked,
+                )
+              }
+            >
               {d.unlink}
             </button>
           </div>

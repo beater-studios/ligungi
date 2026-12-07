@@ -5,7 +5,18 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EXTRA_TIME_SECONDS, type ChallengeView, type GameSummary, type GameView, type LobbyView, type Me, type PlayersView, type BookmarkedGame, type BookmarkView, type UserProfile } from '@ligungi/protocol';
+import {
+  EXTRA_TIME_SECONDS,
+  type ChallengeView,
+  type GameSummary,
+  type GameView,
+  type LobbyView,
+  type Me,
+  type PlayersView,
+  type BookmarkedGame,
+  type BookmarkView,
+  type UserProfile,
+} from '@ligungi/protocol';
 import { CHALLENGE_TTL } from '../src/lobby.ts';
 import { Client, casual, firstMove, play, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
@@ -751,9 +762,14 @@ describe('persistence', () => {
       server = await startServer({ databasePath });
       const wing = client();
       wing.cookie = b.cookie;
-      expect((await wing.request<ChallengeView>('GET', `/api/challenges/${correspondence.id}`)).data).toMatchObject({ status: 'open', destination: { name: 'Wing' } });
+      expect((await wing.request<ChallengeView>('GET', `/api/challenges/${correspondence.id}`)).data).toMatchObject({
+        status: 'open',
+        destination: { name: 'Wing' },
+      });
       expect((await wing.request('GET', `/api/challenges/${live.id}`)).status).toBe(404);
-      const exported = (await wing.request<{ challenges: Array<{ id: string; sent: boolean; opponent: string; status: string }> }>('GET', '/api/account/export')).data;
+      const exported = (
+        await wing.request<{ challenges: Array<{ id: string; sent: boolean; opponent: string; status: string }> }>('GET', '/api/account/export')
+      ).data;
       expect(exported.challenges).toEqual([expect.objectContaining({ id: correspondence.id, sent: false, opponent: 'Biscuit', status: 'open' })]);
       const accepted = await wing.request<{ gameId: string }>('POST', `/api/challenges/${correspondence.id}/accept`);
       expect(accepted.status).toBe(200);

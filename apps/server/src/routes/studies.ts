@@ -2,7 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { isOrientation, STUDIES_MAX, STUDY_CHAPTER_NAME_MAX, STUDY_CHAPTERS_MAX, STUDY_QUERY_MAX, studyStart, studyText, STUDY_DESCRIPTION_MAX, STUDY_TITLE_MAX, emptyRoot, isStudyTopic, isStudyVisibility, parseStudyRoot, parseStudyTopics, STUDY_SORTS, type StudyList, type StudyRoot } from '@ligungi/protocol';
+import {
+  isOrientation,
+  STUDIES_MAX,
+  STUDY_CHAPTER_NAME_MAX,
+  STUDY_CHAPTERS_MAX,
+  STUDY_QUERY_MAX,
+  studyStart,
+  studyText,
+  STUDY_DESCRIPTION_MAX,
+  STUDY_TITLE_MAX,
+  emptyRoot,
+  isStudyTopic,
+  isStudyVisibility,
+  parseStudyRoot,
+  parseStudyTopics,
+  STUDY_SORTS,
+  type StudyList,
+  type StudyRoot,
+} from '@ligungi/protocol';
 import { MODES, parseFen } from '@ligungi/engine';
 import { HttpError, intParam, sendJson, type Router, type Context } from '../http.ts';
 import { requireUser } from './guards.ts';

@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Game, initialPosition, moveToString, opposite, parseMove, toFen, type Color, type Mode, type Outcome } from '@ligungi/engine';
 import {
-  Game,
-  initialPosition,
-  moveToString,
-  opposite,
-  parseMove,
-  toFen,
-  type Color,
-  type Mode,
-  type Outcome,
-} from '@ligungi/engine';
-import { DAY_MS, DRAFT_QUEUE_MAX, EXTRA_TIME_SECONDS, isByoyomi, type ErrorCode, type GameStatus, type GameSummary, type GameView, type PlayerView, type TimeControl } from '@ligungi/protocol';
+  DAY_MS,
+  DRAFT_QUEUE_MAX,
+  EXTRA_TIME_SECONDS,
+  isByoyomi,
+  type ErrorCode,
+  type GameStatus,
+  type GameSummary,
+  type GameView,
+  type PlayerView,
+  type TimeControl,
+} from '@ligungi/protocol';
 import { Clock } from './clock.ts';
 
 export interface Seat {
@@ -170,13 +171,7 @@ export class GameRoom {
   /** Leaving is normal in a correspondence game: only the deadline ends it, never the opponent's absence. */
   canClaim(color: Color): boolean {
     const since = this.#absentSince[opposite(color)];
-    return (
-      this.daysPerMove === null &&
-      this.status === 'started' &&
-      this.plies >= 2 &&
-      since !== null &&
-      this.#hooks.now() - since >= this.#hooks.claimAfterMs
-    );
+    return this.daysPerMove === null && this.status === 'started' && this.plies >= 2 && since !== null && this.#hooks.now() - since >= this.#hooks.claimAfterMs;
   }
 
   move(color: Color, text: string, ply: number): ErrorCode | null {

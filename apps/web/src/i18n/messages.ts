@@ -61,14 +61,19 @@ const capitalize = (text: string, locale: string) => text.charAt(0).toLocaleUppe
 const valueOf = (spec: Spec | undefined, message: string, locale: string): unknown => {
   if (!spec) return formatText(message, {}, locale);
   if (spec.kind === 'lines') return message.split('\n').map((line) => formatText(line, {}, locale));
-  if (spec.kind === 'words') return message.split('\n').map((word) => word.trim()).filter(Boolean);
+  if (spec.kind === 'words')
+    return message
+      .split('\n')
+      .map((word) => word.trim())
+      .filter(Boolean);
   if (spec.kind === 'text') {
     return (...values: unknown[]) => {
       const text = formatText(message, zip(spec.names, values), locale);
       return spec.sentence ? capitalize(text, locale) : text;
     };
   }
-  const markup = (values: readonly unknown[]) => createElement(Fragment, null, ...(formatParts(message, zip(spec.names, values), locale, spec.tags) as ComponentChildren[]));
+  const markup = (values: readonly unknown[]) =>
+    createElement(Fragment, null, ...(formatParts(message, zip(spec.names, values), locale, spec.tags) as ComponentChildren[]));
   return spec.names.length ? (...values: unknown[]) => markup(values) : markup([]);
 };
 

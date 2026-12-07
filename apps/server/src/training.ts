@@ -16,18 +16,22 @@ export class Training {
 
   /** The best stars the player earned in each lesson exercise they finished. */
   lessonProgress(userId: string): Record<string, number> {
-    const rows = this.#db.prepare('select exercise_id, stars from lesson_progress where user_id = ?').all(userId) as Array<{ exercise_id: string; stars: number }>;
+    const rows = this.#db.prepare('select exercise_id, stars from lesson_progress where user_id = ?').all(userId) as Array<{
+      exercise_id: string;
+      stars: number;
+    }>;
     return Object.fromEntries(rows.map((row) => [row.exercise_id, row.stars]));
   }
 
   /** Lessons and practice positions improved since a moment, for the player's own activity. */
   trainingSince(userId: string, since: number): ActivityEvent[] {
-    const lessons = this.#db
-      .prepare('select stars, updated_at as at from lesson_progress where user_id = ? and updated_at >= ?')
-      .all(userId, since) as Array<{ stars: number; at: number }>;
-    const practice = this.#db
-      .prepare('select updated_at as at from practice_progress where user_id = ? and updated_at >= ?')
-      .all(userId, since) as Array<{ at: number }>;
+    const lessons = this.#db.prepare('select stars, updated_at as at from lesson_progress where user_id = ? and updated_at >= ?').all(userId, since) as Array<{
+      stars: number;
+      at: number;
+    }>;
+    const practice = this.#db.prepare('select updated_at as at from practice_progress where user_id = ? and updated_at >= ?').all(userId, since) as Array<{
+      at: number;
+    }>;
     return [
       ...lessons.map((row): ActivityEvent => ({ kind: 'lesson', at: row.at, stars: row.stars })),
       ...practice.map((row): ActivityEvent => ({ kind: 'practice', at: row.at })),
@@ -46,7 +50,10 @@ export class Training {
 
   /** The practice positions the player finished, with the fewest moves they needed for each. */
   practiceProgress(userId: string): Record<string, number> {
-    const rows = this.#db.prepare('select position_id, moves from practice_progress where user_id = ?').all(userId) as Array<{ position_id: string; moves: number }>;
+    const rows = this.#db.prepare('select position_id, moves from practice_progress where user_id = ?').all(userId) as Array<{
+      position_id: string;
+      moves: number;
+    }>;
     return Object.fromEntries(rows.map((row) => [row.position_id, row.moves]));
   }
 

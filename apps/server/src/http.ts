@@ -198,7 +198,12 @@ export const pageLang = (search: URLSearchParams, acceptLanguage: string | undef
     .split(',')
     .map((part, index) => {
       const [tag = '', ...params] = part.trim().split(';');
-      const q = Number(params.find((param) => param.trim().startsWith('q='))?.trim().slice(2) ?? 1);
+      const q = Number(
+        params
+          .find((param) => param.trim().startsWith('q='))
+          ?.trim()
+          .slice(2) ?? 1,
+      );
       return { tag: tag.trim(), q: Number.isFinite(q) ? q : 0, index };
     })
     .filter((entry) => entry.q > 0 && entry.tag !== '*')
@@ -220,10 +225,7 @@ const pageFile = (base: string, pathname: string, lang: Lang, fixed: boolean, si
   // A page or one level of subpage (/lessons/towers), in letters and hyphens only, so it never leaves the folder.
   const found = pathname === '/' ? 'home' : /^\/([a-z]+(?:\/[a-z][a-z-]*)?)$/.exec(pathname)?.[1];
   const slug = found && signedIn && PERSONAL_PAGES.has(found) ? undefined : found;
-  const candidates = [
-    ...(slug ? [join(base, 'pages', lang, `${slug}${fixed ? '' : '.auto'}.html`)] : []),
-    join(base, 'pages', lang, 'shell.html'),
-  ];
+  const candidates = [...(slug ? [join(base, 'pages', lang, `${slug}${fixed ? '' : '.auto'}.html`)] : []), join(base, 'pages', lang, 'shell.html')];
   return candidates.find((file) => safeStat(file)?.isFile()) ?? join(base, 'index.html');
 };
 
@@ -266,7 +268,10 @@ export const serveStatic = (
     ...headers,
   });
   if (headOnly) res.end();
-  else createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  else
+    createReadStream(file)
+      .on('error', () => res.destroy())
+      .pipe(res);
   return true;
 };
 

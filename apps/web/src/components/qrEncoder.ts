@@ -21,19 +21,7 @@ const BLOCKS: ReadonlyArray<readonly [number, readonly number[]]> = [
   [26, [43, 43, 43, 43, 44]],
 ];
 
-const ALIGNMENT: readonly (readonly number[])[] = [
-  [],
-  [],
-  [6, 18],
-  [6, 22],
-  [6, 26],
-  [6, 30],
-  [6, 34],
-  [6, 22, 38],
-  [6, 24, 42],
-  [6, 26, 46],
-  [6, 28, 50],
-];
+const ALIGNMENT: readonly (readonly number[])[] = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
 
 export const QR_MAX_VERSION = 10;
 

@@ -181,9 +181,18 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                   />
                 </>
               ) : (
-                <Slider id="cg-increment" label={t.create.increment} values={INCREMENTS} value={increment} format={(s) => `${s} s`} onChange={touch(setIncrement)} />
+                <Slider
+                  id="cg-increment"
+                  label={t.create.increment}
+                  values={INCREMENTS}
+                  value={increment}
+                  format={(s) => `${s} s`}
+                  onChange={touch(setIncrement)}
+                />
               )}
-              <p class="ligungi-create__note">{byo ? t.create.byoyomiText(minutes, byoyomi, periods) : t.create.incrementText(Math.max(1, minutes), increment)}</p>
+              <p class="ligungi-create__note">
+                {byo ? t.create.byoyomiText(minutes, byoyomi, periods) : t.create.incrementText(Math.max(1, minutes), increment)}
+              </p>
             </div>
           )}
           {speed === 'correspondence' && (

@@ -2,7 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Mode } from '@ligungi/engine';
-import { type ActivityEvent, PUZZLE_RUN_KINDS, PUZZLE_RUN_RECENT_MS, type PuzzleRun, type PuzzleRunKind, type PuzzleRunsView, type DailyPuzzle, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleRatingView, type PuzzleView } from '@ligungi/protocol';
+import {
+  type ActivityEvent,
+  PUZZLE_RUN_KINDS,
+  PUZZLE_RUN_RECENT_MS,
+  type PuzzleRun,
+  type PuzzleRunKind,
+  type PuzzleRunsView,
+  type DailyPuzzle,
+  type PuzzleAttemptResult,
+  type PuzzleDashboard,
+  type PuzzleRatingView,
+  type PuzzleView,
+} from '@ligungi/protocol';
 import { puzzleInfo, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { Db } from './db.ts';
@@ -83,8 +95,7 @@ export class PuzzleStore {
 
   #puzzleRating(id: string): StoredRating & { readonly wins: number } {
     const row = this.#db.prepare('select rating, deviation, volatility, plays as games, wins from puzzle_stats where puzzle_id = ?').get(id) as
-      | (StoredRating & { wins: number })
-      | undefined;
+      (StoredRating & { wins: number }) | undefined;
     return row ?? { rating: PUZZLE_BY_ID.get(id)!.info.startRating, deviation: PUZZLE_DEVIATION, volatility: DEFAULT_RATING.volatility, games: 0, wins: 0 };
   }
 
@@ -135,7 +146,9 @@ export class PuzzleStore {
 
   /** Puzzles solved without an account, brought to it on signing in: kept as solved, without touching any rating. */
   importSolved(userId: string, ids: readonly string[]): void {
-    const insert = this.#db.prepare('insert or ignore into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, null, null, ?)');
+    const insert = this.#db.prepare(
+      'insert or ignore into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, null, null, ?)',
+    );
     const now = this.#now();
     for (const id of ids) insert.run(userId, id, now);
   }
@@ -160,7 +173,9 @@ export class PuzzleStore {
     const target = userId ? this.rating(userId).rating : DEFAULT_RATING.rating - 300;
     const ratings = this.#liveRatings();
     const candidates = [...PUZZLE_BY_ID.values()]
-      .filter(({ puzzle, info }) => !tried.has(puzzle.id) && (!filter.theme || info.themes.includes(filter.theme)) && (!filter.mode || info.mode === filter.mode))
+      .filter(
+        ({ puzzle, info }) => !tried.has(puzzle.id) && (!filter.theme || info.themes.includes(filter.theme)) && (!filter.mode || info.mode === filter.mode),
+      )
       .map(({ puzzle }) => ({ id: puzzle.id, distance: Math.abs(ratings.get(puzzle.id)! - target) }))
       .sort((a, b) => a.distance - b.distance)
       .slice(0, NEXT_POOL);
@@ -171,7 +186,10 @@ export class PuzzleStore {
   /** The live rating of every puzzle: its own once tried, its start rating before that. */
   #liveRatings(): Map<string, number> {
     const rated = new Map(
-      (this.#db.prepare('select puzzle_id, rating from puzzle_stats').all() as Array<{ puzzle_id: string; rating: number }>).map((row) => [row.puzzle_id, row.rating]),
+      (this.#db.prepare('select puzzle_id, rating from puzzle_stats').all() as Array<{ puzzle_id: string; rating: number }>).map((row) => [
+        row.puzzle_id,
+        row.rating,
+      ]),
     );
     return new Map([...PUZZLE_BY_ID.values()].map(({ puzzle, info }) => [puzzle.id, rated.get(puzzle.id) ?? info.startRating]));
   }
@@ -198,7 +216,10 @@ export class PuzzleStore {
       kind: PuzzleRunKind;
       score: number;
     }>;
-    const best = Object.fromEntries(PUZZLE_RUN_KINDS.map((kind) => [kind, bests.find((row) => row.kind === kind)?.score ?? 0])) as Record<PuzzleRunKind, number>;
+    const best = Object.fromEntries(PUZZLE_RUN_KINDS.map((kind) => [kind, bests.find((row) => row.kind === kind)?.score ?? 0])) as Record<
+      PuzzleRunKind,
+      number
+    >;
     return { runs: runs.map(({ kind, score, at }) => ({ kind, score, at })), best };
   }
 
@@ -208,9 +229,11 @@ export class PuzzleStore {
     const tries = this.#db
       .prepare('select win, change, created_at as at from puzzle_attempts where user_id = ? and created_at >= ?')
       .all(userId, since) as Array<{ win: number; change: number | null; at: number }>;
-    const runs = this.#db
-      .prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?')
-      .all(userId, since) as Array<{ kind: 'streak' | 'storm'; score: number; at: number }>;
+    const runs = this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?').all(userId, since) as Array<{
+      kind: 'streak' | 'storm';
+      score: number;
+      at: number;
+    }>;
     return [
       ...tries.map((row): ActivityEvent => ({ kind: 'puzzle', at: row.at, win: row.win === 1, change: row.change })),
       ...runs.map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
@@ -218,9 +241,9 @@ export class PuzzleStore {
   }
 
   allRuns(userId: string): PuzzleRun[] {
-    return (this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? order by created_at').all(userId) as unknown as PuzzleRun[]).map(
-      ({ kind, score, at }) => ({ kind, score, at }),
-    );
+    return (
+      this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? order by created_at').all(userId) as unknown as PuzzleRun[]
+    ).map(({ kind, score, at }) => ({ kind, score, at }));
   }
 
   saveRuns(userId: string, runs: readonly PuzzleRun[]): void {

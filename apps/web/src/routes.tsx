@@ -110,7 +110,10 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: new RegExp(`^/tv/(${TV_CHANNELS.join('|')})$`), render: ([channel]) => <TvChannelPage channel={channel as TvChannel} /> },
   { pattern: /^\/settings$/, render: () => <SettingsPage /> },
   { pattern: /^\/account$/, render: () => <AccountPage section="profile" /> },
-  { pattern: /^\/account\/(privacy|security|data)$/, render: ([section]) => <AccountPage section={section === 'security' ? 'security' : section === 'data' ? 'data' : 'privacy'} /> },
+  {
+    pattern: /^\/account\/(privacy|security|data)$/,
+    render: ([section]) => <AccountPage section={section === 'security' ? 'security' : section === 'data' ? 'data' : 'privacy'} />,
+  },
   { pattern: /^\/mod$/, render: () => <ModPage /> },
   { pattern: /^\/friends$/, render: () => <FriendsPage /> },
   // A tool for building the site, in development only (see DevDesignPage).

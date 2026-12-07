@@ -31,7 +31,8 @@ const Day = ({ events }: { events: readonly ActivityEvent[] }) => {
       entry[event.game.result === 'win' ? 'wins' : event.game.result === 'draw' ? 'draws' : 'losses']++;
       if (event.game.ratingDiff !== null) entry.diff = (entry.diff ?? 0) + event.game.ratingDiff;
       games.set(event.game.mode, entry);
-    } else if (event.kind === 'puzzle') puzzles = { won: puzzles.won + (event.win ? 1 : 0), total: puzzles.total + 1, change: puzzles.change + (event.change ?? 0) };
+    } else if (event.kind === 'puzzle')
+      puzzles = { won: puzzles.won + (event.win ? 1 : 0), total: puzzles.total + 1, change: puzzles.change + (event.change ?? 0) };
     else if (event.kind === 'lesson') lessons++;
     else if (event.kind === 'practice') practice++;
     else if (event.kind === 'run') runs.set(event.run, Math.max(runs.get(event.run) ?? 0, event.score));

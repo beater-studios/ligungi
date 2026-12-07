@@ -138,5 +138,4 @@ export type ErrorCode = keyof typeof ERROR_MESSAGES;
 
 export const ERROR_CODES = Object.keys(ERROR_MESSAGES) as ErrorCode[];
 
-export const isErrorCode = (value: unknown): value is ErrorCode =>
-  typeof value === 'string' && Object.hasOwn(ERROR_MESSAGES, value);
+export const isErrorCode = (value: unknown): value is ErrorCode => typeof value === 'string' && Object.hasOwn(ERROR_MESSAGES, value);

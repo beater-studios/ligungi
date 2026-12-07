@@ -10,9 +10,7 @@ import type { Labels, PieceNames } from './labels.ts';
 export const TOWER_CONTENTS = ['none', 'stack', 'corners'] as const;
 export type TowerContents = (typeof TOWER_CONTENTS)[number];
 
-export type Selection =
-  | { readonly kind: 'square'; readonly square: Square }
-  | { readonly kind: 'hand'; readonly color: Color; readonly role: Role };
+export type Selection = { readonly kind: 'square'; readonly square: Square } | { readonly kind: 'hand'; readonly color: Color; readonly role: Role };
 
 /** A drawing over the board. `color` names a brush of the stylesheet (`green`, `red`, `blue` or `orange`). */
 export type Shape =

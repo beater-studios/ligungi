@@ -2,7 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { type GameView, type Me, type RankingView, type ModUserView, type ProfileDetails, type SessionView, type TwoFactorSetup, type TwoFactorView, type UserProfile } from '@ligungi/protocol';
+import {
+  type GameView,
+  type Me,
+  type RankingView,
+  type ModUserView,
+  type ProfileDetails,
+  type SessionView,
+  type TwoFactorSetup,
+  type TwoFactorView,
+  type UserProfile,
+} from '@ligungi/protocol';
 import { base32Decode, hotp, TOTP_STEP_MS } from '../src/totp.ts';
 import { Client, makeModerator, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
@@ -56,8 +66,12 @@ describe('account', () => {
     const phone = client();
     await signup(laptop, 'Kurapika');
     expect((await phone.request('POST', '/api/login', { username: 'kurapika', password: 'segredo123' })).status).toBe(200);
-    expect((await laptop.request<{ code: string }>('POST', '/api/account/password', { current: 'wrong-one', next: 'chains1234' })).data.code).toBe('wrongPassword');
-    expect((await laptop.request<{ code: string }>('POST', '/api/account/password', { current: 'segredo123', next: 'short' })).data.code).toBe('invalidPassword');
+    expect((await laptop.request<{ code: string }>('POST', '/api/account/password', { current: 'wrong-one', next: 'chains1234' })).data.code).toBe(
+      'wrongPassword',
+    );
+    expect((await laptop.request<{ code: string }>('POST', '/api/account/password', { current: 'segredo123', next: 'short' })).data.code).toBe(
+      'invalidPassword',
+    );
     expect((await laptop.request('POST', '/api/account/password', { current: 'segredo123', next: 'chains1234' })).status).toBe(200);
     expect((await laptop.request<Me>('GET', '/api/me')).data.user?.name).toBe('Kurapika');
     expect((await phone.request<Me>('GET', '/api/me')).data.user).toBeNull();
@@ -211,7 +225,11 @@ describe('profile details', () => {
     expect(exported.profile).toEqual(saved.data);
 
     // The ranking carries the country (rows come from rated games, so one is faked here).
-    server.app.db.prepare("insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at) select id, 'intro', 1600, 50, 0.06, 10, ? from users where username_key = 'biscuit'").run(Date.now());
+    server.app.db
+      .prepare(
+        "insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at) select id, 'intro', 1600, 50, 0.06, 10, ? from users where username_key = 'biscuit'",
+      )
+      .run(Date.now());
     expect((await client().request<RankingView>('GET', '/api/ranking/intro')).data.rows[0]).toMatchObject({ user: { name: 'Biscuit' }, country: 'br' });
 
     expect(makeModerator(server!, 'netero').code).toBe(0);
@@ -243,7 +261,8 @@ describe('two-factor authentication', () => {
     expect(await status()).toEqual({ enabled: true, recoveryCodesLeft: 10 });
     expect((await a.request('POST', '/api/account/two-factor/setup', { password: 'segredo123' })).data).toMatchObject({ code: 'twoFactorEnabled' });
 
-    const login = (c: Client, extra: object = {}) => c.request<{ user: { name: string } }>('POST', '/api/login', { username: 'kurapika', password: 'segredo123', ...extra });
+    const login = (c: Client, extra: object = {}) =>
+      c.request<{ user: { name: string } }>('POST', '/api/login', { username: 'kurapika', password: 'segredo123', ...extra });
     const b = client();
     expect((await login(b)).data).toMatchObject({ code: 'twoFactorRequired' });
     // The code that turned it on was used already.

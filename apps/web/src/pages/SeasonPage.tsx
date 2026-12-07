@@ -62,7 +62,11 @@ export const SeasonPage = ({ id }: { id?: string }) => {
               {view.season === 'S0' && <span class="ligungi-season__founders">{a.founders}</span>}
             </h1>
             <span class="ligungi-arena__meta">
-              {[`${formatDate(t, view.from)} · ${formatDate(t, view.to - 1)}`, a.seasonPlayed(view.arenas.length, total), a.playersCount(view.standings.length)].join(' · ')}
+              {[
+                `${formatDate(t, view.from)} · ${formatDate(t, view.to - 1)}`,
+                a.seasonPlayed(view.arenas.length, total),
+                a.playersCount(view.standings.length),
+              ].join(' · ')}
             </span>
           </div>
         </div>
@@ -115,7 +119,10 @@ export const SeasonPage = ({ id }: { id?: string }) => {
                   <td>
                     <span class="ligungi-season__results">
                       {s.results.map((r, i) => (
-                        <a key={view.arenas[i]!.id} href={`/arena/${view.arenas[i]!.id}`} class={r.score === null ? 'is-missing' : r.counted ? 'is-counted' : ''}
+                        <a
+                          key={view.arenas[i]!.id}
+                          href={`/arena/${view.arenas[i]!.id}`}
+                          class={r.score === null ? 'is-missing' : r.counted ? 'is-counted' : ''}
                           title={formatDate(t, view.arenas[i]!.startsAt)}
                           aria-label={`${formatDate(t, view.arenas[i]!.startsAt)}: ${r.score === null ? a.resultMissing : `${r.score}, ${r.counted ? a.resultCounts : a.resultNotCounted}`}`}
                         >

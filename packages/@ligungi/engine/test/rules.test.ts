@@ -72,10 +72,7 @@ describe('drops', () => {
   });
 
   it('drops on own pieces but not on enemies, marshals or full towers (FAQ Q29)', () => {
-    const position = build(
-      { e1: 'M', d1: 'P', f1: 'Pp', c1: 'PPP', b2: 'P' },
-      { hands: { white: { spy: 1 } } },
-    );
+    const position = build({ e1: 'M', d1: 'P', f1: 'Pp', c1: 'PPP', b2: 'P' }, { hands: { white: { spy: 1 } } });
     const drops = moveStrings(position).filter((m) => m.startsWith('Y*'));
     expect(drops).toContain('Y*d1');
     expect(drops).not.toContain('Y*e1');
@@ -310,8 +307,23 @@ describe('draft', () => {
 
 describe('archer geometry', () => {
   it('crosses the cells listed in docs/rules.md section 3.3', () => {
-    expect(crossedCells(1, 2)).toEqual([[0, 1], [1, 1]]);
-    expect(crossedCells(2, 3)).toEqual([[0, 1], [1, 1], [1, 2], [2, 2]]);
-    expect(crossedCells(-3, 4)).toEqual([[-3, 3], [-2, 2], [-2, 3], [-1, 1], [-1, 2], [0, 1]]);
+    expect(crossedCells(1, 2)).toEqual([
+      [0, 1],
+      [1, 1],
+    ]);
+    expect(crossedCells(2, 3)).toEqual([
+      [0, 1],
+      [1, 1],
+      [1, 2],
+      [2, 2],
+    ]);
+    expect(crossedCells(-3, 4)).toEqual([
+      [-3, 3],
+      [-2, 2],
+      [-2, 3],
+      [-1, 1],
+      [-1, 2],
+      [0, 1],
+    ]);
   });
 });

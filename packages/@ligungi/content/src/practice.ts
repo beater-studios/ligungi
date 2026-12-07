@@ -8,9 +8,7 @@ import { fenFromTowers, type Color, type Outcome } from '@ligungi/engine';
  * moves. `win`: win in any way within them. `survive`: still be in the game after them (a draw or a win also counts).
  */
 export type PracticeGoal =
-  | { readonly kind: 'mate'; readonly moves: number }
-  | { readonly kind: 'win'; readonly moves: number }
-  | { readonly kind: 'survive'; readonly moves: number };
+  { readonly kind: 'mate'; readonly moves: number } | { readonly kind: 'win'; readonly moves: number } | { readonly kind: 'survive'; readonly moves: number };
 
 export interface PracticePosition {
   readonly id: string;
@@ -45,15 +43,27 @@ export const PRACTICE_SECTIONS: readonly PracticeSection[] = [
     id: 'advantage',
     positions: [
       { id: 'advantage-two', fen: fenFromTowers({ e2: 'M', c5: 'G', d5: 'J', f5: 'J', e8: 'm', f7: 'p' }), goal: { kind: 'win', moves: 12 } },
-      { id: 'advantage-endgame', fen: fenFromTowers({ e2: 'M', e8: 'm', c4: 'G', g4: 'L', d5: 'S', f5: 'S', d8: 's', f7: 'p' }), goal: { kind: 'win', moves: 15 } },
+      {
+        id: 'advantage-endgame',
+        fen: fenFromTowers({ e2: 'M', e8: 'm', c4: 'G', g4: 'L', d5: 'S', f5: 'S', d8: 's', f7: 'p' }),
+        goal: { kind: 'win', moves: 15 },
+      },
     ],
   },
   {
     id: 'defense',
     positions: [
       { id: 'defense-down-general', fen: INTRO.replace('/3GML3 ', '/4ML3 '), goal: { kind: 'survive', moves: 20 } },
-      { id: 'defense-attack', fen: fenFromTowers({ e1: 'M', d2: 'S', f2: 'S', e2: 'F', c6: 'g', g6: 'l', e9: 'm', e7: 'n' }), goal: { kind: 'survive', moves: 12 } },
-      { id: 'defense-hand', fen: fenFromTowers({ e1: 'M', d1: 'F', f1: 'F', e8: 'm', d5: 'g', f5: 's' }, { hands: '2PS' }), goal: { kind: 'survive', moves: 12 } },
+      {
+        id: 'defense-attack',
+        fen: fenFromTowers({ e1: 'M', d2: 'S', f2: 'S', e2: 'F', c6: 'g', g6: 'l', e9: 'm', e7: 'n' }),
+        goal: { kind: 'survive', moves: 12 },
+      },
+      {
+        id: 'defense-hand',
+        fen: fenFromTowers({ e1: 'M', d1: 'F', f1: 'F', e8: 'm', d5: 'g', f5: 's' }, { hands: '2PS' }),
+        goal: { kind: 'survive', moves: 12 },
+      },
     ],
   },
 ];

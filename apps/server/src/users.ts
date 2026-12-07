@@ -2,7 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, type Mode } from '@ligungi/engine';
-import { EMPTY_PROFILE, parseProfileDetails, toCountry, type Country, type NewPlayer, type ProfileDetails, type RatingView, type UserRef } from '@ligungi/protocol';
+import {
+  EMPTY_PROFILE,
+  parseProfileDetails,
+  toCountry,
+  type Country,
+  type NewPlayer,
+  type ProfileDetails,
+  type RatingView,
+  type UserRef,
+} from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, type Rating } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -67,9 +76,8 @@ export class Users {
   }
 
   findByName(username: string): UserRecord | undefined {
-    const row = this.#db
-      .prepare('select id, username, password_hash, created_at, country from users where username_key = ?')
-      .get(username.toLowerCase()) as UserRow | undefined;
+    const row = this.#db.prepare('select id, username, password_hash, created_at, country from users where username_key = ?').get(username.toLowerCase()) as
+      UserRow | undefined;
     return row && toRecord(row);
   }
 
@@ -102,16 +110,13 @@ export class Users {
   }
 
   findById(id: string): UserRecord | undefined {
-    const row = this.#db
-      .prepare('select id, username, password_hash, created_at, country from users where id = ?')
-      .get(id) as UserRow | undefined;
+    const row = this.#db.prepare('select id, username, password_hash, created_at, country from users where id = ?').get(id) as UserRow | undefined;
     return row && toRecord(row);
   }
 
   rating(userId: string, mode: Mode): StoredRating {
-    const row = this.#db
-      .prepare('select rating, deviation, volatility, games from ratings where user_id = ? and mode = ?')
-      .get(userId, mode) as StoredRating | undefined;
+    const row = this.#db.prepare('select rating, deviation, volatility, games from ratings where user_id = ? and mode = ?').get(userId, mode) as
+      StoredRating | undefined;
     return row ? { ...row } : { ...DEFAULT_RATING, games: 0 };
   }
 
@@ -176,8 +181,7 @@ export class Users {
   /** Bio, country and linked profiles; read back through the same validation, so a bad stored value shows as empty. */
   details(userId: string): ProfileDetails {
     const row = this.#db.prepare('select bio, country, links from users where id = ?').get(userId) as
-      | { bio: string; country: string | null; links: string }
-      | undefined;
+      { bio: string; country: string | null; links: string } | undefined;
     if (!row) return EMPTY_PROFILE;
     let links: unknown = {};
     try {
@@ -188,9 +192,7 @@ export class Users {
   }
 
   setDetails(userId: string, details: ProfileDetails): void {
-    this.#db
-      .prepare('update users set bio = ?, country = ?, links = ? where id = ?')
-      .run(details.bio, details.country, JSON.stringify(details.links), userId);
+    this.#db.prepare('update users set bio = ?, country = ?, links = ? where id = ?').run(details.bio, details.country, JSON.stringify(details.links), userId);
   }
 
   count(): number {

@@ -136,9 +136,7 @@ const Notice = ({ notice }: { notice: NoticeView }) => {
     </>
   );
   return (
-    <li class={`ligungi-bell__item ligungi-bell__item--notice${notice.read ? '' : ' is-unread'}`}>
-      {path ? <a href={path}>{body}</a> : <div>{body}</div>}
-    </li>
+    <li class={`ligungi-bell__item ligungi-bell__item--notice${notice.read ? '' : ' is-unread'}`}>{path ? <a href={path}>{body}</a> : <div>{body}</div>}</li>
   );
 };
 

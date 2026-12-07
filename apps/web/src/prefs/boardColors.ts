@@ -136,7 +136,8 @@ export const customBoardStyle = ({ board, line }: CustomBoard): CustomBoardStyle
   // The marks players know from the wood themes come first, as long as they stand out; otherwise the clearest set.
   const order = luminance(board) < DARK_BOARD ? [1, 2, 0] : [0, 2, 1];
   const candidates = order.map((i) => ({ marks: MARK_SETS[i]!, visibility: markVisibility(surface, MARK_SETS[i]!) }));
-  const best = candidates.find((candidate) => candidate.visibility >= GOOD_MARK_DIFFERENCE) ?? candidates.reduce((a, b) => (b.visibility > a.visibility ? b : a));
+  const best =
+    candidates.find((candidate) => candidate.visibility >= GOOD_MARK_DIFFERENCE) ?? candidates.reduce((a, b) => (b.visibility > a.visibility ? b : a));
   const vars: Record<string, string> = {
     '--gg-custom-board': board,
     '--gg-custom-edge': toHex(surface.map((c) => c * 0.75) as unknown as Rgb),

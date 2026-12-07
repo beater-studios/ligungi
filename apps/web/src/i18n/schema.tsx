@@ -62,11 +62,11 @@ const onlineCount: Tag = (children) => <strong class="ligungi-friends-page__onli
 const AUTH = { login: internal('/login'), signup: internal('/signup') };
 
 export const SCHEMA = {
-  'win': text<[winner: Color, reason: string]>('winner', 'reason'),
-  'draw': text<[reason: string]>('reason'),
-  'turnStatus': text<[draft: boolean, color: Color, note: 'you' | 'thinking' | null]>('draft', 'color', 'note'),
-  'daysPerMove': text<[n: number]>('n'),
-  'days': text<[n: number]>('n'),
+  win: text<[winner: Color, reason: string]>('winner', 'reason'),
+  draw: text<[reason: string]>('reason'),
+  turnStatus: text<[draft: boolean, color: Color, note: 'you' | 'thinking' | null]>('draft', 'color', 'note'),
+  daysPerMove: text<[n: number]>('n'),
+  days: text<[n: number]>('n'),
 
   'nav.turnAgainst': text<[name: string]>('name'),
   'nav.timeLeft': text<[time: string]>('time'),
@@ -353,7 +353,14 @@ export const SCHEMA = {
   'blind.piece': text<[name: string, color: Color]>('name', 'color'),
   'blind.move': text<[color: Color, piece: string, from: string, to: string]>('color', 'piece', 'from', 'to'),
   'blind.stack': text<[color: Color, piece: string, from: string, to: string, below: string, level: number]>('color', 'piece', 'from', 'to', 'below', 'level'),
-  'blind.capture': text<[color: Color, piece: string, from: string, to: string, captured: string, count: number]>('color', 'piece', 'from', 'to', 'captured', 'count'),
+  'blind.capture': text<[color: Color, piece: string, from: string, to: string, captured: string, count: number]>(
+    'color',
+    'piece',
+    'from',
+    'to',
+    'captured',
+    'count',
+  ),
   'blind.drop': text<[color: Color, piece: string, to: string, level: number]>('color', 'piece', 'to', 'level'),
   'blind.betray': text<[pieces: string, count: number, color: Color]>('pieces', 'count', 'color'),
   'blind.atLevel': text<[piece: string, level: number]>('piece', 'level'),

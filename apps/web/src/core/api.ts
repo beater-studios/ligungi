@@ -25,7 +25,7 @@ export const addRequestHeader = (name: string, value: string): void => {
   extraHeaders[name] = value;
 };
 
-const request = async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
+const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const res = await fetch(path, {
     method,
     credentials: 'same-origin',
@@ -48,7 +48,7 @@ const request = async <T,>(method: string, path: string, body?: unknown): Promis
 };
 
 export const api = {
-  get: <T,>(path: string) => request<T>('GET', path),
-  post: <T,>(path: string, body?: unknown) => request<T>('POST', path, body),
-  delete: <T,>(path: string) => request<T>('DELETE', path),
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  delete: <T>(path: string) => request<T>('DELETE', path),
 };

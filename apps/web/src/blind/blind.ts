@@ -58,7 +58,11 @@ const name = (s: Speaker, role: Role): string => pieceName(role, s.names);
 const pieceText = (s: Speaker, piece: Piece): string => s.t.blind.piece(name(s, piece.role), piece.color);
 
 /** A tower read from the top down: "Samurai of Black, over Soldier of White". */
-const below = (s: Speaker, pieces: readonly Piece[]): string => listText(s.t, [...pieces].reverse().map((piece) => pieceText(s, piece)));
+const below = (s: Speaker, pieces: readonly Piece[]): string =>
+  listText(
+    s.t,
+    [...pieces].reverse().map((piece) => pieceText(s, piece)),
+  );
 
 /** Needs the position before the move. */
 export const describeMove = (s: Speaker, before: Position, move: Move): string => {
@@ -159,7 +163,14 @@ export const describeSquare = (s: Speaker, position: Position, square: Square): 
   const tower = position.board[square]!;
   if (tower.length === 0) return b.emptySquare(squareText(square));
   if (tower.length === 1) return b.square(squareText(square), pieceText(s, tower[0]!));
-  return b.tower(squareText(square), tower.length, listText(s.t, tower.map((piece, index) => b.level(index + 1, pieceText(s, piece)))));
+  return b.tower(
+    squareText(square),
+    tower.length,
+    listText(
+      s.t,
+      tower.map((piece, index) => b.level(index + 1, pieceText(s, piece))),
+    ),
+  );
 };
 
 export const describeHands = (s: Speaker, position: Position): string =>
@@ -194,7 +205,8 @@ export const describeReach = (s: Speaker, position: Position, square: Square): s
   if (position.phase === 'draft') return b.noMovesDraft;
   const asked = position.turn === piece.color ? position : { ...position, turn: piece.color };
   const moves = legalMoves(asked).filter((move): move is Extract<Move, { kind: 'move' }> => move.kind === 'move' && move.from === square);
-  const squaresFor = (action: 'move' | 'stack' | 'capture') => [...new Set(moves.filter((move) => move.action === action).map((move) => move.to))].map(squareText);
+  const squaresFor = (action: 'move' | 'stack' | 'capture') =>
+    [...new Set(moves.filter((move) => move.action === action).map((move) => move.to))].map(squareText);
   const parts = [
     [squaresFor('move'), b.moveTo],
     [squaresFor('stack'), b.stackOn],
@@ -348,7 +360,11 @@ export const matchMoves = (s: Speaker, position: Position, legal: readonly Move[
     else if (isWord(s, 'betray', token)) betray = true;
     else {
       // A piece name cut short: a unique start of any of its names ("sam", "lanc").
-      const found = new Set(pieceWords(s).filter(([word]) => token.length >= 3 && word.split(' ').some((part) => part.startsWith(token))).map(([, role]) => role));
+      const found = new Set(
+        pieceWords(s)
+          .filter(([word]) => token.length >= 3 && word.split(' ').some((part) => part.startsWith(token)))
+          .map(([, role]) => role),
+      );
       if (found.size !== 1) return null;
       roles.add([...found][0]!);
     }
@@ -374,7 +390,8 @@ export const matchMoves = (s: Speaker, position: Position, legal: readonly Move[
 
 /** The drawings of a study move as text: "green arrow from 5-7 to 5-5; red square on 4-5". */
 export const describeShapes = (s: Speaker, shapes: readonly StudyShape[]): string =>
-  listText(s.t, 
+  listText(
+    s.t,
     shapes.map((shape) =>
       shape.kind === 'arrow'
         ? s.t.blind.arrow(s.t.study.colors[shape.color].toLocaleLowerCase(s.t.locale), squareText(shape.from), squareText(shape.to))
@@ -390,7 +407,10 @@ export const parseDrawing = (s: Speaker, input: string, fallback: ShapeColor): S
   const [first = '', ...rest] = normalize(input).split(' ');
   const arrow = isWord(s, 'arrow', first);
   if (!arrow && !isWord(s, 'paint', first)) return null;
-  const squares = rest.map(readSquare).filter((square) => square !== null).map((square) => square.square);
+  const squares = rest
+    .map(readSquare)
+    .filter((square) => square !== null)
+    .map((square) => square.square);
   const color = SHAPE_COLORS.find((c) => rest.some((token) => token === c || normalize(s.t.study.colors[c]) === token)) ?? fallback;
   if (arrow) return squares.length === 2 && squares[0] !== squares[1] ? { kind: 'arrow', from: squares[0]!, to: squares[1]!, color } : null;
   return squares.length === 1 ? { kind: 'square', square: squares[0]!, color } : null;
@@ -418,7 +438,14 @@ export const readPieceWords = (s: Speaker, input: string): { role: Role | null; 
   for (const token of text.split(' ').filter(Boolean)) {
     const square = readSquare(token);
     const tone = COLORS.find((c) => COLOR_STARTS[c].some((start) => token.startsWith(start)));
-    const cut = token.length >= 3 ? new Set(pieceWords(s).filter(([word]) => word.split(' ').some((part) => part.startsWith(token))).map(([, r]) => r)) : new Set<Role>();
+    const cut =
+      token.length >= 3
+        ? new Set(
+            pieceWords(s)
+              .filter(([word]) => word.split(' ').some((part) => part.startsWith(token)))
+              .map(([, r]) => r),
+          )
+        : new Set<Role>();
     if (square) squares.push(square.square);
     else if (tone && !color) color = tone;
     else if (!role && cut.size === 1) role = [...cut][0]!;

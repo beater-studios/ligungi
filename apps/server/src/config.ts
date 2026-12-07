@@ -98,9 +98,10 @@ const parseDiscord = (env: NodeJS.ProcessEnv): DiscordConfig | null => {
   const channelId = env.DISCORD_REPORTS_CHANNEL_ID;
   const reports = token && channelId ? { token, channelId } : null;
   const arenaChannel = env.DISCORD_ARENA_CHANNEL_ID;
-  const arena = token && guildId && arenaChannel
-    ? { token, guildId, channelId: arenaChannel, roleId: env.DISCORD_ROLE_TOURNAMENTS || null, championRoleId: env.DISCORD_ROLE_WEEKLY_CHAMPION || null }
-    : null;
+  const arena =
+    token && guildId && arenaChannel
+      ? { token, guildId, channelId: arenaChannel, roleId: env.DISCORD_ROLE_TOURNAMENTS || null, championRoleId: env.DISCORD_ROLE_WEEKLY_CHAMPION || null }
+      : null;
   return { clientId, clientSecret, redirectUri, tokenKey, bot, reports, arena };
 };
 

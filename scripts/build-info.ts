@@ -16,8 +16,7 @@ const git = (...args: string[]): string | null => {
   }
 };
 
-export const buildVersion = (): string =>
-  (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+export const buildVersion = (): string => (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 export const buildCommit = (): string => {
   if (process.env.LIGUNGI_COMMIT) return process.env.LIGUNGI_COMMIT;

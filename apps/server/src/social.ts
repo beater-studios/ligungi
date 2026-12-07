@@ -54,9 +54,7 @@ export class Social {
     this.#db.exec('begin');
     try {
       const result = this.#db.prepare('insert or ignore into blocks (user_id, blocked_id, created_at) values (?, ?, ?)').run(userId, targetId, this.#now());
-      this.#db
-        .prepare('delete from follows where (user_id = ?1 and followed_id = ?2) or (user_id = ?2 and followed_id = ?1)')
-        .run(userId, targetId);
+      this.#db.prepare('delete from follows where (user_id = ?1 and followed_id = ?2) or (user_id = ?2 and followed_id = ?1)').run(userId, targetId);
       this.#db.exec('commit');
       return result.changes > 0;
     } catch (error) {
@@ -76,9 +74,7 @@ export class Social {
 
   /** Whether either of the two blocked the other: what keeps them apart. */
   isBlocked(a: string, b: string): boolean {
-    return Boolean(
-      this.#db.prepare('select 1 from blocks where (user_id = ?1 and blocked_id = ?2) or (user_id = ?2 and blocked_id = ?1)').get(a, b),
-    );
+    return Boolean(this.#db.prepare('select 1 from blocks where (user_id = ?1 and blocked_id = ?2) or (user_id = ?2 and blocked_id = ?1)').get(a, b));
   }
 
   blocked(userId: string): UserRef[] {
@@ -97,9 +93,7 @@ export class Social {
 
   /** Returns false when the follow already existed. */
   follow(userId: string, targetId: string): boolean {
-    const result = this.#db
-      .prepare('insert or ignore into follows (user_id, followed_id, created_at) values (?, ?, ?)')
-      .run(userId, targetId, this.#now());
+    const result = this.#db.prepare('insert or ignore into follows (user_id, followed_id, created_at) values (?, ?, ?)').run(userId, targetId, this.#now());
     return result.changes > 0;
   }
 

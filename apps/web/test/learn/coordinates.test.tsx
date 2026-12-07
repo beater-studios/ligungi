@@ -14,7 +14,8 @@ afterEach(() => vi.restoreAllMocks());
 
 const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
 /** Picks the option `label` of the choice `name`, as a player clicking it. */
-const choose = (name: string, label: string) => click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
+const choose = (name: string, label: string) =>
+  click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
 const squares = () => findAll<HTMLButtonElement>('.ligungi-coords__grid button');
 const squareButton = (square: Square, orientation: Color = 'white') => squares()[visualSquares(orientation).indexOf(square)]!;
 const prompt = () => find('.ligungi-coords__prompt').textContent ?? '';

@@ -132,7 +132,12 @@ export const GameSearchPage = () => {
               {text('vs')}
             </Field>
             <Field label={t.common.mode} htmlFor="search-mode">
-              <Select id="search-mode" value={form.mode} options={[any, ...MODES.map((mode) => ({ value: mode, label: t.modes[mode] }))]} onChange={set('mode')} />
+              <Select
+                id="search-mode"
+                value={form.mode}
+                options={[any, ...MODES.map((mode) => ({ value: mode, label: t.modes[mode] }))]}
+                onChange={set('mode')}
+              />
             </Field>
             <Field label={s.result} htmlFor="search-result">
               <Select
@@ -150,13 +155,28 @@ export const GameSearchPage = () => {
           {open && (
             <div id="search-more" class="ligungi-game-search__more">
               <Field label={s.color} htmlFor="search-color" help={s.colorHelp}>
-                <Select id="search-color" value={withPlayer ? form.color : ''} options={[any, { value: 'white', label: t.colors.white }, { value: 'black', label: t.colors.black }]} onChange={set('color')} />
+                <Select
+                  id="search-color"
+                  value={withPlayer ? form.color : ''}
+                  options={[any, { value: 'white', label: t.colors.white }, { value: 'black', label: t.colors.black }]}
+                  onChange={set('color')}
+                />
               </Field>
               <Field label={s.kind} htmlFor="search-rated">
-                <Select id="search-rated" value={form.rated} options={[any, { value: '1', label: t.rated }, { value: '0', label: t.casual }]} onChange={set('rated')} />
+                <Select
+                  id="search-rated"
+                  value={form.rated}
+                  options={[any, { value: '1', label: t.rated }, { value: '0', label: t.casual }]}
+                  onChange={set('rated')}
+                />
               </Field>
               <Field label={s.reason} htmlFor="search-reason">
-                <Select id="search-reason" value={form.reason} options={[any, ...GAME_REASONS.map((value) => ({ value, label: t.reasons[value] }))]} onChange={set('reason')} />
+                <Select
+                  id="search-reason"
+                  value={form.reason}
+                  options={[any, ...GAME_REASONS.map((value) => ({ value, label: t.reasons[value] }))]}
+                  onChange={set('reason')}
+                />
               </Field>
               <Field label={`${s.rating}: ${s.min}`} htmlFor="search-ratingMin" help={s.ratingHelp}>
                 {text('ratingMin', 'number', { min: 0, max: 4000, step: 50 })}
@@ -183,7 +203,13 @@ export const GameSearchPage = () => {
             <a class="button button-empty" href="/games">
               {s.clear}
             </a>
-            <button type="button" class="button button-empty ligungi-game-search__toggle" aria-expanded={open} aria-controls="search-more" onClick={() => setOpen(!open)}>
+            <button
+              type="button"
+              class="button button-empty ligungi-game-search__toggle"
+              aria-expanded={open}
+              aria-controls="search-more"
+              onClick={() => setOpen(!open)}
+            >
               {open ? s.fewerFilters : s.moreFilters}
             </button>
           </div>

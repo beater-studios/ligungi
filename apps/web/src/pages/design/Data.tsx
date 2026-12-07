@@ -17,7 +17,17 @@ export const DataSection = () => (
           { name: 'Ana', user: { id: 'ana', name: 'Ana' }, guest: null, score: 18, me: true },
           { name: '', user: null, guest: 4821, score: 23, me: false },
         ]}
-        ghosts={[{ name: 'Bruno', user: { id: 'bruno', name: 'Bruno' }, guest: null, points: [[10_000, 6], [40_000, 15]] }]}
+        ghosts={[
+          {
+            name: 'Bruno',
+            user: { id: 'bruno', name: 'Bruno' },
+            guest: null,
+            points: [
+              [10_000, 6],
+              [40_000, 15],
+            ],
+          },
+        ]}
         elapsed={45_000}
         over={false}
       />
@@ -78,7 +88,13 @@ export const DataSection = () => (
       </div>
     </Example>
     <Example label="Profile about: bio, social networks and profiles on other game sites (ProfileAbout)">
-      <ProfileAbout details={{ bio: 'Gungi every day.\nAdvanced mode, slow games.', country: 'br', links: { youtube: 'gon', twitch: 'gon_plays', lichess: 'Gon', lishogi: 'Gon' } }} />
+      <ProfileAbout
+        details={{
+          bio: 'Gungi every day.\nAdvanced mode, slow games.',
+          country: 'br',
+          links: { youtube: 'gon', twitch: 'gon_plays', lichess: 'Gon', lishogi: 'Gon' },
+        }}
+      />
     </Example>
     <Example label="Tabs (.number-menu--tabs)">
       <div class="number-menu number-menu--tabs">

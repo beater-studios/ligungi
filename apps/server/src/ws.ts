@@ -1,13 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  ERROR_MESSAGES,
-  parseClientMessage,
-  type ErrorCode,
-  type ClientMessage,
-  type Topic,
-} from '@ligungi/protocol';
+import { ERROR_MESSAGES, parseClientMessage, type ErrorCode, type ClientMessage, type Topic } from '@ligungi/protocol';
 import type { WebSocket } from 'ws';
 import type { Player } from './games.ts';
 import type { Client } from './hub.ts';
@@ -23,7 +17,22 @@ const MAX_TOPICS_PER_CLIENT = 32;
  * nothing.
  */
 export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
-  const { arenas, games, hub, lobby, lobbyView, publishArena, publishLobby, racers, seatsBlocked, sendIncoming, sendNotices, sendTurns, tvGames, updatePresence } = deps;
+  const {
+    arenas,
+    games,
+    hub,
+    lobby,
+    lobbyView,
+    publishArena,
+    publishLobby,
+    racers,
+    seatsBlocked,
+    sendIncoming,
+    sendNotices,
+    sendTurns,
+    tvGames,
+    updatePresence,
+  } = deps;
 
   const validTopic = (topic: unknown): topic is Topic =>
     typeof topic === 'string' && (topic === 'lobby' || topic === 'tv' || /^(game|challenge|race|arena):[A-Za-z0-9]{1,16}$/.test(topic));
@@ -141,9 +150,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         if (!color) return error('notAPlayer');
         let result: ErrorCode | null;
         if (message.t === 'move') {
-          result = typeof message.move === 'string' && Number.isInteger(message.ply)
-            ? room.move(color, message.move, message.ply)
-            : 'invalidMove';
+          result = typeof message.move === 'string' && Number.isInteger(message.ply) ? room.move(color, message.move, message.ply) : 'invalidMove';
         } else if (message.t === 'resign') result = room.resign(color);
         else if (message.t === 'abort') result = room.abort(color);
         else if (message.t === 'claim') result = room.claim(color);
@@ -153,13 +160,9 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           // Counted quietly in the room: no reply, no game update and no database write until the game is saved.
           room.blur(color);
           return;
-        }
-        else if (message.t === 'queue') {
-          result = Array.isArray(message.moves) && message.moves.every((move) => typeof move === 'string')
-            ? room.queue(color, message.moves)
-            : 'invalidMove';
-        }
-        else if (message.t === 'draw' || message.t === 'rematch' || message.t === 'takeback') {
+        } else if (message.t === 'queue') {
+          result = Array.isArray(message.moves) && message.moves.every((move) => typeof move === 'string') ? room.queue(color, message.moves) : 'invalidMove';
+        } else if (message.t === 'draw' || message.t === 'rematch' || message.t === 'takeback') {
           const action = message.action;
           if (action !== 'offer' && action !== 'accept' && action !== 'decline') result = 'invalidAction';
           else if (message.t === 'draw') result = room.draw(color, action);
@@ -172,9 +175,10 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.send(client, { t: 'game', game: room.view(client.player.sessionId, client.player.userId) });
         } else if (message.t === 'rematch' && room.rematchId) {
           const next = games.get(room.rematchId);
-          if (next) for (const seat of Object.values(next.seats)) {
-            hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${next.id}` });
-          }
+          if (next)
+            for (const seat of Object.values(next.seats)) {
+              hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${next.id}` });
+            }
         }
       }
     }

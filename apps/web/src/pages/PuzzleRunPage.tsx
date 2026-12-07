@@ -241,7 +241,13 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
   return (
     <RoundLayout
       training
-      board={{ position: local.position, movableColor: solver.yourTurn && !over ? solverColor : null, moves: over ? [] : solver.moves, lastMove: local.lastMove, onMove }}
+      board={{
+        position: local.position,
+        movableColor: solver.yourTurn && !over ? solverColor : null,
+        moves: over ? [] : solver.moves,
+        lastMove: local.lastMove,
+        onMove,
+      }}
       orientation={flipped ? opposite(solverColor) : solverColor}
       players={players}
       turn={over || local.replay.game.outcome ? null : local.position.turn}

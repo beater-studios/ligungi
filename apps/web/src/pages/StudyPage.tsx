@@ -139,7 +139,8 @@ export const StudyPage = ({ id }: { id: string }) => {
     if (!tree || !node) return null;
     const words = normalize(text).split(' ');
     const [first = '', second = ''] = words;
-    if (words.length === 1 && isWord(speaker, 'drawings', first)) return node.shapes.length ? t.blind.drawings(describeShapes(speaker, node.shapes)) : t.blind.noDrawings;
+    if (words.length === 1 && isWord(speaker, 'drawings', first))
+      return node.shapes.length ? t.blind.drawings(describeShapes(speaker, node.shapes)) : t.blind.noDrawings;
     if (words.length === 2 && isWord(speaker, 'variation', first) && /^\d+$/.test(second)) {
       const index = Number(second) - 1;
       if (!node.children[index]) return t.blind.noVariation;
@@ -255,7 +256,11 @@ export const StudyPage = ({ id }: { id: string }) => {
             <ol>
               {study.chapters.map((c, i) => (
                 <li key={c.id}>
-                  <a href={`/study/${study.id}?chapter=${c.id}`} aria-current={c.id === chapterId ? 'page' : undefined} class={c.id === chapterId ? 'active' : ''}>
+                  <a
+                    href={`/study/${study.id}?chapter=${c.id}`}
+                    aria-current={c.id === chapterId ? 'page' : undefined}
+                    class={c.id === chapterId ? 'active' : ''}
+                  >
                     <span class="ligungi-study__chapter-number">{i + 1}</span>
                     {c.name}
                   </a>

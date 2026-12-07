@@ -45,7 +45,6 @@ export const ExportGame = (source: ExportSource) => {
     };
   }, [open, path]);
 
-
   const download = () => {
     // Discord's frame cannot save files, so inside the Activity a server game's record opens in the player's browser.
     if (inActivity) return path ? openExternal(`${SITE_URL}${path}`) : undefined;
@@ -85,13 +84,7 @@ export const ExportGame = (source: ExportSource) => {
             <button type="button" class="button" disabled={text === null} onClick={() => text !== null && void copy(text)}>
               {copied ? g.exportCopied : g.exportCopy}
             </button>
-            <button
-              type="button"
-              class="button button-empty text"
-              disabled={inActivity ? !path : text === null}
-              data-icon={icons.Download}
-              onClick={download}
-            >
+            <button type="button" class="button button-empty text" disabled={inActivity ? !path : text === null} data-icon={icons.Download} onClick={download}>
               {g.exportDownload}
             </button>
           </div>

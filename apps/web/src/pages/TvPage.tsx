@@ -18,9 +18,7 @@ const GameCard = ({ game, since, featured = false }: { game: GameSummary; since:
       <LivePlayer game={game} color="black" since={since} />
       <MiniBoard fen={game.fen} />
       <LivePlayer game={game} color="white" since={since} />
-      <span class="ligungi-tv-game__meta">
-        {[t.modes[game.mode], speedText(t, game), game.rated ? t.rated : t.casual, t.tv.move(game.plies)].join(' · ')}
-      </span>
+      <span class="ligungi-tv-game__meta">{[t.modes[game.mode], speedText(t, game), game.rated ? t.rated : t.casual, t.tv.move(game.plies)].join(' · ')}</span>
     </a>
   );
 };

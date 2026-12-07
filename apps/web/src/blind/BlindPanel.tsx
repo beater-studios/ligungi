@@ -120,7 +120,9 @@ const KeyboardBoard = ({
   useEffect(() => setPicked(null), [positionKey]);
 
   const fromPick = (pick: Pick | null) =>
-    pick ? legal.filter((move) => (pick.kind === 'square' ? move.kind === 'move' && move.from === pick.square : move.kind === 'drop' && move.role === pick.role)) : [];
+    pick
+      ? legal.filter((move) => (pick.kind === 'square' ? move.kind === 'move' && move.from === pick.square : move.kind === 'drop' && move.role === pick.role))
+      : [];
   const targets = new Set(fromPick(picked).map((move) => (move.kind === 'done' ? -1 : move.to)));
 
   const moveFocus = (square: Square) => {
@@ -289,7 +291,11 @@ export const BlindPanel = (props: BlindPanelProps) => {
 
   const ply = props.ply ?? null;
   const plyWhere =
-    ply === null ? null : ply === 0 || !props.positions[ply - 1] ? b.atStart : b.atMove(ply, describeMove(speaker, props.positions[ply - 1]!, props.moves[ply - 1]!));
+    ply === null
+      ? null
+      : ply === 0 || !props.positions[ply - 1]
+        ? b.atStart
+        : b.atMove(ply, describeMove(speaker, props.positions[ply - 1]!, props.moves[ply - 1]!));
   const whereText = props.where !== undefined ? props.where : plyWhere;
 
   useEffect(() => {

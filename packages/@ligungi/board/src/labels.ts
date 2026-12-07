@@ -45,7 +45,22 @@ export const ENGLISH_PIECE_NAMES: PieceNames = {
     musketeer: 'Musketeer',
     tactician: 'Tactician',
   },
-  letters: { marshal: 'Ma', general: 'Ge', lieutenant: 'LG', major: 'MG', samurai: 'Sa', lancer: 'La', rider: 'Kn', spy: 'Ni', fortress: 'Fo', soldier: 'So', cannon: 'Ca', archer: 'Ar', musketeer: 'Mu', tactician: 'Ta' },
+  letters: {
+    marshal: 'Ma',
+    general: 'Ge',
+    lieutenant: 'LG',
+    major: 'MG',
+    samurai: 'Sa',
+    lancer: 'La',
+    rider: 'Kn',
+    spy: 'Ni',
+    fortress: 'Fo',
+    soldier: 'So',
+    cannon: 'Ca',
+    archer: 'Ar',
+    musketeer: 'Mu',
+    tactician: 'Ta',
+  },
 };
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -56,7 +71,22 @@ const JAPANESE_NAMES = Object.fromEntries(ROLES.map((role) => [role, capitalize(
 export const JAPANESE_PIECE_NAMES: PieceNames = {
   names: JAPANESE_NAMES,
   short: JAPANESE_NAMES,
-  letters: { marshal: 'Su', general: 'Ta', lieutenant: 'Ch', major: 'Sh', samurai: 'Sa', lancer: 'Ya', rider: 'Ki', spy: 'Sn', fortress: 'To', soldier: 'Hy', cannon: 'Oz', archer: 'Yu', musketeer: 'Ts', tactician: 'Bo' },
+  letters: {
+    marshal: 'Su',
+    general: 'Ta',
+    lieutenant: 'Ch',
+    major: 'Sh',
+    samurai: 'Sa',
+    lancer: 'Ya',
+    rider: 'Ki',
+    spy: 'Sn',
+    fortress: 'To',
+    soldier: 'Hy',
+    cannon: 'Oz',
+    archer: 'Yu',
+    musketeer: 'Ts',
+    tactician: 'Bo',
+  },
 };
 
 export const pieceName = (role: Role, names: PieceNames): string => names.names[role];
@@ -93,5 +123,4 @@ export const DEFAULT_LABELS: Labels = {
   hand: 'Mão',
 };
 
-export const colorLabel = (color: Color, labels: Labels): string =>
-  color === 'white' ? labels.white : labels.black;
+export const colorLabel = (color: Color, labels: Labels): string => (color === 'white' ? labels.white : labels.black);

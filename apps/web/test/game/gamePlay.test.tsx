@@ -102,7 +102,14 @@ describe('offers', () => {
 
 describe('after the game', () => {
   const ended = (overrides: Partial<GameView> = {}) =>
-    beginner({ moves: ['d1d2', 'f9f8'], status: 'ended', outcome: { winner: 'white', reason: 'resign' }, clock: { white: 200_000, black: 100_000, running: null }, endedAt: Date.UTC(2026, 11, 5, 12, 10), ...overrides });
+    beginner({
+      moves: ['d1d2', 'f9f8'],
+      status: 'ended',
+      outcome: { winner: 'white', reason: 'resign' },
+      clock: { white: 200_000, black: 100_000, running: null },
+      endedAt: Date.UTC(2026, 11, 5, 12, 10),
+      ...overrides,
+    });
 
   it('offers a rematch, and says when the opponent declines it', async () => {
     await openGame(ended());
@@ -137,7 +144,16 @@ describe('the other commands', () => {
   });
 
   it('claims victory when the opponent left, goes berserk in the Arena and gives the opponent time', async () => {
-    await openGame(beginner({ moves: ['d1d2', 'f9f8'], canClaimVictory: true, canBerserk: true, canGiveTime: true, arena: 'arena123', clock: { white: 200_000, black: 200_000, running: 'white' } }));
+    await openGame(
+      beginner({
+        moves: ['d1d2', 'f9f8'],
+        canClaimVictory: true,
+        canBerserk: true,
+        canGiveTime: true,
+        arena: 'arena123',
+        clock: { white: 200_000, black: 200_000, running: 'white' },
+      }),
+    );
     await click(findAll('.suggestion button').find((button) => button.textContent === 'Claim victory'));
     expect(server.sent('claim')).toEqual([{ t: 'claim', game: 'abcd1234' }]);
     await click(find('button.ligungi-berserk'));
@@ -198,7 +214,15 @@ describe('the correspondence draft', () => {
 
 describe('beside the board', () => {
   it('shows the record between the two players', async () => {
-    server.get('/api/crosstable/:a/:b', { users: [ALICE, BOB], wins: [3, 1], draws: 2, recent: [{ id: 'old00001', winner: 0 }, { id: 'old00002', winner: null }] } satisfies Crosstable);
+    server.get('/api/crosstable/:a/:b', {
+      users: [ALICE, BOB],
+      wins: [3, 1],
+      draws: 2,
+      recent: [
+        { id: 'old00001', winner: 0 },
+        { id: 'old00002', winner: null },
+      ],
+    } satisfies Crosstable);
     await openGame(gameView());
     expect(server.callsTo('/api/crosstable/alice/bob')).toHaveLength(1);
     const card = find('.ligungi-crosstable');

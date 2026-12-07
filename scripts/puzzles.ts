@@ -19,7 +19,16 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { BASE_WEIGHTS, Searcher, VALUE, chooseMove, evaluateForSideToMove, longestDefense, mateDistance, mateSolutions } from '../packages/@ligungi/bot/src/index.ts';
+import {
+  BASE_WEIGHTS,
+  Searcher,
+  VALUE,
+  chooseMove,
+  evaluateForSideToMove,
+  longestDefense,
+  mateDistance,
+  mateSolutions,
+} from '../packages/@ligungi/bot/src/index.ts';
 import { Game, MODES, applyMove, initialPosition, isMarshalAttacked, moveToString, opposite, parseFen, toFen } from '../packages/@ligungi/engine/src/index.ts';
 import type { Color, Position } from '../packages/@ligungi/engine/src/index.ts';
 import { PUZZLES } from '../packages/@ligungi/content/src/puzzle-data.ts';
@@ -114,7 +123,8 @@ const puzzlesOfGame = (index: number, seed: number): Found[] => {
     if (position.phase === 'play' && !isMarshalAttacked(position, opposite(position.turn))) {
       const moves = mateDistance(position, MAX_MATE);
       if (moves !== null) {
-        if (!mates.has(moves) && mateSolutions(position, moves).length === 1) mates.set(moves, { fen: toFen(position), line: mateLine(position, moves), kind: 'mate' });
+        if (!mates.has(moves) && mateSolutions(position, moves).length === 1)
+          mates.set(moves, { fen: toFen(position), line: mateLine(position, moves), kind: 'mate' });
       } else if (ply - lastMaterial >= MATERIAL_SPACING) {
         const puzzle = materialPuzzle(position, random);
         if (puzzle) {
@@ -151,19 +161,21 @@ if (isMainThread) {
   const before = known.size;
   let done = 0;
   await Promise.all(
-    Array.from({ length: workers }, (_, worker) =>
-      new Promise<void>((resolve, reject) => {
-        const indexes = Array.from({ length: games }, (_, i) => i).filter((i) => i % workers === worker);
-        const thread = new Worker(new URL(import.meta.url), { workerData: { indexes, seed } });
-        thread.on('message', (puzzles: Found[]) => {
-          for (const puzzle of puzzles) if (!known.has(puzzle.fen)) known.set(puzzle.fen, { id: idOf(puzzle.fen), ...puzzle });
-          done++;
-          if (done % WRITE_EVERY === 0) write([...known.values()]);
-          process.stdout.write(`\r${done}/${games} games, ${known.size - before} new puzzles`);
-        });
-        thread.on('error', reject);
-        thread.on('exit', () => resolve());
-      }),
+    Array.from(
+      { length: workers },
+      (_, worker) =>
+        new Promise<void>((resolve, reject) => {
+          const indexes = Array.from({ length: games }, (_, i) => i).filter((i) => i % workers === worker);
+          const thread = new Worker(new URL(import.meta.url), { workerData: { indexes, seed } });
+          thread.on('message', (puzzles: Found[]) => {
+            for (const puzzle of puzzles) if (!known.has(puzzle.fen)) known.set(puzzle.fen, { id: idOf(puzzle.fen), ...puzzle });
+            done++;
+            if (done % WRITE_EVERY === 0) write([...known.values()]);
+            process.stdout.write(`\r${done}/${games} games, ${known.size - before} new puzzles`);
+          });
+          thread.on('error', reject);
+          thread.on('exit', () => resolve());
+        }),
     ),
   );
   write([...known.values()]);

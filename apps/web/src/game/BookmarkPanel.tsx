@@ -39,7 +39,9 @@ export const BookmarkPanel = ({ gameId }: { gameId: string }) => {
   const toggle = () => {
     setError(null);
     setSaved(false);
-    const request = view.bookmarked ? api.delete<BookmarkView>(`/api/games/${gameId}/bookmark`) : api.post<BookmarkView>(`/api/games/${gameId}/bookmark`, { note });
+    const request = view.bookmarked
+      ? api.delete<BookmarkView>(`/api/games/${gameId}/bookmark`)
+      : api.post<BookmarkView>(`/api/games/${gameId}/bookmark`, { note });
     request.then(setView).catch((err: Error) => setError(err.message));
   };
 

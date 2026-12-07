@@ -52,8 +52,8 @@ export const Live = ({ lobby }: { lobby: LobbyView | null }) => {
       )}
       <p class="ligungi-home__counters">
         <span>
-          <strong class="ligungi-home__online">{lobby?.online ?? 0}</strong> {t.home.online(lobby?.online ?? 0)} ·{' '}
-          <strong>{lobby?.playing ?? 0}</strong> {t.home.live}
+          <strong class="ligungi-home__online">{lobby?.online ?? 0}</strong> {t.home.online(lobby?.online ?? 0)} · <strong>{lobby?.playing ?? 0}</strong>{' '}
+          {t.home.live}
         </span>
         <a href="/players">{t.home.playersLink}</a>
       </p>

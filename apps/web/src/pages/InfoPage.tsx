@@ -53,7 +53,11 @@ export const InfoPage = ({ kind }: { kind: InfoKind }) => {
               ))}
             </div>
           ) : (
-            <Markdown source={source} sources={sources !== null && <Markdown source={sources} />} {...(kind === 'sites' ? { listClass: 'ligungi-sites' } : {})} />
+            <Markdown
+              source={source}
+              sources={sources !== null && <Markdown source={sources} />}
+              {...(kind === 'sites' ? { listClass: 'ligungi-sites' } : {})}
+            />
           )}
           {kind === 'privacy' && <CookiePreferences />}
         </div>

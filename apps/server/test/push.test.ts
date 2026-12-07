@@ -70,7 +70,11 @@ describe('push encryption', () => {
     const [, token, key] = header.match(/^vapid t=([^,]+), k=(.+)$/)!;
     expect(key).toBe(config.publicKey);
     const [head, claims, signature] = token!.split('.');
-    expect(JSON.parse(Buffer.from(claims!, 'base64url').toString())).toEqual({ aud: 'https://fcm.googleapis.com', exp: 1_700_000_000 + 12 * 3600, sub: 'mailto:test@example.com' });
+    expect(JSON.parse(Buffer.from(claims!, 'base64url').toString())).toEqual({
+      aud: 'https://fcm.googleapis.com',
+      exp: 1_700_000_000 + 12 * 3600,
+      sub: 'mailto:test@example.com',
+    });
     const pub = Buffer.from(config.publicKey, 'base64url');
     const publicKey = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: b64(pub.subarray(1, 33)), y: b64(pub.subarray(33)) }, format: 'jwk' });
     expect(verify('sha256', Buffer.from(`${head}.${claims}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature!, 'base64url'))).toBe(true);
@@ -125,7 +129,13 @@ describe('push notifications', () => {
     await signup(a, 'Killua');
     const bad = (json: object) => a.request('POST', '/api/push/subscribe', json).then((r) => r.data);
     const device = newDevice();
-    for (const endpoint of ['https://example.com/push', 'http://fcm.googleapis.com/fcm/send/x', 'https://fcm.googleapis.com:8443/x', 'https://fcm.googleapis.com.evil.com/x', 'https://user@fcm.googleapis.com/x']) {
+    for (const endpoint of [
+      'https://example.com/push',
+      'http://fcm.googleapis.com/fcm/send/x',
+      'https://fcm.googleapis.com:8443/x',
+      'https://fcm.googleapis.com.evil.com/x',
+      'https://user@fcm.googleapis.com/x',
+    ]) {
       expect(await bad({ ...device.json, endpoint })).toMatchObject({ code: 'invalidPushSubscription' });
     }
     expect(await bad({ ...device.json, keys: { ...device.json.keys, auth: 'short' } })).toMatchObject({ code: 'invalidPushSubscription' });
@@ -162,7 +172,13 @@ describe('push notifications', () => {
     const device = newDevice();
     expect((await b.request('POST', '/api/push/subscribe', device.json)).data).toEqual({ ok: true });
     // Pakunoda accepts without a page of the site open; Leorio, who plays first, watches the game.
-    const created = await a.request<ChallengeView>('POST', '/api/challenges', { mode: 'intro', rated: false, timeControl: null, daysPerMove: 3, color: 'white' });
+    const created = await a.request<ChallengeView>('POST', '/api/challenges', {
+      mode: 'intro',
+      rated: false,
+      timeControl: null,
+      daysPerMove: 3,
+      color: 'white',
+    });
     const id = (await b.request<{ gameId: string }>('POST', `/api/challenges/${created.data.id}/accept`)).data.gameId;
     await a.connect();
     a.send({ t: 'sub', topic: `game:${id}` });
@@ -188,7 +204,13 @@ describe('push notifications', () => {
       await signup(a, 'Shalnark');
       await signup(b, 'Shizuku');
       await b.request('POST', '/api/push/subscribe', newDevice().json);
-      const created = await a.request<ChallengeView>('POST', '/api/challenges', { mode: 'intro', rated: false, timeControl: null, daysPerMove: 1, color: 'white' });
+      const created = await a.request<ChallengeView>('POST', '/api/challenges', {
+        mode: 'intro',
+        rated: false,
+        timeControl: null,
+        daysPerMove: 1,
+        color: 'white',
+      });
       const id = (await b.request<{ gameId: string }>('POST', `/api/challenges/${created.data.id}/accept`)).data.gameId;
       await a.connect();
       a.send({ t: 'sub', topic: `game:${id}` });
@@ -222,10 +244,24 @@ describe('push notifications', () => {
     await b.request('POST', '/api/push/subscribe', device.json);
     // A challenge from a profile needs its sender connected.
     await a.connect();
-    const challenge = (await a.request<ChallengeView>('POST', '/api/challenges', { mode: 'advanced', rated: false, timeControl: null, daysPerMove: 7, color: 'white', to: 'illumi' })).data;
+    const challenge = (
+      await a.request<ChallengeView>('POST', '/api/challenges', {
+        mode: 'advanced',
+        rated: false,
+        timeControl: null,
+        daysPerMove: 7,
+        color: 'white',
+        to: 'illumi',
+      })
+    ).data;
     await until(() => sent.length === 1);
     expect(sent[0]!.headers).toMatchObject({ urgency: 'high', ttl: String(7 * 86_400), topic: `challenge-${challenge.id}`.slice(0, 32) });
-    expect(JSON.parse(decrypt(sent[0]!.body, device.ecdh, device.auth).toString())).toEqual({ kind: 'challenge', path: `/challenge/${challenge.id}`, name: 'Hisoka', mode: 'advanced' });
+    expect(JSON.parse(decrypt(sent[0]!.body, device.ecdh, device.auth).toString())).toEqual({
+      kind: 'challenge',
+      path: `/challenge/${challenge.id}`,
+      name: 'Hisoka',
+      mode: 'advanced',
+    });
     // The push service answered 410: the device is gone.
     await until(() => (server.app.db.prepare('select count(*) as n from push_subscriptions').get() as { n: number }).n === 0);
   });
@@ -239,7 +275,10 @@ describe('push notifications', () => {
     await b.request('POST', '/api/push/subscribe', newDevice().json);
     await b.connect();
     await a.connect();
-    expect((await a.request('POST', '/api/challenges', { mode: 'intro', rated: false, timeControl: { initial: 600, increment: 5 }, color: 'white', to: 'wing' })).status).toBe(200);
+    expect(
+      (await a.request('POST', '/api/challenges', { mode: 'intro', rated: false, timeControl: { initial: 600, increment: 5 }, color: 'white', to: 'wing' }))
+        .status,
+    ).toBe(200);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(sent).toEqual([]);
   });

@@ -118,9 +118,7 @@ export class Client {
   }
 
   waitGame(id: string, match: (game: GameView) => boolean = () => true, timeout?: number): Promise<GameView> {
-    return this.waitFor((m) => m.t === 'game' && m.game.id === id && match(m.game), timeout).then(
-      (m) => (m as Extract<ServerMessage, { t: 'game' }>).game,
-    );
+    return this.waitFor((m) => m.t === 'game' && m.game.id === id && match(m.game), timeout).then((m) => (m as Extract<ServerMessage, { t: 'game' }>).game);
   }
 
   disconnect(): void {
@@ -193,10 +191,7 @@ export const play = async (mover: Client, other: Client, view: GameView): Promis
   const move = firstMove(view);
   mover.send({ t: 'move', game: view.id, move, ply: view.moves.length });
   const next = view.moves.length + 1;
-  const [updated] = await Promise.all([
-    mover.waitGame(view.id, (g) => g.moves.length === next),
-    other.waitGame(view.id, (g) => g.moves.length === next),
-  ]);
+  const [updated] = await Promise.all([mover.waitGame(view.id, (g) => g.moves.length === next), other.waitGame(view.id, (g) => g.moves.length === next)]);
   return updated;
 };
 

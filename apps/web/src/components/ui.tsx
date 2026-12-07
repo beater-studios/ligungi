@@ -79,13 +79,7 @@ interface CheckboxProps {
 
 export const Checkbox = ({ id, checked, onChange, label, help, disabled = false, title }: CheckboxProps) => (
   <div class={`form-group ligungi-check${disabled ? ' is-disabled' : ''}`} title={title}>
-    <input
-      type="checkbox"
-      id={id}
-      checked={checked}
-      disabled={disabled}
-      onChange={(event) => onChange((event.target as HTMLInputElement).checked)}
-    />
+    <input type="checkbox" id={id} checked={checked} disabled={disabled} onChange={(event) => onChange((event.target as HTMLInputElement).checked)} />
     <label for={id}>{label}</label>
     {help !== undefined && <small class="form-help">{help}</small>}
   </div>
@@ -105,14 +99,7 @@ export const RadioGroup = <T,>({ name, value, options, onChange }: RadioGroupPro
       const id = `${name}-${String(option.value)}`;
       return (
         <div key={id} title={option.title}>
-          <input
-            type="radio"
-            id={id}
-            name={name}
-            checked={option.value === value}
-            disabled={option.disabled}
-            onChange={() => onChange(option.value)}
-          />
+          <input type="radio" id={id} name={name} checked={option.value === value} disabled={option.disabled} onChange={() => onChange(option.value)} />
           <label for={id}>{option.label}</label>
         </div>
       );
@@ -151,12 +138,7 @@ export const OptionCards = <T,>({ name, legend, value, options, onChange, help, 
         const id = `${name}-${String(option.value)}`;
         const checked = option.value === value;
         return (
-          <label
-            key={id}
-            for={id}
-            class={`ligungi-choice__option${checked ? ' is-checked' : ''}${option.disabled ? ' is-disabled' : ''}`}
-            title={option.title}
-          >
+          <label key={id} for={id} class={`ligungi-choice__option${checked ? ' is-checked' : ''}${option.disabled ? ' is-disabled' : ''}`} title={option.title}>
             <input
               class="ligungi-choice__input"
               type="radio"

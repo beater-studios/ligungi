@@ -541,9 +541,11 @@ describe('komugi bridge', () => {
 
         const placed = 25 - handSize(position.hands[position.turn]);
         const done = legal.find((move) => move.kind === 'done');
-        // A game that never declares done runs its hands out, so it never draws done at random either.
-        const pool = neverDone && legal.some((m) => m.kind !== 'done') ? legal.filter((m) => m.kind !== 'done') : legal;
+        // Done is played at the side's threshold, never drawn at random (unless it is the only move), so each draft runs
+        // as long as its threshold says; a game that never declares done runs its hands out.
+        const pool = legal.some((m) => m.kind !== 'done') ? legal.filter((m) => m.kind !== 'done') : legal;
         const move = done && !neverDone && placed >= doneAfter[position.turn] ? done : pool[Math.floor(random() * pool.length)]!;
+        if (move.kind === 'done' && !neverDone) expect(placed, `${where}: done after its threshold`).toBe(doneAfter[position.turn]);
 
         // Both engines reach the same position (a stand-alone done has no Komugi move).
         const next = applyMove(position, move);

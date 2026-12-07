@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { TIME_PRESETS, type GameSettings, type LobbyView, type SeekView } from '@ligungi/protocol';
+import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, type GameSettings, type LobbyView, type SeekView } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
@@ -43,6 +43,9 @@ describe('the home page', () => {
     expect(pools()[1]!.textContent).toContain('Casual');
     expect(pools()[1]!.querySelector('.ligungi-pool__waiting')?.textContent).toBe('1 waiting');
     expect(pools()[0]!.querySelector('.ligungi-pool__waiting')?.textContent).toBe('nobody waiting');
+    const suggested = TIME_PRESETS.findIndex((tc) => sameTimeControl(tc, SUGGESTED_TIME.advanced));
+    expect(findAll('.ligungi-pool--suggested')).toEqual([pools()[suggested]]);
+    expect(pools()[suggested]!.querySelector('.ligungi-pool__suggested')?.textContent).toBe('Suggested');
     expect(find('.ligungi-home__newcomer').textContent).toContain('New to Gungi?');
     expect(find('.ligungi-home__account a').getAttribute('href')).toBe('/signup');
 

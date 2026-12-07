@@ -106,9 +106,10 @@ export const PageBlocksSection = () => (
         </li>
       </ul>
     </Example>
-    <Example label="Quick pairing (.ligungi-pools, .ligungi-pool)">
+    <Example label="Quick pairing (.ligungi-pools, .ligungi-pool; --suggested marks the mode's suggested clock)">
       <div class="ligungi-pools" style={{ maxWidth: '30rem' }}>
-        <button type="button" class="ligungi-pool">
+        <button type="button" class="ligungi-pool ligungi-pool--suggested">
+          <span class="ligungi-pool__suggested">Suggested</span>
           <span class="ligungi-pool__clock">10+5</span>
           <span class="ligungi-pool__kind">Rated</span>
           <span class="ligungi-pool__waiting is-waiting">2 waiting</span>

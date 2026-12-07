@@ -122,6 +122,30 @@
       font-weight: 600;
     }
   }
+
+  &--suggested {
+    position: relative;
+    border: 2px solid $c-primary;
+    background: color-mix(in srgb, #{$c-primary} 12%, #{$c-bg-zebra});
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, #{$c-primary} 20%, #{$c-bg-zebra});
+    }
+  }
+
+  &__suggested {
+    position: absolute;
+    top: 0.4rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: $c-primary;
+    font-size: 0.7em;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
 }
 
 .ligungi-home__hint {
@@ -721,10 +745,14 @@ $discord-blurple: #5865f2;
   }
 
   .ligungi-pool {
-    min-height: 5.5rem;
+    min-height: 6.25rem;
 
     &__clock {
       font-size: 1.6rem;
+    }
+
+    &__suggested {
+      top: 0.3rem;
     }
   }
 

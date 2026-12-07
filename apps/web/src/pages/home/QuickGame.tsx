@@ -3,6 +3,7 @@
 
 import { MODES, type Mode } from '@ligungi/engine';
 import {
+  SUGGESTED_TIME,
   TIME_PRESETS,
   sameTimeControl,
   speedOf,
@@ -112,8 +113,15 @@ export const QuickGame = ({
             {TIME_PRESETS.map((timeControl) => {
               const waiting = waitingFor(lobby?.seeks ?? [], { mode, rated, timeControl });
               const speed = speedOf(timeControl);
+              const suggested = sameTimeControl(timeControl, SUGGESTED_TIME[mode]);
               return (
-                <button key={timeControlText(t, timeControl)} type="button" class="ligungi-pool" onClick={() => onPool(timeControl)}>
+                <button
+                  key={timeControlText(t, timeControl)}
+                  type="button"
+                  class={`ligungi-pool${suggested ? ' ligungi-pool--suggested' : ''}`}
+                  onClick={() => onPool(timeControl)}
+                >
+                  {suggested && <span class="ligungi-pool__suggested">{t.home.suggested}</span>}
                   <span class="ligungi-pool__clock">{timeControlText(t, timeControl)}</span>
                   <span class="ligungi-pool__kind">
                     {speed ? `${t.speeds[speed]} · ` : ''}

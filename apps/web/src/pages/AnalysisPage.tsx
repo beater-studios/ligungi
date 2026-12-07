@@ -3,12 +3,14 @@
 
 import {
   MODES,
+  formatGameRecord,
   initialPosition,
   legalMoves,
   opposite,
   parseFen,
   parseMove,
   positionProblems,
+  recordResult,
   toFen,
   type Color,
   type Mode,
@@ -21,6 +23,8 @@ import { sayMove } from '../blind/speech.ts';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { ImportGame } from '../game/ImportGame.tsx';
+import { ExportGame } from '../game/ExportGame.tsx';
+import { SITE_URL } from '../source.ts';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { Select } from '../components/ui.tsx';
 import { outcomeText, useT } from '../i18n/index.ts';
@@ -74,8 +78,10 @@ export const AnalysisPage = () => {
         })
         .catch((err: Error) => setError(err.message));
     } else if (fen) {
+      // A set-up position, with the moves played from it when they came along (an imported game, a game against the computer).
+      const moves = (params.get('moves') ?? '').split(',').map(parseMove).filter((m): m is Move => Boolean(m));
       try {
-        local.reset(parseFen(fen));
+        local.reset(parseFen(fen), moves);
       } catch {
         setError(t.analysis.invalidFen);
       }
@@ -266,6 +272,27 @@ export const AnalysisPage = () => {
           <button type="button" class="button button-empty text ligungi-import-open" data-icon={icons.Download} onClick={() => setImporting(true)}>
             {t.analysis.importTitle}
           </button>
+          {replay.moves.length > 0 && (
+            <ExportGame
+              fileName="ligungi-analysis.txt"
+              record={() => {
+                const result = recordResult(replay.game.outcome ?? null);
+                return formatGameRecord({
+                  start: local.start,
+                  moves: replay.moves,
+                  result,
+                  tags: [
+                    ['Site', `${SITE_URL}/${source ?? 'analysis'}`],
+                    ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
+                    ['Mode', local.start.mode],
+                    ['FirstPlayer', local.start.firstPlayer],
+                    ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
+                    ['Result', result],
+                  ],
+                });
+              }}
+            />
+          )}
           {positionProblems(position).length === 0 && !local.replay.game.outcome && (
             <a class="button button-empty text ligungi-import-open" data-icon={icons.Swords} href={`/computer?fen=${encodeURIComponent(toFen(position))}`}>
               {t.common.playComputer}

@@ -2,7 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { Game, initialPosition, legalMoves, moveToRulebook, moveToString, parseGameRecord, type GameRecord, type Move } from '../src/index.ts';
+import {
+  Game,
+  formatGameRecord,
+  initialPosition,
+  legalMoves,
+  moveToRulebook,
+  moveToString,
+  parseFen,
+  parseGameRecord,
+  positionProblems,
+  recordResult,
+  toFen,
+  type GameRecord,
+  type Move,
+} from '../src/index.ts';
 
 /** Plays the first legal move of each turn, the way a test game is usually built. */
 const playSome = (mode: 'intro' | 'advanced', count: number): Game => {
@@ -75,5 +89,63 @@ describe('game records', () => {
     const shared = written.find((text, index) => written.indexOf(text) !== index);
     expect(shared).toBeDefined();
     expect(parseGameRecord(`1. ${shared}`, 'intro')).toEqual({ kind: 'ambiguous', line: 1, text: shared });
+  });
+});
+
+describe('writing game records', () => {
+  /** Plays the first legal board move of each turn from `start`. */
+  const playFrom = (start: ReturnType<typeof initialPosition>, count: number): Move[] => {
+    const game = new Game(start);
+    for (let i = 0; i < count && !game.outcome; i++) {
+      const legal = game.legalMoves();
+      game.play(legal.find((move) => move.kind === 'move') ?? legal[0]!);
+    }
+    return [...game.moves];
+  };
+
+  it('writes what it reads back, tags first and the result at the end, with no FEN for the mode start', () => {
+    const start = initialPosition('advanced');
+    const moves = playFrom(start, 12);
+    const text = formatGameRecord({
+      start,
+      moves,
+      result: '?',
+      tags: [
+        ['Mode', 'advanced'],
+        ['White', 'Gon "the" hunter'],
+      ],
+    });
+    expect(text.split('\n').slice(0, 3)).toEqual(['[Mode "advanced"]', `[White "Gon 'the' hunter"]`, '']);
+    expect(text).not.toContain('[FEN');
+    expect(text.trimEnd().endsWith('?')).toBe(true);
+    const record = parseGameRecord(text) as GameRecord;
+    expect(record.start).toBeUndefined();
+    expect(record.moves.map(moveToString)).toEqual(moves.map(moveToString));
+  });
+
+  it('adds the start of a set-up game as a FEN tag, which the reader starts from', () => {
+    const start = parseFen('4m4/9/9/9/4P4/9/9/9/4M4 w - beginner p w');
+    expect(positionProblems(start)).toEqual([]);
+    const moves = playFrom(start, 6);
+    const text = formatGameRecord({ start, moves, result: '?', tags: [['Mode', 'beginner']] });
+    expect(text).toContain(`[FEN "${toFen(start)}"]`);
+    const record = parseGameRecord(text) as GameRecord;
+    expect(record.start).toBe(toFen(start));
+    expect(record.mode).toBe('beginner');
+    expect(record.moves.map(moveToString)).toEqual(moves.map(moveToString));
+  });
+
+  it('refuses a FEN tag that is not a position a game can reach, pointing at its line', () => {
+    expect(parseGameRecord('[Mode "beginner"]\n[FEN "not a position"]\n\n1. e1e2')).toEqual({ kind: 'badFen', line: 2, text: 'not a position' });
+    // Two White Marshals: it reads as a FEN, but no game can get there.
+    expect(parseGameRecord('[FEN "4m4/9/9/9/9/9/9/9/3MM4 w - beginner p w"]')).toMatchObject({ kind: 'badFen', line: 1 });
+  });
+
+  it('writes results as the reader expects them', () => {
+    expect(recordResult({ winner: 'white', reason: 'mate' })).toBe('1-0');
+    expect(recordResult({ winner: 'black', reason: 'resign' })).toBe('0-1');
+    expect(recordResult({ winner: null, reason: 'agreement' })).toBe('½-½');
+    expect(recordResult(null, true)).toBe('*');
+    expect(recordResult(null)).toBe('?');
   });
 });

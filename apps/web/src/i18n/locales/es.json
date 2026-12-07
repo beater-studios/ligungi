@@ -743,6 +743,7 @@
       "empty": "No hay jugadas para importar.",
       "tooBig": "El archivo es demasiado grande para ser una partida.",
       "badMode": "Línea {line}: modo desconocido \"{text}\".",
+      "badFen": "Línea {line}: \"{text}\" no es una posición inicial que una partida pueda tener.",
       "unreadable": "Línea {line}: no se pudo leer \"{text}\".",
       "illegal": "Línea {line}: la jugada \"{text}\" no está permitida en esa posición.",
       "ambiguous": "Línea {line}: \"{text}\" sirve para más de una pieza. Escribe esta jugada en notación de máquina, que indica la casilla de origen.",

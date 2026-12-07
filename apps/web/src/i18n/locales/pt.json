@@ -743,6 +743,7 @@
       "empty": "Não há lances para importar.",
       "tooBig": "O arquivo é grande demais para ser uma partida.",
       "badMode": "Linha {line}: modo desconhecido \"{text}\".",
+      "badFen": "Linha {line}: \"{text}\" não é uma posição inicial que uma partida possa ter.",
       "unreadable": "Linha {line}: não foi possível ler \"{text}\".",
       "illegal": "Linha {line}: o lance \"{text}\" não é permitido nessa posição.",
       "ambiguous": "Linha {line}: \"{text}\" serve para mais de uma peça. Escreva esse lance na notação de máquina, que diz a casa de origem.",

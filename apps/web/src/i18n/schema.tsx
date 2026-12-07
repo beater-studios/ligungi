@@ -138,6 +138,7 @@ export const SCHEMA = {
   'discordActivity.raceJoin': text<[players: number]>('players'),
 
   'analysis.importErrors.badMode': text<[line: number, text: string]>('line', 'text'),
+  'analysis.importErrors.badFen': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.unreadable': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.illegal': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.ambiguous': text<[line: number, text: string]>('line', 'text'),

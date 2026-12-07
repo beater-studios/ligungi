@@ -743,6 +743,7 @@
       "empty": "There are no moves to import.",
       "tooBig": "The file is too large to be a game.",
       "badMode": "Line {line}: unknown mode \"{text}\".",
+      "badFen": "Line {line}: \"{text}\" is not a starting position a game can reach.",
       "unreadable": "Line {line}: could not read \"{text}\".",
       "illegal": "Line {line}: the move \"{text}\" is not allowed in that position.",
       "ambiguous": "Line {line}: \"{text}\" fits more than one piece. Write this move in machine notation, which names the starting square.",

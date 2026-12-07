@@ -2,8 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { BOT_LEVELS, type BotLevel } from '@ligungi/bot';
-import { MODES, MODE_RULES, initialPosition, legalMoves, moveToString, opposite, parseFen, parseMove, positionProblems, repetitionKey, toFen, type Color, type Mode, type Position } from '@ligungi/engine';
-import type { ColorChoice, Me } from '@ligungi/protocol';
+import {
+  MODES,
+  MODE_RULES,
+  formatGameRecord,
+  initialPosition,
+  legalMoves,
+  moveToString,
+  opposite,
+  parseFen,
+  parseMove,
+  positionProblems,
+  recordResult,
+  repetitionKey,
+  toFen,
+  type Color,
+  type Mode,
+  type Position,
+} from '@ligungi/engine';
+import { formatTimeControl, type ColorChoice, type Me } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
@@ -17,6 +34,9 @@ import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
 import { playSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
+import { ExportGame } from '../game/ExportGame.tsx';
+import { session } from '../core/session.ts';
+import { SITE_URL } from '../source.ts';
 
 const MIN_THINK_MS = 450;
 
@@ -190,10 +210,34 @@ export const ComputerPage = () => {
     ? outcomeText(t, outcome)
     : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
   const doneAvailable = myTurn && position.phase === 'draft' && moves.some((m) => m.kind === 'done');
-  // A game from a set-up position cannot be replayed from the mode's start: the analysis opens on where it stands.
+  const playedMoves = encodeURIComponent(replay.moves.map(moveToString).join(','));
+  // A game from a set-up position replays from it, not from the mode's start.
   const analysisLink = custom
-    ? `/analysis?fen=${encodeURIComponent(toFen(position))}`
-    : `/analysis?mode=${local.start.mode}&first=${local.start.firstPlayer}${local.start.freeDraft ? '&free=1' : ''}&moves=${encodeURIComponent(replay.moves.map(moveToString).join(','))}`;
+    ? `/analysis?fen=${encodeURIComponent(toFen(local.start))}&moves=${playedMoves}`
+    : `/analysis?mode=${local.start.mode}&first=${local.start.firstPlayer}${local.start.freeDraft ? '&free=1' : ''}&moves=${playedMoves}`;
+  // The record names the players as the export of an online game does, in English like its tags: it is shared as is.
+  const record = () => {
+    const result = recordResult(outcome);
+    const name = (color: Color) => (color === me ? (session.get().user?.name ?? 'Anonymous') : `Computer (level ${level})`);
+    return formatGameRecord({
+      start: local.start,
+      moves: replay.moves,
+      result,
+      tags: [
+        ['Site', `${SITE_URL}/computer`],
+        ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
+        ['Mode', local.start.mode],
+        ['White', name('white')],
+        ['Black', name('black')],
+        ['FirstPlayer', local.start.firstPlayer],
+        ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
+        ['TimeControl', formatTimeControl(null)],
+        ['Rated', 'no'],
+        ['Result', result],
+        ['Termination', outcome?.reason ?? 'started'],
+      ],
+    });
+  };
   const players = {
     [me]: { name: t.common.you, first: local.start.firstPlayer === me },
     [bot]: { name: t.computer.bot(level), first: local.start.firstPlayer === bot },
@@ -262,6 +306,7 @@ export const ComputerPage = () => {
           <button type="button" class="button button-empty" onClick={() => setMe(null)}>
             {t.common.newGame}
           </button>
+          <ExportGame record={record} fileName="ligungi-computer.txt" />
         </section>
       }
     />

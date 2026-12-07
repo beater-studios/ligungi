@@ -13,6 +13,7 @@ vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await i
 const { board, playOnBoard } = await import('../support/board.ts');
 const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle, submit } = await import('../support/site.tsx');
 const { ALICE, gameSummary, me } = await import('../support/fixtures.ts');
+const { SITE_URL } = await import('../../src/source.ts');
 
 beforeEach(resetSite);
 
@@ -94,6 +95,38 @@ describe('a game against the computer', () => {
     expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toMatch(/^\/analysis\?fen=/);
     await click(find('.follow-up button'));
     expect(find('.ligungi-computer__form')).toBeDefined();
+  });
+
+  it('exports the game as text, in the format the import reads back', async () => {
+    computer.answer = firstLegal;
+    await openSite('/computer');
+    await click(button('Start'));
+    const first = moveToString(legalMoves(initialPosition('beginner'))[0]!);
+    await playOnBoard(first);
+    await think();
+    await click(button('Export'));
+    const text = find<HTMLTextAreaElement>('.ligungi-export__text').value;
+    expect(text.split('\n').slice(0, 5)).toEqual([`[Site "${SITE_URL}/computer"]`, expect.stringMatching(/^\[Date "\d{4}\.\d{2}\.\d{2}"\]$/), '[Mode "beginner"]', '[White "Anonymous"]', '[Black "Computer (level 2)"]']);
+    expect(text).toContain('[Rated "no"]');
+    expect(text).not.toContain('[FEN');
+    expect(text).toContain(`1. `);
+    expect(text).toContain(`{${first}}`);
+    expect(text).toMatch(/\n2\. .+\{.+\}\n/);
+    expect(text.trimEnd().endsWith('?')).toBe(true);
+  });
+
+  it('exports a game from a set-up position with its start, and opens it in the analysis with every move', async () => {
+    await openSite(`/computer?fen=${encodeURIComponent(toFen(MATE))}`, { account: ALICE });
+    await click(button('Start'));
+    await playOnBoard(MATE_MOVE);
+    const analysis = new URL(find<HTMLAnchorElement>('a.fbt.analysis').href);
+    expect([analysis.searchParams.get('fen'), analysis.searchParams.get('moves')]).toEqual([toFen(MATE), MATE_MOVE]);
+    await click(button('Export'));
+    const text = find<HTMLTextAreaElement>('.ligungi-export__text').value;
+    expect(text).toContain(`[FEN "${toFen(MATE)}"]`);
+    expect(text).toContain('[White "alice"]');
+    expect(text).toContain('[Termination "mate"]');
+    expect(text.trimEnd().endsWith('1-0')).toBe(true);
   });
 
   it("refuses a position where one of the player's rated games in progress stands", async () => {

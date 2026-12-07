@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Game, formatGameRecord, moveToString, parseFen, toFen } from '@ligungi/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, submit, type } from '../support/site.tsx';
 import { ALICE } from '../support/fixtures.ts';
@@ -114,6 +115,32 @@ describe('importing a game', () => {
     await submit(form);
     expect(find('form.ligungi-import .error').textContent).toBe('Line 2: could not read "hello".');
     expect(window.location.search).toBe('?import');
+  });
+
+  it('opens a game from a set-up position on that position, with its moves, and back out as the same text', async () => {
+    const start = parseFen('4m4/9/9/9/4P4/9/9/9/4M4 w - beginner p w');
+    const game = new Game(start);
+    for (let i = 0; i < 4; i++) game.play(game.legalMoves().find((move) => move.kind === 'move')!);
+    const text = formatGameRecord({ start, moves: game.moves, result: '?', tags: [['Mode', 'beginner']] });
+    const form = await openImport();
+    await type(find<HTMLTextAreaElement>('#import-text'), text);
+    await submit(form);
+    const params = new URLSearchParams(window.location.search);
+    expect([params.get('fen'), params.get('moves')]).toEqual([toFen(start), game.moves.map(moveToString).join(',')]);
+    expect(findAll('.tview2 move')).toHaveLength(4);
+
+    // The analysis exports the line from the same start, so it can be imported again.
+    await click(findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === 'Export'));
+    const exported = find<HTMLTextAreaElement>('.ligungi-export__text').value;
+    expect(exported).toContain(`[FEN "${toFen(start)}"]`);
+    expect(exported.split('\n').filter((line) => /^\d+\. /.test(line))).toEqual(text.split('\n').filter((line) => /^\d+\. /.test(line)));
+  });
+
+  it('says when the starting position of a game is not one a game can reach', async () => {
+    const form = await openImport();
+    await type(find<HTMLTextAreaElement>('#import-text'), '[Mode "beginner"]\n[FEN "nonsense"]\n\n1. e1e2');
+    await submit(form);
+    expect(find('form.ligungi-import .error').textContent).toBe('Line 2: "nonsense" is not a starting position a game can reach.');
   });
 
   it('refuses a move the rules do not allow', async () => {

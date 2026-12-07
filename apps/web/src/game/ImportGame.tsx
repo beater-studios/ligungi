@@ -18,6 +18,8 @@ export const recordErrorText = (t: Messages, error: RecordError): string => {
       return e.empty;
     case 'badMode':
       return e.badMode(error.line, error.text);
+    case 'badFen':
+      return e.badFen(error.line, error.text);
     case 'unreadable':
       return e.unreadable(error.line, error.text);
     case 'illegal':
@@ -51,8 +53,12 @@ export const ImportGame = ({ onClose }: { onClose: () => void }) => {
     event.preventDefault();
     const record = parseGameRecord(text, mode);
     if ('kind' in record) return setError(recordErrorText(t, record));
-    const params = new URLSearchParams({ mode: record.mode, first: record.firstPlayer, moves: record.moves.map(moveToString).join(',') });
-    if (record.freeDraft) params.set('free', '1');
+    const moves = record.moves.map(moveToString).join(',');
+    // A game from a set-up position replays from it; otherwise from the mode's own start.
+    const params = record.start
+      ? new URLSearchParams({ fen: record.start, moves })
+      : new URLSearchParams({ mode: record.mode, first: record.firstPlayer, moves });
+    if (!record.start && record.freeDraft) params.set('free', '1');
     onClose();
     navigate(`/analysis?${params.toString()}`);
   };

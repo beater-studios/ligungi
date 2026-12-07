@@ -4,6 +4,14 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Export on games against the computer and on the analysis board: the whole game as text, to copy or download, in the same format as online games. A game from a position set up in the editor keeps its start, and Import a game reads it back.
+
+### Changed
+
+- The analysis opened from a game against the computer that started from a set-up position now shows every move of the game, not only where it stands.
+
 ## [0.15.4] - 2026-12-06
 
 ### Added

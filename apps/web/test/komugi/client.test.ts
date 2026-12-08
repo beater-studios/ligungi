@@ -397,6 +397,29 @@ describe('komugi player', () => {
     expect(await first).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
   });
 
+  it("ends Komugi's pondering when the game is left after its reply, but not for the done it owes", async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([]));
+    const w = await worker();
+    w.ready();
+    answer(w, await searched(), 'D:marshal@9-5+done');
+    await first;
+    const abandoned = () => w.sent.filter((message) => isRecord(message) && message.type === 'ponderAbandon').length;
+    // The done owed at Komugi's next turn: the game goes on, so its pondering does too.
+    expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toMatchObject({ ok: true, moves: [{ kind: 'done' }] });
+    expect(abandoned()).toBe(0);
+    // New game, back to the form: the worker stops pondering, and keeps its model.
+    player.endGame();
+    expect(abandoned()).toBe(1);
+    // A new game started: the same, for a game left without New game.
+    player.reset();
+    expect(abandoned()).toBe(2);
+    expect(w.terminated).toBe(false);
+    const next = player.turn(game([]));
+    answer(w, await searched(2), 'D:marshal@9-5');
+    expect(await next).toMatchObject({ ok: true, moves: [marshal(5, 9)] });
+  });
+
   it('tries a model that failed to load again in a new game', async () => {
     const { player, server } = setup({ model: MODEL.map((byte, index) => (index === 0 ? byte ^ 1 : byte)) });
     expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toMatchObject({ ok: false, failure: { code: 'sha-mismatch' } });

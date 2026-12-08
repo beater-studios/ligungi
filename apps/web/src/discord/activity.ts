@@ -40,8 +40,7 @@ if (inActivity) addRequestHeader('x-ligungi-activity', '1');
 export type GuestReason = 'unlinked' | 'suspended' | 'twoFactor';
 
 export type ActivityState =
-  | { readonly status: 'off' | 'starting' | 'failed' }
-  | { readonly status: 'ready'; readonly instanceId: string; readonly reason: GuestReason | null };
+  { readonly status: 'off' | 'starting' | 'failed' } | { readonly status: 'ready'; readonly instanceId: string; readonly reason: GuestReason | null };
 
 export const discordActivity = createStore<ActivityState>({ status: inActivity ? 'starting' : 'off' });
 
@@ -188,10 +187,7 @@ export const inviteToCall = (): void => {
 export const startActivity = async (): Promise<void> => {
   if (!launch) return;
   try {
-    const [{ clientId }, { DiscordSDK }] = await Promise.all([
-      api.get<{ clientId: string }>('/api/activity/config'),
-      import('@discord/embedded-app-sdk'),
-    ]);
+    const [{ clientId }, { DiscordSDK }] = await Promise.all([api.get<{ clientId: string }>('/api/activity/config'), import('@discord/embedded-app-sdk')]);
     class LaunchedSDK extends DiscordSDK {
       override _getSearch(): string {
         return launch ?? '';
@@ -201,7 +197,13 @@ export const startActivity = async (): Promise<void> => {
     sdk = client;
     watchExternalLinks();
     await client.ready();
-    const { code } = await client.commands.authorize({ client_id: clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'rpc.activities.write'] });
+    const { code } = await client.commands.authorize({
+      client_id: clientId,
+      response_type: 'code',
+      state: '',
+      prompt: 'none',
+      scope: ['identify', 'rpc.activities.write'],
+    });
     const signed = await api.post<{ user: UserRef | null; reason: GuestReason | null; accessToken: string }>('/api/activity/session', { code });
     await client.commands.authenticate({ access_token: signed.accessToken });
     discordActivity.set({ status: 'ready', instanceId: client.instanceId, reason: signed.reason });
@@ -220,8 +222,7 @@ const instanceId = (): string => {
 };
 
 /** The call's rooms waiting for a second player, and its games in progress. */
-export const callRooms = (): Promise<ActivityHallView> =>
-  api.get<ActivityHallView>(`/api/activity/rooms?instanceId=${encodeURIComponent(instanceId())}`);
+export const callRooms = (): Promise<ActivityHallView> => api.get<ActivityHallView>(`/api/activity/rooms?instanceId=${encodeURIComponent(instanceId())}`);
 
 /** What a new room in the call is played with. */
 export interface RoomSettings {

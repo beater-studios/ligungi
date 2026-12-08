@@ -82,14 +82,18 @@
     font-size: 0.95em;
     cursor: pointer;
 
+    // The background alone is too close to the track's (WCAG 1.4.11); a bar in the primary color marks the choice.
     &.active {
       background: $c-bg-zebra2;
+      box-shadow: inset 0 -2px 0 $c-primary;
       color: $c-font-clear;
 
       // On the light page background zebra2 barely differs; a raised white tab reads as selected.
       @include if-light {
         background: $c-bg-box;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        box-shadow:
+          inset 0 -2px 0 $c-primary,
+          0 1px 3px rgba(0, 0, 0, 0.15);
       }
     }
   }

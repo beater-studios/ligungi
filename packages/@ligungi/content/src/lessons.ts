@@ -135,8 +135,18 @@ export const LESSON_STAGES: readonly LessonStage[] = [
     // tier, and drops reach the rank of the most advanced own piece.
     id: 'strategy',
     exercises: [
-      { id: 'strategy-towering', fen: fenFromTowers({ e1: 'M', d3: 'P', e3: 'P', f3: 'P' }, { hands: '3P', phase: 'd' }), goal: { kind: 'build', towers: { d3: 2, e3: 2, f3: 2 } }, par: 3 },
-      { id: 'strategy-step', fen: fenFromTowers({ e1: 'M', e2: 'PS' }, { hands: '3PG', phase: 'd' }), goal: { kind: 'build', towers: { e2: 3, e3: 2 } }, par: 3 },
+      {
+        id: 'strategy-towering',
+        fen: fenFromTowers({ e1: 'M', d3: 'P', e3: 'P', f3: 'P' }, { hands: '3P', phase: 'd' }),
+        goal: { kind: 'build', towers: { d3: 2, e3: 2, f3: 2 } },
+        par: 3,
+      },
+      {
+        id: 'strategy-step',
+        fen: fenFromTowers({ e1: 'M', e2: 'PS' }, { hands: '3PG', phase: 'd' }),
+        goal: { kind: 'build', towers: { e2: 3, e3: 2 } },
+        par: 3,
+      },
       { id: 'strategy-marshal-steps', fen: fenFromTowers({ f1: 'M', e1: 'P', d1: 'PP' }), goal: { kind: 'build', towers: { d1: 3 } }, par: 2 },
       { id: 'strategy-cannon-track', fen: fenFromTowers({ e1: 'PC', d1: 'P', f1: 'P', h1: 'M', e3: 'ppp', d5: 'p' }), goal: targets('d5'), par: 2 },
       { id: 'strategy-runner', fen: fenFromTowers({ e1: 'M', a3: 'PPR' }), goal: targets('a9'), par: 2 },

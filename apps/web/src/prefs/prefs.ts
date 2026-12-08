@@ -81,6 +81,8 @@ export interface Prefs {
   readonly keyboardMove: boolean;
   /** Game pages hide everything but the board, the hands, the players and the clocks. */
   readonly zen: boolean;
+  /** The Z key turns the zen mode on and off; a one-key shortcut must be possible to turn off (WCAG 2.1.4). */
+  readonly zenKey: boolean;
   /** On a phone, what tapping a tower shows: a balloon next to it, a strip under the board, or only the side panel. */
   readonly towerTap: TowerTap;
   readonly confirmMove: ConfirmMove;
@@ -151,6 +153,7 @@ const DEFAULTS: Prefs = {
   screenReader: false,
   keyboardMove: false,
   zen: false,
+  zenKey: true,
   towerTap: 'balloon',
   confirmMove: 'correspondence',
   spokenMoves: 'off',
@@ -204,6 +207,7 @@ const load = (): Prefs => {
       screenReader: stored.screenReader === true,
       keyboardMove: stored.keyboardMove === true,
       zen: stored.zen === true,
+      zenKey: stored.zenKey !== false,
       // It started as a switch that showed the stack.
       towerContents: oneOf(TOWER_CONTENTS, stored.towerContents, stored.towerContents === true ? 'stack' : DEFAULTS.towerContents),
       notifications: stored.notifications === true,

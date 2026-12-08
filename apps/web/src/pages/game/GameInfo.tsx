@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { moveToString, opposite, type Move } from '@ligungi/engine';
+import { moveToString, opposite, type Move, type Outcome } from '@ligungi/engine';
 import { speedOf, type GameView } from '@ligungi/protocol';
 import { ExportGame } from '../../game/ExportGame.tsx';
 import { BookmarkPanel } from '../../game/BookmarkPanel.tsx';
@@ -12,7 +12,24 @@ import { VoidGame } from '../../mod/VoidGame.tsx';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
 
-/** How the game ended, once it has: the winner (or a draw) and why, with a disc in the winner's color. */
+/** How a game ended: the winner (or a draw) and why, with a disc in the winner's color. Also the computer's game card. */
+export const OutcomeBlock = ({ outcome, plies }: { outcome: Outcome; plies: number }) => {
+  const t = useT();
+  const { winner, reason } = outcome;
+  return (
+    <div class="ligungi-game-info__block ligungi-game-info__result">
+      <span class={`ligungi-game-info__disc is-${winner ?? 'draw'}`} aria-hidden="true" />
+      <div>
+        <p class="ligungi-game-info__status">{winner ? t.game.winTitle(winner) : t.game.drawTitle}</p>
+        <p class="ligungi-game-info__reason">
+          {t.game.byReason(t.reasons[reason])} · {t.profile.moves(plies)}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/** How the game ended, once it has. */
 const GameResult = ({ view }: { view: GameView }) => {
   const t = useT();
   if (view.status === 'aborted') {
@@ -23,18 +40,7 @@ const GameResult = ({ view }: { view: GameView }) => {
     );
   }
   if (view.status === 'started' || !view.outcome) return null;
-  const { winner, reason } = view.outcome;
-  return (
-    <div class="ligungi-game-info__block ligungi-game-info__result">
-      <span class={`ligungi-game-info__disc is-${winner ?? 'draw'}`} aria-hidden="true" />
-      <div>
-        <p class="ligungi-game-info__status">{winner ? t.game.winTitle(winner) : t.game.drawTitle}</p>
-        <p class="ligungi-game-info__reason">
-          {t.game.byReason(t.reasons[reason])} · {t.profile.moves(view.moves.length)}
-        </p>
-      </div>
-    </div>
-  );
+  return <OutcomeBlock outcome={view.outcome} plies={view.moves.length} />;
 };
 
 /** The game's card beside the board: what game it is, how it ended, its notices, then export, bookmark, report and void. */
@@ -46,11 +52,9 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
   // A player can report their opponent from the game; a moderator can void a finished rated one.
   const rival = opponent ? view.players[opponent].user : null;
   const canVoid = moderator && view.status === 'ended' && view.rated && !view.voided;
-  const notices = [
-    view.freeDraft ? t.freeDraftHint : null,
-    notice,
-    premove ? t.game.premove(moveToString(premove)) : null,
-  ].filter((text): text is string => text !== null);
+  const notices = [view.freeDraft ? t.freeDraftHint : null, notice, premove ? t.game.premove(moveToString(premove)) : null].filter(
+    (text): text is string => text !== null,
+  );
   return (
     <section class="ligungi-card ligungi-game-info">
       <div class="ligungi-game-info__block">
@@ -59,9 +63,7 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
           <div>
             <h2 class="ligungi-game-info__mode">{t.modes[view.mode]}</h2>
             <p class="ligungi-game-info__setup">
-              {[speedText(t, view), speed && speed !== 'correspondence' ? t.speeds[speed] : null, view.rated ? t.rated : t.casual]
-                .filter(Boolean)
-                .join(' · ')}
+              {[speedText(t, view), speed && speed !== 'correspondence' ? t.speeds[speed] : null, view.rated ? t.rated : t.casual].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>

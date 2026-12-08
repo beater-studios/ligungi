@@ -178,6 +178,20 @@ describe('spoken moves', () => {
     expect(spokenMoveText(portuguese, start, move('d3d4'), 'short')).toBe('Samurai, 6-6.');
   });
 
+  it('says checkmate, and a side left with no move, so the end of the game is heard', () => {
+    // The General closes the black Marshal in with check; the Lieutenant General takes its last squares without check, which loses as well.
+    const corner = parseFen('8m/G8/9/5L3/9/9/9/9/4M4 w - advanced p w');
+    expect(shortMoveText(english, corner, move('a8g8'))).toBe('General, 3-2. Checkmate.');
+    expect(shortMoveText(portuguese, corner, move('a8g8'))).toBe('General, 3-2. Xeque-mate.');
+    expect(notationMoveText(english, corner, move('a8g8'))).toBe('3, 2, 1, General. Checkmate.');
+    expect(spokenMoveText(english, corner, move('a8g8'), 'full')).toMatch(/ Checkmate: the black Marshal is attacked and Black has no move\.$/);
+    expect(shortMoveText(english, corner, move('f6f7'))).toBe('Lieutenant General, 4-3. No moves left.');
+    expect(notationMoveText(spanish, corner, move('f6f7'))).toBe('4, 3, 1, Teniente General. Sin jugadas.');
+    expect(moveNotes(english, corner, applyMove(corner, move('f6f7')))).toEqual(['Black has no move left and loses.']);
+    // Taking the Marshal ends the game too, but there is no move to miss: the capture says it all.
+    expect(shortMoveText(english, corner, move('f6i9x'))).toBe('Lieutenant General captures on 1-1.');
+  });
+
   it('says the squares to the voice with a pause instead of a hyphen, which a voice reads as a range', () => {
     const voice = { ...english, square: spokenSquare };
     expect(shortMoveText(voice, start, move('e2f3='))).toBe('Lancer stacks on 4, 7, tier 2.');

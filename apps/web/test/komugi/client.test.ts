@@ -1,7 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ACTION_SIZE, LEVELS, boardFromFen, buildSan, canonicalMove, describeMove, generateRecords, installWorkerHost, makeFakeMlhEvaluator } from '@komugi-ai/engine';
+import {
+  ACTION_SIZE,
+  LEVELS,
+  boardFromFen,
+  buildSan,
+  canonicalMove,
+  describeMove,
+  generateRecords,
+  installWorkerHost,
+  makeFakeMlhEvaluator,
+} from '@komugi-ai/engine';
 import type { KomugiWorkerLike, ProbeSession, WorkerInitEnv, WorkerInitRequest, WorkerReplyOk, WorkerRequest, WorkerStats } from '@komugi-ai/engine';
 import { applyMove, fromRulebook, initialPosition, legalMoves, moveToString, type Move, type Position } from '@ligungi/engine';
 import { createHash } from 'node:crypto';
@@ -76,7 +86,9 @@ const CARD = {
   createdAt: '2026-11-22T00:00:00Z',
 };
 const ASSETS: KomugiAssets = {
-  ortAssets: { wasm: { mjs: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs', wasm: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm' } },
+  ortAssets: {
+    wasm: { mjs: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs', wasm: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm' },
+  },
   cardUrl: CARD_URL,
 };
 
@@ -124,18 +136,20 @@ const setup = (options: SetupOptions = {}) => {
   const workers: FakeWorker[] = [];
   const server = serve(options.model);
   const via = options.fetch;
-  const player = track(new KomugiPlayer({
-    ...(options.modelTimeoutMs === undefined ? {} : { modelTimeoutMs: options.modelTimeoutMs }),
-    assets: ASSETS,
-    createWorker:
-      options.createWorker ??
-      (() => {
-        const worker = new FakeWorker();
-        workers.push(worker);
-        return worker;
-      }),
-    load: { fetch: via ? (url: string) => via(url, server.fetch) : server.fetch, cache: false },
-  }));
+  const player = track(
+    new KomugiPlayer({
+      ...(options.modelTimeoutMs === undefined ? {} : { modelTimeoutMs: options.modelTimeoutMs }),
+      assets: ASSETS,
+      createWorker:
+        options.createWorker ??
+        (() => {
+          const worker = new FakeWorker();
+          workers.push(worker);
+          return worker;
+        }),
+      load: { fetch: via ? (url: string) => via(url, server.fetch) : server.fetch, cache: false },
+    }),
+  );
   /** The latest worker, once it has been sent its init. */
   const worker = async (count = workers.length || 1): Promise<FakeWorker> => {
     await vi.waitFor(() => expect(workers.length).toBeGreaterThanOrEqual(count));
@@ -843,7 +857,10 @@ describe('komugi player', () => {
   it('refuses positions Komugi does not play, without loading anything', async () => {
     const { player, workers, server } = setup();
     const beginner = initialPosition('beginner');
-    expect(await player.turn({ position: beginner, start: beginner, moves: [], level: 'focused' })).toMatchObject({ ok: false, failure: { code: 'bridge-error' } });
+    expect(await player.turn({ position: beginner, start: beginner, moves: [], level: 'focused' })).toMatchObject({
+      ok: false,
+      failure: { code: 'bridge-error' },
+    });
     expect(workers).toHaveLength(0);
     expect(server.requests).toEqual([]);
   });
@@ -893,9 +910,14 @@ describe('komugi player', () => {
 });
 
 describe('komugi assets', () => {
-  const ORT = { schemaVersion: 1, ortVersion: '1.31.1', wasm: { mjs: { path: 'ort-1.31.1/ort-wasm-simd-threaded.mjs' }, wasm: { path: 'ort-1.31.1/ort-wasm-simd-threaded.wasm' } } };
+  const ORT = {
+    schemaVersion: 1,
+    ortVersion: '1.31.1',
+    wasm: { mjs: { path: 'ort-1.31.1/ort-wasm-simd-threaded.mjs' }, wasm: { path: 'ort-1.31.1/ort-wasm-simd-threaded.wasm' } },
+  };
   const INDEX = { schemaVersion: 1, recommended: { advanced: CARD.id }, models: { [CARD.id]: { card: `${CARD.id}.card.json`, onnxSha256: SHA256 } } };
-  const site = (files: Record<string, unknown>) => async (url: string) => (url in files ? Response.json(files[url]) : new Response('<!doctype html>', { status: 404 }));
+  const site = (files: Record<string, unknown>) => async (url: string) =>
+    url in files ? Response.json(files[url]) : new Response('<!doctype html>', { status: 404 });
   /** Everything the assets step installs, the recommended card and its model included. */
   const INSTALLED: Record<string, unknown> = {
     'http://localhost/komugi/ort-assets.json': ORT,
@@ -910,18 +932,29 @@ describe('komugi assets', () => {
     const found = await findKomugiAssets('http://localhost/computer', site(INSTALLED));
     expect(found).toEqual(ASSETS);
     const webgpu = { mjs: { path: 'ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs' }, wasm: { path: 'ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm' } };
-    const webgpuFiles = { 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs': 'module', 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm': 'runtime' };
-    const both = await findKomugiAssets('http://localhost/', site({ ...INSTALLED, ...webgpuFiles, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }));
+    const webgpuFiles = {
+      'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs': 'module',
+      'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm': 'runtime',
+    };
+    const both = await findKomugiAssets(
+      'http://localhost/',
+      site({ ...INSTALLED, ...webgpuFiles, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }),
+    );
     // Every runtime file listed must be there, the WebGPU build's too.
     expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/ort-assets.json': { ...ORT, webgpu } }))).toBe('missing');
-    expect(typeof both === 'object' && both.ortAssets.webgpu).toEqual({ mjs: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs', wasm: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm' });
+    expect(typeof both === 'object' && both.ortAssets.webgpu).toEqual({
+      mjs: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.mjs',
+      wasm: 'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.asyncify.wasm',
+    });
   });
 
   it('finds them missing when the files are absent, malformed, or recommend no model for Advanced', async () => {
     const files = INSTALLED;
     expect(await findKomugiAssets('http://localhost/', site({}))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', site({ 'http://localhost/komugi/ort-assets.json': ORT }))).toBe('missing');
-    expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/models.json': { ...INDEX, recommended: {} } }))).toBe('missing');
+    expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/models.json': { ...INDEX, recommended: {} } }))).toBe(
+      'missing',
+    );
     expect(await findKomugiAssets('http://localhost/', site({ ...files, 'http://localhost/komugi/ort-assets.json': { wasm: {} } }))).toBe('missing');
     // The Vite dev server answers its HTML page for a missing file, the model file too (only asked for with HEAD).
     const page = () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
@@ -938,7 +971,8 @@ describe('komugi assets', () => {
       expect(await findKomugiAssets('http://localhost/', async () => new Response('busy', { status })), String(status)).toBe('unreachable');
     }
     // One file unanswered leaves the lookup unknown, even when the other is plainly missing.
-    const half = async (url: string) => (url.endsWith('/models.json') ? Promise.reject(new TypeError('Failed to fetch')) : new Response('not found', { status: 404 }));
+    const half = async (url: string) =>
+      url.endsWith('/models.json') ? Promise.reject(new TypeError('Failed to fetch')) : new Response('not found', { status: 404 });
     expect(await findKomugiAssets('http://localhost/', half)).toBe('unreachable');
     // A body cut off midway is a failed connection, not a malformed file.
     const cut = async (url: string) =>
@@ -966,7 +1000,8 @@ describe('komugi assets', () => {
   it('finds them missing when a path in the JSON files leaves the site', async () => {
     const files = INSTALLED;
     const withOrt = (wasm: object) => site({ ...files, 'http://localhost/komugi/ort-assets.json': { ...ORT, wasm: { ...ORT.wasm, ...wasm } } });
-    const withCard = (card: string) => site({ ...files, 'http://localhost/komugi/models.json': { ...INDEX, models: { [CARD.id]: { ...INDEX.models[CARD.id], card } } } });
+    const withCard = (card: string) =>
+      site({ ...files, 'http://localhost/komugi/models.json': { ...INDEX, models: { [CARD.id]: { ...INDEX.models[CARD.id], card } } } });
     expect(await findKomugiAssets('http://localhost/', withOrt({ mjs: { path: 'https://cdn.example/ort-wasm-simd-threaded.mjs' } }))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', withOrt({ wasm: { path: '//cdn.example/ort-wasm-simd-threaded.wasm' } }))).toBe('missing');
     expect(await findKomugiAssets('http://localhost/', withCard('https://cdn.example/card.json'))).toBe('missing');
@@ -974,7 +1009,9 @@ describe('komugi assets', () => {
     expect(await findKomugiAssets('http://localhost/', withCard('http://localhost:8080/card.json'))).toBe('missing');
     const moved = { ...files, 'http://localhost/models/card.json': CARD, 'http://localhost/models/model.onnx': 'the model' };
     const movedIndex = { ...INDEX, models: { [CARD.id]: { ...INDEX.models[CARD.id], card: '/models/card.json' } } };
-    expect(await findKomugiAssets('http://localhost/', site({ ...moved, 'http://localhost/komugi/models.json': movedIndex }))).toMatchObject({ cardUrl: 'http://localhost/models/card.json' });
+    expect(await findKomugiAssets('http://localhost/', site({ ...moved, 'http://localhost/komugi/models.json': movedIndex }))).toMatchObject({
+      cardUrl: 'http://localhost/models/card.json',
+    });
     // The model path in the card is held to the same rule.
     const offSite = { ...CARD, assets: { ...CARD.assets, onnx: { ...CARD.assets.onnx, path: 'https://cdn.example/model.onnx' } } };
     expect(await findKomugiAssets('http://localhost/', site({ ...files, [CARD_URL]: offSite }))).toBe('missing');
@@ -1008,7 +1045,9 @@ describe('komugi assets', () => {
     const blankCard = { ...INDEX, models: { [CARD.id]: { ...INDEX.models[CARD.id], card: '' } } };
     for (const card of ['', '  ']) {
       const index = { ...blankCard, models: { [CARD.id]: { ...blankCard.models[CARD.id], card } } };
-      expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/models.json': index })), JSON.stringify(card)).toBe('missing');
+      expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, 'http://localhost/komugi/models.json': index })), JSON.stringify(card)).toBe(
+        'missing',
+      );
     }
     const blankModel = { ...CARD, assets: { ...CARD.assets, onnx: { ...CARD.assets.onnx, path: '' } } };
     expect(await findKomugiAssets('http://localhost/', site({ ...INSTALLED, [CARD_URL]: blankModel }))).toBe('missing');
@@ -1032,7 +1071,12 @@ describe('komugi assets', () => {
   });
 
   it('revalidates the JSON files, which keep their names, and fetches the hash-named model normally', () => {
-    for (const url of ['http://localhost/komugi/ort-assets.json', 'http://localhost/komugi/models.json', `http://localhost/komugi/${CARD.id}.card.json`, 'http://localhost/komugi/models.json?v=2']) {
+    for (const url of [
+      'http://localhost/komugi/ort-assets.json',
+      'http://localhost/komugi/models.json',
+      `http://localhost/komugi/${CARD.id}.card.json`,
+      'http://localhost/komugi/models.json?v=2',
+    ]) {
       expect(komugiRequest(url), url).toEqual({ cache: 'no-cache' });
     }
     expect(komugiRequest('http://localhost/komugi/komugi-c6-s580800-c4970e1e.onnx')).toEqual({});

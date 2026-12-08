@@ -6,8 +6,35 @@
 // `canonicalMove` writes a move in ligungi's terms, so moves are matched on that text. In the draft
 // Komugi attaches 終 to a placement, where ligungi spends a separate turn on `done`.
 
-import { COLORS, ROLES, applyMove, fileOf, handSize, initialPosition, legalMoves, rankOf, toFen, type Color, type Move, type Position, type Role, type Square } from '@ligungi/engine';
-import { ADVANCED_POSITION, Game, MODE_ADVANCED, RepetitionRule, boardFromFen, boardToFen, buildPosition, buildSan, canonicalFen, canonicalMove, generateRecords } from '@komugi-ai/engine/rules';
+import {
+  COLORS,
+  ROLES,
+  applyMove,
+  fileOf,
+  handSize,
+  initialPosition,
+  legalMoves,
+  rankOf,
+  toFen,
+  type Color,
+  type Move,
+  type Position,
+  type Role,
+  type Square,
+} from '@ligungi/engine';
+import {
+  ADVANCED_POSITION,
+  Game,
+  MODE_ADVANCED,
+  RepetitionRule,
+  boardFromFen,
+  boardToFen,
+  buildPosition,
+  buildSan,
+  canonicalFen,
+  canonicalMove,
+  generateRecords,
+} from '@komugi-ai/engine/rules';
 import type { Board, RulesProfile } from '@komugi-ai/engine/rules';
 
 export const KOMUGI_RULES = 'ligungi' satisfies RulesProfile;
@@ -15,7 +42,8 @@ export const KOMUGI_RULES = 'ligungi' satisfies RulesProfile;
 /** Advanced, White first, rulebook draft: what Komugi's history replay and draft protocol assume. */
 export type KomugiPosition = Position & { readonly mode: 'advanced'; readonly firstPlayer: 'white'; readonly freeDraft: false };
 
-export const komugiPlays = (position: Position): position is KomugiPosition => position.mode === 'advanced' && position.firstPlayer === 'white' && !position.freeDraft;
+export const komugiPlays = (position: Position): position is KomugiPosition =>
+  position.mode === 'advanced' && position.firstPlayer === 'white' && !position.freeDraft;
 
 /**
  * Whether Komugi can play a game from this start, whichever side it takes. Komugi has no stand-alone `done`, only a
@@ -27,7 +55,8 @@ export const komugiPlays = (position: Position): position is KomugiPosition => p
  */
 export const komugiCanStart = (position: Position): position is KomugiPosition =>
   komugiPlays(position) &&
-  (position.phase !== 'draft' || (!position.draftDone[position.turn] && COLORS.every((side) => handSize(position.hands[side]) > 0 || position.draftDone[side]))) &&
+  (position.phase !== 'draft' ||
+    (!position.draftDone[position.turn] && COLORS.every((side) => handSize(position.hands[side]) > 0 || position.draftDone[side]))) &&
   komugiAccepts(position);
 
 /** Not a Komugi position; moves that do not lead to the position; a reply naming no move; a reply with no legal ligungi move. */
@@ -57,8 +86,12 @@ const piece = (role: Role, color: Color) => ({ piece: ROLES.indexOf(role), color
 export const komugiFen = (position: KomugiPosition, moveNumber = 1): string => {
   if (!komugiPlays(position)) fail('unsupported-position', 'Komugi plays only Advanced games with White first and the rulebook draft');
   const { board, hands, phase, draftDone } = position;
-  const cells = Array.from({ length: 9 }, (_, rank) => Array.from({ length: 9 }, (_, file) => (board[fromKomugiSquare(rank, file)] ?? []).map((p) => piece(p.role, p.color))));
-  const hand = (['white', 'black'] as const).flatMap((color) => ROLES.filter((role) => hands[color][role] > 0).map((role) => ({ ...piece(role, color), count: hands[color][role] })));
+  const cells = Array.from({ length: 9 }, (_, rank) =>
+    Array.from({ length: 9 }, (_, file) => (board[fromKomugiSquare(rank, file)] ?? []).map((p) => piece(p.role, p.color))),
+  );
+  const hand = (['white', 'black'] as const).flatMap((color) =>
+    ROLES.filter((role) => hands[color][role] > 0).map((role) => ({ ...piece(role, color), count: hands[color][role] })),
+  );
   const drafting = { w: phase === 'draft' && !draftDone.white, b: phase === 'draft' && !draftDone.black };
   return buildPosition({ cells, hand, turn: COLOR[position.turn], mode: MODE_ADVANCED, drafting, moveNumber });
 };
@@ -72,11 +105,19 @@ const komugiAccepts = (position: KomugiPosition): boolean => {
   }
 };
 
-const squareText = (square: Square): string => toKomugiSquare(square).map((n) => n + 1).join('-');
+const squareText = (square: Square): string =>
+  toKomugiSquare(square)
+    .map((n) => n + 1)
+    .join('-');
 
 /** `canonicalMove`'s text without its `+done`: betrayed tiers are 1-based, after `^`. */
 const canonicalOf = (move: Exclude<Move, { kind: 'done' }>): string => {
-  const betray = move.betray?.length ? `^${[...move.betray].sort((a, b) => a - b).map((level) => level + 1).join('')}` : '';
+  const betray = move.betray?.length
+    ? `^${[...move.betray]
+        .sort((a, b) => a - b)
+        .map((level) => level + 1)
+        .join('')}`
+    : '';
   return move.kind === 'drop' ? `D:${move.role}@${squareText(move.to)}${betray}` : `M:${squareText(move.from)}>${squareText(move.to)}:${move.action}${betray}`;
 };
 
@@ -139,7 +180,7 @@ const komugiHistory = (moves: readonly Move[], from: GameStart): KomugiReplay | 
 const historyStarts = (moves: readonly Move[], from: GameStart): { readonly from: GameStart; readonly offset: number }[] => {
   const starts = [{ from, offset: 0 }];
   let position = from.position;
-  for (let index = 0; index < moves.length && position.phase === 'draft'; ) {
+  for (let index = 0; index < moves.length && position.phase === 'draft';) {
     const move = moves[index++]!;
     position = applyMove(position, move);
     if (move.kind !== 'done' || !komugiPlays(position)) continue;
@@ -171,7 +212,8 @@ export const komugiSearchInput = (position: KomugiPosition, moves?: readonly Mov
     reached = toFen(moves.reduce(applyMove, from.position));
   } catch {} // A move that cannot be played (applyMove does not check) fails the check below.
   if (reached !== toFen(position)) fail('history-mismatch', 'The moves do not lead from the start to the position');
-  const reaches = (replay: KomugiReplay | null): replay is KomugiReplay => replay !== null && withoutMoveNumber(boardToFen(replay.board)) === withoutMoveNumber(fen);
+  const reaches = (replay: KomugiReplay | null): replay is KomugiReplay =>
+    replay !== null && withoutMoveNumber(boardToFen(replay.board)) === withoutMoveNumber(fen);
   for (const { from: begin, offset } of historyStarts(moves, from)) {
     const komugi = komugiHistory(moves.slice(offset), begin);
     if (reaches(komugi)) return { fen: boardToFen(komugi.board), history: komugi.history, ...(komugi.start === undefined ? {} : { start: komugi.start }) };
@@ -201,14 +243,19 @@ export const komugiReplyMapper = (position: KomugiPosition, legal: readonly Move
       if (action !== undefined && action !== fromSan) fail('unknown-reply', `SAN ${san} is action ${fromSan}, not ${action}`);
       action = fromSan;
     }
-    const canonical = canonicalMove((action === undefined ? undefined : structs.get(action)) ?? fail('illegal-reply', `Action ${action} is not a legal Komugi move here`));
+    const canonical = canonicalMove(
+      (action === undefined ? undefined : structs.get(action)) ?? fail('illegal-reply', `Action ${action} is not a legal Komugi move here`),
+    );
     const finish = canonical.endsWith(DONE);
     const move = byCanonical.get(finish ? canonical.slice(0, -DONE.length) : canonical) ?? fail('illegal-reply', `${canonical} has no legal ligungi move`);
     const after = finish ? applyMove(position, move) : null;
     // With the last piece of the hand, ligungi declares done by itself.
     if (!after || after.phase === 'play' || after.draftDone[position.turn]) return { moves: [move], doneNextTurn: false };
     if (after.turn !== position.turn) return { moves: [move], doneNextTurn: true };
-    return { moves: [move, pendingDone(after, position.turn) ?? fail('illegal-reply', `${canonical}: done is not legal after the placement`)], doneNextTurn: false };
+    return {
+      moves: [move, pendingDone(after, position.turn) ?? fail('illegal-reply', `${canonical}: done is not legal after the placement`)],
+      doneNextTurn: false,
+    };
   };
 };
 
@@ -216,4 +263,6 @@ export const komugiReplyToLigungi = (position: KomugiPosition, reply: KomugiRepl
 
 /** The `done` owed after a reply with `doneNextTurn`, if it is legal now; null when the draft ended meanwhile. */
 export const pendingDone = (position: Position, side: Color): Move | null =>
-  position.phase === 'draft' && position.turn === side && !position.draftDone[side] ? (legalMoves(position).find((move) => move.kind === 'done') ?? null) : null;
+  position.phase === 'draft' && position.turn === side && !position.draftDone[side]
+    ? (legalMoves(position).find((move) => move.kind === 'done') ?? null)
+    : null;

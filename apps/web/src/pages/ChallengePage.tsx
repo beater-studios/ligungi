@@ -20,7 +20,10 @@ export const ChallengePage = ({ id }: { id: string }) => {
   const { copied, copy } = useCopy();
 
   useEffect(() => {
-    api.get<ChallengeView>(`/api/challenges/${id}`).then(setChallenge).catch((err: Error) => setError(err.message));
+    api
+      .get<ChallengeView>(`/api/challenges/${id}`)
+      .then(setChallenge)
+      .catch((err: Error) => setError(err.message));
     const unsubscribe = socket.subscribe(`challenge:${id}`);
     const off = socket.on((message) => {
       if (message.t === 'challenge' && message.challenge.id === id) setChallenge(message.challenge);
@@ -149,8 +152,10 @@ export const ChallengePage = ({ id }: { id: string }) => {
         {challenge.status === 'open' && !challenge.mine && destination && !forMe && (
           <p class="ligungi-challenge__notice">{user ? t.challenge.forSomeoneElse : t.challenge.loginToAnswer}</p>
         )}
-        {challenge.status === 'open' && !challenge.mine && (forMe || !destination) && (
-          settings.rated && !user ? (
+        {challenge.status === 'open' &&
+          !challenge.mine &&
+          (forMe || !destination) &&
+          (settings.rated && !user ? (
             <p class="ligungi-challenge__notice">{t.challenge.ratedLogin}</p>
           ) : (
             <div class={`ligungi-challenge__actions${forMe ? '' : ' is-single'}`}>
@@ -163,8 +168,7 @@ export const ChallengePage = ({ id }: { id: string }) => {
                 </button>
               )}
             </div>
-          )
-        )}
+          ))}
       </section>
     </main>
   );

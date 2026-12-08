@@ -1,30 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  SQUARES,
-  fileOf,
-  forwardOf,
-  onBoard,
-  rankOf,
-  relativeRank,
-  squareAt,
-} from './board.ts';
+import { SQUARES, fileOf, forwardOf, onBoard, rankOf, relativeRank, squareAt } from './board.ts';
 import { MODE_RULES } from './modes.ts';
 import { findMarshal, topOf } from './position.ts';
 import { MOVE_RULES, crossedCells } from './roles.ts';
-import {
-  ROLES,
-  opposite,
-  type BoardAction,
-  type Color,
-  type Move,
-  type Piece,
-  type Position,
-  type Role,
-  type Square,
-  type Tower,
-} from './types.ts';
+import { ROLES, opposite, type BoardAction, type Color, type Move, type Piece, type Position, type Role, type Square, type Tower } from './types.ts';
 import { applyMove } from './apply.ts';
 
 const VOLLEY_PATHS = [1, 2, 3].flatMap((k) =>
@@ -85,20 +66,14 @@ export const reachableSquares = (position: Position, from: Square): Square[] => 
 };
 
 /** What a piece of height `tier` may do on `to`. */
-export const actionsOn = (
-  position: Position,
-  mover: Piece,
-  tier: number,
-  to: Square,
-): BoardAction[] => {
+export const actionsOn = (position: Position, mover: Piece, tier: number, to: Square): BoardAction[] => {
   const tower = position.board[to]!;
   const top = topOf(tower);
   if (!top) return ['move'];
   if (tower.length > tier) return [];
   if (top.role === 'marshal') return top.color === mover.color ? [] : ['capture'];
   const rules = MODE_RULES[position.mode];
-  const canStack =
-    tower.length + 1 <= rules.maxHeight && (mover.role !== 'marshal' || rules.marshalStacks);
+  const canStack = tower.length + 1 <= rules.maxHeight && (mover.role !== 'marshal' || rules.marshalStacks);
   if (top.color === mover.color) return canStack ? ['stack'] : [];
   return canStack ? ['capture', 'stack'] : ['capture'];
 };
@@ -107,11 +82,7 @@ export const actionsOn = (
  * Betrayal swaps every enemy piece of the tower or none (docs/rules.md section 6), so there is at
  * most one option: all enemy levels, when the hand holds a matching piece for each of them.
  */
-const betrayalOptions = (
-  tower: Tower,
-  color: Color,
-  hand: Readonly<Record<Role, number>>,
-): number[][] => {
+const betrayalOptions = (tower: Tower, color: Color, hand: Readonly<Record<Role, number>>): number[][] => {
   const levels = tower.flatMap((piece, level) => (piece.color !== color ? [level] : []));
   if (levels.length === 0) return [];
   const needed = new Map<Role, number>();
@@ -145,11 +116,7 @@ const canDropOn = (position: Position, color: Color, square: Square): boolean =>
   const tower = position.board[square]!;
   const top = topOf(tower);
   if (!top) return true;
-  return (
-    top.color === color &&
-    top.role !== 'marshal' &&
-    tower.length + 1 <= MODE_RULES[position.mode].maxHeight
-  );
+  return top.color === color && top.role !== 'marshal' && tower.length + 1 <= MODE_RULES[position.mode].maxHeight;
 };
 
 /** The furthest relative rank holding one of the color's pieces on top of a tower (FAQ Q25). */
@@ -168,14 +135,14 @@ const dropMoves = (position: Position): Move[] => {
   const drafting = position.phase === 'draft';
   const marshalPlaced = hand.marshal === 0;
   if (drafting && !marshalPlaced) {
-    return SQUARES.filter(
-      (square) => relativeRank(square, color) <= 2 && canDropOn(position, color, square),
-    ).map((to) => ({ kind: 'drop', role: 'marshal', to }));
+    return SQUARES.filter((square) => relativeRank(square, color) <= 2 && canDropOn(position, color, square)).map((to) => ({
+      kind: 'drop',
+      role: 'marshal',
+      to,
+    }));
   }
   const limit = drafting ? 2 : dropFrontier(position, color);
-  const targets = SQUARES.filter(
-    (square) => relativeRank(square, color) <= limit && canDropOn(position, color, square),
-  );
+  const targets = SQUARES.filter((square) => relativeRank(square, color) <= limit && canDropOn(position, color, square));
   const moves: Move[] = [];
   for (const role of ROLES) {
     if (hand[role] === 0) continue;

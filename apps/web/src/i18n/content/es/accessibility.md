@@ -2,7 +2,7 @@ ligungi quiere que todo el mundo pueda jugar Gungi, también quien no ve el tabl
 
 ## Estado de conformidad
 
-La meta son las [Pautas de Accesibilidad para el Contenido Web](wcag) (WCAG) 2.2, nivel AA. ligungi es **parcialmente conforme**: la mayor parte del sitio las cumple, pero algunas partes todavía no las cumplen del todo (mira las limitaciones conocidas abajo). La evaluación es nuestra; el sitio no ha pasado por una auditoría de una organización externa.
+La meta son las [Pautas de Accesibilidad para el Contenido Web](wcag) (WCAG) 2.2, nivel AA. ligungi es **totalmente conforme**: todas las páginas del sitio cumplen todos los criterios de conformidad de los niveles A y AA. La evaluación es nuestra, hecha el 7 de diciembre de 2026 siguiendo el método de evaluación del W3C, y está descrita en un [informe de conformidad](conformance); el sitio no ha pasado por una auditoría de una organización externa.
 
 ## Qué ayuda
 
@@ -19,7 +19,7 @@ La meta son las [Pautas de Accesibilidad para el Contenido Web](wcag) (WCAG) 2.2
 
 - Una comprobación automática ([axe](axe)) se ejecuta en todas las pantallas en las pruebas del sitio, con el modo para lectores de pantalla activado y desactivado, y cada cambio tiene que pasarla antes de entrar. También comprueba que cada pantalla tenga un título principal.
 - Cada pantalla con tablero se probó en un navegador con el teclado y el modo para lectores de pantalla: el foco, el tablero oculto para los lectores de pantalla, los anuncios, las jugadas y los comandos escritos.
-- El contraste de los colores se revisa a mano en los dos temas, porque la comprobación automática no puede medirlo.
+- Todas las páginas también se revisaron en un navegador de verdad, con y sin cuenta, en los dos temas, en tamaño de computadora y en el ancho de un teléfono pequeño: axe con el contraste de los colores y el tamaño de los objetivos, después el foco del teclado por toda la página, un espaciado de texto mayor, los bordes de los campos de formulario y ningún desplazamiento hacia los lados.
 
 ## Limitaciones conocidas
 

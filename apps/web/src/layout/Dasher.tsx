@@ -197,7 +197,12 @@ export const Dasher = () => {
                 </p>
                 <div role="group" aria-labelledby="dasher-shape">
                   {PIECE_SHAPES.map((option) => (
-                    <DasherChoice key={option} current={current.pieceShape === option} label={shapeLabel(s, option)} onPick={() => updatePrefs({ pieceShape: option })} />
+                    <DasherChoice
+                      key={option}
+                      current={current.pieceShape === option}
+                      label={shapeLabel(s, option)}
+                      onPick={() => updatePrefs({ pieceShape: option })}
+                    />
                   ))}
                 </div>
                 <p class="ligungi-dasher__group" id="dasher-style">
@@ -205,7 +210,12 @@ export const Dasher = () => {
                 </p>
                 <div role="group" aria-labelledby="dasher-style">
                   {PIECE_STYLES.map((option) => (
-                    <DasherChoice key={option} current={current.pieceStyle === option} label={styleLabel(s, option)} onPick={() => updatePrefs({ pieceStyle: option })} />
+                    <DasherChoice
+                      key={option}
+                      current={current.pieceStyle === option}
+                      label={styleLabel(s, option)}
+                      onPick={() => updatePrefs({ pieceStyle: option })}
+                    />
                   ))}
                 </div>
                 {(current.pieceStyle === 'kanji' || current.pieceStyle === 'letters') && (

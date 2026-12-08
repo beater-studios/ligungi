@@ -7,6 +7,7 @@ import {
   MODES,
   MODE_RULES,
   applyMove,
+  formatGameRecord,
   initialPosition,
   legalMoves,
   moveToString,
@@ -14,22 +15,34 @@ import {
   parseFen,
   parseMove,
   positionProblems,
+  recordResult,
   repetitionKey,
   toFen,
   type Color,
   type Mode,
   type Move,
+  type Outcome,
   type Position,
 } from '@ligungi/engine';
-import type { ColorChoice, Me } from '@ligungi/protocol';
+import { TIME_PRESETS, formatTimeControl, type ColorChoice, type Me, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Checkbox, OptionCards, SubmitButton } from '../components/ui.tsx';
-import { OPPONENTS, announcedMoves, computerForm, computerStart, failureReason, takebackCount, type FailureReason, type KomugiModelState, type Opponent } from './computer/computerOptions.ts';
+import {
+  OPPONENTS,
+  announcedMoves,
+  computerForm,
+  computerStart,
+  failureReason,
+  takebackCount,
+  type FailureReason,
+  type KomugiModelState,
+  type Opponent,
+} from './computer/computerOptions.ts';
 import { icons } from '../icons.ts';
-import { colorChoiceOptions, outcomeText, useT } from '../i18n/index.ts';
+import { colorChoiceOptions, outcomeText, timeControlText, useT } from '../i18n/index.ts';
 import { KomugiPlayer, findKomugiAssets, type KomugiAssets, type KomugiAssetsLookup, type KomugiFailure } from '../komugi/client.ts';
 import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
@@ -37,6 +50,10 @@ import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
 import { playSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
+import { ExportGame } from '../game/ExportGame.tsx';
+import { OutcomeBlock } from './game/GameInfo.tsx';
+import { session } from '../core/session.ts';
+import { SITE_URL } from '../source.ts';
 
 const MIN_THINK_MS = 450;
 
@@ -84,10 +101,14 @@ export const ComputerPage = () => {
   const [strength, setStrength] = useState<LevelName>(DEFAULT_LEVEL);
   const [colorChoice, setColorChoice] = useState<ColorChoice>('white');
   const [freeDraft, setFreeDraft] = useState(false);
+  const [clockChoice, setClockChoice] = useState<number>(-1);
   const [assets, setAssets] = useState<KomugiAssetsLookup | 'loading'>('loading');
   /** Bumped by Check again, to look for Komugi's files once more after the lookup failed. */
   const [lookup, setLookup] = useState(0);
   const [me, setMe] = useState<Color | null>(null);
+  // The player's clock, when the game has one: the time left at `since` (performance.now()) while it runs, else null.
+  const [timing, setTiming] = useState<{ tc: TimeControl; left: number; since: number | null } | null>(null);
+  const [flagged, setFlagged] = useState(false);
   /** The opponent of the game being played. */
   const [rival, setRival] = useState<Opponent>('builtin');
   /** Why Komugi could not make its move; the game waits for the player to retry or start over. */
@@ -133,7 +154,8 @@ export const ComputerPage = () => {
 
   const { replay } = local;
   const position = replay.game.position;
-  const outcome = replay.game.outcome ?? null;
+  // The replay only knows the moves; running out of time ends the game on top of them.
+  const outcome: Outcome | null = replay.game.outcome ?? (flagged && me ? { winner: opposite(me), reason: 'timeout' } : null);
   const botColor = me ? opposite(me) : null;
   const botTurn = Boolean(me && !outcome && local.ply === null && position.turn === botColor);
   // A game against Komugi has a strength, not one of the built-in levels.
@@ -165,13 +187,18 @@ export const ComputerPage = () => {
     setThinking(true);
     const from = position;
     // Earlier positions of the game, so the built-in bot can tell when a move would repeat one.
-    const history = replay.positions.slice(0, -1).filter((p) => p.phase === 'play').map(repetitionKey);
+    const history = replay.positions
+      .slice(0, -1)
+      .filter((p) => p.phase === 'play')
+      .map(repetitionKey);
     const player = komugi.current;
     // The opponent the player picked always moves: Komugi in a Komugi game, never another engine in its place.
     const chosen: Promise<TurnResult> =
       rival === 'komugi'
         ? player
-          ? player.turn({ position: from, start: local.start, moves: replay.moves, level: strength }).then((turn) => (turn.ok ? { moves: turn.moves, failure: null } : { moves: [], failure: turn.failure }))
+          ? player
+              .turn({ position: from, start: local.start, moves: replay.moves, level: strength })
+              .then((turn) => (turn.ok ? { moves: turn.moves, failure: null } : { moves: [], failure: turn.failure }))
           : Promise.resolve({ moves: [], failure: { code: 'model-fetch', message: 'Komugi is not available' } })
         : builtinMove(from, level, history).then((move) => ({ moves: move ? [move] : [], failure: null }));
     void chosen.then(({ moves, failure: why }) => {
@@ -235,6 +262,25 @@ export const ComputerPage = () => {
     if (outcome) playSound('notify');
   }, [Boolean(outcome)]);
 
+  // Only the player's clock runs, on their turn in the game (looking back through the moves does not stop it), and their
+  // move adds the increment. The computer keeps the time it always takes, Komugi included.
+  const clockRuns = Boolean(me && timing && !outcome && position.turn === me);
+  useEffect(() => {
+    setTiming((current) => {
+      if (!current) return current;
+      const now = performance.now();
+      if (clockRuns && current.since === null) return { ...current, since: now };
+      if (clockRuns || current.since === null) return current;
+      const left = current.left - (now - current.since);
+      return { ...current, left: outcome ? left : left + current.tc.increment * 1000, since: null };
+    });
+  }, [clockRuns]);
+  useEffect(() => {
+    if (!timing || timing.since === null) return;
+    const id = setTimeout(() => setFlagged(true), Math.max(0, timing.left - (performance.now() - timing.since)));
+    return () => clearTimeout(id);
+  }, [timing]);
+
   const myTurn = Boolean(me && !outcome && local.ply === null && position.turn === me);
   const moves = useMemo(() => (myTurn ? legalMoves(position) : []), [myTurn, replay]);
 
@@ -245,6 +291,9 @@ export const ComputerPage = () => {
     setFlipped(false);
     setRival(form.opponent);
     setFailure(null);
+    setFlagged(false);
+    const tc = TIME_PRESETS[clockChoice] ?? null;
+    setTiming(tc ? { tc, left: tc.initial * 1000, since: null } : null);
     if (form.opponent === 'komugi' && typeof assets === 'object') {
       // A new game picks up files that changed since the last one (found again by Check again or Try again).
       const player = komugiFor(assets);
@@ -342,7 +391,11 @@ export const ComputerPage = () => {
               name="ai-strength"
               legend={t.computer.strength}
               value={strength}
-              options={LEVEL_NAMES.map((s) => ({ value: s, label: t.computer.strengths[s], hint: t.computer.strengthHints[s](Math.ceil(LEVELS[s].capMs / 1000)) }))}
+              options={LEVEL_NAMES.map((s) => ({
+                value: s,
+                label: t.computer.strengths[s],
+                hint: t.computer.strengthHints[s](Math.ceil(LEVELS[s].capMs / 1000)),
+              }))}
               onChange={setStrength}
             />
           ) : (
@@ -354,6 +407,15 @@ export const ComputerPage = () => {
               onChange={setLevel}
             />
           )}
+          <OptionCards
+            name="ai-clock"
+            legend={t.create.clock}
+            layout="segmented"
+            value={clockChoice}
+            options={[{ value: -1, label: t.noClock }, ...TIME_PRESETS.map((tc, index) => ({ value: index, label: timeControlText(t, tc) }))]}
+            onChange={setClockChoice}
+            help={clockChoice >= 0 ? t.computer.clockHelp : undefined}
+          />
           <OptionCards
             name="ai-color"
             legend={t.common.yourColor}
@@ -374,14 +436,37 @@ export const ComputerPage = () => {
   // Back to the player's last move, however many moves the computer's reply was (a placement and done are two).
   const takeback = takebackCount(replay.positions, replay.moves.length, me);
   const botName = rival === 'komugi' ? t.computer.komugiBot(t.computer.strengths[strength]) : t.computer.bot(level);
-  const status = outcome
-    ? outcomeText(t, outcome)
-    : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
+  const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
   const doneAvailable = myTurn && position.phase === 'draft' && moves.some((m) => m.kind === 'done');
-  // A game from a set-up position cannot be replayed from the mode's start: the analysis opens on where it stands.
+  const playedMoves = encodeURIComponent(replay.moves.map(moveToString).join(','));
+  // A game from a set-up position replays from it, not from the mode's start.
   const analysisLink = custom
-    ? `/analysis?fen=${encodeURIComponent(toFen(position))}`
-    : `/analysis?mode=${local.start.mode}&first=${local.start.firstPlayer}${local.start.freeDraft ? '&free=1' : ''}&moves=${encodeURIComponent(replay.moves.map(moveToString).join(','))}`;
+    ? `/analysis?fen=${encodeURIComponent(toFen(local.start))}&moves=${playedMoves}`
+    : `/analysis?mode=${local.start.mode}&first=${local.start.firstPlayer}${local.start.freeDraft ? '&free=1' : ''}&moves=${playedMoves}`;
+  // The record names the players as the export of an online game does, in English like its tags: it is shared as is.
+  const record = () => {
+    const result = recordResult(outcome);
+    const computerName = rival === 'komugi' ? `Komugi (${strength})` : `Computer (level ${level})`;
+    const name = (color: Color) => (color === me ? (session.get().user?.name ?? 'Anonymous') : computerName);
+    return formatGameRecord({
+      start: local.start,
+      moves: replay.moves,
+      result,
+      tags: [
+        ['Site', `${SITE_URL}/computer`],
+        ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
+        ['Mode', local.start.mode],
+        ['White', name('white')],
+        ['Black', name('black')],
+        ['FirstPlayer', local.start.firstPlayer],
+        ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
+        ['TimeControl', formatTimeControl(timing?.tc ?? null)],
+        ['Rated', 'no'],
+        ['Result', result],
+        ['Termination', outcome?.reason ?? 'started'],
+      ],
+    });
+  };
   const players = {
     [me]: { name: t.common.you, first: local.start.firstPlayer === me },
     [bot]: { name: botName, first: local.start.firstPlayer === bot },
@@ -403,6 +488,7 @@ export const ComputerPage = () => {
       }}
       orientation={orientation}
       players={players}
+      clocks={timing && me ? { [me]: { ms: timing.left, since: timing.since ?? 0, running: timing.since !== null, mine: true } } : null}
       turn={outcome ? null : position.turn}
       positions={replay.positions}
       moves={replay.moves}
@@ -458,14 +544,32 @@ export const ComputerPage = () => {
         </>
       }
       side={
+        // The same card as an online game's (GameInfo): what game it is, how it ended, then its actions.
         <section class="ligungi-card ligungi-game-info">
-          <p class="ligungi-game-info__setup">
-            {t.modes[local.start.mode]} · {rival === 'komugi' ? botName : `${botName} · ${t.computer.levelNames[level]}`}
-          </p>
-          {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
-          <button type="button" class="button button-empty" onClick={newGame}>
-            {t.common.newGame}
-          </button>
+          <div class="ligungi-game-info__block">
+            <div class="ligungi-game-info__head">
+              <span class="ligungi-game-info__icon" data-icon={icons.Cogs} aria-hidden="true" />
+              <div>
+                <h2 class="ligungi-game-info__mode">{t.modes[local.start.mode]}</h2>
+                <p class="ligungi-game-info__setup">
+                  {[
+                    ...(rival === 'komugi' ? [botName] : [botName, t.computer.levelNames[level]]),
+                    ...(timing ? [timeControlText(t, timing.tc)] : []),
+                    t.casual,
+                  ].join(' · ')}
+                </p>
+              </div>
+            </div>
+            {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
+          </div>
+          {outcome && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
+          <div class="ligungi-game-info__block ligungi-game-info__actions">
+            {/* Once the game is over, a new one is what comes next. */}
+            <button type="button" class={`button text${outcome ? '' : ' button-empty'}`} data-icon={icons.PlusButton} onClick={newGame}>
+              {t.common.newGame}
+            </button>
+            <ExportGame record={record} fileName="ligungi-computer.txt" />
+          </div>
         </section>
       }
     />

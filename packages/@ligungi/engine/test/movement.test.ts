@@ -4,19 +4,32 @@
 import { describe, expect, it } from 'vitest';
 import { build, movesFrom, rel, targetsFrom } from './helpers.ts';
 
-const relTargets = (origin: string, offsets: Array<[number, number]>) =>
-  offsets.map(([dx, dy]) => rel(origin, dx, dy)).sort();
+const relTargets = (origin: string, offsets: Array<[number, number]>) => offsets.map(([dx, dy]) => rel(origin, dx, dy)).sort();
 
 describe('basic movement on an empty board', () => {
   it('moves the samurai forward, forward-diagonally and backward', () => {
     expect(targetsFrom(build({ e5: 'S' }), 'e5')).toEqual(
-      relTargets('e5', [[0, 1], [1, 1], [-1, 1], [0, -1]]),
+      relTargets('e5', [
+        [0, 1],
+        [1, 1],
+        [-1, 1],
+        [0, -1],
+      ]),
     );
   });
 
   it('adds one square per extra tier', () => {
     expect(targetsFrom(build({ e5: 'PS' }), 'e5')).toEqual(
-      relTargets('e5', [[0, 1], [0, 2], [1, 1], [2, 2], [-1, 1], [-2, 2], [0, -1], [0, -2]]),
+      relTargets('e5', [
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [2, 2],
+        [-1, 1],
+        [-2, 2],
+        [0, -1],
+        [0, -2],
+      ]),
     );
     expect(targetsFrom(build({ e5: 'PPS' }), 'e5')).toHaveLength(12);
   });
@@ -24,7 +37,13 @@ describe('basic movement on an empty board', () => {
   it('mirrors directions for Black', () => {
     expect(targetsFrom(build({ e5: 'p' }, { turn: 'black' }), 'e5')).toEqual(['e4', 'e6']);
     expect(targetsFrom(build({ e5: 'n' }, { turn: 'black' }), 'e5')).toEqual(
-      relTargets('e5', [[0, -1], [0, -2], [1, -1], [-1, -1], [0, 1]]),
+      relTargets('e5', [
+        [0, -1],
+        [0, -2],
+        [1, -1],
+        [-1, -1],
+        [0, 1],
+      ]),
     );
   });
 
@@ -36,17 +55,115 @@ describe('basic movement on an empty board', () => {
 
   it('moves the remaining pieces as printed in the rulebook', () => {
     const cases: Array<[string, Array<[number, number]>]> = [
-      ['M', [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]],
-      ['J', [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]]],
-      ['N', [[0, 1], [0, 2], [1, 1], [-1, 1], [0, -1]]],
-      ['R', [[0, 1], [0, 2], [0, -1], [0, -2], [1, 0], [-1, 0]]],
-      ['Y', [[1, 1], [2, 2], [-1, 1], [-2, 2], [1, -1], [2, -2], [-1, -1], [-2, -2]]],
-      ['F', [[0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1]]],
-      ['P', [[0, 1], [0, -1]]],
-      ['T', [[1, 1], [-1, 1], [0, -1]]],
-      ['C', [[0, 3], [1, 0], [-1, 0], [0, -1]]],
-      ['K', [[0, 2], [1, -1], [-1, -1]]],
-      ['A', [[0, 2], [1, 2], [-1, 2], [0, -1]]],
+      [
+        'M',
+        [
+          [0, 1],
+          [1, 1],
+          [1, 0],
+          [1, -1],
+          [0, -1],
+          [-1, -1],
+          [-1, 0],
+          [-1, 1],
+        ],
+      ],
+      [
+        'J',
+        [
+          [0, 1],
+          [1, 1],
+          [-1, 1],
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+        ],
+      ],
+      [
+        'N',
+        [
+          [0, 1],
+          [0, 2],
+          [1, 1],
+          [-1, 1],
+          [0, -1],
+        ],
+      ],
+      [
+        'R',
+        [
+          [0, 1],
+          [0, 2],
+          [0, -1],
+          [0, -2],
+          [1, 0],
+          [-1, 0],
+        ],
+      ],
+      [
+        'Y',
+        [
+          [1, 1],
+          [2, 2],
+          [-1, 1],
+          [-2, 2],
+          [1, -1],
+          [2, -2],
+          [-1, -1],
+          [-2, -2],
+        ],
+      ],
+      [
+        'F',
+        [
+          [0, 1],
+          [1, 0],
+          [-1, 0],
+          [1, -1],
+          [-1, -1],
+        ],
+      ],
+      [
+        'P',
+        [
+          [0, 1],
+          [0, -1],
+        ],
+      ],
+      [
+        'T',
+        [
+          [1, 1],
+          [-1, 1],
+          [0, -1],
+        ],
+      ],
+      [
+        'C',
+        [
+          [0, 3],
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+        ],
+      ],
+      [
+        'K',
+        [
+          [0, 2],
+          [1, -1],
+          [-1, -1],
+        ],
+      ],
+      [
+        'A',
+        [
+          [0, 2],
+          [1, 2],
+          [-1, 2],
+          [0, -1],
+        ],
+      ],
     ];
     for (const [letter, offsets] of cases) {
       const layout = letter === 'M' ? { e5: 'M', a9: 'm' } : { e5: letter };
@@ -118,9 +235,7 @@ describe('archer, official FAQ Q21 images', () => {
 
   it('image 5: tier 3 jumps over a 3-high tower in front and reaches all nine targets', () => {
     const position = build({ e2: 'PPA', e3: 'ppp' });
-    expect(targetsFrom(position, 'e2')).toEqual(
-      expect.arrayContaining(['d4', 'e4', 'f4', 'c5', 'e5', 'g5', 'b6', 'e6', 'h6']),
-    );
+    expect(targetsFrom(position, 'e2')).toEqual(expect.arrayContaining(['d4', 'e4', 'f4', 'c5', 'e5', 'g5', 'b6', 'e6', 'h6']));
   });
 
   it('image 6: tier 2 takes a 2-high tower two squares ahead and can jump past it', () => {

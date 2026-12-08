@@ -46,11 +46,21 @@ export const Trophy = ({ kind, size = 48, title }: { kind: TrophyKind; size?: nu
     <span class="ligungi-trophy" style={{ width: `${size}px`, height: `${size}px` }} title={label}>
       <svg width={drawn} height={drawn} viewBox="0 0 64 64" role="img" aria-label={label}>
         <ellipse cx="32" cy="60" rx={look.scale < 1 ? 18 : 22} ry="3" fill="#000" opacity="0.22" />
-        {[41.5, 29.5, 17.5].slice(0, look.discs).map((y, i) =>
-          look.crown && i === look.discs - 1 ? <Disc key={y} y={y} top={METALS.red[0]} side={METALS.red[1]} /> : <Disc key={y} y={y} top={top} side={side} />,
-        )}
+        {[41.5, 29.5, 17.5]
+          .slice(0, look.discs)
+          .map((y, i) =>
+            look.crown && i === look.discs - 1 ? <Disc key={y} y={y} top={METALS.red[0]} side={METALS.red[1]} /> : <Disc key={y} y={y} top={top} side={side} />,
+          )}
         {look.crown && (
-          <text x="32" y="22" font-size="12" text-anchor="middle" font-weight="700" fill="#fff7ee" font-family="'ligungi kanji serif', 'Hiragino Mincho ProN', 'Yu Mincho', serif">
+          <text
+            x="32"
+            y="22"
+            font-size="12"
+            text-anchor="middle"
+            font-weight="700"
+            fill="#fff7ee"
+            font-family="'ligungi kanji serif', 'Hiragino Mincho ProN', 'Yu Mincho', serif"
+          >
             帥
           </text>
         )}

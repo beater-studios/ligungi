@@ -124,7 +124,9 @@ const link = async (c: Client, fake: FakeDiscord, discordId: string, username = 
 
 const setRating = (userId: string, rating: number, deviation = 50) => {
   server!.app.db
-    .prepare('insert into ratings (user_id, mode, rating, deviation, volatility, games) values (?, ?, ?, ?, 0.06, 20) on conflict (user_id, mode) do update set rating = excluded.rating, deviation = excluded.deviation')
+    .prepare(
+      'insert into ratings (user_id, mode, rating, deviation, volatility, games) values (?, ?, ?, ?, 0.06, 20) on conflict (user_id, mode) do update set rating = excluded.rating, deviation = excluded.deviation',
+    )
     .run(userId, 'intro', rating, deviation);
 };
 
@@ -197,7 +199,11 @@ describe('Discord link', () => {
     expect(await link(a, fake, 'd-killua', 'killua_z')).toBe('/account?discord=linked');
     const view = (await a.request<DiscordLinkView>('GET', '/api/account/discord')).data;
     expect(view).toMatchObject({ enabled: true, link: { discordName: 'killua_z', tier: 'majorGeneral', paused: false } });
-    expect(fake.connections.get('d-killua')).toMatchObject({ platform_name: 'ligungi', platform_username: 'Killua', metadata: { rating: '1700', rated_games: '20' } });
+    expect(fake.connections.get('d-killua')).toMatchObject({
+      platform_name: 'ligungi',
+      platform_username: 'Killua',
+      metadata: { rating: '1700', rated_games: '20' },
+    });
     expect([...fake.members.get('d-killua')!]).toEqual([ROLES.majorGeneral]);
     // The tokens are stored encrypted.
     const row = server.app.db.prepare('select access_token from discord_links').get() as { access_token: string };

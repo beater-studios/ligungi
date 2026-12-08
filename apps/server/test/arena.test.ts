@@ -10,11 +10,30 @@ import { firstMove, signup, useServer, type Client } from './helpers.ts';
 const { start, client } = useServer();
 
 describe('arena pairing', () => {
-  const candidate = (id: string, score: number, lastOpponent: string | null = null, colorBalance = 0, freeSince = 0) => ({ id, score, rating: 1500, lastOpponent, colorBalance, freeSince });
+  const candidate = (id: string, score: number, lastOpponent: string | null = null, colorBalance = 0, freeSince = 0) => ({
+    id,
+    score,
+    rating: 1500,
+    lastOpponent,
+    colorBalance,
+    freeSince,
+  });
 
   it('pairs neighbours in the standings and benches whoever has been free the shortest', () => {
-    const pairs = pairCandidates([candidate('a', 6, null, 0, 10), candidate('b', 4, null, 0, 50), candidate('c', 2, null, 0, 20), candidate('d', 0, null, 0, 30), candidate('e', 0, null, 0, 40)], () => 0);
-    expect(pairs.map((p) => [p.white, p.black].sort())).toEqual([['a', 'c'], ['d', 'e']]);
+    const pairs = pairCandidates(
+      [
+        candidate('a', 6, null, 0, 10),
+        candidate('b', 4, null, 0, 50),
+        candidate('c', 2, null, 0, 20),
+        candidate('d', 0, null, 0, 30),
+        candidate('e', 0, null, 0, 40),
+      ],
+      () => 0,
+    );
+    expect(pairs.map((p) => [p.white, p.black].sort())).toEqual([
+      ['a', 'c'],
+      ['d', 'e'],
+    ]);
   });
 
   it('never leaves the last in the standings out round after round', () => {
@@ -25,7 +44,10 @@ describe('arena pairing', () => {
 
   it('avoids the opponent just played when someone else is free', () => {
     const pairs = pairCandidates([candidate('a', 4, 'b'), candidate('b', 4, 'a'), candidate('c', 2), candidate('d', 0)], () => 0);
-    expect(pairs.map((p) => [p.white, p.black].sort())).toEqual([['a', 'c'], ['b', 'd']]);
+    expect(pairs.map((p) => [p.white, p.black].sort())).toEqual([
+      ['a', 'c'],
+      ['b', 'd'],
+    ]);
   });
 
   it('pairs the same two again when nobody else is free', () => {
@@ -109,10 +131,12 @@ describe('weekly arena', () => {
     const redirects = (round: number) =>
       Promise.all(
         players.map((c) =>
-          c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect').then((m) => {
-            const gameId = m.path.slice(1);
-            games.set(`${round}:${gameId}`, [...(games.get(`${round}:${gameId}`) ?? []), c]);
-          }),
+          c
+            .waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect')
+            .then((m) => {
+              const gameId = m.path.slice(1);
+              games.set(`${round}:${gameId}`, [...(games.get(`${round}:${gameId}`) ?? []), c]);
+            }),
         ),
       );
     for (let round = 0; round < 3; round++) {
@@ -154,7 +178,9 @@ describe('weekly arena', () => {
     const profile = (await players[1]!.request<PlayerArenas>('GET', '/api/users/ana/arenas')).data;
     expect(profile.counts).toEqual({ champion: 1, podium: 0, top: 0, arenas: 1, seasons: 0 });
     expect(profile.trophies[0]).toMatchObject({ kind: 'arenaChampion', place: 1, players: 4, season: 'S0' });
-    await players[0]!.waitFor((m) => m.t === 'notices' && m.notices.some((n: NoticeView) => n.kind === 'arenaResult' && n.subject === '1/4/arenaChampion' && n.ref === id));
+    await players[0]!.waitFor(
+      (m) => m.t === 'notices' && m.notices.some((n: NoticeView) => n.kind === 'arenaResult' && n.subject === '1/4/arenaChampion' && n.ref === id),
+    );
     // A rematch is not offered in an Arena game.
     const anaGame = [...games].find(([, pair]) => pair.includes(players[0]!))![0].split(':')[1]!;
     players[0]!.send({ t: 'rematch', game: anaGame, action: 'offer' });
@@ -191,7 +217,9 @@ describe('weekly arena', () => {
     const p1 = (await players[1]!.request<ArenaView>('GET', `/api/arena/${id}`)).data.standings.find((s) => s.user.name === 'pa1')!;
     expect(p1.games).toBe(0);
     expect(p1.state).toBe('away');
-    expect(server.app.db.prepare("select paused from arena_players join users on users.id = arena_players.user_id where users.username = 'pa1'").get()).toEqual({ paused: 1 });
+    expect(server.app.db.prepare("select paused from arena_players join users on users.id = arena_players.user_id where users.username = 'pa1'").get()).toEqual(
+      { paused: 1 },
+    );
   });
 
   it('lets a player go berserk before their first move only, in Arena games only', async () => {
@@ -265,16 +293,30 @@ describe('weekly arena', () => {
     for (let a = 0; a < 4; a++) {
       const arenaId = `season${a}x`.slice(0, 8);
       const at = Date.UTC(2026, 11, 5 + a * 7, 18);
-      db.prepare(`insert into arenas (id, status, mode, clock_initial, clock_increment, duration, min_players, starts_at, started_at, finished_at, season, created_at) values (?, 'finished', 'advanced', 300, 3, 90, 4, ?, ?, ?, 'S0', ?)`).run(arenaId, at, at, at + 5_400_000, at);
+      db.prepare(
+        `insert into arenas (id, status, mode, clock_initial, clock_increment, duration, min_players, starts_at, started_at, finished_at, season, created_at) values (?, 'finished', 'advanced', 300, 3, 90, 4, ?, ?, ?, 'S0', ?)`,
+      ).run(arenaId, at, at, at + 5_400_000, at);
       scores.forEach((row, p) => {
         const score = row[a];
         if (score === null || score === undefined) return;
-        db.prepare('insert into arena_players (arena_id, user_id, rating, score, games, scored_at, joined_at) values (?, ?, 1500, ?, 4, ?, ?)').run(arenaId, ids[p]!, score, at, at);
+        db.prepare('insert into arena_players (arena_id, user_id, rating, score, games, scored_at, joined_at) values (?, ?, 1500, ?, 4, ?, ?)').run(
+          arenaId,
+          ids[p]!,
+          score,
+          at,
+          at,
+        );
       });
     }
     const season = server.app.arenas.season('S0')!;
     expect(season.counted).toBe(2);
-    expect(season.standings.map((s) => [s.user.name, s.points])).toEqual([['sa1', 18], ['sa2', 15], ['sa4', 12], ['sa3', 8], ['sa5', 2]]);
+    expect(season.standings.map((s) => [s.user.name, s.points])).toEqual([
+      ['sa1', 18],
+      ['sa2', 15],
+      ['sa4', 12],
+      ['sa3', 8],
+      ['sa5', 2],
+    ]);
     expect(season.standings[0]!.results.map((r) => r.counted)).toEqual([true, false, true, false]);
     expect(season.standings[0]!.arenas).toBe(4);
     // Not over yet: no trophy.
@@ -283,7 +325,9 @@ describe('weekly arena', () => {
     clock = Date.UTC(2027, 0, 1, 0, 0, 5);
     server.app.arenas.tick();
     server.app.arenas.tick();
-    expect(db.prepare(`select user_id, place, players, season from trophies where kind = 'seasonChampion'`).all()).toEqual([{ user_id: ids[0], place: 1, players: 5, season: 'S0' }]);
+    expect(db.prepare(`select user_id, place, players, season from trophies where kind = 'seasonChampion'`).all()).toEqual([
+      { user_id: ids[0], place: 1, players: 5, season: 'S0' },
+    ]);
     const after = server.app.arenas.season('S0')!;
     expect(after.over).toBe(true);
     // The season trophy hangs on the last Arena of the season, but that Arena's standings show only its own trophies.

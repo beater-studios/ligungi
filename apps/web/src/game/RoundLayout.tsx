@@ -52,7 +52,8 @@ interface RoundLayoutProps {
   readonly played?: Position;
   readonly orientation: Color;
   readonly players: Readonly<Record<Color, RoundPlayer>>;
-  readonly clocks?: Readonly<Record<Color, RoundClock>> | null;
+  /** A side may have no clock: against the computer, only the player's runs. */
+  readonly clocks?: Readonly<Partial<Record<Color, RoundClock>>> | null;
   readonly turn: Color | null;
   readonly positions: readonly Position[];
   readonly moves: readonly Move[];
@@ -116,7 +117,7 @@ const announcePeriod = (period: number, warning: number, spoken: { current: numb
 };
 
 /** `turn`: what to say beside the clock of the side to move, for a viewer who plays; null otherwise. */
-const ClockBox = ({ color, position, clock, turn }: { color: Color; position: 'top' | 'bottom'; clock: RoundClock; turn: string | null }) => {
+export const ClockBox = ({ color, position, clock, turn }: { color: Color; position: 'top' | 'bottom'; clock: RoundClock; turn: string | null }) => {
   const t = useT();
   const [, setTick] = useState(0);
   const warned = useRef(false);
@@ -171,7 +172,7 @@ const ClockBox = ({ color, position, clock, turn }: { color: Color; position: 't
 };
 
 /** A player row: initial, name, rating and first-player mark, with the turn or presence below; the clock shares the row. */
-const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPlayer; color: Color; position: 'top' | 'bottom'; myTurn?: boolean }) => {
+export const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPlayer; color: Color; position: 'top' | 'bottom'; myTurn?: boolean }) => {
   const t = useT();
   const presence = player.online === undefined ? null : player.online ? t.common.online : t.common.offline;
   return (
@@ -200,9 +201,7 @@ const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPla
             </rating>
           )}
           {player.ratingDiff !== null && player.ratingDiff !== undefined && (
-            <rating class={player.ratingDiff >= 0 ? 'good' : 'bad'}>
-              {player.ratingDiff >= 0 ? `+${player.ratingDiff}` : player.ratingDiff}
-            </rating>
+            <rating class={player.ratingDiff >= 0 ? 'good' : 'bad'}>{player.ratingDiff >= 0 ? `+${player.ratingDiff}` : player.ratingDiff}</rating>
           )}
           {player.first && (
             <span class="ligungi-first" title={t.common.startsGame}>
@@ -229,7 +228,15 @@ const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPla
 };
 
 /** Move list with lila's markup: navigation buttons, then index + moves, two plies per row. */
-const MoveTable = ({ positions, moves, ply, onPly, onFlip, analysisHref, status }: Pick<RoundLayoutProps, 'positions' | 'moves' | 'ply' | 'onPly' | 'onFlip' | 'analysisHref' | 'status'>) => {
+const MoveTable = ({
+  positions,
+  moves,
+  ply,
+  onPly,
+  onFlip,
+  analysisHref,
+  status,
+}: Pick<RoundLayoutProps, 'positions' | 'moves' | 'ply' | 'onPly' | 'onFlip' | 'analysisHref' | 'status'>) => {
   const t = useT();
   const moveText = useMoveText();
   const list = useRef<HTMLElement>(null);
@@ -282,8 +289,22 @@ const MoveTable = ({ positions, moves, ply, onPly, onFlip, analysisHref, status 
         <button type="button" class="fbt flip" title={t.common.flip} data-icon={icons.ChasingArrows} onClick={onFlip} />
         <button type="button" class="fbt" title={t.common.first} data-icon={icons.JumpFirst} disabled={current === 0} onClick={() => go(0)} />
         <button type="button" class="fbt" title={t.common.prev} data-icon={icons.JumpPrev} disabled={current === 0} onClick={() => go(current - 1)} />
-        <button type="button" class="fbt" title={t.common.next} data-icon={icons.JumpNext} disabled={current === moves.length} onClick={() => go(current + 1)} />
-        <button type="button" class="fbt" title={t.common.last} data-icon={icons.JumpLast} disabled={current === moves.length} onClick={() => go(moves.length)} />
+        <button
+          type="button"
+          class="fbt"
+          title={t.common.next}
+          data-icon={icons.JumpNext}
+          disabled={current === moves.length}
+          onClick={() => go(current + 1)}
+        />
+        <button
+          type="button"
+          class="fbt"
+          title={t.common.last}
+          data-icon={icons.JumpLast}
+          disabled={current === moves.length}
+          onClick={() => go(moves.length)}
+        />
         {analysisHref && <a class="fbt analysis" title={t.common.analyse} href={analysisHref} data-icon={icons.Microscope} />}
         <button type="button" class="fbt" title={t.game.zenShortcut} aria-label={t.game.zen} data-icon={icons.Eye} onClick={() => updatePrefs({ zen: true })} />
       </bo3>
@@ -340,7 +361,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
-      if (event.key.toLowerCase() !== 'z' || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.toLowerCase() !== 'z' || event.ctrlKey || event.metaKey || event.altKey || !prefs.get().zenKey) return;
       event.preventDefault();
       updatePrefs({ zen: !prefs.get().zen });
     };
@@ -351,7 +372,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
   // The turn beside the clocks, for a player: whose move it is, said from their side. A spectator has no turn.
   const clocks = props.clocks;
   const turnLabel = (color: Color): string | null =>
-    clocks && props.turn === color && (clocks.white.mine || clocks.black.mine) ? (clocks[color].mine ? t.common.yourTurn : t.common.theirTurn) : null;
+    clocks && props.turn === color && (clocks.white?.mine || clocks.black?.mine) ? (clocks[color]?.mine ? t.common.yourTurn : t.common.theirTurn) : null;
 
   return (
     <main class="round">
@@ -361,10 +382,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <BeginnerHint />
         <div class="ligungi-panels ligungi-card">
           {props.board.position && (
-            <DraftPanel
-              position={props.played ?? props.board.position}
-              names={{ white: props.players.white.name, black: props.players.black.name }}
-            />
+            <DraftPanel position={props.played ?? props.board.position} names={{ white: props.players.white.name, black: props.players.black.name }} />
           )}
           {props.board.position && <TowerPanel position={props.board.position} square={inspected} training={props.training ?? false} />}
         </div>
@@ -389,8 +407,8 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <div class="round__app__table" />
         <UserBox player={props.players[top]} color={top} position="top" />
         <UserBox player={props.players[bottom]} color={bottom} position="bottom" myTurn={props.myTurn ?? false} />
-        {props.clocks && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
-        {props.clocks && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
+        {props.clocks?.[top] && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
+        {props.clocks?.[bottom] && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
         <MoveTable
           positions={props.positions}
           moves={props.moves}
@@ -403,7 +421,13 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <div class="rcontrols">{props.controls}</div>
       </div>
       {zen && (
-        <button type="button" class="button button-empty text ligungi-zen-exit" data-icon={icons.Eye} title={t.game.zenShortcut} onClick={() => updatePrefs({ zen: false })}>
+        <button
+          type="button"
+          class="button button-empty text ligungi-zen-exit"
+          data-icon={icons.Eye}
+          title={t.game.zenShortcut}
+          onClick={() => updatePrefs({ zen: false })}
+        >
           {t.game.zenExit}
         </button>
       )}

@@ -125,8 +125,7 @@ for (const lang of app.LANGS) {
   writeFileSync(join(dir, 'shell.html'), fill(app.renderShell(lang)));
 }
 
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char);
+const escapeHtml = (text: string): string => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char);
 
 // Self-contained, since nothing else is cached: its own small stylesheet (kept by the worker with the page, so the CSP
 // can refuse every <style> element), the logo inline, lila's colors, the theme from the system.
@@ -179,7 +178,10 @@ rmSync(offlineDir, { recursive: true, force: true });
 mkdirSync(offlineDir, { recursive: true });
 const offlineHash = createHash('sha256');
 for (const lang of app.LANGS) {
-  for (const [file, html] of [[`${lang}.html`, offlinePage(lang, false)], [`${lang}.app.html`, offlinePage(lang, true)]] as const) {
+  for (const [file, html] of [
+    [`${lang}.html`, offlinePage(lang, false)],
+    [`${lang}.app.html`, offlinePage(lang, true)],
+  ] as const) {
     offlineHash.update(html);
     writeFileSync(join(offlineDir, file), html);
   }
@@ -199,8 +201,18 @@ const worker = readFileSync(join(root, 'scripts', 'sw.js'), 'utf8');
 if (!BUILD_LINE.test(worker)) throw new Error('scripts/sw.js lost its BUILD line');
 // The notification texts per language: a push carries only the facts (whose turn, which mode), never words.
 const push = Object.fromEntries(app.LANGS.map((lang) => [lang, app.pushTexts(lang)]));
-const build = { cache: `ligungi-offline-${offlineHash.digest('hex').slice(0, 12)}`, langs: app.LANGS, style: offlineStyle, assets, pages: app.OFFLINE_PAGES, push };
-writeFileSync(join(dist, 'sw.js'), worker.replace(BUILD_LINE, () => `const BUILD = ${JSON.stringify(build)};`));
+const build = {
+  cache: `ligungi-offline-${offlineHash.digest('hex').slice(0, 12)}`,
+  langs: app.LANGS,
+  style: offlineStyle,
+  assets,
+  pages: app.OFFLINE_PAGES,
+  push,
+};
+writeFileSync(
+  join(dist, 'sw.js'),
+  worker.replace(BUILD_LINE, () => `const BUILD = ${JSON.stringify(build)};`),
+);
 
 const alternates = (path: string): string =>
   [

@@ -74,7 +74,9 @@ const tagOf = (version: string) => `v${version}`;
 
 /** The first commit whose root package.json carries the version: the release commit. */
 const bumpCommit = (version: string): string => {
-  const commits = run('git', ['log', '--reverse', '--format=%H', `-S"version": "${version}"`, 'HEAD', '--', 'package.json']).split('\n').filter(Boolean);
+  const commits = run('git', ['log', '--reverse', '--format=%H', `-S"version": "${version}"`, 'HEAD', '--', 'package.json'])
+    .split('\n')
+    .filter(Boolean);
   for (const commit of commits) {
     const manifest = JSON.parse(run('git', ['show', `${commit}:package.json`])) as { version?: string };
     if (manifest.version === version) return commit;
@@ -91,7 +93,11 @@ export const writeSbom = (commit: string, version: string, dir: string): string 
   const tree = join(dir, 'ligungi');
   run('git', ['worktree', 'add', '--detach', tree, commit]);
   try {
-    const sbom = execFileSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+    const sbom = execFileSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], {
+      cwd: tree,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
     const file = join(dir, `ligungi-${version}-sbom.cdx.json`);
     writeFileSync(file, sbom);
     return file;

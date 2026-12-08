@@ -115,9 +115,7 @@ export interface GameExport {
 
 export const rowOutcome = (row: GameRow): Outcome | null => {
   if (row.status !== 'ended' || !row.reason) return null;
-  return row.winner
-    ? ({ winner: row.winner, reason: row.reason } as Outcome)
-    : ({ winner: null, reason: row.reason } as Outcome);
+  return row.winner ? ({ winner: row.winner, reason: row.reason } as Outcome) : ({ winner: null, reason: row.reason } as Outcome);
 };
 
 export const seatFrom = (row: GameRow, color: Color): Seat => ({
@@ -201,9 +199,7 @@ export class GameHistory {
    * Session ids are left out: they are other people's secrets too.
    */
   exportFor(userId: string): GameExport[] {
-    const rows = this.#db
-      .prepare('select * from games where white_user = ?1 or black_user = ?1 order by created_at')
-      .all(userId) as unknown as GameRow[];
+    const rows = this.#db.prepare('select * from games where white_user = ?1 or black_user = ?1 order by created_at').all(userId) as unknown as GameRow[];
     return rows.map((row) => {
       const color: Color = row.white_user === userId ? 'white' : 'black';
       const opponent = color === 'white' ? 'black' : 'white';
@@ -273,7 +269,12 @@ export class GameHistory {
          where mode = ? and rated = 1 and status = 'ended' and voided = 0 and ended_at >= ?
            and (white_user in (${ids}) or black_user in (${ids}))`,
       )
-      .all(mode, since, ...userIds, ...userIds) as Array<{ white_user: string | null; black_user: string | null; white_diff: number | null; black_diff: number | null }>;
+      .all(mode, since, ...userIds, ...userIds) as Array<{
+      white_user: string | null;
+      black_user: string | null;
+      white_diff: number | null;
+      black_diff: number | null;
+    }>;
     for (const row of rows) {
       if (row.white_user && trends.has(row.white_user)) trends.set(row.white_user, trends.get(row.white_user)! + (row.white_diff ?? 0));
       if (row.black_user && trends.has(row.black_user)) trends.set(row.black_user, trends.get(row.black_user)! + (row.black_diff ?? 0));
@@ -302,7 +303,15 @@ export class GameHistory {
       wins[index]++;
       return { id: row.id, winner: index };
     });
-    return { users: [{ id: a.id, name: a.name }, { id: b.id, name: b.name }], wins, draws, recent: results.slice(0, CROSSTABLE_RECENT).reverse() };
+    return {
+      users: [
+        { id: a.id, name: a.name },
+        { id: b.id, name: b.name },
+      ],
+      wins,
+      draws,
+      recent: results.slice(0, CROSSTABLE_RECENT).reverse(),
+    };
   }
 
   /** Wins, draws and losses of a user's finished rated games, per mode. */
@@ -553,7 +562,10 @@ export class GameHistory {
       if (before !== null && change !== null) history.push({ at: row.at, rating: before + change, change, gameId: row.id });
     }
     const extreme = (better: (a: number, b: number) => boolean) =>
-      history.reduce<{ rating: number; at: number } | null>((best, point) => (best && !better(point.rating, best.rating) ? best : { rating: point.rating, at: point.at }), null);
+      history.reduce<{ rating: number; at: number } | null>(
+        (best, point) => (best && !better(point.rating, best.rating) ? best : { rating: point.rating, at: point.at }),
+        null,
+      );
     return {
       mode,
       history: history.slice(-RATING_HISTORY_MAX),
@@ -608,7 +620,13 @@ export class GameHistory {
     }
     const player = (color: Color) => {
       const seat = seatFrom(row, color);
-      return { name: seat.name, rating: seat.rating, provisional: seat.provisional, ratingDiff: seat.ratingDiff, user: seat.userId ? { id: seat.userId, name: seat.name } : null };
+      return {
+        name: seat.name,
+        rating: seat.rating,
+        provisional: seat.provisional,
+        ratingDiff: seat.ratingDiff,
+        user: seat.userId ? { id: seat.userId, name: seat.name } : null,
+      };
     };
     return {
       id: row.id,

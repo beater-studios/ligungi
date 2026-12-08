@@ -207,10 +207,16 @@ const runFit = (dataPath: string, out: string, start: EvalWeights, epochs: numbe
   });
   const weights = roundWeights(result.weights);
   console.log(`k ${result.k.toFixed(4)}; best epoch ${result.epochs}`);
-  console.log(`loss ${result.start.train.toFixed(6)} -> ${result.end.train.toFixed(6)}, check ${result.start.valid.toFixed(6)} -> ${result.end.valid.toFixed(6)}`);
+  console.log(
+    `loss ${result.start.train.toFixed(6)} -> ${result.end.train.toFixed(6)}, check ${result.start.valid.toFixed(6)} -> ${result.end.valid.toFixed(6)}`,
+  );
   printWeights(weights, start);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ weights, k: result.k, epochs: result.epochs, start: result.start, end: result.end, positions: lines.length, games: games.size }, null, 2) + '\n');
+  writeFileSync(
+    out,
+    JSON.stringify({ weights, k: result.k, epochs: result.epochs, start: result.start, end: result.end, positions: lines.length, games: games.size }, null, 2) +
+      '\n',
+  );
   console.log(`Saved to ${out}. Next: node scripts/tune.ts match`);
 };
 
@@ -229,7 +235,9 @@ const runMatch = async (config: Config, pairs: number, workers: number): Promise
   const stats = matchStats(results);
   console.log(`Elo ${signed(Math.round(stats.elo))} (${signed(Math.round(stats.eloLow))} to ${signed(Math.round(stats.eloHigh))}, 95%).`);
   if (stats.low > 0.5 && config.candidateDraft) {
-    console.log(`Accepted: the ${config.candidateDraft} draft is stronger than ${config.baseDraft ?? 'classic'}. Make it the default in packages/@ligungi/bot/src/levels.ts.`);
+    console.log(
+      `Accepted: the ${config.candidateDraft} draft is stronger than ${config.baseDraft ?? 'classic'}. Make it the default in packages/@ligungi/bot/src/levels.ts.`,
+    );
   } else if (stats.low > 0.5) {
     console.log('Accepted: the candidate is stronger. Replace DEFAULT_WEIGHTS in packages/@ligungi/bot/src/eval.ts with:');
     printWeights(config.candidate, config.base);

@@ -90,8 +90,7 @@ export const TowerStrip = ({ position, square }: { position: Position; square: S
 export const DraftPanel = ({ position, names }: { position: Position; names: Readonly<Record<Color, string>> }) => {
   const t = useT();
   if (position.phase !== 'draft') return null;
-  const placed = (color: Color) =>
-    position.board.reduce((sum, tower) => sum + tower.filter((piece) => piece.color === color).length, 0);
+  const placed = (color: Color) => position.board.reduce((sum, tower) => sum + tower.filter((piece) => piece.color === color).length, 0);
   return (
     <section class="ligungi-draft">
       <h2>{t.panels.draft}</h2>
@@ -100,16 +99,12 @@ export const DraftPanel = ({ position, names }: { position: Position; names: Rea
           <li key={color} class={position.turn === color ? 'active' : ''}>
             <span class={`color-icon is ${color}`} />
             <span class="ligungi-draft__name">{names[color]}</span>
-            <span class="ligungi-draft__count">
-              {t.panels.draftCount(placed(color), handSize(position.hands[color]))}
-            </span>
+            <span class="ligungi-draft__count">{t.panels.draftCount(placed(color), handSize(position.hands[color]))}</span>
             {position.draftDone[color] && <span class="ligungi-draft__done">{t.panels.draftDone}</span>}
           </li>
         ))}
       </ul>
-      <p class="ligungi-notice">
-        {position.freeDraft ? t.panels.draftFreeNotice : t.panels.draftBookNotice}
-      </p>
+      <p class="ligungi-notice">{position.freeDraft ? t.panels.draftFreeNotice : t.panels.draftBookNotice}</p>
     </section>
   );
 };

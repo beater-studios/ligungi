@@ -125,7 +125,9 @@ export const arenaPoints = (
 
 /** A performance rating, the linear approximation FIDE uses: the opponents' average, 400 up per win and down per loss beyond the even score. */
 export const arenaPerformance = (opponents: readonly number[], wins: number, losses: number): number | null =>
-  opponents.length === 0 ? null : Math.round(opponents.reduce((sum, rating) => sum + rating, 0) / opponents.length + (400 * (wins - losses)) / opponents.length);
+  opponents.length === 0
+    ? null
+    : Math.round(opponents.reduce((sum, rating) => sum + rating, 0) / opponents.length + (400 * (wins - losses)) / opponents.length);
 
 /** One game on a player's sheet: its points, whether they were doubled by a streak and whether berserk added one. */
 export interface ArenaSheetEntry {

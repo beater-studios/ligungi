@@ -28,7 +28,10 @@ describe('puzzles', () => {
     expect(won).toMatchObject({ win: true, counted: true, rating: { games: 1 } });
     expect(won.change).toBeGreaterThan(0);
     // Only the first try counts.
-    expect((await a.request<PuzzleAttemptResult>('POST', `/api/puzzles/${first!.id}/attempt`, { win: false })).data).toMatchObject({ counted: false, change: 0 });
+    expect((await a.request<PuzzleAttemptResult>('POST', `/api/puzzles/${first!.id}/attempt`, { win: false })).data).toMatchObject({
+      counted: false,
+      change: 0,
+    });
     const lost = (await a.request<PuzzleAttemptResult>('POST', `/api/puzzles/${second!.id}/attempt`, { win: false })).data;
     expect(lost.change).toBeLessThan(0);
     expect((await a.request<PuzzleView>('GET', `/api/puzzles/${first!.id}`)).data).toMatchObject({ plays: 1, attempt: { win: true } });
@@ -74,7 +77,10 @@ describe('lessons', () => {
     // A worse result never lowers the stars; a better one raises them.
     await a.request('POST', '/api/lessons/progress', { results: { 'mate-general': 1, 'pieces-marshal': 3 } });
     expect((await a.request('GET', '/api/lessons/progress')).data).toEqual({ 'pieces-marshal': 3, 'mate-general': 3 });
-    expect((await a.request<{ lessons: Record<string, number> }>('GET', '/api/account/export')).data.lessons).toEqual({ 'pieces-marshal': 3, 'mate-general': 3 });
+    expect((await a.request<{ lessons: Record<string, number> }>('GET', '/api/account/export')).data.lessons).toEqual({
+      'pieces-marshal': 3,
+      'mate-general': 3,
+    });
   });
 });
 
@@ -142,7 +148,14 @@ describe('puzzle runs', () => {
     const now = Date.now();
     expect((await a.request('POST', '/api/puzzles/runs', { runs: [{ kind: 'storm', score: 3, at: now }] })).status).toBe(401);
     await signup(a, 'Komugi');
-    for (const runs of [[{ kind: 'racer', score: 3, at: now }], [{ kind: 'storm', score: -1, at: now }], [{ kind: 'storm', score: 2.5, at: now }], [{ kind: 'storm', score: 3, at: now + 3_600_000 }], [{ kind: 'storm', score: PUZZLES.length + 1, at: now }], { kind: 'storm' }]) {
+    for (const runs of [
+      [{ kind: 'racer', score: 3, at: now }],
+      [{ kind: 'storm', score: -1, at: now }],
+      [{ kind: 'storm', score: 2.5, at: now }],
+      [{ kind: 'storm', score: 3, at: now + 3_600_000 }],
+      [{ kind: 'storm', score: PUZZLES.length + 1, at: now }],
+      { kind: 'storm' },
+    ]) {
       expect((await a.request('POST', '/api/puzzles/runs', { runs })).data).toMatchObject({ code: 'invalidPuzzleRun' });
     }
     const old = now - 30 * 86_400_000;

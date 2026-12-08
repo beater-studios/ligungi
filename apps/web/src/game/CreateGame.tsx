@@ -6,6 +6,7 @@ import {
   BYOYOMI_PERIODS_MAX,
   BYOYOMI_SECONDS,
   CORRESPONDENCE_DAYS,
+  SUGGESTED_TIME,
   formatTimeControl,
   type ChallengeView,
   type ColorChoice,
@@ -46,8 +47,9 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [mode, setMode] = useState<Mode>('advanced');
   const [speed, setSpeed] = useState<Speed>('live');
   const [days, setDays] = useState(3);
-  const [minutes, setMinutes] = useState(10);
-  const [increment, setIncrement] = useState(5);
+  const [minutes, setMinutes] = useState(SUGGESTED_TIME.advanced.initial / 60);
+  const [increment, setIncrement] = useState(SUGGESTED_TIME.advanced.increment);
+  const [clockTouched, setClockTouched] = useState(false);
   const [clockKind, setClockKind] = useState<ClockKind>('increment');
   const [byoyomi, setByoyomi] = useState(30);
   const [periods, setPeriods] = useState(1);
@@ -93,7 +95,23 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
     }
   };
 
+  /** The clock follows the suggestion for the mode until the player sets it themselves. */
+  const pickMode = (next: Mode) => {
+    setMode(next);
+    if (clockTouched) return;
+    setMinutes(SUGGESTED_TIME[next].initial / 60);
+    setIncrement(SUGGESTED_TIME[next].increment);
+  };
+
+  const touch =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setClockTouched(true);
+      set(value);
+    };
+
   const pickClock = (kind: ClockKind) => {
+    setClockTouched(true);
     setClockKind(kind);
     // A Fischer clock needs some main time.
     if (kind === 'increment' && minutes === 0) setMinutes(1);
@@ -108,7 +126,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
           layout="segmented"
           value={mode}
           options={MODES.map((m) => ({ value: m, label: t.modes[m] }))}
-          onChange={setMode}
+          onChange={pickMode}
           help={t.modeDescriptions[mode]}
         />
 
@@ -142,7 +160,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                 />
                 <strong class="ligungi-create__summary">{formatTimeControl(timeControl)}</strong>
               </div>
-              <Slider id="cg-minutes" label={t.create.minutes} values={byo ? BYOYOMI_MINUTES : MINUTES} value={minutes} onChange={setMinutes} />
+              <Slider id="cg-minutes" label={t.create.minutes} values={byo ? BYOYOMI_MINUTES : MINUTES} value={minutes} onChange={touch(setMinutes)} />
               {byo ? (
                 <>
                   <OptionCards
@@ -151,7 +169,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                     layout="segmented"
                     value={byoyomi}
                     options={BYOYOMI_SECONDS.map((s) => ({ value: s, label: `${s} s` }))}
-                    onChange={setByoyomi}
+                    onChange={touch(setByoyomi)}
                   />
                   <OptionCards
                     name="cg-periods"
@@ -159,13 +177,22 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                     layout="segmented"
                     value={periods}
                     options={PERIODS.map((n) => ({ value: n, label: String(n) }))}
-                    onChange={setPeriods}
+                    onChange={touch(setPeriods)}
                   />
                 </>
               ) : (
-                <Slider id="cg-increment" label={t.create.increment} values={INCREMENTS} value={increment} format={(s) => `${s} s`} onChange={setIncrement} />
+                <Slider
+                  id="cg-increment"
+                  label={t.create.increment}
+                  values={INCREMENTS}
+                  value={increment}
+                  format={(s) => `${s} s`}
+                  onChange={touch(setIncrement)}
+                />
               )}
-              <p class="ligungi-create__note">{byo ? t.create.byoyomiText(minutes, byoyomi, periods) : t.create.incrementText(Math.max(1, minutes), increment)}</p>
+              <p class="ligungi-create__note">
+                {byo ? t.create.byoyomiText(minutes, byoyomi, periods) : t.create.incrementText(Math.max(1, minutes), increment)}
+              </p>
             </div>
           )}
           {speed === 'correspondence' && (

@@ -55,16 +55,18 @@ if (isMainThread) {
   const workers = Math.max(1, Math.min(jobs.length, availableParallelism() - 1));
   const reports: Report[] = [];
   await Promise.all(
-    Array.from({ length: workers }, (_, worker) =>
-      new Promise<void>((resolve, reject) => {
-        const thread = new Worker(new URL(import.meta.url), { workerData: jobs.filter((_, i) => i % workers === worker) });
-        thread.on('message', (report: Report) => {
-          reports.push(report);
-          process.stdout.write(`\r${reports.length}/${jobs.length} games`);
-        });
-        thread.on('error', reject);
-        thread.on('exit', () => resolve());
-      }),
+    Array.from(
+      { length: workers },
+      (_, worker) =>
+        new Promise<void>((resolve, reject) => {
+          const thread = new Worker(new URL(import.meta.url), { workerData: jobs.filter((_, i) => i % workers === worker) });
+          thread.on('message', (report: Report) => {
+            reports.push(report);
+            process.stdout.write(`\r${reports.length}/${jobs.length} games`);
+          });
+          thread.on('error', reject);
+          thread.on('exit', () => resolve());
+        }),
     ),
   );
   process.stdout.write('\n');

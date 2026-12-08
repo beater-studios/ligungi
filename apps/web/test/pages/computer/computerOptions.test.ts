@@ -3,7 +3,14 @@
 
 import { applyMove, fromRulebook, initialPosition, MODES, parseFen, toFen, type Color, type Move, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
-import { announcedMoves, computerForm, computerStart, failureReason, takebackCount, type ComputerChoices } from '../../../src/pages/computer/computerOptions.ts';
+import {
+  announcedMoves,
+  computerForm,
+  computerStart,
+  failureReason,
+  takebackCount,
+  type ComputerChoices,
+} from '../../../src/pages/computer/computerOptions.ts';
 import { komugiPlays } from '../../../src/komugi/bridge.ts';
 
 const komugi = (mode: ComputerChoices['mode'], freeDraft = false): ComputerChoices => ({ opponent: 'komugi', mode, freeDraft });
@@ -58,7 +65,11 @@ describe('computer form', () => {
     }
     const advanced = parseFen('4m4/9/9/9/9/9/9/9/4M4 w 2P advanced p w');
     // The ?fen= position sets the format, whatever the mode buttons (hidden then) last held.
-    expect(computerForm(komugi('beginner'), { custom: advanced, model: 'installed' })).toMatchObject({ komugiShown: true, komugiUnavailable: null, opponent: 'komugi' });
+    expect(computerForm(komugi('beginner'), { custom: advanced, model: 'installed' })).toMatchObject({
+      komugiShown: true,
+      komugiUnavailable: null,
+      opponent: 'komugi',
+    });
   });
 
   it('hides Komugi for a ?fen= draft where a side would have only done to play', () => {
@@ -97,7 +108,8 @@ describe('failure reasons', () => {
   it('says the files did not load for a timeout while the engine starts, and ran out of time only for a search', () => {
     expect(failureReason({ code: 'timeout', message: 'worker init timed out after 90000 ms', stage: 'init' })).toBe('model');
     expect(failureReason({ code: 'timeout', message: 'search timed out' })).toBe('time');
-    for (const code of ['model-fetch', 'sha-mismatch', 'incompatible-model', 'model-not-found'] as const) expect(failureReason({ code, message: '' }), code).toBe('model');
+    for (const code of ['model-fetch', 'sha-mismatch', 'incompatible-model', 'model-not-found'] as const)
+      expect(failureReason({ code, message: '' }), code).toBe('model');
     expect(failureReason({ code: 'worker-crash', message: '', stage: 'init' })).toBe('engine');
     expect(failureReason({ code: 'backend-unavailable', message: '' })).toBe('engine');
   });

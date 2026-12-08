@@ -76,8 +76,7 @@ describe('malformed input', () => {
 });
 
 describe('client IP', () => {
-  const req = (headers: Record<string, string>) =>
-    ({ headers, socket: { remoteAddress: '203.0.113.9' } }) as unknown as IncomingMessage;
+  const req = (headers: Record<string, string>) => ({ headers, socket: { remoteAddress: '203.0.113.9' } }) as unknown as IncomingMessage;
   const spoofed = { 'x-forwarded-for': '1.1.1.1, 198.51.100.7', 'cf-connecting-ip': '192.0.2.44' };
 
   it('ignores forwarding headers unless a proxy is trusted', () => {
@@ -88,7 +87,7 @@ describe('client IP', () => {
     expect(clientIp(req({}), 'proxy')).toBe('203.0.113.9');
   });
 
-  it('puts every request from Discord\'s Activity proxy under one key with larger limits', () => {
+  it("puts every request from Discord's Activity proxy under one key with larger limits", () => {
     const worker = { 'cf-connecting-ip': '2a06:98c0:3600::103' };
     expect(clientIp(req({ ...worker, 'cf-worker': 'discordsays.com' }), 'cloudflare')).toBe(DISCORD_PROXY);
     // Another Worker, or a client sending the header itself, keeps its own address.
@@ -403,7 +402,16 @@ describe('headers', () => {
     server = await startServer();
     const policy = async (path: string) => (await raw(path)).headers.get('content-security-policy') ?? '';
     const directive = (csp: string, name: string) => csp.split('; ').find((entry) => entry.startsWith(`${name} `));
-    const strict = ['/', '/computer', '/assets/index-abc123.js', '/assets/bot.worker-abc123.js', '/assets/engine.worker-abc123.css', '/komugi/models.json', '/komugi/komugi-c6-s1-0123abcd.onnx', '/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm'];
+    const strict = [
+      '/',
+      '/computer',
+      '/assets/index-abc123.js',
+      '/assets/bot.worker-abc123.js',
+      '/assets/engine.worker-abc123.css',
+      '/komugi/models.json',
+      '/komugi/komugi-c6-s1-0123abcd.onnx',
+      '/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm',
+    ];
     // Written like a runtime module, but naming another file once decoded (the server decodes the path to find the file).
     strict.push('/komugi/ort-1.31.1/..%2F..%2Fassets%2Findex-abc123.mjs', '/komugi/ort-1%2F..%2F..%2Fassets/index-abc123.mjs');
     for (const path of strict) {
@@ -495,7 +503,7 @@ describe('lobby and social limits', () => {
     expect(last).toBe(429);
   });
 
-  it('stops a player following and unfollowing in a loop, which would flood the other player\'s bell', async () => {
+  it("stops a player following and unfollowing in a loop, which would flood the other player's bell", async () => {
     server = await startServer();
     const a = new Client(server.base);
     const b = new Client(server.base);

@@ -7,7 +7,22 @@ import { HttpError, sendJson, type Router } from '../http.ts';
 
 /** The Discord Activity: its sign-in and the rooms and race of a voice call. */
 export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): void => {
-  const { activities, ACTIVITY_INSTANCE, activityCaller, activityLimiter, activityOrigin, activityPlayers, activityRoomsLimiter, discord, moderation, racers, rememberActivityPlayer, rotateSession, twoFactor, users } = deps;
+  const {
+    activities,
+    ACTIVITY_INSTANCE,
+    activityCaller,
+    activityLimiter,
+    activityOrigin,
+    activityPlayers,
+    activityRoomsLimiter,
+    discord,
+    moderation,
+    racers,
+    rememberActivityPlayer,
+    rotateSession,
+    twoFactor,
+    users,
+  } = deps;
   router
     .add('GET', '/api/activity/config', (ctx) => {
       if (!activityOrigin) throw new HttpError('activityDisabled');
@@ -22,13 +37,7 @@ export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): vo
       if (!signed) throw new HttpError('activitySignInFailed');
       // A linked account signs in, unless it is suspended or uses two-step verification, which Discord cannot stand in
       // for; then, as for anyone without a linked account, the player is a guest.
-      const reason = !signed.userId
-        ? 'unlinked'
-        : moderation.suspension(signed.userId)
-          ? 'suspended'
-          : twoFactor.isEnabled(signed.userId)
-            ? 'twoFactor'
-            : null;
+      const reason = !signed.userId ? 'unlinked' : moderation.suspension(signed.userId) ? 'suspended' : twoFactor.isEnabled(signed.userId) ? 'twoFactor' : null;
       const userId = reason === null ? signed.userId : null;
       const next = rotateSession(ctx, userId);
       rememberActivityPlayer(next.id, signed.discordId);

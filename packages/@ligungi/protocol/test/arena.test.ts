@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { ARENA_START_STREAK, arenaPerformance, arenaPoints, arenaPrizes, arenaSeason, arenaTopCount, isSeason, nextArenaStart, seasonCounted, seasonRange } from '../src/index.ts';
+import {
+  ARENA_START_STREAK,
+  arenaPerformance,
+  arenaPoints,
+  arenaPrizes,
+  arenaSeason,
+  arenaTopCount,
+  isSeason,
+  nextArenaStart,
+  seasonCounted,
+  seasonRange,
+} from '../src/index.ts';
 
 describe('arena', () => {
   it('starts every Saturday at 18:00 UTC, from the first one announced', () => {

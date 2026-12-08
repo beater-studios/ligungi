@@ -28,7 +28,8 @@ const reasonOf = (value: unknown): string => {
 
 /** Reports, and what moderators do: reports, the log, sanctions, voided games and studies. */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
-  const { closeSessionSockets, closeUserSockets, discord, findUser, games, lobby, moderation, notice, publishGame, reportLimiter, sessions, studies, users } = deps;
+  const { closeSessionSockets, closeUserSockets, discord, findUser, games, lobby, moderation, notice, publishGame, reportLimiter, sessions, studies, users } =
+    deps;
 
   /** The signed-in moderator, with their name for the log. */
   const requireModerator = (ctx: Context): { id: string; name: string } => {
@@ -94,7 +95,12 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const text = reasonOf(reason);
       const hide = hidden !== false;
       studies.setHidden(study.id, hide);
-      moderation.log(hide ? 'hideStudy' : 'unhideStudy', moderator.name, { id: study.ownerId, name: study.ownerName }, `${study.title} (${study.id}) · ${text}`);
+      moderation.log(
+        hide ? 'hideStudy' : 'unhideStudy',
+        moderator.name,
+        { id: study.ownerId, name: study.ownerName },
+        `${study.title} (${study.id}) · ${text}`,
+      );
       if (hide !== study.hidden) notice(study.ownerId, hide ? 'studyHidden' : 'studyRestored', { subject: study.title, ref: study.id });
       sendJson(ctx.res, 200, { ok: true });
     })

@@ -29,16 +29,13 @@ export class TwoFactor {
 
   #row(userId: string): { secret: string; enabled_at: number | null; last_step: number } | undefined {
     return this.#db.prepare('select secret, enabled_at, last_step from two_factor where user_id = ?').get(userId) as
-      | { secret: string; enabled_at: number | null; last_step: number }
-      | undefined;
+      { secret: string; enabled_at: number | null; last_step: number } | undefined;
   }
 
   state(userId: string): TwoFactorState {
     const row = this.#row(userId);
     const enabled = row?.enabled_at != null;
-    const left = enabled
-      ? (this.#db.prepare('select count(*) as n from recovery_codes where user_id = ?').get(userId) as { n: number }).n
-      : 0;
+    const left = enabled ? (this.#db.prepare('select count(*) as n from recovery_codes where user_id = ?').get(userId) as { n: number }).n : 0;
     return { enabled, enabledAt: row?.enabled_at ?? null, recoveryCodesLeft: left };
   }
 

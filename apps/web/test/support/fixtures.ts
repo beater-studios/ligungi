@@ -64,7 +64,7 @@ export const gameView = (overrides: Partial<GameView> = {}): GameView => ({
 });
 
 /** The same value for every mode. */
-export const perMode = <T,>(value: T): Record<Mode, T> => ({ intro: value, beginner: value, intermediate: value, advanced: value });
+export const perMode = <T>(value: T): Record<Mode, T> => ({ intro: value, beginner: value, intermediate: value, advanced: value });
 
 /** A finished rated Advanced game of the list kind (history, TV, search), Alice (White) beating Bob. */
 export const gameSummary = (overrides: Partial<GameSummary> = {}): GameSummary => ({
@@ -96,7 +96,10 @@ export const userProfile = (account: UserRef = BOB, overrides: Partial<UserProfi
   user: account,
   createdAt: Date.UTC(2026, 9, 1),
   online: true,
-  ratings: { ...perMode({ rating: 1500, deviation: 350, games: 0, provisional: true }), advanced: { rating: 1620, deviation: 80, games: 30, provisional: false } },
+  ratings: {
+    ...perMode({ rating: 1500, deviation: 350, games: 0, provisional: true }),
+    advanced: { rating: 1620, deviation: 80, games: 30, provisional: false },
+  },
   ranks: { ...perMode(null), advanced: 4 },
   counts: { games: 30, rated: 30, wins: 18, losses: 10, draws: 2 },
   records: { ...perMode({ wins: 0, draws: 0, losses: 0 }), advanced: { wins: 18, draws: 2, losses: 10 } },

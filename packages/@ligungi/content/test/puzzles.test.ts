@@ -32,7 +32,10 @@ describe('puzzles', () => {
         expect(info.themes).toContain(`mateIn${info.moves}`);
       } else {
         // The material is won by the solver's last move.
-        expect(info.themes.some((theme) => theme === 'capture' || theme === 'betrayal'), puzzle.id).toBe(true);
+        expect(
+          info.themes.some((theme) => theme === 'capture' || theme === 'betrayal'),
+          puzzle.id,
+        ).toBe(true);
         expect(info.themes).toContain('material');
       }
     }

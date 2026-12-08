@@ -526,6 +526,7 @@
     "noTv": "No live games right now.",
     "waiting": "{n, plural, =0 {nobody waiting} other {# waiting}}",
     "quickHint": "You join the queue and the game starts when someone picks the same time and mode.",
+    "suggested": "Suggested",
     "newcomer": "New to Gungi? Start with <lesson>the first lesson</lesson>, or play <computer>the computer in Beginner mode</computer>.",
     "newTitle": "New to Gungi?",
     "openTitle": "Open games",
@@ -729,6 +730,7 @@
       "4": "Searches deeper, up to 1 s.",
       "5": "Thinks up to 3 s per move."
     },
+    "clockHelp": "Only your clock runs: the computer takes its usual time. Good practice for the Arena's 10+5.",
     "start": "Start",
     "bot": "Computer · level {level}",
     "opponent": "Opponent",
@@ -782,6 +784,7 @@
       "empty": "There are no moves to import.",
       "tooBig": "The file is too large to be a game.",
       "badMode": "Line {line}: unknown mode \"{text}\".",
+      "badFen": "Line {line}: \"{text}\" is not a starting position a game can reach.",
       "unreadable": "Line {line}: could not read \"{text}\".",
       "illegal": "Line {line}: the move \"{text}\" is not allowed in that position.",
       "ambiguous": "Line {line}: \"{text}\" fits more than one piece. Write this move in machine notation, which names the starting square.",
@@ -1378,6 +1381,7 @@
     "intro": "Find the best move: mate or win material. Every puzzle has a rating, and yours moves with each first try.",
     "taskMate": "{color, select, white {White} other {Black}} to play and mate in {n}",
     "taskMaterial": "{color, select, white {White} other {Black}} to play and win material",
+    "taskInMode": "{mode}: {task}",
     "correct": "Right! Your opponent answers...",
     "notCheck": "In mates, every move must attack the Marshal, or leave the opponent no move at all. Try another one.",
     "wrong": "That is not the best move. Try another one.",
@@ -1863,7 +1867,9 @@
     "keyboardMove": "Type moves",
     "keyboardMoveHelp": "Adds a field under the board where you type moves, such as 6-6 samurai or 6-7 6-6. Typing anywhere on the page goes to it. Typed moves are sent at once, without the move confirmation.",
     "zen": "Zen mode",
-    "zenHelp": "During games, hides everything but the board, the hands, the players and the clocks. Press Z in a game to turn it on or off.",
+    "zenHelp": "During games, hides everything but the board, the hands, the players and the clocks.",
+    "zenKey": "Z key for zen mode",
+    "zenKeyHelp": "Pressing Z in a game turns zen mode on or off. Turn this off if you control the computer by voice or press keys by accident.",
     "animation": "Piece animation",
     "saved": "Preferences are saved in this browser."
   },
@@ -1941,7 +1947,9 @@
     "betray": "Betrayal.",
     "done": "Done.",
     "draftOver": "Draft over.",
-    "check": "Check."
+    "check": "Check.",
+    "mate": "Checkmate.",
+    "stuck": "No moves left."
   },
   "blind": {
     "setting": "Screen reader mode",
@@ -2003,6 +2011,8 @@
     "done": "{color, select, white {White declared done.} other {Black declared done.}}",
     "draftOver": "The draft is over, the game starts.",
     "check": "{color, select, white {Check: the white Marshal is attacked.} other {Check: the black Marshal is attacked.}}",
+    "mate": "{color, select, white {Checkmate: the white Marshal is attacked and White has no move.} other {Checkmate: the black Marshal is attacked and Black has no move.}}",
+    "stuck": "{color, select, white {White has no move left and loses.} other {Black has no move left and loses.}}",
     "takeback": "Move taken back.",
     "lowTime": "Your last 20 seconds.",
     "side": "{color, select, white {White: {entries}.} other {Black: {entries}.}}",
@@ -2171,6 +2181,9 @@
     "held": "Up to 2\n3 to 5\n6 or more",
     "back": "Back to the profile"
   },
+  "overlay": {
+    "title": "Stream overlay of {name}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, the HUNTER×HUNTER board game",
     "pages": {
@@ -2288,6 +2301,20 @@
       "practice": "{position} · Gungi practice · ligungi",
       "ranking": "Gungi leaderboard, {mode} mode · ligungi",
       "rankingDescription": "The best Gungi players in the {mode} mode on ligungi, by Glicko-2 rating, with their games, wins, draws and losses."
+    },
+    "titles": {
+      "settings": "Settings · ligungi",
+      "login": "Sign in · ligungi",
+      "signup": "Sign up · ligungi",
+      "account": "Account · ligungi",
+      "friends": "Friends · ligungi",
+      "season": "Arena seasons · ligungi",
+      "profile": "{name} · ligungi",
+      "insights": "{name}'s insights · ligungi",
+      "game": "Gungi game · ligungi",
+      "challenge": "Challenge · ligungi",
+      "moderation": "Moderation · ligungi",
+      "notFound": "Page not found · ligungi"
     }
   },
   "discordActivity": {

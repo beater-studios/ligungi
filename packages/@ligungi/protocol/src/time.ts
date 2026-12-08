@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { Mode } from '@ligungi/engine';
+
 /**
  * Seconds. A Fischer clock adds `increment` after every move. A byo-yomi clock has no increment: once the main time
  * (`initial`, which may be 0) runs out, every move must be made within `byoyomi` seconds, and each period overrun uses
@@ -47,6 +49,18 @@ export const TIME_PRESETS: readonly TimeControl[] = [
   { initial: 1800, increment: 20 },
   { initial: 3600, increment: 30 },
 ];
+
+/**
+ * The preset suggested for each mode, highlighted in quick pairing and set when creating a game, so the few players
+ * looking for a game of a mode end up on the same seeks. 10+5 for every mode: the clock most games on the site were
+ * played with, in every mode, and the weekly Arena's; 5 minutes runs out in the modes with a draft.
+ */
+export const SUGGESTED_TIME: Readonly<Record<Mode, TimeControl>> = {
+  intro: { initial: 600, increment: 5 },
+  beginner: { initial: 600, increment: 5 },
+  intermediate: { initial: 600, increment: 5 },
+  advanced: { initial: 600, increment: 5 },
+};
 
 /** The speed categories of a game, as on lichess: from the clock's estimated length, or correspondence. */
 export const SPEEDS = ['bullet', 'blitz', 'rapid', 'classical', 'correspondence'] as const;

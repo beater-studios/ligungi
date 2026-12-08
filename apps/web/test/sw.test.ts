@@ -9,8 +9,20 @@ import { describe, expect, it, vi } from 'vitest';
 type Listener = (event: Record<string, unknown>) => void;
 
 const TEXTS = {
-  en: { lang: 'en', turn: 'Your turn against \u0001', challenge: '\u0001 challenged you', anonymous: 'Anonymous', modes: { intro: 'Introductory', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } },
-  pt: { lang: 'pt-BR', turn: 'Sua vez contra \u0001', challenge: '\u0001 desafiou você', anonymous: 'Anônimo', modes: { intro: 'Introdução', beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' } },
+  en: {
+    lang: 'en',
+    turn: 'Your turn against \u0001',
+    challenge: '\u0001 challenged you',
+    anonymous: 'Anonymous',
+    modes: { intro: 'Introductory', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
+  },
+  pt: {
+    lang: 'pt-BR',
+    turn: 'Sua vez contra \u0001',
+    challenge: '\u0001 desafiou você',
+    anonymous: 'Anônimo',
+    modes: { intro: 'Introdução', beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' },
+  },
 };
 
 /** Runs scripts/sw.js as the browser would, with the push texts the build puts in, and returns its listeners and fakes. */
@@ -49,7 +61,10 @@ describe('service worker notifications', () => {
     await worker.dispatch('push', push({ kind: 'challenge', path: '/challenge/xyz', name: null, mode: 'intro' }));
     expect(worker.shown).toEqual([
       { title: 'Sua vez contra Gon', options: { body: 'Avançado', tag: 'turn:/abcd1234', lang: 'pt-BR', icon: '/icon-192.png', data: { path: '/abcd1234' } } },
-      { title: 'Anônimo desafiou você', options: { body: 'Introdução', tag: 'challenge:/challenge/xyz', lang: 'pt-BR', icon: '/icon-192.png', data: { path: '/challenge/xyz' } } },
+      {
+        title: 'Anônimo desafiou você',
+        options: { body: 'Introdução', tag: 'challenge:/challenge/xyz', lang: 'pt-BR', icon: '/icon-192.png', data: { path: '/challenge/xyz' } },
+      },
     ]);
   });
 

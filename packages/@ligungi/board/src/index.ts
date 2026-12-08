@@ -12,6 +12,5 @@ export { PIECE_ICONS, TRACE_ICONS } from './icons.ts';
 export { DEFAULT_LABELS, ENGLISH_PIECE_NAMES, JAPANESE_PIECE_NAMES, pieceLetters, pieceName, pieceShortName, type Labels, type PieceNames } from './labels.ts';
 
 /** Mounts an interactive Gungi board inside `element`. Styles live in `@ligungi/board/gungiground.css`. */
-export const Gungiground = (element: HTMLElement, config: Partial<Config> = {}): Api =>
-  new Board(element, config);
+export const Gungiground = (element: HTMLElement, config: Partial<Config> = {}): Api => new Board(element, config);
 export { coordinateLabels, visualSquares, type CoordinateStyle } from './geometry.ts';

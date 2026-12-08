@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// WCAG 2.2 AA contrast (1.4.3, 1.4.11) over lila's theme colors, which fall short in places: dim text on the zebra
+// backgrounds, blue, green and red text on dark boxes, white text on the blue and green buttons. The text colors get
+// lighter in the dark theme and darker in the light one. What shows white text on one of those colors keeps a darker
+// shade of its own, set as variables on the element so every rule of lila's that reads them follows.
+:root {
+  --c-font-dim: hsl(0 0% 67%);
+  --c-primary: hsl(209 79% 64%);
+  --c-good: hsl(88 62% 45%);
+  --c-bad: hsl(0 60% 73%);
+  // The unread count is white on red.
+  --c-unread: hsl(0 60% 50%);
+}
+
+html.light {
+  --c-font-dim: hsl(0 0% 38%);
+  --c-primary: hsl(209 77% 40%);
+  --c-good: hsl(88 62% 25%);
+  --c-bad: hsl(0 60% 45%);
+}
+
+$white-on-color: '.button:not(.button-empty, .button-metal), .ligungi-sessions__current, .ligungi-crosstable li a, #topnav div a, .ligungi-study__chapters a.active';
+
+html:not(.light) :is(#{$white-on-color}) {
+  --c-primary: hsl(209 79% 44%);
+}
+
+:is(#{$white-on-color}) {
+  --c-good: hsl(88 62% 30%);
+  --c-secondary: hsl(88 62% 30%);
+  --c-bad: hsl(0 60% 50%);
+}
+
+// Boundaries of form controls and of an unchecked switch, at 3:1 against the box behind them (1.4.11).
+:root {
+  --ligungi-control-border: hsl(0 0% 45%);
+}
+
+html.light {
+  --ligungi-control-border: hsl(0 0% 56%);
+}
+
+:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']), select, textarea),
+html .form3 .form-group:not(.is-invalid) .form-control:invalid:not(:user-invalid) {
+  border-color: var(--ligungi-control-border);
+}
+
+.cmn-toggle label {
+  background-color: var(--ligungi-control-border);
+}
+
+// Links inside a sentence are told apart by more than their color (1.4.1); a paragraph that is only a row of links
+// keeps them plain.
+p:not(.ligungi-puzzle__links, .ligungi-home__daily-links, .ligungi-history__more, .ligungi-footer__studio) a:not(.button),
+:is(.ligungi-info__body, .ligungi-faq__answer, .ligungi-learn__body) li a:not(.button),
+.ligungi-study__by a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

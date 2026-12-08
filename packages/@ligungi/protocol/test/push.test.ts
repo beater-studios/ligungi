@@ -11,7 +11,11 @@ const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc';
 describe('push subscriptions', () => {
   it('reads the keys with or without their base64 padding', () => {
     expect(parsePushSubscription({ endpoint: ENDPOINT, keys: { p256dh: KEY, auth: AUTH } })).toEqual({ endpoint: ENDPOINT, p256dh: KEY, auth: AUTH });
-    expect(parsePushSubscription({ endpoint: ENDPOINT, keys: { p256dh: `${KEY}=`, auth: `${AUTH}==` } })).toEqual({ endpoint: ENDPOINT, p256dh: KEY, auth: AUTH });
+    expect(parsePushSubscription({ endpoint: ENDPOINT, keys: { p256dh: `${KEY}=`, auth: `${AUTH}==` } })).toEqual({
+      endpoint: ENDPOINT,
+      p256dh: KEY,
+      auth: AUTH,
+    });
   });
 
   it('refuses keys of the wrong size, and a long run of padding at once', () => {
@@ -19,7 +23,9 @@ describe('push subscriptions', () => {
     expect(parsePushSubscription({ endpoint: ENDPOINT, keys: { p256dh: `${KEY}===`, auth: AUTH } })).toBe('invalidPushSubscription');
     // A value an attacker picks: many `=` that do not end the string. Refused by its length, without scanning it.
     const started = performance.now();
-    expect(parsePushSubscription({ endpoint: ENDPOINT, keys: { p256dh: `${'='.repeat(200_000)}x`, auth: `${'='.repeat(200_000)}x` } })).toBe('invalidPushSubscription');
+    expect(parsePushSubscription({ endpoint: ENDPOINT, keys: { p256dh: `${'='.repeat(200_000)}x`, auth: `${'='.repeat(200_000)}x` } })).toBe(
+      'invalidPushSubscription',
+    );
     expect(performance.now() - started).toBeLessThan(200);
   });
 

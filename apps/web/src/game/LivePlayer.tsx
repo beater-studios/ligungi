@@ -20,7 +20,11 @@ const LiveClock = ({ clock, color, since, timeControl }: { clock: ClockView; col
   // Byo-yomi: the main time, then the current period with the periods left.
   const byoyomi = isByoyomi(timeControl) ? byoyomiState(left, timeControl) : null;
   const text =
-    !byoyomi || byoyomi.periods === 0 ? formatClock(byoyomi ? 0 : left) : byoyomi.main > 0 ? formatClock(byoyomi.main) : `${formatClock(byoyomi.period)} ×${byoyomi.periods}`;
+    !byoyomi || byoyomi.periods === 0
+      ? formatClock(byoyomi ? 0 : left)
+      : byoyomi.main > 0
+        ? formatClock(byoyomi.main)
+        : `${formatClock(byoyomi.period)} ×${byoyomi.periods}`;
   return <span class={`ligungi-live-player__clock${running ? ' is-running' : ''}`}>{text}</span>;
 };
 

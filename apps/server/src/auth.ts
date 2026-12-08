@@ -23,9 +23,7 @@ const MAX_PARAMS: ScryptParams = { N: 2 ** 17, r: 16, p: 16 };
 
 const derive = (password: string, salt: Buffer, params: ScryptParams): Promise<Buffer> =>
   new Promise((resolve, reject) =>
-    scrypt(password, salt, KEY_LENGTH, { ...params, maxmem: 256 * params.N * params.r }, (error, key) =>
-      error ? reject(error) : resolve(key),
-    ),
+    scrypt(password, salt, KEY_LENGTH, { ...params, maxmem: 256 * params.N * params.r }, (error, key) => (error ? reject(error) : resolve(key))),
   );
 
 const formatParams = ({ N, r, p }: ScryptParams) => `${N}:${r}:${p}`;
@@ -33,8 +31,7 @@ const formatParams = ({ N, r, p }: ScryptParams) => `${N}:${r}:${p}`;
 /** Accepts `N:r:p` and the original format, which stored only N (r=8, p=1). */
 const parseParams = (text: string | undefined): ScryptParams | null => {
   const [N, r = 8, p = 1] = (text ?? '').split(':').map(Number);
-  const valid = (value: number | undefined, max: number): value is number =>
-    value !== undefined && Number.isInteger(value) && value >= 1 && value <= max;
+  const valid = (value: number | undefined, max: number): value is number => value !== undefined && Number.isInteger(value) && value >= 1 && value <= max;
   if (!valid(N, MAX_PARAMS.N) || !valid(r, MAX_PARAMS.r) || !valid(p, MAX_PARAMS.p)) return null;
   return { N, r, p };
 };
@@ -95,8 +92,7 @@ export const sessionCookie = (id: string, secure: boolean, embedded = false): st
       : `${LEGACY_SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax`;
 
 /** The session id a request carries: the prefixed cookie, else the old one. */
-export const sessionIdOf = (cookies: ReadonlyMap<string, string>): string | undefined =>
-  cookies.get(SESSION_COOKIE) ?? cookies.get(LEGACY_SESSION_COOKIE);
+export const sessionIdOf = (cookies: ReadonlyMap<string, string>): string | undefined => cookies.get(SESSION_COOKIE) ?? cookies.get(LEGACY_SESSION_COOKIE);
 
 /**
  * When a request still carries only the old cookie: the session moved to the prefixed one, and the old one deleted
@@ -141,8 +137,7 @@ export class Sessions {
   get(id: string | undefined): Session | undefined {
     if (!id) return undefined;
     const row = this.#db.prepare('select id, user_id, seen_at from sessions where id = ?').get(id) as
-      | { id: string; user_id: string | null; seen_at: number }
-      | undefined;
+      { id: string; user_id: string | null; seen_at: number } | undefined;
     if (!row) return undefined;
     const now = this.#now();
     if (now - row.seen_at > (row.user_id ? USER_TTL_MS : ANONYMOUS_TTL_MS)) {
@@ -172,16 +167,16 @@ export class Sessions {
   /** The user's live sessions (expired ones may wait for the next sweep), most recently active first. */
   listForUser(userId: string): StoredSession[] {
     const rows = this.#db
-      .prepare(
-        'select id, created_at, seen_at, user_agent from sessions where user_id = ? and seen_at >= ? order by seen_at desc, created_at desc',
-      )
+      .prepare('select id, created_at, seen_at, user_agent from sessions where user_id = ? and seen_at >= ? order by seen_at desc, created_at desc')
       .all(userId, this.#now() - USER_TTL_MS) as Array<{ id: string; created_at: number; seen_at: number; user_agent: string | null }>;
     return rows.map((row) => ({ id: row.id, createdAt: row.created_at, seenAt: row.seen_at, userAgent: row.user_agent }));
   }
 
   /** Signs a user out everywhere except the given session. Returns the ids removed. */
   deleteOtherSessions(userId: string, keep: string): string[] {
-    const removed = this.listForUser(userId).filter((session) => session.id !== keep).map((session) => session.id);
+    const removed = this.listForUser(userId)
+      .filter((session) => session.id !== keep)
+      .map((session) => session.id);
     this.#db.prepare('delete from sessions where user_id = ? and id != ?').run(userId, keep);
     return removed;
   }

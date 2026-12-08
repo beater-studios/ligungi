@@ -2,7 +2,7 @@ ligungi wants everyone to be able to play Gungi, including people who cannot see
 
 ## Conformance status
 
-The target is the [Web Content Accessibility Guidelines](wcag) (WCAG) 2.2, level AA. ligungi is **partially conformant**: most of the site meets it, but some parts do not fully meet it yet (see the known limitations below). This is our own assessment; the site has not been audited by an outside organization.
+The target is the [Web Content Accessibility Guidelines](wcag) (WCAG) 2.2, level AA. ligungi is **fully conformant**: every page of the site meets every level A and AA success criterion. This is our own assessment, made on December 7, 2026 following the W3C's evaluation method, and written up in a [conformance report](conformance); the site has not been audited by an outside organization.
 
 ## What helps
 
@@ -19,7 +19,7 @@ The target is the [Web Content Accessibility Guidelines](wcag) (WCAG) 2.2, level
 
 - An automated check ([axe](axe)) runs on every screen in the site's tests, with the screen reader mode on and off, and every change must pass it before it goes in. It also checks that each screen has a main heading.
 - Every screen with a board was tried in a browser with the keyboard and the screen reader mode: the focus, the board hidden from screen readers, the announcements, typed moves and commands.
-- Color contrast is checked by hand in both themes, since the automated check cannot measure it.
+- Every page was also checked in a real browser, signed in and out, in both themes, at desktop size and at the width of a small phone: axe with color contrast and target size, then the keyboard focus through the whole page, wider text spacing, the boundaries of form fields and no sideways scrolling.
 
 ## Known limitations
 

@@ -2,60 +2,26 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { LESSON_STAGE_IDS, PRACTICE_POSITIONS } from '@ligungi/content';
 import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
+import { PATHS } from './support/paths.ts';
 
 /**
  * An automated accessibility check (axe) of every screen that renders without a server, with the screen reader mode on
- * and off. jsdom has no layout, so the rules that need one (color contrast, sizes) are left to the manual checks in
- * docs/accessibility.md; the rest (names, roles, ARIA, labels, landmarks, headings) runs here.
+ * and off. jsdom has no layout, so the rules that need one (color contrast, sizes) are left to the check in a real
+ * browser (scripts/a11y/browser.ts); the rest (names, roles, ARIA, labels, landmarks, headings) runs here.
  */
-
-const PATHS = [
-  '/',
-  '/learn',
-  '/lessons',
-  `/lessons/${LESSON_STAGE_IDS[0]}/1`,
-  '/practice',
-  `/practice/${PRACTICE_POSITIONS[0]!.id}`,
-  '/computer',
-  '/analysis',
-  '/editor',
-  '/coordinates',
-  '/puzzles',
-  '/puzzles/daily',
-  '/streak',
-  '/storm',
-  '/explorer',
-  '/games',
-  '/study',
-  '/tv',
-  '/players',
-  '/ranking',
-  '/settings',
-  '/account',
-  '/login',
-  '/signup',
-  '/about',
-  '/faq',
-  '/contact',
-  '/sites',
-  '/terms',
-  '/privacy',
-  '/accessibility',
-  '/arena',
-  '/arena/abcd1234',
-  '/arena/season',
-  '/arena/season/S0',
-  '/abcd1234',
-  '/@/someone',
-  '/nowhere',
-];
 
 // No server: every API call fails, as when the site cannot be reached; the screens show their empty or error state.
 globalThis.fetch = async () => new Response(JSON.stringify({ error: 'x', code: 'notFound' }), { status: 404, headers: { 'content-type': 'application/json' } });
-Object.assign(globalThis, { Worker: class { postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} } });
+Object.assign(globalThis, {
+  Worker: class {
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+    removeEventListener() {}
+  },
+});
 Element.prototype.scrollIntoView = () => undefined;
 
 const { h, render } = await import('preact');

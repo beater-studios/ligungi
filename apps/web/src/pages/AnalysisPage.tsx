@@ -3,12 +3,14 @@
 
 import {
   MODES,
+  formatGameRecord,
   initialPosition,
   legalMoves,
   opposite,
   parseFen,
   parseMove,
   positionProblems,
+  recordResult,
   toFen,
   type Color,
   type Mode,
@@ -21,6 +23,8 @@ import { sayMove } from '../blind/speech.ts';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { ImportGame } from '../game/ImportGame.tsx';
+import { ExportGame } from '../game/ExportGame.tsx';
+import { SITE_URL } from '../source.ts';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { Select } from '../components/ui.tsx';
 import { outcomeText, useT } from '../i18n/index.ts';
@@ -74,14 +78,22 @@ export const AnalysisPage = () => {
         })
         .catch((err: Error) => setError(err.message));
     } else if (fen) {
+      // A set-up position, with the moves played from it when they came along (an imported game, a game against the computer).
+      const moves = (params.get('moves') ?? '')
+        .split(',')
+        .map(parseMove)
+        .filter((m): m is Move => Boolean(m));
       try {
-        local.reset(parseFen(fen));
+        local.reset(parseFen(fen), moves);
       } catch {
         setError(t.analysis.invalidFen);
       }
     } else if (queryMode && (MODES as readonly string[]).includes(queryMode)) {
       const first = params.get('first') === 'black' ? 'black' : 'white';
-      const moves = (params.get('moves') ?? '').split(',').map(parseMove).filter((m): m is Move => Boolean(m));
+      const moves = (params.get('moves') ?? '')
+        .split(',')
+        .map(parseMove)
+        .filter((m): m is Move => Boolean(m));
       local.reset(initialPosition(queryMode, first, { freeDraft: params.get('free') === '1' }), moves);
       setMode(queryMode);
     }
@@ -113,7 +125,14 @@ export const AnalysisPage = () => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      const keys: Record<string, number> = { ArrowLeft: current - 1, ArrowRight: current + 1, ArrowUp: 0, Home: 0, ArrowDown: replay.moves.length, End: replay.moves.length };
+      const keys: Record<string, number> = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        ArrowUp: 0,
+        Home: 0,
+        ArrowDown: replay.moves.length,
+        End: replay.moves.length,
+      };
       const next = keys[event.key];
       if (next === undefined) return;
       event.preventDefault();
@@ -155,9 +174,7 @@ export const AnalysisPage = () => {
     }
   }
 
-  const status = outcome
-    ? outcomeText(t, outcome)
-    : t.turnStatus(position.phase === 'draft', position.turn, null);
+  const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, null);
 
   return (
     <main class={`analyse variant-crazyhouse${tap.strip ? ' ligungi-has-strip' : ''}`}>
@@ -168,16 +185,14 @@ export const AnalysisPage = () => {
             <div class="game__meta__infos" data-icon={icons.Microscope}>
               <div>
                 <div class="header">
-                  <div class="setup">{t.analysis.title} · {t.modes[local.start.mode]}</div>
+                  <div class="setup">
+                    {t.analysis.title} · {t.modes[local.start.mode]}
+                  </div>
                 </div>
               </div>
             </div>
           </section>
-          {source && (
-            <section>
-              {t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}
-            </section>
-          )}
+          {source && <section>{t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}</section>}
           <section class="status">{status}</section>
           {error && <section class="ligungi-error">{error}</section>}
         </div>
@@ -266,6 +281,27 @@ export const AnalysisPage = () => {
           <button type="button" class="button button-empty text ligungi-import-open" data-icon={icons.Download} onClick={() => setImporting(true)}>
             {t.analysis.importTitle}
           </button>
+          {replay.moves.length > 0 && (
+            <ExportGame
+              fileName="ligungi-analysis.txt"
+              record={() => {
+                const result = recordResult(replay.game.outcome ?? null);
+                return formatGameRecord({
+                  start: local.start,
+                  moves: replay.moves,
+                  result,
+                  tags: [
+                    ['Site', `${SITE_URL}/${source ?? 'analysis'}`],
+                    ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
+                    ['Mode', local.start.mode],
+                    ['FirstPlayer', local.start.firstPlayer],
+                    ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
+                    ['Result', result],
+                  ],
+                });
+              }}
+            />
+          )}
           {positionProblems(position).length === 0 && !local.replay.game.outcome && (
             <a class="button button-empty text ligungi-import-open" data-icon={icons.Swords} href={`/computer?fen=${encodeURIComponent(toFen(position))}`}>
               {t.common.playComputer}

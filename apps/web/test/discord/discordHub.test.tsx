@@ -20,10 +20,25 @@ const hall: ActivityHallView = {
 };
 
 const mount = (props: Partial<Parameters<typeof ActivityHubView>[0]> = {}) => {
-  const handlers = { onOpen: vi.fn(async () => undefined), onJoin: vi.fn(async () => undefined), onClose: vi.fn(async () => undefined), onInvite: vi.fn(), onRace: vi.fn(async () => undefined) };
+  const handlers = {
+    onOpen: vi.fn(async () => undefined),
+    onJoin: vi.fn(async () => undefined),
+    onClose: vi.fn(async () => undefined),
+    onInvite: vi.fn(),
+    onRace: vi.fn(async () => undefined),
+  };
   const root = document.body.appendChild(document.createElement('div'));
   act(() =>
-    render(h(ActivityHubView, { state: { status: 'ready', instanceId: 'call', reason: null }, hall, people: [{ id: '1', name: 'Ana', avatar: null }], ...handlers, ...props }), root),
+    render(
+      h(ActivityHubView, {
+        state: { status: 'ready', instanceId: 'call', reason: null },
+        hall,
+        people: [{ id: '1', name: 'Ana', avatar: null }],
+        ...handlers,
+        ...props,
+      }),
+      root,
+    ),
   );
   const button = (text: string) => [...root.querySelectorAll('button')].find((b) => b.textContent === text)!;
   return { root, handlers, button };
@@ -58,7 +73,7 @@ describe('Discord hub', () => {
     expect(handlers.onOpen).toHaveBeenCalledWith({ mode: 'advanced', timeControl: { initial: 180, increment: 2 }, color: 'black' });
   });
 
-  it('opens the call\'s race, offers to join the waiting one and to watch the one going on', async () => {
+  it("opens the call's race, offers to join the waiting one and to watch the one going on", async () => {
     const empty = mount({ hall: { rooms: [], games: [], race: null } });
     await act(async () => empty.button('Race with the call').click());
     expect(empty.handlers.onRace).toHaveBeenCalled();

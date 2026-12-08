@@ -56,7 +56,12 @@ import {
 const komugiSquareName = (square: Square): string => `${9 - rankOf(square)}-${9 - fileOf(square)}`;
 
 const canonical = (move: Exclude<Move, { kind: 'done' }>, done = false): string => {
-  const betray = move.betray?.length ? `^${[...move.betray].map((level) => level + 1).sort().join('')}` : '';
+  const betray = move.betray?.length
+    ? `^${[...move.betray]
+        .map((level) => level + 1)
+        .sort()
+        .join('')}`
+    : '';
   const to = komugiSquareName(move.to);
   if (move.kind === 'drop') return `D:${move.role}@${to}${betray}${done ? '+done' : ''}`;
   return `M:${komugiSquareName(move.from)}>${to}:${move.action}${betray}`;
@@ -220,7 +225,10 @@ describe('komugi bridge', () => {
       '4m4/9/9/9/9/9/9/9/4M4 b - advanced dw w',
     ]) {
       const position = parseFen(fen);
-      expect(legalMoves(position).map((move) => move.kind), fen).toEqual(['done']);
+      expect(
+        legalMoves(position).map((move) => move.kind),
+        fen,
+      ).toEqual(['done']);
       expect(komugiCanStart(position), fen).toBe(false);
     }
     // A set-up draft that gives the turn to a side that is done, which a game never does. With the other side still

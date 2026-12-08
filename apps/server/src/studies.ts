@@ -161,9 +161,7 @@ export class Studies {
   }
 
   view(study: StudyRecord, viewerId: string | null): StudyView {
-    const chapters = this.#db
-      .prepare('select id, name from study_chapters where study_id = ? order by position')
-      .all(study.id) as unknown as StudyChapterRef[];
+    const chapters = this.#db.prepare('select id, name from study_chapters where study_id = ? order by position').all(study.id) as unknown as StudyChapterRef[];
     return {
       id: study.id,
       title: study.title,
@@ -252,7 +250,10 @@ export class Studies {
   /** Every like of a player, for their data export. */
   likesBy(userId: string): Array<{ studyId: string; at: number }> {
     return (
-      this.#db.prepare('select study_id, created_at from study_likes where user_id = ? order by created_at').all(userId) as Array<{ study_id: string; created_at: number }>
+      this.#db.prepare('select study_id, created_at from study_likes where user_id = ? order by created_at').all(userId) as Array<{
+        study_id: string;
+        created_at: number;
+      }>
     ).map((row) => ({ studyId: row.study_id, at: row.created_at }));
   }
 
@@ -304,9 +305,8 @@ export class Studies {
   }
 
   chapter(studyId: string, chapterId: string): StudyChapter | undefined {
-    const row = this.#db
-      .prepare('select id, name, fen, orientation, tree from study_chapters where study_id = ? and id = ?')
-      .get(studyId, chapterId) as ChapterRow | undefined;
+    const row = this.#db.prepare('select id, name, fen, orientation, tree from study_chapters where study_id = ? and id = ?').get(studyId, chapterId) as
+      ChapterRow | undefined;
     return row && toChapter(row);
   }
 
@@ -319,9 +319,9 @@ export class Studies {
 
   addChapter(studyId: string, chapter: ChapterInput): StudyChapter {
     const now = this.#now();
-    const { position } = this.#db
-      .prepare('select coalesce(max(position), -1) + 1 as position from study_chapters where study_id = ?')
-      .get(studyId) as { position: number };
+    const { position } = this.#db.prepare('select coalesce(max(position), -1) + 1 as position from study_chapters where study_id = ?').get(studyId) as {
+      position: number;
+    };
     const id = this.#insertChapter(studyId, chapter, position, now);
     this.#touch(studyId, now);
     return { id, ...chapter };
@@ -359,9 +359,7 @@ export class Studies {
   #insertChapter(studyId: string, chapter: ChapterInput, position: number, now: number): string {
     const id = randomId(8);
     this.#db
-      .prepare(
-        'insert into study_chapters (id, study_id, position, name, fen, orientation, tree, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      )
+      .prepare('insert into study_chapters (id, study_id, position, name, fen, orientation, tree, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(id, studyId, position, chapter.name, chapter.fen, chapter.orientation, JSON.stringify(chapter.root), now, now);
     return id;
   }

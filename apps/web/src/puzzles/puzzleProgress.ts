@@ -26,7 +26,11 @@ const writeLocal = (solved: readonly string[]): void => {
  * that no longer exist.
  */
 export const useSolvedPuzzles = (known: ReadonlySet<string> | null) => {
-  const { view: solved, setView: setSolved, signedIn } = useAccountSync<string[], ReadonlySet<string>>(
+  const {
+    view: solved,
+    setView: setSolved,
+    signedIn,
+  } = useAccountSync<string[], ReadonlySet<string>>(
     {
       ready: known !== null,
       readLocal: () => readLocalSolved().filter((id) => known?.has(id)),

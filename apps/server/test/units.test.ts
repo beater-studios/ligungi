@@ -173,8 +173,8 @@ describe('board moves', () => {
       const placed = room.game.moves.filter((move) => move.kind === 'drop').length;
       const move =
         position.phase === 'draft'
-          ? (placed >= 6 ? moves.find((m) => m.kind === 'done') : undefined) ?? moves.find((m) => m.kind === 'drop')!
-          : moves.find((m) => m.kind === 'move') ?? moves[0]!;
+          ? ((placed >= 6 ? moves.find((m) => m.kind === 'done') : undefined) ?? moves.find((m) => m.kind === 'drop')!)
+          : (moves.find((m) => m.kind === 'move') ?? moves[0]!);
       if (position.phase === 'play') boardMoves++;
       expect(room.move(position.turn, moveToString(move), room.plies)).toBeNull();
     }
@@ -222,7 +222,7 @@ describe('correspondence draft queue', () => {
     expect(room.move('white', moveToString(move), room.plies)).toBeNull();
   };
 
-  it('plays the queued placements on the player\'s turns, shows them only to that player and keeps them on a restart', () => {
+  it("plays the queued placements on the player's turns, shows them only to that player and keeps them on a restart", () => {
     const { db, users, options, room } = setup();
     const queued = blackPlacements(room.game.position, 2);
     expect(room.queue('black', queued)).toBeNull();
@@ -288,7 +288,12 @@ describe('rating trends', () => {
     room.resign('black');
     const [whiteDiff, blackDiff] = [room.seats.white.ratingDiff!, room.seats.black.ratingDiff!];
     expect(whiteDiff).toBeGreaterThan(0);
-    expect(games.history.ratingTrends('intro', [white.id, black.id], now - 1000)).toEqual(new Map([[white.id, whiteDiff], [black.id, blackDiff]]));
+    expect(games.history.ratingTrends('intro', [white.id, black.id], now - 1000)).toEqual(
+      new Map([
+        [white.id, whiteDiff],
+        [black.id, blackDiff],
+      ]),
+    );
     // Outside the period, and in another mode, nothing moved.
     expect(games.history.ratingTrends('intro', [white.id], now + 1000).get(white.id)).toBe(0);
     expect(games.history.ratingTrends('advanced', [white.id], 0).get(white.id)).toBe(0);

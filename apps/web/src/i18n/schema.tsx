@@ -62,11 +62,11 @@ const onlineCount: Tag = (children) => <strong class="ligungi-friends-page__onli
 const AUTH = { login: internal('/login'), signup: internal('/signup') };
 
 export const SCHEMA = {
-  'win': text<[winner: Color, reason: string]>('winner', 'reason'),
-  'draw': text<[reason: string]>('reason'),
-  'turnStatus': text<[draft: boolean, color: Color, note: 'you' | 'thinking' | null]>('draft', 'color', 'note'),
-  'daysPerMove': text<[n: number]>('n'),
-  'days': text<[n: number]>('n'),
+  win: text<[winner: Color, reason: string]>('winner', 'reason'),
+  draw: text<[reason: string]>('reason'),
+  turnStatus: text<[draft: boolean, color: Color, note: 'you' | 'thinking' | null]>('draft', 'color', 'note'),
+  daysPerMove: text<[n: number]>('n'),
+  days: text<[n: number]>('n'),
 
   'nav.turnAgainst': text<[name: string]>('name'),
   'nav.timeLeft': text<[time: string]>('time'),
@@ -80,6 +80,9 @@ export const SCHEMA = {
   'seo.subpages.practice': text<[position: string]>('position'),
   'seo.subpages.ranking': text<[mode: string]>('mode'),
   'seo.subpages.rankingDescription': text<[mode: string]>('mode'),
+  'seo.titles.profile': text<[name: string]>('name'),
+  'overlay.title': text<[name: string]>('name'),
+  'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),
   'account.discord.linked': text<[name: string]>('name'),
@@ -143,6 +146,7 @@ export const SCHEMA = {
   'discordActivity.raceJoin': text<[players: number]>('players'),
 
   'analysis.importErrors.badMode': text<[line: number, text: string]>('line', 'text'),
+  'analysis.importErrors.badFen': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.unreadable': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.illegal': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.ambiguous': text<[line: number, text: string]>('line', 'text'),
@@ -223,6 +227,7 @@ export const SCHEMA = {
 
   'puzzles.taskMate': text<[color: Color, n: number]>('color', 'n'),
   'puzzles.taskMaterial': text<[color: Color]>('color'),
+  'puzzles.taskInMode': text<[mode: string, task: string]>('mode', 'task'),
   'puzzles.progress': text<[solved: number, total: number]>('solved', 'total'),
   'puzzles.ratingChange': text<[change: string, rating: number]>('change', 'rating'),
   'puzzles.details': text<[id: string, rating: number, plays: number]>('id', 'rating', 'plays'),
@@ -354,12 +359,21 @@ export const SCHEMA = {
   'blind.piece': text<[name: string, color: Color]>('name', 'color'),
   'blind.move': text<[color: Color, piece: string, from: string, to: string]>('color', 'piece', 'from', 'to'),
   'blind.stack': text<[color: Color, piece: string, from: string, to: string, below: string, level: number]>('color', 'piece', 'from', 'to', 'below', 'level'),
-  'blind.capture': text<[color: Color, piece: string, from: string, to: string, captured: string, count: number]>('color', 'piece', 'from', 'to', 'captured', 'count'),
+  'blind.capture': text<[color: Color, piece: string, from: string, to: string, captured: string, count: number]>(
+    'color',
+    'piece',
+    'from',
+    'to',
+    'captured',
+    'count',
+  ),
   'blind.drop': text<[color: Color, piece: string, to: string, level: number]>('color', 'piece', 'to', 'level'),
   'blind.betray': text<[pieces: string, count: number, color: Color]>('pieces', 'count', 'color'),
   'blind.atLevel': text<[piece: string, level: number]>('piece', 'level'),
   'blind.done': text<[color: Color]>('color'),
   'blind.check': text<[color: Color]>('color'),
+  'blind.mate': text<[color: Color]>('color'),
+  'blind.stuck': text<[color: Color]>('color'),
   'blind.side': text<[color: Color, entries: string]>('color', 'entries'),
   'blind.noPieces': text<[color: Color]>('color'),
   'blind.onSquare': text<[piece: string, square: string]>('piece', 'square'),

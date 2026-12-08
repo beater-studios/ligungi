@@ -94,7 +94,14 @@ export const FormsSection = () => {
       <Example label="Slider: a value from a list (not a numeric range), label and value on one row; arrow keys step through the list">
         <div class="form3" style={{ display: 'grid', gap: '0.75rem', width: '100%', maxWidth: '30rem' }}>
           <Slider id="ds-slider-minutes" label="Minutes" values={[1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180]} value={minutes} onChange={setMinutes} />
-          <Slider id="ds-slider-seconds" label="Seconds per move" values={[10, 20, 30, 60]} value={sliderSeconds} format={(s) => `${s} s`} onChange={setSliderSeconds} />
+          <Slider
+            id="ds-slider-seconds"
+            label="Seconds per move"
+            values={[10, 20, 30, 60]}
+            value={sliderSeconds}
+            format={(s) => `${s} s`}
+            onChange={setSliderSeconds}
+          />
         </div>
       </Example>
       <Example label="OptionCards: one choice among a few, as cards (layout cards, row or segmented); cards stack on phones">

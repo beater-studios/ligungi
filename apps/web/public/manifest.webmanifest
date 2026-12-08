@@ -21,8 +21,20 @@
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "screenshots": [
-    { "src": "/screenshots/puzzle-wide.webp", "sizes": "1280x800", "type": "image/webp", "form_factor": "wide", "label": "The puzzle of the day on a computer" },
-    { "src": "/screenshots/puzzle-narrow.webp", "sizes": "824x1830", "type": "image/webp", "form_factor": "narrow", "label": "The puzzle of the day on a phone" }
+    {
+      "src": "/screenshots/puzzle-wide.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "The puzzle of the day on a computer"
+    },
+    {
+      "src": "/screenshots/puzzle-narrow.webp",
+      "sizes": "824x1830",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "The puzzle of the day on a phone"
+    }
   ],
   "shortcuts": [
     { "name": "Play the computer", "short_name": "Computer", "url": "/computer", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },

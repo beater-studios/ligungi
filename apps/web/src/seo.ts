@@ -120,7 +120,35 @@ const SECTIONS: ReadonlyArray<readonly [RegExp, PageKey]> = [
   [/^\/practice\//, 'practice'],
   [/^\/lessons\//, 'lessons'],
   [/^\/ranking\//, 'ranking'],
+  [/^\/study\//, 'studies'],
+  [/^\/racer\//, 'racer'],
+  [/^\/arena\/[A-Za-z0-9]{8}$/, 'arena'],
 ];
+
+/** Routes kept out of search results still get a title of their own, so a tab or a history entry says what it is (WCAG 2.4.2). */
+const TITLES: ReadonlyArray<readonly [RegExp, (t: Messages, match: RegExpExecArray) => string]> = [
+  [/^\/settings$/, (t) => t.seo.titles.settings],
+  [/^\/login$/, (t) => t.seo.titles.login],
+  [/^\/signup$/, (t) => t.seo.titles.signup],
+  [/^\/account(\/[a-z]+)?$/, (t) => t.seo.titles.account],
+  [/^\/friends$/, (t) => t.seo.titles.friends],
+  [/^\/arena\/season(\/[^/]+)?$/, (t) => t.seo.titles.season],
+  [/^\/@\/([^/]+)\/insights$/, (t, match) => t.seo.titles.insights(match[1]!)],
+  [/^\/@\/([^/]+)\/overlay$/, (t, match) => `${t.overlay.title(match[1]!)} · ligungi`],
+  [/^\/@\/([^/]+)$/, (t, match) => t.seo.titles.profile(match[1]!)],
+  [/^\/challenge\/[^/]+$/, (t) => t.seo.titles.challenge],
+  [/^\/mod$/, (t) => t.seo.titles.moderation],
+  [/^\/[A-Za-z0-9]{8}$/, (t) => t.seo.titles.game],
+];
+
+const titleOf = (t: Messages, path: string, found: boolean): string | undefined => {
+  if (!found) return t.seo.titles.notFound;
+  for (const [pattern, title] of TITLES) {
+    const match = pattern.exec(path);
+    if (match) return title(t, match);
+  }
+  return undefined;
+};
 
 /**
  * Title and description of any route; routes without their own text get the site defaults. Only the prerendered pages
@@ -130,15 +158,14 @@ export const headInfo = (t: Messages, path: string, found: boolean): HeadInfo =>
   const page = pageOf(path);
   const key = SECTIONS.find(([pattern]) => pattern.test(path))?.[1];
   const text = page?.text(t) ?? t.seo.pages[key ?? 'default'];
-  return { ...text, noindex: !found || !page };
+  const title = page ? undefined : titleOf(t, path, found);
+  return { ...text, ...(title ? { title } : {}), noindex: !found || !page };
 };
 
-const escape = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** JSON inside <script>: `<` is escaped so the text can never close the element. */
-const jsonLd = (data: object): string =>
-  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+const jsonLd = (data: object): string => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
 const organization = { '@type': 'Organization', name: 'Beater Studios', url: STUDIO, sameAs: [LINKS.youtube] };
 
@@ -238,7 +265,10 @@ export const applyHead = (t: Messages, path: string, found: boolean): void => {
   if (page) {
     const params = new URLSearchParams(window.location.search);
     const fixed = params.get('lang');
-    const canonical = pageUrl(page.path, LANGS.find((code) => code === fixed));
+    const canonical = pageUrl(
+      page.path,
+      LANGS.find((code) => code === fixed),
+    );
     if (link) link.href = canonical;
     else document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: canonical }));
   } else link?.remove();

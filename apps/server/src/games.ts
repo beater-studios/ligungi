@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { moveToString, opposite, type Color, type Mode } from '@ligungi/engine';
-import {
-  BOOKMARKS_MAX,
-  type BookmarkedGame,
-  type BookmarkView,
-  type GameSummary,
-  type TimeControl,
-} from '@ligungi/protocol';
+import { BOOKMARKS_MAX, type BookmarkedGame, type BookmarkView, type GameSummary, type TimeControl } from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import { updateRating, PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -162,9 +156,7 @@ export class Games {
   anonymizeUser(userId: string, anonymousName: string): void {
     for (const color of ['white', 'black'] as const) {
       // The page leaves counted for the moderators are the player's own and go with them; the opponent's stay.
-      this.#db
-        .prepare(`update games set ${color}_user = null, ${color}_name = ?, ${color}_blurs = 0 where ${color}_user = ?`)
-        .run(anonymousName, userId);
+      this.#db.prepare(`update games set ${color}_user = null, ${color}_name = ?, ${color}_blurs = 0 where ${color}_user = ?`).run(anonymousName, userId);
     }
     for (const [id, room] of this.#rooms) {
       if (room.status !== 'started' && Object.values(room.seats).some((seat) => seat.userId === userId)) {
@@ -286,7 +278,11 @@ export class Games {
          where game_bookmarks.user_id = ? order by game_bookmarks.created_at desc, game_bookmarks.rowid desc limit ?`,
       )
       .all(userId, BOOKMARKS_MAX) as unknown as Array<GameRow & { bookmark_note: string; bookmarked_at: number }>;
-    return rows.map((row) => ({ game: this.#rooms.get(row.id)?.summary() ?? this.history.summaryOf(row), note: row.bookmark_note, bookmarkedAt: row.bookmarked_at }));
+    return rows.map((row) => ({
+      game: this.#rooms.get(row.id)?.summary() ?? this.history.summaryOf(row),
+      note: row.bookmark_note,
+      bookmarkedAt: row.bookmarked_at,
+    }));
   }
 
   /** Stops timers and forgets finished rooms. */
@@ -332,8 +328,7 @@ export class Games {
     const { white, black } = room.seats;
     if (!room.rated || !room.outcome || !white.userId || !black.userId) return;
     const before = { white: this.#users.rating(white.userId, room.mode), black: this.#users.rating(black.userId, room.mode) };
-    const score = (color: Color): 0 | 0.5 | 1 =>
-      room.outcome!.winner === null ? 0.5 : room.outcome!.winner === color ? 1 : 0;
+    const score = (color: Color): 0 | 0.5 | 1 => (room.outcome!.winner === null ? 0.5 : room.outcome!.winner === color ? 1 : 0);
     for (const color of ['white', 'black'] as const) {
       const seat = room.seats[color];
       const updated = updateRating(before[color], before[opposite(color)], score(color));
@@ -356,10 +351,7 @@ export class Games {
       moves: row.moves ? row.moves.split(' ') : [],
       status: row.status,
       outcome: rowOutcome(row),
-      clock:
-        row.clock_white === null || row.clock_black === null
-          ? null
-          : { white: row.clock_white, black: row.clock_black, running: row.clock_running },
+      clock: row.clock_white === null || row.clock_black === null ? null : { white: row.clock_white, black: row.clock_black, running: row.clock_running },
       daysPerMove: row.days_per_move,
       deadline: row.deadline,
       rematchId: row.rematch_id,

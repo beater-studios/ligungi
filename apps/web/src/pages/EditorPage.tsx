@@ -125,8 +125,7 @@ export const EditorPage = () => {
     board[square] = change(board[square]!);
     setPosition({ ...position, board });
   };
-  const place = (square: Square) =>
-    setTower(square, (tower) => (tool.kind === 'erase' ? tower.slice(0, -1) : [...tower, tool.piece]));
+  const place = (square: Square) => setTower(square, (tower) => (tool.kind === 'erase' ? tower.slice(0, -1) : [...tower, tool.piece]));
   const removeTop = (square: Square, event: Event) => {
     event.preventDefault();
     setTower(square, (tower) => tower.slice(0, -1));
@@ -286,11 +285,23 @@ export const EditorPage = () => {
                     return (
                       <li key={role}>
                         <MiniPiece piece={{ role, color }} />
-                        <button type="button" class="ligungi-editor__step" aria-label={t.editor.removeFromHand(name)} disabled={count === 0} onClick={() => changeHand(color, role, -1)}>
+                        <button
+                          type="button"
+                          class="ligungi-editor__step"
+                          aria-label={t.editor.removeFromHand(name)}
+                          disabled={count === 0}
+                          onClick={() => changeHand(color, role, -1)}
+                        >
                           −
                         </button>
                         <span class="ligungi-editor__count">{count}</span>
-                        <button type="button" class="ligungi-editor__step" aria-label={t.editor.addToHand(name)} disabled={full} onClick={() => changeHand(color, role, 1)}>
+                        <button
+                          type="button"
+                          class="ligungi-editor__step"
+                          aria-label={t.editor.addToHand(name)}
+                          disabled={full}
+                          onClick={() => changeHand(color, role, 1)}
+                        >
                           +
                         </button>
                       </li>
@@ -353,7 +364,12 @@ export const EditorPage = () => {
               <button type="button" class="button" disabled={problems.length > 0} onClick={() => navigate(`/analysis?fen=${encodeURIComponent(fen)}`)}>
                 {t.editor.openAnalysis}
               </button>
-              <button type="button" class="button button-empty" disabled={problems.length > 0} onClick={() => navigate(`/computer?fen=${encodeURIComponent(fen)}`)}>
+              <button
+                type="button"
+                class="button button-empty"
+                disabled={problems.length > 0}
+                onClick={() => navigate(`/computer?fen=${encodeURIComponent(fen)}`)}
+              >
                 {t.common.playComputer}
               </button>
               <button type="button" class="button button-empty" onClick={() => void copyLink()}>

@@ -51,9 +51,9 @@ describe('typed moves and zen mode preferences', () => {
   beforeEach(() => localStorage.clear());
 
   it('are off by default and keep a saved choice', async () => {
-    expect((await loadPrefs()).prefs.get()).toMatchObject({ keyboardMove: false, zen: false });
-    localStorage.setItem(KEY, JSON.stringify({ keyboardMove: true, zen: true }));
-    expect((await loadPrefs()).prefs.get()).toMatchObject({ keyboardMove: true, zen: true });
+    expect((await loadPrefs()).prefs.get()).toMatchObject({ keyboardMove: false, zen: false, zenKey: true });
+    localStorage.setItem(KEY, JSON.stringify({ keyboardMove: true, zen: true, zenKey: false }));
+    expect((await loadPrefs()).prefs.get()).toMatchObject({ keyboardMove: true, zen: true, zenKey: false });
     localStorage.setItem(KEY, JSON.stringify({ keyboardMove: 'yes', zen: 1 }));
     expect((await loadPrefs()).prefs.get()).toMatchObject({ keyboardMove: false, zen: false });
   });

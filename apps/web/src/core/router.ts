@@ -35,7 +35,7 @@ export interface Route<P> {
   readonly render: (params: string[]) => P;
 }
 
-export const matchRoute = <P,>(routes: readonly Route<P>[], path: string): P | undefined => {
+export const matchRoute = <P>(routes: readonly Route<P>[], path: string): P | undefined => {
   for (const route of routes) {
     const match = route.pattern.exec(path);
     if (match) return route.render(match.slice(1).map(decodeURIComponent));

@@ -28,11 +28,7 @@ const signup = async (name: string): Promise<Client> => {
 const idOf = (name: string): string => new Users(server!.app.db, () => now).findByName(name)!.id;
 
 /** A finished game between two accounts: `moves` legal moves, then `loser` resigns. */
-const finishedGame = (
-  white: string,
-  black: string,
-  options: { mode?: Mode; rated?: boolean; moves?: number; loser?: Color; draft?: boolean } = {},
-) => {
+const finishedGame = (white: string, black: string, options: { mode?: Mode; rated?: boolean; moves?: number; loser?: Color; draft?: boolean } = {}) => {
   const room = server!.app.games.create({
     mode: options.mode ?? 'beginner',
     rated: options.rated ?? true,
@@ -44,7 +40,10 @@ const finishedGame = (
   for (let i = 0; i < (options.moves ?? 4); i++) {
     const legal = legalMoves(room.game.position);
     // In a draft, place pieces and then declare done; afterwards, any move.
-    const move = (options.draft && room.game.position.phase === 'draft' ? legal.find((m) => m.kind === 'drop') : undefined) ?? legal.find((m) => m.kind !== 'done') ?? legal[0]!;
+    const move =
+      (options.draft && room.game.position.phase === 'draft' ? legal.find((m) => m.kind === 'drop') : undefined) ??
+      legal.find((m) => m.kind !== 'done') ??
+      legal[0]!;
     expect(room.move(room.game.position.turn, moveToString(move), room.plies)).toBeNull();
   }
   room.resign(options.loser ?? 'black');
@@ -109,7 +108,9 @@ describe('activity and feed', () => {
       visibility: 'private',
       chapter: { name: 'Um', fen: '4m4/9/9/9/9/9/9/9/4M4 w - beginner p w', orientation: 'white' },
     });
-    server!.app.db.prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, 1520, 20, ?)').run(idOf('Kite'), 'abcd1234', now);
+    server!.app.db
+      .prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, 1520, 20, ?)')
+      .run(idOf('Kite'), 'abcd1234', now);
 
     const own = (await kite.request<ActivityView>('GET', '/api/users/Kite/activity')).data;
     expect(own.mine).toBe(true);
@@ -117,7 +118,9 @@ describe('activity and feed', () => {
     const seen = (await palm.request<ActivityView>('GET', '/api/users/Kite/activity')).data;
     expect(seen.mine).toBe(false);
     expect(seen.events.map((event) => event.kind).sort()).toEqual(['game', 'joined', 'study']);
-    expect(seen.events.find((event) => event.kind === 'game')).toMatchObject({ game: { color: 'white', result: 'win', reason: 'resign', opponent: { name: 'Palm' } } });
+    expect(seen.events.find((event) => event.kind === 'game')).toMatchObject({
+      game: { color: 'white', result: 'win', reason: 'resign', opponent: { name: 'Palm' } },
+    });
     expect(seen.events.find((event) => event.kind === 'study')).toMatchObject({ study: { id: study.id, title: 'Finais' } });
 
     expect((await new Client(server!.base).request('GET', '/api/feed')).status).toBe(401);
@@ -138,10 +141,19 @@ describe('activity and feed', () => {
     // Older than the feed's week, still in the profile's month.
     now += 8 * DAY_MS;
     expect((await palm.request<FeedItem[]>('GET', '/api/feed')).data).toEqual([]);
-    expect((await palm.request<ActivityView>('GET', '/api/users/Kite/activity')).data.events.map((event) => event.kind).sort()).toEqual(['game', 'game', 'joined', 'study']);
+    expect((await palm.request<ActivityView>('GET', '/api/users/Kite/activity')).data.events.map((event) => event.kind).sort()).toEqual([
+      'game',
+      'game',
+      'joined',
+      'study',
+    ]);
     // Past the month, the joining day leaves too.
     now += 15 * DAY_MS;
-    expect((await palm.request<ActivityView>('GET', '/api/users/Kite/activity')).data.events.map((event) => event.kind).sort()).toEqual(['game', 'game', 'study']);
+    expect((await palm.request<ActivityView>('GET', '/api/users/Kite/activity')).data.events.map((event) => event.kind).sort()).toEqual([
+      'game',
+      'game',
+      'study',
+    ]);
   });
 });
 

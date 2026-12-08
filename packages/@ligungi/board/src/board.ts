@@ -73,11 +73,7 @@ const DEFAULTS: Config = {
 };
 
 const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
-  !!a &&
-  !!b &&
-  (a.kind === 'square'
-    ? b.kind === 'square' && a.square === b.square
-    : b.kind === 'hand' && a.color === b.color && a.role === b.role);
+  !!a && !!b && (a.kind === 'square' ? b.kind === 'square' && a.square === b.square : b.kind === 'hand' && a.color === b.color && a.role === b.role);
 
 /** A goal star: gold with a dark outline, so it stands out on any board color, light or dark. */
 const GOAL_STAR =
@@ -142,7 +138,12 @@ export class Board implements Api {
     const boardWrap = el('gg-board-wrap', main);
     this.#rows = el('gg-coords gg-rows', main);
     this.#board = el('gg-board', boardWrap);
-    for (const [x, y] of [[1, 1], [1, 2], [2, 1], [2, 2]] as const) {
+    for (const [x, y] of [
+      [1, 1],
+      [1, 2],
+      [2, 1],
+      [2, 2],
+    ] as const) {
       const star = el('gg-star', this.#board);
       star.style.left = `${(x * 100) / 3}%`;
       star.style.top = `${(y * 100) / 3}%`;
@@ -166,8 +167,7 @@ export class Board implements Api {
   }
 
   set(config: Partial<Config>): void {
-    const orientationChanged =
-      config.orientation !== undefined && config.orientation !== this.#config.orientation;
+    const orientationChanged = config.orientation !== undefined && config.orientation !== this.#config.orientation;
     this.#config = { ...this.#config, ...config };
     if (config.position || config.moves || config.movableColor !== undefined) {
       this.#selection = null;
@@ -217,12 +217,7 @@ export class Board implements Api {
 
   #canPremove(color: Color): boolean {
     const { movableColor, position, premoveMoves } = this.#config;
-    return (
-      movableColor === color &&
-      position.turn !== color &&
-      position.phase === 'play' &&
-      premoveMoves.length > 0
-    );
+    return movableColor === color && position.turn !== color && position.phase === 'play' && premoveMoves.length > 0;
   }
 
   #canSelect(color: Color): boolean {
@@ -244,9 +239,7 @@ export class Board implements Api {
     if (!selection) return [];
     const list = this.#isPremoving() ? this.#config.premoveMoves : this.#config.moves;
     return list.filter((move) =>
-      selection.kind === 'square'
-        ? move.kind === 'move' && move.from === selection.square
-        : move.kind === 'drop' && move.role === selection.role,
+      selection.kind === 'square' ? move.kind === 'move' && move.from === selection.square : move.kind === 'drop' && move.role === selection.role,
     );
   }
 
@@ -274,11 +267,7 @@ export class Board implements Api {
 
   #bindEvents(): void {
     const win = this.#root.ownerDocument.defaultView!;
-    const on = <K extends keyof HTMLElementEventMap>(
-      target: HTMLElement | Window,
-      type: K,
-      handler: (event: HTMLElementEventMap[K]) => void,
-    ) => {
+    const on = <K extends keyof HTMLElementEventMap>(target: HTMLElement | Window, type: K, handler: (event: HTMLElementEventMap[K]) => void) => {
       target.addEventListener(type, handler as EventListener);
       this.#cleanup.push(() => target.removeEventListener(type, handler as EventListener));
     };
@@ -340,7 +329,8 @@ export class Board implements Api {
     }
     this.#selection = null;
     if (this.#config.premove) this.#setPremove(null);
-    this.#inspected = this.#inspected === square ? null : square;
+    // A second tap hides the tower again; a mouse already shows it by hovering, so its click keeps it shown.
+    this.#inspected = this.#inspected === square && event.pointerType !== 'mouse' ? null : square;
     this.#render();
   }
 
@@ -364,9 +354,7 @@ export class Board implements Api {
     const wasSelected = sameSelection(this.#selection, selection);
     this.#selection = selection;
     this.#inspected = null;
-    this.#drag = event
-      ? { selection, wasSelected, startX: event.clientX, startY: event.clientY, ghost: null }
-      : null;
+    this.#drag = event ? { selection, wasSelected, startX: event.clientX, startY: event.clientY, ghost: null } : null;
     this.#render();
   }
 
@@ -595,9 +583,7 @@ export class Board implements Api {
   #towerHtml(square: Square): string {
     const tower = this.#config.position.board[square]!;
     if (tower.length === 0) return '';
-    const pieces = tower
-      .map((piece, level) => this.#pieceHtml(piece, level === tower.length - 1, level))
-      .join('');
+    const pieces = tower.map((piece, level) => this.#pieceHtml(piece, level === tower.length - 1, level)).join('');
     const badge = tower.length > 1 ? `<span class="gg-height">${tower.length}</span>` : '';
     const mode = this.#config.towerContents === 'corners' ? 'corners' : 'stack';
     const contents =
@@ -673,9 +659,7 @@ export class Board implements Api {
       const mark = marks.get(square);
       this.#write(
         node,
-        (mark ? `<span class="gg-mark gg-brush-${mark}" aria-hidden="true"></span>` : '') +
-          this.#towerHtml(square) +
-          (targets.has(square) ? GOAL_STAR : ''),
+        (mark ? `<span class="gg-mark gg-brush-${mark}" aria-hidden="true"></span>` : '') + this.#towerHtml(square) + (targets.has(square) ? GOAL_STAR : ''),
       );
       const title = this.#squareTitle(square);
       if (node.title !== title) node.title = title;
@@ -738,15 +722,17 @@ export class Board implements Api {
     node.classList.toggle('gg-hand-active', active);
     node.setAttribute('role', 'group');
     node.setAttribute('aria-label', `${labels.hand} (${colorLabel(color, labels)})`);
-    this.#write(node, ROLES.filter((role) => hand[role] > 0)
-      .map((role) => {
-        const selected =
-          selection?.kind === 'hand' && selection.color === color && selection.role === role ? ' gg-selected' : '';
-        const count = hand[role] > 1 ? `<span class="gg-count">${hand[role]}</span>` : '';
-        const title = escapeHtml(pieceName(role, this.#config.pieceNames));
-        return `<div class="gg-hand-piece${selected}" data-color="${safeColor(color)}" data-role="${role}" title="${title}">${this.#pieceHtml({ role, color }, true)}${count}</div>`;
-      })
-      .join(''));
+    this.#write(
+      node,
+      ROLES.filter((role) => hand[role] > 0)
+        .map((role) => {
+          const selected = selection?.kind === 'hand' && selection.color === color && selection.role === role ? ' gg-selected' : '';
+          const count = hand[role] > 1 ? `<span class="gg-count">${hand[role]}</span>` : '';
+          const title = escapeHtml(pieceName(role, this.#config.pieceNames));
+          return `<div class="gg-hand-piece${selected}" data-color="${safeColor(color)}" data-role="${role}" title="${title}">${this.#pieceHtml({ role, color }, true)}${count}</div>`;
+        })
+        .join(''),
+    );
   }
 
   /** Writes markup into a node only when it differs from what was written there last. */

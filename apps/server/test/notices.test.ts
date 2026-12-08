@@ -86,7 +86,9 @@ describe('notices', () => {
     // Reading in one place marks it everywhere.
     expect((await killua.request('POST', '/api/notices/read')).status).toBe(200);
     expect((await other.request('POST', '/api/notices/read')).status).toBe(200);
-    const read = await gon.waitFor((m): m is Extract<ServerMessage, { t: 'notices' }> => m.t === 'notices' && m.notices.every((entry) => entry.read) && m.notices.length > 0);
+    const read = await gon.waitFor(
+      (m): m is Extract<ServerMessage, { t: 'notices' }> => m.t === 'notices' && m.notices.every((entry) => entry.read) && m.notices.length > 0,
+    );
     expect(read.notices).toHaveLength(1);
     expect((await new Client(server.base).request('POST', '/api/notices/read')).status).toBe(401);
     gon.disconnect();

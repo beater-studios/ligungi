@@ -350,8 +350,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
             {t.profile.memberSince(formatDate(t, profile.createdAt))}
           </p>
           <p>
-            <strong>{profile.followers}</strong> {t.profile.followers(profile.followers)} · <strong>{profile.following}</strong>{' '}
-            {t.profile.following}
+            <strong>{profile.followers}</strong> {t.profile.followers(profile.followers)} · <strong>{profile.following}</strong> {t.profile.following}
             {!isMe && me && (
               <>
                 {' · '}
@@ -442,8 +441,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
         <section key={game.id} class="ligungi-card ligungi-live-strip">
           <span class="ligungi-live-badge">{t.profile.live}</span>
           <span class="ligungi-live-strip__text">
-            {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} ·{' '}
-            {speedText(t, game)}
+            {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
           </span>
           <a class="button" href={`/${game.id}`}>
             {t.profile.watch}
@@ -486,9 +484,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
           <>
             <FilterForm name={profile.user.name} filters={filters} />
             {games === null && <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>}
-            {games?.length === 0 && (
-              <p class="ligungi-notice ligungi-profile__empty">{filterKey ? t.profile.noMatch : t.profile.noGames}</p>
-            )}
+            {games?.length === 0 && <p class="ligungi-notice ligungi-profile__empty">{filterKey ? t.profile.noMatch : t.profile.noGames}</p>}
             {games && games.length > 0 && (
               <ul class="ligungi-game-list">
                 {games.map((game) => (

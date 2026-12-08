@@ -18,7 +18,13 @@
   &__links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 1rem;
+    gap: 0 1rem;
+
+    a {
+      display: inline-block;
+      min-height: 24px;
+      padding-block: 0.2rem;
+    }
   }
 }
 

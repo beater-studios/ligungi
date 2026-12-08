@@ -526,6 +526,7 @@
     "noTv": "Nenhuma partida ao vivo agora.",
     "waiting": "{n, plural, =0 {ninguém esperando} other {# esperando}}",
     "quickHint": "Você entra na fila e a partida começa quando alguém escolher o mesmo ritmo e modo.",
+    "suggested": "Sugerido",
     "newcomer": "Nunca jogou Gungi? Comece pela <lesson>primeira lição</lesson> ou jogue <computer>contra o computador no modo Iniciante</computer>.",
     "newTitle": "Novo no Gungi?",
     "openTitle": "Partidas abertas",
@@ -729,6 +730,7 @@
       "4": "Calcula mais fundo, até 1 s.",
       "5": "Pensa até 3 s por lance."
     },
+    "clockHelp": "Só o seu relógio corre: o computador leva o tempo de sempre. Bom treino para o 10+5 da Arena.",
     "start": "Começar",
     "bot": "Computador · nível {level}",
     "opponent": "Adversário",
@@ -782,6 +784,7 @@
       "empty": "Não há lances para importar.",
       "tooBig": "O arquivo é grande demais para ser uma partida.",
       "badMode": "Linha {line}: modo desconhecido \"{text}\".",
+      "badFen": "Linha {line}: \"{text}\" não é uma posição inicial que uma partida possa ter.",
       "unreadable": "Linha {line}: não foi possível ler \"{text}\".",
       "illegal": "Linha {line}: o lance \"{text}\" não é permitido nessa posição.",
       "ambiguous": "Linha {line}: \"{text}\" serve para mais de uma peça. Escreva esse lance na notação de máquina, que diz a casa de origem.",
@@ -1378,6 +1381,7 @@
     "intro": "Encontre o melhor lance: dê mate ou ganhe material. Cada puzzle tem rating, e o seu muda a cada primeira tentativa.",
     "taskMate": "{color, select, white {Branco} other {Preto}} joga e dá mate em {n}",
     "taskMaterial": "{color, select, white {Branco} other {Preto}} joga e ganha material",
+    "taskInMode": "{mode}: {task}",
     "correct": "Isso! O adversário responde...",
     "notCheck": "Nos mates, todo lance precisa atacar o Marechal ou deixar o adversário sem nenhum lance. Tente outro.",
     "wrong": "Não é o melhor lance. Tente outro.",
@@ -1863,7 +1867,9 @@
     "keyboardMove": "Digitar lances",
     "keyboardMoveHelp": "Mostra um campo abaixo do tabuleiro para digitar lances, como 6-6 samurai ou 6-7 6-6. Digitar em qualquer lugar da página leva a ele. Lances digitados são enviados na hora, sem a confirmação de lance.",
     "zen": "Modo zen",
-    "zenHelp": "Nas partidas, esconde tudo menos o tabuleiro, as mãos, os jogadores e os relógios. Aperte Z numa partida para ligar ou desligar.",
+    "zenHelp": "Nas partidas, esconde tudo menos o tabuleiro, as mãos, os jogadores e os relógios.",
+    "zenKey": "Tecla Z para o modo zen",
+    "zenKeyHelp": "Apertar Z numa partida liga ou desliga o modo zen. Desligue se você controla o computador por voz ou aperta teclas sem querer.",
     "animation": "Animação das peças",
     "saved": "As preferências ficam salvas neste navegador."
   },
@@ -1941,7 +1947,9 @@
     "betray": "Traição.",
     "done": "Pronto.",
     "draftOver": "Fim do draft.",
-    "check": "Xeque."
+    "check": "Xeque.",
+    "mate": "Xeque-mate.",
+    "stuck": "Sem lances."
   },
   "blind": {
     "setting": "Modo para leitores de tela",
@@ -2003,6 +2011,8 @@
     "done": "{color, select, white {Branco declarou pronto.} other {Preto declarou pronto.}}",
     "draftOver": "O draft terminou, a partida começa.",
     "check": "{color, select, white {Xeque: o Marechal do Branco está atacado.} other {Xeque: o Marechal do Preto está atacado.}}",
+    "mate": "{color, select, white {Xeque-mate: o Marechal do Branco está atacado e o Branco não tem lance.} other {Xeque-mate: o Marechal do Preto está atacado e o Preto não tem lance.}}",
+    "stuck": "{color, select, white {O Branco não tem mais lances e perde.} other {O Preto não tem mais lances e perde.}}",
     "takeback": "Lance desfeito.",
     "lowTime": "Seus últimos 20 segundos.",
     "side": "{color, select, white {Branco: {entries}.} other {Preto: {entries}.}}",
@@ -2171,6 +2181,9 @@
     "held": "Até 2\n3 a 5\n6 ou mais",
     "back": "Voltar ao perfil"
   },
+  "overlay": {
+    "title": "Overlay de transmissão de {name}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, o jogo de tabuleiro de HUNTER×HUNTER",
     "pages": {
@@ -2288,6 +2301,20 @@
       "practice": "{position} · prática de Gungi · ligungi",
       "ranking": "Ranking de Gungi, modo {mode} · ligungi",
       "rankingDescription": "Os melhores jogadores de Gungi no modo {mode} do ligungi, pelo rating Glicko-2, com suas partidas, vitórias, empates e derrotas."
+    },
+    "titles": {
+      "settings": "Configurações · ligungi",
+      "login": "Entrar · ligungi",
+      "signup": "Criar conta · ligungi",
+      "account": "Conta · ligungi",
+      "friends": "Amigos · ligungi",
+      "season": "Temporadas da Arena · ligungi",
+      "profile": "{name} · ligungi",
+      "insights": "Estatísticas de {name} · ligungi",
+      "game": "Partida de Gungi · ligungi",
+      "challenge": "Desafio · ligungi",
+      "moderation": "Moderação · ligungi",
+      "notFound": "Página não encontrada · ligungi"
     }
   },
   "discordActivity": {

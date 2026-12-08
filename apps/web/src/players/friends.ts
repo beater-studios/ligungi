@@ -13,10 +13,7 @@ const REFRESH_MS = 20_000;
 /** Online friends first, then those playing, then by name. */
 export const sortFriends = (list: readonly FriendView[]): FriendView[] =>
   [...list].sort(
-    (a, b) =>
-      Number(b.online) - Number(a.online) ||
-      Number(Boolean(b.playing)) - Number(Boolean(a.playing)) ||
-      a.user.name.localeCompare(b.user.name),
+    (a, b) => Number(b.online) - Number(a.online) || Number(Boolean(b.playing)) - Number(Boolean(a.playing)) || a.user.name.localeCompare(b.user.name),
   );
 
 /** Followed players, refreshed periodically while the user is signed in. */

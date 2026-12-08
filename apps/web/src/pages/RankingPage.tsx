@@ -26,8 +26,7 @@ const pageList = (current: number, last: number): Array<number | null> => {
   return pages;
 };
 
-const standingText = (you: ModeStanding, provisional: string): string =>
-  you.rank !== null ? `#${you.rank}` : you.provisional ? provisional : '';
+const standingText = (you: ModeStanding, provisional: string): string => (you.rank !== null ? `#${you.rank}` : you.provisional ? provisional : '');
 
 const ModeLink = ({ mode, active, players, you }: { mode: Mode; active: boolean; players: number; you: ModeStanding | null }) => {
   const t = useT();
@@ -40,9 +39,7 @@ const ModeLink = ({ mode, active, players, you }: { mode: Mode; active: boolean;
           <span>
             {t.ranking.you}: <strong>{`${you.rating}${you.provisional ? '?' : ''}`}</strong>
           </span>
-          <span class={you.rank !== null ? 'ligungi-ranking-mode__rank' : 'ligungi-ranking-mode__provisional'}>
-            {standingText(you, t.ranking.provisional)}
-          </span>
+          <span class={you.rank !== null ? 'ligungi-ranking-mode__rank' : 'ligungi-ranking-mode__provisional'}>{standingText(you, t.ranking.provisional)}</span>
         </span>
       )}
     </a>

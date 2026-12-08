@@ -292,7 +292,15 @@ export class DiscordLinks {
            access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
            tier = null, metadata = null, paused = 0, linked_at = excluded.linked_at, synced_at = null`,
       )
-      .run(userId, me.id, me.username, seal(config.tokenKey, tokens.access_token), seal(config.tokenKey, tokens.refresh_token), this.#now() + tokens.expires_in * 1000, this.#now());
+      .run(
+        userId,
+        me.id,
+        me.username,
+        seal(config.tokenKey, tokens.access_token),
+        seal(config.tokenKey, tokens.refresh_token),
+        this.#now() + tokens.expires_in * 1000,
+        this.#now(),
+      );
     await this.sync(userId, true).catch((error: unknown) => logFailure('first sync', error));
     return 'linked';
   }
@@ -476,11 +484,7 @@ export class DiscordLinks {
     });
   }
 
-  async #call(
-    method: string,
-    path: string,
-    options: { bearer?: string; bot?: string; json?: unknown; form?: Record<string, string> },
-  ): Promise<unknown> {
+  async #call(method: string, path: string, options: { bearer?: string; bot?: string; json?: unknown; form?: Record<string, string> }): Promise<unknown> {
     const headers: Record<string, string> = {};
     if (options.bearer) headers.authorization = `Bearer ${options.bearer}`;
     if (options.bot) headers.authorization = `Bot ${options.bot}`;

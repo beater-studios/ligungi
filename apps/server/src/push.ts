@@ -152,7 +152,10 @@ export class Push {
 
   /** What the data download says about the devices: the push service and when each was turned on, never the keys. */
   exportFor(userId: string): Array<{ service: string; createdAt: number }> {
-    const rows = this.#db.prepare('select endpoint, created_at from push_subscriptions where user_id = ? order by created_at').all(userId) as Array<{ endpoint: string; created_at: number }>;
+    const rows = this.#db.prepare('select endpoint, created_at from push_subscriptions where user_id = ? order by created_at').all(userId) as Array<{
+      endpoint: string;
+      created_at: number;
+    }>;
     return rows.map((row) => ({ service: new URL(row.endpoint).hostname, createdAt: row.created_at }));
   }
 

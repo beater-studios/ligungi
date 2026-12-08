@@ -110,7 +110,10 @@ const parse = (source: string): Node[] => {
       skipSpace();
       if (source[i] !== '{') fail(`expected { after ${key}`);
       i++;
-      branches.set(key, parseText(type !== 'select' || inPlural, (c) => c === '}'));
+      branches.set(
+        key,
+        parseText(type !== 'select' || inPlural, (c) => c === '}'),
+      );
       if (source[i] !== '}') fail('unclosed branch');
       i++;
     }

@@ -2,7 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { type FriendView, type GameSummary, type GameView, type LeaderEntry, type Leaderboard, type LobbyView, type PlayersView, type RankingView, type ModeStats, type Crosstable, type UserProfile, type UserSearchResult } from '@ligungi/protocol';
+import {
+  type FriendView,
+  type GameSummary,
+  type GameView,
+  type LeaderEntry,
+  type Leaderboard,
+  type LobbyView,
+  type PlayersView,
+  type RankingView,
+  type ModeStats,
+  type Crosstable,
+  type UserProfile,
+  type UserSearchResult,
+} from '@ligungi/protocol';
 import { Client, casual, makeModerator, play, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -136,7 +149,9 @@ describe('community', () => {
     const { db } = server.app;
     const set = (name: string, mode: string, rating: number, deviation: number, games: number, playedAt = Date.now()) =>
       db
-        .prepare('insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at) select id, ?, ?, ?, 0.06, ?, ? from users where username = ?')
+        .prepare(
+          'insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at) select id, ?, ?, ?, 0.06, ?, ? from users where username = ?',
+        )
         .run(mode, rating, deviation, games, playedAt, name);
     set('Netero', 'advanced', 2100.4, 60, 40);
     set('Zeno', 'advanced', 1950, 80, 25);
@@ -173,7 +188,9 @@ describe('community', () => {
     const { db } = server.app;
     const set = (name: string, mode: string, rating: number, deviation: number, games: number, playedAt = Date.now()) =>
       db
-        .prepare('insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at) select id, ?, ?, ?, 0.06, ?, ? from users where username = ?')
+        .prepare(
+          'insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at) select id, ?, ?, ?, 0.06, ?, ? from users where username = ?',
+        )
         .run(mode, rating, deviation, games, playedAt, name);
     set('Netero', 'advanced', 2100, 60, 40);
     set('Zeno', 'advanced', 1950, 80, 25);
@@ -251,8 +268,7 @@ describe('community', () => {
     const lossAsBlack = await finish(c, a, { ...casual, mode: 'beginner' }, a);
     const ratedWin = await finish(a, b, { ...casual, rated: true }, b);
 
-    const history = async (query: string) =>
-      (await a.request<GameSummary[]>('GET', `/api/users/biscuit/games${query}`)).data.map((game) => game.id);
+    const history = async (query: string) => (await a.request<GameSummary[]>('GET', `/api/users/biscuit/games${query}`)).data.map((game) => game.id);
     expect(await history('')).toEqual([ratedWin, lossAsBlack, winVsWing]);
     expect(await history('?result=win')).toEqual([ratedWin, winVsWing]);
     expect(await history('?result=loss')).toEqual([lossAsBlack]);
@@ -280,8 +296,18 @@ describe('community', () => {
 
     // The record between two players, from either side; only their id and name leave the server.
     const crosstable = (await a.request<Crosstable>('GET', '/api/crosstable/biscuit/wing')).data;
-    expect(crosstable).toMatchObject({ wins: [2, 0], draws: 0, recent: [{ id: winVsWing, winner: 0 }, { id: ratedWin, winner: 0 }] });
-    expect(crosstable.users.map((user) => Object.keys(user).sort())).toEqual([['id', 'name'], ['id', 'name']]);
+    expect(crosstable).toMatchObject({
+      wins: [2, 0],
+      draws: 0,
+      recent: [
+        { id: winVsWing, winner: 0 },
+        { id: ratedWin, winner: 0 },
+      ],
+    });
+    expect(crosstable.users.map((user) => Object.keys(user).sort())).toEqual([
+      ['id', 'name'],
+      ['id', 'name'],
+    ]);
     expect((await a.request<Crosstable>('GET', '/api/crosstable/wing/biscuit')).data).toMatchObject({ wins: [0, 2], recent: [{ winner: 1 }, { winner: 1 }] });
     expect((await a.request<Crosstable>('GET', '/api/crosstable/wing/zushi')).data).toMatchObject({ wins: [0, 0], draws: 0, recent: [] });
     expect((await a.request('GET', '/api/crosstable/biscuit/ghost')).status).toBe(404);
@@ -318,7 +344,11 @@ describe('rating history', () => {
     expect(stats.lowest?.rating).toBe(Math.min(win!.rating, loss!.rating));
     // Ponzu created both challenges with White.
     expect(stats.byColor).toEqual({ white: { wins: 1, draws: 0, losses: 1 }, black: { wins: 0, draws: 0, losses: 0 } });
-    expect(stats.byLength).toEqual([{ wins: 1, draws: 0, losses: 1 }, { wins: 0, draws: 0, losses: 0 }, { wins: 0, draws: 0, losses: 0 }]);
+    expect(stats.byLength).toEqual([
+      { wins: 1, draws: 0, losses: 1 },
+      { wins: 0, draws: 0, losses: 0 },
+      { wins: 0, draws: 0, losses: 0 },
+    ]);
     expect((await a.request<ModeStats>('GET', '/api/users/ponzu/stats/advanced')).data.history).toEqual([]);
     expect((await a.request('GET', '/api/users/ponzu/stats/nope')).status).toBe(400);
 

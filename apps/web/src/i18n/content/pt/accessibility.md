@@ -2,7 +2,7 @@ O ligungi quer que todo mundo possa jogar Gungi, inclusive quem não enxerga o t
 
 ## Situação de conformidade
 
-A meta são as [Diretrizes de Acessibilidade para Conteúdo Web](wcag) (WCAG) 2.2, nível AA. O ligungi está **parcialmente conforme**: a maior parte do site atende, mas algumas partes ainda não atendem por completo (veja as limitações conhecidas abaixo). A avaliação é nossa; o site não passou por auditoria de uma organização externa.
+A meta são as [Diretrizes de Acessibilidade para Conteúdo Web](wcag) (WCAG) 2.2, nível AA. O ligungi está **totalmente conforme**: todas as páginas do site atendem a todos os critérios de sucesso dos níveis A e AA. A avaliação é nossa, feita em 7 de dezembro de 2026 seguindo o método de avaliação do W3C, e está descrita num [relatório de conformidade](conformance); o site não passou por auditoria de uma organização externa.
 
 ## O que ajuda
 
@@ -19,7 +19,7 @@ A meta são as [Diretrizes de Acessibilidade para Conteúdo Web](wcag) (WCAG) 2.
 
 - Uma verificação automática ([axe](axe)) roda em todas as telas nos testes do site, com o modo para leitores de tela ligado e desligado, e toda mudança precisa passar nela antes de entrar. Ela também confere que cada tela tem um título principal.
 - Cada tela com tabuleiro foi testada num navegador com o teclado e o modo para leitores de tela: o foco, o tabuleiro escondido dos leitores de tela, os anúncios, os lances e comandos digitados.
-- O contraste das cores é conferido à mão nos dois temas, porque a verificação automática não consegue medir.
+- Todas as páginas também foram conferidas num navegador de verdade, com e sem conta, nos dois temas, em tamanho de computador e na largura de um celular pequeno: o axe com contraste das cores e tamanho dos alvos, depois o foco do teclado pela página inteira, espaçamento de texto maior, as bordas dos campos de formulário e nenhuma rolagem para os lados.
 
 ## Limitações conhecidas
 

@@ -60,8 +60,18 @@ interface Layout {
 }
 
 const LAYOUTS: Record<'instagram' | 'x', Layout> = {
-  instagram: { width: 1080, height: 1350, podium: { cx: 540, step: 300, floor: 1150, scale: 1.15 }, text: { x: 540, align: 'center', lines: [120, 270, 335, 1265], scale: 1 } },
-  x: { width: 1200, height: 675, podium: { cx: 880, step: 190, floor: 640, scale: 0.62 }, text: { x: 70, align: 'left', lines: [110, 250, 310, 590], scale: 0.85 } },
+  instagram: {
+    width: 1080,
+    height: 1350,
+    podium: { cx: 540, step: 300, floor: 1150, scale: 1.15 },
+    text: { x: 540, align: 'center', lines: [120, 270, 335, 1265], scale: 1 },
+  },
+  x: {
+    width: 1200,
+    height: 675,
+    podium: { cx: 880, step: 190, floor: 640, scale: 0.62 },
+    text: { x: 70, align: 'left', lines: [110, 250, 310, 590], scale: 0.85 },
+  },
 };
 
 /** Draws the podium image: the site's name, the Arena and its date, the three steps with trophies and points, and when the next one is. */
@@ -73,7 +83,14 @@ const drawPodium = async (t: Messages, view: ArenaView, layout: Layout): Promise
   canvas.height = layout.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const glow = ctx.createRadialGradient(layout.podium.cx, layout.height * 0.35, 0, layout.podium.cx, layout.height * 0.35, Math.max(layout.width, layout.height) * 0.8);
+  const glow = ctx.createRadialGradient(
+    layout.podium.cx,
+    layout.height * 0.35,
+    0,
+    layout.podium.cx,
+    layout.height * 0.35,
+    Math.max(layout.width, layout.height) * 0.8,
+  );
   glow.addColorStop(0, '#2b2723');
   glow.addColorStop(1, '#161512');
   ctx.fillStyle = glow;
@@ -99,7 +116,16 @@ const drawPodium = async (t: Messages, view: ArenaView, layout: Layout): Promise
   ctx.font = `700 ${Math.round(88 * k)}px ${family}`;
   ctx.fillText(t.arena.title, text.x, text.lines[1]!);
   ctx.fillStyle = '#8f8a83';
-  fitText(ctx, [formatDate(t, view.startsAt), t.arena.playersCount(view.players), seasonLabel(t, view.season)].join(' · '), text.x, text.lines[2]!, text.align === 'center' ? layout.width - 120 : 400, 400, Math.round(36 * k), family);
+  fitText(
+    ctx,
+    [formatDate(t, view.startsAt), t.arena.playersCount(view.players), seasonLabel(t, view.season)].join(' · '),
+    text.x,
+    text.lines[2]!,
+    text.align === 'center' ? layout.width - 120 : 400,
+    400,
+    Math.round(36 * k),
+    family,
+  );
   ctx.fillStyle = '#c9c4bd';
   fitText(ctx, t.arena.imageFooter, text.x, text.lines[3]!, text.align === 'center' ? layout.width - 120 : 400, 400, Math.round(32 * k), family);
 

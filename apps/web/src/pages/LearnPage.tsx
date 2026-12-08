@@ -2,18 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { pieceName } from '@ligungi/board';
-import {
-  MODES,
-  ROLES,
-  ROLE_INFO,
-  emptyBoard,
-  emptyHand,
-  reachableSquares,
-  squareAt,
-  type Position,
-  type Role,
-  type Square,
-} from '@ligungi/engine';
+import { MODES, ROLES, ROLE_INFO, emptyBoard, emptyHand, reachableSquares, squareAt, type Position, type Role, type Square } from '@ligungi/engine';
 import { useEffect, useState } from 'preact/hooks';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { PieceGlyph } from '../components/PieceGlyph.tsx';
@@ -150,7 +139,13 @@ export const LearnPage = () => {
           <p>{l.piecesHint}</p>
           <div class="ligungi-learn__pieces" role="group" aria-label={titles.pieces}>
             {ROLES.map((r) => (
-              <button key={r} type="button" class={`ligungi-learn__piece${r === role ? ' is-selected' : ''}`} aria-pressed={r === role} onClick={() => setRole(r)}>
+              <button
+                key={r}
+                type="button"
+                class={`ligungi-learn__piece${r === role ? ' is-selected' : ''}`}
+                aria-pressed={r === role}
+                onClick={() => setRole(r)}
+              >
                 <span class="gg-palette ligungi-learn__glyph" aria-hidden="true">
                   <span class="gg-mini-piece white">
                     <PieceGlyph role={r} />
@@ -170,11 +165,25 @@ export const LearnPage = () => {
             role={role}
             head={
               <div class="ligungi-learn__nav">
-                <button type="button" class="button button-empty" data-icon={icons.JumpPrev} aria-label={l.previousPiece} title={l.previousPiece} onClick={() => step(-1)} />
+                <button
+                  type="button"
+                  class="button button-empty"
+                  data-icon={icons.JumpPrev}
+                  aria-label={l.previousPiece}
+                  title={l.previousPiece}
+                  onClick={() => step(-1)}
+                />
                 <h3>
                   <span lang="ja">{ROLE_INFO[role].kanji}</span> {pieceName(role, pieceNames)}
                 </h3>
-                <button type="button" class="button button-empty" data-icon={icons.JumpNext} aria-label={l.nextPiece} title={l.nextPiece} onClick={() => step(1)} />
+                <button
+                  type="button"
+                  class="button button-empty"
+                  data-icon={icons.JumpNext}
+                  aria-label={l.nextPiece}
+                  title={l.nextPiece}
+                  onClick={() => step(1)}
+                />
               </div>
             }
             description={notes[role] && <p>{notes[role]}</p>}

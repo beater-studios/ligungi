@@ -26,9 +26,19 @@ describe('blocking a player', () => {
     expect((await gon.request('POST', '/api/users/Gon/block')).data).toMatchObject({ code: 'cannotBlockSelf' });
     expect((await gon.request('POST', '/api/users/Killua/block')).data).toMatchObject({ blocked: true, followed: false, followers: 0 });
     expect((await gon.request<string[]>('GET', '/api/account/blocks')).data).toEqual(['Killua']);
-    expect((await gon.request<UserProfile>('GET', '/api/users/Killua')).data).toMatchObject({ blocked: true, followed: false, canFollow: false, canChallenge: false });
+    expect((await gon.request<UserProfile>('GET', '/api/users/Killua')).data).toMatchObject({
+      blocked: true,
+      followed: false,
+      canFollow: false,
+      canChallenge: false,
+    });
     // The blocked player sees no block, only that they can no longer reach the other.
-    expect((await killua.request<UserProfile>('GET', '/api/users/Gon')).data).toMatchObject({ blocked: false, followed: false, canFollow: false, canChallenge: false });
+    expect((await killua.request<UserProfile>('GET', '/api/users/Gon')).data).toMatchObject({
+      blocked: false,
+      followed: false,
+      canFollow: false,
+      canChallenge: false,
+    });
     expect((await killua.request('POST', '/api/users/Gon/follow')).data).toMatchObject({ code: 'followRefused' });
     await killua.connect();
     expect((await killua.request('POST', '/api/challenges', { ...casual, to: 'Gon' })).data).toMatchObject({ code: 'challengeRefused' });
@@ -90,7 +100,10 @@ describe('blocking a player', () => {
     }
     // Two moves first: a game without them is aborted, not resigned.
     let view: GameView = await gon.waitGame(id, () => true);
-    for (const [mover, other] of [[gon, killua], [killua, gon]] as const) {
+    for (const [mover, other] of [
+      [gon, killua],
+      [killua, gon],
+    ] as const) {
       const next = view.moves.length + 1;
       mover.send({ t: 'move', game: id, move: firstMove(view), ply: view.moves.length });
       [view] = await Promise.all([mover.waitGame(id, (g) => g.moves.length === next), other.waitGame(id, (g) => g.moves.length === next)]);

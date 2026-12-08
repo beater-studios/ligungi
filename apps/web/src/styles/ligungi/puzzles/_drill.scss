@@ -39,6 +39,12 @@
     font-size: 0.9em;
   }
 
+  &__login a {
+    display: inline-block;
+    min-height: 24px;
+    padding-block: 0.2rem;
+  }
+
   &__filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

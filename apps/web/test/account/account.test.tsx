@@ -107,7 +107,10 @@ describe('two-step verification', () => {
     server
       .get('/api/account/two-factor', (): TwoFactorView => ({ enabled, recoveryCodesLeft: enabled ? 10 : 0 }))
       .get('/api/account/sessions', [])
-      .post('/api/account/two-factor/setup', { secret: 'ABCDEFGHIJKLMNOP', uri: 'otpauth://totp/ligungi:alice?secret=ABCDEFGHIJKLMNOP&issuer=ligungi' } satisfies TwoFactorSetup)
+      .post('/api/account/two-factor/setup', {
+        secret: 'ABCDEFGHIJKLMNOP',
+        uri: 'otpauth://totp/ligungi:alice?secret=ABCDEFGHIJKLMNOP&issuer=ligungi',
+      } satisfies TwoFactorSetup)
       .post('/api/account/two-factor/enable', () => {
         enabled = true;
         return { recoveryCodes: ['aaaa-bbbb', 'cccc-dddd'], revoked: 2 };
@@ -194,9 +197,12 @@ describe('privacy', () => {
     server
       .get('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone' })
       .get('/api/account/blocks', [])
-      .post('/api/account/settings', (call) => (fail ? failure(500, 'internal', 'Server error') : { challengePolicy: 'everyone', followPolicy: 'everyone', ...(call.body as object) }));
+      .post('/api/account/settings', (call) =>
+        fail ? failure(500, 'internal', 'Server error') : { challengePolicy: 'everyone', followPolicy: 'everyone', ...(call.body as object) },
+      );
     await openSite('/account/privacy', { account: ALICE });
-    const option = (name: string, label: string) => findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
+    const option = (name: string, label: string) =>
+      findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
 
     await click(option('acc-challenges', 'Nobody'));
     expect(server.callsTo('/api/account/settings', 'POST')[0]?.body).toEqual({ challengePolicy: 'nobody' });
@@ -279,7 +285,9 @@ describe('Discord', () => {
   });
 
   it('shows the result of linking once, when Discord sends the player back', async () => {
-    server.get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails).get('/api/account/discord', { enabled: true, link: null } satisfies DiscordLinkView);
+    server
+      .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
+      .get('/api/account/discord', { enabled: true, link: null } satisfies DiscordLinkView);
     await openSite('/account?discord=taken', { account: ALICE });
     expect(find('.ligungi-discord-link').textContent).toContain('That Discord account is already linked to another ligungi account.');
     expect(window.location.search).toBe('');

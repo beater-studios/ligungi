@@ -113,7 +113,14 @@ export type ArenaEvent =
       readonly next: number | null;
     }
   | { readonly kind: 'canceled'; readonly arena: string; readonly joined: number; readonly next: number | null }
-  | { readonly kind: 'season'; readonly season: string; readonly champion: UserRef; readonly points: number; readonly counted: number; readonly players: number };
+  | {
+      readonly kind: 'season';
+      readonly season: string;
+      readonly champion: UserRef;
+      readonly points: number;
+      readonly counted: number;
+      readonly players: number;
+    };
 
 export interface ArenasOptions {
   readonly now: () => number;
@@ -192,7 +199,17 @@ export class Arenas {
         `insert into arenas (id, status, mode, clock_initial, clock_increment, duration, min_players, starts_at, season, created_at)
          values (?, 'created', ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, ARENA.mode, ARENA.timeControl.initial, ARENA.timeControl.increment, durationMinutes, ARENA.minPlayers, startsAt, arenaSeason(startsAt), this.#options.now());
+      .run(
+        id,
+        ARENA.mode,
+        ARENA.timeControl.initial,
+        ARENA.timeControl.increment,
+        durationMinutes,
+        ARENA.minPlayers,
+        startsAt,
+        arenaSeason(startsAt),
+        this.#options.now(),
+      );
     return id;
   }
 
@@ -245,7 +262,9 @@ export class Arenas {
     const now = this.#options.now();
     const counts = row !== undefined && row.status === 'started' && room.status === 'ended' && now < this.#endsAt(row);
     if (!counts) {
-      this.#db.prepare('update arena_pairings set status = ?, winner = ?, ended_at = ? where game_id = ?').run(room.status === 'ended' ? 'ended' : 'aborted', room.outcome?.winner ?? null, now, room.id);
+      this.#db
+        .prepare('update arena_pairings set status = ?, winner = ?, ended_at = ? where game_id = ?')
+        .run(room.status === 'ended' ? 'ended' : 'aborted', room.outcome?.winner ?? null, now, room.id);
       // A game aborted because someone never moved: whoever is no longer on the page is paused, as on lichess, so they
       // do not keep getting paired (and keep the next opponent waiting a minute) until they come back.
       if (row?.status === 'started' && room.status === 'aborted') {
@@ -265,7 +284,8 @@ export class Arenas {
     for (const color of ['white', 'black'] as const) {
       const userId = color === 'white' ? pairing.white_user : pairing.black_user;
       if (!userId) continue;
-      const player = this.#db.prepare('select streak, drew from arena_players where arena_id = ? and user_id = ?').get(row.id, userId) as { streak: number; drew: number } | undefined;
+      const player = this.#db.prepare('select streak, drew from arena_players where arena_id = ? and user_id = ?').get(row.id, userId) as
+        { streak: number; drew: number } | undefined;
       if (!player) continue;
       const winner = room.outcome?.winner ?? null;
       const result = winner === null ? 'draw' : winner === color ? 'win' : 'loss';
@@ -330,12 +350,14 @@ export class Arenas {
          from trophies where user_id = ?`,
       )
       .get(userId) as { champion: number | null; podium: number | null; top: number | null; seasons: number | null };
-    const seasonIds = (this.#db
-      .prepare(
-        `select distinct arenas.season from arena_players join arenas on arenas.id = arena_players.arena_id
+    const seasonIds = (
+      this.#db
+        .prepare(
+          `select distinct arenas.season from arena_players join arenas on arenas.id = arena_players.arena_id
          where arena_players.user_id = ? and arena_players.games > 0 and arenas.status = 'finished' order by arenas.season desc`,
-      )
-      .all(userId) as Array<{ season: string }>).map((r) => r.season);
+        )
+        .all(userId) as Array<{ season: string }>
+    ).map((r) => r.season);
     // Newest first by date: sorting the ids as text would put `S0` after every later season.
     const seasons = seasonIds
       .sort((a, b) => seasonRange(b).from - seasonRange(a).from)
@@ -345,9 +367,15 @@ export class Arenas {
         return view && mine ? [{ season: id, rank: mine.rank, players: view.standings.length, points: mine.points, arenas: mine.arenas, over: view.over }] : [];
       });
     const arenas = this.#db
-      .prepare(`select count(*) as n from arena_players join arenas on arenas.id = arena_players.arena_id where user_id = ? and games > 0 and arenas.status = 'finished'`)
+      .prepare(
+        `select count(*) as n from arena_players join arenas on arenas.id = arena_players.arena_id where user_id = ? and games > 0 and arenas.status = 'finished'`,
+      )
       .get(userId) as { n: number };
-    const trophies = (this.#db.prepare('select * from trophies where user_id = ? order by created_at desc, id desc limit ?').all(userId, PROFILE_TROPHIES) as unknown as TrophyRow[]).flatMap((t) => this.#trophyView(t));
+    const trophies = (
+      this.#db
+        .prepare('select * from trophies where user_id = ? order by created_at desc, id desc limit ?')
+        .all(userId, PROFILE_TROPHIES) as unknown as TrophyRow[]
+    ).flatMap((t) => this.#trophyView(t));
     const history = this.#db
       .prepare(
         `select arenas.id, arenas.starts_at, arena_players.rank, arena_players.games, arena_players.score,
@@ -377,8 +405,13 @@ export class Arenas {
   season(id: string): SeasonView | null {
     if (!isSeason(id)) return null;
     const range = seasonRange(id);
-    const arenas = this.#db.prepare(`select id, starts_at from arenas where season = ? and status = 'finished' order by starts_at`).all(id) as Array<{ id: string; starts_at: number }>;
-    const upcoming = this.#db.prepare(`select id, starts_at from arenas where season = ? and status in ('created', 'started') order by starts_at`).all(id) as Array<{ id: string; starts_at: number }>;
+    const arenas = this.#db.prepare(`select id, starts_at from arenas where season = ? and status = 'finished' order by starts_at`).all(id) as Array<{
+      id: string;
+      starts_at: number;
+    }>;
+    const upcoming = this.#db
+      .prepare(`select id, starts_at from arenas where season = ? and status in ('created', 'started') order by starts_at`)
+      .all(id) as Array<{ id: string; starts_at: number }>;
     const counted = seasonCounted(arenas.length);
     const rows = this.#db
       .prepare(
@@ -393,7 +426,8 @@ export class Arenas {
       entry.scores.set(row.arena_id, row.score);
       byUser.set(row.user_id, entry);
     }
-    const champion = (this.#db.prepare('select champion_id from arena_seasons where season = ?').get(id) as { champion_id: string | null } | undefined)?.champion_id ?? null;
+    const champion =
+      (this.#db.prepare('select champion_id from arena_seasons where season = ?').get(id) as { champion_id: string | null } | undefined)?.champion_id ?? null;
     const standings = [...byUser.values()]
       .map(({ user, scores }) => {
         const best = [...scores.values()].sort((a, b) => b - a);
@@ -424,15 +458,19 @@ export class Arenas {
 
   /** Once a season is over, its champion gets the season trophy, if at least `ARENA.minPlayers` played in it. */
   #awardSeasons(now: number): void {
-    const due = (this.#db
-      .prepare(`select distinct season from arenas where status = 'finished' and season not in (select season from arena_seasons)`)
-      .all() as Array<{ season: string }>).filter(({ season }) => isSeason(season) && now >= seasonRange(season).to);
+    const due = (
+      this.#db.prepare(`select distinct season from arenas where status = 'finished' and season not in (select season from arena_seasons)`).all() as Array<{
+        season: string;
+      }>
+    ).filter(({ season }) => isSeason(season) && now >= seasonRange(season).to);
     for (const { season } of due) {
       const view = this.season(season)!;
       const players = view.standings.length;
       const winner = players >= ARENA.minPlayers ? view.standings[0] : undefined;
       const last = view.arenas[view.arenas.length - 1]!;
-      this.#db.prepare('insert into arena_seasons (season, champion_id, players, awarded_at) values (?, ?, ?, ?)').run(season, winner?.user.id ?? null, players, now);
+      this.#db
+        .prepare('insert into arena_seasons (season, champion_id, players, awarded_at) values (?, ?, ?, ?)')
+        .run(season, winner?.user.id ?? null, players, now);
       if (!winner) continue;
       this.#db
         .prepare(`insert into trophies (user_id, kind, arena_id, place, players, season, created_at) values (?, 'seasonChampion', ?, 1, ?, ?, ?)`)
@@ -444,7 +482,9 @@ export class Arenas {
 
   /** The trophies in a data export. */
   exportFor(userId: string): TrophyView[] {
-    return (this.#db.prepare('select * from trophies where user_id = ? order by created_at').all(userId) as unknown as TrophyRow[]).flatMap((t) => this.#trophyView(t));
+    return (this.#db.prepare('select * from trophies where user_id = ? order by created_at').all(userId) as unknown as TrophyRow[]).flatMap((t) =>
+      this.#trophyView(t),
+    );
   }
 
   #trophyView(row: TrophyRow): TrophyView[] {
@@ -474,9 +514,11 @@ export class Arenas {
   }
 
   #joined(arenaId: string): number {
-    return (this.#db
-      .prepare(`select count(*) as n from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`)
-      .get(arenaId) as { n: number }).n;
+    return (
+      this.#db
+        .prepare(`select count(*) as n from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`)
+        .get(arenaId) as { n: number }
+    ).n;
   }
 
   #joinedIds(arenaId: string): string[] {
@@ -508,7 +550,8 @@ export class Arenas {
   }
 
   #nextStart(): number | null {
-    const next = this.#db.prepare(`select starts_at from arenas where status = 'created' order by starts_at limit 1`).get() as { starts_at: number } | undefined;
+    const next = this.#db.prepare(`select starts_at from arenas where status = 'created' order by starts_at limit 1`).get() as
+      { starts_at: number } | undefined;
     return next?.starts_at ?? null;
   }
 
@@ -528,7 +571,9 @@ export class Arenas {
       }
     }
     const players = this.#db
-      .prepare(`select arena_players.*, users.username from arena_players join users on users.id = arena_players.user_id where arena_id = ? and paused = 0 and ${NOT_BANNED}`)
+      .prepare(
+        `select arena_players.*, users.username from arena_players join users on users.id = arena_players.user_id where arena_id = ? and paused = 0 and ${NOT_BANNED}`,
+      )
       .all(row.id) as unknown as PlayerRow[];
     const sessions = new Map<string, { session: string; name: string }>();
     const candidates: PairingCandidate[] = [];
@@ -541,7 +586,14 @@ export class Arenas {
       sessions.set(player.user_id, { session, name: player.username });
       const lastOpponent = last ? (last.white_user === player.user_id ? last.black_user : last.white_user) : null;
       const freeSince = last?.ended_at ?? Math.max(row.started_at ?? row.starts_at, player.joined_at);
-      candidates.push({ id: player.user_id, score: player.score, rating: player.rating, lastOpponent, colorBalance: balance.get(player.user_id) ?? 0, freeSince });
+      candidates.push({
+        id: player.user_id,
+        score: player.score,
+        rating: player.rating,
+        lastOpponent,
+        colorBalance: balance.get(player.user_id) ?? 0,
+        freeSince,
+      });
     }
     const pairs = pairCandidates(candidates, this.#options.random);
     for (const pair of pairs) {
@@ -557,7 +609,9 @@ export class Arenas {
       });
       const rating = (color: Color) => room.seats[color].rating ?? Math.round(this.#users.rating(room.seats[color].userId!, row.mode).rating);
       this.#db
-        .prepare(`insert into arena_pairings (game_id, arena_id, white_user, black_user, white_rating, black_rating, status, created_at) values (?, ?, ?, ?, ?, ?, 'started', ?)`)
+        .prepare(
+          `insert into arena_pairings (game_id, arena_id, white_user, black_user, white_rating, black_rating, status, created_at) values (?, ?, ?, ?, ?, ?, 'started', ?)`,
+        )
         .run(room.id, row.id, pair.white, pair.black, rating('white'), rating('black'), now);
       this.#options.gameStarted(room);
     }
@@ -619,7 +673,8 @@ export class Arenas {
       .sort((a, b) => (b.seats.white.rating ?? 0) + (b.seats.black.rating ?? 0) - ((a.seats.white.rating ?? 0) + (a.seats.black.rating ?? 0)))
       .map((room) => room.summary());
     const you = (viewerId: string) => {
-      const me = this.#db.prepare('select paused from arena_players where arena_id = ? and user_id = ?').get(row.id, viewerId) as { paused: number } | undefined;
+      const me = this.#db.prepare('select paused from arena_players where arena_id = ? and user_id = ?').get(row.id, viewerId) as
+        { paused: number } | undefined;
       const game = ongoing.find((g) => g.players.white.user?.id === viewerId || g.players.black.user?.id === viewerId)?.id ?? null;
       return { joined: me !== undefined, paused: me?.paused === 1, game };
     };
@@ -667,7 +722,12 @@ export class Arenas {
       }
     }
     const trophies = new Map(
-      (this.#db.prepare(`select user_id, kind from trophies where arena_id = ? and kind != 'seasonChampion'`).all(row.id) as Array<{ user_id: string; kind: string }>).flatMap((t) => {
+      (
+        this.#db.prepare(`select user_id, kind from trophies where arena_id = ? and kind != 'seasonChampion'`).all(row.id) as Array<{
+          user_id: string;
+          kind: string;
+        }>
+      ).flatMap((t) => {
         const kind = TROPHY_KINDS.find((k) => k === t.kind);
         return kind ? [[t.user_id, kind] as const] : [];
       }),
@@ -720,10 +780,14 @@ export class Arenas {
 
   #summary(row: ArenaRow): ArenaSummary {
     const counts = this.#db
-      .prepare(`select count(*) as joined, sum(games > 0) as players from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`)
+      .prepare(
+        `select count(*) as joined, sum(games > 0) as players from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`,
+      )
       .get(row.id) as { joined: number; players: number | null };
     const winner = this.#db
-      .prepare(`select users.id, users.username from trophies join users on users.id = trophies.user_id where arena_id = ? and kind = 'arenaChampion' and ${NOT_BANNED}`)
+      .prepare(
+        `select users.id, users.username from trophies join users on users.id = trophies.user_id where arena_id = ? and kind = 'arenaChampion' and ${NOT_BANNED}`,
+      )
       .get(row.id) as { id: string; username: string } | undefined;
     return {
       id: row.id,

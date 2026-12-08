@@ -86,7 +86,10 @@ describe('the analysis board', () => {
   });
 
   it('opens a game of the site from the address, from the side of the player who played it', async () => {
-    server.get('/api/games/:id', gameView({ id: 'game0001', mode: 'advanced', moves: LINE, status: 'ended', outcome: { winner: 'black', reason: 'resign' }, you: 'black' }));
+    server.get(
+      '/api/games/:id',
+      gameView({ id: 'game0001', mode: 'advanced', moves: LINE, status: 'ended', outcome: { winner: 'black', reason: 'resign' }, you: 'black' }),
+    );
     await openSite('/analysis?game=game0001', { account: ALICE });
     expect(played()).toHaveLength(3);
     expect(find('.game__meta').textContent).toContain('Game game0001. New moves create a local variation.');

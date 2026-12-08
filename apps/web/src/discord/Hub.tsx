@@ -165,7 +165,12 @@ export const ActivityHubView = ({ state, hall, people, onOpen, onJoin, onClose, 
         <div class="ligungi-hub__who">
           <b>{r.mine ? a.yours : name}</b>
           <small>
-            {[r.mine || r.challenger.rating === null ? null : String(r.challenger.rating), t.modes[r.settings.mode], speedText(t, r.settings), a.youPlay(roomColor(r))]
+            {[
+              r.mine || r.challenger.rating === null ? null : String(r.challenger.rating),
+              t.modes[r.settings.mode],
+              speedText(t, r.settings),
+              a.youPlay(roomColor(r)),
+            ]
               .filter(Boolean)
               .join(' · ')}
           </small>

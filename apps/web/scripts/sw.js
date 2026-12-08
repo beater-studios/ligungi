@@ -92,12 +92,7 @@ const offered = (lang) => (lang && BUILD.langs.includes(lang) ? lang : undefined
 const langFor = async (url) => {
   const chosen = await caches.match(LANG_KEY, { cacheName: LANG_CACHE });
   const browser = (self.navigator.languages ?? []).map((tag) => tag.toLowerCase().split('-')[0]);
-  return (
-    offered(chosen && (await chosen.text())) ??
-    offered(url.searchParams.get('lang')) ??
-    browser.map(offered).find(Boolean) ??
-    'en'
-  );
+  return offered(chosen && (await chosen.text())) ?? offered(url.searchParams.get('lang')) ?? browser.map(offered).find(Boolean) ?? 'en';
 };
 
 /**
@@ -202,7 +197,12 @@ self.addEventListener('pushsubscriptionchange', (event) => {
       const key = event.oldSubscription?.options?.applicationServerKey;
       const next = event.newSubscription ?? (key ? await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }) : null);
       if (!next) return;
-      await fetch('/api/push/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next.toJSON()) });
+      await fetch('/api/push/subscribe', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(next.toJSON()),
+      });
     })().catch(() => undefined),
   );
 });

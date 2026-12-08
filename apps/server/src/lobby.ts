@@ -347,8 +347,7 @@ export class Lobby {
   }
 
   #start(settings: GameSettings, owner: Player, acceptor: Player): GameRoom {
-    const pickColor = (choice: GameSettings['color']): Color =>
-      choice === 'random' ? (this.#options.random() < 0.5 ? 'white' : 'black') : choice;
+    const pickColor = (choice: GameSettings['color']): Color => (choice === 'random' ? (this.#options.random() < 0.5 ? 'white' : 'black') : choice);
     const ownerColor = pickColor(settings.color);
     const room = this.#games.create({
       mode: settings.mode,

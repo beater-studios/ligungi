@@ -3,7 +3,19 @@
 
 import type { AppDeps } from '../app.ts';
 import { MODES, type Mode } from '@ligungi/engine';
-import { isErrorCode, LEADERBOARD_MAX, LEADERBOARD_TOP, MAX_BLOCKS, MAX_FOLLOWS, parseGameFilters, type FriendView, type Leaderboard, type UserProfile, type UserRef, type UserSearchResult } from '@ligungi/protocol';
+import {
+  isErrorCode,
+  LEADERBOARD_MAX,
+  LEADERBOARD_TOP,
+  MAX_BLOCKS,
+  MAX_FOLLOWS,
+  parseGameFilters,
+  type FriendView,
+  type Leaderboard,
+  type UserProfile,
+  type UserRef,
+  type UserSearchResult,
+} from '@ligungi/protocol';
 import { HttpError, intParam, sendJson, type Router } from '../http.ts';
 import { followingFeed, profileActivity } from '../feed.ts';
 import { requireUser } from './guards.ts';
@@ -29,9 +41,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       const query = ctx.url.searchParams.get('q')?.trim() ?? '';
       if (!/^[A-Za-z0-9_-]{2,20}$/.test(query)) return sendJson(ctx.res, 200, []);
       const online = onlineUsers(ctx.session.userId);
-      const results: UserSearchResult[] = users
-        .search(query, SEARCH_LIMIT)
-        .map((user) => ({ user, online: online.has(user.id) }));
+      const results: UserSearchResult[] = users.search(query, SEARCH_LIMIT).map((user) => ({ user, online: online.has(user.id) }));
       sendJson(ctx.res, 200, results);
     })
     .add('GET', '/api/users/:name', (ctx) => {
@@ -50,7 +60,10 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
         canChallenge: ctx.session.userId ? users.social.canChallenge(ctx.session.userId, user.id) : false,
         canFollow: ctx.session.userId ? users.social.canFollow(ctx.session.userId, user.id) : false,
         details: users.details(user.id),
-        playing: games.ongoing().filter((room) => room.colorOf('', user.id)).map((room) => room.summary()),
+        playing: games
+          .ongoing()
+          .filter((room) => room.colorOf('', user.id))
+          .map((room) => room.summary()),
         recent: games.history.recentFor(user.id, 20),
       };
       sendJson(ctx.res, 200, profile);
@@ -110,7 +123,11 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       sendJson(
         ctx.res,
         200,
-        games.history.counts(user.id, { ...(filters.mode ? { mode: filters.mode } : {}), ...(filters.color ? { color: filters.color } : {}), ...(vsId ? { vsId } : {}) }),
+        games.history.counts(user.id, {
+          ...(filters.mode ? { mode: filters.mode } : {}),
+          ...(filters.color ? { color: filters.color } : {}),
+          ...(vsId ? { vsId } : {}),
+        }),
       );
     })
     .add('POST', '/api/users/:name/follow', (ctx) => {

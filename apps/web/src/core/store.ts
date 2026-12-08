@@ -9,7 +9,7 @@ export interface Store<T> {
   subscribe(listener: () => void): () => void;
 }
 
-export const createStore = <T,>(initial: T): Store<T> => {
+export const createStore = <T>(initial: T): Store<T> => {
   let value = initial;
   const listeners = new Set<() => void>();
   return {
@@ -25,7 +25,7 @@ export const createStore = <T,>(initial: T): Store<T> => {
   };
 };
 
-export const useStore = <T,>(store: Store<T>): T => {
+export const useStore = <T>(store: Store<T>): T => {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const value = store.get();
   useEffect(() => {

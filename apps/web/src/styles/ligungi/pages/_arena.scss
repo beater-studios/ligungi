@@ -686,7 +686,11 @@ $c-arena-berserk: #e0691f;
   padding: 0.25em 0.55em;
   border-radius: 0.8em;
   background: color-mix(in srgb, #f3cd5b 18%, transparent);
-  color: #b5861c;
+  color: #f3cd5b;
+
+  html.light & {
+    color: #7a5a10;
+  }
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.06em;

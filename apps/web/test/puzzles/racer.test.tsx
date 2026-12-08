@@ -17,6 +17,7 @@ const { ALICE, BOB } = await import('../support/fixtures.ts');
 const { failure } = await import('../support/server.ts');
 const { submit, type } = await import('../support/site.tsx');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+const { ENGLISH } = await import('../../src/i18n/messages.ts');
 
 beforeEach(resetSite);
 
@@ -29,7 +30,9 @@ const MATES = PUZZLES.filter((puzzle) => {
 const quietMove = (puzzle: (typeof PUZZLES)[number]) => {
   const start = parseFen(puzzle.fen);
   return moveToString(
-    legalMoves(start).find((move) => moveToString(move) !== puzzle.line[0] && move.kind !== 'done' && !isMarshalAttacked(applyMove(start, move), opposite(start.turn)))!,
+    legalMoves(start).find(
+      (move) => moveToString(move) !== puzzle.line[0] && move.kind !== 'done' && !isMarshalAttacked(applyMove(start, move), opposite(start.turn)),
+    )!,
   );
 };
 
@@ -50,7 +53,14 @@ const race = (overrides: Partial<RaceView> = {}): RaceView => ({
 });
 
 const racing = (overrides: Partial<RaceView> = {}) =>
-  race({ status: 'racing', startsIn: 0, endsIn: 90_000, puzzles: MATES.map((puzzle) => puzzle.id), players: [player('alice', 0, true), player('bob', 0)], ...overrides });
+  race({
+    status: 'racing',
+    startsIn: 0,
+    endsIn: 90_000,
+    puzzles: MATES.map((puzzle) => puzzle.id),
+    players: [player('alice', 0, true), player('bob', 0)],
+    ...overrides,
+  });
 
 const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
 
@@ -83,6 +93,7 @@ describe('Puzzle Racer', () => {
     await settle(10);
     // Already racing and in it: nothing to join.
     expect(server.callsTo('/api/racer/race0001/join')).toEqual([]);
+    expect(pageText()).toContain(`${ENGLISH.modes[puzzleInfo(MATES[0]!).mode]}: `);
     await playOnBoard(MATES[0]!.line[0]!);
     expect(server.sent('raceMove')).toEqual([{ t: 'raceMove', race: 'race0001', puzzle: 0, move: MATES[0]!.line[0] }]);
 
@@ -108,7 +119,7 @@ describe('Puzzle Racer', () => {
     expect(server.sent('raceMove').at(-1)).toEqual({ t: 'raceMove', race: 'race0001', puzzle: 1, move: MATES[1]!.line[0] });
   });
 
-  it('in the screen reader mode, says how each puzzle ended and reads every racer\'s score', async () => {
+  it("in the screen reader mode, says how each puzzle ended and reads every racer's score", async () => {
     updatePrefs({ screenReader: true });
     server.get('/api/racer/:id', racing({ players: [player('alice', 2, true), player('bob', 5)], you: { index: 0, score: 2, combo: 1, skipUsed: false } }));
     await openSite('/racer/race0001', { account: ALICE });
@@ -130,7 +141,10 @@ describe('Puzzle Racer', () => {
 
   it('names the winner at the end, and races again', async () => {
     server
-      .get('/api/racer/:id', race({ status: 'finished', puzzles: MATES.map((puzzle) => puzzle.id), endsIn: 0, players: [player('alice', 7, true), player('bob', 4)] }))
+      .get(
+        '/api/racer/:id',
+        race({ status: 'finished', puzzles: MATES.map((puzzle) => puzzle.id), endsIn: 0, players: [player('alice', 7, true), player('bob', 4)] }),
+      )
       .post('/api/racer', { id: 'race0003' });
     await openSite('/racer/race0001', { account: ALICE });
     await settle(10);

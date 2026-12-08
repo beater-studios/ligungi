@@ -1,18 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  COLORS,
-  SQUARE_COUNT,
-  applyMove,
-  legalMoves,
-  moveToString,
-  parseFen,
-  phaseProblems,
-  type Color,
-  type Mode,
-  type Position,
-} from '@ligungi/engine';
+import { COLORS, SQUARE_COUNT, applyMove, legalMoves, moveToString, parseFen, phaseProblems, type Color, type Mode, type Position } from '@ligungi/engine';
 import type { UserRef } from './users.ts';
 
 /** `public` studies are listed and searchable, `unlisted` ones open only through their link, `private` ones only for their author. */
@@ -165,7 +154,8 @@ const sameSpot = (a: StudyShape, b: StudyShape): boolean =>
  */
 export const toggleShape = (shapes: readonly StudyShape[], shape: StudyShape): readonly StudyShape[] | 'limit' => {
   const existing = shapes.find((other) => sameSpot(other, shape));
-  if (existing) return existing.color === shape.color ? shapes.filter((other) => other !== existing) : shapes.map((other) => (other === existing ? shape : other));
+  if (existing)
+    return existing.color === shape.color ? shapes.filter((other) => other !== existing) : shapes.map((other) => (other === existing ? shape : other));
   const counts = shapeCounts(shapes);
   if (shape.kind === 'arrow' ? counts.arrows >= STUDY_ARROWS_MAX : counts.squares >= STUDY_SQUARES_MAX) return 'limit';
   return [...shapes, shape];

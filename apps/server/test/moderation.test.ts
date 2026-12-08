@@ -25,7 +25,9 @@ describe('moderation', () => {
 
     expect((await a.request('POST', '/api/reports', { username: 'kite', reason: 'other', details: '' })).data).toMatchObject({ code: 'cannotReportSelf' });
     expect((await a.request('POST', '/api/reports', { username: 'genthru', reason: 'nope', details: '' })).data).toMatchObject({ code: 'invalidReport' });
-    expect((await a.request('POST', '/api/reports', { username: 'genthru', reason: 'name', details: 'x'.repeat(501) })).data).toMatchObject({ code: 'invalidReport' });
+    expect((await a.request('POST', '/api/reports', { username: 'genthru', reason: 'name', details: 'x'.repeat(501) })).data).toMatchObject({
+      code: 'invalidReport',
+    });
     expect((await a.request('POST', '/api/reports', { username: 'genthru', reason: 'name', details: 'Nome ofensivo' })).status).toBe(200);
     expect((await a.request('POST', '/api/reports', { username: 'genthru', reason: 'behavior', details: '' })).data).toMatchObject({ code: 'alreadyReported' });
 
@@ -36,7 +38,11 @@ describe('moderation', () => {
     expect((await mod.request('POST', `/api/mod/reports/${report!.id}/close`, { resolution: ' ' })).data).toMatchObject({ code: 'reasonRequired' });
     expect((await mod.request('POST', `/api/mod/reports/${report!.id}/close`, { resolution: 'Nome trocado' })).status).toBe(200);
     expect((await mod.request<ReportView[]>('GET', '/api/mod/reports')).data).toEqual([]);
-    expect((await mod.request<ReportView[]>('GET', '/api/mod/reports?status=closed')).data[0]).toMatchObject({ status: 'closed', resolution: 'Nome trocado', closedBy: 'Netero' });
+    expect((await mod.request<ReportView[]>('GET', '/api/mod/reports?status=closed')).data[0]).toMatchObject({
+      status: 'closed',
+      resolution: 'Nome trocado',
+      closedBy: 'Netero',
+    });
 
     // Moderators are out of reach of other moderators, themselves included: only the server command changes them.
     expect((await mod.request('POST', '/api/mod/users/netero/suspend', { days: 1, reason: 'teste' })).data).toMatchObject({ code: 'cannotModerateModerator' });
@@ -89,17 +95,25 @@ describe('moderation', () => {
     makeModerator(server!, 'kurapika');
     let { id, view } = await startGame(a, b);
     view = await play(a, b, view);
-    expect((await mod.request('POST', '/api/mod/users/riehlvelt/rename', { username: 'Gido', reason: 'Nome ofensivo' })).data).toMatchObject({ code: 'usernameTaken' });
-    expect((await mod.request('POST', '/api/mod/users/riehlvelt/rename', { username: 'a b', reason: 'Nome ofensivo' })).data).toMatchObject({ code: 'invalidUsername' });
+    expect((await mod.request('POST', '/api/mod/users/riehlvelt/rename', { username: 'Gido', reason: 'Nome ofensivo' })).data).toMatchObject({
+      code: 'usernameTaken',
+    });
+    expect((await mod.request('POST', '/api/mod/users/riehlvelt/rename', { username: 'a b', reason: 'Nome ofensivo' })).data).toMatchObject({
+      code: 'invalidUsername',
+    });
     expect((await mod.request('POST', '/api/mod/users/riehlvelt/rename', { username: 'Player42', reason: 'Nome ofensivo' })).status).toBe(200);
     expect((await a.request<GameView>('GET', `/api/games/${id}`)).data.players.black.name).toBe('Player42');
     expect((await a.request('GET', '/api/users/riehlvelt')).status).toBe(404);
     expect((await a.request<UserProfile>('GET', '/api/users/player42')).data.user.name).toBe('Player42');
     expect(server.app.db.prepare('select count(*) as n from games where black_name = ?').get('Riehlvelt')).toEqual({ n: 0 });
-    expect((await mod.request<ModUserView>('GET', '/api/mod/users/player42')).data.log[0]).toMatchObject({ action: 'rename', target: 'Player42', details: 'Riehlvelt → Player42 · Nome ofensivo' });
+    expect((await mod.request<ModUserView>('GET', '/api/mod/users/player42')).data.log[0]).toMatchObject({
+      action: 'rename',
+      target: 'Player42',
+      details: 'Riehlvelt → Player42 · Nome ofensivo',
+    });
   });
 
-  it('counts page leaves on the player\'s own turn in rated games and shows them on reports about the game', async () => {
+  it("counts page leaves on the player's own turn in rated games and shows them on reports about the game", async () => {
     server = await startServer();
     const mod = client();
     const a = client();

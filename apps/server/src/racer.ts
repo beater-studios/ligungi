@@ -402,7 +402,9 @@ export class Racers {
     this.#db.exec('begin');
     try {
       if (!race.savedSet) {
-        this.#db.prepare('insert into race_sets (id, puzzles, public, created_at) values (?, ?, ?, ?)').run(race.setId, JSON.stringify(race.puzzles), race.kind === 'public' ? 1 : 0, at);
+        this.#db
+          .prepare('insert into race_sets (id, puzzles, public, created_at) values (?, ?, ?, ?)')
+          .run(race.setId, JSON.stringify(race.puzzles), race.kind === 'public' ? 1 : 0, at);
       }
       // A racer who never scored is not kept: no record to beat, and nothing to show as a ghost.
       for (const racer of race.racers) {
@@ -427,8 +429,11 @@ export class Racers {
 
   /** Every race of the player, oldest first, for the data export. */
   allResults(userId: string): Array<{ score: number; at: number }> {
-    return (this.#db.prepare('select score, created_at as at from race_results where user_id = ? order by created_at').all(userId) as Array<{ score: number; at: number }>).map(
-      ({ score, at }) => ({ score, at }),
-    );
+    return (
+      this.#db.prepare('select score, created_at as at from race_results where user_id = ? order by created_at').all(userId) as Array<{
+        score: number;
+        at: number;
+      }>
+    ).map(({ score, at }) => ({ score, at }));
   }
 }

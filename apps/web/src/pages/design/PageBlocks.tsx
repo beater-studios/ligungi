@@ -8,7 +8,11 @@ import { SupportCardView } from '../home/SupportCard.tsx';
 import { Example, Section } from './parts.tsx';
 
 export const PageBlocksSection = () => (
-  <Section id="pages" title="Page blocks" note="The redesigned pages (profile first) are built from these: a ligungi-page main, ligungi-card boxes, segmented tabs and chips.">
+  <Section
+    id="pages"
+    title="Page blocks"
+    note="The redesigned pages (profile first) are built from these: a ligungi-page main, ligungi-card boxes, segmented tabs and chips."
+  >
     <Example label="Card with avatar (.ligungi-card, .ligungi-avatar)">
       <div class="ligungi-card ligungi-ds__row" style={{ padding: '1rem' }}>
         <span class="ligungi-avatar" aria-hidden="true">
@@ -45,10 +49,22 @@ export const PageBlocksSection = () => (
     </Example>
     <Example label="Like toggle (study/StudyLike.tsx, .ligungi-study__like): a heart that turns red once pressed (aria-pressed), the count beside it, and for a guest a link to sign in">
       <div class="ligungi-ds__row">
-        <button type="button" class="button button-empty text ligungi-study__like" aria-pressed="false" aria-label="Like this study (3 likes)" data-icon={icons.HeartOutline}>
+        <button
+          type="button"
+          class="button button-empty text ligungi-study__like"
+          aria-pressed="false"
+          aria-label="Like this study (3 likes)"
+          data-icon={icons.HeartOutline}
+        >
           3
         </button>
-        <button type="button" class="button button-empty text ligungi-study__like" aria-pressed="true" aria-label="Like this study (4 likes)" data-icon={icons.Heart}>
+        <button
+          type="button"
+          class="button button-empty text ligungi-study__like"
+          aria-pressed="true"
+          aria-label="Like this study (4 likes)"
+          data-icon={icons.Heart}
+        >
           4
         </button>
         <a class="ligungi-study__like" href="#pages" data-icon={icons.HeartOutline}>
@@ -106,9 +122,10 @@ export const PageBlocksSection = () => (
         </li>
       </ul>
     </Example>
-    <Example label="Quick pairing (.ligungi-pools, .ligungi-pool)">
+    <Example label="Quick pairing (.ligungi-pools, .ligungi-pool; --suggested marks the mode's suggested clock)">
       <div class="ligungi-pools" style={{ maxWidth: '30rem' }}>
-        <button type="button" class="ligungi-pool">
+        <button type="button" class="ligungi-pool ligungi-pool--suggested">
+          <span class="ligungi-pool__suggested">Suggested</span>
           <span class="ligungi-pool__clock">10+5</span>
           <span class="ligungi-pool__kind">Rated</span>
           <span class="ligungi-pool__waiting is-waiting">2 waiting</span>
@@ -190,10 +207,16 @@ export const PageBlocksSection = () => (
         <button type="button" class="ligungi-ranking-pages__number active" aria-current="page">
           1
         </button>
-        <button type="button" class="ligungi-ranking-pages__number">2</button>
+        <button type="button" class="ligungi-ranking-pages__number">
+          2
+        </button>
         <span class="ligungi-ranking-pages__gap">…</span>
-        <button type="button" class="ligungi-ranking-pages__number">9</button>
-        <button type="button" class="ligungi-ranking-pages__step">Next</button>
+        <button type="button" class="ligungi-ranking-pages__number">
+          9
+        </button>
+        <button type="button" class="ligungi-ranking-pages__step">
+          Next
+        </button>
       </nav>
     </Example>
     <Example label="Discord hub (ActivityHubView): the home page inside the Discord Activity, with who is in the call, a form to open a room and the call's rooms and games">

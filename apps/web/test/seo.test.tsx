@@ -39,6 +39,21 @@ describe('search engine pages', () => {
     expect(towers).toContain(`<title>${t.seo.subpages.lesson(t.lessons.stages.towers.title)}</title>`);
   });
 
+  it('gives every route a title that says what it is, public or not', () => {
+    const t = messagesFor('en');
+    const title = (path: string, found = true) => headInfo(t, path, found).title;
+    expect(title('/settings')).toBe('Settings · ligungi');
+    expect(title('/account/security')).toBe('Account · ligungi');
+    expect(title('/@/someone')).toBe('someone · ligungi');
+    expect(title('/@/someone/insights')).toBe("someone's insights · ligungi");
+    expect(title('/abcd1234')).toBe('Gungi game · ligungi');
+    expect(title('/arena/season/S0')).toBe('Arena seasons · ligungi');
+    expect(title('/arena/abcd1234')).toBe(t.seo.pages.arena.title);
+    expect(title('/study/abcd1234')).toBe(t.seo.pages.studies.title);
+    expect(title('/abcd1234', false)).toBe('Page not found · ligungi');
+    expect(title('/faq')).toBe(t.seo.pages.faq.title);
+  });
+
   it('shows a lesson exercise as its stage, where the stage link leads', () => {
     const t = messagesFor('en');
     expect(headInfo(t, '/lessons/towers/2', true)).toEqual({ ...pageFor('/lessons/towers')!.text(t), noindex: false });

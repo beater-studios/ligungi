@@ -33,10 +33,12 @@ export const InsightsPage = ({ name }: { name: string }) => {
       .catch((err: Error) => setError(err.message));
   }, [name]);
 
-  const played = profile ? MODES.filter((m) => {
-    const record = profile.records[m];
-    return record.wins + record.draws + record.losses > 0;
-  }) : [];
+  const played = profile
+    ? MODES.filter((m) => {
+        const record = profile.records[m];
+        return record.wins + record.draws + record.losses > 0;
+      })
+    : [];
   const asked = new URLSearchParams(search).get('mode') as Mode | null;
   const mode: Mode | null = asked && (MODES as readonly string[]).includes(asked) ? asked : (played[0] ?? null);
 
@@ -65,7 +67,13 @@ export const InsightsPage = ({ name }: { name: string }) => {
         <p class="ligungi-insights__intro">{i.intro}</p>
         <div class="ligungi-segmented" role="group" aria-label={t.common.mode}>
           {MODES.map((m) => (
-            <button key={m} type="button" class={m === mode ? 'active' : ''} aria-pressed={m === mode} onClick={() => navigate(`/@/${userName}/insights?mode=${m}`, true)}>
+            <button
+              key={m}
+              type="button"
+              class={m === mode ? 'active' : ''}
+              aria-pressed={m === mode}
+              onClick={() => navigate(`/@/${userName}/insights?mode=${m}`, true)}
+            >
               {t.modes[m]}
             </button>
           ))}

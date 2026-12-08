@@ -1,17 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  applyMove,
-  emptyBoard,
-  emptyHand,
-  legalMoves,
-  parseSquare,
-  type Move,
-  type Piece,
-  type Position,
-  type Role,
-} from '@ligungi/engine';
+import { applyMove, emptyBoard, emptyHand, legalMoves, parseSquare, type Move, type Piece, type Position, type Role } from '@ligungi/engine';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { prefs } from '../prefs/prefs.ts';
@@ -23,10 +13,17 @@ import { Checkbox, OptionCards } from '../components/ui.tsx';
 
 const ENEMIES: Record<string, Piece[]> = {
   d7: [{ role: 'soldier', color: 'black' }],
-  f7: [{ role: 'soldier', color: 'black' }, { role: 'soldier', color: 'black' }],
+  f7: [
+    { role: 'soldier', color: 'black' },
+    { role: 'soldier', color: 'black' },
+  ],
   e8: [{ role: 'samurai', color: 'black' }],
   c5: [{ role: 'fortress', color: 'black' }],
-  g5: [{ role: 'soldier', color: 'black' }, { role: 'soldier', color: 'black' }, { role: 'spy', color: 'black' }],
+  g5: [
+    { role: 'soldier', color: 'black' },
+    { role: 'soldier', color: 'black' },
+    { role: 'spy', color: 'black' },
+  ],
   e3: [{ role: 'soldier', color: 'white' }],
 };
 
@@ -118,15 +115,7 @@ export const PieceTrainer = ({
       </div>
       <div class="ligungi-trainer__board" aria-hidden={screenReader ? 'true' : undefined}>
         {hands && (
-          <BoardView
-            position={position}
-            orientation="white"
-            movableColor="white"
-            moves={moves}
-            lastMove={lastMove}
-            handElements={hands}
-            onMove={play}
-          />
+          <BoardView position={position} orientation="white" movableColor="white" moves={moves} lastMove={lastMove} handElements={hands} onMove={play} />
         )}
         <div hidden ref={top} />
         <div hidden ref={bottom} />

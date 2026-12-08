@@ -11,10 +11,12 @@ import { updatePrefs } from '../../src/prefs/prefs.ts';
 beforeEach(resetSite);
 afterEach(() => vi.restoreAllMocks());
 
-const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+const button = (label: string) =>
+  findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
 /** The board's square at the rulebook's `column-row`. */
 const square = (label: string) => find<HTMLButtonElement>(`.ligungi-editor__sq[aria-label^="Square ${label}:"]`);
-const squareWith = (contents: string) => findAll<HTMLButtonElement>('.ligungi-editor__sq').find((element) => element.getAttribute('aria-label')?.endsWith(`: ${contents}`));
+const squareWith = (contents: string) =>
+  findAll<HTMLButtonElement>('.ligungi-editor__sq').find((element) => element.getAttribute('aria-label')?.endsWith(`: ${contents}`));
 const fen = () => find<HTMLInputElement>('.ligungi-editor__fen input').value;
 const status = () => find('.ligungi-editor__card [role="status"]').textContent ?? '';
 

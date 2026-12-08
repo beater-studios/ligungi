@@ -59,7 +59,8 @@ describe('Gungiground', () => {
 
   it('labels the board with the machine notation squares when asked', () => {
     mount(initialPosition('intro'), { coordinateStyle: 'algebraic' });
-    const labels = () => [root.querySelectorAll('.gg-columns span'), root.querySelectorAll('.gg-rows span')].map((list) => [...list].map((n) => n.textContent).join(''));
+    const labels = () =>
+      [root.querySelectorAll('.gg-columns span'), root.querySelectorAll('.gg-rows span')].map((list) => [...list].map((n) => n.textContent).join(''));
     expect(labels()).toEqual(['abcdefghi', '987654321']);
     api!.set({ orientation: 'black' });
     expect(labels()).toEqual(['ihgfedcba', '123456789']);
@@ -294,6 +295,24 @@ describe('Gungiground', () => {
     expect(inspected).toContain(sq('e5'));
     expect(inspected[inspected.length - 1]).toBe(sq('d7'));
     expect(root.querySelector('.gg-inspector')!.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('keeps showing a hovered tower that cannot move when the mouse clicks it', () => {
+    const inspected: Array<number | null> = [];
+    mount(build({ e5: 'S', e7: 'p' }, { turn: 'white' }), { movableColor: 'white', onInspect: (square) => inspected.push(square) });
+    const mouse = (type: string) => {
+      const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: 0, clientY: 0 });
+      Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+      squareEl('e7').dispatchEvent(event);
+    };
+    mouse('pointerover');
+    expect(inspected.at(-1)).toBe(sq('e7'));
+    mouse('pointerdown');
+    mouse('pointerup');
+    expect(inspected.at(-1)).toBe(sq('e7'));
+    // A tap on the tower shown hides it, as before.
+    click('e7');
+    expect(inspected.at(-1)).toBeNull();
   });
 
   it('shows the reach of a hovered opponent piece when enabled', () => {

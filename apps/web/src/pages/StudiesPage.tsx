@@ -148,7 +148,9 @@ export const StudiesPage = () => {
           </div>
         )}
         {error && <p class="ligungi-error">{error}</p>}
-        {list && list.length === 0 && <p class="ligungi-empty">{query ? t.study.noMatch : mine ? t.study.noneMine : liked ? t.study.noneLiked : t.study.none}</p>}
+        {list && list.length === 0 && (
+          <p class="ligungi-empty">{query ? t.study.noMatch : mine ? t.study.noneMine : liked ? t.study.noneLiked : t.study.none}</p>
+        )}
         {list && list.length > 0 && (
           <ul class="ligungi-studies__list">
             {list.map((study) => (

@@ -59,7 +59,8 @@ export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'renamed') return notice.subject ? `/@/${notice.subject}` : null;
   if (notice.kind === 'profileCleared') return '/account';
   if (notice.kind === 'gameVoided') return notice.ref ? `/${notice.ref}` : null;
-  if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared') return notice.ref ? `/study/${notice.ref}` : null;
+  if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
+    return notice.ref ? `/study/${notice.ref}` : null;
   if (notice.kind === 'arenaSoon' || notice.kind === 'arenaResult') return notice.ref ? `/arena/${notice.ref}` : '/arena';
   if (notice.kind === 'seasonChampion') return notice.subject ? `/arena/season/${notice.subject}` : '/arena/season';
   return null;

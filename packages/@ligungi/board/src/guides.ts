@@ -55,9 +55,7 @@ const marks = (rule: MoveRule): string => {
     return Array.from({ length: rule.base }, (_, i) => dot(rule.dir, i + 1)).join('');
   }
   if (rule.type === 'jump') {
-    return Array.from({ length: rule.base }, (_, i) =>
-      i + 1 < rule.min ? tick(rule.dir, i + 1) : ring(rule.dir, radius(i + 1)),
-    ).join('');
+    return Array.from({ length: rule.base }, (_, i) => (i + 1 < rule.min ? tick(rule.dir, i + 1) : ring(rule.dir, radius(i + 1)))).join('');
   }
   // The archer's volley lands one square to the side and two ahead at tier 1.
   return ring([1, 2], radius(2)) + ring([-1, 2], radius(2));

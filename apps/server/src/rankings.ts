@@ -138,15 +138,20 @@ export class Rankings {
          where ratings.mode = ? and ratings.games > 0 and ratings.deviation <= ? and ratings.played_at >= ?
          order by ratings.rating desc, ratings.games desc, users.username_key limit ?`,
       )
-      .all(mode, PROVISIONAL_DEVIATION, this.#activeSince(), limit) as Array<{ id: string; username: string; country: string | null; rating: number; games: number }>;
+      .all(mode, PROVISIONAL_DEVIATION, this.#activeSince(), limit) as Array<{
+      id: string;
+      username: string;
+      country: string | null;
+      rating: number;
+      games: number;
+    }>;
     return rows.map((row) => ({ user: { id: row.id, name: row.username }, country: toCountry(row.country), rating: Math.round(row.rating), games: row.games }));
   }
 
   /** Position on the leaderboard of a mode, or null when the player is not on it. */
   rank(userId: string, mode: Mode): number | null {
-    const own = this.#db
-      .prepare('select rating, deviation, games, played_at from ratings where user_id = ? and mode = ?')
-      .get(userId, mode) as { rating: number; deviation: number; games: number; played_at: number | null } | undefined;
+    const own = this.#db.prepare('select rating, deviation, games, played_at from ratings where user_id = ? and mode = ?').get(userId, mode) as
+      { rating: number; deviation: number; games: number; played_at: number | null } | undefined;
     const since = this.#activeSince();
     if (!own || own.games === 0 || own.deviation > PROVISIONAL_DEVIATION || (own.played_at ?? 0) < since) return null;
     const row = this.#db

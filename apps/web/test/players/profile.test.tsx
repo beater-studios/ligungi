@@ -17,8 +17,20 @@ const bobWith = (games = [gameSummary()]) => {
   server
     .get('/api/users/bob', userProfile())
     .get('/api/users/bob/games', games)
-    .get('/api/users/bob/stats/:mode', { mode: 'advanced', history: [], peak: null, lowest: null, byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } }, byLength: [] } satisfies ModeStats)
-    .get('/api/users/bob/arenas', { counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 }, seasons: [], trophies: [], history: [] } satisfies PlayerArenas)
+    .get('/api/users/bob/stats/:mode', {
+      mode: 'advanced',
+      history: [],
+      peak: null,
+      lowest: null,
+      byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } },
+      byLength: [],
+    } satisfies ModeStats)
+    .get('/api/users/bob/arenas', {
+      counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 },
+      seasons: [],
+      trophies: [],
+      history: [],
+    } satisfies PlayerArenas)
     .get('/api/studies', { studies: [], more: false } satisfies StudyList);
 };
 
@@ -144,7 +156,11 @@ describe('the rating history', () => {
       peak: { rating: 1700, at: Date.UTC(2026, 10, 20) },
       lowest: { rating: 1550, at: Date.UTC(2026, 10, 1) },
       byColor: { white: { wins: 10, draws: 1, losses: 4 }, black: { wins: 8, draws: 1, losses: 6 } },
-      byLength: [{ wins: 5, draws: 0, losses: 2 }, { wins: 10, draws: 1, losses: 5 }, { wins: 3, draws: 1, losses: 3 }],
+      byLength: [
+        { wins: 5, draws: 0, losses: 2 },
+        { wins: 10, draws: 1, losses: 5 },
+        { wins: 3, draws: 1, losses: 3 },
+      ],
     } satisfies ModeStats);
     await openSite('/@/bob', { account: ALICE });
     expect(server.callsTo('/api/users/bob/stats/advanced')).toHaveLength(1);
@@ -158,7 +174,10 @@ describe('the rating history', () => {
 describe('who is playing', () => {
   it('shows a game the player is in now, with a link to watch it', async () => {
     bobWith();
-    server.get('/api/users/bob', userProfile(BOB, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, turn: 'white' })] }));
+    server.get(
+      '/api/users/bob',
+      userProfile(BOB, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, turn: 'white' })] }),
+    );
     await openSite('/@/bob', { account: ALICE });
     expect(find<HTMLAnchorElement>('.ligungi-live-strip a').getAttribute('href')).toBe('/live0001');
   });

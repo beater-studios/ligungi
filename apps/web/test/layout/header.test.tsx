@@ -17,13 +17,30 @@ afterEach(() => vi.restoreAllMocks());
 // The bell follows what the server sends over the socket from the moment the app starts.
 watchIncoming();
 
-const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+const button = (label: string) =>
+  findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
 const wait = async (ms: number) => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, ms));
   });
   await settle();
 };
+
+describe('the menus in the header', () => {
+  it('close on Escape while hovered and open on hover again once the pointer comes back', async () => {
+    await openSite('/');
+    const nav = find('#topnav');
+    expect(nav.classList.contains('hover')).toBe(true);
+    await act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav.classList.contains('hover')).toBe(false);
+    await act(() => {
+      nav.dispatchEvent(new MouseEvent('mouseenter'));
+    });
+    expect(nav.classList.contains('hover')).toBe(true);
+  });
+});
 
 describe('the player search in the header', () => {
   const input = () => find<HTMLInputElement>('#clinput input');
@@ -133,7 +150,8 @@ describe('the menu under the player name', () => {
     await click(findAll('.ligungi-dasher .sub')[3]);
     const before = prefs.get();
     const groups = findAll('.ligungi-dasher .langs [role="group"]');
-    for (const group of groups) await click([...group.querySelectorAll<HTMLButtonElement>('button')].find((element) => element.getAttribute('aria-pressed') === 'false'));
+    for (const group of groups)
+      await click([...group.querySelectorAll<HTMLButtonElement>('button')].find((element) => element.getAttribute('aria-pressed') === 'false'));
     const after = prefs.get();
     expect([after.pieceShape !== before.pieceShape, after.pieceStyle !== before.pieceStyle]).toEqual([true, true]);
   });
@@ -151,7 +169,14 @@ describe('the menu under the player name', () => {
 });
 
 describe('the notification bell', () => {
-  const settings: GameSettings = { mode: 'advanced', rated: true, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false };
+  const settings: GameSettings = {
+    mode: 'advanced',
+    rated: true,
+    timeControl: { initial: 600, increment: 5 },
+    daysPerMove: null,
+    color: 'white',
+    freeDraft: false,
+  };
   const challenge = (id: string, overrides: Partial<ChallengeView> = {}): ChallengeView => ({
     id,
     settings,
@@ -162,7 +187,16 @@ describe('the notification bell', () => {
     gameId: null,
     ...overrides,
   });
-  const notice = (id: number, overrides: Partial<NoticeView> = {}): NoticeView => ({ id, kind: 'follow', actor: 'bob', subject: null, ref: null, createdAt: Date.now() - 60_000, read: false, ...overrides });
+  const notice = (id: number, overrides: Partial<NoticeView> = {}): NoticeView => ({
+    id,
+    kind: 'follow',
+    actor: 'bob',
+    subject: null,
+    ref: null,
+    createdAt: Date.now() - 60_000,
+    read: false,
+    ...overrides,
+  });
   const bell = () => find<HTMLButtonElement>('.ligungi-challenges .toggle');
 
   /** A browser that allows the site's notifications, with the page in the background; it keeps what was shown. */
@@ -188,7 +222,10 @@ describe('the notification bell', () => {
     await openSite('/learn', { account: ALICE });
     expect(bell().getAttribute('aria-label')).toBe('Notifications');
     server.push({ t: 'incoming', challenges: [challenge('chal0001')] });
-    server.push({ t: 'turns', games: [gameSummary({ id: 'corr0001', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: 3_600_000 })] });
+    server.push({
+      t: 'turns',
+      games: [gameSummary({ id: 'corr0001', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: 3_600_000 })],
+    });
     server.push({ t: 'notices', notices: [notice(1), notice(2, { kind: 'gameVoided', actor: null, ref: 'game0001', read: true })] });
     await settle();
     expect(bell().getAttribute('aria-label')).toBe('Notifications (3)');
@@ -210,7 +247,9 @@ describe('the notification bell', () => {
   });
 
   it('accepts a challenge and opens its game, or declines it, and says why when that fails', async () => {
-    server.post('/api/challenges/:id/accept', { gameId: 'newgame1' }).post('/api/challenges/:id/decline', failure(404, 'challengeNotFound', 'Challenge not found'));
+    server
+      .post('/api/challenges/:id/accept', { gameId: 'newgame1' })
+      .post('/api/challenges/:id/decline', failure(404, 'challengeNotFound', 'Challenge not found'));
     await openSite('/learn', { account: ALICE });
     server.push({ t: 'incoming', challenges: [challenge('chal0002', { settings: { ...settings, color: 'random', freeDraft: true, rated: false } })] });
     await settle();
@@ -243,7 +282,10 @@ describe('the notification bell', () => {
     background();
     await openSite('/learn', { account: user('carol') });
     server.push({ t: 'incoming', challenges: [challenge('chal0003')] });
-    server.push({ t: 'turns', games: [gameSummary({ id: 'corr0002', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: null })] });
+    server.push({
+      t: 'turns',
+      games: [gameSummary({ id: 'corr0002', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: null })],
+    });
     server.push({ t: 'notices', notices: [notice(5)] });
     await settle();
     expect(shown).toEqual([]);

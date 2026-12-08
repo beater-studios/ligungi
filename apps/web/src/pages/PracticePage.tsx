@@ -114,7 +114,10 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
       }, wait);
     };
     worker.current.addEventListener('message', onMessage);
-    const history = replay.positions.slice(0, -1).filter((p) => p.phase === 'play').map(repetitionKey);
+    const history = replay.positions
+      .slice(0, -1)
+      .filter((p) => p.phase === 'play')
+      .map(repetitionKey);
     worker.current.postMessage({ id, fen: toFen(position), level: PRACTICE_LEVEL as BotLevel, history });
     return () => {
       worker.current?.removeEventListener('message', onMessage);

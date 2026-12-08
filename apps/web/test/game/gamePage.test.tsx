@@ -46,7 +46,15 @@ describe('the game page', () => {
   it('shows the result of a finished game, and no game controls to a spectator', async () => {
     server.get(
       '/api/games/:id',
-      gameView({ moves: ['M*e1', 'M*e9'], status: 'ended', outcome: { winner: 'black', reason: 'resign' }, clock: { white: 120_000, black: 90_000, running: null }, you: null, canAbort: false, endedAt: Date.UTC(2026, 11, 5, 12, 10) }),
+      gameView({
+        moves: ['M*e1', 'M*e9'],
+        status: 'ended',
+        outcome: { winner: 'black', reason: 'resign' },
+        clock: { white: 120_000, black: 90_000, running: null },
+        you: null,
+        canAbort: false,
+        endedAt: Date.UTC(2026, 11, 5, 12, 10),
+      }),
     );
     await openSite('/abcd1234', { account: BOB });
     expect(find('.rmoves .result-wrap .status').textContent).toMatch(/resign/i);

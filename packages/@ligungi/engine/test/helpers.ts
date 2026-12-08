@@ -81,6 +81,4 @@ export const movesFrom = (position: Position, from: string): string[] =>
     .filter((move) => move.startsWith(from) && !move.includes('*'))
     .map((move) => move.slice(2));
 
-export const targetsFrom = (position: Position, from: string): string[] => [
-  ...new Set(movesFrom(position, from).map((move) => move.slice(0, 2))),
-].sort();
+export const targetsFrom = (position: Position, from: string): string[] => [...new Set(movesFrom(position, from).map((move) => move.slice(0, 2)))].sort();

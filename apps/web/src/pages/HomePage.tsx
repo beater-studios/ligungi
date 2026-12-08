@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Mode } from '@ligungi/engine';
-import {
-  type GameSummary,
-  type LobbyView,
-  type Me,
-  type SeekView,
-  type TimeControl,
-} from '@ligungi/protocol';
+import { type GameSummary, type LobbyView, type Me, type SeekView, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { turns } from '../game/challenges.ts';
@@ -58,7 +52,10 @@ export const HomePage = () => {
     const off = socket.on((message) => {
       if (message.t === 'lobby') setLobby(message.lobby);
     });
-    api.get<LobbyView>('/api/lobby').then(setLobby).catch(() => {});
+    api
+      .get<LobbyView>('/api/lobby')
+      .then(setLobby)
+      .catch(() => {});
     return () => {
       unsubscribe();
       off();
@@ -68,7 +65,10 @@ export const HomePage = () => {
   // Reloaded when a correspondence move arrives, so the strips below say whose turn it is.
   const waiting = useStore(turns);
   useEffect(() => {
-    api.get<Me>('/api/me').then(setMe).catch(() => {});
+    api
+      .get<Me>('/api/me')
+      .then(setMe)
+      .catch(() => {});
   }, [user?.id, waiting]);
 
   // A correspondence game just created waits in its own tab, so show that tab.
@@ -99,8 +99,7 @@ export const HomePage = () => {
     }
   };
 
-  const quick = (timeControl: TimeControl) =>
-    run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
+  const quick = (timeControl: TimeControl) => run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
   const accept = (seek: SeekView) => run(() => api.post(`/api/seeks/${seek.id}/accept`));
   const cancel = (seek: SeekView) => run(() => api.delete(`/api/seeks/${seek.id}`));
   const seeks = tab === 'live' ? liveSeeks : correspondence;
@@ -116,9 +115,7 @@ export const HomePage = () => {
           <span class="ligungi-live-strip__text">
             {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
             {game.daysPerMove !== null && game.deadlineIn !== null && (
-              <small class="ligungi-live-strip__deadline">
-                {isMyTurn(game) ? t.nav.timeLeft(formatClock(game.deadlineIn)) : t.home.theirTurn}
-              </small>
+              <small class="ligungi-live-strip__deadline">{isMyTurn(game) ? t.nav.timeLeft(formatClock(game.deadlineIn)) : t.home.theirTurn}</small>
             )}
           </span>
           <a class="button" href={`/${game.id}`}>

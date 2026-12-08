@@ -34,6 +34,10 @@ São graduações kyu e dan, como no go e no shogi: uma para cada 100 pontos de 
 
 Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), 2 horas no modo Avançado em 10+5, ranqueada. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. Os avisos e resultados saem no nosso [servidor do Discord](discord).
 
+## Posso mostrar minhas partidas numa live?
+
+Sim. No OBS ou em outro programa de transmissão, adicione uma fonte de navegador com o endereço ligungi.org/@/seu-nome/overlay, com o seu nome de usuário. Ela mostra só o tabuleiro, as mãos, os jogadores e os relógios da partida que você está jogando, com fundo transparente, e passa sozinha para cada partida nova. Deixe a fonte larga (16:9) para ter os jogadores ao lado do tabuleiro, ou estreita para tê-los acima e abaixo dele, e acrescente ?coords=0 ao endereço para esconder as coordenadas. Ela mostra o que os espectadores veem, nunca o seu plano de draft.
+
 ## Por que não consigo fazer um lance que deixa meu Marechal em perigo?
 
 Pelo livro, quem deixa o Marechal ser capturado perde. Em vez de permitir o lance e esperar a captura, o site simplesmente não oferece esse lance. Se você não tem nenhum lance que deixe o Marechal a salvo, a partida acaba em mate, mesmo que ele não esteja sendo atacado naquele momento.

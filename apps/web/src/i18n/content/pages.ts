@@ -13,7 +13,7 @@ export type LongPage = (typeof LONG_PAGES)[number];
 export const LEGAL_UPDATED = '2026-12-06';
 
 /** Date of the accessibility statement, shown at its top. */
-export const ACCESSIBILITY_UPDATED = '2026-12-05';
+export const ACCESSIBILITY_UPDATED = '2026-12-07';
 
 const ENGLISH = import.meta.glob<string>('./en/*.md', { query: '?raw', import: 'default', eager: true });
 const FILES = import.meta.glob<string>(['./*/*.md', '!./en/*.md'], { query: '?raw', import: 'default' });

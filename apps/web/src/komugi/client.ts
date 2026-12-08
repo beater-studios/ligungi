@@ -7,7 +7,15 @@
 // and offers Try again, and no other engine ever moves in Komugi's place.
 
 import { KomugiClient, loadModel, resolveLevel, resolveModelCard } from '@komugi-ai/engine';
-import type { KomugiFailureCode as EngineFailureCode, KomugiOrtAssets, KomugiWorkerFactory, LevelName, LoadModelOptions, WorkerReplyOk, WorkerStats } from '@komugi-ai/engine';
+import type {
+  KomugiFailureCode as EngineFailureCode,
+  KomugiOrtAssets,
+  KomugiWorkerFactory,
+  LevelName,
+  LoadModelOptions,
+  WorkerReplyOk,
+  WorkerStats,
+} from '@komugi-ai/engine';
 import { moveToString, type Color, type Move, type Position } from '@ligungi/engine';
 import { KOMUGI_RULES, komugiPlays, komugiReplyMapper, komugiSearchInput, pendingDone, type KomugiSearchInput } from './bridge.ts';
 
@@ -72,7 +80,8 @@ type Lookup = { readonly json: (url: string) => Promise<unknown>; readonly head:
 
 export const findKomugiAssets = async (
   base: string,
-  fetcher: (url: string, signal: AbortSignal, method: 'GET' | 'HEAD') => Promise<Response> = (url, signal, method) => fetch(url, { ...komugiRequest(url), method, signal }),
+  fetcher: (url: string, signal: AbortSignal, method: 'GET' | 'HEAD') => Promise<Response> = (url, signal, method) =>
+    fetch(url, { ...komugiRequest(url), method, signal }),
   timeoutMs = ASSETS_TIMEOUT_MS,
 ): Promise<KomugiAssetsLookup> => {
   const url = new URL(KOMUGI_ASSETS_PATH, base).href;
@@ -152,10 +161,16 @@ const installed = (url: string, ort: unknown, index: unknown): KomugiAssets | 'm
 export type KomugiTurnInput = { readonly position: Position; readonly start: Position; readonly moves: readonly Move[]; readonly level: LevelName };
 
 /** `stats` is null when nothing was searched: the `done` owed after Komugi's last placement. */
-export type KomugiTurn = { readonly ok: true; readonly moves: readonly Move[]; readonly stats: WorkerStats | null } | { readonly ok: false; readonly failure: KomugiFailure };
+export type KomugiTurn =
+  { readonly ok: true; readonly moves: readonly Move[]; readonly stats: WorkerStats | null } | { readonly ok: false; readonly failure: KomugiFailure };
 
 /** `load` reaches loadModel (tests pass a fake fetch); `modelTimeoutMs` bounds the model's load (tests shorten it). */
-export type KomugiPlayerOptions = { readonly assets: KomugiAssets; readonly createWorker: KomugiWorkerFactory; readonly load?: LoadModelOptions; readonly modelTimeoutMs?: number };
+export type KomugiPlayerOptions = {
+  readonly assets: KomugiAssets;
+  readonly createWorker: KomugiWorkerFactory;
+  readonly load?: LoadModelOptions;
+  readonly modelTimeoutMs?: number;
+};
 
 type Search = { readonly ok: true; readonly reply: WorkerReplyOk } | { readonly ok: false; readonly failure: KomugiFailure };
 

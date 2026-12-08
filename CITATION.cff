@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: If you use ligungi in your work, please cite it as below.
 type: software
 title: ligungi
-abstract: "A free and open source platform to play Gungi (軍儀) online with the official 2022 rules, with a lichess-inspired interface: games between players and against the computer, lessons, puzzles, studies and tournaments."
+abstract: 'A free and open source platform to play Gungi (軍儀) online with the official 2022 rules, with a lichess-inspired interface: games between players and against the computer, lessons, puzzles, studies and tournaments.'
 authors:
   - name: Beater Studios
     website: https://beaterstudios.com/

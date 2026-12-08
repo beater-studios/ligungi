@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  type ChallengePolicy,
-  type FollowPolicy,
-} from '@ligungi/protocol';
+import { type ChallengePolicy, type FollowPolicy } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { OptionCards } from '../../components/ui.tsx';
@@ -66,7 +63,11 @@ export const PrivacySettings = () => {
           />
         </>
       )}
-      {message && <p class={message.ok ? 'ligungi-success' : 'error'} role="status">{message.text}</p>}
+      {message && (
+        <p class={message.ok ? 'ligungi-success' : 'error'} role="status">
+          {message.text}
+        </p>
+      )}
     </form>
   );
 };
@@ -110,7 +111,11 @@ export const BlockedPlayers = () => {
           ))}
         </ul>
       )}
-      {error && <p class="error" role="status">{error}</p>}
+      {error && (
+        <p class="error" role="status">
+          {error}
+        </p>
+      )}
     </>
   );
 };

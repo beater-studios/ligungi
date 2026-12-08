@@ -35,7 +35,8 @@ export const parsePracticeProgress = (input: unknown): Record<string, number> | 
   if (entries.length > PRACTICE_BATCH) return 'invalidPracticeProgress';
   const results: Record<string, number> = {};
   for (const [id, moves] of entries) {
-    if (!PRACTICE_IDS.has(id) || typeof moves !== 'number' || !Number.isInteger(moves) || moves < 1 || moves > PRACTICE_MOVES_MAX) return 'invalidPracticeProgress';
+    if (!PRACTICE_IDS.has(id) || typeof moves !== 'number' || !Number.isInteger(moves) || moves < 1 || moves > PRACTICE_MOVES_MAX)
+      return 'invalidPracticeProgress';
     results[id] = moves;
   }
   return results;

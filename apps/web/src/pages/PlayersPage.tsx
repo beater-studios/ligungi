@@ -53,9 +53,7 @@ const OnlineRow = ({ player, mode, me, onChallenge }: { player: OnlinePlayer; mo
       <span class="ligungi-online-row__games">{standing?.games ?? 0}</span>
       <span class="ligungi-online-row__status">{status}</span>
       {/* Phones: rating, position and status on one line under the name. */}
-      <span class="ligungi-online-row__meta">
-        {[rating && `${rating} ${rank}`.trim(), status].filter(Boolean).join(' · ')}
-      </span>
+      <span class="ligungi-online-row__meta">{[rating && `${rating} ${rank}`.trim(), status].filter(Boolean).join(' · ')}</span>
       <span class="ligungi-online-row__action">
         {player.playing ? (
           <a class="button" href={`/${player.playing}`}>
@@ -141,16 +139,11 @@ export const PlayersPage = () => {
 
   // The viewer's own mode first; otherwise the mode with the most rated players.
   const shown: Mode =
-    mode ??
-    (view && MODES.find((m) => view.you?.[m] !== undefined)) ??
-    (view ? [...MODES].sort((a, b) => total(view, b) - total(view, a))[0]! : 'advanced');
+    mode ?? (view && MODES.find((m) => view.you?.[m] !== undefined)) ?? (view ? [...MODES].sort((a, b) => total(view, b) - total(view, a))[0]! : 'advanced');
 
   const needle = query.trim().toLowerCase();
   const list = (view?.online ?? []).filter(
-    (player) =>
-      (!onlyFree || !player.playing) &&
-      (!onlyFollowed || !user || player.followed) &&
-      (!needle || player.user.name.toLowerCase().includes(needle)),
+    (player) => (!onlyFree || !player.playing) && (!onlyFollowed || !user || player.followed) && (!needle || player.user.name.toLowerCase().includes(needle)),
   );
   const yours = view?.you?.[shown];
 

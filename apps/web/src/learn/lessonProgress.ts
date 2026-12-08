@@ -35,11 +35,16 @@ const best = (a: LessonProgress, b: LessonProgress): Record<string, number> => {
  * before signing in move to the account the first time a lesson page loads with it.
  */
 export const useLessonProgress = () => {
-  const { view: progress, setView: setProgress, signedIn } = useAccountSync<Record<string, number>, LessonProgress>({
+  const {
+    view: progress,
+    setView: setProgress,
+    signedIn,
+  } = useAccountSync<Record<string, number>, LessonProgress>({
     readLocal,
     isEmpty: (local) => Object.keys(local).length === 0,
     guestView: (local) => local,
-    upload: (local) => api.post<LessonProgress>('/api/lessons/progress', { results: Object.fromEntries(Object.entries(local).slice(0, LESSON_PROGRESS_BATCH)) }),
+    upload: (local) =>
+      api.post<LessonProgress>('/api/lessons/progress', { results: Object.fromEntries(Object.entries(local).slice(0, LESSON_PROGRESS_BATCH)) }),
     load: () => api.get<LessonProgress>('/api/lessons/progress'),
     clearLocal: () => writeLocal({}),
   });

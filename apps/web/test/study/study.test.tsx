@@ -51,14 +51,24 @@ const ROOT: StudyRoot = {
   children: [{ move: FIRST, comment: 'The general steps up.', shapes: [], children: [{ move: 'f9f8', comment: '', shapes: [], children: [] }] }],
 };
 
-const chapter = (overrides: Partial<StudyChapter> = {}): StudyChapter => ({ id: 'chap0001', name: 'The general', fen: toFen(START), orientation: 'white', root: ROOT, ...overrides });
+const chapter = (overrides: Partial<StudyChapter> = {}): StudyChapter => ({
+  id: 'chap0001',
+  name: 'The general',
+  fen: toFen(START),
+  orientation: 'white',
+  root: ROOT,
+  ...overrides,
+});
 
 /** The study served as `view`, its chapters with `root`; saves are kept in `saved`. */
 const serve = (view: StudyView, root: StudyRoot = ROOT) => {
   const saved: StudyRoot[] = [];
   server
     .get('/api/studies/:id', view)
-    .get('/api/studies/:id/chapters/:chapter', (_, { chapter: id = '' }) => chapter({ id, name: view.chapters.find((c) => c.id === id)?.name ?? '', root }) satisfies StudyChapter)
+    .get(
+      '/api/studies/:id/chapters/:chapter',
+      (_, { chapter: id = '' }) => chapter({ id, name: view.chapters.find((c) => c.id === id)?.name ?? '', root }) satisfies StudyChapter,
+    )
     .post('/api/studies/:id/chapters/:chapter', (call) => {
       const body = call.body as { root?: StudyRoot };
       if (body.root) saved.push(body.root);
@@ -77,7 +87,8 @@ const waitForSave = async () => {
 
 const moves = () => findAll('.tview2 move:not(.empty)');
 /** A button by its visible text or, for the short ones, by the name a screen reader gives it. */
-const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+const button = (label: string) =>
+  findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
 
 describe('reading a study', () => {
   it('opens the first chapter at its start, with the introduction, the moves and the chapters', async () => {
@@ -231,7 +242,11 @@ describe("the study's settings and chapters", () => {
 
   it('adds a chapter from the start of a mode and opens it', async () => {
     serve(mine());
-    server.post('/api/studies/:id/chapters', (call) => chapter({ id: 'chap0003', name: String((call.body as { name: string }).name), root: { comment: '', shapes: [], children: [] } }) satisfies StudyChapter);
+    server.post(
+      '/api/studies/:id/chapters',
+      (call) =>
+        chapter({ id: 'chap0003', name: String((call.body as { name: string }).name), root: { comment: '', shapes: [], children: [] } }) satisfies StudyChapter,
+    );
     await openSite('/study/study001', { account: ALICE });
     await click(button('New chapter'));
     await type(find<HTMLInputElement>('#chapter-name'), 'The cannon');
@@ -272,7 +287,22 @@ describe('the list of studies', () => {
   it('lists the public studies and creates a new one', async () => {
     server
       .get('/api/studies', {
-        studies: [{ id: 'study001', title: 'Beginner openings', description: '', owner: BOB, visibility: 'public', hidden: false, chapters: 2, likes: 2, updatedAt: Date.UTC(2026, 11, 1), topics: ['draft'], modes: ['beginner'], listedFrom: null }],
+        studies: [
+          {
+            id: 'study001',
+            title: 'Beginner openings',
+            description: '',
+            owner: BOB,
+            visibility: 'public',
+            hidden: false,
+            chapters: 2,
+            likes: 2,
+            updatedAt: Date.UTC(2026, 11, 1),
+            topics: ['draft'],
+            modes: ['beginner'],
+            listedFrom: null,
+          },
+        ],
         more: false,
       } satisfies StudyList)
       .post('/api/studies', study({ id: 'study002', owner: ALICE, mine: true }));

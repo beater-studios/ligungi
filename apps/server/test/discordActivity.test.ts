@@ -24,25 +24,31 @@ const config = (bot = true): DiscordConfig => ({
   clientSecret: 'secret',
   redirectUri: 'https://ligungi.test/api/discord/callback',
   tokenKey: randomBytes(32),
-  bot: bot ? { token: 'bot-token', guildId: 'guild', tierRoles: { general: 'a', lieutenantGeneral: 'b', majorGeneral: 'c', samurai: 'd', soldier: 'e' } } : null,
+  bot: bot
+    ? { token: 'bot-token', guildId: 'guild', tierRoles: { general: 'a', lieutenantGeneral: 'b', majorGeneral: 'c', samurai: 'd', soldier: 'e' } }
+    : null,
 });
 
 /** Discord as far as the Activity uses it: the code exchange, the current user and who is in an instance. */
-const fakeDiscord = (users: Record<string, string>, instances: Record<string, string[]>): typeof fetch => async (input, init) => {
-  const path = new URL(String(input)).pathname.replace('/api/v10', '');
-  const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status });
-  if (path === '/oauth2/token') {
-    const code = new URLSearchParams(typeof init?.body === 'string' ? init.body : '').get('code') ?? '';
-    return users[code] ? json(200, { access_token: `token-${code}`, refresh_token: 'r', expires_in: 600, token_type: 'Bearer' }) : json(400, { error: 'invalid_grant' });
-  }
-  if (path === '/users/@me') {
-    const code = new Headers(init?.headers).get('authorization')?.replace('Bearer token-', '') ?? '';
-    return json(200, { id: users[code], username: `user-${code}` });
-  }
-  const instance = path.match(/^\/applications\/app\/activity-instances\/(.+)$/);
-  if (instance) return instances[instance[1]!] ? json(200, { instance_id: instance[1], users: instances[instance[1]!] }) : json(404, { code: 10000 });
-  return json(404, { code: 0 });
-};
+const fakeDiscord =
+  (users: Record<string, string>, instances: Record<string, string[]>): typeof fetch =>
+  async (input, init) => {
+    const path = new URL(String(input)).pathname.replace('/api/v10', '');
+    const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status });
+    if (path === '/oauth2/token') {
+      const code = new URLSearchParams(typeof init?.body === 'string' ? init.body : '').get('code') ?? '';
+      return users[code]
+        ? json(200, { access_token: `token-${code}`, refresh_token: 'r', expires_in: 600, token_type: 'Bearer' })
+        : json(400, { error: 'invalid_grant' });
+    }
+    if (path === '/users/@me') {
+      const code = new Headers(init?.headers).get('authorization')?.replace('Bearer token-', '') ?? '';
+      return json(200, { id: users[code], username: `user-${code}` });
+    }
+    const instance = path.match(/^\/applications\/app\/activity-instances\/(.+)$/);
+    if (instance) return instances[instance[1]!] ? json(200, { instance_id: instance[1], users: instances[instance[1]!] }) : json(404, { code: 10000 });
+    return json(404, { code: 0 });
+  };
 
 /** A client inside the Activity: requests come from Discord's proxy origin and are marked as the Activity's. */
 const activityRequest = async (c: Client, method: string, path: string, body?: unknown) => {
@@ -82,7 +88,9 @@ describe('Discord Activity', () => {
 
     const killua = new Client(server.base);
     expect((await activityRequest(killua, 'POST', '/api/activity/session', { code: 'killua' })).data).toMatchObject({ user: null, reason: 'unlinked' });
-    expect((await activityRequest(new Client(server.base), 'POST', '/api/activity/session', { code: 'nobody' })).data).toMatchObject({ code: 'activitySignInFailed' });
+    expect((await activityRequest(new Client(server.base), 'POST', '/api/activity/session', { code: 'nobody' })).data).toMatchObject({
+      code: 'activitySignInFailed',
+    });
   });
 
   it('lists the rooms of a call, opens and joins them, only for people in the call', async () => {
@@ -99,8 +107,15 @@ describe('Discord Activity', () => {
     );
     const rooms = async (client: Client, instanceId = 'call') => (await activityRequest(client, 'GET', `/api/activity/rooms?instanceId=${instanceId}`)).data;
     const open = (client: Client, body: Record<string, unknown> = {}) =>
-      activityRequest(client, 'POST', '/api/activity/rooms', { instanceId: 'call', mode: 'intro', timeControl: { initial: 600, increment: 5 }, color: 'random', ...body });
-    const join = (client: Client, id: unknown, instanceId = 'call') => activityRequest(client, 'POST', `/api/activity/rooms/${String(id)}/join`, { instanceId });
+      activityRequest(client, 'POST', '/api/activity/rooms', {
+        instanceId: 'call',
+        mode: 'intro',
+        timeControl: { initial: 600, increment: 5 },
+        color: 'random',
+        ...body,
+      });
+    const join = (client: Client, id: unknown, instanceId = 'call') =>
+      activityRequest(client, 'POST', `/api/activity/rooms/${String(id)}/join`, { instanceId });
 
     expect(await rooms(a!)).toEqual({ rooms: [], games: [], race: null });
     const first = (await open(a!)).data.challengeId;
@@ -130,7 +145,9 @@ describe('Discord Activity', () => {
 
     expect((await open(b!, { timeControl: { initial: 60, increment: 0 } })).data).toMatchObject({ code: 'invalidInitialTime' });
     expect((await open(b!, { rated: true })).data.challengeId).toBeTruthy();
-    expect((await activityRequest(new Client(server.base), 'POST', '/api/activity/rooms', { instanceId: 'call' })).data).toMatchObject({ code: 'activitySignInRequired' });
+    expect((await activityRequest(new Client(server.base), 'POST', '/api/activity/rooms', { instanceId: 'call' })).data).toMatchObject({
+      code: 'activitySignInRequired',
+    });
     expect(await rooms(new Client(server.base))).toMatchObject({ code: 'activitySignInRequired' });
 
     // One Puzzle Racer race per call: the first to ask opens it, the next ones join it, and it shows in the hall.
@@ -148,7 +165,8 @@ describe('Discord Activity', () => {
     dirs.push(staticDir);
     writeFileSync(join(staticDir, 'index.html'), '<!doctype html>');
     server = await startServer({ discord: config(), staticDir, fetch: fakeDiscord({}, {}) });
-    const csp = async (path: string, headers: Record<string, string> = {}) => (await fetch(server!.base + path, { headers })).headers.get('content-security-policy') ?? '';
+    const csp = async (path: string, headers: Record<string, string> = {}) =>
+      (await fetch(server!.base + path, { headers })).headers.get('content-security-policy') ?? '';
     expect(await csp('/')).toContain("frame-ancestors 'none'");
     expect(await csp('/?frame_id=f&instance_id=i')).toContain('frame-ancestors https://discord.com');
     expect(await csp('/computer', { 'sec-fetch-dest': 'iframe' })).toContain('frame-ancestors https://discord.com');

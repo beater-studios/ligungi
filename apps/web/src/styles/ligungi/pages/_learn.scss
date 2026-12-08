@@ -139,10 +139,8 @@
 }
 
 .ligungi-learn__piece-name {
-  overflow: hidden;
   color: $c-font-clear;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ligungi-learn__piece-meta {
@@ -201,7 +199,7 @@
 
   .tier-2 {
     background: #2f8fd8;
-    color: #fff;
+    color: #111;
   }
 
   .tier-3 {

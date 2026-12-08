@@ -68,7 +68,9 @@
 
   @each $name in brush, serif, gothic, pop {
     &--#{$name} {
-      font-family: 'ligungi kanji #{$name}', #{$kanji-font};
+      font-family:
+        'ligungi kanji #{$name}',
+        #{$kanji-font};
     }
   }
 

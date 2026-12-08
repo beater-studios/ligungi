@@ -526,6 +526,7 @@
     "noTv": "No hay partidas en vivo ahora.",
     "waiting": "{n, plural, =0 {nadie esperando} other {# esperando}}",
     "quickHint": "Entras en la cola y la partida empieza cuando alguien elige el mismo ritmo y modo.",
+    "suggested": "Sugerido",
     "newcomer": "¿Nunca jugaste al Gungi? Empieza por la <lesson>primera lección</lesson> o juega <computer>contra la computadora en el modo Principiante</computer>.",
     "newTitle": "¿Nuevo en Gungi?",
     "openTitle": "Partidas abiertas",
@@ -729,6 +730,7 @@
       "4": "Calcula más a fondo, hasta 1 s.",
       "5": "Piensa hasta 3 s por jugada."
     },
+    "clockHelp": "Solo corre tu reloj: la computadora se toma el tiempo de siempre. Buena práctica para el 10+5 de la Arena.",
     "start": "Empezar",
     "bot": "Computadora · nivel {level}",
     "opponent": "Rival",
@@ -782,6 +784,7 @@
       "empty": "No hay jugadas para importar.",
       "tooBig": "El archivo es demasiado grande para ser una partida.",
       "badMode": "Línea {line}: modo desconocido \"{text}\".",
+      "badFen": "Línea {line}: \"{text}\" no es una posición inicial que una partida pueda tener.",
       "unreadable": "Línea {line}: no se pudo leer \"{text}\".",
       "illegal": "Línea {line}: la jugada \"{text}\" no está permitida en esa posición.",
       "ambiguous": "Línea {line}: \"{text}\" sirve para más de una pieza. Escribe esta jugada en notación de máquina, que indica la casilla de origen.",
@@ -1378,6 +1381,7 @@
     "intro": "Encuentra la mejor jugada: da mate o gana material. Cada puzzle tiene puntuación, y la tuya cambia con cada primer intento.",
     "taskMate": "Juegan las {color, select, white {blancas} other {negras}} y dan mate en {n}",
     "taskMaterial": "Juegan las {color, select, white {blancas} other {negras}} y ganan material",
+    "taskInMode": "{mode}: {task}",
     "correct": "¡Bien! El rival responde...",
     "notCheck": "En los mates, cada jugada debe atacar al Mariscal o dejar al rival sin ninguna jugada. Prueba otra.",
     "wrong": "No es la mejor jugada. Prueba otra.",
@@ -1863,7 +1867,9 @@
     "keyboardMove": "Escribir jugadas",
     "keyboardMoveHelp": "Muestra un campo bajo el tablero para escribir jugadas, como 6-6 samurái o 6-7 6-6. Escribir en cualquier lugar de la página lleva a él. Las jugadas escritas se envían al instante, sin la confirmación de jugada.",
     "zen": "Modo zen",
-    "zenHelp": "En las partidas, oculta todo menos el tablero, las manos, los jugadores y los relojes. Pulsa Z en una partida para activarlo o desactivarlo.",
+    "zenHelp": "En las partidas, oculta todo menos el tablero, las manos, los jugadores y los relojes.",
+    "zenKey": "Tecla Z para el modo zen",
+    "zenKeyHelp": "Pulsar Z en una partida activa o desactiva el modo zen. Desactívalo si controlas la computadora por voz o pulsas teclas sin querer.",
     "animation": "Animación de las piezas",
     "saved": "Las preferencias se guardan en este navegador."
   },
@@ -1941,7 +1947,9 @@
     "betray": "Traición.",
     "done": "Listo.",
     "draftOver": "Fin del draft.",
-    "check": "Jaque."
+    "check": "Jaque.",
+    "mate": "Jaque mate.",
+    "stuck": "Sin jugadas."
   },
   "blind": {
     "setting": "Modo para lectores de pantalla",
@@ -2003,6 +2011,8 @@
     "done": "{color, select, white {Las blancas declararon listo.} other {Las negras declararon listo.}}",
     "draftOver": "El draft terminó, empieza la partida.",
     "check": "{color, select, white {Jaque: el Mariscal de las blancas está atacado.} other {Jaque: el Mariscal de las negras está atacado.}}",
+    "mate": "{color, select, white {Jaque mate: el Mariscal de las blancas está atacado y las blancas no tienen jugada.} other {Jaque mate: el Mariscal de las negras está atacado y las negras no tienen jugada.}}",
+    "stuck": "{color, select, white {Las blancas no tienen más jugadas y pierden.} other {Las negras no tienen más jugadas y pierden.}}",
     "takeback": "Jugada deshecha.",
     "lowTime": "Tus últimos 20 segundos.",
     "side": "{color, select, white {Las blancas: {entries}.} other {Las negras: {entries}.}}",
@@ -2171,6 +2181,9 @@
     "held": "Hasta 2\n3 a 5\n6 o más",
     "back": "Volver al perfil"
   },
+  "overlay": {
+    "title": "Overlay de transmisión de {name}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, el juego de tablero de HUNTER×HUNTER",
     "pages": {
@@ -2288,6 +2301,20 @@
       "practice": "{position} · práctica de Gungi · ligungi",
       "ranking": "Clasificación de Gungi, modo {mode} · ligungi",
       "rankingDescription": "Los mejores jugadores de Gungi en el modo {mode} de ligungi, por rating Glicko-2, con sus partidas, victorias, tablas y derrotas."
+    },
+    "titles": {
+      "settings": "Configuración · ligungi",
+      "login": "Iniciar sesión · ligungi",
+      "signup": "Registrarse · ligungi",
+      "account": "Cuenta · ligungi",
+      "friends": "Amigos · ligungi",
+      "season": "Temporadas de la Arena · ligungi",
+      "profile": "{name} · ligungi",
+      "insights": "Estadísticas de {name} · ligungi",
+      "game": "Partida de Gungi · ligungi",
+      "challenge": "Desafío · ligungi",
+      "moderation": "Moderación · ligungi",
+      "notFound": "Página no encontrada · ligungi"
     }
   },
   "discordActivity": {

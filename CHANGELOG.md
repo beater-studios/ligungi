@@ -8,6 +8,39 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.16.1] - 2026-12-07
+
+### Added
+
+- An optional clock against the computer, to practice under time pressure before a rated game: pick one of the quick pairing clocks (10+5 is the weekly Arena's) when starting the game. Only your clock runs, with its increment after each move, the computer takes its usual time, and running out of time loses the game.
+- A streaming overlay: the address `ligungi.org/@/<name>/overlay`, added as a browser source in OBS or other streaming software, shows only the board, the hands, the players and the clocks of that player's live game, over a transparent background, and moves on to each new game by itself. It shows what any spectator sees, never the player's draft plan, even in a browser where they are signed in, and `?coords=0` hides the coordinates. The FAQ explains how to set it up.
+
+### Changed
+
+- The card beside the board in a game against the computer follows the one of online games: the mode as its title with the computer's level and style under it, how the game ended once it has, and New game and Export side by side, with New game as the main button once the game is over.
+
+### Fixed
+
+- Clicking a piece you cannot move no longer clears it from the Piece panel: hovering already shows it there, and the click now keeps it. A second tap on a touch screen still hides it.
+
+## [0.16.0] - 2026-12-07
+
+### Added
+
+- A setting turns off the Z key for the zen mode, for players who control the computer by voice or press keys by accident.
+- A conformance report ([docs/accessibility-conformance.md](docs/accessibility-conformance.md)) of the evaluation of the whole site against WCAG 2.2 AA.
+- Export on games against the computer and on the analysis board: the whole game as text, to copy or download, in the same format as online games. A game from a position set up in the editor keeps its start, and Import a game reads it back.
+
+### Changed
+
+- The analysis opened from a game against the computer that started from a set-up position now shows every move of the game, not only where it stands.
+- Puzzles, Puzzle Streak, Puzzle Storm and Puzzle Racer show the mode of each puzzle with its task from the start, not only once it is solved: the mode changes how high towers go and whether the Marshal stacks.
+- Spoken moves and the screen reader mode say "Checkmate" when a move ends the game, instead of only "Check", and say when a side is left with no move, which loses as well.
+- Quick pairing highlights the clock suggested for the mode, 10+5 for every mode today (the clock most games are played with, and the weekly Arena's), so players looking for a game of the same mode meet on the same seeks. Creating a game also starts from the mode's suggested clock, until you change the clock yourself.
+- ligungi meets WCAG 2.2 AA, after an evaluation of every page in a real browser, and the accessibility statement says so. Text, links and buttons have enough contrast in both themes, links inside sentences are underlined, form fields and switches have visible borders, the selected option of a choice is marked by a bar, small links are easier to hit, long names wrap instead of being cut, Escape closes the header menus, dialogs keep the keyboard focus inside them and give it back when they close, and every page has a title of its own.
+- The code is formatted with Prettier, and CI checks it on every pull request.
+- The WCAG 2.2 AA checks of the conformance report run in a real browser on every pull request (`npm run a11y:browser`), so the site stays conformant as it changes.
+
 ## [0.15.4] - 2026-12-06
 
 ### Added
@@ -599,7 +632,9 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.15.4...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/beater-studios/ligungi/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/beater-studios/ligungi/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/beater-studios/ligungi/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/beater-studios/ligungi/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/beater-studios/ligungi/compare/v0.15.1...v0.15.2

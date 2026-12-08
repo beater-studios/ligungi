@@ -4,17 +4,7 @@
 import { BOARD_SIZE, squareAt } from './board.ts';
 import { emptyBoard, emptyHand } from './position.ts';
 import { ROLE_INFO, roleFromLetter } from './roles.ts';
-import {
-  COLORS,
-  MODES,
-  ROLES,
-  type Color,
-  type Mode,
-  type Piece,
-  type Position,
-  type Role,
-  type Tower,
-} from './types.ts';
+import { COLORS, MODES, ROLES, type Color, type Mode, type Piece, type Position, type Role, type Tower } from './types.ts';
 
 /**
  * Position string: `<board> <turn> <hands> <mode> <phase> <first>`.
@@ -29,8 +19,7 @@ import {
  *   trailing `+` marks the free draft option, e.g. `d+` (see `Position.freeDraft`).
  * - first: `w` or `b`, the first player of the game.
  */
-export const INITIAL_DRAFT_FEN =
-  '9/9/9/9/9/9/9/9/9 w MGL2J2S3N2R2Y2F4PC2AKTmgl2j2s3n2r2y2f4pc2akt advanced d w';
+export const INITIAL_DRAFT_FEN = '9/9/9/9/9/9/9/9/9 w MGL2J2S3N2R2Y2F4PC2AKTmgl2j2s3n2r2y2f4pc2akt advanced d w';
 
 const pieceLetter = (piece: Piece): string => {
   const letter = ROLE_INFO[piece.role].letter;
@@ -68,10 +57,7 @@ export const toFen = (position: Position): string => {
       hands += (count > 1 ? String(count) : '') + pieceLetter({ role, color });
     }
   }
-  const phase =
-    position.phase === 'play'
-      ? 'p'
-      : `d${position.draftDone.white ? 'w' : ''}${position.draftDone.black ? 'b' : ''}`;
+  const phase = position.phase === 'play' ? 'p' : `d${position.draftDone.white ? 'w' : ''}${position.draftDone.black ? 'b' : ''}`;
   const phaseText = `${phase}${position.freeDraft ? '+' : ''}`;
   const letter = (color: Color) => (color === 'white' ? 'w' : 'b');
   return [ranks.join('/'), letter(position.turn), hands || '-', position.mode, phaseText, letter(position.firstPlayer)].join(' ');
@@ -140,10 +126,7 @@ export const parseFen = (fen: string): Position => {
     turn: turnText === 'w' ? 'white' : 'black',
     firstPlayer: firstText === 'w' ? 'white' : 'black',
     freeDraft: phaseText.endsWith('+'),
-    draftDone:
-      play
-        ? { white: true, black: true }
-        : { white: phaseText.includes('w'), black: phaseText.includes('b') },
+    draftDone: play ? { white: true, black: true } : { white: phaseText.includes('w'), black: phaseText.includes('b') },
   };
 };
 

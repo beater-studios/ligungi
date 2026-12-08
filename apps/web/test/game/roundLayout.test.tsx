@@ -89,6 +89,13 @@ describe('the zen mode of a game', () => {
     expect(prefs.get().zen).toBe(false);
   });
 
+  it('leaves Z alone when its shortcut is turned off in the settings', async () => {
+    updatePrefs({ zenKey: false });
+    await openGame(beginner());
+    await press('z');
+    expect(prefs.get().zen).toBe(false);
+  });
+
   it('ignores Z with a modifier or while typing', async () => {
     updatePrefs({ keyboardMove: true });
     await openGame(beginner());

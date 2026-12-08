@@ -70,7 +70,6 @@ const isBetrayal = (move: Move): boolean => betrayed(move) > 0;
 const capturesMarshal = (position: Position, move: Move): boolean =>
   move.kind === 'move' && move.action === 'capture' && topOf(position.board[move.to]!)?.role === 'marshal';
 
-
 /** Material a tactical move wins at once: the captured top piece, and the betrayed ones counted roughly. */
 const gain = (position: Position, move: Move, values: EvalWeights['value']): number => {
   let value = 0;
@@ -193,9 +192,7 @@ export class Searcher {
     // Moves that expose one's own marshal are not filtered here: the reply that captures it ends the line, which is the
     // rule's outcome without the cost of checking every move.
     if (moves.some((move) => capturesMarshal(position, move))) return WIN - ply;
-    const candidates = isMarshalAttacked(position, position.turn)
-      ? this.#evasions(position, moves, ply)
-      : this.#order(position, moves, ply, INNER_DROPS);
+    const candidates = isMarshalAttacked(position, position.turn) ? this.#evasions(position, moves, ply) : this.#order(position, moves, ply, INNER_DROPS);
     if (candidates.length === 0) return -(WIN - ply);
     let best = -Infinity;
     for (const move of candidates) {

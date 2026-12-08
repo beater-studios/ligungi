@@ -12,8 +12,7 @@ const KNOWN: ReadonlySet<string> = new Set(PRACTICE_POSITIONS.map((position) => 
 
 export type PracticeProgress = Readonly<Record<string, number>>;
 
-const valid = (id: string, moves: unknown): moves is number =>
-  KNOWN.has(id) && Number.isInteger(moves) && (moves as number) >= 1 && (moves as number) <= 1000;
+const valid = (id: string, moves: unknown): moves is number => KNOWN.has(id) && Number.isInteger(moves) && (moves as number) >= 1 && (moves as number) <= 1000;
 
 /** Results kept in the browser without an account. */
 const readLocal = (): Record<string, number> => {
@@ -36,7 +35,11 @@ const best = (a: PracticeProgress, b: PracticeProgress): Record<string, number> 
  * browser otherwise. Results earned before signing in move to the account the first time a practice page loads with it.
  */
 export const usePracticeProgress = () => {
-  const { view: progress, setView: setProgress, signedIn } = useAccountSync<Record<string, number>, PracticeProgress>({
+  const {
+    view: progress,
+    setView: setProgress,
+    signedIn,
+  } = useAccountSync<Record<string, number>, PracticeProgress>({
     readLocal,
     isEmpty: (local) => Object.keys(local).length === 0,
     guestView: (local) => local,

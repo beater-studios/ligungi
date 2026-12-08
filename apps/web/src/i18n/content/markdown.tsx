@@ -64,7 +64,8 @@ export const markdownProblems = (source: string): string[] => {
   for (const [, , target] of source.matchAll(/\[([^\]]+)\]\(([^)]*)\)/g)) {
     if (!target || !(INTERNAL.test(target) || LINK_TARGETS[target])) problems.push(`unknown link target ${target ?? ''}`);
   }
-  for (const [, name] of source.matchAll(/\{([^}]*)\}/g)) if (!(PLACEHOLDERS as readonly string[]).includes(name ?? '')) problems.push(`unknown placeholder {${name}}`);
+  for (const [, name] of source.matchAll(/\{([^}]*)\}/g))
+    if (!(PLACEHOLDERS as readonly string[]).includes(name ?? '')) problems.push(`unknown placeholder {${name}}`);
   for (const line of source.split('\n')) if ((line.match(/\*\*/g) ?? []).length % 2) problems.push(`open bold in "${line.slice(0, 40)}"`);
   return problems;
 };
@@ -106,4 +107,3 @@ export const faqItems = (source: string): Array<{ readonly q: string; readonly a
       return { q: q.trim(), a: rest.join('\n').trim() };
     })
     .filter((item) => item.q && item.a);
-

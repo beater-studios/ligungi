@@ -71,7 +71,10 @@ const load = async (account: UserRef | null) => {
 
 beforeEach(() => {
   server.clear();
-  server.get('/api/push', { publicKey: KEY } satisfies PushInfo).post('/api/push/subscribe', { ok: true }).post('/api/push/unsubscribe', { ok: true });
+  server
+    .get('/api/push', { publicKey: KEY } satisfies PushInfo)
+    .post('/api/push/subscribe', { ok: true })
+    .post('/api/push/unsubscribe', { ok: true });
   localStorage.clear();
 });
 afterEach(() => {

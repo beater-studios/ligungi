@@ -22,7 +22,15 @@ describe('Discord Embedded App SDK with the zod override', () => {
 
     const fromDiscord = (data: unknown) => window.dispatchEvent(new MessageEvent('message', { data, origin: window.location.origin }));
     const ready = sdk.ready();
-    fromDiscord([1, { cmd: 'DISPATCH', evt: 'READY', nonce: 'ready', data: { v: 1, config: { cdn_host: 'cdn.discordapp.com', api_endpoint: '//discord.com/api', environment: 'production' } } }]);
+    fromDiscord([
+      1,
+      {
+        cmd: 'DISPATCH',
+        evt: 'READY',
+        nonce: 'ready',
+        data: { v: 1, config: { cdn_host: 'cdn.discordapp.com', api_endpoint: '//discord.com/api', environment: 'production' } },
+      },
+    ]);
     await ready;
 
     const authorized = sdk.commands.authorize({ client_id: '123456789012345678', response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });

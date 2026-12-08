@@ -21,7 +21,11 @@ export const pushState = createStore<PushState>('loading');
 const OWNER_KEY = 'ligungi.push.owner';
 
 const supported = (): boolean =>
-  typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && typeof Notification !== 'undefined';
+  typeof navigator !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  typeof window !== 'undefined' &&
+  'PushManager' in window &&
+  typeof Notification !== 'undefined';
 
 let publicKey: Promise<string | null> | null = null;
 const serverKey = (): Promise<string | null> =>
@@ -119,7 +123,9 @@ export const enablePush = async (): Promise<PushResult> => {
     // A browser whose push service is not ready may never answer (Brave before a restart), which would leave the setting stuck.
     const stalled = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('push subscription timed out')), SUBSCRIBE_TIMEOUT_MS)));
     current = await Promise.race([
-      registration.pushManager.getSubscription().then((existing) => existing ?? registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) })),
+      registration.pushManager
+        .getSubscription()
+        .then((existing) => existing ?? registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) })),
       stalled,
     ]);
   } catch {

@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { applyMove, legalMoves, moveToString, parseMove, parseSquare, toFen, type Move, type Position } from '@ligungi/engine';
-import { LESSON_STAGES, LESSON_STARS_MAX, lessonDone, lessonStars, lessonTargets, playLesson, startLesson, type LessonExercise, type LessonStage, type LessonState } from '@ligungi/content';
+import {
+  LESSON_STAGES,
+  LESSON_STARS_MAX,
+  lessonDone,
+  lessonStars,
+  lessonTargets,
+  playLesson,
+  startLesson,
+  type LessonExercise,
+  type LessonStage,
+  type LessonState,
+} from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
 import { BoardView } from '../components/BoardView.tsx';
@@ -84,7 +95,17 @@ const LessonMap = ({ progress }: { progress: LessonProgress | null }) => {
  * One exercise: the goal, a hint, the moves made against the par, and the board. Outside mates the opponent stays
  * still; in mates the computer answers with the longest defense, checked in the mate worker like the mate puzzles.
  */
-const Exercise = ({ stage, index, progress, record }: { stage: LessonStage; index: number; progress: LessonProgress | null; record: (id: string, stars: number) => void }) => {
+const Exercise = ({
+  stage,
+  index,
+  progress,
+  record,
+}: {
+  stage: LessonStage;
+  index: number;
+  progress: LessonProgress | null;
+  record: (id: string, stars: number) => void;
+}) => {
   const t = useT();
   const exercise: LessonExercise = stage.exercises[index]!;
   const stageNumber = LESSON_STAGES.indexOf(stage) + 1;
@@ -195,15 +216,11 @@ const Exercise = ({ stage, index, progress, record }: { stage: LessonStage; inde
   // Kept per position: the board takes a new list as a change, which would drop the piece the player has selected.
   const allMoves = useMemo(() => (finished || waiting ? [] : legalMoves(state.position)), [state, finished, waiting]);
   const boardMoves = useMemo(() => allMoves.filter((move) => move.kind !== 'done'), [allMoves]);
-  const targets = useMemo(
-    () => lessonTargets(exercise, state).map((square) => parseSquare(square)!),
-    [state],
-  );
+  const targets = useMemo(() => lessonTargets(exercise, state).map((square) => parseSquare(square)!), [state]);
   // Only the exercise about ending the draft offers "done": declared early in another, it would leave no move.
   const doneAvailable = goal.kind === 'finishDraft' && allMoves.some((move) => move.kind === 'done');
   const nextStage = LESSON_STAGES[stageNumber];
-  const next =
-    index + 1 < stage.exercises.length ? `/lessons/${stage.id}/${index + 2}` : nextStage ? `/lessons/${nextStage.id}/1` : null;
+  const next = index + 1 < stage.exercises.length ? `/lessons/${stage.id}/${index + 2}` : nextStage ? `/lessons/${nextStage.id}/1` : null;
   const text = t.lessons.exercises[exercise.id as keyof typeof t.lessons.exercises];
 
   return (
@@ -222,7 +239,11 @@ const Exercise = ({ stage, index, progress, record }: { stage: LessonStage; inde
           <ol class="ligungi-lesson__steps">
             {stage.exercises.map((other, i) => (
               <li key={other.id}>
-                <a href={`/lessons/${stage.id}/${i + 1}`} class={`${i === index ? 'is-current ' : ''}is-${progress?.[other.id] ?? 0}`} aria-current={i === index ? 'step' : undefined}>
+                <a
+                  href={`/lessons/${stage.id}/${i + 1}`}
+                  class={`${i === index ? 'is-current ' : ''}is-${progress?.[other.id] ?? 0}`}
+                  aria-current={i === index ? 'step' : undefined}
+                >
                   {i + 1}
                 </a>
               </li>

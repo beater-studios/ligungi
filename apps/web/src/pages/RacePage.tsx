@@ -12,7 +12,7 @@ import { discordActivity, inActivity } from '../discord/activity.ts';
 import { formatClock, useT } from '../i18n/index.ts';
 import { racerName, setShowGhosts, showGhosts } from '../puzzles/racer.ts';
 import { navigate } from '../core/router.ts';
-import { usePuzzleEntries, usePuzzleSolver } from '../puzzles/puzzleSolver.ts';
+import { puzzleTask, usePuzzleEntries, usePuzzleSolver } from '../puzzles/puzzleSolver.ts';
 import { socket } from '../core/socket.ts';
 import { playSound } from '../sound.ts';
 import { useStore } from '../core/store.ts';
@@ -221,7 +221,14 @@ export const RacePage = ({ id }: { id: string }) => {
           {watching && <p class="ligungi-notice">{r.watching}</p>}
           {race?.kind === 'friends' && phase === 'waiting' && !inActivity && (
             <div class="copy-me">
-              <input class="copy-me__target" readOnly spellcheck={false} aria-label={r.linkLabel} value={link} onFocus={(e) => (e.target as HTMLInputElement).select()} />
+              <input
+                class="copy-me__target"
+                readOnly
+                spellcheck={false}
+                aria-label={r.linkLabel}
+                value={link}
+                onFocus={(e) => (e.target as HTMLInputElement).select()}
+              />
               <button type="button" class="copy-me__button button" onClick={() => void copy(link)}>
                 {copied ? r.copied : r.copy}
               </button>
@@ -252,7 +259,7 @@ export const RacePage = ({ id }: { id: string }) => {
   const { info } = entry;
   const solverColor: Color = info.color;
   const { local } = solver;
-  const task = info.kind === 'mate' ? t.puzzles.taskMate(solverColor, info.moves) : t.puzzles.taskMaterial(solverColor);
+  const task = puzzleTask(t, info);
   const players = {
     [solverColor]: { name: t.common.you },
     [opposite(solverColor)]: { name: t.puzzles.opponent },
@@ -277,7 +284,13 @@ export const RacePage = ({ id }: { id: string }) => {
   return (
     <RoundLayout
       training
-      board={{ position: local.position, movableColor: racing && solver.yourTurn ? solverColor : null, moves: racing ? solver.moves : [], lastMove: local.lastMove, onMove }}
+      board={{
+        position: local.position,
+        movableColor: racing && solver.yourTurn ? solverColor : null,
+        moves: racing ? solver.moves : [],
+        lastMove: local.lastMove,
+        onMove,
+      }}
       orientation={flipped ? opposite(solverColor) : solverColor}
       players={players}
       turn={racing ? local.position.turn : null}

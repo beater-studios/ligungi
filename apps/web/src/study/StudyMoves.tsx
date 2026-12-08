@@ -62,11 +62,7 @@ export const StudyMoves = ({ start, root, current, onSelect, empty }: Props) => 
     if (note) out.push(note);
     others.forEach((other, i) => {
       const otherPath = [...path, i + 1];
-      out.push(
-        <inline key={`i${otherPath.join('.')}`}>
-          {variation(other, otherPath, position, ply)}
-        </inline>,
-      );
+      out.push(<inline key={`i${otherPath.join('.')}`}>{variation(other, otherPath, position, ply)}</inline>);
     });
     return [...out, ...lineAfter(main, mainPath, after(position, main), ply + 1, others.length > 0 || note !== null)];
   };
@@ -85,12 +81,22 @@ export const StudyMoves = ({ start, root, current, onSelect, empty }: Props) => 
     const out: VNode[] = [];
     if (first) out.push(<index key={`n${mainPath.join('.')}`}>{(ply + 1) / 2}</index>);
     else if (resumed) {
-      out.push(<index key={`n${mainPath.join('.')}`}>{ply / 2}</index>, <move key={`e${mainPath.join('.')}`} class="empty">...</move>);
+      out.push(
+        <index key={`n${mainPath.join('.')}`}>{ply / 2}</index>,
+        <move key={`e${mainPath.join('.')}`} class="empty">
+          ...
+        </move>,
+      );
     }
     out.push(moveEl(main, mainPath, position, ply, false));
     const breaks = main.comment !== '' || others.length > 0;
     if (breaks) {
-      if (first) out.push(<move key={`f${mainPath.join('.')}`} class="empty">...</move>);
+      if (first)
+        out.push(
+          <move key={`f${mainPath.join('.')}`} class="empty">
+            ...
+          </move>,
+        );
       out.push(
         <interrupt key={`x${mainPath.join('.')}`}>
           {commentEl(main, mainPath)}

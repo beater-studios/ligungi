@@ -12,7 +12,8 @@ import { failure } from '../support/server.ts';
 beforeEach(resetSite);
 
 const MOD = user('mod');
-const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+const button = (label: string) =>
+  findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
 
 const report = (overrides: Partial<ReportView> = {}): ReportView => ({
   id: 'rep00001',
@@ -95,7 +96,9 @@ describe('the moderation page', () => {
   it('shows closed reports with who closed them, and the log of every action', async () => {
     server
       .get('/api/mod/reports', (call) =>
-        call.query.get('status') === 'closed' ? [report({ status: 'closed', resolution: 'Suspended for a week.', closedBy: 'mod', closedAt: Date.UTC(2026, 11, 3) })] : [],
+        call.query.get('status') === 'closed'
+          ? [report({ status: 'closed', resolution: 'Suspended for a week.', closedBy: 'mod', closedAt: Date.UTC(2026, 11, 3) })]
+          : [],
       )
       .get('/api/mod/log', [entry(), entry({ id: 2, action: 'void', target: null, gameId: 'game0001', details: null })]);
     await openSite('/mod', { account: MOD, moderator: true });
@@ -133,12 +136,31 @@ describe("a moderator's card on a profile", () => {
     server
       .get('/api/users/bob', userProfile(BOB, { details: { bio: 'Buy cheap coins here.', country: null, links: {} } }))
       .get('/api/users/bob/games', [])
-      .get('/api/users/bob/stats/:mode', { mode: 'advanced', history: [], peak: null, lowest: null, byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } }, byLength: [] } satisfies ModeStats)
-      .get('/api/users/bob/arenas', { counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 }, seasons: [], trophies: [], history: [] } satisfies PlayerArenas)
+      .get('/api/users/bob/stats/:mode', {
+        mode: 'advanced',
+        history: [],
+        peak: null,
+        lowest: null,
+        byColor: { white: { wins: 0, draws: 0, losses: 0 }, black: { wins: 0, draws: 0, losses: 0 } },
+        byLength: [],
+      } satisfies ModeStats)
+      .get('/api/users/bob/arenas', {
+        counts: { champion: 0, podium: 0, top: 0, arenas: 0, seasons: 0 },
+        seasons: [],
+        trophies: [],
+        history: [],
+      } satisfies PlayerArenas)
       .get('/api/studies', { studies: [], more: false } satisfies StudyList)
       .get('/api/mod/users/:name', view);
   };
-  const standing = (overrides: Partial<ModUserView> = {}): ModUserView => ({ user: BOB, moderator: false, suspension: null, openReports: 2, log: [], ...overrides });
+  const standing = (overrides: Partial<ModUserView> = {}): ModUserView => ({
+    user: BOB,
+    moderator: false,
+    suspension: null,
+    openReports: 2,
+    log: [],
+    ...overrides,
+  });
 
   it('is not on the profile for a player who is not a moderator', async () => {
     profileWith(standing());
@@ -150,10 +172,12 @@ describe("a moderator's card on a profile", () => {
   it("shows the player's standing and suspends them for the length picked, with the reason", async () => {
     let view = standing();
     profileWith(view);
-    server.get('/api/mod/users/:name', () => view).post('/api/mod/users/:name/suspend', () => {
-      view = standing({ suspension: { until: Date.UTC(2027, 0, 4), reason: 'abuse in chat' }, log: [entry({ details: 'abuse in chat' })] });
-      return { ok: true };
-    });
+    server
+      .get('/api/mod/users/:name', () => view)
+      .post('/api/mod/users/:name/suspend', () => {
+        view = standing({ suspension: { until: Date.UTC(2027, 0, 4), reason: 'abuse in chat' }, log: [entry({ details: 'abuse in chat' })] });
+        return { ok: true };
+      });
     await openSite('/@/bob', { account: MOD, moderator: true });
     expect(find('.ligungi-mod-panel__status').textContent).toBe('Not suspended. 2 open reports.');
     expect(find('.ligungi-mod-panel').textContent).toContain('No actions logged.');
@@ -313,9 +337,13 @@ describe("a moderator's tools on a study", () => {
     ...overrides,
   });
   const serve = (study: StudyView) =>
-    server
-      .get('/api/studies/:id', study)
-      .get('/api/studies/:id/chapters/:chapter', { id: 'chap0001', name: 'The general', fen: toFen(initialPosition('beginner')), orientation: 'white', root: { comment: '', shapes: [], children: [] } } satisfies StudyChapter);
+    server.get('/api/studies/:id', study).get('/api/studies/:id/chapters/:chapter', {
+      id: 'chap0001',
+      name: 'The general',
+      fen: toFen(initialPosition('beginner')),
+      orientation: 'white',
+      root: { comment: '', shapes: [], children: [] },
+    } satisfies StudyChapter);
 
   it('need a reason before hiding, clearing or deleting', async () => {
     serve(view());
@@ -390,7 +418,13 @@ describe('reporting a study', () => {
         modes: ['beginner'],
         listedFrom: null,
       } satisfies StudyView)
-      .get('/api/studies/:id/chapters/:chapter', { id: 'chap0001', name: 'The general', fen: toFen(initialPosition('beginner')), orientation: 'white', root: { comment: '', shapes: [], children: [] } } satisfies StudyChapter)
+      .get('/api/studies/:id/chapters/:chapter', {
+        id: 'chap0001',
+        name: 'The general',
+        fen: toFen(initialPosition('beginner')),
+        orientation: 'white',
+        root: { comment: '', shapes: [], children: [] },
+      } satisfies StudyChapter)
       .post('/api/reports', failure(429, 'tooManyAttempts', 'Too many attempts'));
     await openSite('/study/study001', { account: ALICE });
     await click(button('Report'));
@@ -403,7 +437,13 @@ describe('reporting a study', () => {
 
     server.post('/api/reports', { ok: true });
     await submit(find('form.ligungi-report-form'));
-    expect(server.callsTo('/api/reports', 'POST')[1]?.body).toEqual({ reason: 'content', details: 'Insults drawn on the board.', studyId: 'study001', chapterId: 'chap0001', chapterPath: '' });
+    expect(server.callsTo('/api/reports', 'POST')[1]?.body).toEqual({
+      reason: 'content',
+      details: 'Insults drawn on the board.',
+      studyId: 'study001',
+      chapterId: 'chap0001',
+      chapterPath: '',
+    });
     expect(find('.ligungi-success').textContent).not.toBe('');
   });
 });

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@discord/embedded-app-sdk": "2.5.0",
-    "@komugi-ai/engine": "file:../../vendor/komugi-ai-engine-0.1.0-6d27b166.tgz",
+    "@komugi-ai/engine": "0.2.0",
     "@ligungi/board": "*",
     "@ligungi/bot": "*",
     "@ligungi/content": "*",

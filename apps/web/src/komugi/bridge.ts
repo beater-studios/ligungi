@@ -129,15 +129,25 @@ type GameStart = { readonly position: Position; readonly fen?: string };
 
 const ADVANCED_START: GameStart = { position: initialPosition('advanced', 'white') };
 
-/** A Komugi game from `start` that records the SAN of each move it plays, given as `canonicalMove` text. */
+/**
+ * A Komugi game from `start` that records the SAN of each move it plays, given as `canonicalMove` text. A move it
+ * cannot play ends the replay: one Komugi does not have, or any move once the game is over by Komugi's rules.
+ */
 const komugiRecorder = (start: string) => {
   const game = new Game(boardFromFen(start), RepetitionRule.FULL, 1, KOMUGI_RULES);
   const history: string[] = [];
   const played = (text: string): boolean => {
     const record = generateRecords(game.board, KOMUGI_RULES).find((r) => canonicalMove(r.struct) === text);
     if (!record) return false;
-    history.push(buildSan(game.board, record.struct));
-    game.play(record.id);
+    const san = buildSan(game.board, record.struct);
+    try {
+      // The move is legal here, so play() refuses it only because the game is over (it throws, from engine 0.2.0). The
+      // engine itself searches such a history's position without the history, and so does the bridge.
+      game.play(record.id);
+    } catch {
+      return false;
+    }
+    history.push(san);
     return true;
   };
   return { game, history, played };

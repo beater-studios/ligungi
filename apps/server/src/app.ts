@@ -77,8 +77,7 @@ const contentSecurityPolicy = (analytics: boolean, embedded = false, https = fal
     "default-src 'self'",
     // The engine's 'wasm-unsafe-eval' lets onnxruntime-web compile its WebAssembly; it allows no JavaScript eval.
     `script-src 'self'${engine ? " 'wasm-unsafe-eval'" : ''}${analytics ? ` ${ANALYTICS_SCRIPT}` : ''}`,
-    // The engine's blob: lets it read the model the page has downloaded and checked (a blob: URL the page made).
-    `connect-src 'self'${engine ? ' blob:' : ''}${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
+    `connect-src 'self'${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
     // Inside Discord the call's people show with their Discord avatars.
     `img-src 'self' data:${embedded ? ' https://cdn.discordapp.com' : ''}`,
     // Inline style attributes stay allowed (the board and the components set them); a <style> element never is.

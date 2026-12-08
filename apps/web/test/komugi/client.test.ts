@@ -128,6 +128,19 @@ type SetupOptions = {
   readonly modelTimeoutMs?: number;
 };
 
+/**
+ * Watches for the model's release: the model's release() frees the page's copy of its bytes by moving the buffer
+ * away (structuredClone with a transfer list), which leaves it empty.
+ */
+const watchRelease = () => {
+  const clone = vi.spyOn(globalThis, 'structuredClone');
+  return {
+    released: () =>
+      clone.mock.calls.some(([value, options]) => value instanceof ArrayBuffer && value.byteLength === 0 && options?.transfer?.includes(value) === true),
+    restore: () => clone.mockRestore(),
+  };
+};
+
 /** Every player a test made, disposed after it: a search or init left unanswered must not outlive its test. */
 const players: KomugiPlayer[] = [];
 const track = (player: KomugiPlayer): KomugiPlayer => (players.push(player), player);
@@ -201,7 +214,11 @@ describe('komugi player', () => {
     const input = game([marshal(5, 9), marshal(5, 1), soldier(5, 7)], 'sharp');
     void player.turn(input);
     const w = await worker();
-    expect(w.init()).toMatchObject({ type: 'init', modelUrl: expect.stringMatching(/^blob:/), modelSha256: SHA256, ortAssets: ASSETS.ortAssets });
+    const init = w.init();
+    expect(init).toMatchObject({ type: 'init', modelUrl: 'http://localhost/komugi/model.onnx', modelSha256: SHA256, ortAssets: ASSETS.ortAssets });
+    // The worker gets the verified model as bytes, so it has no blob: URL to read.
+    expect(init.modelBytes).toBeInstanceOf(ArrayBuffer);
+    expect(createHash('sha256').update(new Uint8Array(init.modelBytes!)).digest('hex')).toBe(SHA256);
     w.ready();
     const expected = komugiSearchInput(input.position, input.moves);
     expect(expected.history).toHaveLength(3);
@@ -559,7 +576,7 @@ describe('komugi player', () => {
 
   it('releases a model that arrives after the deadline, and starts no engine with it', async () => {
     vi.useFakeTimers();
-    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    const watch = watchRelease();
     let deliver = () => {};
     const { player, workers } = setup({
       modelTimeoutMs: 5_000,
@@ -572,10 +589,10 @@ describe('komugi player', () => {
       // Checking the model's sha256 runs outside the fake timers.
       vi.useRealTimers();
       deliver();
-      await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith(expect.stringMatching(/^blob:/)));
+      await vi.waitFor(() => expect(watch.released()).toBe(true));
       expect(workers).toHaveLength(0);
     } finally {
-      revoke.mockRestore();
+      watch.restore();
     }
   });
 
@@ -612,7 +629,7 @@ describe('komugi player', () => {
         ? Promise.resolve(Response.json(CARD))
         : new Promise<Response>((resolve) => downloads.push({ signal: init?.signal ?? undefined, deliver: () => resolve(new Response(MODEL.slice())) })),
     );
-    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    const watch = watchRelease();
     try {
       vi.useFakeTimers();
       const player = track(new KomugiPlayer({ assets: ASSETS, createWorker: () => new FakeWorker(), modelTimeoutMs: 5_000, load: { cache: false } }));
@@ -625,11 +642,11 @@ describe('komugi player', () => {
       await vi.waitFor(() => expect(downloads).toHaveLength(2));
       // The first download ends after all: its model is released, and it must leave the second load's stop in place.
       downloads[0]?.deliver();
-      await vi.waitFor(() => expect(revoke).toHaveBeenCalled());
+      await vi.waitFor(() => expect(watch.released()).toBe(true));
       player.dispose();
       expect(downloads[1]?.signal?.aborted).toBe(true);
     } finally {
-      revoke.mockRestore();
+      watch.restore();
       vi.unstubAllGlobals();
     }
   });
@@ -701,7 +718,7 @@ describe('komugi player', () => {
   });
 
   it('starts no engine with a model that finishes loading after the page went away, and releases it', async () => {
-    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    const watch = watchRelease();
     try {
       let deliver = () => {};
       const { player, workers } = setup({
@@ -712,11 +729,11 @@ describe('komugi player', () => {
       player.dispose();
       // The download ends anyway (a fetch that ignores the abort): its model is released, and no worker starts.
       deliver();
-      await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith(expect.stringMatching(/^blob:/)));
+      await vi.waitFor(() => expect(watch.released()).toBe(true));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(workers).toHaveLength(0);
     } finally {
-      revoke.mockRestore();
+      watch.restore();
     }
   });
 
@@ -893,7 +910,13 @@ describe('komugi player', () => {
       const page = new FakeWorker();
       const scope: { listener: ((event: { data: unknown }) => void) | null } = { listener: null };
       installWorkerHost(
-        { addEventListener: (_type, listener) => (scope.listener = listener), postMessage: (reply) => queueMicrotask(() => page.emit('message', reply)) },
+        {
+          // The host also listens for `messageerror`, which this wiring never raises.
+          addEventListener: (type, listener) => {
+            if (type === 'message') scope.listener = listener;
+          },
+          postMessage: (reply) => queueMicrotask(() => page.emit('message', reply)),
+        },
         { makeInitEnv: fakeEnvironment },
       );
       page.postMessage = (message) => queueMicrotask(() => scope.listener?.({ data: message }));

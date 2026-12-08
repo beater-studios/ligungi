@@ -398,6 +398,32 @@ describe('komugi bridge', () => {
     }
   });
 
+  it('sends no history once the game goes on past its end by the rules, rather than failing', () => {
+    const drop = (role: 'marshal' | 'soldier', column: number, row: number): Move => ({ kind: 'drop', role, to: fromRulebook(column, row) });
+    const draft: Move[] = [drop('marshal', 5, 9), drop('marshal', 5, 1), drop('soldier', 5, 7), drop('soldier', 5, 3), { kind: 'done' }, { kind: 'done' }];
+    // Both Marshals step aside and back, three times: the position at the end of the draft comes back a fourth time.
+    const step =
+      (from: [number, number], to: [number, number]) =>
+      (position: Position): Move =>
+        legalMoves(position).find(
+          (move) => move.kind === 'move' && move.from === fromRulebook(...from) && move.to === fromRulebook(...to) && !move.betray?.length,
+        )!;
+    const cycle = [step([5, 9], [4, 9]), step([5, 1], [4, 1]), step([4, 9], [5, 9]), step([4, 1], [5, 1])];
+    const moves = [...draft];
+    for (let ply = 0; ply < 12; ply++) moves.push(cycle[ply % 4]!(playAll(start(), moves)));
+    const fourth = advanced(toFen(playAll(start(), moves)));
+    expect(toFen(fourth)).toBe(toFen(playAll(start(), draft)));
+    // The game ends there by repetition, in Komugi as in ligungi: the history up to it still replays.
+    const ended = komugiSearchInput(fourth, moves);
+    expect(ended.history).toHaveLength(16);
+    expect(rootGame(ended.fen, ended.history, undefined, KOMUGI_RULES).stamp).toBe('present');
+    // A move after the end has no Komugi history (applyMove plays it, but Komugi's game refuses it): the search goes
+    // without one, as the engine does with such a history.
+    moves.push(cycle[0]!(fourth));
+    const after = advanced(toFen(playAll(start(), moves)));
+    expect(komugiSearchInput(after, moves)).toEqual({ fen: komugiFen(after), history: null });
+  });
+
   it('finishes with the last piece in hand in both engines', () => {
     const position = advanced('9/9/9/9/9/9/9/9/4M4 w Pmgl2j2s3n2r2y2f4pc2akt advanced d w');
     const komugi = komugiCanonicalSet(position);

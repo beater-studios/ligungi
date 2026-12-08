@@ -104,11 +104,3 @@ path = ["apps/web/src/layout/SocialLinks.tsx", "apps/web/src/players/profileLink
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 Beater Studios and the ligungi contributors", "Simple Icons contributors <https://simpleicons.org/>"]
 SPDX-License-Identifier = "AGPL-3.0-or-later AND CC0-1.0"
-
-# Komugi's engine, installed from a tarball until it is on the npm registry (vendor/README.md). Its rules engine
-# derives from gungi.js, whose notice ships in the tarball's NOTICE.
-[[annotations]]
-path = "vendor/komugi-ai-engine-*.tgz"
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 chessai", "2025-2026 Jared Wyce"]
-SPDX-License-Identifier = "MIT"

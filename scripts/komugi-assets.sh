@@ -16,6 +16,10 @@
 # release directory given, that is the only check of its content), and the script installs nothing if the release
 # would put any file other than the runtime's, JSON files and .onnx models on the site.
 #
+# The install is put together in .komugi-install/ at the root of the repository (git-ignored), outside public/, then
+# swapped in whole; the previous one waits there until the new one has taken its place. One install runs at a time:
+# a second one stops at once while .komugi-install/lock exists (left behind only by an install that was killed).
+#
 # Writes apps/web/public/komugi/ (git-ignored): onnxruntime-web's wasm runtime under ort-<version>/, the
 # model, its card, models.json and ort-assets.json, which lists the runtime files. Only the wasm build is
 # installed: with the WebGPU build as well (the assets command's --webgpu, 29 MB more), the engine would try
@@ -54,16 +58,27 @@ if [[ ! -f "$CLI" ]]; then
 	exit 1
 fi
 
-# Temporary directories, removed on exit: the downloaded release, the staged install and the previous install.
+# Temporary directories, removed on exit: the downloaded release, the staged install and the previous install, with
+# the lock that keeps a second install out meanwhile.
 DOWNLOAD=
 STAGE=
 OLD=
+LOCKED=
+PUBLIC="$ROOT/apps/web/public"
+DEST="$PUBLIC/komugi"
+WORK="$ROOT/.komugi-install"
+LOCK="$WORK/lock"
 cleanup() {
-	# Stopped after the previous install was moved aside but before the new one took its place: put it back.
-	if [[ -n "$OLD" && -d "$OLD/komugi" && ! -e "$DEST" ]]; then mv -- "$OLD/komugi" "$DEST"; fi
+	# Stopped after the previous install was moved aside but before the new one took its place: put it back. Only
+	# while holding the lock, so no other install can be swapping its own in.
+	if [[ -n "$LOCKED" && -n "$OLD" && -d "$OLD/komugi" && ! -e "$DEST" ]]; then mv -- "$OLD/komugi" "$DEST"; fi
 	if [[ -n "$OLD" ]]; then rm -rf -- "$OLD"; fi
 	if [[ -n "$STAGE" ]]; then rm -rf -- "$STAGE"; fi
 	if [[ -n "$DOWNLOAD" ]]; then rm -rf -- "$DOWNLOAD"; fi
+	if [[ -n "$LOCKED" ]]; then
+		rmdir -- "$LOCK"
+		rmdir -- "$WORK" 2>/dev/null || true
+	fi
 }
 trap cleanup EXIT
 
@@ -95,10 +110,15 @@ if [[ ! -f "$RELEASE/models.json" ]]; then
 	exit 1
 fi
 
-PUBLIC="$ROOT/apps/web/public"
-DEST="$PUBLIC/komugi"
-# A fresh directory, swapped in only once complete, so no file of an older release stays behind.
-STAGE=$(mktemp -d "$PUBLIC/.komugi-XXXXXX")
+mkdir -p -- "$WORK"
+if ! mkdir -- "$LOCK" 2>/dev/null; then
+	echo "error: another install is running (or one was killed: then remove ${LOCK#"$ROOT"/}); nothing was installed" >&2
+	exit 1
+fi
+LOCKED=1
+# A fresh directory, swapped in only once complete, so no file of an older release stays behind. It is put together
+# outside public/, which the build copies whole, and on the same file system, so the swap is a rename.
+STAGE=$(mktemp -d "$WORK/stage-XXXXXX")
 node "$CLI" assets "$STAGE" --release-dir "$RELEASE" >/dev/null
 # The site serves each file with the type its extension names, and the model's name comes from the release's card: a
 # release may only install the runtime's modules and wasm, JSON files and .onnx models, never a page or a script.
@@ -114,8 +134,14 @@ find "$STAGE" -type f -exec chmod 644 {} +
 # The previous install is moved aside, not deleted, until the new one has taken its place: stopped midway, the script
 # leaves one complete install or the other (cleanup puts the previous one back), never a partly deleted one.
 if [[ -e "$DEST" ]]; then
-	OLD=$(mktemp -d "$PUBLIC/.komugi-old-XXXXXX")
+	OLD=$(mktemp -d "$WORK/old-XXXXXX")
 	mv -- "$DEST" "$OLD/komugi"
+fi
+# Something other than an install recreated the directory meanwhile: mv would put the new install inside it.
+if [[ -e "$DEST" ]]; then
+	echo "error: ${DEST#"$ROOT"/} appeared again while installing; nothing was installed${OLD:+ (the previous install is kept in ${OLD#"$ROOT"/}/komugi)}" >&2
+	OLD=
+	exit 1
 fi
 mv -- "$STAGE" "$DEST"
 STAGE=

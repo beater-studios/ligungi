@@ -14,7 +14,8 @@
 # assets can be replaced after publishing, so the download is trusted by this repository, not by the release.
 # The assets command then checks the model's sha256 against its card and the card against models.json (for a
 # release directory given, that is the only check of its content), and the script installs nothing if the release
-# would put any file other than the runtime's, JSON files and .onnx models on the site.
+# would put any file other than the runtime's, JSON files and .onnx models on the site, or if a model's name ends with
+# a hash that is not the start of its sha256 (the server caches such a name for a year).
 #
 # The install is put together in .komugi-install/ at the root of the repository (git-ignored), outside public/, then
 # swapped in whole; the previous one waits there until the new one has taken its place. One install runs at a time:
@@ -127,6 +128,19 @@ if [[ -n "$unexpected" ]]; then
 	echo "error: the release would install ${unexpected% } (only the runtime's .mjs and .wasm, .json and .onnx files may be); nothing was installed" >&2
 	exit 1
 fi
+# The server caches a model whose name ends with a hash for a year (apps/server/src/http.ts), so that hash must be the
+# start of the model's sha256: a release that reused the name for other bytes would leave browsers with the old ones.
+for model in "$STAGE"/*.onnx; do
+	name=${model##*/}
+	if [[ -f "$model" && "$name" =~ -([0-9a-f]{8,})\.onnx$ ]]; then
+		hash=${BASH_REMATCH[1]}
+		actual=$(sha256_of "$model")
+		if [[ "$actual" != "$hash"* ]]; then
+			echo "error: the model $name is named after hash $hash, but its sha256 is $actual; nothing was installed" >&2
+			exit 1
+		fi
+	fi
+done
 # Readable by everyone whatever the umask (mktemp makes the stage 0700): the server image copies these modes as they
 # are, and its server runs as another user than the one who ran the script.
 find "$STAGE" -type d -exec chmod 755 {} +

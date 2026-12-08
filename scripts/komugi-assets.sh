@@ -25,13 +25,13 @@
 set -euo pipefail
 
 # The published model release installed by default: the model id and the GitHub release tag that holds it.
-MODEL_ID=komugi-c6-s580800-c4970e1e
-MODEL_TAG=model-komugi-c6-s580800-c4970e1e
+MODEL_ID=komugi-c6-s1476600-de04514e
+MODEL_TAG=model-komugi-c6-s1476600-de04514e
 RELEASE_URL="https://github.com/chessai/komugi/releases/download/$MODEL_TAG"
 # The full sha256 of each file of that release; a new release changes them together with MODEL_ID and MODEL_TAG.
-MODELS_SHA256=d61d85c549139e63d8e0fabd3272afc87920fd1b20ee23b1e6390c11728fdfa5
-CARD_SHA256=61456687bd69a6c9c1771dfeb6f7a7bbed3586005d838a07750c6c69997e1239
-MODEL_SHA256=c4970e1e9641e3b2cf4f2bf5af3bfa6b88bb94d893735bb10743eeacf36fd965
+MODELS_SHA256=a9bba26cd9ff62beccfeb8082d45771c8d0d1329bacc632e0820a702d8dc6288
+CARD_SHA256=2c6960601ea0fd811522b620d5c292103d3b169f57d31f584a5d3bb25efba89e
+MODEL_SHA256=de04514e9851ded6241061e3313136e220928b42ef863827f9bb04f55455294e
 
 # Prints a file's sha256 (sha256sum on Linux, shasum on macOS).
 sha256_of() {

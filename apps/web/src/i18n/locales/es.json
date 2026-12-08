@@ -178,7 +178,18 @@
     "berserkUnavailable": "El berserk solo se puede usar en una partida de la Arena, antes de tu primera jugada.",
     "seasonNotFound": "Temporada no encontrada.",
     "pushDisabled": "Este servidor no envía notificaciones con el sitio cerrado.",
-    "invalidPushSubscription": "El navegador envió una suscripción de notificaciones no válida."
+    "invalidPushSubscription": "El navegador envió una suscripción de notificaciones no válida.",
+    "invalidScheduleTime": "Elige una hora entre 15 minutos y 7 días a partir de ahora.",
+    "scheduleNeedsClock": "Una partida programada es en vivo: necesita reloj.",
+    "tooManyScheduled": "Ya tienes 3 partidas programadas esperando. Juega o cancela una antes.",
+    "scheduledNotFound": "Partida programada no encontrada.",
+    "scheduledUnavailable": "Esta partida programada ya no está abierta.",
+    "ownScheduled": "No puedes inscribirte en tu propia partida programada.",
+    "notInScheduled": "No formas parte de esta partida programada.",
+    "checkInClosed": "Puedes confirmar que estás desde 10 minutos antes de la hora hasta 5 minutos después.",
+    "scheduleBlocked": "Faltaste a partidas programadas hace poco, así que no puedes programar ni inscribirte durante un tiempo.",
+    "ratedBlocked": "Faltaste a una partida programada puntuada hace poco, así que las partidas puntuadas están cerradas para ti durante un tiempo.",
+    "ratedScheduleNotAllowed": "Las partidas programadas puntuadas son para cuentas con al menos 7 días que se presentaron a al menos el 80% de 3 o más partidas programadas."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -561,7 +572,10 @@
       "text": "ligungi es gratis y sin anuncios, y así seguirá. Si te gusta jugar aquí, puedes ayudar a pagar el servidor y el dominio en el Ko-fi de Beater Studios, el estudio que hace ligungi, donde la meta muestra para qué es el apoyo.",
       "go": "Apoyar en Ko-fi",
       "close": "Cerrar"
-    }
+    },
+    "scheduledTab": "Programadas",
+    "noScheduled": "No hay partidas programadas. Usa Crear una partida y elige Programar para fijar una a la hora que te venga bien.",
+    "see": "Ver"
   },
   "create": {
     "speed": "Ritmo",
@@ -587,7 +601,17 @@
     "createLink": "Crear enlace del desafío",
     "create": "Crear partida",
     "challengeTitle": "Desafiar a {name}",
-    "sendChallenge": "Enviar desafío"
+    "sendChallenge": "Enviar desafío",
+    "when": "Cuándo",
+    "now": "Ahora",
+    "schedule": "Programar",
+    "scheduleLogin": "Inicia sesión para programar una partida",
+    "date": "Fecha",
+    "time": "Hora",
+    "scheduleHelp": "Tu zona horaria ({zone}). De 15 minutos a 7 días por delante.",
+    "scheduleNote": "El primero en inscribirse se queda con la partida. Ambos confirman que están en los últimos 10 minutos y empieza a la hora.",
+    "ratedScheduleNote": "Las partidas programadas puntuadas son para cuentas con al menos 7 días que se presentaron al 80% de al menos 3 partidas programadas.",
+    "scheduleCreate": "Programar la partida"
   },
   "challenge": {
     "title": "Desafío",
@@ -1888,13 +1912,24 @@
     "arenaSoon": "La Arena semanal empieza en 10 minutos.",
     "arenaResult": "Terminaste en el puesto {place}.º de {players} en la Arena semanal.",
     "arenaTrophy": "Terminaste en el puesto {place}.º de {players} en la Arena semanal y ganaste un trofeo.",
-    "seasonChampion": "¡Eres el campeón de la temporada: {season}! El trofeo está en tu perfil."
+    "seasonChampion": "¡Eres el campeón de la temporada: {season}! El trofeo está en tu perfil.",
+    "scheduledJoined": "{name} se inscribió en tu partida programada.",
+    "scheduledLeft": "{name} dejó tu partida programada. Vuelve a estar abierta.",
+    "scheduledCanceled": "{name} canceló la partida programada en la que te inscribiste.",
+    "scheduledHour": "Tu partida programada contra {name} empieza en una hora.",
+    "scheduledSoon": "Tu partida programada contra {name} empieza en 10 minutos. Confirma que estás.",
+    "scheduledMissed": "{name} no se presentó a tu partida programada. No cuenta en tu contra.",
+    "scheduledNoShowWarning": "Faltaste a una partida programada. Otra falta en 30 días bloquea las partidas programadas durante 24 horas.",
+    "scheduledNoShowDay": "Faltaste a una partida programada, así que las partidas programadas están cerradas para ti durante 24 horas. Si era puntuada, las puntuadas también.",
+    "scheduledNoShowWeek": "Faltaste a una partida programada, así que las partidas programadas están cerradas para ti durante 7 días. Si era puntuada, las puntuadas también."
   },
   "notify": {
     "challenge": "{name} te ha desafiado",
     "gameStarted": "Tu partida ha empezado",
     "gameStartedBody": "Abre el tablero para jugar.",
-    "lastMove": "Última jugada: {move}"
+    "lastMove": "Última jugada: {move}",
+    "scheduledHour": "Tu partida programada contra {name} empieza en una hora",
+    "scheduledSoon": "Tu partida programada contra {name} empieza en 10 minutos"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2275,7 +2310,8 @@
       "game": "Partida de Gungi · ligungi",
       "challenge": "Desafío · ligungi",
       "moderation": "Moderación · ligungi",
-      "notFound": "Página no encontrada · ligungi"
+      "notFound": "Página no encontrada · ligungi",
+      "scheduled": "Partida programada · ligungi"
     }
   },
   "discordActivity": {
@@ -2433,5 +2469,36 @@
     "resultCounts": "cuenta",
     "resultNotCounted": "no cuenta",
     "resultMissing": "no jugó"
+  },
+  "scheduled": {
+    "title": "Partida programada",
+    "startsIn": "Empieza en {time}",
+    "openSeat": "Plaza libre",
+    "attendance": "se presentó a {attended} de {total}",
+    "here": "presente",
+    "join": "Inscribirse",
+    "loginToJoin": "<login>Inicia sesión</login> o <signup>crea una cuenta</signup> para inscribirte.",
+    "cancel": "Cancelar la partida",
+    "leave": "Salir",
+    "lateWarning": "Quedan menos de 30 minutos: salir ahora cuenta como falta.",
+    "imHere": "Estoy aquí",
+    "checkInOpens": "\"Estoy aquí\" se abre 10 minutos antes de la hora.",
+    "checkInNow": "Confirma que estás. La partida empieza a la hora cuando ambos hayan confirmado; quien no confirme hasta 5 minutos después falta.",
+    "waitingOther": "Esperando a que {name} confirme.",
+    "waitingStart": "Ambos confirmaron. La partida empieza a la hora.",
+    "waitingSignup": "Esperando a que alguien se inscriba.",
+    "started": "La partida ha empezado.",
+    "toGame": "Ir a la partida",
+    "canceled": "Esta partida programada se canceló.",
+    "missed": "Esta partida programada no se jugó: alguien no se presentó.",
+    "calendar": "Añadir al calendario",
+    "calendarTitle": "Gungi en ligungi: {mode}, {clock}",
+    "calendarText": "Partida programada. Confirma que estás desde 10 minutos antes: {url}",
+    "creatorColor": "Color de quien la creó",
+    "howTitle": "Cómo funciona",
+    "how": "El primero en inscribirse se queda con la partida.\nAmbos confirman que están desde 10 minutos antes. A la hora, la partida empieza sola.\nSalir es libre hasta 30 minutos antes. Salir más tarde, o no confirmar hasta 5 minutos después de la hora, cuenta como falta.\nUna falta nunca cuesta rating. La segunda en 30 días te cierra las partidas programadas durante 24 horas, la tercera durante 7 días. En una partida puntuada la falta cuenta doble y también cierra todas las partidas puntuadas.",
+    "profileTitle": "Partidas programadas",
+    "blockedUntil": "Faltaste a partidas programadas hace poco: puedes volver a programar el {date}.",
+    "ratedBlockedUntil": "Faltaste a una partida programada puntuada: las puntuadas se abren de nuevo el {date}."
   }
 }

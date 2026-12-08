@@ -178,7 +178,18 @@
     "berserkUnavailable": "Só dá para usar o berserk numa partida da Arena, antes do seu primeiro lance.",
     "seasonNotFound": "Temporada não encontrada.",
     "pushDisabled": "Este servidor não envia notificações com o site fechado.",
-    "invalidPushSubscription": "O navegador enviou uma inscrição de notificações inválida."
+    "invalidPushSubscription": "O navegador enviou uma inscrição de notificações inválida.",
+    "invalidScheduleTime": "Escolha um horário entre 15 minutos e 7 dias a partir de agora.",
+    "scheduleNeedsClock": "Uma partida agendada é ao vivo: precisa de relógio.",
+    "tooManyScheduled": "Você já tem 3 partidas agendadas esperando. Jogue ou cancele uma antes.",
+    "scheduledNotFound": "Partida agendada não encontrada.",
+    "scheduledUnavailable": "Esta partida agendada não está mais aberta.",
+    "ownScheduled": "Você não pode se inscrever na sua própria partida agendada.",
+    "notInScheduled": "Você não faz parte desta partida agendada.",
+    "checkInClosed": "Dá para confirmar presença de 10 minutos antes do horário até 5 minutos depois.",
+    "scheduleBlocked": "Você faltou a partidas agendadas há pouco tempo, então não pode agendar nem se inscrever por um tempo.",
+    "ratedBlocked": "Você faltou a uma partida agendada ranqueada há pouco tempo, então as partidas ranqueadas estão fechadas para você por um tempo.",
+    "ratedScheduleNotAllowed": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a pelo menos 80% de 3 ou mais partidas agendadas."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -561,7 +572,10 @@
       "text": "O ligungi é gratuito e sem anúncios, e vai continuar assim. Se você gosta de jogar aqui, pode ajudar a pagar o servidor e o domínio no Ko-fi da Beater Studios, o estúdio que faz o ligungi, onde a meta mostra para que vai o apoio.",
       "go": "Apoiar no Ko-fi",
       "close": "Fechar"
-    }
+    },
+    "scheduledTab": "Agendadas",
+    "noScheduled": "Nenhuma partida agendada. Use Criar uma partida e escolha Agendar para marcar uma no horário que for bom para você.",
+    "see": "Ver"
   },
   "create": {
     "speed": "Ritmo",
@@ -587,7 +601,17 @@
     "createLink": "Criar link do desafio",
     "create": "Criar partida",
     "challengeTitle": "Desafiar {name}",
-    "sendChallenge": "Enviar desafio"
+    "sendChallenge": "Enviar desafio",
+    "when": "Quando",
+    "now": "Agora",
+    "schedule": "Agendar",
+    "scheduleLogin": "Entre para agendar uma partida",
+    "date": "Data",
+    "time": "Horário",
+    "scheduleHelp": "Seu fuso horário ({zone}). De 15 minutos a 7 dias à frente.",
+    "scheduleNote": "O primeiro a se inscrever fica com a partida. Vocês dois confirmam presença nos últimos 10 minutos e ela começa na hora.",
+    "ratedScheduleNote": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a 80% de pelo menos 3 partidas agendadas.",
+    "scheduleCreate": "Agendar a partida"
   },
   "challenge": {
     "title": "Desafio",
@@ -1888,13 +1912,24 @@
     "arenaSoon": "A Arena semanal começa em 10 minutos.",
     "arenaResult": "Você terminou em {place}º de {players} na Arena semanal.",
     "arenaTrophy": "Você terminou em {place}º de {players} na Arena semanal e ganhou um troféu.",
-    "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil."
+    "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil.",
+    "scheduledJoined": "{name} se inscreveu na sua partida agendada.",
+    "scheduledLeft": "{name} saiu da sua partida agendada. Ela está aberta de novo.",
+    "scheduledCanceled": "{name} cancelou a partida agendada em que você se inscreveu.",
+    "scheduledHour": "Sua partida agendada contra {name} começa em uma hora.",
+    "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos. Confirme que está aqui.",
+    "scheduledMissed": "{name} não compareceu à sua partida agendada. Isso não conta contra você.",
+    "scheduledNoShowWarning": "Você faltou a uma partida agendada. Outra falta em 30 dias bloqueia as partidas agendadas por 24 horas.",
+    "scheduledNoShowDay": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 24 horas. Se ela era ranqueada, as ranqueadas também.",
+    "scheduledNoShowWeek": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 7 dias. Se ela era ranqueada, as ranqueadas também."
   },
   "notify": {
     "challenge": "{name} desafiou você",
     "gameStarted": "Sua partida começou",
     "gameStartedBody": "Abra o tabuleiro para jogar.",
-    "lastMove": "Último lance: {move}"
+    "lastMove": "Último lance: {move}",
+    "scheduledHour": "Sua partida agendada contra {name} começa em uma hora",
+    "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2275,7 +2310,8 @@
       "game": "Partida de Gungi · ligungi",
       "challenge": "Desafio · ligungi",
       "moderation": "Moderação · ligungi",
-      "notFound": "Página não encontrada · ligungi"
+      "notFound": "Página não encontrada · ligungi",
+      "scheduled": "Partida agendada · ligungi"
     }
   },
   "discordActivity": {
@@ -2433,5 +2469,36 @@
     "resultCounts": "conta",
     "resultNotCounted": "não conta",
     "resultMissing": "não jogou"
+  },
+  "scheduled": {
+    "title": "Partida agendada",
+    "startsIn": "Começa em {time}",
+    "openSeat": "Vaga aberta",
+    "attendance": "compareceu a {attended} de {total}",
+    "here": "presente",
+    "join": "Inscrever-se",
+    "loginToJoin": "<login>Entre</login> ou <signup>crie uma conta</signup> para se inscrever.",
+    "cancel": "Cancelar a partida",
+    "leave": "Sair",
+    "lateWarning": "Faltam menos de 30 minutos: sair agora conta como falta.",
+    "imHere": "Estou aqui",
+    "checkInOpens": "\"Estou aqui\" abre 10 minutos antes do horário.",
+    "checkInNow": "Confirme que está aqui. A partida começa na hora quando os dois tiverem confirmado; quem não confirmar até 5 minutos depois falta.",
+    "waitingOther": "Esperando {name} confirmar.",
+    "waitingStart": "Os dois confirmaram. A partida começa na hora.",
+    "waitingSignup": "Esperando alguém se inscrever.",
+    "started": "A partida começou.",
+    "toGame": "Ir para a partida",
+    "canceled": "Esta partida agendada foi cancelada.",
+    "missed": "Esta partida agendada não aconteceu: alguém não compareceu.",
+    "calendar": "Adicionar à agenda",
+    "calendarTitle": "Gungi no ligungi: {mode}, {clock}",
+    "calendarText": "Partida agendada. Confirme presença a partir de 10 minutos antes: {url}",
+    "creatorColor": "Cor de quem criou",
+    "howTitle": "Como funciona",
+    "how": "O primeiro a se inscrever fica com a partida.\nVocês dois confirmam presença a partir de 10 minutos antes. No horário, a partida começa sozinha.\nSair é livre até 30 minutos antes. Sair depois disso, ou não confirmar até 5 minutos após o horário, conta como falta.\nFalta nunca custa rating. A segunda em 30 dias fecha as partidas agendadas para você por 24 horas, a terceira por 7 dias. Numa partida ranqueada a falta conta em dobro e também fecha todas as partidas ranqueadas.",
+    "profileTitle": "Partidas agendadas",
+    "blockedUntil": "Você faltou a partidas agendadas há pouco tempo: pode agendar de novo em {date}.",
+    "ratedBlockedUntil": "Você faltou a uma partida agendada ranqueada: as ranqueadas abrem de novo em {date}."
   }
 }

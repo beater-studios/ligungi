@@ -10,7 +10,24 @@ import type { UserRecord } from './users.ts';
  * session asking, marked as the current one.
  */
 export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string) => {
-  const { arenas, challengeStore, config, discord, games, moderation, notices, push, puzzles, racers, seekStore, sessions, studies, twoFactor, users } = deps;
+  const {
+    arenas,
+    challengeStore,
+    config,
+    discord,
+    games,
+    moderation,
+    notices,
+    push,
+    puzzles,
+    racers,
+    scheduled,
+    seekStore,
+    sessions,
+    studies,
+    twoFactor,
+    users,
+  } = deps;
 
   const userId = user.id;
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -63,6 +80,10 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     ratings: users.ratings(userId),
     trophies: arenas.exportFor(userId).map(({ at, ...trophy }) => ({ ...trophy, date: iso(at) })),
     discord: discord.exportFor(userId),
+    scheduledGames: (({ games: proposed, attendance }) => ({
+      games: proposed.map(({ startsAt, createdAt, ...game }) => ({ ...game, startsAt: iso(startsAt), createdAt: iso(createdAt) })),
+      attendance: attendance.map(({ at, ...entry }) => ({ ...entry, date: iso(at) })),
+    }))(scheduled.exportFor(userId)),
     following: users.social.following(userId).map((entry) => entry.name),
     followers: users.social.followers(userId).map((entry) => entry.name),
     blocked: users.social.blocked(userId).map((entry) => entry.name),

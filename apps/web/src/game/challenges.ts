@@ -45,6 +45,15 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
       return n[notice.kind];
     case 'seasonChampion':
       return n.seasonChampion(seasonLabel(getT(), subject));
+    case 'scheduledJoined':
+    case 'scheduledLeft':
+    case 'scheduledCanceled':
+    case 'scheduledMissed':
+      return n[notice.kind](notice.actor ?? t.common.anonymous);
+    case 'scheduledSoon':
+      return (subject === 'hour' ? n.scheduledHour : n.scheduledSoon)(notice.actor ?? t.common.anonymous);
+    case 'scheduledNoShow':
+      return subject === 'week' ? n.scheduledNoShowWeek : subject === 'day' ? n.scheduledNoShowDay : n.scheduledNoShowWarning;
     case 'arenaResult': {
       // `place/players`, with `/trophy` when the place earned one.
       const [place, players, trophy] = subject.split('/');
@@ -52,6 +61,10 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     }
   }
 };
+
+/** The player or study a notice names, shown in bold. */
+export const noticeName = (notice: NoticeView): string | null =>
+  notice.kind === 'follow' || (notice.kind.startsWith('scheduled') && notice.kind !== 'scheduledNoShow') ? notice.actor : notice.subject;
 
 /** The page a notice is about, when there is one to open. */
 export const noticePath = (notice: NoticeView): string | null => {
@@ -62,6 +75,7 @@ export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
     return notice.ref ? `/study/${notice.ref}` : null;
   if (notice.kind === 'arenaSoon' || notice.kind === 'arenaResult') return notice.ref ? `/arena/${notice.ref}` : '/arena';
+  if (notice.kind.startsWith('scheduled')) return notice.ref ? `/scheduled/${notice.ref}` : '/';
   if (notice.kind === 'seasonChampion') return notice.subject ? `/arena/season/${notice.subject}` : '/arena/season';
   return null;
 };

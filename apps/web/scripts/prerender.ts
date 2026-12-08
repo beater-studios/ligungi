@@ -93,7 +93,15 @@ interface Prerender {
     links: ReadonlyArray<{ href: string; label: string }>;
   };
   readonly OFFLINE_PAGES: readonly string[];
-  readonly pushTexts: (lang: Lang) => { lang: string; turn: string; challenge: string; anonymous: string; modes: Readonly<Record<string, string>> };
+  readonly pushTexts: (lang: Lang) => {
+    lang: string;
+    turn: string;
+    challenge: string;
+    scheduledHour: string;
+    scheduledSoon: string;
+    anonymous: string;
+    modes: Readonly<Record<string, string>>;
+  };
 }
 
 installBrowserShims();

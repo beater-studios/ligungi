@@ -49,6 +49,8 @@ export interface LobbyOptions {
   /** Keep correspondence challenges and seeks across restarts; without them everything lives in memory only. */
   readonly challengeStore?: ChallengeStore;
   readonly seekStore?: SeekStore;
+  /** A player kept out of rated games for a while (a no-show in a rated scheduled game). */
+  readonly ratedBlocked?: (userId: string) => boolean;
 }
 
 const MAX_SEEKS_PER_PLAYER = 3;
@@ -87,6 +89,10 @@ export class Lobby {
     this.#options.onChallengeChange(challenge);
   }
 
+  #ratedBlocked(player: Player, settings: GameSettings): boolean {
+    return settings.rated && player.userId !== null && (this.#options.ratedBlocked?.(player.userId) ?? false);
+  }
+
   /** Two signed-in players where one blocked the other are never put in a game together. */
   #apart(a: Player, b: Player): boolean {
     return a.userId !== null && b.userId !== null && this.#users.social.isBlocked(a.userId, b.userId);
@@ -106,6 +112,7 @@ export class Lobby {
     const correspondence = Boolean(settings.daysPerMove);
     if (correspondence && !owner.userId) return 'correspondenceNeedsAccount';
     if (settings.rated && !owner.userId) return 'loginForRated';
+    if (this.#ratedBlocked(owner, settings)) return 'ratedBlocked';
     this.sweep();
     const match = [...this.#seeks.values()].find(
       (seek) => !samePerson(seek.owner, owner) && !this.#apart(seek.owner, owner) && compatible(seek.settings, settings),
@@ -138,6 +145,7 @@ export class Lobby {
     if (this.#apart(seek.owner, player)) return 'blockedPlayer';
     if (seek.settings.daysPerMove && !player.userId) return 'correspondenceNeedsAccount';
     if (seek.settings.rated && !player.userId) return 'loginForRated';
+    if (this.#ratedBlocked(player, seek.settings)) return 'ratedBlocked';
     this.#dropSeek(seek);
     const room = this.#start(seek.settings, seek.owner, player);
     this.#options.onSeeksChange();
@@ -239,6 +247,7 @@ export class Lobby {
   createChallenge(owner: Player, settings: GameSettings, destination: UserRef | null = null): Challenge | ErrorCode {
     if (settings.daysPerMove && !owner.userId) return 'correspondenceNeedsAccount';
     if (settings.rated && !owner.userId) return 'loginForRated';
+    if (this.#ratedBlocked(owner, settings)) return 'ratedBlocked';
     this.sweep();
     if (destination) {
       const open = [...this.#challenges.values()].filter((c) => c.status === 'open' && c.destination);
@@ -273,6 +282,7 @@ export class Lobby {
     if (this.#apart(challenge.owner, player)) return 'blockedPlayer';
     if (challenge.settings.daysPerMove && !player.userId) return 'correspondenceNeedsAccount';
     if (challenge.settings.rated && !player.userId) return 'loginForRated';
+    if (this.#ratedBlocked(player, challenge.settings)) return 'ratedBlocked';
     const room = this.#start(challenge.settings, challenge.owner, player);
     challenge.status = 'accepted';
     challenge.gameId = room.id;

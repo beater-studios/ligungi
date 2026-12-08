@@ -26,6 +26,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     publishArena,
     publishLobby,
     racers,
+    scheduled,
     seatsBlocked,
     sendIncoming,
     sendNotices,
@@ -35,7 +36,8 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   } = deps;
 
   const validTopic = (topic: unknown): topic is Topic =>
-    typeof topic === 'string' && (topic === 'lobby' || topic === 'tv' || /^(game|challenge|race|arena):[A-Za-z0-9]{1,16}$/.test(topic));
+    typeof topic === 'string' &&
+    (topic === 'lobby' || topic === 'tv' || topic === 'scheduled' || /^(game|challenge|race|arena|scheduled):[A-Za-z0-9]{1,16}$/.test(topic));
 
   // Past the limit a message is dropped, with one error per window so the page can tell; past twice the limit, no page
   // could be behind it, and the connection is closed.
@@ -117,6 +119,14 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.send(client, { t: 'arena', arena });
           // Being on the page is what makes a player available for pairing.
           publishArena(id);
+        } else if (kind === 'scheduled' && !id) {
+          hub.subscribe(client, topic);
+          hub.send(client, { t: 'scheduled', list: scheduled.list(client.player.userId) });
+        } else if (kind === 'scheduled' && id) {
+          const game = scheduled.view(id, client.player.userId);
+          if (!game) return error('scheduledNotFound');
+          hub.subscribe(client, topic);
+          hub.send(client, { t: 'scheduledGame', game });
         } else if (kind === 'challenge' && id) {
           const challenge = lobby.challenge(id);
           if (!challenge) return error('challengeNotFound');
@@ -168,6 +178,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           else if (message.t === 'draw') result = room.draw(color, action);
           else if (message.t === 'takeback') result = room.takeback(color, action);
           else if (action !== 'decline' && seatsBlocked(room)) result = 'blockedPlayer';
+          else if (action !== 'decline' && room.rated && client.player.userId && scheduled.ratedBlocked(client.player.userId)) result = 'ratedBlocked';
           else result = room.rematch(color, action);
         } else result = 'unknownMessage';
         if (result) {

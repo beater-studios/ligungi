@@ -7,12 +7,14 @@ import { requireUser } from './guards.ts';
 
 /** The weekly Arena: the current and recent ones, the seasons, one Arena's page, joining and pausing, and a player's trophies. */
 export const registerArenaRoutes = (router: Router, deps: AppDeps): void => {
-  const { arenaLimiter, arenas, findUser } = deps;
+  const { arenaLimiter, arenas, findUser, scheduled } = deps;
 
   const act = (ctx: Context, action: 'join' | 'pause') => {
     const userId = requireUser(ctx);
     if (!arenaLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
     const id = ctx.params.id!;
+    // The Arena is rated: a no-show in a rated scheduled game keeps the player out of it too.
+    if (action === 'join' && scheduled.ratedBlocked(userId)) throw new HttpError('ratedBlocked');
     const error = action === 'join' ? arenas.join(id, userId) : arenas.pause(id, userId);
     if (error) throw new HttpError(error);
     sendJson(ctx.res, 200, arenas.view(id, userId));

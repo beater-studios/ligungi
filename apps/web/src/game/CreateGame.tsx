@@ -6,9 +6,11 @@ import {
   BYOYOMI_PERIODS_MAX,
   BYOYOMI_SECONDS,
   CORRESPONDENCE_DAYS,
+  SCHEDULE,
   SUGGESTED_TIME,
   formatTimeControl,
   type ChallengeView,
+  type ScheduledGameView,
   type ColorChoice,
   type GameSettings,
   type TimeControl,
@@ -20,7 +22,8 @@ import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { Modal } from '../components/Modal.tsx';
-import { Checkbox, OptionCards, Slider, SubmitButton } from '../components/ui.tsx';
+import { Checkbox, Field, FieldRow, OptionCards, Slider, SubmitButton } from '../components/ui.tsx';
+import { timeZone } from '../arena/arena.ts';
 
 const MINUTES = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const INCREMENTS = [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60];
@@ -35,6 +38,21 @@ type Speed = 'live' | 'correspondence' | 'unlimited';
 
 /** A Fischer clock (time plus increment) or byo-yomi (time, then a fixed period per move). */
 type ClockKind = 'increment' | 'byoyomi';
+
+/** A lobby game now, or a scheduled one for a set time. */
+type When = 'now' | 'schedule';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** The first full hour at least an hour away, as a starting point for the time of a scheduled game. */
+const defaultStart = (): Date => {
+  const start = new Date(Date.now() + 60 * 60_000);
+  start.setMinutes(0, 0, 0);
+  start.setHours(start.getHours() + 1);
+  return start;
+};
 
 /**
  * Creating a game: in the lobby, as a link for a friend, or as a challenge to a player (`to`). One window for all three,
@@ -56,12 +74,17 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [rated, setRated] = useState(Boolean(user));
   const [color, setColor] = useState<ColorChoice>('random');
   const [freeDraft, setFreeDraft] = useState(false);
+  const [when, setWhen] = useState<When>('now');
+  const [date, setDate] = useState(() => localDate(defaultStart()));
+  const [time, setTime] = useState(() => localTime(defaultStart()));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const canRate = Boolean(user) && speed !== 'unlimited';
   const draftMode = MODE_RULES[mode].draft;
   const free = draftMode && freeDraft && !(canRate && rated);
   const byo = clockKind === 'byoyomi';
+  const canSchedule = target === 'lobby' && !to;
+  const scheduling = canSchedule && when === 'schedule' && Boolean(user);
 
   const timeControl: TimeControl | null =
     speed !== 'live' ? null : byo ? { initial: minutes * 60, increment: 0, byoyomi, periods } : { initial: Math.max(1, minutes) * 60, increment };
@@ -79,7 +102,13 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       freeDraft: free,
     };
     try {
-      if (target === 'friend') {
+      if (scheduling) {
+        const startsAt = new Date(`${date}T${time}`).getTime();
+        if (Number.isNaN(startsAt)) throw new Error(t.errors.invalidScheduleTime);
+        const game = await api.post<ScheduledGameView>('/api/scheduled', { ...settings, startsAt });
+        onClose();
+        navigate(`/scheduled/${game.id}`);
+      } else if (target === 'friend') {
         const challenge = await api.post<ChallengeView>('/api/challenges', to ? { ...settings, to } : settings);
         onClose();
         navigate(`/challenge/${challenge.id}`);
@@ -110,6 +139,14 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       set(value);
     };
 
+  /** A scheduled game is always a live one, and casual at first: rated ones need a record of showing up. */
+  const pickWhen = (next: When) => {
+    setWhen(next);
+    if (next !== 'schedule') return;
+    setSpeed('live');
+    setRated(false);
+  };
+
   const pickClock = (kind: ClockKind) => {
     setClockTouched(true);
     setClockKind(kind);
@@ -130,6 +167,46 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
           help={t.modeDescriptions[mode]}
         />
 
+        {canSchedule && (
+          <div class="ligungi-create__when">
+            <OptionCards
+              name="cg-when"
+              legend={t.create.when}
+              layout="segmented"
+              value={scheduling ? 'schedule' : 'now'}
+              options={[
+                { value: 'now' as const, label: t.create.now },
+                { value: 'schedule' as const, label: t.create.schedule, disabled: !user, title: user ? '' : t.create.scheduleLogin },
+              ]}
+              onChange={pickWhen}
+            />
+            {scheduling && (
+              <div class="ligungi-create__box">
+                <FieldRow>
+                  <Field label={t.create.date} htmlFor="cg-date">
+                    <input
+                      id="cg-date"
+                      type="date"
+                      class="form-control"
+                      required
+                      min={localDate(new Date())}
+                      max={localDate(new Date(Date.now() + SCHEDULE.maxAheadMs))}
+                      value={date}
+                      onInput={(e) => setDate((e.target as HTMLInputElement).value)}
+                    />
+                  </Field>
+                  <Field label={t.create.time} htmlFor="cg-time">
+                    <input id="cg-time" type="time" class="form-control" required value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} />
+                  </Field>
+                </FieldRow>
+                <p class="ligungi-create__note">
+                  {t.create.scheduleHelp(timeZone())} {t.create.scheduleNote}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
         <div class="ligungi-create__speed">
           <OptionCards
             name="cg-speed"
@@ -138,8 +215,13 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
             value={speed}
             options={[
               { value: 'live' as const, label: t.create.speedLive },
-              { value: 'correspondence' as const, label: t.create.speedCorrespondence, disabled: !user, title: user ? '' : t.create.correspondenceLogin },
-              { value: 'unlimited' as const, label: t.noClock },
+              {
+                value: 'correspondence' as const,
+                label: t.create.speedCorrespondence,
+                disabled: !user || scheduling,
+                title: user ? '' : t.create.correspondenceLogin,
+              },
+              { value: 'unlimited' as const, label: t.noClock, disabled: scheduling },
             ]}
             onChange={setSpeed}
           />
@@ -223,6 +305,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
             ]}
             onChange={setRated}
           />
+          {scheduling && rated && canRate && <p class="ligungi-create__note">{t.create.ratedScheduleNote}</p>}
           {draftMode && (
             <Checkbox
               id="cg-free"
@@ -252,7 +335,9 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
         />
 
         {error && <p class="error">{error}</p>}
-        <SubmitButton disabled={busy}>{to ? t.create.sendChallenge : target === 'friend' ? t.create.createLink : t.create.create}</SubmitButton>
+        <SubmitButton disabled={busy}>
+          {scheduling ? t.create.scheduleCreate : to ? t.create.sendChallenge : target === 'friend' ? t.create.createLink : t.create.create}
+        </SubmitButton>
       </form>
     </Modal>
   );

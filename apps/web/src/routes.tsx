@@ -9,6 +9,7 @@ import { ArenaPage } from './pages/ArenaPage.tsx';
 import { SeasonPage } from './pages/SeasonPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { ChallengePage } from './pages/ChallengePage.tsx';
+import { ScheduledPage } from './pages/ScheduledPage.tsx';
 import { ComputerPage } from './pages/ComputerPage.tsx';
 import { CoordinatesPage } from './pages/CoordinatesPage.tsx';
 import { FriendsPage } from './pages/FriendsPage.tsx';
@@ -132,6 +133,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/@\/([A-Za-z0-9_-]+)\/insights$/, render: ([name]) => <InsightsPage name={name!} /> },
   { pattern: OVERLAY_PATH, render: ([name]) => <OverlayPage name={name!} /> },
   { pattern: /^\/challenge\/([A-Za-z0-9]+)$/, render: ([id]) => <ChallengePage id={id!} /> },
+  { pattern: /^\/scheduled\/([A-Za-z0-9]{8})$/, render: ([id]) => <ScheduledPage key={id} id={id!} /> },
   { pattern: /^\/([A-Za-z0-9]{8})$/, render: ([id]) => <GamePage id={id!} /> },
 ];
 

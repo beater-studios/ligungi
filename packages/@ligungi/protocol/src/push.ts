@@ -13,7 +13,9 @@ import type { ErrorCode } from './errors.ts';
 /** What the service worker shows: whose turn it is in which game, or who sent a challenge. `name` is null for a player without an account. */
 export type PushPayload =
   | { readonly kind: 'turn'; readonly path: string; readonly name: string | null; readonly mode: Mode }
-  | { readonly kind: 'challenge'; readonly path: string; readonly name: string | null; readonly mode: Mode };
+  | { readonly kind: 'challenge'; readonly path: string; readonly name: string | null; readonly mode: Mode }
+  /** A scheduled game starts soon: within the hour, or "I'm here" just opened. */
+  | { readonly kind: 'scheduled'; readonly path: string; readonly name: string | null; readonly mode: Mode; readonly when: 'hour' | 'soon' };
 
 /** `publicKey` is the server's VAPID key (base64url), null when the server runs without push. */
 export interface PushInfo {

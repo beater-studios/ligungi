@@ -297,6 +297,10 @@ body:has(main.ligungi-auth) #clinput {
     &--arena {
       --tone: #b5861c;
     }
+
+    &--scheduled {
+      --tone: var(--c-primary);
+    }
   }
 
   &__body {

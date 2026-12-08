@@ -140,17 +140,19 @@ const NAME_SLOT = '\u0001';
 const MODES = ['intro', 'beginner', 'intermediate', 'advanced'];
 const isSitePath = (path) => typeof path === 'string' && path.startsWith('/') && !path.startsWith('//');
 
-/** The notification for a push: whose turn it is, or who sent a challenge. Anything unexpected still shows the site's name. */
+/** The notification for a push: whose turn it is, who sent a challenge, or a scheduled game about to start. Anything unexpected still shows the site's name. */
 const pushNotification = (data, texts) => {
   const valid =
     data &&
-    (data.kind === 'turn' || data.kind === 'challenge') &&
+    (data.kind === 'turn' || data.kind === 'challenge' || (data.kind === 'scheduled' && (data.when === 'hour' || data.when === 'soon'))) &&
     isSitePath(data.path) &&
     (data.name === null || typeof data.name === 'string') &&
     MODES.includes(data.mode);
   if (!valid || !texts) return { title: 'ligungi', options: { icon: '/icon-192.png', data: { path: '/' } } };
   const name = (data.name ?? texts.anonymous).slice(0, 40);
-  const title = (data.kind === 'turn' ? texts.turn : texts.challenge).replace(NAME_SLOT, () => name);
+  const template =
+    data.kind === 'turn' ? texts.turn : data.kind === 'challenge' ? texts.challenge : data.when === 'hour' ? texts.scheduledHour : texts.scheduledSoon;
+  const title = template.replace(NAME_SLOT, () => name);
   return {
     title,
     options: { body: texts.modes[data.mode] ?? '', tag: `${data.kind}:${data.path}`, lang: texts.lang, icon: '/icon-192.png', data: { path: data.path } },

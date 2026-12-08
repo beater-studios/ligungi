@@ -33,6 +33,7 @@ import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
+import { ProfileScheduled } from '../scheduled/ScheduledRow.tsx';
 
 const PAGE = 20;
 
@@ -434,6 +435,8 @@ export const ProfilePage = ({ name }: { name: string }) => {
       <ActivityTimeline name={profile.user.name} />
 
       <ProfileArenas name={profile.user.name} own={isMe} />
+
+      <ProfileScheduled name={profile.user.name} />
 
       <ProfileStudies name={profile.user.name} />
 

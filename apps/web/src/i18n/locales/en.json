@@ -178,7 +178,18 @@
     "berserkUnavailable": "Berserk is only for Arena games, before your first move.",
     "seasonNotFound": "Season not found.",
     "pushDisabled": "This server does not send notifications with the site closed.",
-    "invalidPushSubscription": "The browser sent an invalid notification subscription."
+    "invalidPushSubscription": "The browser sent an invalid notification subscription.",
+    "invalidScheduleTime": "Pick a time between 15 minutes and 7 days from now.",
+    "scheduleNeedsClock": "A scheduled game is a live game: it needs a clock.",
+    "tooManyScheduled": "You already have 3 scheduled games waiting. Play or cancel one first.",
+    "scheduledNotFound": "Scheduled game not found.",
+    "scheduledUnavailable": "This scheduled game is no longer open.",
+    "ownScheduled": "You can't sign up for your own scheduled game.",
+    "notInScheduled": "You're not part of this scheduled game.",
+    "checkInClosed": "You can confirm you're here from 10 minutes before the time until 5 minutes after it.",
+    "scheduleBlocked": "You missed scheduled games recently, so you can't schedule or sign up for one for a while.",
+    "ratedBlocked": "You missed a rated scheduled game recently, so rated games are closed to you for a while.",
+    "ratedScheduleNotAllowed": "Rated scheduled games are for accounts at least 7 days old that showed up for at least 80% of 3 or more scheduled games."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -561,7 +572,10 @@
       "text": "ligungi is free, with no ads, and it will stay that way. If you enjoy playing here, you can help pay for its server and domain on the Ko-fi of Beater Studios, the studio that makes ligungi, where the goal shows what the support is for.",
       "go": "Support on Ko-fi",
       "close": "Close"
-    }
+    },
+    "scheduledTab": "Scheduled",
+    "noScheduled": "No scheduled games. Use Create a game and pick Schedule to set one up for a time that suits you.",
+    "see": "See"
   },
   "create": {
     "speed": "Pace",
@@ -587,7 +601,17 @@
     "createLink": "Create challenge link",
     "create": "Create game",
     "challengeTitle": "Challenge {name}",
-    "sendChallenge": "Send challenge"
+    "sendChallenge": "Send challenge",
+    "when": "When",
+    "now": "Now",
+    "schedule": "Schedule",
+    "scheduleLogin": "Sign in to schedule a game",
+    "date": "Date",
+    "time": "Time",
+    "scheduleHelp": "Your time zone ({zone}). From 15 minutes to 7 days ahead.",
+    "scheduleNote": "The first player to sign up gets the game. You both confirm you're there in the last 10 minutes and it starts on time.",
+    "ratedScheduleNote": "Rated scheduled games are for accounts at least 7 days old that showed up for 80% of at least 3 scheduled games.",
+    "scheduleCreate": "Schedule the game"
   },
   "challenge": {
     "title": "Challenge",
@@ -1888,13 +1912,24 @@
     "arenaSoon": "The Weekly Arena starts in 10 minutes.",
     "arenaResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena.",
     "arenaTrophy": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena and won a trophy.",
-    "seasonChampion": "You're the champion of {season}! The season trophy is on your profile."
+    "seasonChampion": "You're the champion of {season}! The season trophy is on your profile.",
+    "scheduledJoined": "{name} signed up for your scheduled game.",
+    "scheduledLeft": "{name} left your scheduled game. It is open again.",
+    "scheduledCanceled": "{name} cancelled the scheduled game you signed up for.",
+    "scheduledHour": "Your scheduled game against {name} starts in an hour.",
+    "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes. Confirm you're there.",
+    "scheduledMissed": "{name} didn't show up for your scheduled game. It doesn't count against you.",
+    "scheduledNoShowWarning": "You missed a scheduled game. Another no-show within 30 days blocks scheduled games for 24 hours.",
+    "scheduledNoShowDay": "You missed a scheduled game, so scheduled games are closed to you for 24 hours. If it was rated, so are rated games.",
+    "scheduledNoShowWeek": "You missed a scheduled game, so scheduled games are closed to you for 7 days. If it was rated, so are rated games."
   },
   "notify": {
     "challenge": "{name} challenged you",
     "gameStarted": "Your game has started",
     "gameStartedBody": "Open the board to play.",
-    "lastMove": "Last move: {move}"
+    "lastMove": "Last move: {move}",
+    "scheduledHour": "Your scheduled game against {name} starts in an hour",
+    "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2275,7 +2310,8 @@
       "game": "Gungi game · ligungi",
       "challenge": "Challenge · ligungi",
       "moderation": "Moderation · ligungi",
-      "notFound": "Page not found · ligungi"
+      "notFound": "Page not found · ligungi",
+      "scheduled": "Scheduled game · ligungi"
     }
   },
   "discordActivity": {
@@ -2433,5 +2469,36 @@
     "resultCounts": "counts",
     "resultNotCounted": "does not count",
     "resultMissing": "not played"
+  },
+  "scheduled": {
+    "title": "Scheduled game",
+    "startsIn": "Starts in {time}",
+    "openSeat": "Open seat",
+    "attendance": "showed up for {attended} of {total}",
+    "here": "here",
+    "join": "Sign up",
+    "loginToJoin": "<login>Sign in</login> or <signup>create an account</signup> to sign up.",
+    "cancel": "Cancel the game",
+    "leave": "Leave",
+    "lateWarning": "Less than 30 minutes to go: leaving now counts as a no-show.",
+    "imHere": "I'm here",
+    "checkInOpens": "\"I'm here\" opens 10 minutes before the time.",
+    "checkInNow": "Confirm you're here. The game starts on time once you both have; whoever hasn't by 5 minutes after it misses it.",
+    "waitingOther": "Waiting for {name} to confirm.",
+    "waitingStart": "You both confirmed. The game starts on time.",
+    "waitingSignup": "Waiting for someone to sign up.",
+    "started": "The game has started.",
+    "toGame": "Go to the game",
+    "canceled": "This scheduled game was cancelled.",
+    "missed": "This scheduled game didn't take place: someone didn't show up.",
+    "calendar": "Add to calendar",
+    "calendarTitle": "Gungi on ligungi: {mode}, {clock}",
+    "calendarText": "Scheduled game. Confirm you're there from 10 minutes before: {url}",
+    "creatorColor": "Creator's color",
+    "howTitle": "How it works",
+    "how": "The first player to sign up gets the game.\nYou both confirm you're there from 10 minutes before. At the time, the game starts on its own.\nLeaving is free until 30 minutes before. Leaving later, or not confirming by 5 minutes after the time, counts as a no-show.\nA no-show never costs rating. The second within 30 days closes scheduled games to you for 24 hours, the third for 7 days. In a rated game a no-show counts twice and also closes every rated game.",
+    "profileTitle": "Scheduled games",
+    "blockedUntil": "You missed scheduled games recently: you can schedule again on {date}.",
+    "ratedBlockedUntil": "You missed a rated scheduled game: rated games open again on {date}."
   }
 }

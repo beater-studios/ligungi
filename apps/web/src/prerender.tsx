@@ -80,13 +80,23 @@ const NAME_SLOT = '\u0001';
 /** The texts of the notifications shown with the site closed (Web Push), which the service worker builds from a push. */
 export const pushTexts = (lang: Lang): PushTexts => {
   const t = messagesFor(lang);
-  return { lang: localeOf(lang), turn: t.nav.turnAgainst(NAME_SLOT), challenge: t.notify.challenge(NAME_SLOT), anonymous: t.common.anonymous, modes: t.modes };
+  return {
+    lang: localeOf(lang),
+    turn: t.nav.turnAgainst(NAME_SLOT),
+    challenge: t.notify.challenge(NAME_SLOT),
+    scheduledHour: t.notify.scheduledHour(NAME_SLOT),
+    scheduledSoon: t.notify.scheduledSoon(NAME_SLOT),
+    anonymous: t.common.anonymous,
+    modes: t.modes,
+  };
 };
 
 export interface PushTexts {
   readonly lang: string;
   readonly turn: string;
   readonly challenge: string;
+  readonly scheduledHour: string;
+  readonly scheduledSoon: string;
   readonly anonymous: string;
   readonly modes: Readonly<Record<string, string>>;
 }

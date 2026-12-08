@@ -132,6 +132,17 @@ export const ERROR_MESSAGES = {
   seasonNotFound: 'Temporada não encontrada.',
   pushDisabled: 'Este servidor não envia notificações com o site fechado.',
   invalidPushSubscription: 'Este navegador enviou uma inscrição de notificações inválida.',
+  invalidScheduleTime: 'Escolha um horário entre 15 minutos e 7 dias a partir de agora.',
+  scheduleNeedsClock: 'Uma partida agendada é ao vivo, com relógio.',
+  tooManyScheduled: 'Você já tem partidas agendadas demais abertas.',
+  scheduledNotFound: 'Partida agendada não encontrada.',
+  scheduledUnavailable: 'Essa partida agendada não está mais aberta.',
+  ownScheduled: 'Você não pode se inscrever na sua própria partida.',
+  notInScheduled: 'Você não está nesta partida agendada.',
+  checkInClosed: 'A confirmação de presença abre 10 minutos antes do horário.',
+  scheduleBlocked: 'Por faltar sem cancelar, você está temporariamente sem poder agendar partidas.',
+  ratedBlocked: 'Por faltar a uma partida agendada ranqueada, você está temporariamente sem poder jogar partidas ranqueadas.',
+  ratedScheduleNotAllowed: 'Partidas agendadas ranqueadas são para contas com 7 dias ou mais e comparecimento de 80% depois de 3 partidas agendadas.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

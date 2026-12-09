@@ -45,7 +45,8 @@ export const renderPage = (page: Page, lang: Lang, fixedLang: boolean): Rendered
   prefs.set({ ...prefs.get(), lang });
   navigate(page.path, false, false);
   const t = messagesFor(lang);
-  const faq = page.key === 'faq' ? faqItems(pageSource(lang, 'faq') ?? '').map(({ q, a }) => ({ q, a: plainText(<Markdown source={a} />) })) : undefined;
+  const questions = page.key === 'faq' ? 'faq' : page.key === 'learn' ? 'questions' : null;
+  const faq = questions ? faqItems(pageSource(lang, questions) ?? '').map(({ q, a }) => ({ q, a: plainText(<Markdown source={a} />) })) : undefined;
   return {
     lang: localeOf(lang),
     head: headHtml({ t, lang, page, fixedLang, ...(faq ? { faq } : {}) }),

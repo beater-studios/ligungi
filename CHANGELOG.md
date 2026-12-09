@@ -6,7 +6,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- The rules page answers the questions every beginner asks at the table: whether a piece can pass over another, whether a piece at tier 2 keeps its tier 1 squares, why a single piece cannot capture a tower of 2, what happens to your pieces in a captured tower, how far you can drop from the hand, what blocks the Archer and more, with links to the lessons that show them.
 - Scheduled games: in Create a game, pick Schedule and set a day and time, from 15 minutes to 7 days ahead, in your own time zone. The game shows in a new Scheduled tab of the home page's open games and on your profile, and the first player to sign up gets it. You both get reminders in the notifications an hour and 10 minutes before, can add it to your calendar, and confirm "I'm here" in the last 10 minutes; at the time, the game starts on its own. Leaving is free until 30 minutes before. A no-show never costs rating, but the second within 30 days closes scheduled games for 24 hours and the third for 7 days; in a rated game it counts twice and also closes every rated game for as long. Rated scheduled games are for accounts at least 7 days old that showed up for 80% of at least 3 scheduled games, and from 5 scheduled games your attendance shows beside your name. The privacy policy describes what is kept.
+
+### Fixed
+
+- Clicking a section in the table of contents beside the rules page now moves to that section.
 
 ## [0.16.1] - 2026-12-07
 

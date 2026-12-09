@@ -9,7 +9,7 @@ import { PieceGlyph } from '../components/PieceGlyph.tsx';
 import { icons } from '../icons.ts';
 import { PieceTrainer } from '../learn/PieceTrainer.tsx';
 import { usePage } from '../i18n/content/index.ts';
-import { Markdown } from '../i18n/content/markdown.tsx';
+import { Markdown, faqItems } from '../i18n/content/markdown.tsx';
 import { squareText } from '../blind/blind.ts';
 import { listText, usePieceNames, useT } from '../i18n/index.ts';
 
@@ -44,8 +44,8 @@ const diagram = (role: Role): { position: Position; marks: Map<Square, string> }
 
 const DIAGRAMS = Object.fromEntries(ROLES.map((role) => [role, diagram(role)])) as Record<Role, ReturnType<typeof diagram>>;
 
-type SectionId = 'objective' | 'board' | 'towers' | 'pieces' | 'hand' | 'setup' | 'modes' | 'sources';
-const SECTIONS: readonly SectionId[] = ['objective', 'board', 'towers', 'pieces', 'hand', 'setup', 'modes', 'sources'];
+type SectionId = 'objective' | 'board' | 'towers' | 'pieces' | 'hand' | 'setup' | 'modes' | 'questions' | 'sources';
+const SECTIONS: readonly SectionId[] = ['objective', 'board', 'towers', 'pieces', 'hand', 'setup', 'modes', 'questions', 'sources'];
 
 /** The section being read: the last one whose top has passed a line near the top of the screen. */
 const useCurrentSection = (): SectionId => {
@@ -82,6 +82,7 @@ export const LearnPage = () => {
     return t.blind.diagram(pieceName(role, pieceNames), squareText(CENTER), parts.join(' '));
   };
   const sources = usePage('sources');
+  const questions = usePage('questions');
   const [role, setRole] = useState<Role>('lancer');
   const current = useCurrentSection();
   const step = (by: number) => setRole(ROLES[(ROLES.indexOf(role) + by + ROLES.length) % ROLES.length]!);
@@ -93,6 +94,7 @@ export const LearnPage = () => {
     hand: l.handTitle,
     setup: l.setupTitle,
     modes: l.modesTitle,
+    questions: l.questionsTitle,
     sources: l.sourcesTitle,
   };
 
@@ -219,6 +221,22 @@ export const LearnPage = () => {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section id="questions" class="ligungi-card ligungi-learn__section">
+          <h2>{titles.questions}</h2>
+          {questions !== null && (
+            <div class="ligungi-faq">
+              {faqItems(questions).map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}</summary>
+                  <div class="ligungi-faq__answer">
+                    <Markdown source={item.a} />
+                  </div>
+                </details>
+              ))}
+            </div>
+          )}
         </section>
 
         <section id="sources" class="ligungi-card ligungi-learn__section">

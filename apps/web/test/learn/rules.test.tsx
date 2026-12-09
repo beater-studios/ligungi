@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { LESSON_STAGES } from '@ligungi/content';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { find, findAll, openSite, resetSite } from '../support/site.tsx';
 import { faqItems } from '../../src/i18n/content/markdown.tsx';
-import { pageSource } from '../../src/i18n/content/pages.ts';
+import { loadAllPages, pageSource } from '../../src/i18n/content/pages.ts';
+import { LANGS } from '../../src/i18n/languages.ts';
 import { headHtml, pageFor } from '../../src/seo.ts';
 import { getT } from '../../src/i18n/index.ts';
 
@@ -30,6 +32,19 @@ describe('the rules page', () => {
     // The router leaves it to the browser, which scrolls to the section.
     expect(click.defaultPrevented).toBe(false);
     expect(window.location.pathname).toBe('/learn');
+  });
+
+  it('links only to lessons that exist, in every language', async () => {
+    await loadAllPages();
+    for (const lang of LANGS) {
+      const links = [...pageSource(lang, 'questions')!.matchAll(/\]\((\/lessons\/[^)]+)\)/g)].map(([, path]) => path!);
+      expect(links.length, lang).toBeGreaterThan(0);
+      for (const link of links) {
+        const [, stage, exercise] = link.split('/').slice(1);
+        const found = LESSON_STAGES.find((entry) => entry.id === stage);
+        expect(found && Number(exercise) >= 1 && Number(exercise) <= found.exercises.length, `${lang} ${link}`).toBe(true);
+      }
+    }
   });
 
   it('gives search engines the questions as an FAQ', () => {

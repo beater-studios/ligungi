@@ -57,3 +57,23 @@ No y no. El salto cae solo en las casillas de su diagrama: exactamente 3 casilla
 ## ¿Qué piezas bloquean al Arquero?
 
 La flecha vuela en línea recta desde el Arquero hasta la casilla de aterrizaje, y cualquier torre en esa línea más alta que el nivel en el que está el Arquero bloquea el tiro. En el nivel 1, una torre de 2 justo delante bloquea los tres saltos, mientras que una torre de 2 en una diagonal de delante bloquea solo el salto hacia ese lado.
+
+## Aprendí que el draft sigue hasta que los dos jugadores declaran 済み. ¿Es así?
+
+No según las reglas oficiales. El libro de reglas termina el draft en el momento en que el segundo jugador declara listo: si el primero declaró antes, el segundo puede seguir colocando piezas hasta declarar; si el segundo declara primero, el draft termina para los dos, aunque el primero todavía quisiera colocar piezas. Esto compensa la ventaja de empezar. En las partidas casuales, quien crea la partida puede elegir el draft libre, en el que cada jugador termina el suyo. [Pruébalo en una lección](/lessons/draft/1).
+
+## Aprendí que el Estratega puede cambiar solo algunas de las piezas rivales de una torre. ¿Es así?
+
+Aquí no. La traición es todo o nada: cuando el Estratega se apila sobre una torre con piezas rivales, cambias todas, y solo si tienes en la mano una pieza igual para cada una. El ejemplo del libro de reglas cambia todas las piezas rivales de la torre, y ninguna fuente oficial habla de un cambio parcial; la [especificación de las reglas](spec) explica esta lectura. [Pruébalo en una lección](/lessons/betrayal/1).
+
+## Aprendí que quedarse sin jugada segura sin estar en jaque es tablas. ¿Es así?
+
+No según las reglas oficiales, que no tienen ahogado. Si todas tus jugadas dejan al Mariscal expuesto a la captura, la captura no se puede evitar, así que pierdes, estés en jaque o no. [Pruébalo en una lección](/lessons/mate/1).
+
+## ¿Es tablas cuando el tablero se repite 4 veces?
+
+Solo cuando la posición entera se repite por cuarta vez: las piezas del tablero, las piezas de las dos manos y el jugador al que le toca. El mismo tablero con manos distintas, o con el otro jugador al turno, es otra posición.
+
+## ¿Las blancas siempre empiezan? Aprendí que quien empieza se sortea.
+
+El libro de reglas sortea quién empieza dejando caer los dos Mariscales en el centro del tablero, así que cualquier color puede empezar. Todos los modos son simétricos, así que aquí seguimos la convención del ajedrez: las blancas siempre colocan la primera pieza en el draft y hacen la primera jugada, y los colores se eligen o se sortean al crear la partida, lo que decide quién empieza de la misma forma.

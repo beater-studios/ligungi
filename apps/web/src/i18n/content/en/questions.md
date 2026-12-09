@@ -57,3 +57,23 @@ No and no. The jump lands only on the squares of its diagram: exactly 3 squares 
 ## Which pieces block the Archer?
 
 The arrow flies in a straight line from the Archer to the landing square, and any tower on that line taller than the tier the Archer stands on blocks the shot. At tier 1, a tower of 2 right in front of it blocks all three jumps, while a tower of 2 on a forward diagonal blocks only the jump to that side.
+
+## I learned that the draft goes on until both players declare 済み. Is that right?
+
+Not by the official rules. The rulebook ends the draft the moment the second player declares done: if the first player declared before, the second may keep placing pieces until they declare; if the second player declares first, the draft ends for both, even if the first still wanted to place pieces. This balances the advantage of moving first. In casual games, whoever creates the game can choose the free draft, where each player finishes their own. [Try it in a lesson](/lessons/draft/1).
+
+## I learned that the Tactician may swap only some of the enemy pieces in a tower. Is that right?
+
+Not here. The betrayal is all or nothing: when the Tactician stacks on a tower with enemy pieces, you swap every one of them, and only if your hand holds a matching piece for each. The rulebook's example swaps every enemy piece in the tower, and no official source mentions a partial swap; the [rules specification](spec) explains the reading. [Try it in a lesson](/lessons/betrayal/1).
+
+## I learned that having no safe move without being in check is a draw. Is that right?
+
+Not by the official rules, which have no stalemate. If every move you have leaves your Marshal open to capture, the capture cannot be avoided, so you lose, in check or not. [Try it in a lesson](/lessons/mate/1).
+
+## Is it a draw when the board repeats 4 times?
+
+Only when the whole position repeats for the fourth time: the pieces on the board, the pieces in both hands and the player to move. The same board with different hands, or with the other player to move, is a different position.
+
+## Does White always start? I learned that who starts is drawn.
+
+The rulebook draws who starts by dropping both Marshals on the center of the board, so either color may begin. Every mode is symmetric, so here we follow the chess convention: White always places first in the draft and moves first, and the colors are chosen or drawn when the game is created, which decides who starts just the same.

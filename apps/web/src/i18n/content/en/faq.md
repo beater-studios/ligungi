@@ -8,7 +8,7 @@ A two-player strategy game. It resembles shogi, but pieces can be stacked into t
 
 ## Are these really the official rules?
 
-Yes. We follow the 2022 rulebook and the official Universal Music FAQ. The sources are on the [About](/about) page, and every ambiguous point, with the interpretation we chose, is in the [rules specification](spec).
+Yes. We follow the 2022 rulebook and the official Universal Music FAQ. The sources are on the [About](/about) page, and every ambiguous point, with the interpretation we chose, is in the [rules specification](spec). If you learned the game somewhere else, the [common questions](/learn) on the rules page cover the points where sources most often differ.
 
 ## Is it free? Do I need an account?
 

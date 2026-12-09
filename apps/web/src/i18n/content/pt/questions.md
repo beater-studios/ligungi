@@ -57,3 +57,23 @@ Não e não. O salto cai só nas casas do diagrama: exatamente 3 casas à frente
 ## Quais peças bloqueiam o Arqueiro?
 
 A flecha voa em linha reta do Arqueiro até a casa de pouso, e qualquer torre nessa linha mais alta que o nível em que o Arqueiro está bloqueia o tiro. No nível 1, uma torre de 2 logo à frente bloqueia os três saltos, enquanto uma torre de 2 numa diagonal da frente bloqueia só o salto para aquele lado.
+
+## Aprendi que o draft continua até os dois jogadores declararem 済み. Está certo?
+
+Não pela regra oficial. O livro de regras encerra o draft no momento em que o segundo jogador declara pronto: se o primeiro declarou antes, o segundo pode continuar colocando peças até declarar; se o segundo declara primeiro, o draft acaba para os dois, mesmo que o primeiro ainda quisesse colocar peças. Isso compensa a vantagem de quem começa. Em partidas casuais, quem cria a partida pode escolher o draft livre, em que cada jogador termina o seu. [Experimente numa lição](/lessons/draft/1).
+
+## Aprendi que o Estrategista pode trocar só algumas das peças adversárias de uma torre. Está certo?
+
+Não aqui. A Traição é tudo ou nada: quando o Estrategista empilha sobre uma torre com peças adversárias, você troca todas elas, e só se tiver na mão uma peça igual para cada uma. O exemplo do livro de regras troca todas as peças adversárias da torre, e nenhuma fonte oficial fala em troca parcial; a [especificação das regras](spec) explica essa leitura. [Experimente numa lição](/lessons/betrayal/1).
+
+## Aprendi que ficar sem lance seguro sem estar em xeque é empate. Está certo?
+
+Não pela regra oficial, que não tem afogamento. Se todos os seus lances deixam o Marechal exposto à captura, a captura não pode ser evitada, então você perde, em xeque ou não. [Experimente numa lição](/lessons/mate/1).
+
+## É empate quando o tabuleiro se repete 4 vezes?
+
+Só quando a posição inteira se repete pela quarta vez: as peças no tabuleiro, as peças nas duas mãos e o jogador da vez. O mesmo tabuleiro com mãos diferentes, ou com o outro jogador na vez, é outra posição.
+
+## As brancas sempre começam? Aprendi que quem começa é sorteado.
+
+O livro de regras sorteia quem começa soltando os dois Marechais no centro do tabuleiro, então qualquer cor pode começar. Todos os modos são simétricos, então aqui seguimos a convenção do xadrez: as brancas sempre colocam a primeira peça no draft e fazem o primeiro lance, e as cores são escolhidas ou sorteadas ao criar a partida, o que decide quem começa do mesmo jeito.

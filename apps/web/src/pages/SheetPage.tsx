@@ -41,7 +41,6 @@ export const SheetPage = () => {
   const t = useT();
   const s = t.sheet;
   const names = usePieceNames();
-  const notes: Partial<Record<Role, string>> = t.learn.notes;
 
   useEffect(() => {
     document.body.classList.add('ligungi-sheet-page');
@@ -89,7 +88,7 @@ export const SheetPage = () => {
                   </span>
                   <span>
                     <strong>{pieceName(role, names)}</strong> <span lang="ja">{ROLE_INFO[role].kanji}</span> ×{ROLE_INFO[role].count}
-                    {notes[role] && <small>{notes[role]}</small>}
+                    <small>{t.learn.notes[role]}</small>
                   </span>
                 </span>
               </th>

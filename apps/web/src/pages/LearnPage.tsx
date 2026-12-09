@@ -57,7 +57,6 @@ const useCurrentSection = (): SectionId => {
 export const LearnPage = () => {
   const t = useT();
   const l = t.learn;
-  const notes: Partial<Record<Role, string>> = l.notes;
   const otherNames: Partial<Record<Role, string>> = l.otherNames;
   const pieceNames = usePieceNames();
   const sources = usePage('sources');
@@ -173,7 +172,7 @@ export const LearnPage = () => {
                 />
               </div>
             }
-            description={notes[role] && <p>{notes[role]}</p>}
+            description={<p>{l.notes[role]}</p>}
           >
             <div class="ligungi-learn__detail">
               <figure class="ligungi-learn__diagram">

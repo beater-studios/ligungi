@@ -340,6 +340,9 @@ export const SCHEMA = {
   'scheduled.calendarTitle': text<[mode: string, clock: string]>('mode', 'clock'),
   'scheduled.calendarText': text<[url: string]>('url'),
   'scheduled.how': lines,
+  'sheet.turn': lines,
+  'sheet.towers': lines,
+  'sheet.end': lines,
   'scheduled.blockedUntil': text<[date: string]>('date'),
   'scheduled.ratedBlockedUntil': text<[date: string]>('date'),
 

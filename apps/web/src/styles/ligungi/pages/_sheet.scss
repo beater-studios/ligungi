@@ -1,0 +1,247 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== Quick reference sheet (pages/SheetPage.tsx): on screen in the theme, printed on one sheet in black on white ===== */
+.ligungi-page.ligungi-sheet {
+  max-width: 52rem;
+  margin-inline: auto;
+  gap: 1rem;
+  color: $c-font;
+}
+
+.ligungi-sheet__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  h1 {
+    margin: 0 0 0.25rem;
+    color: $c-font-clear;
+    font-size: 1.6rem;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+}
+
+.ligungi-sheet__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ligungi-sheet__pieces {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.2rem 0.4rem;
+    border-bottom: 1px solid $c-border;
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: $c-font-dim;
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-align: center;
+
+    &:first-child {
+      text-align: start;
+    }
+  }
+
+  tbody th {
+    font-weight: normal;
+    text-align: start;
+  }
+
+  td {
+    width: 4.5rem;
+    text-align: center;
+  }
+}
+
+.ligungi-sheet__who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  line-height: 1.3;
+
+  strong {
+    color: $c-font-clear;
+    font-weight: 500;
+  }
+
+  small {
+    display: block;
+    color: $c-font-dim;
+    font-size: 0.78rem;
+  }
+}
+
+.ligungi-sheet__glyph {
+  flex: none;
+  width: 2rem;
+
+  .gg-mini-piece {
+    width: 100%;
+    font-size: 1rem;
+  }
+}
+
+.ligungi-sheet__diagram {
+  display: block;
+  width: 3.6rem;
+  height: 3.6rem;
+  margin: auto;
+}
+
+.ligungi-sheet__board {
+  fill: color-mix(in srgb, #{$c-font} 6%, transparent);
+}
+
+.ligungi-sheet__reach {
+  fill: color-mix(in srgb, #{$c-primary} 70%, #{$c-bg-box});
+}
+
+.ligungi-sheet__piece {
+  fill: $c-font-clear;
+}
+
+.ligungi-sheet__grid {
+  fill: none;
+  stroke: color-mix(in srgb, #{$c-font} 25%, transparent);
+  stroke-width: 0.05;
+}
+
+.ligungi-sheet__rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+
+  section {
+    padding: 0.6rem 0.8rem;
+    border-radius: 4px;
+    background: $c-bg-zebra;
+  }
+
+  h2 {
+    margin: 0 0 0.3rem;
+    color: $c-font-clear;
+    font-size: 0.95rem;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1rem;
+  }
+
+  // lila's reset takes the markers off every list item.
+  li {
+    list-style: disc;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+}
+
+.ligungi-sheet__site {
+  margin: 0;
+  color: $c-font-dim;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    margin: 8mm;
+  }
+
+  // Only the sheet: no site header, footer, notices or buttons, in black on white whatever the theme.
+  body.ligungi-sheet-page {
+    background: #fff !important;
+    color: #000;
+
+    #top,
+    .ligungi-footer,
+    .ligungi-sheet__actions,
+    .ligungi-toast,
+    .ligungi-consent {
+      display: none !important;
+    }
+
+    .ligungi-page.ligungi-sheet {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      gap: 2.5mm;
+      color: #000;
+      font-size: 9pt;
+    }
+
+    .ligungi-sheet__head h1,
+    .ligungi-sheet__who strong,
+    .ligungi-sheet__rules h2 {
+      color: #000;
+    }
+
+    .ligungi-sheet__head p,
+    .ligungi-sheet__who small,
+    .ligungi-sheet__pieces thead th,
+    .ligungi-sheet__site {
+      color: #333;
+    }
+
+    .ligungi-sheet__head h1 {
+      font-size: 15pt;
+    }
+
+    .ligungi-sheet__pieces {
+      th,
+      td {
+        padding: 0.4mm 1.5mm;
+        border-color: #bbb;
+      }
+
+      tr {
+        break-inside: avoid;
+      }
+    }
+
+    .ligungi-sheet__diagram {
+      width: 10.5mm;
+      height: 10.5mm;
+    }
+
+    .ligungi-sheet__board {
+      fill: #fff;
+    }
+
+    .ligungi-sheet__reach {
+      fill: #777;
+      print-color-adjust: exact;
+    }
+
+    .ligungi-sheet__piece {
+      fill: #000;
+      print-color-adjust: exact;
+    }
+
+    .ligungi-sheet__grid {
+      stroke: #bbb;
+    }
+
+    .ligungi-sheet__rules section {
+      background: none;
+      border: 1px solid #bbb;
+      break-inside: avoid;
+    }
+  }
+}

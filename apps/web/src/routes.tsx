@@ -22,6 +22,7 @@ import { HomePage } from './pages/HomePage.tsx';
 import { ActivityHub } from './discord/Hub.tsx';
 import { activityTab, inActivity } from './discord/activity.ts';
 import { LearnPage } from './pages/LearnPage.tsx';
+import { SheetPage } from './pages/SheetPage.tsx';
 import { LessonsPage } from './pages/LessonsPage.tsx';
 import { PracticePage } from './pages/PracticePage.tsx';
 import { PuzzleDashboardPage } from './pages/PuzzleDashboardPage.tsx';
@@ -86,6 +87,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/analysis$/, render: () => <AnalysisPage /> },
   { pattern: /^\/editor$/, render: () => <EditorPage /> },
   { pattern: /^\/learn$/, render: () => <LearnPage /> },
+  { pattern: /^\/learn\/sheet$/, render: () => <SheetPage /> },
   { pattern: /^\/lessons$/, render: () => <LessonsPage /> },
   { pattern: new RegExp(`^/lessons/(${LESSON_STAGE_IDS.join('|')})$`), render: ([stage]) => <LessonsPage stage={stage!} /> },
   { pattern: new RegExp(`^/lessons/(${LESSON_STAGE_IDS.join('|')})/(\\d{1,2})$`), render: ([stage, n]) => <LessonsPage stage={stage!} exercise={Number(n)} /> },

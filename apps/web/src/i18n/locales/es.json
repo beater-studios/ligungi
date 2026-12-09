@@ -1895,7 +1895,8 @@
       "archer": "Dispara en línea recta hacia adelante y por las diagonales delanteras, por encima de torres de altura igual o menor.",
       "musketeer": "Salta hacia adelante sobre torres de altura igual o menor.",
       "tactician": "Puede traicionar: al apilar sobre piezas rivales, las cambia todas por piezas iguales de tu mano."
-    }
+    },
+    "sheetLink": "Imprimir la guía rápida"
   },
   "notices": {
     "unread": "No leído",
@@ -2291,6 +2292,10 @@
       "arena": {
         "title": "Arena semanal · ligungi",
         "description": "Cada sábado a las 18:00 UTC: un torneo de Gungi de 2 horas en ligungi, modo Avanzado a 10+5, con rating. Entra cuando quieras y juega todas las partidas que puedas."
+      },
+      "sheet": {
+        "title": "Guía rápida de Gungi para imprimir (reglas oficiales) · ligungi",
+        "description": "Todas las piezas del Gungi con su movimiento en los niveles 1, 2 y 3, y las reglas del turno, las torres y el fin de la partida, en una página para imprimir."
       }
     },
     "subpages": {
@@ -2501,5 +2506,20 @@
     "profileTitle": "Partidas programadas",
     "blockedUntil": "Faltaste a partidas programadas hace poco: puedes volver a programar el {date}.",
     "ratedBlockedUntil": "Faltaste a una partida programada puntuada: las puntuadas se abren de nuevo el {date}."
+  },
+  "sheet": {
+    "title": "Gungi: guía de consulta rápida",
+    "legend": "Reglas oficiales de 2022 · 25 piezas por jugador · torres de hasta 3 (2 en los modos Introducción, Principiante e Intermedio) · la parte de arriba de cada diagrama es hacia delante · cada nivel conserva las casillas de los niveles de abajo.",
+    "print": "Imprimir",
+    "back": "Página de reglas",
+    "caption": "Cómo se mueve cada pieza en los niveles 1, 2 y 3",
+    "piece": "Pieza",
+    "turnTitle": "Un turno: una acción",
+    "turn": "Mover a una casilla vacía al alcance. Solo el Cañón, el Arquero y el Mosquetero pasan por encima de piezas, en su salto hacia delante.\nCapturar (取) una pieza o torre rival: todas sus piezas rivales salen del juego.\nApilar (ツケ) sobre una pieza o torre, tuya o del rival.\nColocar (新) una pieza de la mano, hasta la fila de tu pieza más avanzada.",
+    "towersTitle": "Torres",
+    "towers": "Solo se mueve la pieza de arriba.\nPara capturar o apilar, tu nivel debe ser al menos la altura del objetivo.\nNada queda encima de un Mariscal.\nEl Estratega traiciona: al apilarse sobre piezas rivales, las cambia todas por piezas iguales de tu mano.",
+    "endTitle": "Fin de la partida",
+    "end": "Captura al Mariscal rival para ganar.\nSin jugada que deje a tu Mariscal a salvo: pierdes, estés en jaque o no.\nLa misma posición por cuarta vez: tablas.\nEl abandono, el tiempo y el acuerdo también terminan la partida.",
+    "site": "Juega, aprende y practica gratis en ligungi.org"
   }
 }

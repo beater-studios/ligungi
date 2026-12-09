@@ -11,6 +11,7 @@ import { LESSON_STAGE_IDS, PRACTICE_POSITIONS } from '@ligungi/content';
 export const PATHS: readonly string[] = [
   '/',
   '/learn',
+  '/learn/sheet',
   '/lessons',
   `/lessons/${LESSON_STAGE_IDS[0]}/1`,
   '/practice',

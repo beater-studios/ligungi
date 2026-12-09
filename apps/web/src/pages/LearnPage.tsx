@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { pieceName } from '@ligungi/board';
-import { MODES, ROLES, ROLE_INFO, emptyBoard, emptyHand, reachableSquares, squareAt, type Position, type Role, type Square } from '@ligungi/engine';
+import { MODES, ROLES, ROLE_INFO, type Role } from '@ligungi/engine';
 import { useEffect, useState } from 'preact/hooks';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { PieceGlyph } from '../components/PieceGlyph.tsx';
@@ -10,39 +10,8 @@ import { icons } from '../icons.ts';
 import { PieceTrainer } from '../learn/PieceTrainer.tsx';
 import { usePage } from '../i18n/content/index.ts';
 import { Markdown, faqItems } from '../i18n/content/markdown.tsx';
-import { squareText } from '../blind/blind.ts';
-import { listText, usePieceNames, useT } from '../i18n/index.ts';
-
-const CENTER = squareAt(4, 4);
-
-/** Squares reached at tier 1, 2 and 3 on an empty board, like the rulebook diagrams. */
-const diagram = (role: Role): { position: Position; marks: Map<Square, string> } => {
-  const marks = new Map<Square, string>();
-  let shown: Position | null = null;
-  for (const tier of [3, 2, 1]) {
-    const board = emptyBoard();
-    board[CENTER] = [...Array.from({ length: tier - 1 }, () => ({ role: 'soldier' as const, color: 'white' as const })), { role, color: 'white' }];
-    const position: Position = {
-      mode: 'advanced',
-      phase: 'play',
-      board,
-      hands: { white: emptyHand(), black: emptyHand() },
-      turn: 'white',
-      firstPlayer: 'white',
-      freeDraft: false,
-      draftDone: { white: true, black: true },
-    };
-    for (const square of reachableSquares(position, CENTER)) marks.set(square, `tier-${tier}`);
-    if (tier === 1) {
-      const single = emptyBoard();
-      single[CENTER] = [{ role, color: 'white' }];
-      shown = { ...position, board: single };
-    }
-  }
-  return { position: shown!, marks };
-};
-
-const DIAGRAMS = Object.fromEntries(ROLES.map((role) => [role, diagram(role)])) as Record<Role, ReturnType<typeof diagram>>;
+import { DIAGRAMS, diagramText } from '../learn/diagrams.ts';
+import { usePieceNames, useT } from '../i18n/index.ts';
 
 type SectionId = 'objective' | 'board' | 'towers' | 'pieces' | 'hand' | 'setup' | 'modes' | 'questions' | 'sources';
 const SECTIONS: readonly SectionId[] = ['objective', 'board', 'towers', 'pieces', 'hand', 'setup', 'modes', 'questions', 'sources'];
@@ -72,15 +41,6 @@ export const LearnPage = () => {
   const l = t.learn;
   const notes: Partial<Record<Role, string>> = l.notes;
   const pieceNames = usePieceNames();
-  /** The diagram in words: the squares the piece reaches from the center, tier by tier. */
-  const diagramText = (role: Role): string => {
-    const { marks } = DIAGRAMS[role];
-    const parts = [1, 2, 3]
-      .map((tier) => [...marks].filter(([, mark]) => mark === `tier-${tier}`).map(([square]) => squareText(square)))
-      .map((squares, index) => (squares.length ? t.blind.diagramTier(index + 1, listText(t, squares)) : ''))
-      .filter(Boolean);
-    return t.blind.diagram(pieceName(role, pieceNames), squareText(CENTER), parts.join(' '));
-  };
   const sources = usePage('sources');
   const questions = usePage('questions');
   const [role, setRole] = useState<Role>('lancer');
@@ -112,9 +72,14 @@ export const LearnPage = () => {
         <header class="ligungi-card ligungi-learn__intro">
           <h1>{l.title}</h1>
           <p>{l.lead}</p>
-          <a class="button ligungi-learn__lessons" href="/lessons">
-            {t.lessons.cta}
-          </a>
+          <div class="ligungi-learn__links">
+            <a class="button ligungi-learn__lessons" href="/lessons">
+              {t.lessons.cta}
+            </a>
+            <a class="button button-empty" href="/learn/sheet">
+              {l.sheetLink}
+            </a>
+          </div>
         </header>
 
         <section id="objective" class="ligungi-card ligungi-learn__section">
@@ -192,7 +157,7 @@ export const LearnPage = () => {
           >
             <div class="ligungi-learn__detail">
               <figure class="ligungi-learn__diagram">
-                <MiniBoard position={DIAGRAMS[role].position} marks={DIAGRAMS[role].marks} label={diagramText(role)} />
+                <MiniBoard position={DIAGRAMS[role].position} marks={DIAGRAMS[role].marks} label={diagramText(t, pieceNames, role)} />
                 <figcaption class="ligungi-learn__legend">
                   <span class="tier-1">{l.tier(1)}</span> <span class="tier-2">{l.tier(2)}</span> <span class="tier-3">{l.tier(3)}</span>
                 </figcaption>

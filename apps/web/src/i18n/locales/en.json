@@ -1895,7 +1895,8 @@
       "archer": "Shoots straight ahead and along the forward diagonals, over towers of equal or lower height.",
       "musketeer": "Jumps forward over towers of equal or lower height.",
       "tactician": "Can betray: when stacking on enemy pieces, it swaps all of them for matching pieces from your hand."
-    }
+    },
+    "sheetLink": "Print the quick reference"
   },
   "notices": {
     "unread": "Unread",
@@ -2291,6 +2292,10 @@
       "arena": {
         "title": "Weekly Arena · ligungi",
         "description": "Every Saturday at 18:00 UTC: a 2-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
+      },
+      "sheet": {
+        "title": "Gungi quick reference to print (official rules) · ligungi",
+        "description": "Every Gungi piece with its movement at tiers 1, 2 and 3, and the rules of a turn, towers and the end of the game, on one printable page."
       }
     },
     "subpages": {
@@ -2501,5 +2506,20 @@
     "profileTitle": "Scheduled games",
     "blockedUntil": "You missed scheduled games recently: you can schedule again on {date}.",
     "ratedBlockedUntil": "You missed a rated scheduled game: rated games open again on {date}."
+  },
+  "sheet": {
+    "title": "Gungi quick reference",
+    "legend": "Official 2022 rules · 25 pieces per player · towers of up to 3 (2 in the Introductory, Beginner and Intermediate modes) · the top of each diagram is forward · each tier keeps the squares of the tiers below.",
+    "print": "Print",
+    "back": "Rules page",
+    "caption": "How each piece moves at tiers 1, 2 and 3",
+    "piece": "Piece",
+    "turnTitle": "A turn: one action",
+    "turn": "Move to an empty square in reach. Only the Cannon, Archer and Musketeer pass over pieces, on their jump forward.\nCapture (取) an enemy piece or tower: all of its enemy pieces leave the game.\nStack (ツケ) on a piece or tower, yours or your opponent's.\nDrop (新) a piece from your hand, up to the row of your most advanced piece.",
+    "towersTitle": "Towers",
+    "towers": "Only the top piece moves.\nTo capture or stack, your tier must be at least the height of the target.\nNothing ever goes on top of a Marshal.\nThe Tactician betrays: stacking on enemy pieces, it swaps all of them for matching pieces from your hand.",
+    "endTitle": "End of the game",
+    "end": "Capture the opposing Marshal to win.\nNo move that keeps your Marshal safe: you lose, in check or not.\nThe same position for the fourth time: draw.\nResignation, time and agreement also end the game.",
+    "site": "Play, learn and practice for free at ligungi.org"
   }
 }

@@ -1895,7 +1895,8 @@
       "archer": "Atira em linha reta para frente e para as diagonais à frente, passando sobre torres de altura igual ou menor.",
       "musketeer": "Salta para frente sobre torres de altura igual ou menor.",
       "tactician": "Pode trair: ao empilhar sobre peças adversárias, troca todas por peças iguais da sua mão."
-    }
+    },
+    "sheetLink": "Imprimir o guia rápido"
   },
   "notices": {
     "unread": "Não lido",
@@ -2291,6 +2292,10 @@
       "arena": {
         "title": "Arena semanal · ligungi",
         "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 2 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
+      },
+      "sheet": {
+        "title": "Guia rápido de Gungi para imprimir (regras oficiais) · ligungi",
+        "description": "Todas as peças do Gungi com o movimento nos níveis 1, 2 e 3, e as regras do turno, das torres e do fim da partida, numa página para imprimir."
       }
     },
     "subpages": {
@@ -2501,5 +2506,20 @@
     "profileTitle": "Partidas agendadas",
     "blockedUntil": "Você faltou a partidas agendadas há pouco tempo: pode agendar de novo em {date}.",
     "ratedBlockedUntil": "Você faltou a uma partida agendada ranqueada: as ranqueadas abrem de novo em {date}."
+  },
+  "sheet": {
+    "title": "Gungi: guia de consulta rápida",
+    "legend": "Regras oficiais de 2022 · 25 peças por jogador · torres de até 3 (2 nos modos Introdução, Iniciante e Intermediário) · o topo de cada diagrama é a frente · cada nível mantém as casas dos níveis abaixo.",
+    "print": "Imprimir",
+    "back": "Página de regras",
+    "caption": "Como cada peça se move nos níveis 1, 2 e 3",
+    "piece": "Peça",
+    "turnTitle": "Um turno: uma ação",
+    "turn": "Mover para uma casa vazia ao alcance. Só o Canhão, o Arqueiro e o Mosqueteiro passam por cima de peças, no salto para a frente.\nCapturar (取) uma peça ou torre adversária: todas as peças adversárias dela saem do jogo.\nEmpilhar (ツケ) sobre uma peça ou torre, sua ou do adversário.\nColocar (新) uma peça da mão, até a fileira da sua peça mais avançada.",
+    "towersTitle": "Torres",
+    "towers": "Só a peça do topo se move.\nPara capturar ou empilhar, o seu nível precisa ser pelo menos a altura do alvo.\nNada fica em cima de um Marechal.\nO Estrategista trai: ao empilhar sobre peças adversárias, troca todas elas por peças iguais da sua mão.",
+    "endTitle": "Fim da partida",
+    "end": "Capture o Marechal adversário para vencer.\nSem lance que deixe o seu Marechal a salvo: você perde, em xeque ou não.\nA mesma posição pela quarta vez: empate.\nDesistência, tempo e acordo também encerram a partida.",
+    "site": "Jogue, aprenda e treine de graça em ligungi.org"
   }
 }

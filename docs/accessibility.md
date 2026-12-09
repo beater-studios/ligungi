@@ -100,6 +100,7 @@ What each screen shows only visually, and what blind mode needs there. Status: *
 | Activity and feed | (profile, home, `/friends`) | none: days and lines of text with links | check the headings read well | ok |
 | Insights | `/@/<name>/insights` | the result bars | each bar has its wins, draws and losses in words beside it | ok |
 | Rules page | `/learn` | piece movement diagrams | each diagram described in text; the common questions are text in `details` elements, each opened by its question | built (diagrams and piece trainer) |
+| Quick reference sheet | `/learn/sheet` | the movement diagrams, three per piece | a table with a caption, each piece a row header, each diagram an image whose name lists in words the squares reached tier by tier (as on the rules page) | built |
 | Bell (header) | every page, signed in | none: lists of links and buttons | the count is in the button's label; an unread notice starts with "Unread" for screen readers | ok |
 | Connection notice | every page, at the bottom | none: a line of text | it is a `role="status"` region that stays in the page, so losing the connection and getting it back are both announced | ok |
 | No connection page | any address loaded without internet that is not kept offline (from the service worker) | the logo | a heading, a sentence and a "Try again" link; in the installed app also a named list of links to the pages that work offline; no script | ok |

@@ -63,6 +63,19 @@ describe('scheduled games on the home page', () => {
     expect(window.location.pathname).toBe('/scheduled/sched001');
   });
 
+  it('shows each player who they play once someone signed up', async () => {
+    const full = scheduled({ status: 'full', opponent: seat('alice') });
+    server.get('/api/scheduled', list([{ ...full, role: 'creator' }]));
+    await openSite('/', { account: BOB });
+    await click(findAll('.ligungi-home__open-tabs button')[2]);
+    expect(find('.ligungi-seek--scheduled .ligungi-seek__against').textContent).toBe('against alice');
+
+    server.push({ t: 'scheduled', list: list([{ ...full, role: 'opponent' }]) });
+    await settle();
+    expect(find('.ligungi-seek--scheduled .ligungi-seek__against').textContent).toBe('against bob');
+    expect(find('.ligungi-seek--scheduled .ligungi-seek__meta').textContent).toMatch(/^against bob · /);
+  });
+
   it('follows the list live, sends a visitor to the page to sign up, and says when a block ends', async () => {
     server.get('/api/scheduled', list([]));
     await openSite('/');

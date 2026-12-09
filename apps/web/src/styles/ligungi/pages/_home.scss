@@ -604,6 +604,12 @@ $discord-blurple: #5865f2;
     white-space: nowrap;
   }
 
+  &__against {
+    color: $c-font-clear;
+    font-size: 0.9em;
+    white-space: nowrap;
+  }
+
   &__player {
     display: flex;
     align-items: center;
@@ -778,7 +784,8 @@ $discord-blurple: #5865f2;
     &__time,
     &__mode,
     &__kind,
-    &__attendance {
+    &__attendance,
+    &__against {
       display: none;
     }
 

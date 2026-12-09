@@ -305,6 +305,15 @@ describe('the notification bell', () => {
     expect(shown[1]!.title).toBe('Your turn against bob');
   });
 
+  it('leaves out a kind of notice this page does not know yet, as after a deploy', async () => {
+    await openSite('/learn', { account: ALICE });
+    server.push({ t: 'notices', notices: [notice(8, { kind: 'somethingNew' as NoticeView['kind'] }), notice(7)] });
+    await settle();
+    expect(bell().getAttribute('aria-label')).toBe('Notifications (1)');
+    await click(bell());
+    expect(findAll('.ligungi-bell__item--notice')).toHaveLength(1);
+  });
+
   it('starts over when another account signs in on the same browser', async () => {
     await openSite('/learn', { account: user('erin') });
     server.push({ t: 'incoming', challenges: [challenge('chal0005')] });

@@ -2561,6 +2561,7 @@
     "title": "Partida agendada",
     "startsIn": "Começa em {time}",
     "openSeat": "Vaga aberta",
+    "against": "contra {name}",
     "attendance": "compareceu a {attended} de {total}",
     "here": "presente",
     "join": "Inscrever-se",

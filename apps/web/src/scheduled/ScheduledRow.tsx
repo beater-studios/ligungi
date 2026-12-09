@@ -17,6 +17,9 @@ export const ScheduledRow = ({ game, onJoin }: { game: ScheduledGameView; onJoin
   const kind = settings.rated ? t.rated : t.casual;
   const attendance = attendanceText(t, creator);
   const mine = game.role !== null;
+  // Once someone signed up, who plays whom: the opponent sees the creator, everyone else the opponent.
+  const other = game.opponent && (game.role === 'opponent' ? game.creator : game.opponent);
+  const against = other ? t.scheduled.against(other.name) : null;
   return (
     <li class={`ligungi-seek ligungi-seek--scheduled${mine ? ' ligungi-seek--mine' : ''}`}>
       <span class="ligungi-seek__player">
@@ -25,6 +28,7 @@ export const ScheduledRow = ({ game, onJoin }: { game: ScheduledGameView; onJoin
         <RankTag rating={creator.rating} provisional={creator.provisional} />
         {creator.rating !== null && <span class="ligungi-seek__rating">{creator.rating}</span>}
         {attendance && <small class="ligungi-seek__attendance">{attendance}</small>}
+        {against && <span class="ligungi-seek__against">{against}</span>}
       </span>
       <time class="ligungi-seek__time" dateTime={new Date(game.startsAt).toISOString()}>
         {when}
@@ -33,7 +37,7 @@ export const ScheduledRow = ({ game, onJoin }: { game: ScheduledGameView; onJoin
         {mode} · {speedText(t, settings)}
       </span>
       <span class="ligungi-seek__kind">{kind}</span>
-      <span class="ligungi-seek__meta">{[when, mode, speedText(t, settings), kind].join(' · ')}</span>
+      <span class="ligungi-seek__meta">{[...(against ? [against] : []), when, mode, speedText(t, settings), kind].join(' · ')}</span>
       {mine || !onJoin ? (
         <a class="button button-empty ligungi-seek__action" href={`/scheduled/${game.id}`}>
           {t.home.see}

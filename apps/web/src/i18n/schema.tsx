@@ -337,6 +337,7 @@ export const SCHEMA = {
   'scheduled.attendance': text<[attended: number, total: number]>('attended', 'total'),
   'scheduled.loginToJoin': rich<[]>(AUTH),
   'scheduled.waitingOther': text<[name: string]>('name'),
+  'scheduled.against': text<[name: string]>('name'),
   'scheduled.calendarTitle': text<[mode: string, clock: string]>('mode', 'clock'),
   'scheduled.calendarText': text<[url: string]>('url'),
   'scheduled.how': lines,

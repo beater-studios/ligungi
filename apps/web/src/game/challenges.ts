@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { opposite } from '@ligungi/engine';
-import type { ChallengeView, GameSummary, NoticeView } from '@ligungi/protocol';
+import { NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { seasonLabel } from '../arena/arena.ts';
 import { formatClock, getT, playerName, settingsText, type Messages } from '../i18n/index.ts';
 import { notify } from '../notify.ts';
@@ -116,7 +116,9 @@ export const watchIncoming = (): void => {
       return;
     }
     if (message.t === 'notices') {
-      const arrived = noticesSeeded ? message.notices.filter((entry) => !entry.read && entry.id > lastNotice) : [];
+      // A page loaded before a deploy does not know the kinds of notice added since: it leaves them out until reloaded.
+      const understood = message.notices.filter((entry) => (NOTICE_KINDS as readonly string[]).includes(entry.kind));
+      const arrived = noticesSeeded ? understood.filter((entry) => !entry.read && entry.id > lastNotice) : [];
       if (arrived.length) playSound('notify');
       for (const entry of arrived) {
         const t = getT();
@@ -124,8 +126,8 @@ export const watchIncoming = (): void => {
         notify({ title: t.notices.title, body: noticeText(t, entry), tag: `notice:${entry.id}`, ...(path ? { path } : {}) });
       }
       noticesSeeded = true;
-      lastNotice = Math.max(lastNotice, ...message.notices.map((entry) => entry.id));
-      notices.set(message.notices);
+      lastNotice = Math.max(lastNotice, ...understood.map((entry) => entry.id));
+      notices.set(understood);
       return;
     }
     if (message.t !== 'incoming') return;

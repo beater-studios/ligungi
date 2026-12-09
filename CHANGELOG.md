@@ -4,6 +4,16 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-09
+
+### Changed
+
+- Once someone signs up for a scheduled game, its row in the Scheduled tab says who you play ("against alice"), so you see it without opening the game.
+
+### Fixed
+
+- A page left open from before an update no longer breaks the notifications when a new kind of notice arrives: it leaves that notice out until reloaded.
+
 ## [0.17.0] - 2026-12-08
 
 ### Added
@@ -642,7 +652,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/beater-studios/ligungi/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/beater-studios/ligungi/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/beater-studios/ligungi/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/beater-studios/ligungi/compare/v0.15.4...v0.16.0

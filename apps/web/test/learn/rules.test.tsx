@@ -24,6 +24,19 @@ describe('the rules page', () => {
     expect(find('#questions a[href="/lessons/jumpers/1"]').textContent).toBe('Try it in a lesson');
   });
 
+  it('explains the game terms and the names the pieces go by', async () => {
+    await openSite('/learn');
+    expect(findAll('.ligungi-learn__toc a').map((link) => link.textContent)).toContain('Glossary');
+    const terms = findAll('#glossary dt').map((dt) => dt.textContent);
+    expect(terms).toHaveLength(14);
+    expect(terms).toContain('Betrayal (寝返り, negaeri)');
+    const rows = findAll<HTMLTableRowElement>('#glossary tbody tr');
+    expect(rows).toHaveLength(14);
+    const samurai = rows.find((row) => row.querySelector('th')?.textContent === 'Samurai')!;
+    expect([...samurai.cells].map((cell) => cell.textContent)).toEqual(['侍', 'samurai', 'Samurai', 'Warrior']);
+    expect(rows.find((row) => row.querySelector('th')?.textContent === 'Marshal')!.cells[3]!.textContent).toBe('');
+  });
+
   it('moves to a section from the table of contents', async () => {
     await openSite('/learn');
     const link = findAll<HTMLAnchorElement>('.ligungi-learn__toc a').find((element) => element.getAttribute('href') === '#towers')!;

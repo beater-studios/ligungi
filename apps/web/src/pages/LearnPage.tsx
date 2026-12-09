@@ -13,8 +13,26 @@ import { Markdown, faqItems } from '../i18n/content/markdown.tsx';
 import { DIAGRAMS, diagramText } from '../learn/diagrams.ts';
 import { usePieceNames, useT } from '../i18n/index.ts';
 
-type SectionId = 'objective' | 'board' | 'towers' | 'pieces' | 'hand' | 'setup' | 'modes' | 'questions' | 'sources';
-const SECTIONS: readonly SectionId[] = ['objective', 'board', 'towers', 'pieces', 'hand', 'setup', 'modes', 'questions', 'sources'];
+type SectionId = 'objective' | 'board' | 'towers' | 'pieces' | 'hand' | 'setup' | 'modes' | 'glossary' | 'questions' | 'sources';
+const SECTIONS: readonly SectionId[] = ['objective', 'board', 'towers', 'pieces', 'hand', 'setup', 'modes', 'glossary', 'questions', 'sources'];
+
+/** The glossary's terms, in the order a beginner meets them. */
+const TERMS = [
+  'tower',
+  'tier',
+  'stack',
+  'capture',
+  'hand',
+  'drop',
+  'draft',
+  'done',
+  'territory',
+  'jumpers',
+  'betrayal',
+  'check',
+  'mate',
+  'repetition',
+] as const;
 
 /** The section being read: the last one whose top has passed a line near the top of the screen. */
 const useCurrentSection = (): SectionId => {
@@ -40,6 +58,7 @@ export const LearnPage = () => {
   const t = useT();
   const l = t.learn;
   const notes: Partial<Record<Role, string>> = l.notes;
+  const otherNames: Partial<Record<Role, string>> = l.otherNames;
   const pieceNames = usePieceNames();
   const sources = usePage('sources');
   const questions = usePage('questions');
@@ -54,6 +73,7 @@ export const LearnPage = () => {
     hand: l.handTitle,
     setup: l.setupTitle,
     modes: l.modesTitle,
+    glossary: l.glossaryTitle,
     questions: l.questionsTitle,
     sources: l.sourcesTitle,
   };
@@ -186,6 +206,41 @@ export const LearnPage = () => {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section id="glossary" class="ligungi-card ligungi-learn__section">
+          <h2>{titles.glossary}</h2>
+          <dl class="ligungi-learn__modes ligungi-learn__terms" aria-label={l.termsLabel}>
+            {TERMS.map((term) => (
+              <div key={term}>
+                <dt>{l.terms[term].term}</dt>
+                <dd>{l.terms[term].text}</dd>
+              </div>
+            ))}
+          </dl>
+          <h3>{l.namesTitle}</h3>
+          <p>{l.namesNote}</p>
+          <table class="ligungi-learn__names">
+            <caption class="ligungi-sr-only">{l.namesTitle}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{l.namesKanji}</th>
+                <th scope="col">{l.namesReading}</th>
+                <th scope="col">{l.namesHere}</th>
+                <th scope="col">{l.namesOther}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROLES.map((r) => (
+                <tr key={r}>
+                  <td lang="ja">{ROLE_INFO[r].kanji}</td>
+                  <td lang="ja-Latn">{ROLE_INFO[r].reading}</td>
+                  <th scope="row">{t.pieces.names[r]}</th>
+                  <td>{otherNames[r] ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
         <section id="questions" class="ligungi-card ligungi-learn__section">

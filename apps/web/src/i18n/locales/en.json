@@ -1885,6 +1885,80 @@
     "nextPiece": "Next piece",
     "modesTitle": "Game modes",
     "questionsTitle": "Common questions",
+    "glossaryTitle": "Glossary",
+    "termsLabel": "Game terms",
+    "terms": {
+      "tower": {
+        "term": "Tower",
+        "text": "Two or three pieces stacked on one square. It belongs to whoever has the top piece, and only that piece moves."
+      },
+      "tier": {
+        "term": "Tier (段, dan)",
+        "text": "How high a piece stands: 1 alone, 2 on one piece, 3 on two. A higher tier reaches further and can capture taller towers."
+      },
+      "stack": {
+        "term": "Stack (ツケ, tsuke)",
+        "text": "Moving a piece on top of another, yours or your opponent's, instead of capturing it. An enemy piece below yours is stuck until you leave."
+      },
+      "capture": {
+        "term": "Capture (取, tori)",
+        "text": "Taking an enemy piece or tower: every enemy piece in it leaves the game for good, and yours stay below the capturing piece."
+      },
+      "hand": {
+        "term": "Hand",
+        "text": "The pieces a player did not place during the draft, which can come onto the board later."
+      },
+      "drop": {
+        "term": "Drop (新, arata)",
+        "text": "Placing a piece from your hand on the board, up to the row of your most advanced piece. It uses your turn."
+      },
+      "draft": {
+        "term": "Draft",
+        "text": "The setup of the Intermediate and Advanced modes: the players take turns placing pieces in their territory, starting with the Marshal."
+      },
+      "done": {
+        "term": "Done (済み, sumi)",
+        "text": "What a player declares to stop placing pieces in the draft. When the second player declares it, the draft ends."
+      },
+      "territory": {
+        "term": "Territory (自陣, jijin)",
+        "text": "The three rows closest to a player, where they place pieces during the draft."
+      },
+      "jumpers": {
+        "term": "Jumping pieces",
+        "text": "The Cannon, the Archer and the Musketeer: on their jump forward they pass over towers no taller than the tier they stand on."
+      },
+      "betrayal": {
+        "term": "Betrayal (寝返り, negaeri)",
+        "text": "The Tactician's power: stacking on a tower with enemy pieces, it swaps all of them for matching pieces from your hand."
+      },
+      "check": {
+        "term": "Check",
+        "text": "A Marshal that an enemy piece could capture on the next move."
+      },
+      "mate": {
+        "term": "Mate (詰み, tsumi)",
+        "text": "The player to move has no move that keeps their Marshal safe, in check or not, and loses."
+      },
+      "repetition": {
+        "term": "Repetition (千日手, sennichite)",
+        "text": "The same position, with the same hands and the same player to move, for the fourth time: the game is a draw."
+      }
+    },
+    "namesTitle": "Piece names",
+    "namesKanji": "Kanji",
+    "namesReading": "Reading",
+    "namesHere": "Here",
+    "namesOther": "Also called",
+    "namesNote": "Manuals, translations and other sites name some pieces differently. The kanji is always the same.",
+    "otherNames": {
+      "samurai": "Warrior",
+      "lancer": "Spear",
+      "rider": "Rider",
+      "spy": "Spy",
+      "soldier": "Pawn",
+      "tactician": "Captain"
+    },
     "sourcesTitle": "Rule sources",
     "tier": "tier {n}",
     "notes": {

@@ -1885,6 +1885,80 @@
     "nextPiece": "Pieza siguiente",
     "modesTitle": "Modos de juego",
     "questionsTitle": "Dudas frecuentes",
+    "glossaryTitle": "Glosario",
+    "termsLabel": "Términos del juego",
+    "terms": {
+      "tower": {
+        "term": "Torre",
+        "text": "Dos o tres piezas apiladas en una casilla. Es de quien tiene la pieza de arriba, y solo esa pieza se mueve."
+      },
+      "tier": {
+        "term": "Nivel (段, dan)",
+        "text": "La altura a la que está una pieza: 1 sola, 2 sobre una pieza, 3 sobre dos. Un nivel mayor llega más lejos y puede capturar torres más altas."
+      },
+      "stack": {
+        "term": "Apilar (ツケ, tsuke)",
+        "text": "Mover una pieza encima de otra, tuya o del rival, en lugar de capturarla. Una pieza rival debajo de la tuya queda atrapada hasta que te vayas."
+      },
+      "capture": {
+        "term": "Capturar (取, tori)",
+        "text": "Tomar una pieza o torre rival: todas sus piezas rivales salen del juego para siempre, y las tuyas quedan debajo de la pieza que capturó."
+      },
+      "hand": {
+        "term": "Mano",
+        "text": "Las piezas que un jugador no colocó en el draft, que pueden entrar al tablero después."
+      },
+      "drop": {
+        "term": "Colocar (新, arata)",
+        "text": "Poner una pieza de la mano en el tablero, hasta la fila de tu pieza más avanzada. Usa tu turno."
+      },
+      "draft": {
+        "term": "Draft",
+        "text": "La preparación de los modos Intermedio y Avanzado: los jugadores se turnan para colocar piezas en su territorio, empezando por el Mariscal."
+      },
+      "done": {
+        "term": "Listo (済み, sumi)",
+        "text": "Lo que un jugador declara para dejar de colocar piezas en el draft. Cuando lo declara el segundo jugador, el draft termina."
+      },
+      "territory": {
+        "term": "Territorio (自陣, jijin)",
+        "text": "Las tres filas más cercanas a un jugador, donde coloca piezas durante el draft."
+      },
+      "jumpers": {
+        "term": "Piezas que saltan",
+        "text": "El Cañón, el Arquero y el Mosquetero: en su salto hacia delante pasan sobre torres que no sean más altas que el nivel en el que están."
+      },
+      "betrayal": {
+        "term": "Traición (寝返り, negaeri)",
+        "text": "El poder del Estratega: al apilarse sobre una torre con piezas rivales, las cambia todas por piezas iguales de tu mano."
+      },
+      "check": {
+        "term": "Jaque",
+        "text": "Un Mariscal que una pieza rival podría capturar en la jugada siguiente."
+      },
+      "mate": {
+        "term": "Mate (詰み, tsumi)",
+        "text": "El jugador al que le toca no tiene ninguna jugada que deje a su Mariscal a salvo, esté en jaque o no, y pierde."
+      },
+      "repetition": {
+        "term": "Repetición (千日手, sennichite)",
+        "text": "La misma posición, con las mismas manos y el mismo jugador al turno, por cuarta vez: la partida es tablas."
+      }
+    },
+    "namesTitle": "Nombres de las piezas",
+    "namesKanji": "Kanji",
+    "namesReading": "Lectura",
+    "namesHere": "Aquí",
+    "namesOther": "También llamada",
+    "namesNote": "Los manuales, las traducciones y otros sitios llaman de otra forma a algunas piezas. El kanji es siempre el mismo.",
+    "otherNames": {
+      "samurai": "Guerrero, Warrior",
+      "lancer": "Spear",
+      "rider": "Rider",
+      "spy": "Espía, Spy",
+      "soldier": "Pawn",
+      "tactician": "Captain"
+    },
     "sourcesTitle": "Fuentes de las reglas",
     "tier": "nivel {n}",
     "notes": {

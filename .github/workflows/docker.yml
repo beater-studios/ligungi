@@ -73,7 +73,7 @@ jobs:
           dockerfile: Dockerfile
       # Komugi's model and runtime are not in the repository: the script downloads the release it pins, checks the
       # sha256 of every file and installs it in apps/web/public/komugi, which the image build copies into the site.
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm

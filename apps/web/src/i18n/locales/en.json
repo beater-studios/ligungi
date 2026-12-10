@@ -858,6 +858,7 @@
     "blockConfirm": "Click again to block",
     "blockedNotice": "You blocked this player: no challenges, follows or games between you, and no pairing in the lobby. They are not told.",
     "ratingsLabel": "Rating per mode",
+    "sectionsLabel": "Profile sections",
     "gamesTitle": "Games",
     "tabAll": "All",
     "tabRated": "Rated",

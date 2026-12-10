@@ -41,7 +41,7 @@ export const RecordRow = ({ label, record }: { label: string; record: ModeRecord
  * The profile's rating history: one mode at a time (the most played first), its chart, peak and lowest rating, and the
  * results by color and by game length, with the points as a table for those who cannot see the chart.
  */
-export const RatingHistory = ({ profile }: { profile: UserProfile }) => {
+export const RatingHistory = ({ profile, titleHidden = false }: { profile: UserProfile; titleHidden?: boolean }) => {
   const t = useT();
   const played = MODES.filter((mode) => profile.ratings[mode].games > 0);
   const mostPlayed = [...played].sort((a, b) => profile.ratings[b].games - profile.ratings[a].games)[0];
@@ -73,7 +73,7 @@ export const RatingHistory = ({ profile }: { profile: UserProfile }) => {
   return (
     <section class="ligungi-card ligungi-history">
       <header class="ligungi-history__head">
-        <h2>{t.profile.historyTitle}</h2>
+        <h2 class={titleHidden ? 'ligungi-sr-only' : undefined}>{t.profile.historyTitle}</h2>
         {played.length > 1 && (
           <div class="ligungi-segmented" role="group" aria-label={t.common.mode}>
             {played.map((m) => (

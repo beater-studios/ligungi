@@ -66,85 +66,8 @@
   }
 }
 
-.ligungi-profile__online {
-  color: $c-good;
-}
-
-.ligungi-profile__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-
-  .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-}
-
-.ligungi-profile__ratings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1rem;
-}
-
+// Wins, draws and losses as one bar (the profile ratings list and the rating history).
 .ligungi-rating-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 1.25rem;
-  color: $c-font;
-
-  &:hover {
-    color: $c-font;
-    box-shadow:
-      0 0 0 1px $c-border,
-      0 2px 6px rgba(0, 0, 0, 0.25);
-  }
-
-  &--empty {
-    opacity: 0.7;
-  }
-
-  &__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  &__mode {
-    color: $c-font-dim;
-    font-size: 0.8em;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  &__rank {
-    color: $c-brag;
-    font-size: 0.8em;
-  }
-
-  &__rating {
-    color: $c-font-clear;
-    font-size: 2.5rem;
-    font-weight: 600;
-    line-height: 1;
-  }
-
-  /* The full kyu or dan rank under the rating (players/Rank.tsx). */
-  &__level {
-    color: $c-font;
-    font-size: 1.05rem;
-  }
-
-  &__games,
-  &__record {
-    color: $c-font-dim;
-    font-size: 0.85em;
-  }
-
   &__bar {
     display: flex;
     gap: 2px;
@@ -372,47 +295,8 @@
     padding-inline: 0.5rem;
   }
 
-  .ligungi-profile__hero {
-    gap: 1rem;
-    padding: 1.25rem;
-  }
-
-  .ligungi-avatar--large {
-    width: 4rem;
-    height: 4rem;
-    font-size: 1.9rem;
-  }
-
-  .ligungi-profile__identity {
-    flex-basis: calc(100% - 5.5rem);
-
-    h1 {
-      font-size: 1.6rem;
-    }
-  }
-
-  .ligungi-profile__actions {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    width: 100%;
-
-    .button {
-      justify-content: center;
-    }
-  }
-
-  .ligungi-profile__ratings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-
-  .ligungi-rating-card {
-    padding: 0.9rem;
-
-    &__rating {
-      font-size: 1.75rem;
-    }
+  .ligungi-profile__identity h1 {
+    font-size: 1.6rem;
   }
 
   // These rows scroll sideways inside the card instead of widening the page.

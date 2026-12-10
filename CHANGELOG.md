@@ -11,6 +11,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Changed
 
 - The card beside the board now looks the same everywhere: puzzles, the puzzle of the day, practice, Puzzle Streak, Storm, Racer, the analysis board and studies follow the game card, with a heading that names the mode, the task with the color to play, a progress bar, and the links to the other screens as small buttons. It had no inner spacing on several of these screens.
+- A player's profile now uses the width of the screen: who they are, their rating in each mode and their recent activity in a column on the side, and their games beside it, with the rating history in a tab of its own. On a phone the sections stay one under the other.
 - On the analysis board, the draft's Done button now sits right under the move list, as in games, instead of in the tools under the board.
 
 ## [0.17.3] - 2026-12-10

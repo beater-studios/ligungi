@@ -1,26 +1,55 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/* ===== Profile ===== */
+/* ===== Profile: who the player is on the side, their games and the rest beside it ===== */
+.ligungi-page.ligungi-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 1.25rem;
+
+  @media (min-width: at-least($medium)) {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+}
+
+.ligungi-profile__side,
+.ligungi-profile__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
 .ligungi-profile__hero {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 1.75rem;
+  flex-direction: column;
+}
+
+.ligungi-profile__block {
+  padding: 1.25rem;
+
+  & + & {
+    border-top: $border;
+  }
 }
 
 .ligungi-profile__identity {
-  flex: 1 1 18rem;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+
+  .ligungi-avatar {
+    margin-bottom: 0.35rem;
+  }
 
   h1 {
     margin: 0;
     color: $c-font-clear;
-    font-size: 2.1rem;
+    font-size: 1.9rem;
     font-weight: 500;
     overflow-wrap: anywhere;
   }
@@ -37,4 +66,156 @@
 .ligungi-profile__since {
   color: $c-font-dim;
   font-size: 0.9em;
+}
+
+.ligungi-profile__online {
+  color: $c-good;
+}
+
+.ligungi-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .button {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+  }
+}
+
+// Every mode in one list: name, rank and record on the left, the rating on the right.
+.ligungi-profile__ratings {
+  padding-block: 1.1rem 0.5rem;
+
+  h2 {
+    margin: 0 1.25rem 0.5rem;
+    color: $c-font-dim;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li + li {
+    border-top: $border;
+  }
+}
+
+.ligungi-profile-rating {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  color: $c-font;
+
+  &:hover {
+    background: $c-bg-zebra;
+    color: $c-font;
+  }
+
+  // No game in the mode yet: dimmed by color, not opacity, so the small text keeps its contrast.
+  &--empty &__mode {
+    color: $c-font;
+    font-weight: normal;
+  }
+
+  &--empty &__value {
+    color: $c-font-dim;
+  }
+
+  &__main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  &__mode {
+    color: $c-font-clear;
+    font-weight: 500;
+  }
+
+  &__level {
+    color: $c-font;
+    font-size: 0.9em;
+  }
+
+  &__meta {
+    color: $c-font-dim;
+    font-size: 0.82em;
+  }
+
+  &__rank {
+    color: $c-brag;
+  }
+
+  .ligungi-rating-card__bar {
+    margin-block: 0.2rem;
+  }
+
+  &__value {
+    flex: none;
+    color: $c-font-clear;
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+}
+
+// The two views of the main column: the games and the rating history.
+.ligungi-profile__tabs {
+  display: flex;
+  gap: 1.75rem;
+  padding: 0 1.25rem;
+  overflow-x: auto;
+
+  a {
+    flex: none;
+    padding: 0.9rem 0.1rem;
+    border-bottom: 2px solid transparent;
+    color: $c-font;
+    white-space: nowrap;
+
+    &:hover {
+      color: $c-font-clear;
+      border-bottom-color: $c-border;
+    }
+
+    &.active {
+      color: $c-font-clear;
+      border-bottom-color: $c-primary;
+    }
+  }
+
+  strong {
+    margin-inline-start: 0.2em;
+  }
+}
+
+.ligungi-profile__games-foot {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1.25rem 0.25rem;
+  border-top: $border;
+  font-size: 0.9rem;
+}
+
+.ligungi-profile__scheduled {
+  padding: 1.25rem 1.5rem;
+
+  h2 {
+    margin: 0 0 0.6rem;
+    color: $c-font-clear;
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
 }

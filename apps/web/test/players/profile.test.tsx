@@ -5,7 +5,7 @@
 import type { BookmarkedGame, ModeStats, PlayerArenas, StudyList } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
-import { ALICE, BOB, gameSummary, userProfile } from '../support/fixtures.ts';
+import { ALICE, BOB, gameSummary, perMode, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 
 beforeEach(resetSite);
@@ -163,11 +163,26 @@ describe('the rating history', () => {
       ],
     } satisfies ModeStats);
     await openSite('/@/bob', { account: ALICE });
+    // The games come first; the history is the other tab, loaded only when opened.
+    expect(document.querySelector('.ligungi-history')).toBeNull();
+    expect(server.callsTo('/api/users/bob/stats/advanced')).toHaveLength(0);
+    await click(find('.ligungi-profile__tabs a[href="/@/bob?view=history"]'));
     expect(server.callsTo('/api/users/bob/stats/advanced')).toHaveLength(1);
+    expect(find('.ligungi-profile__tabs [aria-current="page"]').textContent).toContain('Rating history');
+    expect(document.querySelector('.ligungi-profile__games')).toBeNull();
     const history = find('.ligungi-history');
     expect(history.textContent).toContain('1700');
     expect(history.textContent).toContain('1550');
     expect(history.querySelector('a[href="/@/bob/insights?mode=advanced"]')).toBeTruthy();
+  });
+
+  it('has no tabs while the player has no rated game, only the games', async () => {
+    bobWith([]);
+    server.get('/api/users/bob', userProfile(BOB, { ratings: perMode({ rating: 1500, deviation: 350, games: 0, provisional: true }) }));
+    await openSite('/@/bob?view=history', { account: ALICE });
+    expect(document.querySelector('.ligungi-profile__tabs')).toBeNull();
+    expect(document.querySelector('.ligungi-history')).toBeNull();
+    expect(find('.ligungi-profile__games h2').className).toBe('');
   });
 });
 

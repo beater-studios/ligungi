@@ -57,6 +57,24 @@ const wait = async (ms: number) => {
   await settle();
 };
 
+/**
+ * Lets the page work until `ready` holds. The mate checker answers in its own time, which a fixed number of rounds
+ * does not always cover when the tests run slower (as under coverage).
+ */
+const until = async (ready: () => boolean, ms = 10_000) => {
+  const end = Date.now() + ms;
+  while (!ready()) {
+    if (Date.now() > end) throw new Error('Timed out waiting for the page');
+    await settle(1);
+  }
+};
+
+/** The lesson's message, once the page shows one. */
+const message = async (): Promise<string | null> => {
+  await until(() => document.querySelector('.ligungi-lesson__message') !== null);
+  return find('.ligungi-lesson__message').textContent;
+};
+
 const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
 const saved = () => JSON.parse(localStorage.getItem('ligungi.lessons') ?? '{}') as Record<string, number>;
 
@@ -138,17 +156,15 @@ describe('an exercise', () => {
     await openSite('/lessons/mate/1');
     expect(find('.ligungi-lesson__goal').textContent).toContain('3 stars without a wrong move');
     await playOnBoard(quietMove(start));
-    await settle(10);
-    expect(find('.ligungi-lesson__message').textContent).toContain('every move must attack the Marshal');
+    expect(await message()).toContain('every move must attack the Marshal');
     expect(board.movable).toBeNull();
     await wait(950);
     // The wrong move is taken back, and does not count as a move.
-    expect(board.movable).toBe('white');
+    await until(() => board.movable === 'white');
     expect(find('.ligungi-lesson__goal').textContent).toContain('0 moves');
 
     await playOnBoard(mateIn1(start));
-    await settle(10);
-    expect(find('.ligungi-lesson__message').textContent).toBe('Well done!');
+    expect(await message()).toBe('Well done!');
     expect(saved()).toEqual({ 'mate-general': 2 });
   });
 
@@ -162,7 +178,7 @@ describe('an exercise', () => {
     await settle(10);
     expect(document.querySelector('.ligungi-lesson__message')).toBeNull();
     await playOnBoard(mateIn1(start));
-    await settle(10);
+    await until(() => 'mate-general' in saved());
     expect(saved()).toEqual({ 'mate-general': 3 });
   });
 
@@ -171,15 +187,12 @@ describe('an exercise', () => {
     const { first, after } = mateIn2(start);
     await openSite('/lessons/mate/5');
     await playOnBoard(first);
-    await settle(10);
-    expect(find('.ligungi-lesson__message').textContent).toBe('Right! Your opponent defends...');
+    expect(await message()).toBe('Right! Your opponent defends...');
     await wait(500);
-    expect(document.querySelector('.ligungi-lesson__message')).toBeNull();
-    expect(board.movable).toBe('white');
+    await until(() => document.querySelector('.ligungi-lesson__message') === null && board.movable === 'white');
 
     await playOnBoard(mateIn1(after));
-    await settle(10);
-    expect(find('.ligungi-lesson__message').textContent).toBe('Well done!');
+    expect(await message()).toBe('Well done!');
     expect(saved()).toEqual({ 'mate-two-archer': 3 });
     const next = find('.ligungi-lesson__actions a');
     expect(next.textContent).toBe('Next stage');

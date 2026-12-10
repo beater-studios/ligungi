@@ -94,7 +94,7 @@ describe('reading a study', () => {
   it('opens the first chapter at its start, with the introduction, the moves and the chapters', async () => {
     serve(study());
     await openSite('/study/study001', { account: ALICE });
-    expect(find('.ligungi-study__title').textContent).toBe('Beginner openings');
+    expect(find('.ligungi-study__meta h1').textContent).toBe('Beginner openings');
     expect(find('.ligungi-study__chapters').textContent).toContain('The archer');
     expect(moves()).toHaveLength(2);
     expect(find('.ligungi-study__comment').textContent).toBe('Start here.');
@@ -235,7 +235,7 @@ describe("the study's settings and chapters", () => {
     await click(findAll<HTMLInputElement>('input[name="study-visibility"]').find((radio) => radio.closest('label')?.textContent?.includes('Private')));
     await submit(find('form.ligungi-study-form'));
     expect(server.callsTo('/api/studies/study001', 'POST')[0]?.body).toMatchObject({ title: 'Opening ideas', visibility: 'private' });
-    expect(find('.ligungi-study__title').textContent).toBe('Opening ideas');
+    expect(find('.ligungi-study__meta h1').textContent).toBe('Opening ideas');
 
     await click(button('Edit study'));
     await click(button('Delete study'));

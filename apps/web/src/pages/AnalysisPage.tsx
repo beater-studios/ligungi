@@ -27,6 +27,7 @@ import { ExportGame } from '../game/ExportGame.tsx';
 import { SITE_URL } from '../source.ts';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { Select } from '../components/ui.tsx';
+import { SideBlock, SideCard, SideHead, SideTask } from '../components/SideCard.tsx';
 import { outcomeText, useT } from '../i18n/index.ts';
 import { useMoveText } from '../game/notation.ts';
 import { icons } from '../icons.ts';
@@ -180,24 +181,21 @@ export const AnalysisPage = () => {
 
   return (
     <main class={`analyse variant-crazyhouse${tap.strip ? ' ligungi-has-strip' : ''}`}>
-      <h1 class="ligungi-sr-only">{t.analysis.title}</h1>
       <div class="analyse__side">
-        <div class="game__meta">
-          <section>
-            <div class="game__meta__infos" data-icon={icons.Microscope}>
-              <div>
-                <div class="header">
-                  <div class="setup">
-                    {t.analysis.title} · {t.modes[local.start.mode]}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-          {source && <section>{t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}</section>}
-          <section class="status">{status}</section>
-          {error && <section class="ligungi-error">{error}</section>}
-        </div>
+        <SideCard class="ligungi-analysis__meta">
+          <SideHead icon={icons.Microscope} title={t.analysis.title} setup={t.modes[local.start.mode]} />
+          {source && (
+            <SideBlock>
+              <p>{t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}</p>
+            </SideBlock>
+          )}
+          <SideTask color={outcome ? null : position.turn} title={status} />
+          {error && (
+            <SideBlock>
+              <p class="ligungi-error">{error}</p>
+            </SideBlock>
+          )}
+        </SideCard>
         <div class="ligungi-panels box">
           <DraftPanel position={position} names={t.colors} />
           <TowerPanel position={position} square={inspected} training />

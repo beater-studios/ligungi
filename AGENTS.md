@@ -79,6 +79,7 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 - Piece names come from `usePieceNames()` and board labels from `t.board`, so they follow the chosen language.
 - Public pages are prerendered for crawlers (see "Search engines" in `docs/architecture.md`). A new public page goes in `PAGES` in `src/seo.ts` with its title and description in `t.seo`; code that runs while modules load or render must not assume a full browser (the prerender only shims a few globals).
 - Forms are built only with the components in `src/components/ui.tsx` (Field, FieldRow, Select, Checkbox, RadioGroup, OptionCards, SubmitButton). The `/design` page (development only, with `npm run dev`; it is not in the production build) shows every component, color token and pattern; check it before building a screen and add new patterns there.
+- The card beside the board (games, the computer, puzzles, practice, Streak, Storm, Racer, analysis, studies) is built only with `src/components/SideCard.tsx` (SideCard, SideHead, SideTask, SideBlock, SideProgress, SideLinks), the look of the game's card: every child is a block, since the card itself has no padding. Never put content straight into `.ligungi-game-info`.
 - For UI changes, check both themes and at least two languages.
 - A new screen, or a change to how one is played or read, updates the screen map in [docs/accessibility.md](docs/accessibility.md) (what the planned blind mode will need there) and follows its checklist.
 

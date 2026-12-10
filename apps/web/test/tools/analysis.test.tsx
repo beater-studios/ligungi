@@ -92,8 +92,8 @@ describe('the analysis board', () => {
     );
     await openSite('/analysis?game=game0001', { account: ALICE });
     expect(played()).toHaveLength(3);
-    expect(find('.game__meta').textContent).toContain('Game game0001. New moves create a local variation.');
-    expect(find('.game__meta a').getAttribute('href')).toBe('/game0001');
+    expect(find('.ligungi-analysis__meta').textContent).toContain('Game game0001. New moves create a local variation.');
+    expect(find('.ligungi-analysis__meta a').getAttribute('href')).toBe('/game0001');
     expect(board.orientation).toBe('black');
   });
 
@@ -111,7 +111,7 @@ describe('the analysis board', () => {
     const line = [...legalMoves(start)].slice(0, 1).map(moveToString);
     await openSite(`/analysis?mode=beginner&first=black&moves=${line.join(',')}`);
     expect(played()).toHaveLength(1);
-    expect(find('.game__meta .setup').textContent).toContain('Beginner');
+    expect(find('.ligungi-analysis__meta .ligungi-game-info__setup').textContent).toContain('Beginner');
   });
 
   it('loads a pasted position, and starts a new one in the mode picked', async () => {

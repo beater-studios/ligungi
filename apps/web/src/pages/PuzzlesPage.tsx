@@ -8,10 +8,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
+import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../components/SideCard.tsx';
 import { errorText, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
-import { puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
+import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
@@ -228,66 +229,75 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
         </div>
       }
       side={
-        <section class="ligungi-card ligungi-game-info ligungi-drill">
-          <h1 class="ligungi-drill__title">{daily ? t.puzzles.daily : t.puzzles.title}</h1>
-          <p class="ligungi-drill__task">
-            <strong>{task}</strong>
-            {solved?.has(puzzle.id) && <span class="ligungi-tag">{t.puzzles.solvedTag}</span>}
-          </p>
-          {message && (
-            <p class={`ligungi-drill__feedback${stage === 'wrong' ? ' error' : stage === 'done' && !revealed ? ' ligungi-success' : ''}`} role="status">
-              {message}
-            </p>
-          )}
-          {result &&
-            (result.counted ? (
-              <p class={`ligungi-puzzle__change ${result.change >= 0 ? 'is-up' : 'is-down'}`}>
-                {t.puzzles.ratingChange(signed(result.change), result.rating.rating)}
+        <SideCard class="ligungi-drill">
+          <SideHead icon={icons.ArcheryTarget} title={daily ? t.puzzles.daily : t.puzzles.title} setup={t.modes[info.mode]} />
+          <SideTask
+            color={info.color}
+            title={puzzleGoal(t, info)}
+            {...(finished && view
+              ? { detail: `${t.puzzles.details(puzzle.id, view.rating, view.plays)} · ${info.themes.map((theme) => t.puzzles.themes[theme]).join(', ')}` }
+              : {})}
+          >
+            {solved?.has(puzzle.id) && (
+              <p>
+                <span class="ligungi-tag">{t.puzzles.solvedTag}</span>
               </p>
-            ) : (
-              <p class="ligungi-drill__intro">{t.puzzles.alreadyTried}</p>
-            ))}
-          {finished && view && (
-            <p class="ligungi-game-info__setup">
-              {t.puzzles.details(puzzle.id, view.rating, view.plays)} · {info.themes.map((theme) => t.puzzles.themes[theme]).join(', ')}
-            </p>
-          )}
-          {!daily && (
-            <div class="form3 ligungi-drill__filters">
-              <Field label={t.puzzles.theme} htmlFor="puzzle-theme">
-                <Select
-                  id="puzzle-theme"
-                  value={filter.theme}
-                  options={[{ value: null, label: t.puzzles.all }, ...PUZZLE_THEMES.map((value) => ({ value, label: t.puzzles.themes[value] }))]}
-                  onChange={(theme) => changeFilter({ ...filter, theme })}
-                />
-              </Field>
-              <Field label={t.common.mode} htmlFor="puzzle-mode">
-                <Select
-                  id="puzzle-mode"
-                  value={filter.mode}
-                  options={[{ value: null, label: t.puzzles.all }, ...MODES.map((value) => ({ value, label: t.modes[value] }))]}
-                  onChange={(mode) => changeFilter({ ...filter, mode })}
-                />
-              </Field>
-            </div>
-          )}
-          <p class="ligungi-drill__progress" data-icon={icons.Checkmark}>
-            {t.puzzles.progress(solvedHere, filtered.length)}
-          </p>
-          <p class="ligungi-puzzle__links">
-            {daily ? <a href="/puzzles">{t.puzzles.title}</a> : <a href="/puzzles/daily">{t.puzzles.daily}</a>}
-            {user && <a href="/puzzles/dashboard">{t.puzzles.dashboard}</a>}
-            <a href="/streak">{t.puzzleRuns.streak}</a>
-            <a href="/storm">{t.puzzleRuns.storm}</a>
-            <a href="/racer">{t.racer.title}</a>
-          </p>
-          {loaded && !user && (
-            <p class="ligungi-drill__login">
-              <a href="/login">{t.puzzles.loginToRate}</a>
-            </p>
-          )}
-        </section>
+            )}
+            {message && (
+              <p class={`ligungi-drill__feedback${stage === 'wrong' ? ' error' : stage === 'done' && !revealed ? ' ligungi-success' : ''}`} role="status">
+                {message}
+              </p>
+            )}
+            {result &&
+              (result.counted ? (
+                <p class={`ligungi-puzzle__change ${result.change >= 0 ? 'is-up' : 'is-down'}`}>
+                  {t.puzzles.ratingChange(signed(result.change), result.rating.rating)}
+                </p>
+              ) : (
+                <p class="ligungi-drill__intro">{t.puzzles.alreadyTried}</p>
+              ))}
+          </SideTask>
+          <SideBlock>
+            {!daily && (
+              <div class="form3 ligungi-drill__filters">
+                <Field label={t.puzzles.theme} htmlFor="puzzle-theme">
+                  <Select
+                    id="puzzle-theme"
+                    value={filter.theme}
+                    options={[{ value: null, label: t.puzzles.all }, ...PUZZLE_THEMES.map((value) => ({ value, label: t.puzzles.themes[value] }))]}
+                    onChange={(theme) => changeFilter({ ...filter, theme })}
+                  />
+                </Field>
+                <Field label={t.common.mode} htmlFor="puzzle-mode">
+                  <Select
+                    id="puzzle-mode"
+                    value={filter.mode}
+                    options={[{ value: null, label: t.puzzles.all }, ...MODES.map((value) => ({ value, label: t.modes[value] }))]}
+                    onChange={(mode) => changeFilter({ ...filter, mode })}
+                  />
+                </Field>
+              </div>
+            )}
+            <SideProgress text={t.puzzles.progress(solvedHere, filtered.length)} value={solvedHere} total={filtered.length} />
+          </SideBlock>
+          <SideLinks
+            links={[
+              daily ? { href: '/puzzles', label: t.puzzles.title } : { href: '/puzzles/daily', label: t.puzzles.daily },
+              ...(user ? [{ href: '/puzzles/dashboard', label: t.puzzles.dashboard }] : []),
+              { href: '/streak', label: t.puzzleRuns.streak },
+              { href: '/storm', label: t.puzzleRuns.storm },
+              { href: '/racer', label: t.racer.title },
+            ]}
+            note={
+              loaded &&
+              !user && (
+                <p class="ligungi-drill__login">
+                  <a href="/login">{t.puzzles.loginToRate}</a>
+                </p>
+              )
+            }
+          />
+        </SideCard>
       }
     />
   );

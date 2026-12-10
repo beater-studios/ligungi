@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/* ===== The game's card beside the board (pages/game/GameInfo.tsx): what game it is, how it ended, then its actions ===== */
+/* ===== The card beside the board (pages/game/GameInfo.tsx, and components/SideCard.tsx for every other screen): what it is, its state, then its actions ===== */
 .ligungi-game-info {
   display: flex;
   flex-direction: column;
@@ -39,6 +39,7 @@
     font-size: 1.1rem;
     font-weight: 600;
     line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   &__setup {
@@ -118,6 +119,59 @@
     .ligungi-report-flag {
       margin-inline-start: auto;
       padding: 0.35rem 0.55rem;
+    }
+  }
+}
+
+// What the other screens' cards add to the game's (components/SideCard.tsx).
+.ligungi-side {
+  &__task {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  &__progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    color: $c-font-dim;
+    font-size: 0.9rem;
+  }
+
+  &__bar {
+    display: block;
+    height: 0.4rem;
+    overflow: hidden;
+    border-radius: 3px;
+    background: $c-bg-zebra;
+
+    span {
+      display: block;
+      height: 100%;
+      background: $c-good;
+      transition: width 0.2s;
+    }
+  }
+
+  // The same small buttons as the game card's actions.
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+
+    .button {
+      padding: 0.35rem 0.7rem;
+      font-size: 0.8rem;
+    }
+  }
+
+  &__footer {
+    padding-block: 0.7rem;
+
+    .ligungi-drill__login {
+      font-size: 0.85rem;
     }
   }
 }

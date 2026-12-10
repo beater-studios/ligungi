@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { RaceTrack } from '../puzzles/RaceTrack.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
+import { SideBlock, SideCard, SideHead, SideLinks } from '../components/SideCard.tsx';
+import { icons } from '../icons.ts';
 import { SettingRow, Toggle } from '../components/ui.tsx';
 import { discordActivity, inActivity } from '../discord/activity.ts';
 import { formatClock, useT } from '../i18n/index.ts';
@@ -322,45 +324,55 @@ export const RacePage = ({ id }: { id: string }) => {
         </div>
       }
       side={
-        <section class="ligungi-card ligungi-game-info ligungi-run ligungi-race">
-          <h1 class="ligungi-drill__title">{r.title}</h1>
+        <SideCard class="ligungi-run ligungi-race">
+          <SideHead icon={icons.CheckeredFlag} title={r.title} setup={t.modes[info.mode]} />
           {phase === 'countdown' && start !== null ? (
-            <p class="ligungi-race__countdown" role="timer">
-              {r.startsIn(Math.ceil((start - now) / 1000))}
-            </p>
+            <SideBlock>
+              <p class="ligungi-race__countdown" role="timer">
+                {r.startsIn(Math.ceil((start - now) / 1000))}
+              </p>
+            </SideBlock>
           ) : (
-            <div class="ligungi-run__clock">
+            <SideBlock class="ligungi-run__clock">
               <span class={`ligungi-run__time${left < 15_000 && !over ? ' is-low' : ''}`} role="timer" aria-label={t.puzzleRuns.timeLeft}>
                 {formatClock(left)}
               </span>
               <span class="ligungi-run__bar" aria-hidden="true">
                 <span style={{ width: `${(left / RACE_TIME_MS) * 100}%` }} />
               </span>
-            </div>
+            </SideBlock>
           )}
-          <p class="ligungi-run__score">
-            <strong>{you.score}</strong>
-            <span>{r.score}</span>
-          </p>
-          {!over && (
-            <p class="ligungi-race__combo">
-              {t.puzzleRuns.combo} <strong>{you.combo}</strong>
+          <SideBlock>
+            <p class="ligungi-run__score">
+              <strong>{you.score}</strong>
+              <span>{r.score}</span>
             </p>
+            {!over && (
+              <p class="ligungi-race__combo">
+                {t.puzzleRuns.combo} <strong>{you.combo}</strong>
+              </p>
+            )}
+            {over && (
+              <div class="ligungi-run__summary" role="status">
+                <p class="ligungi-run__over">{r.over}</p>
+                {winner && <p class="ligungi-success">{winner}</p>}
+              </div>
+            )}
+            {errorLine}
+          </SideBlock>
+          {track && (
+            <SideBlock>
+              {track}
+              {ghostSwitch}
+            </SideBlock>
           )}
-          {over && (
-            <div class="ligungi-run__summary" role="status">
-              <p class="ligungi-run__over">{r.over}</p>
-              {winner && <p class="ligungi-success">{winner}</p>}
-            </div>
-          )}
-          {errorLine}
-          {track}
-          {ghostSwitch}
-          <p class="ligungi-puzzle__links">
-            <a href="/racer">{r.title}</a>
-            <a href="/puzzles">{t.puzzles.title}</a>
-          </p>
-        </section>
+          <SideLinks
+            links={[
+              { href: '/racer', label: r.title },
+              { href: '/puzzles', label: t.puzzles.title },
+            ]}
+          />
+        </SideCard>
       }
     />
   );

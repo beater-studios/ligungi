@@ -36,6 +36,7 @@ import {
   computerForm,
   computerStart,
   failureReason,
+  looksAgain,
   takebackCount,
   type FailureReason,
   type KomugiModelState,
@@ -111,8 +112,11 @@ export const ComputerPage = () => {
   const [flagged, setFlagged] = useState(false);
   /** The opponent of the game being played. */
   const [rival, setRival] = useState<Opponent>('builtin');
-  /** Why Komugi could not make its move; the game waits for the player to retry or start over. */
-  const [failure, setFailure] = useState<FailureReason | null>(null);
+  /**
+   * Why Komugi could not make its move, and whether Try again looks for its files first; the game waits for the player
+   * to retry or start over.
+   */
+  const [failure, setFailure] = useState<{ readonly reason: FailureReason; readonly lookAgain: boolean } | null>(null);
   /** Bumped by Retry, to ask Komugi for the same move again. */
   const [attempt, setAttempt] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -208,7 +212,7 @@ export const ComputerPage = () => {
         if (request.current !== id) return;
         if (why) {
           // A cancelled turn belongs to a game or position the player has already left.
-          if (why.code !== 'cancelled') setFailure(failureReason(why));
+          if (why.code !== 'cancelled') setFailure({ reason: failureReason(why), lookAgain: looksAgain(why) });
           setThinking(false);
           return;
         }
@@ -242,11 +246,11 @@ export const ComputerPage = () => {
       setFailure(null);
       setAttempt((n) => n + 1);
     };
-    if (failure !== 'model' || rival !== 'komugi') return again(komugi.current);
-    // The server may have replaced the model since the page looked for it (a new release), and the files it named are
-    // gone: look again first, and play on with a player for the new files if they changed. Until the lookup answers,
-    // the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer, and its Try again looks
-    // anew rather than waiting for it.
+    if (!failure?.lookAgain || rival !== 'komugi') return again(komugi.current);
+    // The server may have replaced the model or the runtime since the page looked for them (a new release), and the
+    // files it named are gone: look again first, and play on with a player for the new files if they changed. Until
+    // the lookup answers, the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer, and
+    // its Try again looks anew rather than waiting for it.
     const id = request.current;
     if (relooking.current === id) return;
     relooking.current = id;
@@ -527,7 +531,7 @@ export const ComputerPage = () => {
           {failure && (
             <div class="suggestion" role="alert">
               <p>
-                {t.computer.komugiFailed} {t.computer.komugiFailedReasons[failure]}
+                {t.computer.komugiFailed} {t.computer.komugiFailedReasons[failure.reason]}
               </p>
               <button type="button" class="button" onClick={retry}>
                 {t.computer.retry}

@@ -8,6 +8,7 @@ import {
   computerForm,
   computerStart,
   failureReason,
+  looksAgain,
   takebackCount,
   type ComputerChoices,
 } from '../../../src/pages/computer/computerOptions.ts';
@@ -112,6 +113,15 @@ describe('failure reasons', () => {
       expect(failureReason({ code, message: '' }), code).toBe('model');
     expect(failureReason({ code: 'worker-crash', message: '', stage: 'init' })).toBe('engine');
     expect(failureReason({ code: 'backend-unavailable', message: '' })).toBe('engine');
+  });
+
+  it('looks for the files again on Try again after they did not load or the engine did not start, not after a search failed', () => {
+    for (const code of ['model-fetch', 'sha-mismatch', 'incompatible-model', 'model-not-found'] as const)
+      expect(looksAgain({ code, message: '' }), code).toBe(true);
+    // A runtime URL the server no longer has fails the engine as it starts.
+    for (const code of ['init-failed', 'worker-crash', 'timeout', 'backend-unavailable'] as const)
+      expect(looksAgain({ code, message: '', stage: 'init' }), code).toBe(true);
+    for (const code of ['worker-crash', 'timeout', 'backend-unavailable', 'bridge-error'] as const) expect(looksAgain({ code, message: '' }), code).toBe(false);
   });
 });
 

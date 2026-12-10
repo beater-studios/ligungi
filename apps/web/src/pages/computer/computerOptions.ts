@@ -98,3 +98,10 @@ export const failureReason = (failure: KomugiFailure): FailureReason => {
   if (MODEL_FAILURES.includes(failure.code) || (failure.code === 'timeout' && failure.stage === 'init')) return 'model';
   return failure.code === 'timeout' ? 'time' : 'engine';
 };
+
+/**
+ * Whether Try again first looks for Komugi's files again: after they did not load, and after its engine did not start,
+ * which loads the runtime from the URLs the page found (a new install may have replaced the files since). A failed
+ * search keeps them: the engine had started with them.
+ */
+export const looksAgain = (failure: KomugiFailure): boolean => failureReason(failure) === 'model' || failure.stage === 'init';

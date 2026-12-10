@@ -319,6 +319,9 @@ export const ComputerPage = () => {
     // Why Komugi is greyed out, said once beside the opponents (and as the card's tooltip).
     const komugiWhy = form.komugiUnavailable === null ? undefined : t.computer.komugiUnavailable[form.komugiUnavailable];
     // A failed lookup says nothing about what is installed, so the player can look again; built-in games stay open.
+    // The lookup ends on its own while the player is on the form, so a live region says how it ended (it is empty while
+    // the lookup runs, and Check again empties it): the help beside the opponents changes without being announced.
+    const lookupNews = modelState === 'loading' ? '' : modelState === 'installed' ? t.computer.komugiAvailable : t.computer.komugiUnavailable[modelState];
     const opponentHelp = komugiPicked ? (
       t.computer.komugiDownload
     ) : form.komugiUnavailable === 'unreachable' ? (
@@ -384,6 +387,11 @@ export const ComputerPage = () => {
               onChange={setOpponent}
               help={opponentHelp}
             />
+          )}
+          {form.komugiShown && (
+            <p class="ligungi-sr-only" role="status">
+              {lookupNews}
+            </p>
           )}
           {komugiPicked ? (
             <OptionCards

@@ -207,3 +207,14 @@ describe('a game against the computer', () => {
     expect(pageText()).toContain('Play against the computer');
   });
 });
+
+describe('the lookup for Komugi', () => {
+  it('says how it ended in a live region, since the help beside the opponents changes without being announced', async () => {
+    // The test server has no Komugi files.
+    await openSite('/computer');
+    await settle();
+    expect(find('.ligungi-computer__form p[role="status"]').textContent).toBe(
+      "Komugi's network is not installed on this server, so only the built-in levels can play.",
+    );
+  });
+});

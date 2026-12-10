@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-10
+
 ### Added
 
 - Post on Discord: when you create an open, correspondence or scheduled game, tick Post on Discord and the bot shares it in #matchmaking on our Discord, with your @, your rating, the settings and a link to join. The post updates when the game starts, someone signs up or it's canceled, and never names your opponent. It needs your Discord account linked, and the dialog lets you link it right there and brings you back with your choices kept. One post every 10 minutes. The privacy policy describes it.
@@ -656,7 +658,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.2...HEAD
+[0.17.2]: https://github.com/beater-studios/ligungi/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/beater-studios/ligungi/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/beater-studios/ligungi/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/beater-studios/ligungi/compare/v0.16.0...v0.16.1

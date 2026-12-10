@@ -14,8 +14,9 @@
 # assets can be replaced after publishing, so the download is trusted by this repository, not by the release.
 # The assets command then checks the model's sha256 against its card and the card against models.json (for a
 # release directory given, that is the only check of its content), and the script installs nothing if the release
-# would put any file other than the runtime's, JSON files and .onnx models on the site, or if a model's name ends with
-# a hash that is not the start of its sha256 (the server caches such a name for a year).
+# would put any file other than the runtime's, JSON files and .onnx models on the site, if a model's name ends with a
+# hash that is not the start of its sha256 (the server caches such a name for a year), or if its models.json
+# recommends no installed model for Advanced (the page would then report Komugi as missing).
 #
 # The install is put together in .komugi-install/ at the root of the repository (git-ignored), outside public/, then
 # swapped in whole; the previous one waits there until the new one has taken its place. One install runs at a time:
@@ -141,6 +142,34 @@ for model in "$STAGE"/*.onnx; do
 		fi
 	fi
 done
+# The page offers Komugi only when models.json recommends a model for Advanced whose card and model file are installed
+# (findKomugiAssets in apps/web/src/komugi/client.ts): a release without one would replace a working install with one
+# the page reports as missing.
+if ! recommended=$(node -e '
+const { readFileSync, statSync } = require("node:fs");
+const { dirname, relative, resolve, isAbsolute } = require("node:path");
+const stage = process.argv[1];
+const file = (from, path) => {
+	const target = resolve(from, String(path));
+	const inside = relative(stage, target);
+	if (inside === "" || inside.startsWith("..") || isAbsolute(inside) || !statSync(target, { throwIfNoEntry: false })?.isFile()) throw new Error(`${path} is not among the files installed`);
+	return target;
+};
+try {
+	const index = JSON.parse(readFileSync(resolve(stage, "models.json"), "utf8"));
+	const id = index?.recommended?.advanced;
+	if (typeof id !== "string" || id === "") throw new Error("models.json recommends no model for Advanced");
+	const card = file(stage, index.models?.[id]?.card);
+	file(dirname(card), JSON.parse(readFileSync(card, "utf8"))?.assets?.onnx?.path);
+	console.log(id);
+} catch (error) {
+	console.log(error.message);
+	process.exit(1);
+}
+' "$STAGE"); then
+	echo "error: the release does not recommend an installed model for Advanced ($recommended); nothing was installed" >&2
+	exit 1
+fi
 # Readable by everyone whatever the umask (mktemp makes the stage 0700): the server image copies these modes as they
 # are, and its server runs as another user than the one who ran the script.
 find "$STAGE" -type d -exec chmod 755 {} +

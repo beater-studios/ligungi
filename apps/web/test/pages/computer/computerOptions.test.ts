@@ -1,7 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { applyMove, fromRulebook, initialPosition, MODES, parseFen, toFen, type Color, type Move, type Position } from '@ligungi/engine';
+import {
+  applyMove,
+  fromRulebook,
+  initialPosition,
+  isMarshalAttacked,
+  MODES,
+  parseFen,
+  toFen,
+  type Color,
+  type Move,
+  type Position,
+  type Role,
+} from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import {
   announcedMoves,
@@ -126,11 +138,25 @@ describe('failure reasons', () => {
 });
 
 describe('announced moves', () => {
+  const drop = (role: Role, column: number, row: number): Move => ({ kind: 'drop', role, to: fromRulebook(column, row) });
+  const done: Move = { kind: 'done' };
+  const after = (from: Position, moves: readonly Move[]) => moves.reduce(applyMove, from);
+
   it('announces a done played alone, as any other move, but not one after a placement in the same reply', () => {
-    const drop: Move = { kind: 'drop', role: 'soldier', to: fromRulebook(5, 7) };
-    const done: Move = { kind: 'done' };
-    expect(announcedMoves([done])).toEqual([done]);
-    expect(announcedMoves([drop])).toEqual([drop]);
-    expect(announcedMoves([drop, done])).toEqual([drop]);
+    // White is done, Black places on: a reply is a placement, the placement and done, or done.
+    const from = after(initialPosition('advanced', 'white'), [drop('marshal', 5, 9), drop('marshal', 5, 1), done]);
+    const soldier = drop('soldier', 5, 3);
+    expect(announcedMoves(from, [done]).map((a) => a.move)).toEqual([done]);
+    expect(announcedMoves(from, [soldier])).toEqual([{ before: from, move: soldier, after: applyMove(from, soldier) }]);
+    expect(announcedMoves(from, [soldier, done])).toEqual([{ before: from, move: soldier, after: after(from, [soldier, done]) }]);
+  });
+
+  it('lets a placement that ends the draft with White in check sound the check', () => {
+    // White placed its Marshal and is done; Black's General on the same column ends the draft, its done in the reply.
+    const from = after(initialPosition('advanced', 'white'), [drop('marshal', 5, 9), drop('marshal', 4, 1), done]);
+    const [general] = announcedMoves(from, [drop('general', 5, 3), done]);
+    expect(applyMove(from, general!.move).phase).toBe('draft');
+    expect(general!.after.phase).toBe('play');
+    expect(isMarshalAttacked(general!.after, 'white')).toBe(true);
   });
 });

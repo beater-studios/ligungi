@@ -216,13 +216,8 @@ export const ComputerPage = () => {
           setThinking(false);
           return;
         }
-        let at = from;
-        const announced = announcedMoves(moves);
-        for (const move of moves) {
-          if (announced.includes(move)) moveSound('computer', at, move, 'opponent');
-          at = applyMove(at, move);
-          local.play(move);
-        }
+        for (const { before, move, after } of announcedMoves(from, moves)) moveSound('computer', before, move, 'opponent', after);
+        for (const move of moves) local.play(move);
         setThinking(false);
       }, wait);
     });

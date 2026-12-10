@@ -85,6 +85,7 @@ export const SCHEMA = {
   'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),
+  'account.linkRemove': text<[site: string]>('site'),
   'account.discord.linked': text<[name: string]>('name'),
   'account.discord.rank': text<[rank: string]>('rank'),
   'account.discord.verified': text<[role: string]>('role'),

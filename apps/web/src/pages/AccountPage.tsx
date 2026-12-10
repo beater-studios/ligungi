@@ -38,9 +38,7 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
         </section>
       ) : section === 'profile' ? (
         <>
-          <section class="ligungi-card ligungi-settings__card" id="profile">
-            <ProfileForm />
-          </section>
+          <ProfileForm />
           <DiscordLink />
         </>
       ) : section === 'privacy' ? (

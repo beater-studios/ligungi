@@ -92,3 +92,48 @@ select.ligungi-select {
 .ligungi-submit {
   width: 100%;
 }
+
+// SaveBar: the save action of a long form; it sticks to the bottom of the screen while there are unsaved changes.
+.ligungi-save-bar {
+  @extend %box-radius;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: $c-bg-box;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+
+  &.is-dirty {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 2;
+    box-shadow:
+      0 0 0 1px $c-border,
+      0 -2px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  &__status {
+    flex: 1 1 12rem;
+    margin: 0;
+    color: $c-font-dim;
+  }
+
+  .button {
+    margin: 0;
+  }
+
+  // Phones: the status on its own line, the buttons sharing the next.
+  @media (max-width: at-most($small)) {
+    padding: 0.75rem;
+
+    &__status {
+      flex-basis: 100%;
+    }
+
+    .button {
+      flex: 1 1 0;
+    }
+  }
+}

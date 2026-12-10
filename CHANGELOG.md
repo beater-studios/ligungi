@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-10
+
 ### Added
 
 - Draw on the board while you think, as on lichess: drag with the right button for an arrow, or right-click a square to paint it. Hold Shift for red, Alt for blue or both for orange (in studies too); drawing the same shape again erases it. Drawings stay on your screen only, never reach your opponent, and go away with the next move or a click on the board. It works in games, against the computer, on the analysis board, in puzzles, Puzzle Streak, Storm, Racer and practice; on a phone or tablet, the pencil button turns taps into drawing.
@@ -12,6 +14,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - The card beside the board now looks the same everywhere: puzzles, the puzzle of the day, practice, Puzzle Streak, Storm, Racer, the analysis board and studies follow the game card, with a heading that names the mode, the task with the color to play, a progress bar, and the links to the other screens as small buttons. It had no inner spacing on several of these screens.
 - A player's profile now uses the width of the screen: who they are, their rating in each mode and their recent activity in a column on the side, and their games beside it, with the rating history in a tab of its own. On a phone the sections stay one under the other.
+- Editing your profile is simpler: only the sites you use are listed, with a button to remove each one and a list to add another, a preview beside the form shows how your profile will look as you type, and the save button follows the screen while there are unsaved changes, with an option to discard them.
 - On the analysis board, the draft's Done button now sits right under the move list, as in games, instead of in the tools under the board.
 
 ## [0.17.3] - 2026-12-10
@@ -674,7 +677,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.3...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/beater-studios/ligungi/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/beater-studios/ligungi/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/beater-studios/ligungi/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/beater-studios/ligungi/compare/v0.17.0...v0.17.1

@@ -210,6 +210,34 @@ export const SubmitButton = ({ children, disabled = false }: { children: Compone
   </div>
 );
 
+interface SaveBarProps {
+  /** Unsaved changes: the bar stays at the bottom of the screen and offers to drop them. */
+  readonly dirty: boolean;
+  readonly busy?: boolean;
+  /** What happened last (saved, an error) or that there are unsaved changes; read out when it changes. */
+  readonly status: ComponentChildren;
+  readonly saveLabel: ComponentChildren;
+  readonly discardLabel: ComponentChildren;
+  readonly onDiscard: () => void;
+}
+
+/** The save action of a long form, in place of SubmitButton: it follows the screen while there is something to save. */
+export const SaveBar = ({ dirty, busy = false, status, saveLabel, discardLabel, onDiscard }: SaveBarProps) => (
+  <div class={`ligungi-save-bar${dirty ? ' is-dirty' : ''}`}>
+    <p class="ligungi-save-bar__status" role="status">
+      {status}
+    </p>
+    {dirty && (
+      <button type="button" class="button button-empty" disabled={busy} onClick={onDiscard}>
+        {discardLabel}
+      </button>
+    )}
+    <button type="submit" class="button" disabled={busy || !dirty}>
+      {saveLabel}
+    </button>
+  </div>
+);
+
 interface ColorFieldProps {
   readonly id: string;
   readonly label: ComponentChildren;

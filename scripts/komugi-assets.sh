@@ -14,7 +14,13 @@
 # assets can be replaced after publishing, so the download is trusted by this repository, not by the release.
 # The assets command then checks the model's sha256 against its card and the card against models.json (for a
 # release directory given, that is the only check of its content), and the script installs nothing if the release
-# would put any file other than the runtime's, JSON files and .onnx models on the site.
+# would put any file other than the runtime's, JSON files and .onnx models on the site, if a model's name ends with a
+# hash that is not the start of its sha256 (the server caches such a name for a year), or if its models.json
+# recommends no installed model for Advanced (the page would then report Komugi as missing).
+#
+# The install is put together in .komugi-install/ at the root of the repository (git-ignored), outside public/, then
+# swapped in whole; the previous one waits there until the new one has taken its place. One install runs at a time:
+# a second one stops at once while .komugi-install/lock exists (left behind only by an install that was killed).
 #
 # Writes apps/web/public/komugi/ (git-ignored): onnxruntime-web's wasm runtime under ort-<version>/, the
 # model, its card, models.json and ort-assets.json, which lists the runtime files. Only the wasm build is
@@ -54,16 +60,27 @@ if [[ ! -f "$CLI" ]]; then
 	exit 1
 fi
 
-# Temporary directories, removed on exit: the downloaded release, the staged install and the previous install.
+# Temporary directories, removed on exit: the downloaded release, the staged install and the previous install, with
+# the lock that keeps a second install out meanwhile.
 DOWNLOAD=
 STAGE=
 OLD=
+LOCKED=
+PUBLIC="$ROOT/apps/web/public"
+DEST="$PUBLIC/komugi"
+WORK="$ROOT/.komugi-install"
+LOCK="$WORK/lock"
 cleanup() {
-	# Stopped after the previous install was moved aside but before the new one took its place: put it back.
-	if [[ -n "$OLD" && -d "$OLD/komugi" && ! -e "$DEST" ]]; then mv -- "$OLD/komugi" "$DEST"; fi
+	# Stopped after the previous install was moved aside but before the new one took its place: put it back. Only
+	# while holding the lock, so no other install can be swapping its own in.
+	if [[ -n "$LOCKED" && -n "$OLD" && -d "$OLD/komugi" && ! -e "$DEST" ]]; then mv -- "$OLD/komugi" "$DEST"; fi
 	if [[ -n "$OLD" ]]; then rm -rf -- "$OLD"; fi
 	if [[ -n "$STAGE" ]]; then rm -rf -- "$STAGE"; fi
 	if [[ -n "$DOWNLOAD" ]]; then rm -rf -- "$DOWNLOAD"; fi
+	if [[ -n "$LOCKED" ]]; then
+		rmdir -- "$LOCK"
+		rmdir -- "$WORK" 2>/dev/null || true
+	fi
 }
 trap cleanup EXIT
 
@@ -95,16 +112,62 @@ if [[ ! -f "$RELEASE/models.json" ]]; then
 	exit 1
 fi
 
-PUBLIC="$ROOT/apps/web/public"
-DEST="$PUBLIC/komugi"
-# A fresh directory, swapped in only once complete, so no file of an older release stays behind.
-STAGE=$(mktemp -d "$PUBLIC/.komugi-XXXXXX")
+mkdir -p -- "$WORK"
+if ! mkdir -- "$LOCK" 2>/dev/null; then
+	echo "error: another install is running (or one was killed: then remove ${LOCK#"$ROOT"/}); nothing was installed" >&2
+	exit 1
+fi
+LOCKED=1
+# A fresh directory, swapped in only once complete, so no file of an older release stays behind. It is put together
+# outside public/, which the build copies whole, and on the same file system, so the swap is a rename.
+STAGE=$(mktemp -d "$WORK/stage-XXXXXX")
 node "$CLI" assets "$STAGE" --release-dir "$RELEASE" >/dev/null
 # The site serves each file with the type its extension names, and the model's name comes from the release's card: a
 # release may only install the runtime's modules and wasm, JSON files and .onnx models, never a page or a script.
 unexpected=$(cd "$STAGE" && find . ! -type d ! \( -type f \( -path './ort-*/*.mjs' -o -path './ort-*/*.wasm' -o -name '*.json' -o -name '*.onnx' \) \) | sed 's|^\./||' | tr '\n' ' ')
 if [[ -n "$unexpected" ]]; then
 	echo "error: the release would install ${unexpected% } (only the runtime's .mjs and .wasm, .json and .onnx files may be); nothing was installed" >&2
+	exit 1
+fi
+# The server caches a model whose name ends with a hash for a year (apps/server/src/http.ts), so that hash must be the
+# start of the model's sha256: a release that reused the name for other bytes would leave browsers with the old ones.
+for model in "$STAGE"/*.onnx; do
+	name=${model##*/}
+	if [[ -f "$model" && "$name" =~ -([0-9a-f]{8,})\.onnx$ ]]; then
+		hash=${BASH_REMATCH[1]}
+		actual=$(sha256_of "$model")
+		if [[ "$actual" != "$hash"* ]]; then
+			echo "error: the model $name is named after hash $hash, but its sha256 is $actual; nothing was installed" >&2
+			exit 1
+		fi
+	fi
+done
+# The page offers Komugi only when models.json recommends a model for Advanced whose card and model file are installed
+# (findKomugiAssets in apps/web/src/komugi/client.ts): a release without one would replace a working install with one
+# the page reports as missing.
+if ! recommended=$(node -e '
+const { readFileSync, statSync } = require("node:fs");
+const { dirname, relative, resolve, isAbsolute } = require("node:path");
+const stage = process.argv[1];
+const file = (from, path) => {
+	const target = resolve(from, String(path));
+	const inside = relative(stage, target);
+	if (inside === "" || inside.startsWith("..") || isAbsolute(inside) || !statSync(target, { throwIfNoEntry: false })?.isFile()) throw new Error(`${path} is not among the files installed`);
+	return target;
+};
+try {
+	const index = JSON.parse(readFileSync(resolve(stage, "models.json"), "utf8"));
+	const id = index?.recommended?.advanced;
+	if (typeof id !== "string" || id === "") throw new Error("models.json recommends no model for Advanced");
+	const card = file(stage, index.models?.[id]?.card);
+	file(dirname(card), JSON.parse(readFileSync(card, "utf8"))?.assets?.onnx?.path);
+	console.log(id);
+} catch (error) {
+	console.log(error.message);
+	process.exit(1);
+}
+' "$STAGE"); then
+	echo "error: the release does not recommend an installed model for Advanced ($recommended); nothing was installed" >&2
 	exit 1
 fi
 # Readable by everyone whatever the umask (mktemp makes the stage 0700): the server image copies these modes as they
@@ -114,8 +177,14 @@ find "$STAGE" -type f -exec chmod 644 {} +
 # The previous install is moved aside, not deleted, until the new one has taken its place: stopped midway, the script
 # leaves one complete install or the other (cleanup puts the previous one back), never a partly deleted one.
 if [[ -e "$DEST" ]]; then
-	OLD=$(mktemp -d "$PUBLIC/.komugi-old-XXXXXX")
+	OLD=$(mktemp -d "$WORK/old-XXXXXX")
 	mv -- "$DEST" "$OLD/komugi"
+fi
+# Something other than an install recreated the directory meanwhile: mv would put the new install inside it.
+if [[ -e "$DEST" ]]; then
+	echo "error: ${DEST#"$ROOT"/} appeared again while installing; nothing was installed${OLD:+ (the previous install is kept in ${OLD#"$ROOT"/}/komugi)}" >&2
+	OLD=
+	exit 1
 fi
 mv -- "$STAGE" "$DEST"
 STAGE=

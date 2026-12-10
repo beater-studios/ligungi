@@ -751,6 +751,7 @@
       "loading": "Comprobando si este servidor tiene Komugi…"
     },
     "komugiCheckAgain": "Comprobar de nuevo",
+    "komugiAvailable": "Este servidor tiene Komugi.",
     "strength": "Fuerza",
     "strengths": {
       "casual": "Casual",

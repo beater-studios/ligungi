@@ -36,6 +36,7 @@ import {
   computerForm,
   computerStart,
   failureReason,
+  looksAgain,
   takebackCount,
   type FailureReason,
   type KomugiModelState,
@@ -111,8 +112,11 @@ export const ComputerPage = () => {
   const [flagged, setFlagged] = useState(false);
   /** The opponent of the game being played. */
   const [rival, setRival] = useState<Opponent>('builtin');
-  /** Why Komugi could not make its move; the game waits for the player to retry or start over. */
-  const [failure, setFailure] = useState<FailureReason | null>(null);
+  /**
+   * Why Komugi could not make its move, and whether Try again looks for its files first; the game waits for the player
+   * to retry or start over.
+   */
+  const [failure, setFailure] = useState<{ readonly reason: FailureReason; readonly lookAgain: boolean } | null>(null);
   /** Bumped by Retry, to ask Komugi for the same move again. */
   const [attempt, setAttempt] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -208,17 +212,12 @@ export const ComputerPage = () => {
         if (request.current !== id) return;
         if (why) {
           // A cancelled turn belongs to a game or position the player has already left.
-          if (why.code !== 'cancelled') setFailure(failureReason(why));
+          if (why.code !== 'cancelled') setFailure({ reason: failureReason(why), lookAgain: looksAgain(why) });
           setThinking(false);
           return;
         }
-        let at = from;
-        const announced = announcedMoves(moves);
-        for (const move of moves) {
-          if (announced.includes(move)) moveSound('computer', at, move, 'opponent');
-          at = applyMove(at, move);
-          local.play(move);
-        }
+        for (const { before, move, after } of announcedMoves(from, moves)) moveSound('computer', before, move, 'opponent', after);
+        for (const move of moves) local.play(move);
         setThinking(false);
       }, wait);
     });
@@ -242,11 +241,11 @@ export const ComputerPage = () => {
       setFailure(null);
       setAttempt((n) => n + 1);
     };
-    if (failure !== 'model' || rival !== 'komugi') return again(komugi.current);
-    // The server may have replaced the model since the page looked for it (a new release), and the files it named are
-    // gone: look again first, and play on with a player for the new files if they changed. Until the lookup answers,
-    // the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer, and its Try again looks
-    // anew rather than waiting for it.
+    if (!failure?.lookAgain || rival !== 'komugi') return again(komugi.current);
+    // The server may have replaced the model or the runtime since the page looked for them (a new release), and the
+    // files it named are gone: look again first, and play on with a player for the new files if they changed. Until
+    // the lookup answers, the game waits as it is; a game left meanwhile (a new game, a takeback) drops the answer, and
+    // its Try again looks anew rather than waiting for it.
     const id = request.current;
     if (relooking.current === id) return;
     relooking.current = id;
@@ -308,7 +307,7 @@ export const ComputerPage = () => {
     // A reply still waiting out its thinking time (MIN_THINK_MS) is dropped now, not when the turn's cleanup runs: its
     // timer could fire in between and play it into the setup.
     request.current++;
-    komugi.current?.cancel();
+    komugi.current?.endGame();
     setMe(null);
   };
 
@@ -320,6 +319,9 @@ export const ComputerPage = () => {
     // Why Komugi is greyed out, said once beside the opponents (and as the card's tooltip).
     const komugiWhy = form.komugiUnavailable === null ? undefined : t.computer.komugiUnavailable[form.komugiUnavailable];
     // A failed lookup says nothing about what is installed, so the player can look again; built-in games stay open.
+    // The lookup ends on its own while the player is on the form, so a live region says how it ended (it is empty while
+    // the lookup runs, and Check again empties it): the help beside the opponents changes without being announced.
+    const lookupNews = modelState === 'loading' ? '' : modelState === 'installed' ? t.computer.komugiAvailable : t.computer.komugiUnavailable[modelState];
     const opponentHelp = komugiPicked ? (
       t.computer.komugiDownload
     ) : form.komugiUnavailable === 'unreachable' ? (
@@ -385,6 +387,11 @@ export const ComputerPage = () => {
               onChange={setOpponent}
               help={opponentHelp}
             />
+          )}
+          {form.komugiShown && (
+            <p class="ligungi-sr-only" role="status">
+              {lookupNews}
+            </p>
           )}
           {komugiPicked ? (
             <OptionCards
@@ -527,7 +534,7 @@ export const ComputerPage = () => {
           {failure && (
             <div class="suggestion" role="alert">
               <p>
-                {t.computer.komugiFailed} {t.computer.komugiFailedReasons[failure]}
+                {t.computer.komugiFailed} {t.computer.komugiFailedReasons[failure.reason]}
               </p>
               <button type="button" class="button" onClick={retry}>
                 {t.computer.retry}

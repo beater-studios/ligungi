@@ -398,7 +398,7 @@ describe('headers', () => {
     expect(csp).not.toContain('cloudflareinsights');
   });
 
-  it('lets only the Komugi worker and its runtime compile WebAssembly and read blob: URLs, never JavaScript eval', async () => {
+  it('lets only the Komugi worker and its runtime compile WebAssembly, never JavaScript eval', async () => {
     server = await startServer();
     const policy = async (path: string) => (await raw(path)).headers.get('content-security-policy') ?? '';
     const directive = (csp: string, name: string) => csp.split('; ').find((entry) => entry.startsWith(`${name} `));
@@ -422,7 +422,8 @@ describe('headers', () => {
     for (const path of ['/assets/engine.worker-Cn1QBYzH.js', '/assets/engine.worker-a_b-c.js', '/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs']) {
       const csp = await policy(path);
       expect(directive(csp, 'script-src'), path).toBe("script-src 'self' 'wasm-unsafe-eval'");
-      expect(directive(csp, 'connect-src'), path).toBe("connect-src 'self' blob:");
+      // The page hands the worker the model as bytes: no blob: URL to read.
+      expect(directive(csp, 'connect-src'), path).toBe("connect-src 'self'");
       expect(csp, path).not.toContain("'unsafe-eval'");
       expect(csp, path).toContain("frame-ancestors 'none'");
     }

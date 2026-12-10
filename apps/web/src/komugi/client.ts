@@ -237,13 +237,23 @@ export class KomugiPlayer {
    */
   reset(): void {
     this.#game++;
-    this.cancel();
+    this.endGame();
     this.#owedDone = null;
     this.#answered = null;
     if (this.#ready !== null && !(this.#ready instanceof KomugiClient)) this.#client = this.#ready = null;
     // The engine stays failed (later turns fail at once) once it failed to start, whether a turn or `prepare` started
     // it, or lost three searches in a row.
     else if (this.#ready instanceof KomugiClient && this.#ready.state === 'failed') this.#ready.retry();
+  }
+
+  /**
+   * Leaves the game: stops its turn and search (as `cancel` does) and Komugi's pondering on it, which would otherwise
+   * go on after Komugi's last reply. The engine and its model stay, and the next game starts as on a fresh engine.
+   */
+  endGame(): void {
+    this.cancel();
+    // With no search under way (cancel stops one), stop() ends the worker's pondering and forgets the game.
+    if (this.#ready instanceof KomugiClient) this.#ready.stop();
   }
 
   /** Stops the turn under way and its search, if any: the turn fails as `cancelled` at once, even one answered from the cache. */

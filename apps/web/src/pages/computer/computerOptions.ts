@@ -8,7 +8,7 @@
 // the format it plays (Advanced, with the rulebook draft); picking it never changes the format, and
 // a game against Komugi is always played by Komugi.
 
-import { initialPosition, type Color, type Mode, type Move, type Position } from '@ligungi/engine';
+import { applyMove, initialPosition, type Color, type Mode, type Move, type Position } from '@ligungi/engine';
 import { komugiCanStart } from '../../komugi/bridge.ts';
 import type { KomugiFailure } from '../../komugi/client.ts';
 
@@ -81,12 +81,27 @@ export const takebackCount = (positions: readonly Position[], moves: number, me:
   return 0;
 };
 
+/** A move of the computer's reply that is announced, with the position before it and the one it leads to. */
+export type AnnouncedMove = { readonly before: Position; readonly move: Move; readonly after: Position };
+
 /**
- * The moves of the computer's reply that are announced (spoken moves): all but a `done` right after a placement in the
- * same reply (Komugi's 終 placement once the player is done), which the placement stands for. A `done` played alone is
- * announced like any other move.
+ * The moves of the computer's reply that are announced (spoken moves, or their sound): all but a `done` right after a
+ * placement in the same reply (Komugi's 終 placement once the player is done), which the placement stands for. The
+ * placement then leads to the position after that `done`, which may start the play phase with a Marshal in check: its
+ * sound says so. A `done` played alone is announced like any other move.
  */
-export const announcedMoves = (moves: readonly Move[]): readonly Move[] => moves.filter((move, index) => move.kind !== 'done' || index === 0);
+export const announcedMoves = (from: Position, moves: readonly Move[]): readonly AnnouncedMove[] => {
+  const announced: AnnouncedMove[] = [];
+  let at = from;
+  moves.forEach((move, index) => {
+    const after = applyMove(at, move);
+    const last = announced.at(-1);
+    if (move.kind === 'done' && index > 0 && last) announced[announced.length - 1] = { ...last, after };
+    else announced.push({ before: at, move, after });
+    at = after;
+  });
+  return announced;
+};
 
 /** Why Komugi made no move, as the game says it: its files did not load, its thinking time ran out, or its engine failed. */
 export type FailureReason = 'model' | 'time' | 'engine';
@@ -98,3 +113,10 @@ export const failureReason = (failure: KomugiFailure): FailureReason => {
   if (MODEL_FAILURES.includes(failure.code) || (failure.code === 'timeout' && failure.stage === 'init')) return 'model';
   return failure.code === 'timeout' ? 'time' : 'engine';
 };
+
+/**
+ * Whether Try again first looks for Komugi's files again: after they did not load, and after its engine did not start,
+ * which loads the runtime from the URLs the page found (a new install may have replaced the files since). A failed
+ * search keeps them: the engine had started with them.
+ */
+export const looksAgain = (failure: KomugiFailure): boolean => failureReason(failure) === 'model' || failure.stage === 'init';

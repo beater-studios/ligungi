@@ -51,6 +51,8 @@ export interface LobbyOptions {
   readonly seekStore?: SeekStore;
   /** A player kept out of rated games for a while (a no-show in a rated scheduled game). */
   readonly ratedBlocked?: (userId: string) => boolean;
+  /** A seek became a game: someone accepted it, or a matching seek paired with it. */
+  readonly onSeekStarted?: (seekId: string, gameId: string) => void;
 }
 
 const MAX_SEEKS_PER_PLAYER = 3;
@@ -108,6 +110,11 @@ export class Lobby {
    * a waiting live seek is removed when its owner disconnects, so one created without a connection would never expire.
    * A correspondence seek waits up to `CORRESPONDENCE_WAIT_DAYS`, online or not, as on lichess.
    */
+  /** A seek still waiting for an opponent. */
+  seek(id: string): Seek | undefined {
+    return this.#seeks.get(id);
+  }
+
   createSeek(owner: Player, settings: GameSettings, canWait: boolean): { seekId: string } | { gameId: string } | ErrorCode {
     const correspondence = Boolean(settings.daysPerMove);
     if (correspondence && !owner.userId) return 'correspondenceNeedsAccount';
@@ -124,6 +131,7 @@ export class Lobby {
         color: match.settings.color === 'random' && settings.color !== 'random' ? opposite(settings.color) : match.settings.color,
       };
       const room = this.#start(merged, match.owner, owner);
+      this.#options.onSeekStarted?.(match.id, room.id);
       this.#options.onSeeksChange();
       return { gameId: room.id };
     }
@@ -148,6 +156,7 @@ export class Lobby {
     if (this.#ratedBlocked(player, seek.settings)) return 'ratedBlocked';
     this.#dropSeek(seek);
     const room = this.#start(seek.settings, seek.owner, player);
+    this.#options.onSeekStarted?.(seek.id, room.id);
     this.#options.onSeeksChange();
     return { gameId: room.id };
   }

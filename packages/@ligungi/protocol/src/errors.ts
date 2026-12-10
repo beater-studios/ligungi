@@ -143,6 +143,8 @@ export const ERROR_MESSAGES = {
   scheduleBlocked: 'Por faltar sem cancelar, você está temporariamente sem poder agendar partidas.',
   ratedBlocked: 'Por faltar a uma partida agendada ranqueada, você está temporariamente sem poder jogar partidas ranqueadas.',
   ratedScheduleNotAllowed: 'Partidas agendadas ranqueadas são para contas com 7 dias ou mais e comparecimento de 80% depois de 3 partidas agendadas.',
+  discordPostUnavailable: 'Este servidor não posta partidas no Discord.',
+  discordPostTooSoon: 'Você postou uma partida no Discord há menos de 10 minutos.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

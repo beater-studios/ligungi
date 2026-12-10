@@ -46,6 +46,8 @@ export interface DiscordConfig {
     readonly roleId: string | null;
     readonly championRoleId: string | null;
   } | null;
+  /** Where the bot posts the games players choose to share (`DISCORD_MATCHMAKING_CHANNEL_ID`); off without it. */
+  readonly matchmaking?: { readonly token: string; readonly channelId: string } | null;
 }
 
 export interface ServerConfig {
@@ -102,7 +104,9 @@ const parseDiscord = (env: NodeJS.ProcessEnv): DiscordConfig | null => {
     token && guildId && arenaChannel
       ? { token, guildId, channelId: arenaChannel, roleId: env.DISCORD_ROLE_TOURNAMENTS || null, championRoleId: env.DISCORD_ROLE_WEEKLY_CHAMPION || null }
       : null;
-  return { clientId, clientSecret, redirectUri, tokenKey, bot, reports, arena };
+  const matchmakingChannel = env.DISCORD_MATCHMAKING_CHANNEL_ID;
+  const matchmaking = token && matchmakingChannel ? { token, channelId: matchmakingChannel } : null;
+  return { clientId, clientSecret, redirectUri, tokenKey, bot, reports, arena, matchmaking };
 };
 
 /**

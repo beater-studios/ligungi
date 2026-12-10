@@ -10,7 +10,7 @@ export const LONG_PAGES = ['about', 'faq', 'contact', 'sites', 'terms', 'privacy
 export type LongPage = (typeof LONG_PAGES)[number];
 
 /** Date of the terms and privacy policy in force, shown at their top. */
-export const LEGAL_UPDATED = '2026-12-08';
+export const LEGAL_UPDATED = '2026-12-10';
 
 /** Date of the accessibility statement, shown at its top. */
 export const ACCESSIBILITY_UPDATED = '2026-12-07';

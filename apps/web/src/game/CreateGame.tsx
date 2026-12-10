@@ -12,10 +12,11 @@ import {
   type ChallengeView,
   type ScheduledGameView,
   type ColorChoice,
+  type DiscordLinkView,
   type GameSettings,
   type TimeControl,
 } from '@ligungi/protocol';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { colorChoiceOptions, useT } from '../i18n/index.ts';
 import { navigate } from '../core/router.ts';
@@ -24,6 +25,7 @@ import { useStore } from '../core/store.ts';
 import { Modal } from '../components/Modal.tsx';
 import { Checkbox, Field, FieldRow, OptionCards, Slider, SubmitButton } from '../components/ui.tsx';
 import { timeZone } from '../arena/arena.ts';
+import { LINKS } from '../i18n/content/shared.tsx';
 
 const MINUTES = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const INCREMENTS = [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60];
@@ -54,6 +56,38 @@ const defaultStart = (): Date => {
   return start;
 };
 
+/** What the player had chosen when they left to link Discord from "Post on Discord": the dialog opens with it again. */
+interface Draft {
+  readonly mode: Mode;
+  readonly speed: Speed;
+  readonly days: number;
+  readonly minutes: number;
+  readonly increment: number;
+  readonly clockTouched: boolean;
+  readonly clockKind: ClockKind;
+  readonly byoyomi: number;
+  readonly periods: number;
+  readonly rated: boolean;
+  readonly color: ColorChoice;
+  readonly freeDraft: boolean;
+  readonly when: When;
+  readonly date: string;
+  readonly time: string;
+}
+
+const DRAFT_KEY = 'ligungi.createDraft';
+
+/** The saved choices, read once and forgotten, so only the visit back from Discord finds them. */
+const takeDraft = (): Partial<Draft> | null => {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    sessionStorage.removeItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Creating a game: in the lobby, as a link for a friend, or as a challenge to a player (`to`). One window for all three,
  * short enough to need no scrolling: the mode and every choice are buttons side by side, the clock values sliders under a
@@ -62,21 +96,25 @@ const defaultStart = (): Date => {
 export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?: string; onClose: () => void }) => {
   const t = useT();
   const { user } = useStore(session);
-  const [mode, setMode] = useState<Mode>('advanced');
-  const [speed, setSpeed] = useState<Speed>('live');
-  const [days, setDays] = useState(3);
-  const [minutes, setMinutes] = useState(SUGGESTED_TIME.advanced.initial / 60);
-  const [increment, setIncrement] = useState(SUGGESTED_TIME.advanced.increment);
-  const [clockTouched, setClockTouched] = useState(false);
-  const [clockKind, setClockKind] = useState<ClockKind>('increment');
-  const [byoyomi, setByoyomi] = useState(30);
-  const [periods, setPeriods] = useState(1);
-  const [rated, setRated] = useState(Boolean(user));
-  const [color, setColor] = useState<ColorChoice>('random');
-  const [freeDraft, setFreeDraft] = useState(false);
-  const [when, setWhen] = useState<When>('now');
-  const [date, setDate] = useState(() => localDate(defaultStart()));
-  const [time, setTime] = useState(() => localTime(defaultStart()));
+  const [draft] = useState(() => (target === 'lobby' && !to ? takeDraft() : null));
+  const [mode, setMode] = useState<Mode>(draft?.mode ?? 'advanced');
+  const [speed, setSpeed] = useState<Speed>(draft?.speed ?? 'live');
+  const [days, setDays] = useState(draft?.days ?? 3);
+  const [minutes, setMinutes] = useState(draft?.minutes ?? SUGGESTED_TIME.advanced.initial / 60);
+  const [increment, setIncrement] = useState(draft?.increment ?? SUGGESTED_TIME.advanced.increment);
+  const [clockTouched, setClockTouched] = useState(draft?.clockTouched ?? false);
+  const [clockKind, setClockKind] = useState<ClockKind>(draft?.clockKind ?? 'increment');
+  const [byoyomi, setByoyomi] = useState(draft?.byoyomi ?? 30);
+  const [periods, setPeriods] = useState(draft?.periods ?? 1);
+  const [rated, setRated] = useState(draft?.rated ?? Boolean(user));
+  const [color, setColor] = useState<ColorChoice>(draft?.color ?? 'random');
+  const [freeDraft, setFreeDraft] = useState(draft?.freeDraft ?? false);
+  const [when, setWhen] = useState<When>(draft?.when ?? 'now');
+  const [date, setDate] = useState(() => draft?.date ?? localDate(defaultStart()));
+  const [time, setTime] = useState(() => draft?.time ?? localTime(defaultStart()));
+  // Coming back from linking Discord means the player wanted the game posted.
+  const [post, setPost] = useState(draft !== null);
+  const [discord, setDiscord] = useState<DiscordLinkView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const canRate = Boolean(user) && speed !== 'unlimited';
@@ -85,6 +123,32 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
+  // "Post on Discord": games in the lobby and scheduled ones, never a challenge, for a player with an account.
+  const postable = canSchedule && Boolean(user) && discord !== null && discord.enabled && discord.matchmaking;
+  const linked = Boolean(discord?.link && !discord.link.paused);
+  const posting = postable && linked && post;
+
+  useEffect(() => {
+    if (!canSchedule || !user) return;
+    let alive = true;
+    api
+      .get<DiscordLinkView>('/api/account/discord')
+      .then((view) => alive && setDiscord(view))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [canSchedule, user?.id]);
+
+  /** Linking leaves the site: the choices wait in the session for the way back. */
+  const keepDraft = () => {
+    const kept: Draft = { mode, speed, days, minutes, increment, clockTouched, clockKind, byoyomi, periods, rated, color, freeDraft, when, date, time };
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(kept));
+    } catch {
+      // Without storage the dialog opens with its usual choices after linking.
+    }
+  };
 
   const timeControl: TimeControl | null =
     speed !== 'live' ? null : byo ? { initial: minutes * 60, increment: 0, byoyomi, periods } : { initial: Math.max(1, minutes) * 60, increment };
@@ -105,7 +169,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       if (scheduling) {
         const startsAt = new Date(`${date}T${time}`).getTime();
         if (Number.isNaN(startsAt)) throw new Error(t.errors.invalidScheduleTime);
-        const game = await api.post<ScheduledGameView>('/api/scheduled', { ...settings, startsAt });
+        const game = await api.post<ScheduledGameView>('/api/scheduled', { ...settings, startsAt, ...(posting ? { discord: true } : {}) });
         onClose();
         navigate(`/scheduled/${game.id}`);
       } else if (target === 'friend') {
@@ -113,7 +177,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
         onClose();
         navigate(`/challenge/${challenge.id}`);
       } else {
-        const result = await api.post<{ seekId?: string; gameId?: string }>('/api/seeks', settings);
+        const result = await api.post<{ seekId?: string; gameId?: string }>('/api/seeks', posting ? { ...settings, discord: true } : settings);
         onClose();
         if (result.gameId) navigate(`/${result.gameId}`);
       }
@@ -333,6 +397,33 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
           onChange={setColor}
           help={t.common.whiteStarts}
         />
+
+        {postable && (
+          <div class="ligungi-create__discord">
+            <Checkbox
+              id="cg-discord"
+              checked={posting}
+              disabled={!linked}
+              label={t.create.discordPost}
+              {...(linked ? { help: (scheduling ? t.create.discordHelpScheduled : t.create.discordHelp)(discord?.link?.discordName ?? '') } : {})}
+              onChange={setPost}
+            />
+            {/* Not dimmed with the disabled box: it says how to turn the option on. */}
+            {!linked && (
+              <small class="form-help ligungi-create__discord-help">{discord?.link?.paused ? t.create.discordPaused : t.create.discordUnlinked}</small>
+            )}
+            {!linked &&
+              (discord?.link?.paused ? (
+                <a class="button button-empty ligungi-create__discord-link" href={LINKS.discord} target="_blank" rel="noopener noreferrer">
+                  {t.create.discordJoin}
+                </a>
+              ) : (
+                <a class="button button-empty ligungi-create__discord-link" href="/api/discord/link?back=create" onClick={keepDraft}>
+                  {t.create.discordLink}
+                </a>
+              ))}
+          </div>
+        )}
 
         {error && <p class="error">{error}</p>}
         <SubmitButton disabled={busy}>

@@ -232,7 +232,7 @@ describe('the profile', () => {
   it('saves the bio, the country and the links, and refuses a link the site cannot have', async () => {
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
-      .get('/api/account/discord', { enabled: false, link: null } satisfies DiscordLinkView)
+      .get('/api/account/discord', { enabled: false, matchmaking: false, link: null } satisfies DiscordLinkView)
       .post('/api/account/profile', (call) => call.body);
     await openSite('/account', { account: ALICE });
     const form = find('form.ligungi-profile-form');
@@ -262,7 +262,11 @@ describe('the profile', () => {
 describe('Discord', () => {
   it('checks a paused link again, and unlinks it', async () => {
     let paused = true;
-    const view = (): DiscordLinkView => ({ enabled: true, link: { discordName: 'alice#1', tier: null, paused, linkedAt: Date.UTC(2026, 10, 1) } });
+    const view = (): DiscordLinkView => ({
+      enabled: true,
+      matchmaking: false,
+      link: { discordName: 'alice#1', tier: null, paused, linkedAt: Date.UTC(2026, 10, 1) },
+    });
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
       .get('/api/account/discord', view)
@@ -270,7 +274,7 @@ describe('Discord', () => {
         paused = false;
         return view();
       })
-      .delete('/api/account/discord', { enabled: true, link: null } satisfies DiscordLinkView);
+      .delete('/api/account/discord', { enabled: true, matchmaking: false, link: null } satisfies DiscordLinkView);
     await openSite('/account', { account: ALICE });
     const card = () => find('.ligungi-discord-link');
     expect(card().textContent).toContain('Linked to alice#1 on Discord.');
@@ -287,7 +291,7 @@ describe('Discord', () => {
   it('shows the result of linking once, when Discord sends the player back', async () => {
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
-      .get('/api/account/discord', { enabled: true, link: null } satisfies DiscordLinkView);
+      .get('/api/account/discord', { enabled: true, matchmaking: false, link: null } satisfies DiscordLinkView);
     await openSite('/account?discord=taken', { account: ALICE });
     expect(find('.ligungi-discord-link').textContent).toContain('That Discord account is already linked to another ligungi account.');
     expect(window.location.search).toBe('');

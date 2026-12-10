@@ -110,6 +110,9 @@ export const SCHEMA = {
   'create.byoyomiText': text<[minutes: number, seconds: number, periods: number]>('minutes', 'seconds', 'periods'),
   'create.challengeTitle': text<[name: string]>('name'),
   'create.scheduleHelp': text<[zone: string]>('zone'),
+  'create.discordHelp': text<[name: string]>('name'),
+  'create.discordHelpScheduled': text<[name: string]>('name'),
+  'home.joinTitle': text<[name: string]>('name'),
 
   'challenge.yourDirect': text<[name: string]>('name'),
   'challenge.challengesYou': rich<[name: ComponentChildren]>({}, 'name'),

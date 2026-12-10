@@ -33,6 +33,8 @@ export const discordTier = (rating: number | null): DiscordTier | null => {
 export interface DiscordLinkView {
   /** The site runs with the Discord settings; without them there is nothing to link. */
   readonly enabled: boolean;
+  /** The bot posts games in the server's matchmaking channel ("Post on Discord" in Create a game). */
+  readonly matchmaking: boolean;
   readonly link: {
     readonly discordName: string;
     readonly tier: DiscordTier | null;

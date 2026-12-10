@@ -481,6 +481,20 @@ const MIGRATIONS = [
     primary key (user_id, scheduled_id)
   );
   `,
+  `
+  create table discord_posts (
+    kind text not null,
+    ref text not null,
+    user_id text not null references users(id) on delete cascade,
+    payload text not null,
+    message_id text,
+    state text not null default 'open',
+    game_id text,
+    created_at integer not null,
+    primary key (kind, ref)
+  );
+  create index discord_posts_user on discord_posts(user_id, created_at);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

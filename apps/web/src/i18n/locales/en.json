@@ -189,7 +189,9 @@
     "checkInClosed": "You can confirm you're here from 10 minutes before the time until 5 minutes after it.",
     "scheduleBlocked": "You missed scheduled games recently, so you can't schedule or sign up for one for a while.",
     "ratedBlocked": "You missed a rated scheduled game recently, so rated games are closed to you for a while.",
-    "ratedScheduleNotAllowed": "Rated scheduled games are for accounts at least 7 days old that showed up for at least 80% of 3 or more scheduled games."
+    "ratedScheduleNotAllowed": "Rated scheduled games are for accounts at least 7 days old that showed up for at least 80% of 3 or more scheduled games.",
+    "discordPostUnavailable": "This server does not post games on Discord.",
+    "discordPostTooSoon": "You posted a game on Discord less than 10 minutes ago. Untick Post on Discord, or try again in a few minutes."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -575,7 +577,9 @@
     },
     "scheduledTab": "Scheduled",
     "noScheduled": "No scheduled games. Use Create a game and pick Schedule to set one up for a time that suits you.",
-    "see": "See"
+    "see": "See",
+    "joinTitle": "Join {name}'s game?",
+    "joinGone": "That game is no longer open. Pick another one from the open games, or create your own."
   },
   "create": {
     "speed": "Pace",
@@ -611,7 +615,14 @@
     "scheduleHelp": "Your time zone ({zone}). From 15 minutes to 7 days ahead.",
     "scheduleNote": "The first player to sign up gets the game. You both confirm you're there in the last 10 minutes and it starts on time.",
     "ratedScheduleNote": "Rated scheduled games are for accounts at least 7 days old that showed up for 80% of at least 3 scheduled games.",
-    "scheduleCreate": "Schedule the game"
+    "scheduleCreate": "Schedule the game",
+    "discordPost": "Post on Discord",
+    "discordHelp": "Posted in #matchmaking on our Discord as @{name}, with your rating and the game's link. It updates when the game starts or is canceled. One post every 10 minutes.",
+    "discordHelpScheduled": "Posted in #matchmaking on our Discord as @{name}, with the time in each reader's time zone. It updates when someone signs up, when it starts or if it is canceled.",
+    "discordUnlinked": "Link your Discord account to post your game in #matchmaking. You come back here with your choices kept.",
+    "discordPaused": "You left our Discord server. Join it again to post your games there.",
+    "discordLink": "Link Discord",
+    "discordJoin": "Join the Discord"
   },
   "challenge": {
     "title": "Challenge",

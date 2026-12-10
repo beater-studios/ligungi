@@ -189,7 +189,9 @@
     "checkInClosed": "Dá para confirmar presença de 10 minutos antes do horário até 5 minutos depois.",
     "scheduleBlocked": "Você faltou a partidas agendadas há pouco tempo, então não pode agendar nem se inscrever por um tempo.",
     "ratedBlocked": "Você faltou a uma partida agendada ranqueada há pouco tempo, então as partidas ranqueadas estão fechadas para você por um tempo.",
-    "ratedScheduleNotAllowed": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a pelo menos 80% de 3 ou mais partidas agendadas."
+    "ratedScheduleNotAllowed": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a pelo menos 80% de 3 ou mais partidas agendadas.",
+    "discordPostUnavailable": "Este servidor não posta partidas no Discord.",
+    "discordPostTooSoon": "Você postou uma partida no Discord há menos de 10 minutos. Desmarque Avisar no Discord ou tente de novo daqui a pouco."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -575,7 +577,9 @@
     },
     "scheduledTab": "Agendadas",
     "noScheduled": "Nenhuma partida agendada. Use Criar uma partida e escolha Agendar para marcar uma no horário que for bom para você.",
-    "see": "Ver"
+    "see": "Ver",
+    "joinTitle": "Entrar na partida de {name}?",
+    "joinGone": "Essa partida não está mais aberta. Escolha outra nas partidas abertas ou crie a sua."
   },
   "create": {
     "speed": "Ritmo",
@@ -611,7 +615,14 @@
     "scheduleHelp": "Seu fuso horário ({zone}). De 15 minutos a 7 dias à frente.",
     "scheduleNote": "O primeiro a se inscrever fica com a partida. Vocês dois confirmam presença nos últimos 10 minutos e ela começa na hora.",
     "ratedScheduleNote": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a 80% de pelo menos 3 partidas agendadas.",
-    "scheduleCreate": "Agendar a partida"
+    "scheduleCreate": "Agendar a partida",
+    "discordPost": "Avisar no Discord",
+    "discordHelp": "Postada no #matchmaking do nosso Discord como @{name}, com o seu rating e o link da partida. É atualizada quando a partida começa ou é cancelada. Uma postagem a cada 10 minutos.",
+    "discordHelpScheduled": "Postada no #matchmaking do nosso Discord como @{name}, com o horário no fuso de cada leitor. É atualizada quando alguém se inscreve, quando começa ou se for cancelada.",
+    "discordUnlinked": "Vincule sua conta do Discord para postar a partida no #matchmaking. Você volta para cá com as suas escolhas mantidas.",
+    "discordPaused": "Você saiu do nosso servidor do Discord. Entre de novo para postar suas partidas lá.",
+    "discordLink": "Vincular Discord",
+    "discordJoin": "Entrar no Discord"
   },
   "challenge": {
     "title": "Desafio",

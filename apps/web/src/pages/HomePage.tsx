@@ -34,6 +34,9 @@ export const HomePage = () => {
   const [create, setCreate] = useState<CreateTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<SeekView | null>(null);
+  // A game posted on Discord links here with `?join=`: once the lobby is in, it asks to join that game.
+  const [joinId, setJoinId] = useState<string | null>(null);
+  const [joining, setJoining] = useState<SeekView | null>(null);
   const [tab, setTab] = useState<'live' | 'correspondence' | 'scheduled'>('live');
   const [scheduled, setScheduled] = useState<ScheduledList | null>(null);
   const correspondence = lobby?.seeks.filter((seek) => seek.settings.daysPerMove) ?? [];
@@ -43,12 +46,25 @@ export const HomePage = () => {
   const rated = Boolean(user);
 
   useEffect(() => {
-    const target = new URLSearchParams(search).get('create');
+    const params = new URLSearchParams(search);
+    const target = params.get('create');
+    const join = params.get('join');
     if (target === 'lobby' || target === 'friend') {
       setCreate(target);
       navigate('/', true);
+    } else if (join) {
+      setJoinId(join);
+      navigate('/', true);
     }
   }, [search]);
+
+  useEffect(() => {
+    if (!joinId || lobby === null) return;
+    const seek = lobby.seeks.find((entry) => entry.id === joinId);
+    if (seek && !seek.mine) setJoining(seek);
+    else if (!seek) setError(t.home.joinGone);
+    setJoinId(null);
+  }, [joinId, lobby]);
 
   useEffect(() => {
     const unsubscribe = socket.subscribe('lobby');
@@ -260,6 +276,26 @@ export const HomePage = () => {
       </div>
 
       {create && <CreateGame target={create} onClose={() => setCreate(null)} />}
+      {joining && (
+        <Modal title={t.home.joinTitle(playerName(t, joining.player))} onClose={() => setJoining(null)}>
+          <p class="ligungi-modal__summary">{settingsText(t, joining.settings)}</p>
+          <div class="ligungi-modal__actions">
+            <button type="button" class="button button-empty" onClick={() => setJoining(null)}>
+              {t.home.cancel}
+            </button>
+            <button
+              type="button"
+              class="button ligungi-button-good"
+              onClick={() => {
+                void accept(joining);
+                setJoining(null);
+              }}
+            >
+              {t.home.join}
+            </button>
+          </div>
+        </Modal>
+      )}
       {cancelling && (
         <Modal title={t.home.cancelTitle} onClose={() => setCancelling(null)}>
           <p>{t.home.cancelText}</p>

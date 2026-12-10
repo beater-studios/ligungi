@@ -145,4 +145,6 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   scheduleBlocked: 403,
   ratedBlocked: 403,
   ratedScheduleNotAllowed: 403,
+  discordPostUnavailable: 400,
+  discordPostTooSoon: 429,
 };

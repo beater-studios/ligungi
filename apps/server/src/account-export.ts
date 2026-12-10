@@ -18,6 +18,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     games,
     moderation,
     notices,
+    posts,
     push,
     puzzles,
     racers,
@@ -80,6 +81,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     ratings: users.ratings(userId),
     trophies: arenas.exportFor(userId).map(({ at, ...trophy }) => ({ ...trophy, date: iso(at) })),
     discord: discord.exportFor(userId),
+    discordPosts: posts.exportFor(userId).map(({ postedAt, ...post }) => ({ ...post, postedAt: iso(postedAt) })),
     scheduledGames: (({ games: proposed, attendance }) => ({
       games: proposed.map(({ startsAt, createdAt, ...game }) => ({ ...game, startsAt: iso(startsAt), createdAt: iso(createdAt) })),
       attendance: attendance.map(({ at, ...entry }) => ({ ...entry, date: iso(at) })),

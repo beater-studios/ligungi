@@ -8,7 +8,7 @@ import { requireUser } from './guards.ts';
 
 /** Scheduled games: the list, one game's page, proposing, signing up, leaving and "I'm here", and a player's open ones. */
 export const registerScheduledRoutes = (router: Router, deps: AppDeps): void => {
-  const { config, findUser, lobbyLimiter, scheduled } = deps;
+  const { config, findUser, lobbyLimiter, posts, scheduled } = deps;
 
   /** A signed-in player's write, within the lobby's rate limit; answers with the game as it is now. */
   const act = (ctx: Context, action: (id: string, userId: string) => ErrorCode | null) => {
@@ -25,11 +25,19 @@ export const registerScheduledRoutes = (router: Router, deps: AppDeps): void => 
     .add('POST', '/api/scheduled', async (ctx) => {
       const userId = requireUser(ctx);
       if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
-      const input = parseSchedule(await ctx.body(), config.now());
+      const body = await ctx.body();
+      const input = parseSchedule(body, config.now());
       if (isErrorCode(input)) throw new HttpError(input);
+      const post = (body as { discord?: unknown }).discord === true;
+      if (post) {
+        const refusal = posts.refusal(userId);
+        if (refusal) throw new HttpError(refusal);
+      }
       const result = scheduled.create(userId, input.settings, input.startsAt);
       if (isErrorCode(result)) throw new HttpError(result);
-      sendJson(ctx.res, 200, scheduled.view(result.id, userId));
+      const view = scheduled.view(result.id, userId);
+      if (post && view) posts.postScheduled(userId, view);
+      sendJson(ctx.res, 200, view);
     })
     .add('GET', '/api/scheduled/:id', (ctx) => {
       const game = scheduled.view(ctx.params.id!, ctx.session.userId);

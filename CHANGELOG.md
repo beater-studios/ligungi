@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Post on Discord: when you create an open, correspondence or scheduled game, tick Post on Discord and the bot shares it in #matchmaking on our Discord, with your @, your rating, the settings and a link to join. The post updates when the game starts, someone signs up or it's canceled, and never names your opponent. It needs your Discord account linked, and the dialog lets you link it right there and brings you back with your choices kept. One post every 10 minutes. The privacy policy describes it.
+
 ## [0.17.1] - 2026-12-09
 
 ### Changed

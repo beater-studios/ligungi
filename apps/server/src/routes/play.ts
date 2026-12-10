@@ -13,7 +13,7 @@ const SITE_NAME = 'ligungi';
 
 /** Games: the lobby, seeks, challenges, game pages, the TV, bookmarks and search; also the health and version checks. */
 export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
-  const { db, games, hub, lobby, lobbyLimiter, lobbyView, searchLimiter, sendIncoming, socialLimiter, tv, tvGames, users } = deps;
+  const { db, games, hub, lobby, lobbyLimiter, lobbyView, posts, searchLimiter, sendIncoming, socialLimiter, tv, tvGames, users } = deps;
   const lobbyWrite = (ctx: { session: { id: string } }) => {
     if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
   };
@@ -82,10 +82,24 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/lobby', (ctx) => sendJson(ctx.res, 200, lobbyView(ctx.player)))
     .add('POST', '/api/seeks', async (ctx) => {
       lobbyWrite(ctx);
-      const settings = parseSettings(await ctx.body());
+      const body = await ctx.body();
+      const settings = parseSettings(body);
       if (isErrorCode(settings)) throw new HttpError(settings);
+      // "Post on Discord": checked before the seek exists, so a refusal leaves nothing behind.
+      const post = (body as { discord?: unknown }).discord === true;
+      const userId = ctx.session.userId;
+      if (post) {
+        if (!userId) throw new HttpError('loginRequired');
+        const refusal = posts.refusal(userId);
+        if (refusal) throw new HttpError(refusal);
+      }
       const result = lobby.createSeek(ctx.player, settings, hub.hasSession(ctx.session.id));
       if (isErrorCode(result)) throw new HttpError(result);
+      // A seek paired at once is already a game: there is nothing left to post.
+      if (post && userId && 'seekId' in result) {
+        const seek = lobby.seek(result.seekId);
+        if (seek) posts.postSeek(userId, seek);
+      }
       sendJson(ctx.res, 200, result);
     })
     .add('POST', '/api/seeks/:id/accept', (ctx) => {

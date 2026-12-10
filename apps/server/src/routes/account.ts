@@ -11,8 +11,21 @@ import { ANONYMOUS_NAME } from '../users.ts';
 
 /** The signed-in player's own account: password, deletion, sessions, data export, settings, profile, blocks and read notices. */
 export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
-  const { authLimiter, closeSessionSockets, closeUserSockets, discord, exportLimiter, games, lobby, notices, rotateSession, sendNotices, sessions, users } =
-    deps;
+  const {
+    authLimiter,
+    closeSessionSockets,
+    closeUserSockets,
+    discord,
+    exportLimiter,
+    games,
+    lobby,
+    notices,
+    posts,
+    rotateSession,
+    sendNotices,
+    sessions,
+    users,
+  } = deps;
   router
     .add('POST', '/api/account/password', async (ctx) => {
       const userId = requireUser(ctx);
@@ -35,6 +48,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       if (games.hasOngoing(userId)) throw new HttpError('activeGame');
       lobby.removeUser(userId);
       games.anonymizeUser(userId, ANONYMOUS_NAME);
+      posts.forgetUser(userId);
       discord.forget(userId);
       users.delete(userId);
       closeUserSockets(userId);

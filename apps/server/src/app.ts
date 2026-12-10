@@ -15,6 +15,8 @@ import { registerAccountRoutes } from './routes/account.ts';
 import { registerArenaRoutes } from './routes/arena.ts';
 import { registerScheduledRoutes } from './routes/scheduled.ts';
 import { ScheduledGames } from './scheduled.ts';
+import { MatchmakingPosts } from './matchmaking.ts';
+import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { registerDiscordActivityRoutes } from './routes/discordActivity.ts';
 import { registerDiscordRoutes } from './routes/discord.ts';
 import { registerModerationRoutes } from './routes/moderation.ts';
@@ -98,6 +100,7 @@ export interface App {
   readonly discord: DiscordLinks;
   readonly arenas: Arenas;
   readonly scheduled: ScheduledGames;
+  readonly posts: MatchmakingPosts;
   close(): Promise<void>;
 }
 
@@ -305,7 +308,11 @@ const createDeps = (config: ServerConfig) => {
     random: Math.random,
     challengeStore,
     seekStore,
-    onSeeksChange: publishLobby,
+    onSeeksChange: () => {
+      publishLobby();
+      posts.reconcileSeeks();
+    },
+    onSeekStarted: (seekId, gameId) => posts.seekStarted(seekId, gameId),
     onChallengeChange: (challenge) => {
       hub.publish(`challenge:${challenge.id}`, (client) => ({
         t: 'challenge',
@@ -325,6 +332,17 @@ const createDeps = (config: ServerConfig) => {
     ratedBlocked: (userId) => scheduled.ratedBlocked(userId),
   });
 
+  /** The games players chose to post in the Discord matchmaking channel. */
+  const posts: MatchmakingPosts = new MatchmakingPosts(db, discord, {
+    now: config.now,
+    origin: () => discord.siteOrigin ?? 'https://ligungi.org',
+    rating: (userId, mode) => {
+      const stored = users.rating(userId, mode);
+      return { rating: Math.round(stored.rating), provisional: stored.deviation > PROVISIONAL_DEVIATION };
+    },
+    seekOpen: (id) => lobby.seek(id) !== undefined,
+  });
+
   const publishScheduledList = () => hub.publish('scheduled', (client) => ({ t: 'scheduled', list: scheduled.list(client.player.userId) }));
   const scheduled: ScheduledGames = new ScheduledGames(db, games, users, {
     now: config.now,
@@ -333,11 +351,13 @@ const createDeps = (config: ServerConfig) => {
     push: (userId, payload, ttlSeconds) => {
       if (!connected(userId)) void push.send(userId, payload, { ttlSeconds, urgency: 'high', topic: payload.path.replaceAll('/', '-').slice(1) });
     },
-    changed: (id) =>
+    changed: (id) => {
       hub.publish(`scheduled:${id}`, (client) => {
         const game = scheduled.view(id, client.player.userId);
         return game ? { t: 'scheduledGame', game } : { t: 'error', code: 'scheduledNotFound', message: ERROR_MESSAGES.scheduledNotFound };
-      }),
+      });
+      posts.scheduledChanged(scheduled.view(id, null), id);
+    },
     listChanged: publishScheduledList,
     gameStarted: (room) => {
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
@@ -525,6 +545,7 @@ const createDeps = (config: ServerConfig) => {
     publishArena,
     scheduled,
     publishScheduledList,
+    posts,
     stopArenaPublishing,
     ACTIVITY_INSTANCE,
     activityCaller,
@@ -538,6 +559,8 @@ export type AppDeps = ReturnType<typeof createDeps>;
 
 export const createApp = (config: ServerConfig): App => {
   const deps = createDeps(config);
+  // Live seeks do not survive a restart: their Discord posts are closed.
+  deps.posts.reconcileSeeks();
   const { activityCsp, activityOrigin, csp, db, discord, fromActivity, games, hub, lobby, sessionLimiter, sessions, toPlayer, twoFactor } = deps;
   let closing = false;
   const router = new Router();
@@ -732,6 +755,7 @@ export const createApp = (config: ServerConfig): App => {
     discord,
     arenas: deps.arenas,
     scheduled: deps.scheduled,
+    posts: deps.posts,
     close: () =>
       new Promise<void>((resolve) => {
         closing = true;

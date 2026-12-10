@@ -141,7 +141,8 @@ describe('the analysis board', () => {
     await openSite('/analysis');
     expect(document.querySelector('.ligungi-done')).toBeNull();
     for (const move of draftLine(START, 2)) await playOnBoard(move);
-    await click(find('.ligungi-done'));
+    // Right under the move list, as in the games.
+    await click(find('.analyse__tools .ligungi-done'));
     expect(played()).toHaveLength(3);
     expect(played().at(-1)?.textContent).toBe('Done');
   });

@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- On the analysis board, the draft's Done button now sits right under the move list, as in games, instead of in the tools under the board.
+
 ## [0.17.3] - 2026-12-10
 
 ### Changed

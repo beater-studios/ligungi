@@ -227,6 +227,14 @@ export const AnalysisPage = () => {
             {rows.length ? rows : <p class="ligungi-empty">{t.analysis.empty}</p>}
           </div>
         </div>
+        {/* Right under the move list, where the games have it beside theirs. */}
+        {doneAvailable && (
+          <div class="ligungi-analysis-done">
+            <button type="button" class="fbt text strong glowing ligungi-done" onClick={() => local.play({ kind: 'done' })}>
+              {t.done}
+            </button>
+          </div>
+        )}
       </div>
       <div class="analyse__controls analyse-controls">
         <div class="features">
@@ -257,11 +265,6 @@ export const AnalysisPage = () => {
           />
         )}
         <div class="ligungi-tools box">
-          {doneAvailable && (
-            <button type="button" class="button ligungi-done" onClick={() => local.play({ kind: 'done' })}>
-              済み {t.done}
-            </button>
-          )}
           <div class="form3 ligungi-row">
             <Select ariaLabel={t.common.mode} value={mode} options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} onChange={setMode} />
             <button type="button" class="button" onClick={() => (local.reset(initialPosition(mode)), setSource(null))}>

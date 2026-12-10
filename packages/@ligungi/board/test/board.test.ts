@@ -425,6 +425,37 @@ describe('movement guides', () => {
     expect(root.querySelector('.gg-arrow, .gg-mark')).toBeNull();
   });
 
+  it('picks the brush from the keys held while drawing: Shift red, Alt blue, both orange', () => {
+    const drawn: Shape[] = [];
+    mount(build({ e5: 'S' }), { onDraw: (shape) => drawn.push(shape) });
+    for (const keys of [{ shiftKey: true }, { altKey: true }, { shiftKey: true, altKey: true }, {}]) {
+      squareEl('d4').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2, ...keys }));
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => squareEl('d4');
+      window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 2 }));
+      document.elementFromPoint = original;
+    }
+    expect(drawn.map((shape) => shape.color)).toEqual(['red', 'blue', 'orange', 'green']);
+  });
+
+  it('lets a press with the main button erase the shapes, and still does what the press does', () => {
+    let erased = 0;
+    const played: unknown[] = [];
+    mount(build({ e5: 'S' }), {
+      shapes: [{ kind: 'square', square: sq('a1'), color: 'green' }],
+      onErase: () => erased++,
+      targets: [sq('e5')],
+      onMove: (move) => played.push(move),
+    });
+    squareEl('e5').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    expect(erased).toBe(1);
+    expect(root.querySelector('.gg-selected')).not.toBeNull();
+    // Nothing to erase: nothing reported.
+    api!.set({ shapes: [] });
+    squareEl('d4').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    expect(erased).toBe(1);
+  });
+
   it('ignores the right button when drawing is off', () => {
     mount(build({ e5: 'S' }));
     squareEl('e5').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));

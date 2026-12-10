@@ -204,6 +204,11 @@ describe('writing a study', () => {
     await click(find('button.ligungi-study__clear'));
     await waitForSave();
     expect(saved.at(-1)?.shapes).toEqual([]);
+
+    // A modifier key held while drawing picks the color over the one chosen.
+    await drawOnBoard({ kind: 'square', square: 40, color: 'orange' });
+    await waitForSave();
+    expect(saved.at(-1)?.shapes).toEqual([{ kind: 'square', square: 40, color: 'orange' }]);
   });
 
   it('says when a change could not be saved', async () => {

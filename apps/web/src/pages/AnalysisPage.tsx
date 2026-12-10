@@ -35,6 +35,7 @@ import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
+import { useDrawing } from '../game/drawing.ts';
 
 export const AnalysisPage = () => {
   const t = useT();
@@ -105,6 +106,7 @@ export const AnalysisPage = () => {
   const doneAvailable = position.phase === 'draft' && legal.some((m) => m.kind === 'done');
   const { replay } = local;
   const current = local.ply ?? replay.moves.length;
+  const drawing = useDrawing(position);
   // Spoken moves: the move that leads to the position shown, each time it changes (a new position says nothing).
   const shownMove = current > 0 ? replay.moves[current - 1] : undefined;
   const firstShown = useRef(true);
@@ -215,6 +217,7 @@ export const AnalysisPage = () => {
             inspector={tap.balloon}
             inspectSelection={tap.balloon}
             onInspect={setInspected}
+            {...drawing.board}
           />
         )}
       </div>
@@ -240,6 +243,16 @@ export const AnalysisPage = () => {
         <div class="features">
           <button type="button" class="fbt" title={t.common.flip} data-icon={icons.ChasingArrows} onClick={() => setOrientation((o) => opposite(o))} />
           <button type="button" class="fbt" title={t.common.takeback} data-icon={icons.Back} onClick={() => local.undo()} />
+          {drawing.touch && (
+            <button
+              type="button"
+              class={`fbt${drawing.drawMode ? ' active' : ''}`}
+              title={t.study.drawMode}
+              aria-pressed={drawing.drawMode}
+              data-icon={icons.Pencil}
+              onClick={() => drawing.setDrawMode(!drawing.drawMode)}
+            />
+          )}
         </div>
         <div class="jumps">
           <button type="button" class="fbt" title={t.common.first} data-icon={icons.JumpFirst} onClick={() => go(0)} />

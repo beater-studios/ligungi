@@ -19,6 +19,7 @@ import { KeyboardMove } from './KeyboardMove.tsx';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { withJapanese } from '../components/Japanese.tsx';
+import { useDrawing } from './drawing.ts';
 
 export interface RoundPlayer {
   readonly name: string;
@@ -236,7 +237,11 @@ const MoveTable = ({
   onFlip,
   analysisHref,
   status,
-}: Pick<RoundLayoutProps, 'positions' | 'moves' | 'ply' | 'onPly' | 'onFlip' | 'analysisHref' | 'status'>) => {
+  draw,
+}: Pick<RoundLayoutProps, 'positions' | 'moves' | 'ply' | 'onPly' | 'onFlip' | 'analysisHref' | 'status'> & {
+  /** The switch for drawing with taps, on touch screens only. */
+  readonly draw: { readonly on: boolean; readonly toggle: () => void } | null;
+}) => {
   const t = useT();
   const moveText = useMoveText();
   const list = useRef<HTMLElement>(null);
@@ -306,6 +311,16 @@ const MoveTable = ({
           onClick={() => go(moves.length)}
         />
         {analysisHref && <a class="fbt analysis" title={t.common.analyse} href={analysisHref} data-icon={icons.Microscope} />}
+        {draw && (
+          <button
+            type="button"
+            class={`fbt${draw.on ? ' active' : ''}`}
+            title={t.study.drawMode}
+            aria-pressed={draw.on}
+            data-icon={icons.Pencil}
+            onClick={draw.toggle}
+          />
+        )}
         <button type="button" class="fbt" title={t.game.zenShortcut} aria-label={t.game.zen} data-icon={icons.Eye} onClick={() => updatePrefs({ zen: true })} />
       </bo3>
       <app class="moves" ref={list}>
@@ -334,6 +349,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
   const { screenReader, keyboardMove, zen } = useStore(prefs);
   const shown = props.board.position;
   const tap = useTowerTap(props.training ?? false);
+  const drawing = useDrawing(shown, props.board.shapes);
   const t = useT();
 
   // The site header and footer are outside the page, so the zen mode marks the body to hide them too.
@@ -392,6 +408,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
           {hands && (
             <BoardView
               {...props.board}
+              {...drawing.board}
               training={props.training ?? false}
               orientation={props.orientation}
               handElements={hands}
@@ -416,6 +433,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
           onPly={props.onPly}
           onFlip={props.onFlip}
           status={props.status}
+          draw={drawing.touch ? { on: drawing.drawMode, toggle: () => drawing.setDrawMode(!drawing.drawMode) } : null}
           {...(props.analysisHref ? { analysisHref: props.analysisHref } : {})}
         />
         <div class="rcontrols">{props.controls}</div>

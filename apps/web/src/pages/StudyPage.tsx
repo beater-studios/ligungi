@@ -114,7 +114,9 @@ export const StudyPage = ({ id }: { id: string }) => {
 
   const onDraw = (shape: Shape) => {
     if (!tree || !node) return;
-    const shapes = toggleShape(node.shapes, toStudyShape(shape, color));
+    // The board draws in the color picked, or in the one a modifier key chose (Shift red, Alt blue, both orange).
+    const brush = SHAPE_COLORS.find((c) => c === shape.color) ?? color;
+    const shapes = toggleShape(node.shapes, toStudyShape(shape, brush));
     if (shapes === 'limit') return setNotice(t.study.limit(STUDY_ARROWS_MAX, STUDY_SQUARES_MAX));
     edit(updateAt(tree, path, (n) => ({ ...n, shapes })));
   };

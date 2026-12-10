@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Draw on the board while you think, as on lichess: drag with the right button for an arrow, or right-click a square to paint it. Hold Shift for red, Alt for blue or both for orange (in studies too); drawing the same shape again erases it. Drawings stay on your screen only, never reach your opponent, and go away with the next move or a click on the board. It works in games, against the computer, on the analysis board, in puzzles, Puzzle Streak, Storm, Racer and practice; on a phone or tablet, the pencil button turns taps into drawing.
+
 ### Changed
 
 - On the analysis board, the draft's Done button now sits right under the move list, as in games, instead of in the tools under the board.

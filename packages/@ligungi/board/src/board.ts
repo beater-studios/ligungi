@@ -68,6 +68,7 @@ const DEFAULTS: Config = {
   shapes: [],
   onDraw: null,
   drawColor: 'green',
+  onErase: null,
   drawMode: false,
   trustedInput: false,
 };
@@ -83,6 +84,10 @@ const GOAL_STAR =
 /** The only move onto a square is a capture, so a click there captures at once instead of opening the menu. */
 const capturesDirectly = (moves: readonly Move[]): boolean => moves.length === 1 && moves[0]!.kind === 'move' && moves[0]!.action === 'capture';
 
+/** The brush picked by the modifier keys held while drawing with the right button, as on lichess. */
+const modifierBrush = (event: PointerEvent): string | null =>
+  event.shiftKey && event.altKey ? 'orange' : event.shiftKey ? 'red' : event.altKey ? 'blue' : null;
+
 export class Board implements Api {
   #config: Config;
   #selection: Selection | null = null;
@@ -96,6 +101,8 @@ export class Board implements Api {
   #drawStart: Square | null = null;
   #drawEnd: Square | null = null;
   #rightDrawing = false;
+  /** The brush a modifier key picked for the right-button drawing under way, over `drawColor`. */
+  #brush: string | null = null;
   #squareEls = new Map<Square, HTMLElement>();
   /** The markup last written into each node, so a redraw rewrites only what changed (a tap mostly changes classes). */
   #written = new WeakMap<Element, string>();
@@ -301,6 +308,7 @@ export class Board implements Api {
       if (square === undefined || !this.#config.onDraw) return;
       event.preventDefault();
       this.#rightDrawing = true;
+      this.#brush = modifierBrush(event);
       this.#drawStart = square;
       this.#drawEnd = square;
       this.#renderShapes();
@@ -309,6 +317,8 @@ export class Board implements Api {
     if (event.button > 0) return;
     if (square === undefined) return;
     event.preventDefault();
+    // Drawings are a thinking aid: a press to play erases them, and the press still does what it does.
+    if (this.#config.onErase && this.#config.shapes.length > 0 && !this.#config.drawMode) this.#config.onErase();
     if (this.#config.drawMode && this.#config.onDraw) {
       this.#tapDraw(square);
       return;
@@ -376,7 +386,7 @@ export class Board implements Api {
   }
 
   #emitShape(from: Square, to: Square): void {
-    const color = this.#config.drawColor;
+    const color = this.#brush ?? this.#config.drawColor;
     this.#config.onDraw?.(from === to ? { kind: 'square', square: from, color } : { kind: 'arrow', from, to, color });
   }
 
@@ -418,6 +428,7 @@ export class Board implements Api {
       this.#drawEnd = null;
       this.#renderShapes();
       if (start !== null && end !== undefined) this.#emitShape(start, end);
+      this.#brush = null;
       return;
     }
     const drag = this.#drag;
@@ -707,7 +718,7 @@ export class Board implements Api {
     const start = this.#drawStart;
     const end = this.#drawEnd;
     if (this.#rightDrawing && start !== null && end !== null && end !== start) {
-      arrows.push(this.#arrowSvg(start, end, this.#config.drawColor, ' gg-preview'));
+      arrows.push(this.#arrowSvg(start, end, this.#brush ?? this.#config.drawColor, ' gg-preview'));
     }
     this.#write(this.#shapesEl, arrows.join(''));
   }

@@ -28,7 +28,7 @@
     "preact-render-to-string": "6.8.3",
     "sass-embedded": "1.108.2",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   }
 }

@@ -69,15 +69,19 @@ class FakeWorker implements KomugiWorkerLike {
 
 const MODEL = new TextEncoder().encode('a stand-in for the onnx model');
 const SHA256 = createHash('sha256').update(MODEL).digest('hex');
-const CARD_URL = 'http://localhost/komugi/komugi-test-s1-0123abcd.card.json';
+// Named as a release names its files, after the start of the model's sha256, which the install script checks.
+const MODEL_ID = `komugi-test-s1-${SHA256.slice(0, 8)}`;
+const MODEL_FILE = `${MODEL_ID}.onnx`;
+const MODEL_URL = `http://localhost/komugi/${MODEL_FILE}`;
+const CARD_URL = `http://localhost/komugi/${MODEL_ID}.card.json`;
 const CARD = {
-  id: 'komugi-test-s1-0123abcd',
+  id: MODEL_ID,
   campaign: 'test',
   iteration: 1,
   step: 1,
   compatibilityKey: { planeMapVersion: 3, actionEncodingVersion: 2, rulesProfile: 'ligungi', architectureTag: 'b1c8' },
   modesTrained: ['advanced'],
-  assets: { pt: { path: 'model.pt', sha256: '0'.repeat(64) }, onnx: { path: 'model.onnx', sha256: SHA256, bytes: MODEL.length } },
+  assets: { pt: { path: 'model.pt', sha256: '0'.repeat(64) }, onnx: { path: MODEL_FILE, sha256: SHA256, bytes: MODEL.length } },
   sourceCheckpoint: { name: 'checkpoint.pt', sha256: '0'.repeat(64) },
   exportOpset: 17,
   exportParity: { n: 1, maxAbsDelta: 0, atol: 0, rtol: 0 },
@@ -114,7 +118,7 @@ const serve = (model: Uint8Array = MODEL) => {
   const fetch = async (url: string): Promise<Response> => {
     requests.push(url);
     if (url === CARD_URL) return Response.json(CARD);
-    if (url === 'http://localhost/komugi/model.onnx') return new Response(model.slice());
+    if (url === MODEL_URL) return new Response(model.slice());
     return new Response('not found', { status: 404 });
   };
   return { fetch, requests };
@@ -215,7 +219,7 @@ describe('komugi player', () => {
     void player.turn(input);
     const w = await worker();
     const init = w.init();
-    expect(init).toMatchObject({ type: 'init', modelUrl: 'http://localhost/komugi/model.onnx', modelSha256: SHA256, ortAssets: ASSETS.ortAssets });
+    expect(init).toMatchObject({ type: 'init', modelUrl: MODEL_URL, modelSha256: SHA256, ortAssets: ASSETS.ortAssets });
     // The worker gets the verified model as bytes, so it has no blob: URL to read.
     expect(init.modelBytes).toBeInstanceOf(ArrayBuffer);
     expect(createHash('sha256').update(new Uint8Array(init.modelBytes!)).digest('hex')).toBe(SHA256);
@@ -547,6 +551,8 @@ describe('komugi player', () => {
     const later = player.turn(game([marshal(5, 9), marshal(5, 1), soldier(5, 7), soldier(5, 3)]));
     await searched(2);
     expect(await player.turn(before)).toMatchObject({ ok: true, moves: [soldier(5, 7)] });
+    // The search for the position the game left stops with it, rather than going on until the page goes away.
+    expect(w.terminated).toBe(true);
     expect(await within(later)).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
   });
 
@@ -566,14 +572,24 @@ describe('komugi player', () => {
 
   it('reports a turn stopped while the model loads as cancelled, with no engine started and no load failure', async () => {
     for (const model of [MODEL, MODEL.map((byte, index) => (index === 0 ? byte ^ 1 : byte))]) {
-      let release = () => {};
-      const gate = new Promise<void>((resolve) => (release = resolve));
-      const { player, workers } = setup({ model, fetch: async (url, served) => (await gate, served(url)) });
-      const turn = player.turn(game([marshal(5, 9), marshal(5, 1)]));
-      player.cancel();
-      release();
-      expect(await within(turn, 1_000)).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
-      expect(workers).toHaveLength(0);
+      const digest = vi.spyOn(globalThis.crypto.subtle, 'digest');
+      try {
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        const { player, workers } = setup({ model, fetch: async (url, served) => (await gate, served(url)) });
+        const turn = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+        player.cancel();
+        // The turn settles at once, without waiting for the load.
+        expect(await within(turn, 1_000)).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
+        release();
+        // The load goes on to its end, the model's sha256 checked, and still starts no engine for the turn it was for.
+        await vi.waitFor(() => expect(digest).toHaveBeenCalled());
+        await digest.mock.results[0]?.value;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(workers).toHaveLength(0);
+      } finally {
+        digest.mockRestore();
+      }
     }
   });
 
@@ -582,7 +598,7 @@ describe('komugi player', () => {
     let stall = true;
     const { player, worker } = setup({
       modelTimeoutMs: 5_000,
-      fetch: (url, served) => (stall && url.endsWith('/model.onnx') ? new Promise<Response>(() => {}) : served(url)),
+      fetch: (url, served) => (stall && url === MODEL_URL ? new Promise<Response>(() => {}) : served(url)),
     });
     const turn = player.turn(game([marshal(5, 9), marshal(5, 1)]));
     let settled = false;
@@ -603,7 +619,7 @@ describe('komugi player', () => {
     let deliver = () => {};
     const { player, workers } = setup({
       modelTimeoutMs: 5_000,
-      fetch: (url, served) => (url.endsWith('/model.onnx') ? new Promise<Response>((resolve) => (deliver = () => resolve(served(url)))) : served(url)),
+      fetch: (url, served) => (url === MODEL_URL ? new Promise<Response>((resolve) => (deliver = () => resolve(served(url)))) : served(url)),
     });
     try {
       const turn = player.turn(game([marshal(5, 9), marshal(5, 1)]));
@@ -720,7 +736,7 @@ describe('komugi player', () => {
   });
 
   it('settles a stopped or replaced turn at once, even while the model is still loading', async () => {
-    const { player, workers } = setup({ fetch: (url, served) => (url.endsWith('/model.onnx') ? new Promise<Response>(() => {}) : served(url)) });
+    const { player, workers } = setup({ fetch: (url, served) => (url === MODEL_URL ? new Promise<Response>(() => {}) : served(url)) });
     const stopped = player.turn(game([marshal(5, 9), marshal(5, 1)]));
     await new Promise((resolve) => setTimeout(resolve, 50));
     player.cancel();
@@ -732,7 +748,7 @@ describe('komugi player', () => {
   });
 
   it('ends a turn waiting on the model as cancelled when the page goes away, even if the download ignores the abort', async () => {
-    const { player, workers } = setup({ fetch: (url, served) => (url.endsWith('/model.onnx') ? new Promise<Response>(() => {}) : served(url)) });
+    const { player, workers } = setup({ fetch: (url, served) => (url === MODEL_URL ? new Promise<Response>(() => {}) : served(url)) });
     const turn = player.turn(game([marshal(5, 9), marshal(5, 1)]));
     await new Promise((resolve) => setTimeout(resolve, 50));
     player.dispose();
@@ -745,7 +761,7 @@ describe('komugi player', () => {
     try {
       let deliver = () => {};
       const { player, workers } = setup({
-        fetch: (url, served) => (url.endsWith('/model.onnx') ? new Promise<Response>((resolve) => (deliver = () => resolve(served(url)))) : served(url)),
+        fetch: (url, served) => (url === MODEL_URL ? new Promise<Response>((resolve) => (deliver = () => resolve(served(url)))) : served(url)),
       });
       player.prepare();
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -969,7 +985,7 @@ describe('komugi assets', () => {
     'http://localhost/komugi/ort-assets.json': ORT,
     'http://localhost/komugi/models.json': INDEX,
     [CARD_URL]: CARD,
-    'http://localhost/komugi/model.onnx': 'the model',
+    [MODEL_URL]: 'the model',
     'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.mjs': 'the runtime module',
     'http://localhost/komugi/ort-1.31.1/ort-wasm-simd-threaded.wasm': 'the runtime',
   };
@@ -1053,7 +1069,7 @@ describe('komugi assets', () => {
     expect(await findKomugiAssets('http://localhost/', withCard('https://cdn.example/card.json'))).toBe('missing');
     // Another port is another origin; a root-relative path stays on the site.
     expect(await findKomugiAssets('http://localhost/', withCard('http://localhost:8080/card.json'))).toBe('missing');
-    const moved = { ...files, 'http://localhost/models/card.json': CARD, 'http://localhost/models/model.onnx': 'the model' };
+    const moved = { ...files, 'http://localhost/models/card.json': CARD, [`http://localhost/models/${MODEL_FILE}`]: 'the model' };
     const movedIndex = { ...INDEX, models: { [CARD.id]: { ...INDEX.models[CARD.id], card: '/models/card.json' } } };
     expect(await findKomugiAssets('http://localhost/', site({ ...moved, 'http://localhost/komugi/models.json': movedIndex }))).toMatchObject({
       cardUrl: 'http://localhost/models/card.json',
@@ -1106,14 +1122,14 @@ describe('komugi assets', () => {
     const served = site(INSTALLED);
     const recorded = async (url: string, _signal: AbortSignal, method: 'GET' | 'HEAD') => (requests.push(`${method} ${url}`), served(url));
     expect(await findKomugiAssets('http://localhost/', recorded)).toEqual(ASSETS);
-    expect(requests.filter((request) => request.includes('model.onnx'))).toEqual(['HEAD http://localhost/komugi/model.onnx']);
+    expect(requests.filter((request) => request.includes(MODEL_FILE))).toEqual([`HEAD ${MODEL_URL}`]);
     const without = (gone: string) => site(Object.fromEntries(Object.entries(INSTALLED).filter(([url]) => url !== gone)));
     expect(await findKomugiAssets('http://localhost/', without(CARD_URL))).toBe('missing');
-    expect(await findKomugiAssets('http://localhost/', without('http://localhost/komugi/model.onnx'))).toBe('missing');
+    expect(await findKomugiAssets('http://localhost/', without(MODEL_URL))).toBe('missing');
     // A server error on the card or the model says nothing about what is installed.
     const busy = (target: string) => async (url: string) => (url === target ? new Response('busy', { status: 503 }) : served(url));
     expect(await findKomugiAssets('http://localhost/', busy(CARD_URL))).toBe('unreachable');
-    expect(await findKomugiAssets('http://localhost/', busy('http://localhost/komugi/model.onnx'))).toBe('unreachable');
+    expect(await findKomugiAssets('http://localhost/', busy(MODEL_URL))).toBe('unreachable');
   });
 
   it('revalidates the JSON files, which keep their names, and fetches the hash-named model normally', () => {

@@ -8,7 +8,7 @@ import { requireUser } from './guards.ts';
 
 /** Linking a Discord account, and the rank roles and Linked Roles that follow. */
 export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
-  const { discord, discordLimiter } = deps;
+  const { discord, discordLimiter, posts } = deps;
   router
     .add('GET', '/api/discord/link', (ctx) => {
       if (!discord.enabled) return redirect(ctx.res, '/account?discord=disabled');
@@ -16,7 +16,7 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
       if (!ctx.session.userId) return redirect(ctx.res, `/login?next=${encodeURIComponent('/api/discord/link')}`);
       // A page visit, not a fetch: a refusal goes back to the account page instead of showing raw JSON.
       if (!discordLimiter.allow(ctx.session.userId)) return redirect(ctx.res, '/account?discord=failed');
-      redirect(ctx.res, discord.authorizeUrl(ctx.session.userId));
+      redirect(ctx.res, discord.authorizeUrl(ctx.session.userId, ctx.url.searchParams.get('back') === 'create' ? 'create' : null));
     })
     .add('GET', '/api/discord/callback', async (ctx) => {
       if (!discord.enabled) return redirect(ctx.res, '/account?discord=disabled');
@@ -26,13 +26,16 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
         if (state) discord.dropState(state);
         return redirect(ctx.res, '/account?discord=failed');
       }
+      // Linking from Create a game ("Post on Discord") returns to the dialog, which keeps what the player had chosen.
+      const back = state ? discord.backOf(state) : null;
+      const done = (result: DiscordLinkResult) => redirect(ctx.res, back === 'create' ? `/?create=lobby&discord=${result}` : `/account?discord=${result}`);
       let result: DiscordLinkResult;
       if (code && state) result = await discord.complete(ctx.session.userId, state, code);
       else {
         if (state) discord.dropState(state);
         result = ctx.url.searchParams.get('error') === 'access_denied' ? 'denied' : 'failed';
       }
-      redirect(ctx.res, `/account?discord=${result}`);
+      done(result);
     })
     .add('GET', '/api/account/discord', (ctx) => sendJson(ctx.res, 200, discord.view(requireUser(ctx))))
     .add('POST', '/api/account/discord/check', async (ctx) => {
@@ -45,6 +48,8 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('DELETE', '/api/account/discord', async (ctx) => {
       const userId = requireUser(ctx);
+      // Unlinking withdraws the consent to show the player's Discord account: their posts come down.
+      posts.forgetUser(userId);
       await discord.unlink(userId);
       sendJson(ctx.res, 200, discord.view(userId));
     });

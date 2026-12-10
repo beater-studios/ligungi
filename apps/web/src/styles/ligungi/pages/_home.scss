@@ -593,6 +593,23 @@ $discord-blurple: #5865f2;
     background: color-mix(in srgb, #{$c-primary} 8%, transparent);
   }
 
+  // A scheduled game: the day and time take the place of the clock, which joins the mode.
+  &--scheduled {
+    grid-template-columns: minmax(0, 1fr) 10rem 10rem 6rem auto;
+  }
+
+  &__attendance {
+    color: $c-font-dim;
+    font-size: 0.8em;
+    white-space: nowrap;
+  }
+
+  &__against {
+    color: $c-font-clear;
+    font-size: 0.9em;
+    white-space: nowrap;
+  }
+
   &__player {
     display: flex;
     align-items: center;
@@ -766,7 +783,9 @@ $discord-blurple: #5865f2;
 
     &__time,
     &__mode,
-    &__kind {
+    &__kind,
+    &__attendance,
+    &__against {
       display: none;
     }
 

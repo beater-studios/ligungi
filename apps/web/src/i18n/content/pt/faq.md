@@ -8,7 +8,7 @@ Um jogo de estratégia para dois jogadores. Lembra o shogi, mas as peças podem 
 
 ## As regras são mesmo as oficiais?
 
-Sim. Seguimos o livro de regras de 2022 e o FAQ oficial da Universal Music. As fontes estão na página [Sobre](/about), e cada ponto ambíguo, com a interpretação escolhida, está na [especificação das regras](spec).
+Sim. Seguimos o livro de regras de 2022 e o FAQ oficial da Universal Music. As fontes estão na página [Sobre](/about), e cada ponto ambíguo, com a interpretação escolhida, está na [especificação das regras](spec). Se você aprendeu o jogo em outro lugar, as [dúvidas comuns](/learn) da página de regras tratam dos pontos em que as fontes mais divergem.
 
 ## É grátis? Preciso de conta?
 

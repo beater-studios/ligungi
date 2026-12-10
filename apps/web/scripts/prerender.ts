@@ -93,7 +93,15 @@ interface Prerender {
     links: ReadonlyArray<{ href: string; label: string }>;
   };
   readonly OFFLINE_PAGES: readonly string[];
-  readonly pushTexts: (lang: Lang) => { lang: string; turn: string; challenge: string; anonymous: string; modes: Readonly<Record<string, string>> };
+  readonly pushTexts: (lang: Lang) => {
+    lang: string;
+    turn: string;
+    challenge: string;
+    scheduledHour: string;
+    scheduledSoon: string;
+    anonymous: string;
+    modes: Readonly<Record<string, string>>;
+  };
 }
 
 installBrowserShims();
@@ -264,6 +272,7 @@ The site works like lichess: rated and casual games with Glicko-2 ratings, live 
 
 - [Home](${en('/')}): quick pairing, open games and live counters
 - [How to play](${en('/learn')}): pieces, movement, towers, the draft and checkmate, with an interactive piece trainer
+- [Quick reference](${en('/learn/sheet')}): every piece at tiers 1, 2 and 3 and the main rules, on one printable page
 - [Lessons](${en('/lessons')}): interactive lessons, from moving a piece to checkmate
 - [Puzzles](${en('/puzzles')}): mates and material wins, with a puzzle rating and a daily puzzle
 - [Puzzle Streak](${en('/streak')}) and [Puzzle Storm](${en('/storm')}): puzzles until the first mistake, and as many as possible in 3 minutes

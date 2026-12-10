@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { opposite } from '@ligungi/engine';
-import type { ChallengeView, GameSummary, NoticeView } from '@ligungi/protocol';
+import { NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { seasonLabel } from '../arena/arena.ts';
 import { formatClock, getT, playerName, settingsText, type Messages } from '../i18n/index.ts';
 import { notify } from '../notify.ts';
@@ -45,6 +45,15 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
       return n[notice.kind];
     case 'seasonChampion':
       return n.seasonChampion(seasonLabel(getT(), subject));
+    case 'scheduledJoined':
+    case 'scheduledLeft':
+    case 'scheduledCanceled':
+    case 'scheduledMissed':
+      return n[notice.kind](notice.actor ?? t.common.anonymous);
+    case 'scheduledSoon':
+      return (subject === 'hour' ? n.scheduledHour : n.scheduledSoon)(notice.actor ?? t.common.anonymous);
+    case 'scheduledNoShow':
+      return subject === 'week' ? n.scheduledNoShowWeek : subject === 'day' ? n.scheduledNoShowDay : n.scheduledNoShowWarning;
     case 'arenaResult': {
       // `place/players`, with `/trophy` when the place earned one.
       const [place, players, trophy] = subject.split('/');
@@ -52,6 +61,10 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     }
   }
 };
+
+/** The player or study a notice names, shown in bold. */
+export const noticeName = (notice: NoticeView): string | null =>
+  notice.kind === 'follow' || (notice.kind.startsWith('scheduled') && notice.kind !== 'scheduledNoShow') ? notice.actor : notice.subject;
 
 /** The page a notice is about, when there is one to open. */
 export const noticePath = (notice: NoticeView): string | null => {
@@ -62,6 +75,7 @@ export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
     return notice.ref ? `/study/${notice.ref}` : null;
   if (notice.kind === 'arenaSoon' || notice.kind === 'arenaResult') return notice.ref ? `/arena/${notice.ref}` : '/arena';
+  if (notice.kind.startsWith('scheduled')) return notice.ref ? `/scheduled/${notice.ref}` : '/';
   if (notice.kind === 'seasonChampion') return notice.subject ? `/arena/season/${notice.subject}` : '/arena/season';
   return null;
 };
@@ -102,7 +116,9 @@ export const watchIncoming = (): void => {
       return;
     }
     if (message.t === 'notices') {
-      const arrived = noticesSeeded ? message.notices.filter((entry) => !entry.read && entry.id > lastNotice) : [];
+      // A page loaded before a deploy does not know the kinds of notice added since: it leaves them out until reloaded.
+      const understood = message.notices.filter((entry) => (NOTICE_KINDS as readonly string[]).includes(entry.kind));
+      const arrived = noticesSeeded ? understood.filter((entry) => !entry.read && entry.id > lastNotice) : [];
       if (arrived.length) playSound('notify');
       for (const entry of arrived) {
         const t = getT();
@@ -110,8 +126,8 @@ export const watchIncoming = (): void => {
         notify({ title: t.notices.title, body: noticeText(t, entry), tag: `notice:${entry.id}`, ...(path ? { path } : {}) });
       }
       noticesSeeded = true;
-      lastNotice = Math.max(lastNotice, ...message.notices.map((entry) => entry.id));
-      notices.set(message.notices);
+      lastNotice = Math.max(lastNotice, ...understood.map((entry) => entry.id));
+      notices.set(understood);
       return;
     }
     if (message.t !== 'incoming') return;

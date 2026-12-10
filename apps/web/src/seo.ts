@@ -33,6 +33,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/', 'home'],
     ['/lessons', 'lessons'],
     ['/learn', 'learn'],
+    ['/learn/sheet', 'sheet'],
     ['/puzzles', 'puzzles'],
     ['/streak', 'streak'],
     ['/storm', 'storm'],
@@ -137,6 +138,7 @@ const TITLES: ReadonlyArray<readonly [RegExp, (t: Messages, match: RegExpExecArr
   [/^\/@\/([^/]+)\/overlay$/, (t, match) => `${t.overlay.title(match[1]!)} · ligungi`],
   [/^\/@\/([^/]+)$/, (t, match) => t.seo.titles.profile(match[1]!)],
   [/^\/challenge\/[^/]+$/, (t) => t.seo.titles.challenge],
+  [/^\/scheduled\/[^/]+$/, (t) => t.seo.titles.scheduled],
   [/^\/mod$/, (t) => t.seo.titles.moderation],
   [/^\/[A-Za-z0-9]{8}$/, (t) => t.seo.titles.game],
 ];
@@ -216,7 +218,7 @@ export interface HeadOptions {
   readonly page: Page | null;
   /** True for the `?lang=` version of a page, false for the version chosen from the browser language. */
   readonly fixedLang: boolean;
-  /** Plain-text questions and answers of the FAQ page. */
+  /** Plain-text questions and answers of the FAQ page, or of the rules questions on the rules page. */
   readonly faq?: ReadonlyArray<{ q: string; a: string }>;
 }
 
@@ -249,7 +251,7 @@ export const headHtml = ({ t, lang, page, fixedLang, faq }: HeadOptions): string
       `<link rel="alternate" hreflang="x-default" href="${pageUrl(page.path)}" />`,
     );
     if (page.key === 'home') tags.push(jsonLd(homeData(t, lang)));
-    if (page.key === 'faq' && faq?.length) tags.push(jsonLd(faqData(faq)));
+    if ((page.key === 'faq' || page.key === 'learn') && faq?.length) tags.push(jsonLd(faqData(faq)));
   }
   return tags.join('\n    ');
 };

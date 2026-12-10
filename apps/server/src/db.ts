@@ -457,6 +457,44 @@ const MIGRATIONS = [
   create index push_subscriptions_user on push_subscriptions(user_id);
   create index push_subscriptions_session on push_subscriptions(session_id);
   `,
+  `
+  create table scheduled_games (
+    id text primary key,
+    creator_id text not null references users(id) on delete cascade,
+    opponent_id text references users(id) on delete set null,
+    settings text not null,
+    starts_at integer not null,
+    status text not null default 'scheduled',
+    game_id text,
+    creator_session text,
+    opponent_session text,
+    reminded integer not null default 0,
+    created_at integer not null
+  );
+  create index scheduled_games_due on scheduled_games(status, starts_at);
+  create table scheduled_attendance (
+    user_id text not null references users(id) on delete cascade,
+    scheduled_id text not null,
+    attended integer not null,
+    weight integer not null,
+    at integer not null,
+    primary key (user_id, scheduled_id)
+  );
+  `,
+  `
+  create table discord_posts (
+    kind text not null,
+    ref text not null,
+    user_id text not null references users(id) on delete cascade,
+    payload text not null,
+    message_id text,
+    state text not null default 'open',
+    game_id text,
+    created_at integer not null,
+    primary key (kind, ref)
+  );
+  create index discord_posts_user on discord_posts(user_id, created_at);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

@@ -9,6 +9,7 @@ import { ArenaPage } from './pages/ArenaPage.tsx';
 import { SeasonPage } from './pages/SeasonPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { ChallengePage } from './pages/ChallengePage.tsx';
+import { ScheduledPage } from './pages/ScheduledPage.tsx';
 import { ComputerPage } from './pages/ComputerPage.tsx';
 import { CoordinatesPage } from './pages/CoordinatesPage.tsx';
 import { FriendsPage } from './pages/FriendsPage.tsx';
@@ -21,6 +22,7 @@ import { HomePage } from './pages/HomePage.tsx';
 import { ActivityHub } from './discord/Hub.tsx';
 import { activityTab, inActivity } from './discord/activity.ts';
 import { LearnPage } from './pages/LearnPage.tsx';
+import { SheetPage } from './pages/SheetPage.tsx';
 import { LessonsPage } from './pages/LessonsPage.tsx';
 import { PracticePage } from './pages/PracticePage.tsx';
 import { PuzzleDashboardPage } from './pages/PuzzleDashboardPage.tsx';
@@ -85,6 +87,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/analysis$/, render: () => <AnalysisPage /> },
   { pattern: /^\/editor$/, render: () => <EditorPage /> },
   { pattern: /^\/learn$/, render: () => <LearnPage /> },
+  { pattern: /^\/learn\/sheet$/, render: () => <SheetPage /> },
   { pattern: /^\/lessons$/, render: () => <LessonsPage /> },
   { pattern: new RegExp(`^/lessons/(${LESSON_STAGE_IDS.join('|')})$`), render: ([stage]) => <LessonsPage stage={stage!} /> },
   { pattern: new RegExp(`^/lessons/(${LESSON_STAGE_IDS.join('|')})/(\\d{1,2})$`), render: ([stage, n]) => <LessonsPage stage={stage!} exercise={Number(n)} /> },
@@ -132,6 +135,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/@\/([A-Za-z0-9_-]+)\/insights$/, render: ([name]) => <InsightsPage name={name!} /> },
   { pattern: OVERLAY_PATH, render: ([name]) => <OverlayPage name={name!} /> },
   { pattern: /^\/challenge\/([A-Za-z0-9]+)$/, render: ([id]) => <ChallengePage id={id!} /> },
+  { pattern: /^\/scheduled\/([A-Za-z0-9]{8})$/, render: ([id]) => <ScheduledPage key={id} id={id!} /> },
   { pattern: /^\/([A-Za-z0-9]{8})$/, render: ([id]) => <GamePage id={id!} /> },
 ];
 

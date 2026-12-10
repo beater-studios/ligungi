@@ -178,7 +178,20 @@
     "berserkUnavailable": "Berserk is only for Arena games, before your first move.",
     "seasonNotFound": "Season not found.",
     "pushDisabled": "This server does not send notifications with the site closed.",
-    "invalidPushSubscription": "The browser sent an invalid notification subscription."
+    "invalidPushSubscription": "The browser sent an invalid notification subscription.",
+    "invalidScheduleTime": "Pick a time between 15 minutes and 7 days from now.",
+    "scheduleNeedsClock": "A scheduled game is a live game: it needs a clock.",
+    "tooManyScheduled": "You already have 3 scheduled games waiting. Play or cancel one first.",
+    "scheduledNotFound": "Scheduled game not found.",
+    "scheduledUnavailable": "This scheduled game is no longer open.",
+    "ownScheduled": "You can't sign up for your own scheduled game.",
+    "notInScheduled": "You're not part of this scheduled game.",
+    "checkInClosed": "You can confirm you're here from 10 minutes before the time until 5 minutes after it.",
+    "scheduleBlocked": "You missed scheduled games recently, so you can't schedule or sign up for one for a while.",
+    "ratedBlocked": "You missed a rated scheduled game recently, so rated games are closed to you for a while.",
+    "ratedScheduleNotAllowed": "Rated scheduled games are for accounts at least 7 days old that showed up for at least 80% of 3 or more scheduled games.",
+    "discordPostUnavailable": "This server does not post games on Discord.",
+    "discordPostTooSoon": "You posted a game on Discord less than 10 minutes ago. Untick Post on Discord, or try again in a few minutes."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -561,7 +574,12 @@
       "text": "ligungi is free, with no ads, and it will stay that way. If you enjoy playing here, you can help pay for its server and domain on the Ko-fi of Beater Studios, the studio that makes ligungi, where the goal shows what the support is for.",
       "go": "Support on Ko-fi",
       "close": "Close"
-    }
+    },
+    "scheduledTab": "Scheduled",
+    "noScheduled": "No scheduled games. Use Create a game and pick Schedule to set one up for a time that suits you.",
+    "see": "See",
+    "joinTitle": "Join {name}'s game?",
+    "joinGone": "That game is no longer open. Pick another one from the open games, or create your own."
   },
   "create": {
     "speed": "Pace",
@@ -587,7 +605,24 @@
     "createLink": "Create challenge link",
     "create": "Create game",
     "challengeTitle": "Challenge {name}",
-    "sendChallenge": "Send challenge"
+    "sendChallenge": "Send challenge",
+    "when": "When",
+    "now": "Now",
+    "schedule": "Schedule",
+    "scheduleLogin": "Sign in to schedule a game",
+    "date": "Date",
+    "time": "Time",
+    "scheduleHelp": "Your time zone ({zone}). From 15 minutes to 7 days ahead.",
+    "scheduleNote": "The first player to sign up gets the game. You both confirm you're there in the last 10 minutes and it starts on time.",
+    "ratedScheduleNote": "Rated scheduled games are for accounts at least 7 days old that showed up for 80% of at least 3 scheduled games.",
+    "scheduleCreate": "Schedule the game",
+    "discordPost": "Post on Discord",
+    "discordHelp": "Posted in #matchmaking on our Discord as @{name}, with your rating and the game's link. It updates when the game starts or is canceled. One post every 10 minutes.",
+    "discordHelpScheduled": "Posted in #matchmaking on our Discord as @{name}, with the time in each reader's time zone. It updates when someone signs up, when it starts or if it is canceled.",
+    "discordUnlinked": "Link your Discord account to post your game in #matchmaking. You come back here with your choices kept.",
+    "discordPaused": "You left our Discord server. Join it again to post your games there.",
+    "discordLink": "Link Discord",
+    "discordJoin": "Join the Discord"
   },
   "challenge": {
     "title": "Challenge",
@@ -1900,17 +1935,100 @@
     "previousPiece": "Previous piece",
     "nextPiece": "Next piece",
     "modesTitle": "Game modes",
+    "questionsTitle": "Common questions",
+    "glossaryTitle": "Glossary",
+    "termsLabel": "Game terms",
+    "terms": {
+      "tower": {
+        "term": "Tower",
+        "text": "Two or three pieces stacked on one square. It belongs to whoever has the top piece, and only that piece moves."
+      },
+      "tier": {
+        "term": "Tier (段, dan)",
+        "text": "How high a piece stands: 1 alone, 2 on one piece, 3 on two. A higher tier reaches further and can capture taller towers."
+      },
+      "stack": {
+        "term": "Stack (ツケ, tsuke)",
+        "text": "Moving a piece on top of another, yours or your opponent's, instead of capturing it. An enemy piece below yours is stuck until you leave."
+      },
+      "capture": {
+        "term": "Capture (取, tori)",
+        "text": "Taking an enemy piece or tower: every enemy piece in it leaves the game for good, and yours stay below the capturing piece."
+      },
+      "hand": {
+        "term": "Hand",
+        "text": "The pieces a player did not place during the draft, which can come onto the board later."
+      },
+      "drop": {
+        "term": "Drop (新, arata)",
+        "text": "Placing a piece from your hand on the board, up to the row of your most advanced piece. It uses your turn."
+      },
+      "draft": {
+        "term": "Draft",
+        "text": "The setup of the Intermediate and Advanced modes: the players take turns placing pieces in their territory, starting with the Marshal."
+      },
+      "done": {
+        "term": "Done (済み, sumi)",
+        "text": "What a player declares to stop placing pieces in the draft. When the second player declares it, the draft ends."
+      },
+      "territory": {
+        "term": "Territory (自陣, jijin)",
+        "text": "The three rows closest to a player, where they place pieces during the draft."
+      },
+      "jumpers": {
+        "term": "Jumping pieces",
+        "text": "The Cannon, the Archer and the Musketeer: on their jump forward they pass over towers no taller than the tier they stand on."
+      },
+      "betrayal": {
+        "term": "Betrayal (寝返り, negaeri)",
+        "text": "The Tactician's power: stacking on a tower with enemy pieces, it swaps all of them for matching pieces from your hand."
+      },
+      "check": {
+        "term": "Check",
+        "text": "A Marshal that an enemy piece could capture on the next move."
+      },
+      "mate": {
+        "term": "Mate (詰み, tsumi)",
+        "text": "The player to move has no move that keeps their Marshal safe, in check or not, and loses."
+      },
+      "repetition": {
+        "term": "Repetition (千日手, sennichite)",
+        "text": "The same position, with the same hands and the same player to move, for the fourth time: the game is a draw."
+      }
+    },
+    "namesTitle": "Piece names",
+    "namesKanji": "Kanji",
+    "namesReading": "Reading",
+    "namesHere": "Here",
+    "namesOther": "Also called",
+    "namesNote": "Manuals, translations and other sites name some pieces differently. The kanji is always the same.",
+    "otherNames": {
+      "samurai": "Warrior",
+      "lancer": "Spear",
+      "rider": "Rider",
+      "spy": "Spy",
+      "soldier": "Pawn",
+      "tactician": "Captain"
+    },
     "sourcesTitle": "Rule sources",
     "tier": "tier {n}",
     "notes": {
       "marshal": "If you have no safe move, you lose. Nothing can be stacked on it.",
       "general": "Unlimited straight lines, unaffected by the tier.",
-      "lieutenant": "Unlimited diagonals, unaffected by the tier.",
+      "lieutenant": "The General's mirror: unlimited diagonals, unaffected by the tier.",
+      "major": "Every direction except the two backward diagonals.",
+      "samurai": "Forward, the forward diagonals and straight back. Never sideways.",
+      "lancer": "Two squares straight ahead, one along the forward diagonals and one straight back.",
+      "rider": "A cross, longer forward and back than to the sides. It does not jump, unlike the chess knight.",
+      "spy": "Diagonals only, two squares already at tier 1.",
+      "fortress": "Forward, sideways and the backward diagonals. Never straight back or along the forward diagonals.",
+      "soldier": "Straight forward or straight back, nothing else.",
       "cannon": "Jumps forward over towers of equal or lower height.",
       "archer": "Shoots straight ahead and along the forward diagonals, over towers of equal or lower height.",
       "musketeer": "Jumps forward over towers of equal or lower height.",
       "tactician": "Can betray: when stacking on enemy pieces, it swaps all of them for matching pieces from your hand."
-    }
+    },
+    "sheetLink": "Print the quick reference"
   },
   "notices": {
     "unread": "Unread",
@@ -1928,13 +2046,24 @@
     "arenaSoon": "The Weekly Arena starts in 10 minutes.",
     "arenaResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena.",
     "arenaTrophy": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena and won a trophy.",
-    "seasonChampion": "You're the champion of {season}! The season trophy is on your profile."
+    "seasonChampion": "You're the champion of {season}! The season trophy is on your profile.",
+    "scheduledJoined": "{name} signed up for your scheduled game.",
+    "scheduledLeft": "{name} left your scheduled game. It is open again.",
+    "scheduledCanceled": "{name} cancelled the scheduled game you signed up for.",
+    "scheduledHour": "Your scheduled game against {name} starts in an hour.",
+    "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes. Confirm you're there.",
+    "scheduledMissed": "{name} didn't show up for your scheduled game. It doesn't count against you.",
+    "scheduledNoShowWarning": "You missed a scheduled game. Another no-show within 30 days blocks scheduled games for 24 hours.",
+    "scheduledNoShowDay": "You missed a scheduled game, so scheduled games are closed to you for 24 hours. If it was rated, so are rated games.",
+    "scheduledNoShowWeek": "You missed a scheduled game, so scheduled games are closed to you for 7 days. If it was rated, so are rated games."
   },
   "notify": {
     "challenge": "{name} challenged you",
     "gameStarted": "Your game has started",
     "gameStartedBody": "Open the board to play.",
-    "lastMove": "Last move: {move}"
+    "lastMove": "Last move: {move}",
+    "scheduledHour": "Your scheduled game against {name} starts in an hour",
+    "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2295,6 +2424,10 @@
       "arena": {
         "title": "Weekly Arena · ligungi",
         "description": "Every Saturday at 18:00 UTC: a 2-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
+      },
+      "sheet": {
+        "title": "Gungi quick reference to print (official rules) · ligungi",
+        "description": "Every Gungi piece with its movement at tiers 1, 2 and 3, and the rules of a turn, towers and the end of the game, on one printable page."
       }
     },
     "subpages": {
@@ -2315,7 +2448,8 @@
       "game": "Gungi game · ligungi",
       "challenge": "Challenge · ligungi",
       "moderation": "Moderation · ligungi",
-      "notFound": "Page not found · ligungi"
+      "notFound": "Page not found · ligungi",
+      "scheduled": "Scheduled game · ligungi"
     }
   },
   "discordActivity": {
@@ -2473,5 +2607,52 @@
     "resultCounts": "counts",
     "resultNotCounted": "does not count",
     "resultMissing": "not played"
+  },
+  "scheduled": {
+    "title": "Scheduled game",
+    "startsIn": "Starts in {time}",
+    "openSeat": "Open seat",
+    "against": "against {name}",
+    "attendance": "showed up for {attended} of {total}",
+    "here": "here",
+    "join": "Sign up",
+    "loginToJoin": "<login>Sign in</login> or <signup>create an account</signup> to sign up.",
+    "cancel": "Cancel the game",
+    "leave": "Leave",
+    "lateWarning": "Less than 30 minutes to go: leaving now counts as a no-show.",
+    "imHere": "I'm here",
+    "checkInOpens": "\"I'm here\" opens 10 minutes before the time.",
+    "checkInNow": "Confirm you're here. The game starts on time once you both have; whoever hasn't by 5 minutes after it misses it.",
+    "waitingOther": "Waiting for {name} to confirm.",
+    "waitingStart": "You both confirmed. The game starts on time.",
+    "waitingSignup": "Waiting for someone to sign up.",
+    "started": "The game has started.",
+    "toGame": "Go to the game",
+    "canceled": "This scheduled game was cancelled.",
+    "missed": "This scheduled game didn't take place: someone didn't show up.",
+    "calendar": "Add to calendar",
+    "calendarTitle": "Gungi on ligungi: {mode}, {clock}",
+    "calendarText": "Scheduled game. Confirm you're there from 10 minutes before: {url}",
+    "creatorColor": "Creator's color",
+    "howTitle": "How it works",
+    "how": "The first player to sign up gets the game.\nYou both confirm you're there from 10 minutes before. At the time, the game starts on its own.\nLeaving is free until 30 minutes before. Leaving later, or not confirming by 5 minutes after the time, counts as a no-show.\nA no-show never costs rating. The second within 30 days closes scheduled games to you for 24 hours, the third for 7 days. In a rated game a no-show counts twice and also closes every rated game.",
+    "profileTitle": "Scheduled games",
+    "blockedUntil": "You missed scheduled games recently: you can schedule again on {date}.",
+    "ratedBlockedUntil": "You missed a rated scheduled game: rated games open again on {date}."
+  },
+  "sheet": {
+    "title": "Gungi quick reference",
+    "legend": "Official 2022 rules · 25 pieces per player · towers of up to 3 (2 in the Introductory, Beginner and Intermediate modes) · the top of each diagram is forward · each tier keeps the squares of the tiers below.",
+    "print": "Print",
+    "back": "Rules page",
+    "caption": "How each piece moves at tiers 1, 2 and 3",
+    "piece": "Piece",
+    "turnTitle": "A turn: one action",
+    "turn": "Move to an empty square in reach. Only the Cannon, Archer and Musketeer pass over pieces, on their jump forward.\nCapture (取) an enemy piece or tower: all of its enemy pieces leave the game.\nStack (ツケ) on a piece or tower, yours or your opponent's.\nDrop (新) a piece from your hand, up to the row of your most advanced piece.",
+    "towersTitle": "Towers",
+    "towers": "Only the top piece moves.\nTo capture or stack, your tier must be at least the height of the target.\nNothing ever goes on top of a Marshal.\nThe Tactician betrays: stacking on enemy pieces, it swaps all of them for matching pieces from your hand.",
+    "endTitle": "End of the game",
+    "end": "Capture the opposing Marshal to win.\nNo move that keeps your Marshal safe: you lose, in check or not.\nThe same position for the fourth time: draw.\nResignation, time and agreement also end the game.",
+    "site": "Play, learn and practice for free at ligungi.org"
   }
 }

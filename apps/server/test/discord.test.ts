@@ -178,7 +178,7 @@ describe('Discord link', () => {
     server = await startServer();
     const a = client();
     await signup(a, 'Gon');
-    expect((await a.request<DiscordLinkView>('GET', '/api/account/discord')).data).toEqual({ enabled: false, link: null });
+    expect((await a.request<DiscordLinkView>('GET', '/api/account/discord')).data).toEqual({ enabled: false, matchmaking: false, link: null });
     expect(await visit(a, '/api/discord/link')).toBe('/account?discord=disabled');
     expect((await a.request('POST', '/api/account/discord/check')).status).toBe(404);
   });
@@ -187,6 +187,20 @@ describe('Discord link', () => {
     const fake = new FakeDiscord();
     server = await startServer({ discord: discordConfig(), fetch: fake.fetch });
     expect(await visit(client(), '/api/discord/link')).toBe('/login?next=%2Fapi%2Fdiscord%2Flink');
+  });
+
+  it('goes back to Create a game, keeping the way there, when the link started from "Post on Discord"', async () => {
+    const fake = new FakeDiscord();
+    server = await startServer({ discord: discordConfig(), fetch: fake.fetch });
+    const gon = client();
+    await signup(gon, 'Gon');
+    const authorize = new URL(await visit(gon, '/api/discord/link?back=create'));
+    fake.codes.set('code-1', { id: 'd-gon', username: 'gon' });
+    expect(await visit(gon, `/api/discord/callback?code=code-1&state=${authorize.searchParams.get('state')}`)).toBe('/?create=lobby&discord=linked');
+    await server.app.discord.idle();
+    // Any other page to go back to is ignored: the account page, as before.
+    const again = new URL(await visit(gon, '/api/discord/link?back=https://evil.test'));
+    expect(await visit(gon, `/api/discord/callback?error=access_denied&state=${again.searchParams.get('state')}`)).toBe('/account?discord=denied');
   });
 
   it('links an account, sends the Linked Roles fields and gives the rank of the best established rating', async () => {

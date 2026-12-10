@@ -233,7 +233,7 @@ try {
     await new Promise((done) => setTimeout(done, 200));
   }
 
-  // Two players, a game between them, a challenge and a follow, so the signed-in screens have something to show.
+  // Two players, a game between them, a challenge, a scheduled game and a follow, so the signed-in screens have something to show.
   const suffix = Date.now().toString(36).slice(-5);
   const [ally, bert] = [`ally${suffix}`, `bert${suffix}`];
   const players: Page[] = [];
@@ -250,6 +250,7 @@ try {
   const challenge = json<{ id: string }>(await api(first, 'POST', '/api/challenges', { ...settings, mode: 'beginner', timeControl: null }), 'challenge');
   await api(first, 'POST', `/api/users/${bert}/follow`);
   const arena = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/arena'), 'arena').current;
+  const scheduled = json<{ id: string }>(await api(first, 'POST', '/api/scheduled', { ...settings, startsAt: Date.now() + 2 * 3_600_000 }), 'scheduled');
 
   const real = (path: string) =>
     path === '/abcd1234'
@@ -260,7 +261,9 @@ try {
           ? arena
             ? `/arena/${arena.id}`
             : null
-          : path;
+          : path === '/scheduled/abcd1234'
+            ? `/scheduled/${scheduled.id}`
+            : path;
   const visitor = { page: await browser.page() };
   await visitor.page.goto(`${base}/`);
   const player = { page: first };
@@ -277,6 +280,7 @@ try {
     `/@/${ally}/insights`,
     `/${gameId}`,
     `/challenge/${challenge.id}`,
+    `/scheduled/${scheduled.id}`,
   ];
 
   for (const theme of THEMES) {

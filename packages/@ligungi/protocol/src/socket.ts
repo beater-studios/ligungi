@@ -7,9 +7,10 @@ import type { GameSummary, GameView } from './games.ts';
 import type { ChallengeView, LobbyView } from './lobby.ts';
 import type { NoticeView } from './notices.ts';
 import type { RaceView } from './racer.ts';
+import type { ScheduledGameView, ScheduledList } from './scheduled.ts';
 
 /** `tv`: the live games the TV and the home page show, sent on subscribing and again whenever one of them changes. */
-export type Topic = 'lobby' | 'tv' | `game:${string}` | `challenge:${string}` | `race:${string}` | `arena:${string}`;
+export type Topic = 'lobby' | 'tv' | 'scheduled' | `game:${string}` | `challenge:${string}` | `race:${string}` | `arena:${string}` | `scheduled:${string}`;
 
 export type ClientMessage =
   | { readonly t: 'sub'; readonly topic: Topic }
@@ -42,6 +43,10 @@ export type ServerMessage =
   /** Live games with at least one move, strongest first (as `GET /api/tv`). */
   | { readonly t: 'tv'; readonly games: readonly GameSummary[] }
   | { readonly t: 'challenge'; readonly challenge: ChallengeView }
+  /** The scheduled games list (as `GET /api/scheduled`), on subscribing to `scheduled` and after every change. */
+  | { readonly t: 'scheduled'; readonly list: ScheduledList }
+  /** One scheduled game, on subscribing to `scheduled:<id>` and after every change. */
+  | { readonly t: 'scheduledGame'; readonly game: ScheduledGameView }
   /** The open challenges sent to the user, on connecting and after every change. */
   | { readonly t: 'incoming'; readonly challenges: readonly ChallengeView[] }
   /** The user's correspondence games waiting for their move, on connecting and after every change to one of them. */

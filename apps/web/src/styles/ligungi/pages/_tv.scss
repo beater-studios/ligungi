@@ -190,6 +190,24 @@
     gap: 0.6rem;
   }
 
+  // "Post on Discord", set apart above the button; without a linked account, the way to link one.
+  &__discord {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid $c-border;
+  }
+
+  &__discord-help,
+  &__discord-link {
+    margin: 0 0 0 1.9rem;
+  }
+
+  &__discord-link {
+    align-self: flex-start;
+  }
+
   // The clock, the days per move or the no-clock note, set apart under the pace.
   &__box {
     display: flex;
@@ -257,4 +275,14 @@
       flex-basis: 40%;
     }
   }
+}
+
+// The dialog's checkboxes keep a margin below them; in "Post on Discord" the block's gap spaces the parts.
+.ligungi-modal .form3 .ligungi-create__discord .ligungi-check {
+  margin-bottom: 0;
+}
+
+// Below the disabled box, the way to turn it on sits as close as a help text would.
+.ligungi-modal .form3 .ligungi-create__discord-help {
+  margin-top: -0.25rem;
 }

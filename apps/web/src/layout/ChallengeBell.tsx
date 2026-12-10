@@ -5,7 +5,7 @@ import { opposite } from '@ligungi/engine';
 import { DAY_MS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { incoming, noticePath, noticeText, notices, turns } from '../game/challenges.ts';
+import { incoming, noticeName, noticePath, noticeText, notices, turns } from '../game/challenges.ts';
 import { formatClock, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
@@ -28,6 +28,12 @@ const NOTICE_LOOK: Record<NoticeView['kind'], { readonly icon: string; readonly 
   arenaSoon: { icon: icons.Trophy, tone: 'arena' },
   arenaResult: { icon: icons.Trophy, tone: 'arena' },
   seasonChampion: { icon: icons.Trophy, tone: 'arena' },
+  scheduledJoined: { icon: icons.Clock, tone: 'scheduled' },
+  scheduledLeft: { icon: icons.Clock, tone: 'scheduled' },
+  scheduledCanceled: { icon: icons.Clock, tone: 'scheduled' },
+  scheduledSoon: { icon: icons.Clock, tone: 'scheduled' },
+  scheduledMissed: { icon: icons.Clock, tone: 'scheduled' },
+  scheduledNoShow: { icon: icons.Agent, tone: 'mod' },
 };
 
 /** The text with the first mention of `name` (a player or a study) in bold, so it stands out from the sentence. */
@@ -129,7 +135,7 @@ const Notice = ({ notice }: { notice: NoticeView }) => {
       <span class="ligungi-bell__body">
         <span>
           {!notice.read && <span class="ligungi-sr-only">{t.notices.unread}: </span>}
-          {withName(noticeText(t, notice), notice.kind === 'follow' ? notice.actor : notice.subject)}
+          {withName(noticeText(t, notice), noticeName(notice))}
         </span>
         <small>{timeAgo(t, notice.createdAt)}</small>
       </span>

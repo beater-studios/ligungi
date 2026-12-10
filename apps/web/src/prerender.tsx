@@ -45,7 +45,8 @@ export const renderPage = (page: Page, lang: Lang, fixedLang: boolean): Rendered
   prefs.set({ ...prefs.get(), lang });
   navigate(page.path, false, false);
   const t = messagesFor(lang);
-  const faq = page.key === 'faq' ? faqItems(pageSource(lang, 'faq') ?? '').map(({ q, a }) => ({ q, a: plainText(<Markdown source={a} />) })) : undefined;
+  const questions = page.key === 'faq' ? 'faq' : page.key === 'learn' ? 'questions' : null;
+  const faq = questions ? faqItems(pageSource(lang, questions) ?? '').map(({ q, a }) => ({ q, a: plainText(<Markdown source={a} />) })) : undefined;
   return {
     lang: localeOf(lang),
     head: headHtml({ t, lang, page, fixedLang, ...(faq ? { faq } : {}) }),
@@ -80,13 +81,23 @@ const NAME_SLOT = '\u0001';
 /** The texts of the notifications shown with the site closed (Web Push), which the service worker builds from a push. */
 export const pushTexts = (lang: Lang): PushTexts => {
   const t = messagesFor(lang);
-  return { lang: localeOf(lang), turn: t.nav.turnAgainst(NAME_SLOT), challenge: t.notify.challenge(NAME_SLOT), anonymous: t.common.anonymous, modes: t.modes };
+  return {
+    lang: localeOf(lang),
+    turn: t.nav.turnAgainst(NAME_SLOT),
+    challenge: t.notify.challenge(NAME_SLOT),
+    scheduledHour: t.notify.scheduledHour(NAME_SLOT),
+    scheduledSoon: t.notify.scheduledSoon(NAME_SLOT),
+    anonymous: t.common.anonymous,
+    modes: t.modes,
+  };
 };
 
 export interface PushTexts {
   readonly lang: string;
   readonly turn: string;
   readonly challenge: string;
+  readonly scheduledHour: string;
+  readonly scheduledSoon: string;
   readonly anonymous: string;
   readonly modes: Readonly<Record<string, string>>;
 }

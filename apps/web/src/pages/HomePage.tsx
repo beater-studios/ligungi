@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Mode } from '@ligungi/engine';
-import { type GameSummary, type LobbyView, type Me, type SeekView, type TimeControl } from '@ligungi/protocol';
+import { type GameSummary, type LobbyView, type Me, type ScheduledGameView, type ScheduledList, type SeekView, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { turns } from '../game/challenges.ts';
 import { CreateGame, type CreateTarget } from '../game/CreateGame.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { formatClock, playerName, settingsText, speedText, useT } from '../i18n/index.ts';
+import { arenaTime } from '../arena/arena.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
@@ -21,6 +22,7 @@ import { Live } from './home/Live.tsx';
 import { NextArena } from './home/NextArena.tsx';
 import { QUICK_MODE_KEY, QuickGame, SeekRow, storedQuickMode } from './home/QuickGame.tsx';
 import { DailyPuzzleCard, Training } from './home/Training.tsx';
+import { ScheduledRow } from '../scheduled/ScheduledRow.tsx';
 
 export const HomePage = () => {
   const t = useT();
@@ -32,7 +34,11 @@ export const HomePage = () => {
   const [create, setCreate] = useState<CreateTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<SeekView | null>(null);
-  const [tab, setTab] = useState<'live' | 'correspondence'>('live');
+  // A game posted on Discord links here with `?join=`: once the lobby is in, it asks to join that game.
+  const [joinId, setJoinId] = useState<string | null>(null);
+  const [joining, setJoining] = useState<SeekView | null>(null);
+  const [tab, setTab] = useState<'live' | 'correspondence' | 'scheduled'>('live');
+  const [scheduled, setScheduled] = useState<ScheduledList | null>(null);
   const correspondence = lobby?.seeks.filter((seek) => seek.settings.daysPerMove) ?? [];
   const liveSeeks = lobby?.seeks.filter((seek) => !seek.settings.daysPerMove) ?? [];
   // Correspondence seeks wait for days, so they never hold the quick pairing grid.
@@ -40,12 +46,25 @@ export const HomePage = () => {
   const rated = Boolean(user);
 
   useEffect(() => {
-    const target = new URLSearchParams(search).get('create');
+    const params = new URLSearchParams(search);
+    const target = params.get('create');
+    const join = params.get('join');
     if (target === 'lobby' || target === 'friend') {
       setCreate(target);
       navigate('/', true);
+    } else if (join) {
+      setJoinId(join);
+      navigate('/', true);
     }
   }, [search]);
+
+  useEffect(() => {
+    if (!joinId || lobby === null) return;
+    const seek = lobby.seeks.find((entry) => entry.id === joinId);
+    if (seek && !seek.mine) setJoining(seek);
+    else if (!seek) setError(t.home.joinGone);
+    setJoinId(null);
+  }, [joinId, lobby]);
 
   useEffect(() => {
     const unsubscribe = socket.subscribe('lobby');
@@ -55,6 +74,21 @@ export const HomePage = () => {
     api
       .get<LobbyView>('/api/lobby')
       .then(setLobby)
+      .catch(() => {});
+    return () => {
+      unsubscribe();
+      off();
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const unsubscribe = socket.subscribe('scheduled');
+    const off = socket.on((message) => {
+      if (message.t === 'scheduled') setScheduled(message.list);
+    });
+    api
+      .get<ScheduledList>('/api/scheduled')
+      .then(setScheduled)
       .catch(() => {});
     return () => {
       unsubscribe();
@@ -102,7 +136,18 @@ export const HomePage = () => {
   const quick = (timeControl: TimeControl) => run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
   const accept = (seek: SeekView) => run(() => api.post(`/api/seeks/${seek.id}/accept`));
   const cancel = (seek: SeekView) => run(() => api.delete(`/api/seeks/${seek.id}`));
+  const join = async (game: ScheduledGameView) => {
+    setError(null);
+    try {
+      await api.post(`/api/scheduled/${game.id}/join`);
+      navigate(`/scheduled/${game.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
   const seeks = tab === 'live' ? liveSeeks : correspondence;
+  const scheduledGames = scheduled?.games ?? [];
+  const standing = scheduled?.standing ?? null;
   // The viewer's side, known only with an account (an anonymous game has no user to match).
   const isMyTurn = (game: GameSummary) => game.turn !== null && user !== null && game.players[game.turn].user?.id === user.id;
   const ongoing = [...(me?.playing ?? [])].sort((a, b) => Number(isMyTurn(b)) - Number(isMyTurn(a)));
@@ -146,6 +191,7 @@ export const HomePage = () => {
                   [
                     ['live', t.create.speedLive, liveSeeks.length],
                     ['correspondence', t.create.speedCorrespondence, correspondence.length],
+                    ['scheduled', t.home.scheduledTab, scheduledGames.length],
                   ] as const
                 ).map(([value, label, count]) => (
                   <button key={value} type="button" class={tab === value ? 'active' : ''} aria-pressed={tab === value} onClick={() => setTab(value)}>
@@ -154,7 +200,23 @@ export const HomePage = () => {
                 ))}
               </div>
             </div>
-            {seeks.length === 0 ? (
+            {tab === 'scheduled' ? (
+              <>
+                {standing?.blockedUntil && <p class="ligungi-notice">{t.scheduled.blockedUntil(arenaTime(t, standing.blockedUntil))}</p>}
+                {standing?.ratedBlockedUntil && standing.ratedBlockedUntil !== standing.blockedUntil && (
+                  <p class="ligungi-notice">{t.scheduled.ratedBlockedUntil(arenaTime(t, standing.ratedBlockedUntil))}</p>
+                )}
+                {scheduledGames.length === 0 ? (
+                  <p class="ligungi-notice">{t.home.noScheduled}</p>
+                ) : (
+                  <ul class="ligungi-seeks">
+                    {scheduledGames.map((game) => (
+                      <ScheduledRow key={game.id} game={game} onJoin={user ? (picked) => void join(picked) : null} />
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : seeks.length === 0 ? (
               <p class="ligungi-notice">{tab === 'live' ? t.home.noSeeks : t.home.noCorrespondenceSeeks}</p>
             ) : (
               <ul class="ligungi-seeks">
@@ -214,6 +276,26 @@ export const HomePage = () => {
       </div>
 
       {create && <CreateGame target={create} onClose={() => setCreate(null)} />}
+      {joining && (
+        <Modal title={t.home.joinTitle(playerName(t, joining.player))} onClose={() => setJoining(null)}>
+          <p class="ligungi-modal__summary">{settingsText(t, joining.settings)}</p>
+          <div class="ligungi-modal__actions">
+            <button type="button" class="button button-empty" onClick={() => setJoining(null)}>
+              {t.home.cancel}
+            </button>
+            <button
+              type="button"
+              class="button ligungi-button-good"
+              onClick={() => {
+                void accept(joining);
+                setJoining(null);
+              }}
+            >
+              {t.home.join}
+            </button>
+          </div>
+        </Modal>
+      )}
       {cancelling && (
         <Modal title={t.home.cancelTitle} onClose={() => setCancelling(null)}>
           <p>{t.home.cancelText}</p>

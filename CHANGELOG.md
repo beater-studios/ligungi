@@ -8,6 +8,42 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
 
+## [0.17.3] - 2026-12-10
+
+### Changed
+
+- Formatting tooling upgraded to Prettier 3.10.2 (development only; the site and the server are unchanged).
+
+## [0.17.2] - 2026-12-10
+
+### Added
+
+- Post on Discord: when you create an open, correspondence or scheduled game, tick Post on Discord and the bot shares it in #matchmaking on our Discord, with your @, your rating, the settings and a link to join. The post updates when the game starts, someone signs up or it's canceled, and never names your opponent. It needs your Discord account linked, and the dialog lets you link it right there and brings you back with your choices kept. One post every 10 minutes. The privacy policy describes it.
+
+## [0.17.1] - 2026-12-09
+
+### Changed
+
+- Once someone signs up for a scheduled game, its row in the Scheduled tab says who you play ("against alice"), so you see it without opening the game.
+
+### Fixed
+
+- A page left open from before an update no longer breaks the notifications when a new kind of notice arrives: it leaves that notice out until reloaded.
+
+## [0.17.0] - 2026-12-08
+
+### Added
+
+- Scheduled games: in Create a game, pick Schedule and set a day and time, from 15 minutes to 7 days ahead, in your own time zone. The game shows in a new Scheduled tab of the home page's open games and on your profile, and the first player to sign up gets it. You both get reminders in the notifications an hour and 10 minutes before, can add it to your calendar, and confirm "I'm here" in the last 10 minutes; at the time, the game starts on its own. Leaving is free until 30 minutes before. A no-show never costs rating, but the second within 30 days closes scheduled games for 24 hours and the third for 7 days; in a rated game it counts twice and also closes every rated game for as long. Rated scheduled games are for accounts at least 7 days old that showed up for 80% of at least 3 scheduled games, and from 5 scheduled games your attendance shows beside your name. The privacy policy describes what is kept.
+- The rules page answers the questions every beginner asks at the table: whether a piece can pass over another, whether a piece at tier 2 keeps its tier 1 squares, why a single piece cannot capture a tower of 2, what happens to your pieces in a captured tower, how far you can drop from the hand, what blocks the Archer and more, with links to the lessons that show them. It also covers the points where other sources most often differ from the official rules: when the draft ends, the all-or-nothing betrayal, no stalemate draw, what counts as a repetition and who starts.
+- A quick reference to print (`/learn/sheet`, linked from the rules page): every piece with its movement at tiers 1, 2 and 3, drawn from the rules engine, and the rules of a turn, towers and the end of the game, on one A4 or Letter sheet in black on white, whatever the theme, in every language of the site.
+- A glossary on the rules page: the game terms (tower, tier, ツケ, 新, the draft and 済み, territory, betrayal, mate, repetition and more), and a table of the piece names with their kanji, their Japanese reading and the other names they go by in manuals and other sites.
+- Every piece now has a short line to remember how it moves, on the rules page and the quick reference ("every direction except the two backward diagonals", "a cross, longer forward and back than to the sides"); before, only 7 of the 14 had one.
+
+### Fixed
+
+- Clicking a section in the table of contents beside the rules page now moves to that section.
+
 ## [0.16.1] - 2026-12-07
 
 ### Added
@@ -632,7 +668,11 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.16.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.3...HEAD
+[0.17.3]: https://github.com/beater-studios/ligungi/compare/v0.17.2...v0.17.3
+[0.17.2]: https://github.com/beater-studios/ligungi/compare/v0.17.1...v0.17.2
+[0.17.1]: https://github.com/beater-studios/ligungi/compare/v0.17.0...v0.17.1
+[0.17.0]: https://github.com/beater-studios/ligungi/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/beater-studios/ligungi/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/beater-studios/ligungi/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/beater-studios/ligungi/compare/v0.15.3...v0.15.4

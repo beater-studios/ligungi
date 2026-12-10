@@ -93,13 +93,16 @@ export interface DiscordLinksOptions {
   readonly now: () => number;
 }
 
+/** A page the Discord sign-in can return to instead of the account page: `create` is the Create a game dialog. */
+export type DiscordLinkBack = 'create';
+
 export class DiscordLinks {
   readonly #db: Db;
   readonly #users: Users;
   readonly #config: DiscordConfig | null;
   readonly #fetch: typeof fetch;
   readonly #now: () => number;
-  readonly #states = new Map<string, { readonly userId: string; readonly expiresAt: number }>();
+  readonly #states = new Map<string, { readonly userId: string; readonly expiresAt: number; readonly back: DiscordLinkBack | null }>();
   /** One sync per player at a time, so two games ending together never race on the same roles. */
   readonly #running = new Map<string, Promise<void>>();
   /** Clean-ups left running after a request answered (a deleted account, a replaced Discord account). */
@@ -182,6 +185,59 @@ export class DiscordLinks {
     return row && row.paused === 0 ? row.discord_id : null;
   }
 
+  /** The bot posts games in the matchmaking channel. */
+  get matchmaking(): boolean {
+    return Boolean(this.#config?.matchmaking);
+  }
+
+  /** The Discord account a game is posted under: linked and still on the server; null otherwise or with no channel. */
+  postingDiscordId(userId: string): string | null {
+    if (!this.#config?.matchmaking) return null;
+    const row = this.#row(userId);
+    return row && row.paused === 0 ? row.discord_id : null;
+  }
+
+  /** Posts an embed in the matchmaking channel and returns the message's id. It mentions nobody, the player's @ included. */
+  async postMatchmaking(embed: unknown): Promise<string | null> {
+    const matchmaking = this.#config?.matchmaking;
+    if (!matchmaking) return null;
+    try {
+      const message = (await this.#call('POST', `/channels/${matchmaking.channelId}/messages`, {
+        bot: matchmaking.token,
+        json: { embeds: [embed], allowed_mentions: { parse: [] } },
+      })) as { id?: unknown } | null;
+      return typeof message?.id === 'string' ? message.id : null;
+    } catch (error) {
+      logFailure('matchmaking post', error);
+      return null;
+    }
+  }
+
+  /** Replaces the embed of a matchmaking post (the game started, was taken or is no longer open). */
+  async editMatchmaking(messageId: string, embed: unknown): Promise<void> {
+    const matchmaking = this.#config?.matchmaking;
+    if (!matchmaking) return;
+    try {
+      await this.#call('PATCH', `/channels/${matchmaking.channelId}/messages/${messageId}`, {
+        bot: matchmaking.token,
+        json: { embeds: [embed], allowed_mentions: { parse: [] } },
+      });
+    } catch (error) {
+      if (!(error instanceof DiscordError && error.status === 404)) logFailure('matchmaking edit', error);
+    }
+  }
+
+  /** Removes a matchmaking post, when its player deletes their account or unlinks Discord. */
+  async deleteMatchmaking(messageId: string): Promise<void> {
+    const matchmaking = this.#config?.matchmaking;
+    if (!matchmaking) return;
+    try {
+      await this.#call('DELETE', `/channels/${matchmaking.channelId}/messages/${messageId}`, { bot: matchmaking.token });
+    } catch (error) {
+      if (!(error instanceof DiscordError && error.status === 404)) logFailure('matchmaking delete', error);
+    }
+  }
+
   /** The role mentioned an hour before each Arena, if set. */
   get arenaRoleId(): string | null {
     return this.#config?.arena?.roleId ?? null;
@@ -228,6 +284,7 @@ export class DiscordLinks {
     const row = this.#config ? this.#row(userId) : undefined;
     return {
       enabled: this.enabled,
+      matchmaking: this.matchmaking,
       link: row
         ? {
             discordName: row.discord_name,
@@ -246,15 +303,20 @@ export class DiscordLinks {
   }
 
   /** The Discord page that asks the player to authorize ligungi, with a single-use state tied to their account. */
-  authorizeUrl(userId: string): string {
+  authorizeUrl(userId: string, back: DiscordLinkBack | null = null): string {
     const config = this.#required();
     const now = this.#now();
     for (const [key, pending] of this.#states) if (pending.expiresAt < now) this.#states.delete(key);
     while (this.#states.size >= MAX_STATES) this.#states.delete(this.#states.keys().next().value!);
     const state = randomId(24);
-    this.#states.set(state, { userId, expiresAt: now + STATE_TTL_MS });
+    this.#states.set(state, { userId, expiresAt: now + STATE_TTL_MS, back });
     const params = new URLSearchParams({ client_id: config.clientId, response_type: 'code', redirect_uri: config.redirectUri, scope: SCOPES, state });
     return `${AUTHORIZE}?${params}`;
+  }
+
+  /** Where the player goes once the sign-in that `state` started ends: back to what they were doing, or the account page. */
+  backOf(state: string): DiscordLinkBack | null {
+    return this.#states.get(state)?.back ?? null;
   }
 
   dropState(state: string): void {

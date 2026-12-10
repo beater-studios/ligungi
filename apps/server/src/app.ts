@@ -13,6 +13,10 @@ import { Racers } from './racer.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerArenaRoutes } from './routes/arena.ts';
+import { registerScheduledRoutes } from './routes/scheduled.ts';
+import { ScheduledGames } from './scheduled.ts';
+import { MatchmakingPosts } from './matchmaking.ts';
+import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { registerDiscordActivityRoutes } from './routes/discordActivity.ts';
 import { registerDiscordRoutes } from './routes/discord.ts';
 import { registerModerationRoutes } from './routes/moderation.ts';
@@ -54,6 +58,8 @@ const TV_GAMES = 24;
 const TV_PUBLISH_MS = 500;
 /** How often the Arena schedule runs: reminders, start, pairings and the end. */
 const ARENA_TICK_MS = 2_000;
+/** How often the scheduled games are looked at: reminders, starts and no-shows. */
+const SCHEDULED_TICK_MS = 5_000;
 /** Changes to an Arena (a game ending, a player joining) are gathered and sent at most this often. */
 const ARENA_PUBLISH_MS = 250;
 /** Cloudflare Web Analytics: no cookies, aggregate only; its edge injects this script into the HTML. */
@@ -103,6 +109,8 @@ export interface App {
   readonly games: Games;
   readonly discord: DiscordLinks;
   readonly arenas: Arenas;
+  readonly scheduled: ScheduledGames;
+  readonly posts: MatchmakingPosts;
   close(): Promise<void>;
 }
 
@@ -311,7 +319,11 @@ const createDeps = (config: ServerConfig) => {
     random: Math.random,
     challengeStore,
     seekStore,
-    onSeeksChange: publishLobby,
+    onSeeksChange: () => {
+      publishLobby();
+      posts.reconcileSeeks();
+    },
+    onSeekStarted: (seekId, gameId) => posts.seekStarted(seekId, gameId),
     onChallengeChange: (challenge) => {
       hub.publish(`challenge:${challenge.id}`, (client) => ({
         t: 'challenge',
@@ -327,6 +339,39 @@ const createDeps = (config: ServerConfig) => {
       }
       pushTurn(room);
       publishLobby();
+    },
+    ratedBlocked: (userId) => scheduled.ratedBlocked(userId),
+  });
+
+  /** The games players chose to post in the Discord matchmaking channel. */
+  const posts: MatchmakingPosts = new MatchmakingPosts(db, discord, {
+    now: config.now,
+    origin: () => discord.siteOrigin ?? 'https://ligungi.org',
+    rating: (userId, mode) => {
+      const stored = users.rating(userId, mode);
+      return { rating: Math.round(stored.rating), provisional: stored.deviation > PROVISIONAL_DEVIATION };
+    },
+    seekOpen: (id) => lobby.seek(id) !== undefined,
+  });
+
+  const publishScheduledList = () => hub.publish('scheduled', (client) => ({ t: 'scheduled', list: scheduled.list(client.player.userId) }));
+  const scheduled: ScheduledGames = new ScheduledGames(db, games, users, {
+    now: config.now,
+    notice: (userId, kind, details) => notice(userId, kind, details),
+    // An open page shows the reminder in the bell; the devices are told only when no page of the site is open.
+    push: (userId, payload, ttlSeconds) => {
+      if (!connected(userId)) void push.send(userId, payload, { ttlSeconds, urgency: 'high', topic: payload.path.replaceAll('/', '-').slice(1) });
+    },
+    changed: (id) => {
+      hub.publish(`scheduled:${id}`, (client) => {
+        const game = scheduled.view(id, client.player.userId);
+        return game ? { t: 'scheduledGame', game } : { t: 'error', code: 'scheduledNotFound', message: ERROR_MESSAGES.scheduledNotFound };
+      });
+      posts.scheduledChanged(scheduled.view(id, null), id);
+    },
+    listChanged: publishScheduledList,
+    gameStarted: (room) => {
+      for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
     },
   });
 
@@ -510,6 +555,9 @@ const createDeps = (config: ServerConfig) => {
     arenas,
     arenaLimiter,
     publishArena,
+    scheduled,
+    publishScheduledList,
+    posts,
     stopArenaPublishing,
     ACTIVITY_INSTANCE,
     activityCaller,
@@ -523,12 +571,15 @@ export type AppDeps = ReturnType<typeof createDeps>;
 
 export const createApp = (config: ServerConfig): App => {
   const deps = createDeps(config);
+  // Live seeks do not survive a restart: their Discord posts are closed.
+  deps.posts.reconcileSeeks();
   const { activityCsp, activityOrigin, csp, db, engineCsp, discord, fromActivity, games, hub, lobby, sessionLimiter, sessions, toPlayer, twoFactor } = deps;
   let closing = false;
   const router = new Router();
   registerAuthRoutes(router, deps);
   registerAccountRoutes(router, deps);
   registerArenaRoutes(router, deps);
+  registerScheduledRoutes(router, deps);
   registerDiscordActivityRoutes(router, deps);
   registerDiscordRoutes(router, deps);
   registerModerationRoutes(router, deps);
@@ -698,12 +749,25 @@ export const createApp = (config: ServerConfig): App => {
   const arenaTick = setInterval(runArenas, ARENA_TICK_MS);
   arenaTick.unref();
 
+  const runScheduled = () => {
+    try {
+      deps.scheduled.tick();
+    } catch (error) {
+      console.error('scheduled games tick failed', error);
+    }
+  };
+  runScheduled();
+  const scheduledTick = setInterval(runScheduled, SCHEDULED_TICK_MS);
+  scheduledTick.unref();
+
   return {
     server,
     db,
     games,
     discord,
     arenas: deps.arenas,
+    scheduled: deps.scheduled,
+    posts: deps.posts,
     close: () =>
       new Promise<void>((resolve) => {
         closing = true;
@@ -711,6 +775,7 @@ export const createApp = (config: ServerConfig): App => {
         clearInterval(sessionSweep);
         clearInterval(challengeSweep);
         clearInterval(arenaTick);
+        clearInterval(scheduledTick);
         deps.stopArenaPublishing();
         for (const client of hub.clients()) client.socket.terminate();
         wss.close();

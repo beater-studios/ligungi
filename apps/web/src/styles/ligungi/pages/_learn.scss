@@ -276,3 +276,46 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.ligungi-learn__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+
+  .ligungi-learn__lessons {
+    margin-top: 0;
+  }
+}
+
+.ligungi-learn__terms {
+  margin-bottom: 1.25rem;
+}
+
+.ligungi-learn__names {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid $c-border;
+    text-align: start;
+  }
+
+  thead th {
+    color: $c-font-dim;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  tbody th {
+    color: $c-font-clear;
+    font-weight: 500;
+  }
+
+  td:first-child {
+    font-size: 1.15rem;
+  }
+}

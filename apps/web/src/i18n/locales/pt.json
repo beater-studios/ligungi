@@ -178,7 +178,20 @@
     "berserkUnavailable": "Só dá para usar o berserk numa partida da Arena, antes do seu primeiro lance.",
     "seasonNotFound": "Temporada não encontrada.",
     "pushDisabled": "Este servidor não envia notificações com o site fechado.",
-    "invalidPushSubscription": "O navegador enviou uma inscrição de notificações inválida."
+    "invalidPushSubscription": "O navegador enviou uma inscrição de notificações inválida.",
+    "invalidScheduleTime": "Escolha um horário entre 15 minutos e 7 dias a partir de agora.",
+    "scheduleNeedsClock": "Uma partida agendada é ao vivo: precisa de relógio.",
+    "tooManyScheduled": "Você já tem 3 partidas agendadas esperando. Jogue ou cancele uma antes.",
+    "scheduledNotFound": "Partida agendada não encontrada.",
+    "scheduledUnavailable": "Esta partida agendada não está mais aberta.",
+    "ownScheduled": "Você não pode se inscrever na sua própria partida agendada.",
+    "notInScheduled": "Você não faz parte desta partida agendada.",
+    "checkInClosed": "Dá para confirmar presença de 10 minutos antes do horário até 5 minutos depois.",
+    "scheduleBlocked": "Você faltou a partidas agendadas há pouco tempo, então não pode agendar nem se inscrever por um tempo.",
+    "ratedBlocked": "Você faltou a uma partida agendada ranqueada há pouco tempo, então as partidas ranqueadas estão fechadas para você por um tempo.",
+    "ratedScheduleNotAllowed": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a pelo menos 80% de 3 ou mais partidas agendadas.",
+    "discordPostUnavailable": "Este servidor não posta partidas no Discord.",
+    "discordPostTooSoon": "Você postou uma partida no Discord há menos de 10 minutos. Desmarque Avisar no Discord ou tente de novo daqui a pouco."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -561,7 +574,12 @@
       "text": "O ligungi é gratuito e sem anúncios, e vai continuar assim. Se você gosta de jogar aqui, pode ajudar a pagar o servidor e o domínio no Ko-fi da Beater Studios, o estúdio que faz o ligungi, onde a meta mostra para que vai o apoio.",
       "go": "Apoiar no Ko-fi",
       "close": "Fechar"
-    }
+    },
+    "scheduledTab": "Agendadas",
+    "noScheduled": "Nenhuma partida agendada. Use Criar uma partida e escolha Agendar para marcar uma no horário que for bom para você.",
+    "see": "Ver",
+    "joinTitle": "Entrar na partida de {name}?",
+    "joinGone": "Essa partida não está mais aberta. Escolha outra nas partidas abertas ou crie a sua."
   },
   "create": {
     "speed": "Ritmo",
@@ -587,7 +605,24 @@
     "createLink": "Criar link do desafio",
     "create": "Criar partida",
     "challengeTitle": "Desafiar {name}",
-    "sendChallenge": "Enviar desafio"
+    "sendChallenge": "Enviar desafio",
+    "when": "Quando",
+    "now": "Agora",
+    "schedule": "Agendar",
+    "scheduleLogin": "Entre para agendar uma partida",
+    "date": "Data",
+    "time": "Horário",
+    "scheduleHelp": "Seu fuso horário ({zone}). De 15 minutos a 7 dias à frente.",
+    "scheduleNote": "O primeiro a se inscrever fica com a partida. Vocês dois confirmam presença nos últimos 10 minutos e ela começa na hora.",
+    "ratedScheduleNote": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a 80% de pelo menos 3 partidas agendadas.",
+    "scheduleCreate": "Agendar a partida",
+    "discordPost": "Avisar no Discord",
+    "discordHelp": "Postada no #matchmaking do nosso Discord como @{name}, com o seu rating e o link da partida. É atualizada quando a partida começa ou é cancelada. Uma postagem a cada 10 minutos.",
+    "discordHelpScheduled": "Postada no #matchmaking do nosso Discord como @{name}, com o horário no fuso de cada leitor. É atualizada quando alguém se inscreve, quando começa ou se for cancelada.",
+    "discordUnlinked": "Vincule sua conta do Discord para postar a partida no #matchmaking. Você volta para cá com as suas escolhas mantidas.",
+    "discordPaused": "Você saiu do nosso servidor do Discord. Entre de novo para postar suas partidas lá.",
+    "discordLink": "Vincular Discord",
+    "discordJoin": "Entrar no Discord"
   },
   "challenge": {
     "title": "Desafio",
@@ -1900,17 +1935,100 @@
     "previousPiece": "Peça anterior",
     "nextPiece": "Próxima peça",
     "modesTitle": "Modos de jogo",
+    "questionsTitle": "Dúvidas comuns",
+    "glossaryTitle": "Glossário",
+    "termsLabel": "Termos do jogo",
+    "terms": {
+      "tower": {
+        "term": "Torre",
+        "text": "Duas ou três peças empilhadas numa casa. Ela é de quem tem a peça do topo, e só essa peça se move."
+      },
+      "tier": {
+        "term": "Nível (段, dan)",
+        "text": "A altura em que a peça está: 1 sozinha, 2 sobre uma peça, 3 sobre duas. Um nível maior alcança mais longe e pode capturar torres mais altas."
+      },
+      "stack": {
+        "term": "Empilhar (ツケ, tsuke)",
+        "text": "Mover uma peça para cima de outra, sua ou do adversário, em vez de capturá-la. Uma peça adversária embaixo da sua fica presa até você sair."
+      },
+      "capture": {
+        "term": "Capturar (取, tori)",
+        "text": "Tomar uma peça ou torre adversária: todas as peças adversárias dela saem do jogo para sempre, e as suas ficam embaixo da peça que capturou."
+      },
+      "hand": {
+        "term": "Mão",
+        "text": "As peças que um jogador não colocou no draft, que podem entrar no tabuleiro depois."
+      },
+      "drop": {
+        "term": "Colocar (新, arata)",
+        "text": "Pôr uma peça da mão no tabuleiro, até a fileira da sua peça mais avançada. Usa o seu turno."
+      },
+      "draft": {
+        "term": "Draft",
+        "text": "A preparação dos modos Intermediário e Avançado: os jogadores se alternam colocando peças no próprio território, começando pelo Marechal."
+      },
+      "done": {
+        "term": "Pronto (済み, sumi)",
+        "text": "O que um jogador declara para parar de colocar peças no draft. Quando o segundo jogador declara, o draft termina."
+      },
+      "territory": {
+        "term": "Território (自陣, jijin)",
+        "text": "As três fileiras mais próximas de um jogador, onde ele coloca peças durante o draft."
+      },
+      "jumpers": {
+        "term": "Peças que saltam",
+        "text": "O Canhão, o Arqueiro e o Mosqueteiro: no salto para a frente, passam sobre torres que não sejam mais altas que o nível em que estão."
+      },
+      "betrayal": {
+        "term": "Traição (寝返り, negaeri)",
+        "text": "O poder do Estrategista: ao empilhar sobre uma torre com peças adversárias, troca todas elas por peças iguais da sua mão."
+      },
+      "check": {
+        "term": "Xeque",
+        "text": "Um Marechal que uma peça adversária poderia capturar no lance seguinte."
+      },
+      "mate": {
+        "term": "Mate (詰み, tsumi)",
+        "text": "O jogador da vez não tem nenhum lance que deixe o Marechal a salvo, em xeque ou não, e perde."
+      },
+      "repetition": {
+        "term": "Repetição (千日手, sennichite)",
+        "text": "A mesma posição, com as mesmas mãos e o mesmo jogador da vez, pela quarta vez: a partida empata."
+      }
+    },
+    "namesTitle": "Nomes das peças",
+    "namesKanji": "Kanji",
+    "namesReading": "Leitura",
+    "namesHere": "Aqui",
+    "namesOther": "Também chamada de",
+    "namesNote": "Manuais, traduções e outros sites dão nomes diferentes a algumas peças. O kanji é sempre o mesmo.",
+    "otherNames": {
+      "samurai": "Guerreiro, Warrior",
+      "lancer": "Spear",
+      "rider": "Rider",
+      "spy": "Espião, Spy",
+      "soldier": "Pawn",
+      "tactician": "Captain"
+    },
     "sourcesTitle": "Fontes das regras",
     "tier": "nível {n}",
     "notes": {
       "marshal": "Se ficar sem lance seguro, você perde. Nada pode ser empilhado sobre ele.",
       "general": "Linhas retas ilimitadas, não mudam com o nível.",
-      "lieutenant": "Diagonais ilimitadas, não mudam com o nível.",
+      "lieutenant": "O espelho do General: diagonais ilimitadas, não mudam com o nível.",
+      "major": "Todas as direções, menos as duas diagonais de trás.",
+      "samurai": "Para a frente, nas diagonais da frente e para trás em linha reta. Nunca para os lados.",
+      "lancer": "Duas casas para a frente, uma nas diagonais da frente e uma para trás.",
+      "rider": "Uma cruz, mais longa para a frente e para trás do que para os lados. Não salta, ao contrário do cavalo do xadrez.",
+      "spy": "Só nas diagonais, duas casas já no nível 1.",
+      "fortress": "Para a frente, para os lados e nas diagonais de trás. Nunca para trás em linha reta nem nas diagonais da frente.",
+      "soldier": "Só para a frente ou para trás em linha reta.",
       "cannon": "Salta para frente sobre torres de altura igual ou menor.",
       "archer": "Atira em linha reta para frente e para as diagonais à frente, passando sobre torres de altura igual ou menor.",
       "musketeer": "Salta para frente sobre torres de altura igual ou menor.",
       "tactician": "Pode trair: ao empilhar sobre peças adversárias, troca todas por peças iguais da sua mão."
-    }
+    },
+    "sheetLink": "Imprimir o guia rápido"
   },
   "notices": {
     "unread": "Não lido",
@@ -1928,13 +2046,24 @@
     "arenaSoon": "A Arena semanal começa em 10 minutos.",
     "arenaResult": "Você terminou em {place}º de {players} na Arena semanal.",
     "arenaTrophy": "Você terminou em {place}º de {players} na Arena semanal e ganhou um troféu.",
-    "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil."
+    "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil.",
+    "scheduledJoined": "{name} se inscreveu na sua partida agendada.",
+    "scheduledLeft": "{name} saiu da sua partida agendada. Ela está aberta de novo.",
+    "scheduledCanceled": "{name} cancelou a partida agendada em que você se inscreveu.",
+    "scheduledHour": "Sua partida agendada contra {name} começa em uma hora.",
+    "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos. Confirme que está aqui.",
+    "scheduledMissed": "{name} não compareceu à sua partida agendada. Isso não conta contra você.",
+    "scheduledNoShowWarning": "Você faltou a uma partida agendada. Outra falta em 30 dias bloqueia as partidas agendadas por 24 horas.",
+    "scheduledNoShowDay": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 24 horas. Se ela era ranqueada, as ranqueadas também.",
+    "scheduledNoShowWeek": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 7 dias. Se ela era ranqueada, as ranqueadas também."
   },
   "notify": {
     "challenge": "{name} desafiou você",
     "gameStarted": "Sua partida começou",
     "gameStartedBody": "Abra o tabuleiro para jogar.",
-    "lastMove": "Último lance: {move}"
+    "lastMove": "Último lance: {move}",
+    "scheduledHour": "Sua partida agendada contra {name} começa em uma hora",
+    "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2295,6 +2424,10 @@
       "arena": {
         "title": "Arena semanal · ligungi",
         "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 2 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
+      },
+      "sheet": {
+        "title": "Guia rápido de Gungi para imprimir (regras oficiais) · ligungi",
+        "description": "Todas as peças do Gungi com o movimento nos níveis 1, 2 e 3, e as regras do turno, das torres e do fim da partida, numa página para imprimir."
       }
     },
     "subpages": {
@@ -2315,7 +2448,8 @@
       "game": "Partida de Gungi · ligungi",
       "challenge": "Desafio · ligungi",
       "moderation": "Moderação · ligungi",
-      "notFound": "Página não encontrada · ligungi"
+      "notFound": "Página não encontrada · ligungi",
+      "scheduled": "Partida agendada · ligungi"
     }
   },
   "discordActivity": {
@@ -2473,5 +2607,52 @@
     "resultCounts": "conta",
     "resultNotCounted": "não conta",
     "resultMissing": "não jogou"
+  },
+  "scheduled": {
+    "title": "Partida agendada",
+    "startsIn": "Começa em {time}",
+    "openSeat": "Vaga aberta",
+    "against": "contra {name}",
+    "attendance": "compareceu a {attended} de {total}",
+    "here": "presente",
+    "join": "Inscrever-se",
+    "loginToJoin": "<login>Entre</login> ou <signup>crie uma conta</signup> para se inscrever.",
+    "cancel": "Cancelar a partida",
+    "leave": "Sair",
+    "lateWarning": "Faltam menos de 30 minutos: sair agora conta como falta.",
+    "imHere": "Estou aqui",
+    "checkInOpens": "\"Estou aqui\" abre 10 minutos antes do horário.",
+    "checkInNow": "Confirme que está aqui. A partida começa na hora quando os dois tiverem confirmado; quem não confirmar até 5 minutos depois falta.",
+    "waitingOther": "Esperando {name} confirmar.",
+    "waitingStart": "Os dois confirmaram. A partida começa na hora.",
+    "waitingSignup": "Esperando alguém se inscrever.",
+    "started": "A partida começou.",
+    "toGame": "Ir para a partida",
+    "canceled": "Esta partida agendada foi cancelada.",
+    "missed": "Esta partida agendada não aconteceu: alguém não compareceu.",
+    "calendar": "Adicionar à agenda",
+    "calendarTitle": "Gungi no ligungi: {mode}, {clock}",
+    "calendarText": "Partida agendada. Confirme presença a partir de 10 minutos antes: {url}",
+    "creatorColor": "Cor de quem criou",
+    "howTitle": "Como funciona",
+    "how": "O primeiro a se inscrever fica com a partida.\nVocês dois confirmam presença a partir de 10 minutos antes. No horário, a partida começa sozinha.\nSair é livre até 30 minutos antes. Sair depois disso, ou não confirmar até 5 minutos após o horário, conta como falta.\nFalta nunca custa rating. A segunda em 30 dias fecha as partidas agendadas para você por 24 horas, a terceira por 7 dias. Numa partida ranqueada a falta conta em dobro e também fecha todas as partidas ranqueadas.",
+    "profileTitle": "Partidas agendadas",
+    "blockedUntil": "Você faltou a partidas agendadas há pouco tempo: pode agendar de novo em {date}.",
+    "ratedBlockedUntil": "Você faltou a uma partida agendada ranqueada: as ranqueadas abrem de novo em {date}."
+  },
+  "sheet": {
+    "title": "Gungi: guia de consulta rápida",
+    "legend": "Regras oficiais de 2022 · 25 peças por jogador · torres de até 3 (2 nos modos Introdução, Iniciante e Intermediário) · o topo de cada diagrama é a frente · cada nível mantém as casas dos níveis abaixo.",
+    "print": "Imprimir",
+    "back": "Página de regras",
+    "caption": "Como cada peça se move nos níveis 1, 2 e 3",
+    "piece": "Peça",
+    "turnTitle": "Um turno: uma ação",
+    "turn": "Mover para uma casa vazia ao alcance. Só o Canhão, o Arqueiro e o Mosqueteiro passam por cima de peças, no salto para a frente.\nCapturar (取) uma peça ou torre adversária: todas as peças adversárias dela saem do jogo.\nEmpilhar (ツケ) sobre uma peça ou torre, sua ou do adversário.\nColocar (新) uma peça da mão, até a fileira da sua peça mais avançada.",
+    "towersTitle": "Torres",
+    "towers": "Só a peça do topo se move.\nPara capturar ou empilhar, o seu nível precisa ser pelo menos a altura do alvo.\nNada fica em cima de um Marechal.\nO Estrategista trai: ao empilhar sobre peças adversárias, troca todas elas por peças iguais da sua mão.",
+    "endTitle": "Fim da partida",
+    "end": "Capture o Marechal adversário para vencer.\nSem lance que deixe o seu Marechal a salvo: você perde, em xeque ou não.\nA mesma posição pela quarta vez: empate.\nDesistência, tempo e acordo também encerram a partida.",
+    "site": "Jogue, aprenda e treine de graça em ligungi.org"
   }
 }

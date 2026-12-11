@@ -19,6 +19,7 @@ const settings = (overrides: Partial<GameSettings> = {}): GameSettings => ({
   daysPerMove: null,
   color: 'random',
   freeDraft: false,
+  randomFirst: false,
   ...overrides,
 });
 

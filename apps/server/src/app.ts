@@ -305,7 +305,8 @@ const createDeps = (config: ServerConfig) => {
   const seekStore = new SeekStore(db);
   const lobby: Lobby = new Lobby(games, users, {
     now: config.now,
-    random: Math.random,
+    // Called each time, not captured, so a test can fix the colors and the first player.
+    random: () => Math.random(),
     challengeStore,
     seekStore,
     onSeeksChange: () => {

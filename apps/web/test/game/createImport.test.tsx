@@ -5,7 +5,7 @@
 import { Game, formatGameRecord, moveToString, parseFen, toFen } from '@ligungi/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'preact/test-utils';
-import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
+import { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 
@@ -44,6 +44,7 @@ describe('creating a game', () => {
       daysPerMove: null,
       color: 'random',
       freeDraft: false,
+      randomFirst: false,
     });
     expect(window.location.pathname).toBe('/newgame1');
   });
@@ -105,10 +106,34 @@ describe('creating a game', () => {
     expect(document.querySelector('.ligungi-create__reset')).toBeNull();
   });
 
-  it('has no unofficial rules in the modes with a fixed setup', async () => {
+  it('offers in the modes with a fixed setup only the rules that apply there', async () => {
     await openCreate('Create a game', null);
     await choose('cg-mode', 'Beginner');
-    expect(document.querySelector('.ligungi-disclosure')).toBeNull();
+    expect(document.querySelector('#cg-draft')).toBeNull();
+    expect(document.querySelector('#cg-first')).not.toBeNull();
+  });
+
+  it('draws who starts when asked, says so under the color, and never in a rated game', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game');
+    await choose('cg-rated', 'Casual');
+    expect(pageText()).toContain('White moves first.');
+    await pick(find<HTMLSelectElement>('#cg-first'), 'true');
+    expect(find('.ligungi-disclosure__badge').textContent).toBe('1 on');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('first player drawn');
+    expect(pageText()).toContain('Who starts is drawn when the game starts.');
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    expect(find('.ligungi-disclosure__badge').textContent).toBe('2 on');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('free draft · first player drawn');
+    // Going rated sets both back to the rulebook.
+    await choose('cg-rated', 'Rated');
+    expect(pageText()).toContain('White moves first.');
+    await choose('cg-rated', 'Casual');
+    expect(find<HTMLSelectElement>('#cg-first').value).toBe('false');
+    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('false');
+    await pick(find<HTMLSelectElement>('#cg-first'), 'true');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false, freeDraft: false, randomFirst: true });
   });
 
   it('makes a challenge link for a friend and opens it', async () => {

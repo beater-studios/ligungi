@@ -48,6 +48,7 @@
     "correspondence": "Correspondencia"
   },
   "freeDraftTag": "draft libre",
+  "randomFirstTag": "quien empieza sorteado",
   "freeDraftHint": "Cada jugador coloca piezas hasta declarar listo; el draft solo termina cuando los dos terminan.",
   "freeDraftLabel": "Cada jugador termina su draft",
   "done": "Listo",
@@ -64,6 +65,7 @@
     "unlimitedNotRated": "Las partidas sin reloj no son puntuables.",
     "invalidDraftOption": "Opción de draft no válida.",
     "ratedNeedsOfficialDraft": "Las partidas puntuables siguen la regla oficial del draft.",
+    "ratedNeedsWhiteFirst": "En las partidas puntuables, siempre empiezan las blancas.",
     "tooManyAttempts": "Demasiados intentos. Espera un minuto.",
     "invalidUsername": "Nombre de usuario: de 3 a 20 caracteres, letras, números, _ o -.",
     "invalidPassword": "La contraseña necesita al menos 8 caracteres.",
@@ -610,8 +612,7 @@
     "unlimitedNote": "Sin reloj, la partida no puede ser puntuada.",
     "type": "Tipo",
     "loginForRated": "Inicia sesión para jugar partidas puntuables",
-    "casualHelp": "No cambia tu puntuación.",
-    "casualRulesHelp": "No cambia tu puntuación, y puedes jugar con reglas no oficiales.",
+    "casualHelp": "No cambia tu puntuación, y puedes jugar con reglas no oficiales.",
     "ratedHelp": "Cambia tu puntuación y sigue siempre las reglas del libro.",
     "createLink": "Crear enlace del desafío",
     "create": "Crear partida",
@@ -641,6 +642,12 @@
       "draftBook": "Del libro",
       "draftFree": "Libre",
       "draftBookHelp": "El listo del segundo jugador termina el draft de los dos, como en el libro.",
+      "first": "Quién empieza",
+      "firstWhite": "Las blancas",
+      "firstDrawn": "Sorteo",
+      "firstWhiteHelp": "Siempre empiezan las blancas, como en el ajedrez.",
+      "firstDrawnHelp": "Se sortea al empezar la partida: las negras pueden empezar, como en el libro.",
+      "drawnStarts": "Quién empieza se sortea al empezar la partida.",
       "reset": "Volver a las reglas del libro"
     }
   },
@@ -762,7 +769,8 @@
     "heading": "{white} contra {black}",
     "winTitle": "{winner, select, white {Ganan las blancas} other {Ganan las negras}}",
     "drawTitle": "Tablas",
-    "byReason": "por {reason}"
+    "byReason": "por {reason}",
+    "blackStarts": "Empiezan las negras: quién empieza se sorteó."
   },
   "computer": {
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",
@@ -1909,7 +1917,7 @@
     "handTitle": "Piezas en la mano (新)",
     "hand": "Las piezas que no colocaste en el draft se quedan en la mano. En tu turno, en lugar de mover, puedes colocar una de ellas en una casilla vacía o sobre una pieza tuya, en cualquier fila hasta la de tu pieza más avanzada.",
     "setupTitle": "Preparación",
-    "setup": "Las blancas siempre empiezan. En los modos Introducción y Principiante, la posición inicial es fija. En los modos Intermedio y Avanzado, los jugadores se turnan para colocar piezas en su propio territorio, empezando por el Mariscal. Quien no quiera colocar más piezas declara <b>済み (listo)</b>. Si el primer jugador declara, el segundo puede seguir; cuando el segundo declara, el draft termina para los dos. En partidas casuales, quien crea la partida puede elegir la opción <b>draft libre</b>, en la que cada jugador coloca piezas hasta declarar listo y el draft solo termina cuando los dos terminan.",
+    "setup": "Empiezan las blancas (una partida casual puede sortear quién empieza, como en el libro). En los modos Introducción y Principiante, la posición inicial es fija. En los modos Intermedio y Avanzado, los jugadores se turnan para colocar piezas en su propio territorio, empezando por el Mariscal. Quien no quiera colocar más piezas declara <b>済み (listo)</b>. Si el primer jugador declara, el segundo puede seguir; cuando el segundo declara, el draft termina para los dos. En partidas casuales, quien crea la partida puede elegir la opción <b>draft libre</b>, en la que cada jugador coloca piezas hasta declarar listo y el draft solo termina cuando los dos terminan.",
     "movementTitle": "Movimiento de las piezas",
     "contents": "En esta página",
     "piecesHint": "Elige una pieza para ver hasta dónde llega en cada nivel de la torre y practicar en el tablero.",

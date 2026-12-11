@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EXTRA_TIME_SECONDS,
   type ChallengeView,
@@ -156,6 +156,27 @@ describe('playing online', () => {
     expect((await c.request<{ seekId?: string }>('POST', '/api/seeks', { ...seek, mode: 'advanced', freeDraft: false })).data.seekId).toBeTruthy();
     const other = await d.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', { ...seek, mode: 'advanced', freeDraft: true });
     expect(other.data.gameId).toBeUndefined();
+  });
+
+  it('draws who starts in a casual game when asked, so Black may place first', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const draw = vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    const { id, view } = await startGame(a, b, { ...casual, mode: 'advanced', color: 'white', randomFirst: true });
+    draw.mockRestore();
+    expect(view.firstPlayer).toBe('black');
+    b.send({ t: 'move', game: id, move: 'M*e9', ply: 0 });
+    expect((await b.waitGame(id, (g) => g.moves.length === 1)).moves).toEqual(['M*e9']);
+
+    // A seek that draws who starts is never paired with one where White starts.
+    const c = client();
+    const d = client();
+    await c.connect();
+    await d.connect();
+    const seek = { ...casual, mode: 'advanced', color: 'random' };
+    expect((await c.request<{ seekId?: string }>('POST', '/api/seeks', { ...seek, randomFirst: true })).data.seekId).toBeTruthy();
+    expect((await d.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', seek)).data.gameId).toBeUndefined();
   });
 
   it('requires an account for rated games', async () => {

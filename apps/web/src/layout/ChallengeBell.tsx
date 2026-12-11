@@ -6,7 +6,7 @@ import { DAY_MS, type ChallengeView, type GameSummary, type NoticeView } from '@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { incoming, noticeName, noticePath, noticeText, notices, turns } from '../game/challenges.ts';
-import { formatClock, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
+import { formatClock, modeText, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { useStore } from '../core/store.ts';
@@ -72,10 +72,7 @@ const Item = ({ challenge, onError }: { challenge: ChallengeView; onError: (mess
       <div class="ligungi-bell__body">
         <PlayerTag player={{ ...challenge.challenger, ratingDiff: null }} />
         <a class="ligungi-bell__chips" href={`/challenge/${challenge.id}`}>
-          <span class="ligungi-bell__chip">
-            {t.modes[settings.mode]}
-            {settings.freeDraft ? ` (${t.freeDraftTag})` : ''}
-          </span>
+          <span class="ligungi-bell__chip">{modeText(t, settings)}</span>
           <span class="ligungi-bell__chip" data-icon={icons.Clock}>
             {speedText(t, settings)}
           </span>

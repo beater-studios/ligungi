@@ -74,7 +74,8 @@ export class ScheduledGames {
   }
 
   #settings(row: Row): GameSettings {
-    return JSON.parse(row.settings) as GameSettings;
+    // Games scheduled before the option existed have no randomFirst: White starts, as it did then.
+    return { randomFirst: false, ...(JSON.parse(row.settings) as Omit<GameSettings, 'randomFirst'> & Partial<GameSettings>) };
   }
 
   /** The no-shows of the last `SCHEDULE.noShowDays`, rated ones counted twice, and the blocks they bring. */
@@ -324,6 +325,7 @@ export class ScheduledGames {
       timeControl: settings.timeControl,
       daysPerMove: null,
       freeDraft: settings.freeDraft,
+      firstPlayer: settings.randomFirst && Math.random() < 0.5 ? 'black' : 'white',
       players: creatorColor === 'white' ? { white: creator, black: opponent } : { white: opponent, black: creator },
     });
     this.#db.prepare(`update scheduled_games set status = 'started', game_id = ? where id = ?`).run(room.id, row.id);

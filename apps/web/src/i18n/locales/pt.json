@@ -48,6 +48,7 @@
     "correspondence": "Correspondência"
   },
   "freeDraftTag": "draft livre",
+  "randomFirstTag": "quem começa sorteado",
   "freeDraftHint": "Cada jogador coloca peças até declarar pronto; o draft só termina quando os dois terminam.",
   "freeDraftLabel": "Cada jogador termina seu draft",
   "done": "Pronto",
@@ -64,6 +65,7 @@
     "unlimitedNotRated": "Partidas sem relógio não valem rating.",
     "invalidDraftOption": "Opção de draft inválida.",
     "ratedNeedsOfficialDraft": "Partidas ranqueadas seguem a regra oficial do draft.",
+    "ratedNeedsWhiteFirst": "Em partidas ranqueadas, as brancas sempre começam.",
     "tooManyAttempts": "Muitas tentativas. Aguarde um minuto.",
     "invalidUsername": "Nome de usuário: 3 a 20 caracteres, letras, números, _ ou -.",
     "invalidPassword": "A senha precisa ter pelo menos 8 caracteres.",
@@ -610,8 +612,7 @@
     "unlimitedNote": "Sem relógio, a partida não pode ser ranqueada.",
     "type": "Tipo",
     "loginForRated": "Entre na sua conta para jogar ranqueadas",
-    "casualHelp": "Não muda o seu rating.",
-    "casualRulesHelp": "Não muda o seu rating, e você pode jogar com regras não oficiais.",
+    "casualHelp": "Não muda o seu rating, e você pode jogar com regras não oficiais.",
     "ratedHelp": "Muda o seu rating e segue sempre as regras do livro.",
     "createLink": "Criar link do desafio",
     "create": "Criar partida",
@@ -641,6 +642,12 @@
       "draftBook": "Do livro",
       "draftFree": "Livre",
       "draftBookHelp": "O pronto do segundo jogador encerra o draft dos dois, como no livro.",
+      "first": "Quem começa",
+      "firstWhite": "As brancas",
+      "firstDrawn": "Sorteio",
+      "firstWhiteHelp": "As brancas sempre começam, como no xadrez.",
+      "firstDrawnHelp": "Sorteado quando a partida começa: as pretas podem começar, como no livro.",
+      "drawnStarts": "Quem começa é sorteado no início da partida.",
       "reset": "Voltar às regras do livro"
     }
   },
@@ -762,7 +769,8 @@
     "heading": "{white} contra {black}",
     "winTitle": "{winner, select, white {Vitória do Branco} other {Vitória do Preto}}",
     "drawTitle": "Empate",
-    "byReason": "por {reason}"
+    "byReason": "por {reason}",
+    "blackStarts": "As pretas começam: quem começa foi sorteado."
   },
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",
@@ -1909,7 +1917,7 @@
     "handTitle": "Peças da mão (新)",
     "hand": "Peças que você não colocou no draft ficam na mão. Na sua vez, em vez de mover, você pode colocar uma delas numa casa vazia ou sobre uma peça sua, em qualquer fileira até a da sua peça mais avançada.",
     "setupTitle": "Preparação",
-    "setup": "As brancas sempre começam. Nos modos Introdução e Iniciante, a posição inicial é fixa. Nos modos Intermediário e Avançado, os jogadores se alternam colocando peças no próprio território, começando pelo Marechal. Quem não quiser colocar mais peças declara <b>済み (pronto)</b>. Se o primeiro jogador declarar, o segundo pode continuar; quando o segundo declara, o draft termina para os dois. Em partidas casuais, quem cria a partida pode escolher a opção <b>draft livre</b>, em que cada jogador coloca peças até declarar pronto e o draft só termina quando os dois terminam.",
+    "setup": "As brancas começam (uma partida casual pode sortear quem começa, como no livro). Nos modos Introdução e Iniciante, a posição inicial é fixa. Nos modos Intermediário e Avançado, os jogadores se alternam colocando peças no próprio território, começando pelo Marechal. Quem não quiser colocar mais peças declara <b>済み (pronto)</b>. Se o primeiro jogador declarar, o segundo pode continuar; quando o segundo declara, o draft termina para os dois. Em partidas casuais, quem cria a partida pode escolher a opção <b>draft livre</b>, em que cada jogador coloca peças até declarar pronto e o draft só termina quando os dois terminam.",
     "movementTitle": "Movimento das peças",
     "contents": "Nesta página",
     "piecesHint": "Escolha uma peça para ver até onde ela vai em cada nível da torre e treinar no tabuleiro.",

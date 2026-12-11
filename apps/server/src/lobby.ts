@@ -374,6 +374,7 @@ export class Lobby {
       timeControl: settings.timeControl,
       daysPerMove: settings.daysPerMove,
       freeDraft: settings.freeDraft,
+      firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
     // Players stop seeking live games once one starts, so they are never paired into two at once. A correspondence
@@ -419,6 +420,7 @@ const compatible = (a: GameSettings, b: GameSettings): boolean =>
   a.mode === b.mode &&
   a.rated === b.rated &&
   a.freeDraft === b.freeDraft &&
+  a.randomFirst === b.randomFirst &&
   sameTimeControl(a.timeControl, b.timeControl) &&
   a.daysPerMove === b.daysPerMove &&
   (a.color === 'random' || b.color === 'random' || a.color !== b.color);

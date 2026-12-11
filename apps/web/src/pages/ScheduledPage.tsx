@@ -10,7 +10,7 @@ import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
-import { speedText, useT } from '../i18n/index.ts';
+import { ruleTags, speedText, useT } from '../i18n/index.ts';
 import { RankTag } from '../players/Rank.tsx';
 import { attendanceText, icsFile, icsHref } from '../scheduled/scheduled.ts';
 
@@ -107,7 +107,7 @@ export const ScheduledPage = ({ id }: { id: string }) => {
   const tiles: Array<[string, string]> = [
     [t.common.mode, t.modes[settings.mode]],
     [t.challenge.time, speedText(t, settings)],
-    [t.challenge.type, `${settings.rated ? t.rated : t.casual}${settings.freeDraft ? ` · ${t.freeDraftTag}` : ''}`],
+    [t.challenge.type, [settings.rated ? t.rated : t.casual, ...ruleTags(t, settings)].join(' · ')],
     [role ? t.common.yourColor : s.creatorColor, t.colorChoices[color]],
   ];
 

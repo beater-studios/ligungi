@@ -252,3 +252,13 @@ describe('the clocks of a game', () => {
     expect(played.filter((name) => name === 'LowTime')).toEqual(['LowTime']);
   });
 });
+
+describe('who starts a game', () => {
+  it('says so in the game card when the draw gave Black the first move, and nothing when White starts', async () => {
+    await openGame(beginner({ firstPlayer: 'black' }));
+    expect(find('.ligungi-game-info').textContent).toContain('Black starts: who starts was drawn.');
+    await resetSite();
+    await openGame(beginner());
+    expect(find('.ligungi-game-info').textContent).not.toContain('Black starts');
+  });
+});

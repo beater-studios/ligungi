@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - A press kit (`/press`, linked in the footer): the facts about ligungi, a short and a long description, its features, and the logos, artwork, link banners in the usual sizes (dark and light, with no words so they fit any site) and screenshots to download, with how to use them. In English, Portuguese and Spanish.
+- "Who starts" among the unofficial rules of casual games: drawn when the game starts, as in the rulebook, so Black may start; rated games always start with White. The lobby, challenges, scheduled games and the Discord post show it ("first player drawn"), the color choice says that who starts is drawn, and a game Black starts says so in its card.
 
 ### Changed
 

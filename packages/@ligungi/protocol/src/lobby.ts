@@ -15,13 +15,18 @@ export interface GameSettings {
   readonly timeControl: TimeControl | null;
   /** Correspondence: days each player has for every move (`CORRESPONDENCE_DAYS`); `null` for games played live. */
   readonly daysPerMove: number | null;
-  /** Color of the player who creates the seek or challenge. White always places first in the draft and moves first. */
+  /** Color of the player who creates the seek or challenge. White places first in the draft and moves first, unless `randomFirst`. */
   readonly color: ColorChoice;
   /**
    * Casual draft modes only: the draft ends when both players declare done, instead of the
    * rulebook rule where the second player's declaration ends it for both.
    */
   readonly freeDraft: boolean;
+  /**
+   * Casual games only: who starts (places first in the draft, or moves first in the fixed setups) is drawn when the
+   * game starts, as in the rulebook, so Black may start. Without it White always starts.
+   */
+  readonly randomFirst: boolean;
 }
 
 export interface SeekView {
@@ -91,6 +96,9 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   if (value.freeDraft !== undefined && typeof value.freeDraft !== 'boolean') return 'invalidDraftOption';
   const freeDraft = value.freeDraft === true && MODE_RULES[value.mode as Mode].draft;
   if (value.rated && freeDraft) return 'ratedNeedsOfficialDraft';
+  if (value.randomFirst !== undefined && typeof value.randomFirst !== 'boolean') return 'invalidSettings';
+  const randomFirst = value.randomFirst === true;
+  if (value.rated && randomFirst) return 'ratedNeedsWhiteFirst';
   return {
     mode: value.mode as Mode,
     rated: value.rated,
@@ -98,5 +106,6 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
     daysPerMove,
     color: value.color as ColorChoice,
     freeDraft,
+    randomFirst,
   };
 };

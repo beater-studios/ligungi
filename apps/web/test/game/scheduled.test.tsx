@@ -27,7 +27,15 @@ const seat = (name: string, overrides: Partial<ScheduledPlayer> = {}): Scheduled
 
 const scheduled = (overrides: Partial<ScheduledGameView> = {}): ScheduledGameView => ({
   id: 'sched001',
-  settings: { mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false },
+  settings: {
+    mode: 'advanced',
+    rated: false,
+    timeControl: { initial: 600, increment: 5 },
+    daysPerMove: null,
+    color: 'white',
+    freeDraft: false,
+    randomFirst: false,
+  },
   startsAt: Date.now() + 2 * 60 * MINUTE,
   creator: seat('bob', { attendance: { attended: 7, total: 8 } }),
   opponent: null,
@@ -126,6 +134,7 @@ describe('scheduling a game', () => {
       daysPerMove: null,
       color: 'random',
       freeDraft: false,
+      randomFirst: false,
       startsAt: new Date('2026-12-20T19:30').getTime(),
     });
     expect(window.location.pathname).toBe('/scheduled/sched001');

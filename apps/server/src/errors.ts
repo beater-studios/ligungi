@@ -20,6 +20,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   unlimitedNotRated: 400,
   invalidDraftOption: 400,
   ratedNeedsOfficialDraft: 400,
+  ratedNeedsWhiteFirst: 400,
   tooManyAttempts: 429,
   invalidUsername: 400,
   invalidPassword: 400,

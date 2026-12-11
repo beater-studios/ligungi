@@ -48,6 +48,7 @@
     "correspondence": "Correspondence"
   },
   "freeDraftTag": "free draft",
+  "randomFirstTag": "first player drawn",
   "freeDraftHint": "Each player places pieces until they declare done; the draft only ends when both are done.",
   "freeDraftLabel": "Each player finishes their own draft",
   "done": "Done",
@@ -64,6 +65,7 @@
     "unlimitedNotRated": "Games without a clock cannot be rated.",
     "invalidDraftOption": "Invalid draft option.",
     "ratedNeedsOfficialDraft": "Rated games follow the official draft rule.",
+    "ratedNeedsWhiteFirst": "In rated games, White always starts.",
     "tooManyAttempts": "Too many attempts. Wait a minute.",
     "invalidUsername": "Username: 3 to 20 characters, letters, digits, _ or -.",
     "invalidPassword": "The password needs at least 8 characters.",
@@ -610,8 +612,7 @@
     "unlimitedNote": "Without a clock, the game cannot be rated.",
     "type": "Type",
     "loginForRated": "Sign in to play rated games",
-    "casualHelp": "Doesn't change your rating.",
-    "casualRulesHelp": "Doesn't change your rating, and you can play unofficial rules.",
+    "casualHelp": "Doesn't change your rating, and you can play unofficial rules.",
     "ratedHelp": "Changes your rating and always follows the rulebook.",
     "createLink": "Create challenge link",
     "create": "Create game",
@@ -641,6 +642,12 @@
       "draftBook": "Rulebook",
       "draftFree": "Free",
       "draftBookHelp": "The second player's done ends the draft for both, as in the rulebook.",
+      "first": "Who starts",
+      "firstWhite": "White",
+      "firstDrawn": "Drawn",
+      "firstWhiteHelp": "White always starts, as in chess.",
+      "firstDrawnHelp": "Drawn when the game starts, so Black may start, as in the rulebook.",
+      "drawnStarts": "Who starts is drawn when the game starts.",
       "reset": "Back to the rulebook"
     }
   },
@@ -762,7 +769,8 @@
     "heading": "{white} against {black}",
     "winTitle": "{winner, select, white {White wins} other {Black wins}}",
     "drawTitle": "Draw",
-    "byReason": "by {reason}"
+    "byReason": "by {reason}",
+    "blackStarts": "Black starts: who starts was drawn."
   },
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
@@ -1909,7 +1917,7 @@
     "handTitle": "Pieces in hand (新)",
     "hand": "Pieces you did not place during the draft stay in your hand. On your turn, instead of moving, you can drop one of them on an empty square or on one of your pieces, on any row up to the row of your most advanced piece.",
     "setupTitle": "Setup",
-    "setup": "White always moves first. In the Introductory and Beginner modes the starting position is fixed. In the Intermediate and Advanced modes the players take turns placing pieces in their own territory, starting with the Marshal. A player who does not want to place more pieces declares <b>済み (done)</b>. If the first player declares, the second may keep going; when the second declares, the draft ends for both. In casual games, whoever creates the game can choose the <b>free draft</b> option, where each player places pieces until declaring done and the draft only ends when both are done.",
+    "setup": "White moves first (a casual game can draw who starts, as in the rulebook). In the Introductory and Beginner modes the starting position is fixed. In the Intermediate and Advanced modes the players take turns placing pieces in their own territory, starting with the Marshal. A player who does not want to place more pieces declares <b>済み (done)</b>. If the first player declares, the second may keep going; when the second declares, the draft ends for both. In casual games, whoever creates the game can choose the <b>free draft</b> option, where each player places pieces until declaring done and the draft only ends when both are done.",
     "movementTitle": "How the pieces move",
     "contents": "On this page",
     "piecesHint": "Pick a piece to see how far it reaches at each tower level and to practise on the board.",

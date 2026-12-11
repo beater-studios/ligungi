@@ -11,7 +11,15 @@ describe('a new scheduled game', () => {
   it('takes the settings of a live game and a time from 15 minutes to 7 days ahead', () => {
     const startsAt = now + SCHEDULE.minAheadMs;
     expect(parseSchedule({ ...live, startsAt }, now)).toEqual({
-      settings: { mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'random', freeDraft: false },
+      settings: {
+        mode: 'advanced',
+        rated: false,
+        timeControl: { initial: 600, increment: 5 },
+        daysPerMove: null,
+        color: 'random',
+        freeDraft: false,
+        randomFirst: false,
+      },
       startsAt,
     });
     expect(parseSchedule({ ...live, startsAt: now + SCHEDULE.maxAheadMs }, now)).not.toBeTypeOf('string');

@@ -76,4 +76,4 @@ Only when the whole position repeats for the fourth time: the pieces on the boar
 
 ## Does White always start? I learned that who starts is drawn.
 
-The rulebook draws who starts by dropping both Marshals on the center of the board, so either color may begin. Every mode is symmetric, so here we follow the chess convention: White always places first in the draft and moves first, and the colors are chosen or drawn when the game is created, which decides who starts just the same.
+The rulebook draws who starts by dropping both Marshals on the center of the board, so either color may begin. Every mode is symmetric, so here we follow the chess convention: White always places first in the draft and moves first, and the colors are chosen or drawn when the game is created, which decides who starts just the same. In a casual game you can also draw who starts, as in the rulebook, so Black may begin: open Unofficial rules when you create the game.

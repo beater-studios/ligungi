@@ -23,6 +23,8 @@ export interface NewGame {
   readonly daysPerMove: number | null;
   readonly freeDraft: boolean;
   readonly players: Record<Color, Player>;
+  /** Who places or moves first: White, unless a casual game drew Black (`GameSettings.randomFirst`). */
+  readonly firstPlayer?: Color;
   /** The Arena pairing this game, if any. */
   readonly arena?: string;
 }
@@ -111,7 +113,7 @@ export class Games {
         rated: game.rated,
         timeControl: game.timeControl,
         daysPerMove: game.daysPerMove,
-        firstPlayer: 'white',
+        firstPlayer: game.firstPlayer ?? 'white',
         freeDraft: game.freeDraft,
         seats: { white: seat('white'), black: seat('black') },
         createdAt: this.#options.now(),

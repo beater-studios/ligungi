@@ -27,9 +27,17 @@ export type SeekPostState = 'open' | 'started' | 'closed';
 
 const clock = (settings: GameSettings): string =>
   settings.daysPerMove ? `${settings.daysPerMove} days per move` : settings.timeControl ? formatTimeControl(settings.timeControl) : 'No clock';
-const title = (settings: GameSettings): string => [MODES[settings.mode], clock(settings), settings.rated ? 'Rated' : 'Casual'].join(' · ');
+/** The unofficial rules of a casual game come last, so whoever joins from Discord knows what they play. */
+const title = (settings: GameSettings): string =>
+  [
+    MODES[settings.mode],
+    clock(settings),
+    settings.rated ? 'Rated' : 'Casual',
+    ...(settings.freeDraft ? ['free draft'] : []),
+    ...(settings.randomFirst ? ['first player drawn'] : []),
+  ].join(' · ');
 const rating = (payload: PostPayload) => ({ name: 'Rating', value: `${payload.rating}${payload.provisional ? '?' : ''}`, inline: true });
-const footer = (scheduled: boolean) => ({ text: `Posted from ligungi.org · Create a game${scheduled ? ' > Schedule' : ''} > Post on Discord` });
+const footer = (scheduled: boolean) => ({ text: `Posted from ligungi.org · Create a game${scheduled ? ' > Schedule for later' : ''} > Post on Discord` });
 
 /**
  * The embed of a game posted in the matchmaking channel, in English like the bot's other posts. The player's @ shows

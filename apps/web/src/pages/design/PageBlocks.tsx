@@ -250,13 +250,29 @@ export const PageBlocksSection = () => (
           rooms: [
             {
               challengeId: 'design1',
-              settings: { mode: 'beginner', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'random', freeDraft: false },
+              settings: {
+                mode: 'beginner',
+                rated: false,
+                timeControl: { initial: 600, increment: 5 },
+                daysPerMove: null,
+                color: 'random',
+                freeDraft: false,
+                randomFirst: false,
+              },
               challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false },
               mine: false,
             },
             {
               challengeId: 'design2',
-              settings: { mode: 'advanced', rated: false, timeControl: { initial: 300, increment: 3 }, daysPerMove: null, color: 'white', freeDraft: false },
+              settings: {
+                mode: 'advanced',
+                rated: false,
+                timeControl: { initial: 300, increment: 3 },
+                daysPerMove: null,
+                color: 'white',
+                freeDraft: false,
+                randomFirst: false,
+              },
               challenger: { name: '', user: null, rating: null, provisional: false },
               mine: true,
             },

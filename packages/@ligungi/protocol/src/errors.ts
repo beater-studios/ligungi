@@ -18,6 +18,7 @@ export const ERROR_MESSAGES = {
   unlimitedNotRated: 'Partidas sem relógio não valem rating.',
   invalidDraftOption: 'Opção de draft inválida.',
   ratedNeedsOfficialDraft: 'Partidas ranqueadas seguem a regra oficial do draft.',
+  ratedNeedsWhiteFirst: 'Em partidas ranqueadas, as brancas sempre começam.',
   tooManyAttempts: 'Muitas tentativas. Aguarde um minuto.',
   invalidUsername: 'Nome de usuário: 3 a 20 caracteres, letras, números, _ ou -.',
   invalidPassword: 'A senha precisa ter pelo menos 8 caracteres.',

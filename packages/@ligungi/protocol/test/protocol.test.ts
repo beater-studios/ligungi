@@ -33,12 +33,25 @@ describe('protocol', () => {
   });
 
   it('validates game settings', () => {
-    const valid = { mode: 'advanced', rated: true, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'random', freeDraft: false };
+    const valid = {
+      mode: 'advanced',
+      rated: true,
+      timeControl: { initial: 600, increment: 5 },
+      daysPerMove: null,
+      color: 'random',
+      freeDraft: false,
+      randomFirst: false,
+    };
     expect(parseSettings(valid)).toEqual(valid);
     // Older pages still send who moves first; White always does now, so the field is dropped.
     expect(parseSettings({ ...valid, firstPlayer: 'black' })).toEqual(valid);
     expect(parseSettings({ ...valid, freeDraft: undefined })).toEqual(valid);
     expect(parseSettings({ ...valid, freeDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, randomFirst: true })).toBe('ratedNeedsWhiteFirst');
+    expect(parseSettings({ ...valid, randomFirst: 'yes' })).toBe('invalidSettings');
+    expect(parseSettings({ ...valid, rated: false, randomFirst: true })).toMatchObject({ randomFirst: true });
+    // Settings saved before the option existed have no field: White starts, as it did then.
+    expect(parseSettings({ ...valid, randomFirst: undefined })).toEqual(valid);
     expect(parseSettings({ ...valid, rated: false, freeDraft: true })).toMatchObject({ freeDraft: true });
     expect(parseSettings({ ...valid, rated: false, mode: 'intro', freeDraft: true })).toMatchObject({ freeDraft: false });
     expect(parseSettings({ ...valid, mode: 'chess' })).toBe('invalidMode');

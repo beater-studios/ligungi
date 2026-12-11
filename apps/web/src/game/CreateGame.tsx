@@ -18,7 +18,7 @@ import {
 } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { colorChoiceOptions, useT } from '../i18n/index.ts';
+import { colorChoiceOptions, ruleTags, useT } from '../i18n/index.ts';
 import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -70,6 +70,7 @@ interface Draft {
   readonly rated: boolean;
   readonly color: ColorChoice;
   readonly freeDraft: boolean;
+  readonly randomFirst: boolean;
   readonly when: When;
   readonly date: string;
   readonly time: string;
@@ -110,6 +111,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [rated, setRated] = useState(draft?.rated ?? Boolean(user));
   const [color, setColor] = useState<ColorChoice>(draft?.color ?? 'random');
   const [freeDraft, setFreeDraft] = useState(draft?.freeDraft ?? false);
+  const [randomFirst, setRandomFirst] = useState(draft?.randomFirst ?? false);
   const [when, setWhen] = useState<When>(draft?.when ?? 'now');
   const [date, setDate] = useState(() => draft?.date ?? localDate(defaultStart()));
   const [time, setTime] = useState(() => draft?.time ?? localTime(defaultStart()));
@@ -122,6 +124,8 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const draftMode = MODE_RULES[mode].draft;
   const ranked = canRate && rated;
   const free = draftMode && freeDraft && !ranked;
+  const drawn = randomFirst && !ranked;
+  const tags = ruleTags(t, { freeDraft: free, randomFirst: drawn });
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
@@ -144,7 +148,24 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
 
   /** Linking leaves the site: the choices wait in the session for the way back. */
   const keepDraft = () => {
-    const kept: Draft = { mode, speed, days, minutes, increment, clockTouched, clockKind, byoyomi, periods, rated, color, freeDraft, when, date, time };
+    const kept: Draft = {
+      mode,
+      speed,
+      days,
+      minutes,
+      increment,
+      clockTouched,
+      clockKind,
+      byoyomi,
+      periods,
+      rated,
+      color,
+      freeDraft,
+      randomFirst,
+      when,
+      date,
+      time,
+    };
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify(kept));
     } catch {
@@ -166,6 +187,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       daysPerMove: speed === 'correspondence' ? days : null,
       color,
       freeDraft: free,
+      randomFirst: drawn,
     };
     try {
       if (scheduling) {
@@ -216,7 +238,9 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const pickRated = (next: boolean) => {
     setRated(next);
     // The unofficial rules are for casual games only; a rated game goes back to the rulebook.
-    if (next) setFreeDraft(false);
+    if (!next) return;
+    setFreeDraft(false);
+    setRandomFirst(false);
   };
 
   const pickClock = (kind: ClockKind) => {
@@ -250,7 +274,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
               { value: true, label: t.rated, disabled: !canRate, title: user ? '' : t.create.loginForRated },
             ]}
             onChange={pickRated}
-            help={ranked ? t.create.ratedHelp : draftMode ? t.create.casualRulesHelp : t.create.casualHelp}
+            help={ranked ? t.create.ratedHelp : t.create.casualHelp}
           />
           {scheduling && ranked && <p class="ligungi-create__note">{t.create.ratedScheduleNote}</p>}
         </div>
@@ -351,27 +375,47 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
             icon: <span class={`ligungi-choice__disc ligungi-choice__disc--${option.value}`} aria-hidden="true" />,
           }))}
           onChange={setColor}
-          help={t.common.whiteStarts}
+          help={drawn ? t.create.rules.drawnStarts : t.common.whiteStarts}
         />
 
-        {draftMode && !ranked && (
-          <Disclosure title={t.create.rules.title} {...(free ? { badge: t.create.rules.active(1), summary: t.freeDraftTag } : {})}>
+        {!ranked && (
+          <Disclosure title={t.create.rules.title} {...(tags.length > 0 ? { badge: t.create.rules.active(tags.length), summary: tags.join(' · ') } : {})}>
             <p class="ligungi-create__note">{t.create.rules.intro}</p>
             <div class="ligungi-create__rules">
-              <Field label={t.create.rules.draft} htmlFor="cg-draft" help={free ? t.freeDraftHint : t.create.rules.draftBookHelp}>
+              {draftMode && (
+                <Field label={t.create.rules.draft} htmlFor="cg-draft" help={free ? t.freeDraftHint : t.create.rules.draftBookHelp}>
+                  <Select
+                    id="cg-draft"
+                    value={free}
+                    options={[
+                      { value: false, label: t.create.rules.draftBook },
+                      { value: true, label: t.create.rules.draftFree },
+                    ]}
+                    onChange={setFreeDraft}
+                  />
+                </Field>
+              )}
+              <Field label={t.create.rules.first} htmlFor="cg-first" help={drawn ? t.create.rules.firstDrawnHelp : t.create.rules.firstWhiteHelp}>
                 <Select
-                  id="cg-draft"
-                  value={free}
+                  id="cg-first"
+                  value={drawn}
                   options={[
-                    { value: false, label: t.create.rules.draftBook },
-                    { value: true, label: t.create.rules.draftFree },
+                    { value: false, label: t.create.rules.firstWhite },
+                    { value: true, label: t.create.rules.firstDrawn },
                   ]}
-                  onChange={setFreeDraft}
+                  onChange={setRandomFirst}
                 />
               </Field>
             </div>
-            {free && (
-              <button type="button" class="button button-empty ligungi-create__reset" onClick={() => setFreeDraft(false)}>
+            {tags.length > 0 && (
+              <button
+                type="button"
+                class="button button-empty ligungi-create__reset"
+                onClick={() => {
+                  setFreeDraft(false);
+                  setRandomFirst(false);
+                }}
+              >
                 {t.create.rules.reset}
               </button>
             )}

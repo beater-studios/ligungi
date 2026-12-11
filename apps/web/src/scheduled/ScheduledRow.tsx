@@ -4,7 +4,7 @@
 import type { ScheduledGameView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { speedText, useT } from '../i18n/index.ts';
+import { modeText, speedText, useT } from '../i18n/index.ts';
 import { RankTag } from '../players/Rank.tsx';
 import { attendanceText, scheduledShort } from './scheduled.ts';
 
@@ -13,7 +13,7 @@ export const ScheduledRow = ({ game, onJoin }: { game: ScheduledGameView; onJoin
   const t = useT();
   const { settings, creator } = game;
   const when = scheduledShort(t, game.startsAt);
-  const mode = `${t.modes[settings.mode]}${settings.freeDraft ? ` (${t.freeDraftTag})` : ''}`;
+  const mode = modeText(t, settings);
   const kind = settings.rated ? t.rated : t.casual;
   const attendance = attendanceText(t, creator);
   const mine = game.role !== null;

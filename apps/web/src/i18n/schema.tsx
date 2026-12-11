@@ -85,6 +85,7 @@ export const SCHEMA = {
   'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),
+  'account.linkRemove': text<[site: string]>('site'),
   'account.discord.linked': text<[name: string]>('name'),
   'account.discord.rank': text<[rank: string]>('rank'),
   'account.discord.verified': text<[role: string]>('role'),
@@ -199,7 +200,10 @@ export const SCHEMA = {
   'friends.login': rich<[]>(AUTH),
   'friends.summary': rich<[n: number, online: number]>({ strong, online: onlineCount }, 'n', 'online'),
 
+  'create.rules.active': text<[n: number]>('n'),
   'info.updated': text<[date: string]>('date'),
+  'press.downloadLabel': text<[name: string, size: string]>('name', 'size'),
+  'press.themed': text<[name: string, theme: string]>('name', 'theme'),
 
   'lessons.stage': text<[n: number]>('n'),
   'lessons.exerciseOf': text<[n: number, total: number]>('n', 'total'),
@@ -352,6 +356,10 @@ export const SCHEMA = {
   'sheet.turn': lines,
   'sheet.towers': lines,
   'sheet.end': lines,
+  'tour.offer.title': text<[name: string]>('name'),
+  'tour.offer.note': rich<[]>({ tours: internal('/tour') }),
+  'tour.progress': text<[n: number, total: number]>('n', 'total'),
+  'tour.page.meta': text<[n: number, page: string]>('n', 'page'),
   'scheduled.blockedUntil': text<[date: string]>('date'),
   'scheduled.ratedBlockedUntil': text<[date: string]>('date'),
 

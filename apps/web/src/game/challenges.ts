@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { opposite } from '@ligungi/engine';
+import { opposite, type Color } from '@ligungi/engine';
 import { NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { seasonLabel } from '../arena/arena.ts';
 import { formatClock, getT, playerName, settingsText, type Messages } from '../i18n/index.ts';
@@ -80,10 +80,14 @@ export const noticePath = (notice: NoticeView): string | null => {
   return null;
 };
 
-/** The notification for a game waiting for the viewer's move; the game page uses the same tag for a live game. */
-export const turnNotice = (game: Pick<GameSummary, 'id' | 'mode' | 'players' | 'turn' | 'deadlineIn'>, body?: string) => {
+/** The viewer's color in a game that waits on them, `null` if it does not (a blind draft being built waits on both). */
+export const waitingColor = (game: Pick<GameSummary, 'players' | 'waitingOn'>, userId: string | null): Color | null =>
+  userId === null ? null : (game.waitingOn.find((color) => game.players[color].user?.id === userId) ?? null);
+
+/** The notification for a game waiting for the move of `you`; the game page uses the same tag for a live game. */
+export const turnNotice = (game: Pick<GameSummary, 'id' | 'mode' | 'players' | 'deadlineIn'>, you: Color, body?: string) => {
   const t = getT();
-  const opponent = game.players[opposite(game.turn ?? 'white')];
+  const opponent = game.players[opposite(you)];
   const left = game.deadlineIn !== null ? ` · ${t.nav.timeLeft(formatClock(game.deadlineIn))}` : '';
   return {
     title: t.nav.turnAgainst(playerName(t, opponent)),
@@ -109,7 +113,8 @@ export const watchIncoming = (): void => {
     if (message.t === 'turns') {
       const arrived = turnsSeeded ? message.games.filter((game) => !waiting.has(game.id)) : [];
       if (arrived.length) playSound('notify');
-      for (const game of arrived) notify(turnNotice(game));
+      const me = session.get().user?.id ?? null;
+      for (const game of arrived) notify(turnNotice(game, waitingColor(game, me) ?? game.turn ?? 'white'));
       turnsSeeded = true;
       waiting = new Set(message.games.map((game) => game.id));
       turns.set(message.games);

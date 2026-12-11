@@ -5,7 +5,7 @@ import type { ChallengeView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { inActivity } from '../discord/activity.ts';
-import { playerName, speedText, useT } from '../i18n/index.ts';
+import { playerName, ruleTags, speedText, useT } from '../i18n/index.ts';
 import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
@@ -80,7 +80,7 @@ export const ChallengePage = ({ id }: { id: string }) => {
   const tiles: Array<[string, string]> = [
     [t.common.mode, t.modes[settings.mode]],
     [t.challenge.time, speedText(t, settings)],
-    [t.challenge.type, `${settings.rated ? t.rated : t.casual}${settings.freeDraft ? ` · ${t.freeDraftTag}` : ''}`],
+    [t.challenge.type, [settings.rated ? t.rated : t.casual, ...ruleTags(t, settings)].join(' · ')],
     [bystander ? t.challenge.challengerColor : t.common.yourColor, t.colorChoices[myColor]],
   ];
 

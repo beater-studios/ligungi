@@ -74,7 +74,16 @@ export class ScheduledGames {
   }
 
   #settings(row: Row): GameSettings {
-    return JSON.parse(row.settings) as GameSettings;
+    // Games scheduled before these options existed have none of them: the rulebook draft and White first, as then.
+    return {
+      randomFirst: false,
+      doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
+      blindDraft: false,
+      partialBetrayal: false,
+      ...(JSON.parse(row.settings) as Partial<GameSettings>),
+    } as GameSettings;
   }
 
   /** The no-shows of the last `SCHEDULE.noShowDays`, rated ones counted twice, and the blocks they bring. */
@@ -324,6 +333,11 @@ export class ScheduledGames {
       timeControl: settings.timeControl,
       daysPerMove: null,
       freeDraft: settings.freeDraft,
+      doneWithLast: settings.doneWithLast,
+      fullDraft: settings.fullDraft,
+      afterDraft: settings.afterDraft,
+      partialBetrayal: settings.partialBetrayal,
+      firstPlayer: settings.randomFirst && Math.random() < 0.5 ? 'black' : 'white',
       players: creatorColor === 'white' ? { white: creator, black: opponent } : { white: opponent, black: creator },
     });
     this.#db.prepare(`update scheduled_games set status = 'started', game_id = ? where id = ?`).run(room.id, row.id);

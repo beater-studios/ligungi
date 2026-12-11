@@ -183,7 +183,20 @@ describe('the Discord Activity', () => {
       rooms: [
         {
           challengeId: 'chal0002',
-          settings: { mode: 'beginner', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false },
+          settings: {
+            mode: 'beginner',
+            rated: false,
+            timeControl: { initial: 600, increment: 5 },
+            daysPerMove: null,
+            color: 'white',
+            freeDraft: false,
+            doneWithLast: false,
+            fullDraft: false,
+            afterDraft: 'first',
+            blindDraft: false,
+            partialBetrayal: false,
+            randomFirst: false,
+          },
           challenger: { name: 'bob', user: { id: 'id-bob', name: 'bob' }, rating: 1600, provisional: false },
           mine: false,
         },

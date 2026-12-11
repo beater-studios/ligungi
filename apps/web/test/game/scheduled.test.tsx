@@ -27,7 +27,20 @@ const seat = (name: string, overrides: Partial<ScheduledPlayer> = {}): Scheduled
 
 const scheduled = (overrides: Partial<ScheduledGameView> = {}): ScheduledGameView => ({
   id: 'sched001',
-  settings: { mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false },
+  settings: {
+    mode: 'advanced',
+    rated: false,
+    timeControl: { initial: 600, increment: 5 },
+    daysPerMove: null,
+    color: 'white',
+    freeDraft: false,
+    doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
+    blindDraft: false,
+    partialBetrayal: false,
+    randomFirst: false,
+  },
   startsAt: Date.now() + 2 * 60 * MINUTE,
   creator: seat('bob', { attendance: { attended: 7, total: 8 } }),
   opponent: null,
@@ -101,14 +114,14 @@ describe('scheduling a game', () => {
 
   it('is not offered to visitors', async () => {
     await openCreate(null);
-    expect(option('cg-when', 'Schedule')?.disabled).toBe(true);
+    expect(find<HTMLInputElement>('#cg-schedule').disabled).toBe(true);
   });
 
   it('is a live game at a time in the player time zone', async () => {
     server.post('/api/scheduled', scheduled({ role: 'creator' })).get('/api/scheduled/sched001', scheduled({ role: 'creator' }));
     const form = await openCreate(ALICE);
     expect(document.querySelector('#cg-date')).toBeNull();
-    await choose('cg-when', 'Schedule');
+    await click(find('#cg-schedule'));
     expect(option('cg-speed', 'Correspondence')?.disabled).toBe(true);
     // Casual at first: rated ones need a record of showing up.
     expect(option('cg-rated', 'Casual')?.checked).toBe(true);
@@ -126,6 +139,12 @@ describe('scheduling a game', () => {
       daysPerMove: null,
       color: 'random',
       freeDraft: false,
+      doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
+      blindDraft: false,
+      partialBetrayal: false,
+      randomFirst: false,
       startsAt: new Date('2026-12-20T19:30').getTime(),
     });
     expect(window.location.pathname).toBe('/scheduled/sched001');
@@ -134,7 +153,7 @@ describe('scheduling a game', () => {
   it("shows the server's refusal and keeps the form open", async () => {
     server.post('/api/scheduled', failure(403, 'ratedScheduleNotAllowed', 'Rated scheduled games are for accounts at least 7 days old'));
     const form = await openCreate(ALICE);
-    await choose('cg-when', 'Schedule');
+    await click(find('#cg-schedule'));
     await submit(form);
     expect(find('form.ligungi-create .error').textContent).toContain('Rated scheduled games');
   });

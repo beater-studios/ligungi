@@ -176,6 +176,12 @@ describe('the notification bell', () => {
     daysPerMove: null,
     color: 'white',
     freeDraft: false,
+    doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
+    blindDraft: false,
+    partialBetrayal: false,
+    randomFirst: false,
   };
   const challenge = (id: string, overrides: Partial<ChallengeView> = {}): ChallengeView => ({
     id,
@@ -244,6 +250,17 @@ describe('the notification bell', () => {
     server.post('/api/notices/read', { ok: true });
     await click(bell());
     expect(server.callsTo('/api/notices/read', 'POST')).toHaveLength(1);
+  });
+
+  it('names the opponent of a blind draft being built, where the game waits on both players', async () => {
+    await openSite('/learn', { account: BOB });
+    server.push({
+      t: 'turns',
+      games: [gameSummary({ id: 'blind001', status: 'started', outcome: null, endedAt: null, turn: 'white', waitingOn: ['white', 'black'], daysPerMove: 3 })],
+    });
+    await settle();
+    await click(bell());
+    expect(find('.ligungi-bell').textContent).toContain('Your turn against alice');
   });
 
   it('accepts a challenge and opens its game, or declines it, and says why when that fails', async () => {

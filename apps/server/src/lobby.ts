@@ -373,7 +373,14 @@ export class Lobby {
       rated: settings.rated,
       timeControl: settings.timeControl,
       daysPerMove: settings.daysPerMove,
-      freeDraft: settings.freeDraft,
+      // A blind draft plays as a free draft once revealed.
+      freeDraft: settings.freeDraft || settings.blindDraft,
+      blindDraft: settings.blindDraft,
+      doneWithLast: settings.doneWithLast,
+      fullDraft: settings.fullDraft,
+      afterDraft: settings.afterDraft,
+      partialBetrayal: settings.partialBetrayal,
+      firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
     // Players stop seeking live games once one starts, so they are never paired into two at once. A correspondence
@@ -419,6 +426,12 @@ const compatible = (a: GameSettings, b: GameSettings): boolean =>
   a.mode === b.mode &&
   a.rated === b.rated &&
   a.freeDraft === b.freeDraft &&
+  a.doneWithLast === b.doneWithLast &&
+  a.fullDraft === b.fullDraft &&
+  a.afterDraft === b.afterDraft &&
+  a.blindDraft === b.blindDraft &&
+  a.partialBetrayal === b.partialBetrayal &&
+  a.randomFirst === b.randomFirst &&
   sameTimeControl(a.timeControl, b.timeControl) &&
   a.daysPerMove === b.daysPerMove &&
   (a.color === 'random' || b.color === 'random' || a.color !== b.color);

@@ -48,9 +48,18 @@
     "correspondence": "Correspondência"
   },
   "freeDraftTag": "draft livre",
+  "fullDraftTag": "draft completo",
+  "blindDraftTag": "draft às cegas",
+  "doneWithLastTag": "pronto com a última peça",
+  "partialBetrayalTag": "traição parcial",
+  "randomFirstTag": "quem começa sorteado",
+  "afterDraftTags": {
+    "second": "o segundo joga primeiro",
+    "finishedFirst": "quem terminou primeiro joga primeiro",
+    "finishedLast": "quem terminou por último joga primeiro"
+  },
   "freeDraftHint": "Cada jogador coloca peças até declarar pronto; o draft só termina quando os dois terminam.",
   "freeDraftLabel": "Cada jogador termina seu draft",
-  "freeDraftRatedHint": "Só em partidas casuais. Ranqueadas seguem a regra do livro.",
   "done": "Pronto",
   "errors": {
     "invalidSettings": "Configuração inválida.",
@@ -65,6 +74,8 @@
     "unlimitedNotRated": "Partidas sem relógio não valem rating.",
     "invalidDraftOption": "Opção de draft inválida.",
     "ratedNeedsOfficialDraft": "Partidas ranqueadas seguem a regra oficial do draft.",
+    "ratedNeedsWhiteFirst": "Em partidas ranqueadas, as brancas sempre começam.",
+    "blindDraftNeedsNoClock": "A montagem às cegas é só para partidas por correspondência ou sem relógio.",
     "tooManyAttempts": "Muitas tentativas. Aguarde um minuto.",
     "invalidUsername": "Nome de usuário: 3 a 20 caracteres, letras, números, _ ou -.",
     "invalidPassword": "A senha precisa ter pelo menos 8 caracteres.",
@@ -319,7 +330,10 @@
     "discord": "Discord",
     "reportProblem": "Reportar um problema",
     "contribute": "Contribuir",
-    "sites": "Sites semelhantes",
+    "sites": "Sites amigos",
+    "mentions": "Citações",
+    "press": "Kit de imprensa",
+    "tours": "Tours do site",
     "terms": "Condições de uso",
     "account": "Conta",
     "moderation": "Moderação",
@@ -376,15 +390,22 @@
     "bioHelp": "{used} de {max} caracteres. Só texto: endereços escritos aqui não viram links.",
     "country": "País",
     "noCountry": "Nenhum",
-    "socialTitle": "Redes sociais",
-    "otherGamesTitle": "Perfis em outros jogos",
     "gameNames": {
       "lichess": "Xadrez",
       "lishogi": "Shogi",
       "lidraughts": "Damas",
       "libaduk": "Go"
     },
-    "linksHelp": "Digite só o seu nome de usuário em cada site; o endereço completo é montado sozinho. Deixe vazio o que não usar.",
+    "linksHelp": "Aparecem como ícones no seu perfil. Digite só o seu nome de usuário em cada site; o endereço completo é montado sozinho.",
+    "aboutTitle": "Sobre você",
+    "linksTitle": "Links",
+    "linkAdd": "Adicionar link",
+    "linkAddChoose": "Escolha um site",
+    "linkRemove": "Remover {site}",
+    "unsaved": "Alterações ainda não salvas.",
+    "discard": "Descartar",
+    "previewTitle": "Como aparece no seu perfil",
+    "bioPreview": "Sua bio aparece aqui.",
     "linkInvalid": "Esse nome não é válido nesse site.",
     "profileSave": "Salvar perfil",
     "profileSaved": "Perfil salvo.",
@@ -516,6 +537,7 @@
     "draftCount": "{board} no tabuleiro · {hand} na mão",
     "draftDone": "pronto",
     "draftFreeNotice": "Draft livre: termina quando os dois declararem pronto.",
+    "draftFullNotice": "Draft completo: termina quando os dois colocarem todas as peças.",
     "draftBookNotice": "O draft termina quando o segundo jogador declarar pronto."
   },
   "home": {
@@ -602,14 +624,15 @@
     "unlimitedNote": "Sem relógio, a partida não pode ser ranqueada.",
     "type": "Tipo",
     "loginForRated": "Entre na sua conta para jogar ranqueadas",
+    "casualHelp": "Não muda o seu rating, e você pode jogar com regras não oficiais.",
+    "ratedHelp": "Muda o seu rating e segue sempre as regras do livro.",
     "createLink": "Criar link do desafio",
     "create": "Criar partida",
     "challengeTitle": "Desafiar {name}",
     "sendChallenge": "Enviar desafio",
-    "when": "Quando",
-    "now": "Agora",
-    "schedule": "Agendar",
     "scheduleLogin": "Entre para agendar uma partida",
+    "scheduleLater": "Agendar para mais tarde",
+    "scheduleLaterHelp": "Escolha o dia e a hora; a partida começa sozinha.",
     "date": "Data",
     "time": "Horário",
     "scheduleHelp": "Seu fuso horário ({zone}). De 15 minutos a 7 dias à frente.",
@@ -622,7 +645,51 @@
     "discordUnlinked": "Vincule sua conta do Discord para postar a partida no #matchmaking. Você volta para cá com as suas escolhas mantidas.",
     "discordPaused": "Você saiu do nosso servidor do Discord. Entre de novo para postar suas partidas lá.",
     "discordLink": "Vincular Discord",
-    "discordJoin": "Entrar no Discord"
+    "discordJoin": "Entrar no Discord",
+    "rules": {
+      "title": "Regras não oficiais",
+      "active": "{n, plural, one {# ativa} other {# ativas}}",
+      "intro": "Variações que a comunidade joga, fora do livro de regras. Só em partidas casuais, e quem entrar vê quais estão ativas antes de jogar.",
+      "draft": "Draft",
+      "draftBook": "Do livro",
+      "draftFree": "Livre",
+      "draftFull": "Completo",
+      "draftBlind": "Às cegas",
+      "draftBookHelp": "O pronto do segundo jogador encerra o draft dos dois, como no livro.",
+      "draftFullHelp": "Cada jogador coloca as 25 peças e ninguém declara pronto: a partida começa com as mãos vazias.",
+      "draftBlindHelp": "Os dois montam o exército ao mesmo tempo, sem ver o do outro, e tudo aparece quando os dois confirmarem.",
+      "draftBlindLive": "A montagem às cegas é para partidas por correspondência ou sem relógio.",
+      "after": "Primeiro lance",
+      "afterNames": {
+        "first": "Quem começou o draft",
+        "second": "Quem montou em segundo",
+        "finishedFirst": "Quem terminou primeiro",
+        "finishedLast": "Quem terminou por último"
+      },
+      "afterHelp": {
+        "first": "Quem colocou a primeira peça no draft faz o primeiro lance, como no livro.",
+        "second": "Depois do draft, quem montou em segundo faz o primeiro lance.",
+        "finishedFirst": "Depois do draft, quem terminou primeiro (declarou pronto ou colocou todas as peças) faz o primeiro lance.",
+        "finishedLast": "Depois do draft, quem terminou por último faz o primeiro lance."
+      },
+      "done": "Declarar pronto",
+      "doneTurn": "Numa vez própria",
+      "doneLast": "Com a última peça",
+      "doneTurnHelp": "O pronto ocupa uma vez inteira, no lugar de uma peça.",
+      "doneLastHelp": "Você declara pronto junto com a última peça, numa vez só, como no gungi.io.",
+      "betrayal": "Traição",
+      "betrayalAll": "Tudo ou nada",
+      "betrayalPartial": "Parcial",
+      "betrayalAllHelp": "O Estrategista troca todas as peças inimigas da torre ou nenhuma, como no livro.",
+      "betrayalPartialHelp": "O Estrategista pode trocar só parte das peças inimigas da torre: uma, ou todas.",
+      "first": "Quem começa",
+      "firstWhite": "As brancas",
+      "firstDrawn": "Sorteio",
+      "firstWhiteHelp": "As brancas sempre começam, como no xadrez.",
+      "firstDrawnHelp": "Sorteado quando a partida começa: as pretas podem começar, como no livro.",
+      "drawnStarts": "Quem começa é sorteado no início da partida.",
+      "reset": "Voltar às regras do livro"
+    }
   },
   "challenge": {
     "title": "Desafio",
@@ -742,7 +809,20 @@
     "heading": "{white} contra {black}",
     "winTitle": "{winner, select, white {Vitória do Branco} other {Vitória do Preto}}",
     "drawTitle": "Empate",
-    "byReason": "por {reason}"
+    "byReason": "por {reason}",
+    "blackStarts": "As pretas começam: quem começa foi sorteado.",
+    "doneNext": "Pronto com a próxima peça",
+    "doneNextHelp": "A próxima peça que você colocar também declara pronto.",
+    "doneWithLastNotice": "O pronto vem junto com a última peça de cada draft, numa vez só, como no gungi.io.",
+    "blind": {
+      "title": "Sua montagem às cegas",
+      "hint": "Monte o seu exército no tabuleiro. O adversário não vê as suas peças, nem você as dele, até os dois confirmarem.",
+      "confirm": "Confirmar minha montagem",
+      "waiting": "Montagem confirmada. Esperando o adversário confirmar a dele.",
+      "opponentReady": "O adversário já confirmou a montagem dele.",
+      "status": "Montagem às cegas: os dois montam o exército",
+      "notice": "Montagem às cegas: os dois montam o exército ao mesmo tempo, e tudo aparece quando os dois confirmarem."
+    }
   },
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",
@@ -898,6 +978,7 @@
     "blockConfirm": "Clique de novo para bloquear",
     "blockedNotice": "Você bloqueou este jogador: sem desafios, seguidores ou partidas entre vocês, e sem pareamento no lobby. Ele não é avisado.",
     "ratingsLabel": "Rating por modo",
+    "sectionsLabel": "Seções do perfil",
     "gamesTitle": "Partidas",
     "tabAll": "Todas",
     "tabRated": "Ranqueadas",
@@ -1928,7 +2009,7 @@
     "handTitle": "Peças da mão (新)",
     "hand": "Peças que você não colocou no draft ficam na mão. Na sua vez, em vez de mover, você pode colocar uma delas numa casa vazia ou sobre uma peça sua, em qualquer fileira até a da sua peça mais avançada.",
     "setupTitle": "Preparação",
-    "setup": "As brancas sempre começam. Nos modos Introdução e Iniciante, a posição inicial é fixa. Nos modos Intermediário e Avançado, os jogadores se alternam colocando peças no próprio território, começando pelo Marechal. Quem não quiser colocar mais peças declara <b>済み (pronto)</b>. Se o primeiro jogador declarar, o segundo pode continuar; quando o segundo declara, o draft termina para os dois. Em partidas casuais, quem cria a partida pode escolher a opção <b>draft livre</b>, em que cada jogador coloca peças até declarar pronto e o draft só termina quando os dois terminam.",
+    "setup": "As brancas começam (uma partida casual pode sortear quem começa, como no livro). Nos modos Introdução e Iniciante, a posição inicial é fixa. Nos modos Intermediário e Avançado, os jogadores se alternam colocando peças no próprio território, começando pelo Marechal. Quem não quiser colocar mais peças declara <b>済み (pronto)</b>. Se o primeiro jogador declarar, o segundo pode continuar; quando o segundo declara, o draft termina para os dois. Em partidas casuais, quem cria a partida pode escolher a opção <b>draft livre</b>, em que cada jogador coloca peças até declarar pronto e o draft só termina quando os dois terminam.",
     "movementTitle": "Movimento das peças",
     "contents": "Nesta página",
     "piecesHint": "Escolha uma peça para ver até onde ela vai em cada nível da torre e treinar no tabuleiro.",
@@ -2202,7 +2283,9 @@
       "remove": "tira\ntirar\nremove",
       "turn": "vez",
       "variation": "variante"
-    }
+    },
+    "doneNextOn": "A próxima peça que você colocar vai declarar pronto.",
+    "doneNextOff": "A próxima peça não vai mais declarar pronto."
   },
   "gameSearch": {
     "title": "Buscar partidas",
@@ -2342,8 +2425,20 @@
         "description": "Fale com a equipe do ligungi: dúvidas, sugestões e erros nas regras ou no site."
       },
       "sites": {
-        "title": "Sites semelhantes · ligungi",
-        "description": "Outros sites gratuitos de jogos de tabuleiro feitos sobre o lila, como o lichess, o lishogi e o lidraughts, e mais."
+        "title": "Sites amigos · ligungi",
+        "description": "Os parceiros do ligungi, a The Hunters' Tavern e um tabuleiro de Gungi feito no Brasil, e outros sites gratuitos sobre o lila, como o lichess."
+      },
+      "mentions": {
+        "title": "Citações · ligungi",
+        "description": "Onde publicamos o ligungi: bancos de jogos como BoardGameGeek, IGDB e IndieDB, Product Hunt e posts no Reddit."
+      },
+      "press": {
+        "title": "Kit de imprensa · ligungi",
+        "description": "Dados, descrições, logos, artes, banners e capturas de tela do ligungi, livres para usar ao escrever sobre ele ou divulgá-lo."
+      },
+      "tour": {
+        "title": "Tours do site · ligungi",
+        "description": "Passeios guiados e curtos pelo ligungi: onde jogar, treinar e acompanhar suas partidas, passo a passo em cada página."
       },
       "terms": {
         "title": "Condições de uso · ligungi",
@@ -2654,5 +2749,254 @@
     "endTitle": "Fim da partida",
     "end": "Capture o Marechal adversário para vencer.\nSem lance que deixe o seu Marechal a salvo: você perde, em xeque ou não.\nA mesma posição pela quarta vez: empate.\nDesistência, tempo e acordo também encerram a partida.",
     "site": "Jogue, aprenda e treine de graça em ligungi.org"
+  },
+  "press": {
+    "download": "Baixar",
+    "downloadLabel": "Baixar {name}, {size}",
+    "themed": "{name}, {theme}",
+    "themes": {
+      "dark": "escuro",
+      "light": "claro"
+    },
+    "groups": {
+      "logos": "Logos",
+      "art": "Artes",
+      "banners": "Banners",
+      "screenshots": "Capturas de tela"
+    },
+    "intros": {
+      "logos": "Com fundo transparente. O ícone é a pilha de discos sozinha, para espaços pequenos.",
+      "art": "Key art, capas e um infográfico sobre como se joga Gungi.",
+      "banners": "Para pôr um link para o ligungi num site ou perfil, nos tamanhos de costume, em versão escura e clara. Não têm palavras em nenhum idioma, então servem para qualquer site.",
+      "screenshots": "O site em inglês, como está hoje."
+    },
+    "names": {
+      "logoColor": "Logo, para fundos claros",
+      "logoWhite": "Logo, branco",
+      "logoBlack": "Logo, preto",
+      "icon": "Ícone",
+      "keyartLogo": "Key art com o logo",
+      "keyart": "Key art",
+      "cover": "Capa",
+      "coverSquare": "Capa quadrada",
+      "infographic": "Infográfico",
+      "banner": "Banner",
+      "button": "Botão",
+      "header": "Cabeçalho de perfil",
+      "wideBanner": "Banner largo",
+      "home": "Página inicial",
+      "puzzle": "Puzzles",
+      "lessons": "Lições",
+      "rules": "Regras",
+      "practice": "Prática, com peças em kanji",
+      "tv": "Gungi TV"
+    }
+  },
+  "tour": {
+    "offer": {
+      "eyebrow": "Tour do site · 1 minuto",
+      "title": "Boas-vindas ao ligungi, {name}!",
+      "text": "Em um minuto mostramos onde criar partidas, treinar e acompanhar seus jogos. Se preferir explorar por conta própria, pode pular.",
+      "start": "Começar o tour",
+      "later": "Agora não",
+      "note": "Você pode começar este e outros tours quando quiser em <tours>Tours do site</tours>, no rodapé."
+    },
+    "close": "Fechar o tour",
+    "progress": "{n} de {total}",
+    "back": "Voltar",
+    "next": "Próximo",
+    "skip": "Pular o tour",
+    "finish": "Concluir",
+    "lessons": "Ir para as lições",
+    "page": {
+      "title": "Tours do site",
+      "intro": "Passeios curtos que mostram cada parte do site. Cada um abre na própria página e destaca só o que importa em cada passo. Você pode sair quando quiser.",
+      "done": "Concluído",
+      "start": "Começar",
+      "again": "Refazer",
+      "meta": "{n, plural, one {# passo} other {# passos}} · começa em: {page}"
+    },
+    "tours": {
+      "start": {
+        "title": "Primeiros passos",
+        "text": "Partida rápida, criar partidas, partidas abertas, o menu, as notificações e a sua conta.",
+        "page": "Página inicial",
+        "steps": {
+          "quick": {
+            "title": "Partida rápida",
+            "text": "Escolha o modo e o ritmo, e o site encontra um adversário. A partida começa assim que alguém escolhe o mesmo."
+          },
+          "create": {
+            "title": "Criar uma partida",
+            "text": "Escolha o modo, o relógio e se a partida vale rating. Ela entra no lobby ou vira um link para chamar um amigo, ou você joga contra o computador."
+          },
+          "open": {
+            "title": "Partidas abertas",
+            "text": "Partidas que outros jogadores criaram e esperam um adversário: em tempo real, por correspondência (dias por lance) ou agendadas.",
+            "hint": "Clique em Correspondência para continuar."
+          },
+          "menu": {
+            "title": "O menu",
+            "text": "Jogar, Puzzles, Aprender, Comunidade, Assistir e Ferramentas, cada um com as suas páginas."
+          },
+          "bell": {
+            "title": "Notificações",
+            "text": "Desafios, sua vez nas partidas por correspondência e avisos do site chegam aqui."
+          },
+          "account": {
+            "title": "Sua conta",
+            "text": "Seu perfil, suas preferências (tabuleiro, peças, idioma, tema), o modo para leitores de tela e o botão de sair."
+          },
+          "tours": {
+            "title": "Tours do site",
+            "text": "Este tour e os das outras páginas ficam aqui. Para aprender as regras do Gungi, as lições ensinam jogando."
+          }
+        }
+      },
+      "game": {
+        "title": "Uma partida",
+        "text": "O tabuleiro, as peças na mão, o draft, a lista de lances e as ações da partida, numa partida contra o computador.",
+        "page": "Jogar contra o computador",
+        "steps": {
+          "level": {
+            "title": "A força do computador",
+            "text": "Do nível 1, que joga quase ao acaso, ao nível 5, que pensa alguns lances à frente."
+          },
+          "mode": {
+            "title": "O modo",
+            "text": "Introdução e Iniciante começam de uma posição montada. Intermediário e Avançado começam pelo draft, em que cada jogador monta o seu exército."
+          },
+          "play": {
+            "title": "Começar",
+            "text": "Com o relógio e a sua cor escolhidos mais abaixo, a partida começa.",
+            "hint": "Clique em Começar para continuar."
+          },
+          "board": {
+            "title": "O tabuleiro",
+            "text": "Clique numa peça e depois no destino. As peças se empilham em torres, e quanto mais alta a peça, mais longe ela alcança."
+          },
+          "hand": {
+            "title": "Peças na mão",
+            "text": "Colocar uma peça da mão no tabuleiro também é um lance. Nos modos com draft, você monta o seu exército daqui."
+          },
+          "panels": {
+            "title": "O painel da torre",
+            "text": "Passe o mouse ou toque numa casa para ver a torre dela, de cima para baixo. No draft, ele também mostra quantas peças cada jogador ainda tem para colocar."
+          },
+          "moves": {
+            "title": "Os lances",
+            "text": "Todos os lances da partida. Volte para ver uma posição anterior, gire o tabuleiro ou abra a partida na análise."
+          },
+          "controls": {
+            "title": "Ações da partida",
+            "text": "Aqui, voltar um lance. Contra uma pessoa, é aqui também que você propõe empate, desiste ou pede revanche."
+          }
+        }
+      },
+      "train": {
+        "title": "Treinar",
+        "text": "Os puzzles: o objetivo, jogar a solução, os temas e os modos contra o relógio.",
+        "page": "Puzzles",
+        "steps": {
+          "task": {
+            "title": "O objetivo",
+            "text": "O que o puzzle pede (um mate em poucos lances, ganhar material) e quem joga."
+          },
+          "board": {
+            "title": "Jogue a solução",
+            "text": "Faça o lance no tabuleiro; o adversário responde. Um lance errado custa uma tentativa, não o puzzle."
+          },
+          "controls": {
+            "title": "Travou?",
+            "text": "Veja a solução ou tente de novo desde o início."
+          },
+          "filters": {
+            "title": "Temas e modos",
+            "text": "Treine um tipo de puzzle, ou um modo, de cada vez."
+          },
+          "runs": {
+            "title": "Outros jeitos de treinar",
+            "text": "O puzzle do dia, o Streak (até o primeiro erro), o Storm (contra o relógio) e o Racer (contra outros jogadores)."
+          }
+        }
+      },
+      "analysis": {
+        "title": "Análise",
+        "text": "O tabuleiro de análise: lances livres, variantes, os controles e as ferramentas para carregar e salvar posições.",
+        "page": "Análise",
+        "steps": {
+          "board": {
+            "title": "Tabuleiro livre",
+            "text": "Jogue os lances dos dois lados para testar ideias; nada aqui conta como partida."
+          },
+          "moves": {
+            "title": "Lances e variantes",
+            "text": "Jogar outro lance a partir de uma posição anterior abre uma variante, guardada ao lado da linha principal."
+          },
+          "controls": {
+            "title": "Controles",
+            "text": "Girar o tabuleiro, voltar um lance, desenhar setas e andar pelos lances."
+          },
+          "tools": {
+            "title": "Posições e registros",
+            "text": "Uma posição nova em qualquer modo, um FEN para colar ou copiar, uma partida para importar e a exportação do que você jogou."
+          }
+        }
+      },
+      "arena": {
+        "title": "Arena e temporadas",
+        "text": "A Arena semanal: quando acontece, como pontua, como entrar e a classificação.",
+        "page": "Arena",
+        "steps": {
+          "info": {
+            "title": "A Arena da semana",
+            "text": "O modo, o relógio e a duração, e a temporada em que ela conta."
+          },
+          "how": {
+            "title": "Como funciona",
+            "text": "Você é pareado de novo assim que a sua partida termina. Vitórias seguidas valem mais, e você pode pausar entre as partidas."
+          },
+          "join": {
+            "title": "Entrar",
+            "text": "Entre antes de começar ou durante a Arena; é aqui também que você pausa e volta."
+          },
+          "facts": {
+            "title": "Jogadores e prêmios",
+            "text": "Quantos jogadores ela precisa para começar e os troféus dos melhores."
+          },
+          "players": {
+            "title": "Quem joga",
+            "text": "Os jogadores que entraram e, depois do início, a classificação com os resultados de cada um."
+          }
+        }
+      },
+      "settings": {
+        "title": "Preferências",
+        "text": "A aparência do tabuleiro e das peças, sons e notificações, como os lances aparecem e acessibilidade.",
+        "page": "Preferências",
+        "steps": {
+          "menu": {
+            "title": "Suas configurações",
+            "text": "As preferências e, com conta, o seu perfil, a privacidade, a segurança e os seus dados."
+          },
+          "appearance": {
+            "title": "Aparência",
+            "text": "Tema, tabuleiro, peças e cores, com uma prévia ao lado."
+          },
+          "game": {
+            "title": "Durante a partida",
+            "text": "Confirmação de lances, sons, notificações e como um toque numa torre a mostra."
+          },
+          "record": {
+            "title": "Como os lances aparecem",
+            "text": "A notação, os nomes das peças e o que a lista de lances mostra."
+          },
+          "accessibility": {
+            "title": "Acessibilidade",
+            "text": "O modo para leitores de tela, os lances lidos em voz alta e mais. Tudo fica salvo assim que você muda."
+          }
+        }
+      }
+    }
   }
 }

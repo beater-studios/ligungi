@@ -83,8 +83,13 @@ export interface Config {
    * paints the square. The board only reports the gesture; the page decides what it adds or erases.
    */
   onDraw: ((shape: Shape) => void) | null;
-  /** Brush of the shapes the user draws. */
+  /**
+   * Brush of the shapes the user draws. Holding Shift, Alt or both while drawing with the right button picks red,
+   * blue or orange instead, as on lichess.
+   */
   drawColor: string;
+  /** A press with the main button on a board that shows shapes: the page may erase them (as lichess does). */
+  onErase: (() => void) | null;
   /**
    * Taps draw instead of moving pieces, for touch screens: a tap picks the start square, a tap on another square
    * makes an arrow and a second tap on the same square paints it.

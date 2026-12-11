@@ -52,9 +52,16 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
   // A player can report their opponent from the game; a moderator can void a finished rated one.
   const rival = opponent ? view.players[opponent].user : null;
   const canVoid = moderator && view.status === 'ended' && view.rated && !view.voided;
-  const notices = [view.freeDraft ? t.freeDraftHint : null, notice, premove ? t.game.premove(moveToString(premove)) : null].filter(
-    (text): text is string => text !== null,
-  );
+  const notices = [
+    view.fullDraft ? t.create.rules.draftFullHelp : null,
+    view.blindDraft ? t.game.blind.notice : view.freeDraft ? t.freeDraftHint : null,
+    view.afterDraft !== 'first' ? t.create.rules.afterHelp[view.afterDraft] : null,
+    view.doneWithLast ? t.game.doneWithLastNotice : null,
+    view.partialBetrayal ? t.create.rules.betrayalPartialHelp : null,
+    view.firstPlayer === 'black' ? t.game.blackStarts : null,
+    notice,
+    premove ? t.game.premove(moveToString(premove)) : null,
+  ].filter((text): text is string => text !== null);
   return (
     <section class="ligungi-card ligungi-game-info">
       <div class="ligungi-game-info__block">

@@ -33,12 +33,65 @@ describe('protocol', () => {
   });
 
   it('validates game settings', () => {
-    const valid = { mode: 'advanced', rated: true, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'random', freeDraft: false };
+    const valid = {
+      mode: 'advanced',
+      rated: true,
+      timeControl: { initial: 600, increment: 5 },
+      daysPerMove: null,
+      color: 'random',
+      freeDraft: false,
+      doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
+      blindDraft: false,
+      partialBetrayal: false,
+      randomFirst: false,
+    };
     expect(parseSettings(valid)).toEqual(valid);
     // Older pages still send who moves first; White always does now, so the field is dropped.
     expect(parseSettings({ ...valid, firstPlayer: 'black' })).toEqual(valid);
     expect(parseSettings({ ...valid, freeDraft: undefined })).toEqual(valid);
     expect(parseSettings({ ...valid, freeDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, doneWithLast: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, doneWithLast: true })).toMatchObject({ doneWithLast: true });
+    // Only the draft modes have a done to declare.
+    expect(parseSettings({ ...valid, rated: false, mode: 'beginner', doneWithLast: true })).toMatchObject({ doneWithLast: false });
+    expect(parseSettings({ ...valid, fullDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, afterDraft: 'second' })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, afterDraft: 'sometimes' })).toBe('invalidDraftOption');
+    // A full draft has no done to declare, so the free draft and done with the last placement are dropped.
+    expect(parseSettings({ ...valid, rated: false, fullDraft: true, freeDraft: true, doneWithLast: true, afterDraft: 'finishedLast' })).toMatchObject({
+      fullDraft: true,
+      freeDraft: false,
+      doneWithLast: false,
+      afterDraft: 'finishedLast',
+    });
+    expect(parseSettings({ ...valid, rated: false, mode: 'beginner', fullDraft: true, afterDraft: 'second' })).toMatchObject({
+      fullDraft: false,
+      afterDraft: 'first',
+    });
+    // The blind draft: casual, without a live clock, a free draft once revealed, started by the first or second player.
+    const untimed = { ...valid, rated: false, timeControl: null };
+    expect(parseSettings({ ...valid, blindDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, blindDraft: true })).toBe('blindDraftNeedsNoClock');
+    expect(parseSettings({ ...untimed, blindDraft: true, afterDraft: 'finishedFirst' })).toBe('invalidDraftOption');
+    expect(parseSettings({ ...untimed, blindDraft: true, freeDraft: true, doneWithLast: true, afterDraft: 'second' })).toMatchObject({
+      blindDraft: true,
+      freeDraft: false,
+      doneWithLast: false,
+      afterDraft: 'second',
+    });
+    expect(parseSettings({ ...untimed, blindDraft: true, fullDraft: true })).toMatchObject({ blindDraft: false, fullDraft: true });
+    expect(parseSettings({ ...valid, partialBetrayal: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, partialBetrayal: 1 })).toBe('invalidSettings');
+    expect(parseSettings({ ...valid, rated: false, partialBetrayal: true })).toMatchObject({ partialBetrayal: true });
+    expect(parseSettings({ ...valid, rated: false, mode: 'intermediate', partialBetrayal: true })).toMatchObject({ partialBetrayal: false });
+    expect(parseSettings({ ...valid, partialBetrayal: undefined })).toEqual(valid);
+    expect(parseSettings({ ...valid, randomFirst: true })).toBe('ratedNeedsWhiteFirst');
+    expect(parseSettings({ ...valid, randomFirst: 'yes' })).toBe('invalidSettings');
+    expect(parseSettings({ ...valid, rated: false, randomFirst: true })).toMatchObject({ randomFirst: true });
+    // Settings saved before the option existed have no field: White starts, as it did then.
+    expect(parseSettings({ ...valid, randomFirst: undefined })).toEqual(valid);
     expect(parseSettings({ ...valid, rated: false, freeDraft: true })).toMatchObject({ freeDraft: true });
     expect(parseSettings({ ...valid, rated: false, mode: 'intro', freeDraft: true })).toMatchObject({ freeDraft: false });
     expect(parseSettings({ ...valid, mode: 'chess' })).toBe('invalidMode');

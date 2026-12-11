@@ -77,7 +77,7 @@ const draftProblems = (position: Position): PositionProblem[] => {
     if (position.board[square]!.some((piece) => relativeRank(square, piece.color) > 2)) problems.push({ kind: 'outsideDraftZone', square });
   }
   for (const color of COLORS) if (draftDone[color] && position.hands[color].marshal > 0) problems.push({ kind: 'doneWithMarshalInHand', color });
-  const over = position.freeDraft ? draftDone.white && draftDone.black : draftDone[opposite(position.firstPlayer)];
+  const over = position.freeDraft || position.fullDraft ? draftDone.white && draftDone.black : draftDone[opposite(position.firstPlayer)];
   if (over) problems.push({ kind: 'draftOver' });
   else if (draftDone[turn]) problems.push({ kind: 'doneToMove', color: turn });
   return problems;

@@ -117,6 +117,10 @@ const positionFromKomugiFen = (fen: string): Position => {
     turn: color(plain.turn),
     firstPlayer: 'white',
     freeDraft: false,
+    doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
+    partialBetrayal: false,
     draftDone: drafting ? { white: !plain.drafting.w, black: !plain.drafting.b } : { white: true, black: true },
   };
 };
@@ -256,6 +260,10 @@ describe('komugi bridge', () => {
       initialPosition('intermediate'),
       initialPosition('advanced', 'black'),
       initialPosition('advanced', 'white', { freeDraft: true }),
+      initialPosition('advanced', 'white', { doneWithLast: true }),
+      initialPosition('advanced', 'white', { fullDraft: true }),
+      initialPosition('advanced', 'white', { afterDraft: 'second' }),
+      initialPosition('advanced', 'white', { partialBetrayal: true }),
     ]) {
       expect(komugiPlays(position)).toBe(false);
       // The types refuse a plain Position; the checks hold at run time too.

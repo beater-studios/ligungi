@@ -3,12 +3,13 @@
 
 /* ===== Puzzle Streak and Storm (pages/PuzzleRunPage.tsx): the clock, score and combo beside the board, the played puzzles under it ===== */
 .ligungi-run {
+  // A block of the side card, which stacks its children: the clock keeps the flash beside the time.
   &__clock {
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.3rem 0.75rem;
-    width: 100%;
   }
 
   &__time {
@@ -133,7 +134,7 @@
   }
 
   &__heading {
-    margin: 0.4rem 0 0;
+    margin: 0;
     color: $c-font-dim;
     font-size: 0.8rem;
     font-weight: 600;

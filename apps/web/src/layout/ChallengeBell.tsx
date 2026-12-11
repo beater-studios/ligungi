@@ -5,8 +5,9 @@ import { opposite } from '@ligungi/engine';
 import { DAY_MS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { incoming, noticeName, noticePath, noticeText, notices, turns } from '../game/challenges.ts';
-import { formatClock, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
+import { incoming, noticeName, noticePath, noticeText, notices, turns, waitingColor } from '../game/challenges.ts';
+import { session } from '../core/session.ts';
+import { formatClock, modeText, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { useStore } from '../core/store.ts';
@@ -72,10 +73,7 @@ const Item = ({ challenge, onError }: { challenge: ChallengeView; onError: (mess
       <div class="ligungi-bell__body">
         <PlayerTag player={{ ...challenge.challenger, ratingDiff: null }} />
         <a class="ligungi-bell__chips" href={`/challenge/${challenge.id}`}>
-          <span class="ligungi-bell__chip">
-            {t.modes[settings.mode]}
-            {settings.freeDraft ? ` (${t.freeDraftTag})` : ''}
-          </span>
+          <span class="ligungi-bell__chip">{modeText(t, settings)}</span>
           <span class="ligungi-bell__chip" data-icon={icons.Clock}>
             {speedText(t, settings)}
           </span>
@@ -101,7 +99,8 @@ const Item = ({ challenge, onError }: { challenge: ChallengeView; onError: (mess
 /** A correspondence game waiting for the viewer's move: the opponent and how long is left, in warning color on the last day. */
 const Turn = ({ game }: { game: GameSummary }) => {
   const t = useT();
-  const opponent = playerName(t, game.players[opposite(game.turn ?? 'white')]);
+  const { user } = useStore(session);
+  const opponent = playerName(t, game.players[opposite(waitingColor(game, user?.id ?? null) ?? game.turn ?? 'white')]);
   const urgent = game.deadlineIn !== null && game.deadlineIn < DAY_MS;
   return (
     <li class="ligungi-bell__item ligungi-bell__item--turn">
@@ -170,7 +169,7 @@ export const ChallengeBell = () => {
   }, [shown]);
   const label = count ? `${t.nav.notifications} (${count})` : t.nav.notifications;
   return (
-    <div class={`ligungi-challenges${shown ? ' shown' : ''}`} ref={ref}>
+    <div class={`ligungi-challenges${shown ? ' shown' : ''}`} ref={ref} data-tour="bell">
       <button type="button" class="toggle link" title={label} aria-label={label} aria-expanded={shown} onClick={() => setShown(!shown)}>
         <span class="data-count" data-count={count} data-icon={icons.BellOutline} />
       </button>

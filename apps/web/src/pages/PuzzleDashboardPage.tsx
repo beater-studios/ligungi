@@ -9,6 +9,8 @@ import { RatingHistoryChart } from '../players/RatingHistoryChart.tsx';
 import { formatDate, useT } from '../i18n/index.ts';
 import { runRecords, usePuzzleRuns } from '../puzzles/puzzleRuns.ts';
 import { Records } from '../puzzles/Records.tsx';
+import { SideBlock, SideCard, SideHead } from '../components/SideCard.tsx';
+import { icons } from '../icons.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 
@@ -73,12 +75,12 @@ export const PuzzleDashboardPage = () => {
       {runs && (
         <div class="ligungi-puzzle-dashboard__runs">
           {PUZZLE_RUN_KINDS.map((kind) => (
-            <section key={kind} class="ligungi-card ligungi-game-info ligungi-run">
-              <h2>
-                <a href={`/${kind}`}>{t.puzzleRuns[kind]}</a>
-              </h2>
-              <Records records={runRecords(runs, kind)} />
-            </section>
+            <SideCard key={kind} class="ligungi-run">
+              <SideHead level={2} icon={kind === 'streak' ? icons.Fire : icons.Tornado} title={<a href={`/${kind}`}>{t.puzzleRuns[kind]}</a>} />
+              <SideBlock>
+                <Records records={runRecords(runs, kind)} />
+              </SideBlock>
+            </SideCard>
           ))}
         </div>
       )}

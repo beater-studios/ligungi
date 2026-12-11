@@ -48,7 +48,7 @@ export const Header = () => {
       <div class="site-title-nav">
         <input type="checkbox" id="tn-tg" class="topnav-toggle fullscreen-toggle" autocomplete="off" aria-label={t.nav.navigation} ref={toggle} />
         <label for="tn-tg" class="fullscreen-mask" />
-        <label for="tn-tg" class="hbg">
+        <label for="tn-tg" class="hbg" data-tour="menu">
           <span class="hbg__in" />
         </label>
         <a class="site-title" href="/">
@@ -58,7 +58,7 @@ export const Header = () => {
           </div>
         </a>
         {inActivity && <ActivitySwitch />}
-        <nav id="topnav" class={hoverMenus ? 'hover' : undefined} aria-label={t.nav.navigation} onMouseEnter={() => setHoverMenus(true)}>
+        <nav id="topnav" class={hoverMenus ? 'hover' : undefined} aria-label={t.nav.navigation} onMouseEnter={() => setHoverMenus(true)} data-tour="menu">
           <section>
             <a href="/">
               <span class="play">{t.nav.play}</span>

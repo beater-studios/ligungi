@@ -40,6 +40,14 @@ export type Mode = (typeof MODES)[number];
 
 export type Phase = 'draft' | 'play';
 
+/**
+ * Who makes the first move once a draft is over: the player who placed first (the rulebook), the one who placed
+ * second, or the one who finished their draft first or last (declared done, or placed every piece). Under the
+ * rulebook's cut, a second player who declares before the first has finished first. Platform options for casual games.
+ */
+export const AFTER_DRAFT = ['first', 'second', 'finishedFirst', 'finishedLast'] as const;
+export type AfterDraft = (typeof AFTER_DRAFT)[number];
+
 export interface Position {
   readonly mode: Mode;
   readonly phase: Phase;
@@ -56,6 +64,24 @@ export interface Position {
    * `true` (platform option for casual games): it ends only when both players have declared done.
    */
   readonly freeDraft: boolean;
+  /**
+   * How done is declared in the draft. `false` (rulebook, as the platform reads it): on a turn of its own, instead of
+   * a placement. `true` (platform option for casual games, as gungi.io plays it): together with a placement, as one
+   * turn (a drop with `done`), and never on its own.
+   */
+  readonly doneWithLast: boolean;
+  /**
+   * Full draft (platform option for casual games): both players place every piece, nobody declares done, and the draft
+   * ends once both hands are empty, so drops play no part in the game.
+   */
+  readonly fullDraft: boolean;
+  /** Who moves first once the draft is over; `first` in the rulebook. */
+  readonly afterDraft: AfterDraft;
+  /**
+   * Partial betrayal (platform option for casual games): the Tactician may swap any of the enemy pieces of the tower
+   * it lands on, instead of all of them or none (the rulebook's all or nothing, docs/rules.md section 6).
+   */
+  readonly partialBetrayal: boolean;
   readonly draftDone: Readonly<Record<Color, boolean>>;
 }
 
@@ -78,6 +104,8 @@ export type Move =
       readonly role: Role;
       readonly to: Square;
       readonly betray?: readonly number[];
+      /** In a draft with `doneWithLast`: the player declares done with this placement, their last. */
+      readonly done?: true;
     }
   | { readonly kind: 'done' };
 

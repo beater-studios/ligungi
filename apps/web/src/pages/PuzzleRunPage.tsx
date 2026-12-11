@@ -7,6 +7,7 @@ import { STORM_PENALTY_MS, STORM_TIME_MS, stormBonus } from '@ligungi/content';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
+import { SideBlock, SideCard, SideHead, SideLinks } from '../components/SideCard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { formatClock, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
@@ -309,16 +310,24 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
         </>
       }
       side={
-        <section class="ligungi-card ligungi-game-info ligungi-run">
-          <h1 class="ligungi-drill__title">{title}</h1>
-          {!over && state.played.length === 0 && state.correct + state.wrong === 0 && (
-            <p class="ligungi-drill__intro">
-              {kind === 'streak' ? t.puzzleRuns.streakIntro : t.puzzleRuns.stormIntro}
-              {kind === 'storm' && ` ${t.puzzleRuns.clockHint}`}
-            </p>
-          )}
+        <SideCard class="ligungi-run">
+          <SideHead
+            icon={kind === 'streak' ? icons.Fire : icons.Tornado}
+            title={title}
+            setup={t.modes[info.mode]}
+            after={
+              !over &&
+              state.played.length === 0 &&
+              state.correct + state.wrong === 0 && (
+                <p class="ligungi-drill__intro">
+                  {kind === 'streak' ? t.puzzleRuns.streakIntro : t.puzzleRuns.stormIntro}
+                  {kind === 'storm' && ` ${t.puzzleRuns.clockHint}`}
+                </p>
+              )
+            }
+          />
           {kind === 'storm' && (
-            <div class="ligungi-run__clock">
+            <SideBlock class="ligungi-run__clock">
               <span class={`ligungi-run__time${left < 20_000 && !over ? ' is-low' : ''}`} role="timer" aria-label={t.puzzleRuns.timeLeft}>
                 {formatClock(left)}
               </span>
@@ -326,26 +335,30 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
               <span class="ligungi-run__bar" aria-hidden="true">
                 <span style={{ width: `${Math.min(100, (left / STORM_TIME_MS) * 100)}%` }} />
               </span>
-            </div>
+            </SideBlock>
           )}
-          <p class="ligungi-run__score">
-            <strong>{score}</strong>
-            <span>{t.puzzleRuns.solved}</span>
-          </p>
-          {kind === 'storm' && !over && (
-            <div class="ligungi-run__combo">
-              <span>
-                {t.puzzleRuns.combo} <strong>{state.combo}</strong>
-              </span>
-              <span class="ligungi-run__bar is-combo" aria-hidden="true">
-                <span style={{ width: `${((state.combo - steps.from) / (steps.to - steps.from)) * 100}%` }} />
-              </span>
-            </div>
-          )}
+          <SideBlock>
+            <p class="ligungi-run__score">
+              <strong>{score}</strong>
+              <span>{t.puzzleRuns.solved}</span>
+            </p>
+            {kind === 'storm' && !over && (
+              <div class="ligungi-run__combo">
+                <span>
+                  {t.puzzleRuns.combo} <strong>{state.combo}</strong>
+                </span>
+                <span class="ligungi-run__bar is-combo" aria-hidden="true">
+                  <span style={{ width: `${((state.combo - steps.from) / (steps.to - steps.from)) * 100}%` }} />
+                </span>
+              </div>
+            )}
+          </SideBlock>
           {over && (
-            <div class="ligungi-run__summary" role="status">
-              <p class="ligungi-run__over">{status}</p>
-              {praise && <p class="ligungi-success">{praise}</p>}
+            <SideBlock class="ligungi-run__summary">
+              <div role="status">
+                <p class="ligungi-run__over">{status}</p>
+                {praise && <p class="ligungi-success">{praise}</p>}
+              </div>
               {kind === 'storm' && (
                 <dl class="ligungi-run__stats">
                   <div>
@@ -362,25 +375,30 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
                   </div>
                 </dl>
               )}
-            </div>
+            </SideBlock>
           )}
           {records && (
-            <>
+            <SideBlock>
               <h2 class="ligungi-run__heading">{t.puzzleRuns.records}</h2>
               <Records records={records} />
-            </>
+            </SideBlock>
           )}
-          <p class="ligungi-puzzle__links">
-            <a href="/puzzles">{t.puzzles.title}</a>
-            <a href={kind === 'streak' ? '/storm' : '/streak'}>{kind === 'streak' ? t.puzzleRuns.storm : t.puzzleRuns.streak}</a>
-            <a href="/racer">{t.racer.title}</a>
-          </p>
-          {loaded && !user && (
-            <p class="ligungi-drill__login">
-              <a href="/login">{t.puzzleRuns.loginToSave}</a>
-            </p>
-          )}
-        </section>
+          <SideLinks
+            links={[
+              { href: '/puzzles', label: t.puzzles.title },
+              kind === 'streak' ? { href: '/storm', label: t.puzzleRuns.storm } : { href: '/streak', label: t.puzzleRuns.streak },
+              { href: '/racer', label: t.racer.title },
+            ]}
+            note={
+              loaded &&
+              !user && (
+                <p class="ligungi-drill__login">
+                  <a href="/login">{t.puzzleRuns.loginToSave}</a>
+                </p>
+              )
+            }
+          />
+        </SideCard>
       }
       under={
         over && state.played.length > 0 ? (

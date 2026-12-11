@@ -3,7 +3,7 @@
 
 import { SQUARES, fileOf, forwardOf, onBoard, rankOf, relativeRank, squareAt } from './board.ts';
 import { MODE_RULES } from './modes.ts';
-import { findMarshal, topOf } from './position.ts';
+import { findMarshal, handSize, topOf } from './position.ts';
 import { MOVE_RULES, crossedCells } from './roles.ts';
 import { ROLES, opposite, type BoardAction, type Color, type Move, type Piece, type Position, type Role, type Square, type Tower } from './types.ts';
 import { applyMove } from './apply.ts';
@@ -79,18 +79,26 @@ export const actionsOn = (position: Position, mover: Piece, tier: number, to: Sq
 };
 
 /**
- * Betrayal swaps every enemy piece of the tower or none (docs/rules.md section 6), so there is at
- * most one option: all enemy levels, when the hand holds a matching piece for each of them.
+ * The enemy levels a betrayal can swap, each option with a matching piece in hand for every level it swaps. In the
+ * rulebook it is all or nothing (docs/rules.md section 6), so there is at most one option, every enemy level; with
+ * `partial` (the casual option) any non-empty set of them.
  */
-const betrayalOptions = (tower: Tower, color: Color, hand: Readonly<Record<Role, number>>): number[][] => {
+const betrayalOptions = (tower: Tower, color: Color, hand: Readonly<Record<Role, number>>, partial: boolean): number[][] => {
   const levels = tower.flatMap((piece, level) => (piece.color !== color ? [level] : []));
   if (levels.length === 0) return [];
-  const needed = new Map<Role, number>();
-  for (const level of levels) {
-    const role = tower[level]!.role;
-    needed.set(role, (needed.get(role) ?? 0) + 1);
-  }
-  return [...needed].every(([role, count]) => hand[role] >= count) ? [levels] : [];
+  const affordable = (chosen: readonly number[]): boolean => {
+    const needed = new Map<Role, number>();
+    for (const level of chosen) {
+      const role = tower[level]!.role;
+      needed.set(role, (needed.get(role) ?? 0) + 1);
+    }
+    return [...needed].every(([role, count]) => hand[role] >= count);
+  };
+  if (!partial) return affordable(levels) ? [levels] : [];
+  // Every non-empty subset, bottom levels first within each; a tower holds at most two enemy pieces under the Tactician.
+  const subsets: number[][] = [];
+  for (let mask = 1; mask < 1 << levels.length; mask++) subsets.push(levels.filter((_, i) => mask & (1 << i)));
+  return subsets.filter(affordable);
 };
 
 const boardMovesFrom = (position: Position, from: Square): Move[] => {
@@ -103,7 +111,7 @@ const boardMovesFrom = (position: Position, from: Square): Move[] => {
       moves.push({ kind: 'move', from, to, action });
       if (piece.role === 'tactician' && action === 'stack') {
         const hand = position.hands[piece.color];
-        for (const betray of betrayalOptions(position.board[to]!, piece.color, hand)) {
+        for (const betray of betrayalOptions(position.board[to]!, piece.color, hand, position.partialBetrayal)) {
           moves.push({ kind: 'move', from, to, action, betray });
         }
       }
@@ -150,7 +158,7 @@ const dropMoves = (position: Position): Move[] => {
       moves.push({ kind: 'drop', role, to });
       if (role === 'tactician' && !drafting) {
         const remaining = { ...hand, tactician: hand.tactician - 1 };
-        for (const betray of betrayalOptions(position.board[to]!, color, remaining)) {
+        for (const betray of betrayalOptions(position.board[to]!, color, remaining, position.partialBetrayal)) {
           moves.push({ kind: 'drop', role, to, betray });
         }
       }
@@ -178,8 +186,18 @@ export const isMarshalAttacked = (position: Position, color: Color): boolean => 
 export const pseudoLegalMoves = (position: Position): Move[] => {
   const moves = dropMoves(position);
   if (position.phase === 'draft') {
-    if (position.hands[position.turn].marshal === 0) moves.push({ kind: 'done' });
-    return moves;
+    const hand = position.hands[position.turn];
+    // A full draft has no done: each player places every piece.
+    if (position.fullDraft) return moves;
+    if (!position.doneWithLast) {
+      if (hand.marshal === 0) moves.push({ kind: 'done' });
+      return moves;
+    }
+    // Done comes with a placement: any drop once the Marshal is down (or the Marshal's own), except the one that empties
+    // the hand, which ends the player's draft anyway.
+    const last = handSize(hand) === 1;
+    const withDone = last ? [] : moves.filter((move) => move.kind === 'drop' && (hand.marshal === 0 || move.role === 'marshal'));
+    return [...moves, ...withDone.map((move) => ({ ...move, done: true as const }))];
   }
   for (const square of SQUARES) {
     if (topOf(position.board[square]!)?.color === position.turn) {

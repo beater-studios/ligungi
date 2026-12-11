@@ -17,6 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sayMove } from '../blind/speech.ts';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
+import { SideBlock, SideCard, SideHead } from '../components/SideCard.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { ReportButton } from '../mod/ReportButton.tsx';
@@ -114,7 +115,9 @@ export const StudyPage = ({ id }: { id: string }) => {
 
   const onDraw = (shape: Shape) => {
     if (!tree || !node) return;
-    const shapes = toggleShape(node.shapes, toStudyShape(shape, color));
+    // The board draws in the color picked, or in the one a modifier key chose (Shift red, Alt blue, both orange).
+    const brush = SHAPE_COLORS.find((c) => c === shape.color) ?? color;
+    const shapes = toggleShape(node.shapes, toStudyShape(shape, brush));
     if (shapes === 'limit') return setNotice(t.study.limit(STUDY_ARROWS_MAX, STUDY_SQUARES_MAX));
     edit(updateAt(tree, path, (n) => ({ ...n, shapes })));
   };
@@ -215,40 +218,51 @@ export const StudyPage = ({ id }: { id: string }) => {
     <main class={`analyse variant-crazyhouse ligungi-study${tap.strip ? ' ligungi-has-strip' : ''}`}>
       <div class="analyse__side">
         {study && (
-          <div class="game__meta ligungi-study__meta">
-            <section>
-              <div class="game__meta__infos" data-icon={icons.StudyBoard}>
-                <div>
-                  <h1 class="ligungi-study__title">{study.title}</h1>
-                  <div class="ligungi-study__by">
-                    {t.study.by(<a href={`/@/${study.owner.name}`}>{study.owner.name}</a>)} · {t.study.visibilities[study.visibility]}
-                  </div>
-                  {study.listedFrom !== null && <p class="ligungi-study__listed-from">{t.study.listedFrom(formatDate(t, study.listedFrom))}</p>}
-                  {study.topics.length > 0 && (
-                    <div class="ligungi-studies__tags">
-                      {study.topics.map((topic) => (
-                        <a key={topic} class="ligungi-studies__tag" href={`/study?topic=${topic}`}>
-                          {t.study.topicNames[topic]}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-            {study.hidden && <section class="ligungi-error">{t.study.hiddenNotice}</section>}
-            {study.description && <section class="ligungi-study__description">{study.description}</section>}
-            <section class="ligungi-study__likes">
+          <SideCard class="ligungi-study__meta">
+            <SideHead
+              icon={icons.StudyBoard}
+              title={study.title}
+              setup={
+                <>
+                  {t.study.by(<a href={`/@/${study.owner.name}`}>{study.owner.name}</a>)} · {t.study.visibilities[study.visibility]}
+                </>
+              }
+              after={
+                (study.listedFrom !== null || study.topics.length > 0) && (
+                  <>
+                    {study.listedFrom !== null && <p class="ligungi-study__listed-from">{t.study.listedFrom(formatDate(t, study.listedFrom))}</p>}
+                    {study.topics.length > 0 && (
+                      <div class="ligungi-studies__tags">
+                        {study.topics.map((topic) => (
+                          <a key={topic} class="ligungi-studies__tag" href={`/study?topic=${topic}`}>
+                            {t.study.topicNames[topic]}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )
+              }
+            />
+            {study.hidden && (
+              <SideBlock>
+                <p class="ligungi-error">{t.study.hiddenNotice}</p>
+              </SideBlock>
+            )}
+            {study.description && (
+              <SideBlock>
+                <p class="ligungi-study__description">{study.description}</p>
+              </SideBlock>
+            )}
+            <SideBlock class="ligungi-game-info__actions ligungi-study__likes">
               <StudyLike study={study} onChange={(likes) => setStudy({ ...study, ...likes })} />
-            </section>
-            {editable && (
-              <section>
+              {editable && (
                 <button type="button" class="button button-empty text" data-icon={icons.Gear} onClick={() => setModal('settings')}>
                   {t.study.settings}
                 </button>
-              </section>
-            )}
-          </div>
+              )}
+            </SideBlock>
+          </SideCard>
         )}
         {study && (
           <nav class="ligungi-study__chapters box" aria-label={t.study.chapters}>

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { PieceNames } from '@ligungi/board';
-import type { Outcome } from '@ligungi/engine';
+import type { AfterDraft, Outcome } from '@ligungi/engine';
 import { DAY_MS, formatTimeControl, isErrorCode, type GameSettings, type TimeControl } from '@ligungi/protocol';
 import type { ColorChoice } from '@ligungi/protocol';
 import { prefs, resolveLang, updatePrefs, type Prefs, type Theme } from '../prefs/prefs.ts';
@@ -57,11 +57,37 @@ export const timeControlText = (t: Messages, tc: TimeControl | null): string => 
 export const speedText = (t: Messages, game: { readonly timeControl: TimeControl | null; readonly daysPerMove: number | null }): string =>
   game.daysPerMove ? t.daysPerMove(game.daysPerMove) : timeControlText(t, game.timeControl);
 
-export const settingsText = (
-  t: Messages,
-  settings: Pick<GameSettings, 'mode' | 'rated' | 'timeControl' | 'daysPerMove'> & { readonly freeDraft?: boolean },
-): string =>
-  `${t.modes[settings.mode]}${settings.freeDraft ? ` (${t.freeDraftTag})` : ''} · ${speedText(t, settings)} · ${settings.rated ? t.rated : t.casual}`;
+/** The unofficial rules of a casual game, as `GameSettings` carries them. */
+type RuleOptions = {
+  readonly freeDraft?: boolean;
+  readonly doneWithLast?: boolean;
+  readonly fullDraft?: boolean;
+  readonly blindDraft?: boolean;
+  readonly afterDraft?: AfterDraft;
+  readonly partialBetrayal?: boolean;
+  readonly randomFirst?: boolean;
+};
+
+/** The unofficial rules a casual game plays, as short tags; none for the rulebook. */
+export const ruleTags = (t: Messages, settings: RuleOptions): string[] =>
+  [
+    settings.blindDraft ? t.blindDraftTag : null,
+    settings.fullDraft ? t.fullDraftTag : null,
+    settings.freeDraft ? t.freeDraftTag : null,
+    settings.doneWithLast ? t.doneWithLastTag : null,
+    settings.afterDraft && settings.afterDraft !== 'first' ? t.afterDraftTags[settings.afterDraft] : null,
+    settings.partialBetrayal ? t.partialBetrayalTag : null,
+    settings.randomFirst ? t.randomFirstTag : null,
+  ].filter((tag): tag is string => tag !== null);
+
+/** The mode, followed by the unofficial rules in parentheses when there are any. */
+export const modeText = (t: Messages, settings: RuleOptions & { readonly mode: GameSettings['mode'] }): string => {
+  const tags = ruleTags(t, settings);
+  return `${t.modes[settings.mode]}${tags.length ? ` (${tags.join(', ')})` : ''}`;
+};
+
+export const settingsText = (t: Messages, settings: Pick<GameSettings, 'mode' | 'rated' | 'timeControl' | 'daysPerMove'> & RuleOptions): string =>
+  `${modeText(t, settings)} · ${speedText(t, settings)} · ${settings.rated ? t.rated : t.casual}`;
 
 export const formatClock = (ms: number): string => {
   const total = Math.max(0, ms);

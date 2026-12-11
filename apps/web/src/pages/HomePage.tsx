@@ -5,7 +5,7 @@ import type { Mode } from '@ligungi/engine';
 import { type GameSummary, type LobbyView, type Me, type ScheduledGameView, type ScheduledList, type SeekView, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { turns } from '../game/challenges.ts';
+import { turns, waitingColor } from '../game/challenges.ts';
 import { CreateGame, type CreateTarget } from '../game/CreateGame.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { formatClock, playerName, settingsText, speedText, useT } from '../i18n/index.ts';
@@ -149,7 +149,7 @@ export const HomePage = () => {
   const scheduledGames = scheduled?.games ?? [];
   const standing = scheduled?.standing ?? null;
   // The viewer's side, known only with an account (an anonymous game has no user to match).
-  const isMyTurn = (game: GameSummary) => game.turn !== null && user !== null && game.players[game.turn].user?.id === user.id;
+  const isMyTurn = (game: GameSummary) => waitingColor(game, user?.id ?? null) !== null;
   const ongoing = [...(me?.playing ?? [])].sort((a, b) => Number(isMyTurn(b)) - Number(isMyTurn(a)));
 
   return (
@@ -194,7 +194,14 @@ export const HomePage = () => {
                     ['scheduled', t.home.scheduledTab, scheduledGames.length],
                   ] as const
                 ).map(([value, label, count]) => (
-                  <button key={value} type="button" class={tab === value ? 'active' : ''} aria-pressed={tab === value} onClick={() => setTab(value)}>
+                  <button
+                    key={value}
+                    type="button"
+                    class={tab === value ? 'active' : ''}
+                    aria-pressed={tab === value}
+                    onClick={() => setTab(value)}
+                    data-tour={value === 'correspondence' ? 'open' : undefined}
+                  >
                     {label} <span class="ligungi-home__open-count">{count}</span>
                   </button>
                 ))}
@@ -231,7 +238,7 @@ export const HomePage = () => {
 
         <div class="ligungi-home__side">
           <NextArena />
-          <div class="ligungi-home__actions">
+          <div class="ligungi-home__actions" data-tour="create">
             <button type="button" class="button ligungi-button-good" onClick={() => setCreate('lobby')}>
               {t.nav.createGame}
             </button>

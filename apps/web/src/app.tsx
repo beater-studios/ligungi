@@ -14,6 +14,7 @@ import { socket } from './core/socket.ts';
 import { NotFound, OVERLAY_PATH, ROUTES } from './routes.tsx';
 import { Header } from './layout/Header.tsx';
 import { SiteFooter } from './layout/SiteFooter.tsx';
+import { TourHost } from './tour/TourHost.tsx';
 
 const FULL_SCREEN = /^\/([A-Za-z0-9]{8}|computer|analysis)$/;
 
@@ -46,6 +47,7 @@ export const App = () => {
       {inActivity ? <ActivityFooter /> : <SiteFooter />}
       <CookieBanner />
       <ConnectionToast />
+      {!inActivity && <TourHost />}
     </>
   );
 };

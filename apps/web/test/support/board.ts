@@ -15,12 +15,20 @@ import { act } from 'preact/test-utils';
  * the board, so this module must load before it.
  */
 
-export type Drawn = { readonly kind: 'arrow'; readonly from: number; readonly to: number } | { readonly kind: 'square'; readonly square: number };
+export type Drawn =
+  | { readonly kind: 'arrow'; readonly from: number; readonly to: number; readonly color?: string }
+  | { readonly kind: 'square'; readonly square: number; readonly color?: string };
 
-/** What the page last gave the board: who may move, which side is at the bottom, and where the moves and drawings go. */
+/**
+ * What the page last gave the board: who may move, which side is at the bottom, where the moves and drawings go, the
+ * drawings shown, and whether taps draw.
+ */
 export const board = {
   onMove: null as ((move: Move) => void) | null,
   onDraw: null as ((shape: Drawn) => void) | null,
+  onErase: null as (() => void) | null,
+  shapes: [] as readonly Drawn[],
+  drawMode: false,
   movable: null as string | null,
   orientation: null as string | null,
 };
@@ -28,6 +36,9 @@ export const board = {
 interface Props {
   readonly onMove?: (move: Move) => void;
   readonly onDraw?: ((shape: Drawn) => void) | null;
+  readonly onErase?: (() => void) | null;
+  readonly shapes?: readonly Drawn[];
+  readonly drawMode?: boolean;
   readonly movableColor?: string | null;
   readonly orientation?: string;
 }
@@ -39,6 +50,9 @@ export const stubBoardView = async <M extends object>(actual: M) => {
     BoardView: (props: Props) => {
       board.onMove = props.onMove ?? null;
       board.onDraw = props.onDraw ?? null;
+      board.onErase = props.onErase ?? null;
+      board.shapes = props.shapes ?? [];
+      board.drawMode = props.drawMode ?? false;
       board.movable = props.movableColor ?? null;
       board.orientation = props.orientation ?? null;
       return h('div', { class: 'test-board' });
@@ -56,11 +70,19 @@ export const playOnBoard = async (text: string): Promise<void> => {
   await settle();
 };
 
-/** Draws `shape` on the board, as the author of a study would. */
+/** Draws `shape` on the board, as a player (or the author of a study) would. */
 export const drawOnBoard = async (shape: Drawn): Promise<void> => {
   if (!board.onDraw) throw new Error('The board takes no drawing now');
   const onDraw = board.onDraw;
   await act(() => onDraw(shape));
+  const { settle } = await import('./site.tsx');
+  await settle();
+};
+
+/** Presses the board with the main button, which erases the drawings (the press itself is not played here). */
+export const pressBoard = async (): Promise<void> => {
+  const onErase = board.onErase;
+  if (onErase && board.shapes.length > 0 && !board.drawMode) await act(() => onErase());
   const { settle } = await import('./site.tsx');
   await settle();
 };

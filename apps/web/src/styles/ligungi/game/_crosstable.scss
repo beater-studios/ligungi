@@ -12,7 +12,7 @@
     margin-bottom: $block-gap;
   }
 
-  // On a wide card (the profile) the score stays readable instead of spreading to both edges.
+  // On a wide card the score stays readable instead of spreading to both edges.
   > * {
     max-width: 28rem;
   }

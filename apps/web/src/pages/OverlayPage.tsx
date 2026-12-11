@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { opposite, type Color } from '@ligungi/engine';
+import { positionOptionsOf, opposite, type Color } from '@ligungi/engine';
 import { isByoyomi, type UserProfile } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
@@ -32,7 +32,7 @@ const OverlayGame = ({ id, name, coordinates }: { id: string; name: string; coor
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, [view !== null]);
   const replay = useMemo(
-    () => (view ? replayGame(view.mode, view.firstPlayer, view.freeDraft, view.moves) : null),
+    () => (view ? replayGame(view.mode, view.firstPlayer, positionOptionsOf(view), view.moves) : null),
     [view?.id, view?.moves.length, view?.moves[view.moves.length - 1]],
   );
   if (!view || !replay) return null;

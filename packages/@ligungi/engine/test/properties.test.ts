@@ -4,8 +4,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  AFTER_DRAFT,
   COLORS,
   Game,
+  positionOptionsOf,
+  optionTags,
   MODES,
   applyMove,
   initialPosition,
@@ -24,13 +27,22 @@ const games = fc.record({
   mode: fc.constantFrom(...MODES),
   firstPlayer: fc.constantFrom(...COLORS),
   freeDraft: fc.boolean(),
+  doneWithLast: fc.boolean(),
+  fullDraft: fc.boolean(),
+  afterDraft: fc.constantFrom(...AFTER_DRAFT),
+  partialBetrayal: fc.boolean(),
   picks: fc.array(fc.nat(), { maxLength: 80 }),
 });
 
 type Setup = typeof games extends fc.Arbitrary<infer T> ? T : never;
 
-const play = ({ mode, firstPlayer, freeDraft, picks }: Setup) => {
-  const game = new Game(initialPosition(mode, firstPlayer, { freeDraft }));
+/** The start of a random game, with its draft options (which the modes with a fixed setup drop). */
+const start = ({ mode, firstPlayer, freeDraft, doneWithLast, fullDraft, afterDraft, partialBetrayal }: Setup) =>
+  initialPosition(mode, firstPlayer, { freeDraft, doneWithLast, fullDraft, afterDraft, partialBetrayal });
+
+const play = (setup: Setup) => {
+  const { picks } = setup;
+  const game = new Game(start(setup));
   const steps: { before: Position; move: Move }[] = [];
   for (const pick of picks) {
     if (game.outcome) break;
@@ -67,8 +79,13 @@ describe('properties of random games', () => {
 
   // The export of apps/server/src/game-export.ts: tag pairs, then one numbered move per line, rulebook then machine notation.
   const exported = (setup: Setup, moves: readonly Move[], machine: boolean): string => {
-    const tags = [`[Mode "${setup.mode}"]`, `[FirstPlayer "${setup.firstPlayer}"]`, ...(setup.freeDraft ? ['[Draft "free"]'] : []), ''];
-    const replay = new Game(initialPosition(setup.mode, setup.firstPlayer, { freeDraft: setup.freeDraft }));
+    const tags = [
+      `[Mode "${setup.mode}"]`,
+      `[FirstPlayer "${setup.firstPlayer}"]`,
+      ...optionTags(positionOptionsOf(start(setup))).map(([name, value]) => `[${name} "${value}"]`),
+      '',
+    ];
+    const replay = new Game(start(setup));
     const lines = moves.map((move, index) => {
       const line = `${index + 1}. ${moveToRulebook(replay.position, move)}${machine ? ` {${moveToString(move)}}` : ''}`;
       replay.play(move);

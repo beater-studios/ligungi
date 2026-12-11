@@ -33,7 +33,8 @@ reviews:
     - path: 'apps/web/src/**'
       instructions: |
         User-facing text comes from useT() and the locale files (en.json is the source; pt and es must follow).
-        Forms use the components in src/components/ui.tsx. Styles use lila's theme variables so light and dark
+        Forms use the components in src/components/ui.tsx, and the card beside the board those in
+        src/components/SideCard.tsx (every child a block). Styles use lila's theme variables so light and dark
         themes both work. lila's custom tags are lowercase and declared in src/lila-elements.d.ts.
     - path: '**/package.json'
       instructions: |

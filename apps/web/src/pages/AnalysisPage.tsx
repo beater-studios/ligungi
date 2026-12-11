@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AFTER_DRAFT,
   MODES,
+  positionOptionsOf,
+  optionTags,
   formatGameRecord,
   initialPosition,
   legalMoves,
@@ -27,14 +30,17 @@ import { ExportGame } from '../game/ExportGame.tsx';
 import { SITE_URL } from '../source.ts';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { Select } from '../components/ui.tsx';
+import { SideBlock, SideCard, SideHead, SideTask } from '../components/SideCard.tsx';
 import { outcomeText, useT } from '../i18n/index.ts';
 import { useMoveText } from '../game/notation.ts';
+import { canDeclareWithPlacement, placementsFor } from '../game/doneNext.ts';
 import { icons } from '../icons.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
+import { useDrawing } from '../game/drawing.ts';
 
 export const AnalysisPage = () => {
   const t = useT();
@@ -71,7 +77,7 @@ export const AnalysisPage = () => {
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
           const moves = game.moves.map(parseMove).filter((m): m is Move => Boolean(m));
-          local.reset(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft }), moves);
+          local.reset(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
           setMode(game.mode);
           setSource(gameId);
           if (game.you) setOrientation(game.you);
@@ -94,17 +100,32 @@ export const AnalysisPage = () => {
         .split(',')
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
-      local.reset(initialPosition(queryMode, first, { freeDraft: params.get('free') === '1' }), moves);
+      local.reset(
+        initialPosition(queryMode, first, {
+          freeDraft: params.get('free') === '1',
+          doneWithLast: params.get('last') === '1',
+          fullDraft: params.get('full') === '1',
+          afterDraft: AFTER_DRAFT.find((after) => after === params.get('after')) ?? 'first',
+          partialBetrayal: params.get('betrayal') === 'partial',
+        }),
+        moves,
+      );
       setMode(queryMode);
     }
   }, [search]);
 
   const position = local.position;
-  const legal = useMemo(() => legalMoves(position), [position]);
+  const allLegal = useMemo(() => legalMoves(position), [position]);
+  // A draft where done comes with the last placement: "Done with the next piece" picks which placements are offered.
+  const [doneNext, setDoneNext] = useState(false);
+  useEffect(() => setDoneNext(false), [position]);
+  const armable = canDeclareWithPlacement(position, allLegal);
+  const legal = useMemo(() => placementsFor(position, allLegal, doneNext && armable), [position, allLegal, doneNext, armable]);
   const outcome = local.ply === null ? (local.replay.game.outcome ?? null) : null;
   const doneAvailable = position.phase === 'draft' && legal.some((m) => m.kind === 'done');
   const { replay } = local;
   const current = local.ply ?? replay.moves.length;
+  const drawing = useDrawing(position);
   // Spoken moves: the move that leads to the position shown, each time it changes (a new position says nothing).
   const shownMove = current > 0 ? replay.moves[current - 1] : undefined;
   const firstShown = useRef(true);
@@ -178,24 +199,21 @@ export const AnalysisPage = () => {
 
   return (
     <main class={`analyse variant-crazyhouse${tap.strip ? ' ligungi-has-strip' : ''}`}>
-      <h1 class="ligungi-sr-only">{t.analysis.title}</h1>
       <div class="analyse__side">
-        <div class="game__meta">
-          <section>
-            <div class="game__meta__infos" data-icon={icons.Microscope}>
-              <div>
-                <div class="header">
-                  <div class="setup">
-                    {t.analysis.title} · {t.modes[local.start.mode]}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-          {source && <section>{t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}</section>}
-          <section class="status">{status}</section>
-          {error && <section class="ligungi-error">{error}</section>}
-        </div>
+        <SideCard class="ligungi-analysis__meta">
+          <SideHead icon={icons.Microscope} title={t.analysis.title} setup={t.modes[local.start.mode]} />
+          {source && (
+            <SideBlock>
+              <p>{t.analysis.fromGame(<a href={`/${source}`}>{source}</a>)}</p>
+            </SideBlock>
+          )}
+          <SideTask color={outcome ? null : position.turn} title={status} />
+          {error && (
+            <SideBlock>
+              <p class="ligungi-error">{error}</p>
+            </SideBlock>
+          )}
+        </SideCard>
         <div class="ligungi-panels box">
           <DraftPanel position={position} names={t.colors} />
           <TowerPanel position={position} square={inspected} training />
@@ -215,6 +233,7 @@ export const AnalysisPage = () => {
             inspector={tap.balloon}
             inspectSelection={tap.balloon}
             onInspect={setInspected}
+            {...drawing.board}
           />
         )}
       </div>
@@ -227,11 +246,42 @@ export const AnalysisPage = () => {
             {rows.length ? rows : <p class="ligungi-empty">{t.analysis.empty}</p>}
           </div>
         </div>
+        {/* Right under the move list, where the games have it beside theirs. */}
+        {doneAvailable && (
+          <div class="ligungi-analysis-done">
+            <button type="button" class="fbt text strong glowing ligungi-done" onClick={() => local.play({ kind: 'done' })}>
+              {t.done}
+            </button>
+          </div>
+        )}
+        {armable && (
+          <div class="ligungi-analysis-done">
+            <button
+              type="button"
+              class={`fbt text strong ligungi-done${doneNext ? ' active' : ' glowing'}`}
+              aria-pressed={doneNext}
+              title={t.game.doneNextHelp}
+              onClick={() => setDoneNext(!doneNext)}
+            >
+              {t.game.doneNext}
+            </button>
+          </div>
+        )}
       </div>
       <div class="analyse__controls analyse-controls">
         <div class="features">
           <button type="button" class="fbt" title={t.common.flip} data-icon={icons.ChasingArrows} onClick={() => setOrientation((o) => opposite(o))} />
           <button type="button" class="fbt" title={t.common.takeback} data-icon={icons.Back} onClick={() => local.undo()} />
+          {drawing.touch && (
+            <button
+              type="button"
+              class={`fbt${drawing.drawMode ? ' active' : ''}`}
+              title={t.study.drawMode}
+              aria-pressed={drawing.drawMode}
+              data-icon={icons.Pencil}
+              onClick={() => drawing.setDrawMode(!drawing.drawMode)}
+            />
+          )}
         </div>
         <div class="jumps">
           <button type="button" class="fbt" title={t.common.first} data-icon={icons.JumpFirst} onClick={() => go(0)} />
@@ -257,11 +307,6 @@ export const AnalysisPage = () => {
           />
         )}
         <div class="ligungi-tools box">
-          {doneAvailable && (
-            <button type="button" class="button ligungi-done" onClick={() => local.play({ kind: 'done' })}>
-              済み {t.done}
-            </button>
-          )}
           <div class="form3 ligungi-row">
             <Select ariaLabel={t.common.mode} value={mode} options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} onChange={setMode} />
             <button type="button" class="button" onClick={() => (local.reset(initialPosition(mode)), setSource(null))}>
@@ -295,7 +340,7 @@ export const AnalysisPage = () => {
                     ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
                     ['Mode', local.start.mode],
                     ['FirstPlayer', local.start.firstPlayer],
-                    ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
+                    ...optionTags(positionOptionsOf(local.start)),
                     ['Result', result],
                   ],
                 });

@@ -39,11 +39,25 @@ import type { Board, RulesProfile } from '@komugi-ai/engine/rules';
 
 export const KOMUGI_RULES = 'ligungi' satisfies RulesProfile;
 
-/** Advanced, White first, rulebook draft: what Komugi's history replay and draft protocol assume. */
-export type KomugiPosition = Position & { readonly mode: 'advanced'; readonly firstPlayer: 'white'; readonly freeDraft: false };
+/** Advanced, White first, rulebook draft and betrayal: what Komugi's history replay and draft protocol assume. */
+export type KomugiPosition = Position & {
+  readonly mode: 'advanced';
+  readonly firstPlayer: 'white';
+  readonly freeDraft: false;
+  readonly doneWithLast: false;
+  readonly fullDraft: false;
+  readonly afterDraft: 'first';
+  readonly partialBetrayal: false;
+};
 
 export const komugiPlays = (position: Position): position is KomugiPosition =>
-  position.mode === 'advanced' && position.firstPlayer === 'white' && !position.freeDraft;
+  position.mode === 'advanced' &&
+  position.firstPlayer === 'white' &&
+  !position.freeDraft &&
+  !position.doneWithLast &&
+  !position.fullDraft &&
+  position.afterDraft === 'first' &&
+  !position.partialBetrayal;
 
 /**
  * Whether Komugi can play a game from this start, whichever side it takes. Komugi has no stand-alone `done`, only a

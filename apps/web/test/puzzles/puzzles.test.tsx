@@ -70,7 +70,9 @@ describe('a puzzle', () => {
     await settle(10);
     // The mode comes with the task from the start: it decides how high towers go and whether the Marshal stacks.
     const info = puzzleInfo(MATE_IN_1);
-    expect(find('.ligungi-drill__task strong').textContent).toBe(`${ENGLISH.modes[info.mode]}: ${ENGLISH.puzzles.taskMate(info.color, 1)}`);
+    // The heading names the mode, which changes how high towers go and whether the Marshal stacks, and the task follows.
+    expect(find('.ligungi-drill .ligungi-game-info__setup').textContent).toBe(ENGLISH.modes[info.mode]);
+    expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskMate(info.color, 1));
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true });
     expect(pageText()).toContain('Solved!');
@@ -160,7 +162,7 @@ describe('a puzzle', () => {
     await openSite('/puzzles/daily', { account: ALICE });
     await settle(10);
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}`)).toHaveLength(1);
-    expect(find('.ligungi-drill__title').textContent).not.toBe('');
+    expect(find('.ligungi-drill h1').textContent).not.toBe('');
   });
 });
 

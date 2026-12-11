@@ -234,6 +234,7 @@ describe('static files', () => {
     writeFileSync(join(staticDir, 'sw.js'), 'x');
     writeFileSync(join(staticDir, 'shot.webp'), 'x');
     writeFileSync(join(staticDir, 'preview.gif'), 'x');
+    writeFileSync(join(staticDir, 'keyart.jpg'), 'x');
     mkdirSync(join(staticDir, '.well-known'));
     writeFileSync(join(staticDir, '.well-known', 'windows-app-web-link'), '[]');
     writeFileSync(join(staticDir, '.well-known', 'security.txt'), 'Contact: x');
@@ -252,6 +253,7 @@ describe('static files', () => {
     expect(await head('/sw.js')).toEqual(['no-cache', 'text/javascript; charset=utf-8']);
     expect((await head('/shot.webp'))[1]).toBe('image/webp');
     expect((await head('/preview.gif'))[1]).toBe('image/gif');
+    expect((await head('/keyart.jpg'))[1]).toBe('image/jpeg');
     expect(await head('/.well-known/windows-app-web-link')).toEqual(['public, max-age=86400', 'application/json']);
     expect((await head('/.well-known/security.txt'))[1]).toBe('text/plain; charset=utf-8');
   });

@@ -254,6 +254,65 @@ describe('correspondence draft queue', () => {
     db.close();
   });
 
+  describe('blind draft', () => {
+    const blindRoom = (daysPerMove: number | null, afterDraft: 'first' | 'second' = 'first') => {
+      const db = openDatabase(':memory:');
+      const users = new Users(db, Date.now);
+      const options = { now: Date.now, abortAfterMs: 60_000, claimAfterMs: 30_000, broadcast: () => {} };
+      const games = new Games(db, users, options);
+      const room = games.create({
+        mode: 'advanced',
+        rated: false,
+        timeControl: null,
+        daysPerMove,
+        freeDraft: true,
+        blindDraft: true,
+        afterDraft,
+        players: { white: { sessionId: 'w', userId: null, name: 'White' }, black: { sessionId: 'b', userId: null, name: 'Black' } },
+      });
+      return { db, users, options, room };
+    };
+
+    it('keeps each draft hidden from the other player until both confirm, then plays them in turn', () => {
+      const { db, users, options, room } = blindRoom(null);
+      expect(room.view('w', null).blindReady).toEqual({ white: false, black: false });
+      expect(room.waitingOn()).toEqual(['white', 'black']);
+      // The game lists wait on both too, so neither player reads "opponent's turn".
+      expect(room.summary().waitingOn).toEqual(['white', 'black']);
+      // Nobody has a turn: moves go through each player's own draft.
+      expect(room.move('white', 'M*e1', 0)).toBe('invalidMove');
+      expect(room.queue('white', ['M*e1', 'P*d1', 'P*f1', 'done'])).toBeNull();
+      expect(room.view('b', null).draftQueue).toEqual([]);
+      expect(room.view('b', null).blindReady).toEqual({ white: true, black: false });
+      expect(room.waitingOn()).toEqual(['black']);
+      expect(room.summary().waitingOn).toEqual(['black']);
+      expect(room.plies).toBe(0);
+      // A restart keeps both drafts as they were.
+      const restored = new Games(db, users, options).get(room.id)!;
+      expect(restored.view('w', null).draftQueue).toEqual(['M*e1', 'P*d1', 'P*f1', 'done']);
+      expect(restored.queue('black', ['M*e9', 'done'])).toBeNull();
+      expect(restored.game.moves.map(moveToString)).toEqual(['M*e1', 'M*e9', 'P*d1', 'done', 'P*f1', 'done']);
+      expect(restored.game.position.phase).toBe('play');
+      expect(restored.summary().waitingOn).toEqual([restored.game.position.turn]);
+      expect(restored.view('w', null).blindReady).toBeNull();
+      expect(restored.view('w', null).draftQueue).toEqual([]);
+      db.close();
+    });
+
+    it('checks each draft on its own, lets the second player start when asked, and never aborts for waiting', () => {
+      const { db, room } = blindRoom(null, 'second');
+      expect(room.queue('white', ['P*d1'])).toBe('invalidMove');
+      expect(room.queue('white', ['M*e1', 'done', 'P*d1'])).toBe('invalidMove');
+      expect(room.queue('white', ['M*e9'])).toBe('invalidMove');
+      room.tick();
+      expect(room.status).toBe('started');
+      expect(room.queue('white', ['M*e1', 'done'])).toBeNull();
+      expect(room.queue('black', ['M*e9', 'P*d9', 'done'])).toBeNull();
+      expect(room.game.position).toMatchObject({ phase: 'play', turn: 'black' });
+      db.close();
+    });
+  });
+
   it('is only for the draft of a correspondence game, with done last and placements only', () => {
     const live = setup(null);
     expect(live.room.queue('black', blackPlacements(live.room.game.position, 1))).toBe('queueUnavailable');
@@ -261,6 +320,9 @@ describe('correspondence draft queue', () => {
     const { db, room } = setup();
     expect(room.queue('black', ['done', ...blackPlacements(room.game.position, 1)])).toBe('invalidMove');
     expect(room.queue('black', ['e1e2'])).toBe('invalidMove');
+    // A placement that declares done (where done comes with the last placement) is last too.
+    const [first = '', second = ''] = blackPlacements(room.game.position, 2);
+    expect(room.queue('black', [`${first}!`, second])).toBe('invalidMove');
     expect(room.queue('black', [...blackPlacements(room.game.position, 1), 'done'])).toBeNull();
     db.close();
   });

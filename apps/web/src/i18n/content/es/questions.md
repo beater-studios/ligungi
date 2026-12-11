@@ -76,4 +76,4 @@ Solo cuando la posición entera se repite por cuarta vez: las piezas del tablero
 
 ## ¿Las blancas siempre empiezan? Aprendí que quien empieza se sortea.
 
-El libro de reglas sortea quién empieza dejando caer los dos Mariscales en el centro del tablero, así que cualquier color puede empezar. Todos los modos son simétricos, así que aquí seguimos la convención del ajedrez: las blancas siempre colocan la primera pieza en el draft y hacen la primera jugada, y los colores se eligen o se sortean al crear la partida, lo que decide quién empieza de la misma forma.
+El libro de reglas sortea quién empieza dejando caer los dos Mariscales en el centro del tablero, así que cualquier color puede empezar. Todos los modos son simétricos, así que aquí seguimos la convención del ajedrez: las blancas siempre colocan la primera pieza en el draft y hacen la primera jugada, y los colores se eligen o se sortean al crear la partida, lo que decide quién empieza de la misma forma. En una partida casual también puedes sortear quién empieza, como en el libro, y así las negras pueden abrir: abre Reglas no oficiales al crear la partida.

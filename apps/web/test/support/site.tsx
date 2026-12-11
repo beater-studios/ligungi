@@ -117,6 +117,7 @@ const { navigate } = await import('../../src/core/router.ts');
 const { session } = await import('../../src/core/session.ts');
 const { socket } = await import('../../src/core/socket.ts');
 const { prefs } = await import('../../src/prefs/prefs.ts');
+const { doneTours, tourState } = await import('../../src/tour/tour.ts');
 /** The preferences of a first visit, given back to every test. */
 const DEFAULT_PREFS = prefs.get();
 
@@ -146,6 +147,8 @@ export const resetSite = async (): Promise<void> => {
   session.set({ loaded: true, user: null, moderator: false });
   localStorage.clear();
   prefs.set(DEFAULT_PREFS);
+  tourState.set(null);
+  doneTours.set([]);
   if (mounted) {
     navigate(BLANK);
     await settle(1);

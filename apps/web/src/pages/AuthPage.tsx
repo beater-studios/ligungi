@@ -8,6 +8,8 @@ import { asSentence, formatDate, useT } from '../i18n/index.ts';
 import { prefs, updatePrefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { login } from '../core/session.ts';
+import { inActivity } from '../discord/activity.ts';
+import { offerTour } from '../tour/tour.ts';
 import { useStore } from '../core/store.ts';
 
 /**
@@ -44,7 +46,11 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
     try {
       await login(username.trim(), password, signup, needCode && !signup ? code.trim() : undefined, signup ? birthDate : undefined);
       if (next?.startsWith('/api/')) window.location.assign(next);
-      else navigate(next ?? '/');
+      else {
+        navigate(next ?? '/');
+        // A new account is offered the tour of the site, unless it came from a link to something it wanted to do.
+        if (signup && !next && !inActivity) offerTour();
+      }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'twoFactorRequired') setNeedCode(true);
       else if (err instanceof ApiError && err.code === 'accountSuspended') {

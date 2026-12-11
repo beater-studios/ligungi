@@ -30,6 +30,8 @@ export interface BlindClock {
 export interface BlindCommands {
   readonly resign?: () => void;
   readonly draw?: () => void;
+  /** Where done comes with the last placement: `done` switches whether the next placement declares it. */
+  readonly doneNext?: { readonly armed: boolean; readonly toggle: () => void };
 }
 
 /** Stepping through the moves, for pages with a move list; a step the page lacks is answered as unavailable. */
@@ -395,7 +397,13 @@ export const BlindPanel = (props: BlindPanelProps) => {
       case 'done': {
         if (!live) return backToLive();
         const done = legal.find((move) => move.kind === 'done');
-        return done ? offer([done]) : say(legal.length ? b.noMatch : b.notYourTurn);
+        if (done) return offer([done]);
+        const next = props.commands?.doneNext;
+        if (next) {
+          next.toggle();
+          return say(next.armed ? b.doneNextOff : b.doneNextOn);
+        }
+        return say(legal.length ? b.noMatch : b.notYourTurn);
       }
       case 'pick': {
         const picked = options?.[command.index - 1];

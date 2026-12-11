@@ -11,6 +11,12 @@
     margin: 1.8rem 0 0.6rem;
   }
 
+  h3 {
+    font-size: 1.08em;
+    font-weight: 500;
+    margin: 1.3rem 0 0.5rem;
+  }
+
   p,
   ul,
   ol {
@@ -33,6 +39,86 @@
   li {
     margin-bottom: 0.35rem;
   }
+}
+
+// A paragraph set apart in a long page (`> ` in its Markdown), such as who a section is for.
+.ligungi-note {
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 3px solid $c-primary;
+  border-radius: 4px;
+  background: $c-bg-zebra;
+  color: $c-font-clear;
+}
+
+// Press kit: a grid of images, each with its name, size and a download link.
+.ligungi-press__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.9rem;
+  margin: 0 0 1.2rem;
+  padding: 0;
+
+  .ligungi-info__body & {
+    padding: 0;
+  }
+}
+
+.ligungi-press__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.6rem;
+  border: $border;
+  border-radius: 4px;
+  background: $c-bg-zebra;
+
+  .ligungi-info__body & {
+    list-style: none;
+    margin: 0;
+  }
+}
+
+// The logos sit on the background they are made for; the other images bring their own.
+.ligungi-press__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 8.5rem;
+  margin-bottom: 0.4rem;
+  padding: 0.4rem;
+  border-radius: 3px;
+  background: $c-bg-box;
+
+  &--light {
+    background: #f4f1ec;
+  }
+
+  &--dark {
+    background: #24211e;
+  }
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+  }
+}
+
+.ligungi-press__name {
+  color: $c-font-clear;
+  font-weight: 500;
+}
+
+.ligungi-press__size {
+  color: $c-font-dim;
+  font-size: 0.9em;
+}
+
+.ligungi-press__download {
+  align-self: flex-start;
+  margin-top: 0.4rem;
 }
 
 // Each question opens and closes on its own; the first starts open.

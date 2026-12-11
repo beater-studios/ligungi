@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 90" width="728" height="90">
+  <defs>
+    <radialGradient id="glow" cx="22%" cy="50%" r="80%">
+      <stop offset="0" stop-color="#2b2723"/>
+      <stop offset="1" stop-color="#161512"/>
+    </radialGradient>
+    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M30 0H0V30" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="728" height="90" fill="url(#glow)"/>
+  <rect width="728" height="90" fill="url(#grid)"/>
+  <rect x="0.5" y="0.5" width="727" height="89" fill="none" stroke="#3d3935"/>
+  <g transform="translate(14 6) scale(1.2)">
+    <ellipse cx="32" cy="50" rx="26" ry="9" fill="#0d0d0d"/>
+    <rect x="6" y="41" width="52" height="9" fill="#0d0d0d"/>
+    <ellipse cx="32" cy="41" rx="26" ry="9" fill="#3a3a3a"/>
+    <ellipse cx="32" cy="38" rx="26" ry="9" fill="#efe8da"/>
+    <rect x="6" y="29" width="52" height="9" fill="#efe8da"/>
+    <ellipse cx="32" cy="29" rx="26" ry="9" fill="#d9cfbd"/>
+    <ellipse cx="32" cy="26" rx="26" ry="9" fill="#b8322f"/>
+    <rect x="6" y="17" width="52" height="9" fill="#b8322f"/>
+    <ellipse cx="32" cy="17" rx="26" ry="9" fill="#d8443f"/>
+    <text x="32" y="22" font-size="13" text-anchor="middle" fill="#fff7ee" font-family="'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif" font-weight="700">軍</text>
+  </g>
+  <g font-family="'Noto Sans', sans-serif">
+    <text x="100" y="51" font-size="38" letter-spacing="-1" fill="#e8e6e3">ligungi<tspan fill="#8f8a83">.org</tspan></text>
+    <text x="102" y="76" font-size="17" fill="#c9c4bd">Gungi <tspan font-family="'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif" fill="#d8443f">軍儀</tspan></text>
+  </g>
+  <rect x="636" y="21" width="72" height="48" rx="8" fill="#b8322f"/>
+  <path d="M656 45 H687 M676 34 L687 45 L676 56" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -33,3 +33,15 @@
     }
   }
 }
+
+// The draft's "done", right under the move list (as the games have it beside theirs), across the column.
+.ligungi-analysis-done {
+  display: flex;
+  padding: 0.3em;
+  border-top: 1px solid $c-border;
+
+  .ligungi-done {
+    flex: 1;
+    text-align: center;
+  }
+}

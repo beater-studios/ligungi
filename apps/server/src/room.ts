@@ -1,7 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Game, initialPosition, moveToString, opposite, parseMove, toFen, type Color, type Mode, type Outcome } from '@ligungi/engine';
+import {
+  Game,
+  applyMove,
+  positionOptionsOf,
+  handSize,
+  initialPosition,
+  legalMoves,
+  moveToString,
+  opposite,
+  parseMove,
+  toFen,
+  type AfterDraft,
+  type Color,
+  type Mode,
+  type Outcome,
+  type Position,
+} from '@ligungi/engine';
 import {
   DAY_MS,
   DRAFT_QUEUE_MAX,
@@ -32,6 +48,11 @@ export interface RoomInit {
   readonly timeControl: TimeControl | null;
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  readonly doneWithLast?: boolean;
+  readonly fullDraft?: boolean;
+  readonly afterDraft?: AfterDraft;
+  readonly blindDraft?: boolean;
+  readonly partialBetrayal?: boolean;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly moves?: readonly string[];
@@ -83,6 +104,15 @@ export class GameRoom {
   readonly timeControl: TimeControl | null;
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  readonly doneWithLast: boolean;
+  readonly fullDraft: boolean;
+  readonly afterDraft: AfterDraft;
+  /**
+   * Blind draft: while nobody has moved, each player builds their draft in `draftQueue` without seeing the other's,
+   * and once both have confirmed (done last, or every piece placed) the two are played interleaved, as a free draft.
+   */
+  readonly blindDraft: boolean;
+  readonly partialBetrayal: boolean;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly game: Game;
@@ -125,10 +155,15 @@ export class GameRoom {
     this.timeControl = init.timeControl;
     this.firstPlayer = init.firstPlayer;
     this.freeDraft = init.freeDraft;
+    this.doneWithLast = init.doneWithLast ?? false;
+    this.fullDraft = init.fullDraft ?? false;
+    this.afterDraft = init.afterDraft ?? 'first';
+    this.blindDraft = init.blindDraft ?? false;
+    this.partialBetrayal = init.partialBetrayal ?? false;
     this.seats = init.seats;
     this.createdAt = init.createdAt;
     this.#hooks = hooks;
-    this.game = new Game(initialPosition(init.mode, init.firstPlayer, { freeDraft: init.freeDraft }));
+    this.game = new Game(initialPosition(init.mode, init.firstPlayer, positionOptionsOf(this)));
     for (const text of init.moves ?? []) {
       const move = parseMove(text);
       if (!move) throw new Error(`${REPLAY_ERROR}: ${init.id}`);
@@ -168,6 +203,40 @@ export class GameRoom {
     return this.status === 'started' && this.plies < 2;
   }
 
+  /** A blind draft still being built: no move is played yet, and each player works on their own. */
+  get blindPending(): boolean {
+    return this.blindDraft && this.status === 'started' && this.plies === 0 && this.game.position.phase === 'draft';
+  }
+
+  /** The players the game waits on: the one to move, or in a blind draft being built, whoever has not confirmed it. */
+  waitingOn(): Color[] {
+    if (this.status !== 'started') return [];
+    if (this.blindPending) return (['white', 'black'] as const).filter((color) => !this.#blindReady(color));
+    return [this.game.position.turn];
+  }
+
+  /** Whether `color` has confirmed their blind draft: done last, or every piece placed. */
+  #blindReady(color: Color): boolean {
+    const queue = this.draftQueue[color];
+    const pieces = handSize(this.game.positions[0]!.hands[color]);
+    return queue[queue.length - 1] === 'done' || queue.filter((text) => text !== 'done').length === pieces;
+  }
+
+  /** Both blind drafts confirmed: played in turn as a free draft (whoever declared done stops, the other goes on). */
+  #revealBlind(): void {
+    const left: Record<Color, string[]> = { white: [...this.draftQueue.white], black: [...this.draftQueue.black] };
+    this.draftQueue = { white: [], black: [] };
+    while (this.game.position.phase === 'draft') {
+      const color = this.game.position.turn;
+      const move = parseMove(left[color].shift() ?? '');
+      // Each draft was checked on its own, and the territories never touch, so this only guards against a bug.
+      if (!move || !this.#play(color, move)) {
+        this.#finish('aborted', null);
+        return;
+      }
+    }
+  }
+
   /** Leaving is normal in a correspondence game: only the deadline ends it, never the opponent's absence. */
   canClaim(color: Color): boolean {
     const since = this.#absentSince[opposite(color)];
@@ -185,6 +254,7 @@ export class GameRoom {
       this.tick();
       return 'gameOver';
     }
+    if (this.blindPending) return 'invalidMove';
     if (this.game.position.turn !== color) return 'notYourTurn';
     if (ply !== this.plies) return 'staleMove';
     const move = parseMove(text);
@@ -222,6 +292,7 @@ export class GameRoom {
    * square taken, the piece no longer allowed) drops the rest of that queue: the player takes over by hand.
    */
   #runQueue(): void {
+    if (this.blindPending) return;
     while (this.status === 'started' && !this.game.outcome && this.game.position.phase === 'draft') {
       const color = this.game.position.turn;
       const [next, ...rest] = this.draftQueue[color];
@@ -236,24 +307,47 @@ export class GameRoom {
     this.draftQueue = { white: [], black: [] };
   }
 
-  /** Placements can be queued only during the draft of a correspondence game. */
+  /** Placements can be queued during the draft of a correspondence game, and while a blind draft is built. */
   canQueue(): boolean {
+    if (this.blindPending) return true;
     return this.status === 'started' && this.daysPerMove !== null && this.game.position.phase === 'draft' && !this.game.outcome;
   }
 
   /**
-   * Replaces `color`'s queue. Each entry is a placement or "done", and "done" can only come last: after it the player
-   * places nothing more. On the player's own turn the first one is played at once.
+   * Replaces `color`'s queue. Each entry is a placement or "done", and "done" (or a placement that declares it, where
+   * done comes with the last placement) can only come last: after it the player places nothing more. On the player's
+   * own turn the first one is played at once.
    */
   queue(color: Color, moves: readonly string[]): ErrorCode | null {
     if (!this.canQueue()) return 'queueUnavailable';
     if (moves.length > DRAFT_QUEUE_MAX) return 'invalidMove';
+    if (this.blindPending) return this.#blindQueue(color, moves);
     for (const [i, text] of moves.entries()) {
       const move = parseMove(text);
-      if (!move || move.kind === 'move' || (move.kind === 'done' && i !== moves.length - 1)) return 'invalidMove';
+      const declares = move?.kind === 'done' || (move?.kind === 'drop' && move.done === true);
+      if (!move || move.kind === 'move' || (declares && i !== moves.length - 1)) return 'invalidMove';
     }
     this.draftQueue[color] = [...moves];
     this.#runQueue();
+    if (this.game.outcome) this.#end(this.game.outcome);
+    else this.#changed();
+    return null;
+  }
+
+  /**
+   * A blind draft: `color`'s whole draft so far, each placement checked from the start as if they placed alone (the
+   * territories never touch), with done only last. Once both drafts are confirmed they are revealed.
+   */
+  #blindQueue(color: Color, moves: readonly string[]): ErrorCode | null {
+    let position: Position = { ...this.game.position, turn: color };
+    for (const [i, text] of moves.entries()) {
+      const move = parseMove(text);
+      if (!move || move.kind === 'move' || (move.kind === 'drop' && move.done) || (move.kind === 'done' && i !== moves.length - 1)) return 'invalidMove';
+      if (!legalMoves(position).some((legal) => moveToString(legal) === moveToString(move))) return 'invalidMove';
+      position = { ...applyMove(position, move), turn: color };
+    }
+    this.draftQueue[color] = [...moves];
+    if (this.#blindReady('white') && this.#blindReady('black')) this.#revealBlind();
     if (this.game.outcome) this.#end(this.game.outcome);
     else this.#changed();
     return null;
@@ -434,7 +528,8 @@ export class GameRoom {
       }
       return;
     }
-    if (this.daysPerMove === null && this.plies < 2 && now - this.#turnStartedAt >= this.#hooks.abortAfterMs) {
+    // Building a blind draft takes a while: no abort for not moving until it is revealed.
+    if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#hooks.abortAfterMs) {
       this.#finish('aborted', null);
       return;
     }
@@ -501,6 +596,12 @@ export class GameRoom {
       players: { white: this.#playerView('white'), black: this.#playerView('black') },
       firstPlayer: this.firstPlayer,
       freeDraft: this.freeDraft,
+      doneWithLast: this.doneWithLast,
+      fullDraft: this.fullDraft,
+      afterDraft: this.afterDraft,
+      blindDraft: this.blindDraft,
+      blindReady: this.blindPending ? { white: this.#blindReady('white'), black: this.#blindReady('black') } : null,
+      partialBetrayal: this.partialBetrayal,
       moves: this.game.moves.map(moveToString),
       status: this.status,
       outcome: this.outcome,
@@ -548,6 +649,7 @@ export class GameRoom {
       daysPerMove: this.daysPerMove,
       deadlineIn: this.deadline === null ? null : Math.max(0, this.deadline - this.#hooks.now()),
       turn: this.status === 'started' ? this.game.position.turn : null,
+      waitingOn: this.waitingOn(),
       voided: this.voided,
       arena: this.arena,
     };
@@ -616,7 +718,7 @@ export class GameRoom {
     if (running) deadlines.push(now + this.clock!.timeLeft(running, now));
     if (this.deadline !== null) deadlines.push(this.deadline);
     if (this.daysPerMove === null) {
-      if (this.plies < 2) deadlines.push(this.#turnStartedAt + this.#hooks.abortAfterMs);
+      if (this.plies < 2 && !this.blindPending) deadlines.push(this.#turnStartedAt + this.#hooks.abortAfterMs);
       for (const color of ['white', 'black'] as const) {
         const since = this.#absentSince[color];
         if (since !== null && this.plies >= 2) {

@@ -90,7 +90,7 @@ describe('Post on Discord', () => {
     const created = { id: 'sched001' } as ScheduledGameView;
     server.get('/api/account/discord', LINKED).post('/api/scheduled', created).get('/api/scheduled/sched001', created);
     const form = await openCreate();
-    await choose('cg-when', 'Schedule');
+    await click(find('#cg-schedule'));
     expect(find('.ligungi-create__discord').textContent).toContain("with the time in each reader's time zone");
     await click(find('#cg-discord'));
     await submit(form);
@@ -101,7 +101,20 @@ describe('Post on Discord', () => {
 describe('joining a game posted on Discord', () => {
   const seek = (id: string, overrides: Partial<SeekView> = {}): SeekView => ({
     id,
-    settings: { mode: 'advanced', rated: false, timeControl: TIME_PRESETS[1]!, daysPerMove: null, color: 'random', freeDraft: false },
+    settings: {
+      mode: 'advanced',
+      rated: false,
+      timeControl: TIME_PRESETS[1]!,
+      daysPerMove: null,
+      color: 'random',
+      freeDraft: false,
+      doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
+      blindDraft: false,
+      partialBetrayal: false,
+      randomFirst: false,
+    },
     player: { name: 'bob', user: BOB, rating: 1600, provisional: false },
     mine: false,
     createdAt: 0,

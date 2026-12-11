@@ -4,7 +4,21 @@
 import { useState } from 'preact/hooks';
 import { SiteIcon } from '../../players/ProfileAbout.tsx';
 import { QrCode } from '../../components/QrCode.tsx';
-import { Checkbox, ColorField, Field, FieldRow, OptionCards, RadioGroup, Select, SettingRow, Slider, SubmitButton, Toggle } from '../../components/ui.tsx';
+import {
+  Checkbox,
+  ColorField,
+  Disclosure,
+  Field,
+  FieldRow,
+  OptionCards,
+  RadioGroup,
+  SaveBar,
+  Select,
+  SettingRow,
+  Slider,
+  SubmitButton,
+  Toggle,
+} from '../../components/ui.tsx';
 import { Example, Section } from './parts.tsx';
 
 export const FormsSection = () => {
@@ -16,6 +30,7 @@ export const FormsSection = () => {
   const [checked, setChecked] = useState(true);
   const [choice, setChoice] = useState<'white' | 'random' | 'black'>('random');
   const [level, setLevel] = useState(2);
+  const [dirty, setDirty] = useState(true);
   return (
     <Section id="forms" title="Forms" note="components/ui.tsx">
       <form class="form3 ligungi-ds__form" onSubmit={(e) => e.preventDefault()}>
@@ -69,6 +84,46 @@ export const FormsSection = () => {
         </Field>
         <SubmitButton>SubmitButton</SubmitButton>
       </form>
+      <Example label="SaveBar: the save action of a long form (the account profile) in place of SubmitButton; it sticks to the bottom of the screen while there are unsaved changes, with Discard beside Save">
+        <form
+          class="form3"
+          style={{ width: '100%' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setDirty(false);
+          }}
+        >
+          <SaveBar
+            dirty={dirty}
+            status={dirty ? 'Unsaved changes.' : <span class="ligungi-success">Saved.</span>}
+            saveLabel="Save"
+            discardLabel="Discard"
+            onDiscard={() => setDirty(false)}
+          />
+          {!dirty && (
+            <button type="button" class="button button-empty" style={{ marginTop: '0.75rem' }} onClick={() => setDirty(true)}>
+              Make a change
+            </button>
+          )}
+        </form>
+      </Example>
+      <Example label="Disclosure: options few people need, closed until asked for (the unofficial rules of a casual game); while closed, the pill says how many are on and the line under the title which">
+        <div class="form3" style={{ width: '100%' }}>
+          <Disclosure title="Unofficial rules" badge="1 on" summary="free draft">
+            <Field label="Draft" htmlFor="ds-draft" help="Each player places pieces until declaring done; the draft ends only when both are done.">
+              <Select
+                id="ds-draft"
+                value="free"
+                options={[
+                  { value: 'book', label: 'Rulebook' },
+                  { value: 'free', label: 'Free' },
+                ]}
+                onChange={() => undefined}
+              />
+            </Field>
+          </Disclosure>
+        </div>
+      </Example>
       <Example label="Settings rows (SettingRow + Toggle, OptionCards for choices), as on the preferences page">
         <div class="form3" style={{ width: '100%' }}>
           <SettingRow title="Toggle setting" help="Simple on or off settings use a switch; the title toggles it too." htmlFor="ds-switch">

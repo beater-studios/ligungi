@@ -7,6 +7,44 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available.
+- Site tours: right after creating an account, a short guided tour of the home page is offered (it can be put off or closed at any step). Each step dims the page and lights only what it is about, and one asks you to click the item to go on. The tours live on a new page, Site tours (`/tour`, linked in the footer under Learn), where each can be taken again: first steps (quick games, creating games, open games, the menu, notifications and your account), a game (played against the computer: the board, the pieces in hand, the tower panel, the moves and the game actions), training with puzzles, the analysis board, the weekly Arena and the preferences. In English, Portuguese and Spanish.
+- A press kit (`/press`, linked in the footer): the facts about ligungi, a short and a long description, its features, and the logos, artwork, link banners in the usual sizes (dark and light, with no words so they fit any site) and screenshots to download, with how to use them. In English, Portuguese and Spanish.
+- Partial betrayal among the unofficial rules of casual Advanced games (the only mode with towers of three, so the only one where it makes a difference): the Tactician may swap only some of the enemy pieces of a tower, as gungi.io plays it, instead of all or none. When a tower offers several betrayals, the board's menu names the pieces each one swaps. The game lists, the Discord post and the game card say when it is on, and exports and imports keep it. Rated games and the draft explorer keep the rulebook's all or nothing.
+- Blind draft among the unofficial rules of casual draft games, for correspondence games and games without a clock: both players build their army at the same time on the board, each without seeing the other's, and confirm it; once both have, the two drafts are played and the game goes on. The panel beside the board says when your opponent has confirmed, the bell and the notifications with the site closed tell both players to build, and the first move goes to the player who placed first or second.
+- Draft variants among the unofficial rules of casual draft games: a full draft, where each player places all 25 pieces and nobody declares done, so the game starts with empty hands; and who makes the first move after the draft (who placed first, as in the rulebook, who placed second, or whoever finished the draft first or last). The game lists, the Discord post, the draft panel and the game card say which are on, and exports and imports keep them. Rated games and the draft explorer keep the rulebook draft.
+- "Declare done" among the unofficial rules of casual draft games: with the last piece, in one turn, as gungi.io plays it, instead of on a turn of its own. In such a game the Done button becomes "Done with the next piece", a switch for your next placement (the `done` command of the screen reader mode switches it too, and "then done" in the queue of a correspondence draft marks the last queued piece); the game lists show it ("done with the last piece") and the game card says how done is declared. Rated games keep the rulebook's separate turn.
+- "Who starts" among the unofficial rules of casual games: drawn when the game starts, as in the rulebook, so Black may start; rated games always start with White. The lobby, challenges, scheduled games and the Discord post show it ("first player drawn"), the color choice says that who starts is drawn, and a game Black starts says so in its card.
+
+### Changed
+
+- The Create a game window follows the order the choices are made: the mode and whether the game is rated first, since they decide what else is offered, then the clock and your color. Each type says what it means (a rated game changes your rating and always follows the rulebook). Scheduling is now a box to tick at the end, "Schedule for later", instead of a row of buttons near the top, and on phones the create button stays in reach at the bottom.
+- The free draft moved into a new "Unofficial rules" section of casual games, closed until opened, which says while closed how many rules are on and which, with a button back to the rulebook. More community variations will join it.
+
+## [0.18.2] - 2026-12-10
+
+### Added
+
+- Friendly sites: a Partners section, with The Hunters' Tavern, a community working to make Gungi popular and host a world championship, and De Outro Mundo, a Brazilian store whose Gungi board comes in a kanji edition and one with ligungi's illustrated pieces, with a note that it is meant for players in Brazil. In Portuguese the page is now called Sites amigos.
+- A Mentions page (`/mentions`, linked in the footer next to the friendly sites): where we published ligungi, the catalogs where it has a page (BoardGameGeek, IGDB, IndieDB, Product Hunt, AlternativeTo, Libre Game Wiki, the Microsoft Store) and the posts where it was presented on Reddit and BoardGameGeek.
+
+## [0.18.1] - 2026-12-10
+
+### Fixed
+
+- Moving through a page with the Tab key no longer leaves the focused button hidden under the site header, as happened with the board buttons beside Puzzle Storm.
+
+## [0.18.0] - 2026-12-10
+
+### Added
+
+- Draw on the board while you think, as on lichess: drag with the right button for an arrow, or right-click a square to paint it. Hold Shift for red, Alt for blue or both for orange (in studies too); drawing the same shape again erases it. Drawings stay on your screen only, never reach your opponent, and go away with the next move or a click on the board. It works in games, against the computer, on the analysis board, in puzzles, Puzzle Streak, Storm, Racer and practice; on a phone or tablet, the pencil button turns taps into drawing.
+
+### Changed
+
+- The card beside the board now looks the same everywhere: puzzles, the puzzle of the day, practice, Puzzle Streak, Storm, Racer, the analysis board and studies follow the game card, with a heading that names the mode, the task with the color to play, a progress bar, and the links to the other screens as small buttons. It had no inner spacing on several of these screens.
+- A player's profile now uses the width of the screen: who they are, their rating in each mode and their recent activity in a column on the side, and their games beside it, with the rating history in a tab of its own. On a phone the sections stay one under the other.
+- Editing your profile is simpler: only the sites you use are listed, with a button to remove each one and a list to add another, a preview beside the form shows how your profile will look as you type, and the save button follows the screen while there are unsaved changes, with an option to discard them.
+- On the analysis board, the draft's Done button now sits right under the move list, as in games, instead of in the tools under the board.
 
 ## [0.17.3] - 2026-12-10
 
@@ -668,7 +706,10 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.17.3...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/beater-studios/ligungi/compare/v0.18.1...v0.18.2
+[0.18.1]: https://github.com/beater-studios/ligungi/compare/v0.18.0...v0.18.1
+[0.18.0]: https://github.com/beater-studios/ligungi/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/beater-studios/ligungi/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/beater-studios/ligungi/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/beater-studios/ligungi/compare/v0.17.0...v0.17.1

@@ -8,11 +8,12 @@ import { COMMIT, VERSION } from '../version.ts';
 import { LINKS } from '../i18n/content/shared.tsx';
 import { SocialLinks } from './SocialLinks.tsx';
 
-const footerLink = (href: string, label: string) => {
+/** `tour` marks the link for a step of the site tours (see `tour/tours.ts`). */
+const footerLink = (href: string, label: string, tour?: string) => {
   const external = href.startsWith('http');
   return (
     <li key={href}>
-      <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(tour ? { 'data-tour': tour } : {})}>
         {label}
       </a>
     </li>
@@ -22,7 +23,7 @@ const footerLink = (href: string, label: string) => {
 export const SiteFooter = () => {
   const t = useT();
   // The columns follow the menus at the top; the site column also holds the code and the legal pages.
-  const columns: Array<{ title: string; links: Array<[string, string]> }> = [
+  const columns: Array<{ title: string; links: Array<[string, string] | [string, string, string]> }> = [
     {
       title: t.nav.play,
       links: [
@@ -40,6 +41,7 @@ export const SiteFooter = () => {
         ['/puzzles', t.nav.puzzles],
         ['/practice', t.nav.practice],
         ['/study', t.nav.studies],
+        ['/tour', t.nav.tours, 'tours'],
       ],
     },
     {
@@ -70,6 +72,8 @@ export const SiteFooter = () => {
         ['/contact', t.nav.contact],
         [LINKS.support, t.nav.support],
         ['/sites', t.nav.sites],
+        ['/mentions', t.nav.mentions],
+        ['/press', t.nav.press],
         [LINKS.status, t.nav.status],
         [SOURCE_URL, t.footer.sourceCode],
         [LINKS.lila, t.footer.basedOnLila],
@@ -98,7 +102,7 @@ export const SiteFooter = () => {
           // would share its name with the one on the player pages.
           <div key={column.title} class="ligungi-footer__column">
             <span class="ligungi-footer__title">{column.title}</span>
-            <ul>{column.links.map(([href, label]) => footerLink(href, label))}</ul>
+            <ul>{column.links.map(([href, label, tour]) => footerLink(href, label, tour))}</ul>
           </div>
         ))}
       </div>

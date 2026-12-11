@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODES, type Color, type Mode, type Outcome } from '@ligungi/engine';
+import { MODES, type AfterDraft, type Color, type Mode, type Outcome } from '@ligungi/engine';
 import type { TimeControl } from './time.ts';
 import type { UserRef } from './users.ts';
 
@@ -32,6 +32,18 @@ export interface GameView {
   /** White for every new game; games created before White always started may say black. */
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  /** Done comes with the last placement, see `GameSettings.doneWithLast`. */
+  readonly doneWithLast: boolean;
+  /** Every piece placed in the draft, see `GameSettings.fullDraft`. */
+  readonly fullDraft: boolean;
+  /** Who moves first after the draft, see `GameSettings.afterDraft`. */
+  readonly afterDraft: AfterDraft;
+  /** A blind draft, see `GameSettings.blindDraft`. While it lasts, `draftQueue` holds the viewer's own draft. */
+  readonly blindDraft: boolean;
+  /** In a blind draft still being built: which players have confirmed theirs; `null` otherwise. */
+  readonly blindReady: Readonly<Record<Color, boolean>> | null;
+  /** Partial betrayal, see `GameSettings.partialBetrayal`. */
+  readonly partialBetrayal: boolean;
   /** Machine notation, see `moveToString` in the engine. */
   readonly moves: readonly string[];
   readonly status: GameStatus;
@@ -90,6 +102,11 @@ export interface GameSummary {
   readonly deadlineIn: number | null;
   /** Whose move it is; `null` once the game is over. */
   readonly turn: Color | null;
+  /**
+   * The players the game waits on: the one to move, or both in a blind draft still being built (each until they
+   * confirm theirs); empty once the game is over. Lists say "your turn" from this, not from `turn`.
+   */
+  readonly waitingOn: readonly Color[];
   readonly voided: boolean;
   /** The Arena this game was paired in, if any. */
   readonly arena: string | null;

@@ -76,4 +76,4 @@ Só quando a posição inteira se repete pela quarta vez: as peças no tabuleiro
 
 ## As brancas sempre começam? Aprendi que quem começa é sorteado.
 
-O livro de regras sorteia quem começa soltando os dois Marechais no centro do tabuleiro, então qualquer cor pode começar. Todos os modos são simétricos, então aqui seguimos a convenção do xadrez: as brancas sempre colocam a primeira peça no draft e fazem o primeiro lance, e as cores são escolhidas ou sorteadas ao criar a partida, o que decide quem começa do mesmo jeito.
+O livro de regras sorteia quem começa soltando os dois Marechais no centro do tabuleiro, então qualquer cor pode começar. Todos os modos são simétricos, então aqui seguimos a convenção do xadrez: as brancas sempre colocam a primeira peça no draft e fazem o primeiro lance, e as cores são escolhidas ou sorteadas ao criar a partida, o que decide quem começa do mesmo jeito. Numa partida casual, você também pode sortear quem começa, como no livro, e aí as pretas podem abrir: abra Regras não oficiais ao criar a partida.

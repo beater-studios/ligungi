@@ -5,25 +5,29 @@ import { Fragment, type ComponentChildren } from 'preact';
 import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
 
 /**
- * The Markdown of the long pages: `## ` headings, paragraphs, `- ` and `1. ` lists (one item per line), `**bold**`,
- * links and two placeholders, `{email}` (the contact address) and `{sources}` (a block with the rule sources). A link
- * goes to a page of the site (`[how to play](/learn)`) or names an external address of `LINKS` (`[lila](lila)`), so
- * the addresses stay in code and a translation cannot add links of its own.
+ * The Markdown of the long pages: `## ` and `### ` headings, paragraphs, `> ` notes (a paragraph set apart, such as who
+ * a section is for), `- ` and `1. ` lists (one item per line), `**bold**`, links and three placeholders, `{email}` (the
+ * contact address), `{sources}` (a block with the rule sources) and `{assets}` (the press kit's images). A link goes to
+ * a page of the site (`[how to play](/learn)`) or names an external address of `LINKS` (`[lila](lila)`), so the
+ * addresses stay in code and a translation cannot add links of its own.
  */
 
 /** External addresses a page can link to by name. */
 export const LINK_TARGETS: Readonly<Record<string, string>> = { ...LINKS, studio: STUDIO, repo: REPO };
 
 const INTERNAL = /^\/[a-z0-9/-]*$/;
-const PLACEHOLDERS = ['email', 'sources'] as const;
+const PLACEHOLDERS = ['email', 'sources', 'assets'] as const;
 const INLINE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\{email\}/g;
 
 type Block =
   | { readonly kind: 'h2'; readonly text: string }
+  | { readonly kind: 'h3'; readonly text: string }
   | { readonly kind: 'p'; readonly text: string }
+  | { readonly kind: 'note'; readonly text: string }
   | { readonly kind: 'ul'; readonly items: readonly string[] }
   | { readonly kind: 'ol'; readonly items: readonly string[] }
-  | { readonly kind: 'sources' };
+  | { readonly kind: 'sources' }
+  | { readonly kind: 'assets' };
 
 const parse = (source: string): Block[] =>
   source
@@ -34,7 +38,10 @@ const parse = (source: string): Block[] =>
     .map((chunk): Block => {
       const lines = chunk.split('\n').map((line) => line.trim());
       if (chunk === '{sources}') return { kind: 'sources' };
+      if (chunk === '{assets}') return { kind: 'assets' };
       if (lines.length === 1 && chunk.startsWith('## ')) return { kind: 'h2', text: chunk.slice(3) };
+      if (lines.length === 1 && chunk.startsWith('### ')) return { kind: 'h3', text: chunk.slice(4) };
+      if (lines.every((line) => line.startsWith('> '))) return { kind: 'note', text: lines.map((line) => line.slice(2)).join(' ') };
       if (lines.every((line) => line.startsWith('- '))) return { kind: 'ul', items: lines.map((line) => line.slice(2)) };
       if (lines.every((line) => /^\d+\. /.test(line))) return { kind: 'ol', items: lines.map((line) => line.replace(/^\d+\. /, '')) };
       return { kind: 'p', text: lines.join(' ') };
@@ -76,15 +83,25 @@ interface MarkdownProps {
   readonly source: string;
   /** Rendered where the page has `{sources}`. */
   readonly sources?: ComponentChildren;
+  /** Rendered where the page has `{assets}`. */
+  readonly assets?: ComponentChildren;
   readonly listClass?: string;
 }
 
-export const Markdown = ({ source, sources, listClass }: MarkdownProps) => (
+export const Markdown = ({ source, sources, assets, listClass }: MarkdownProps) => (
   <>
     {parse(source).map((block, index) => {
       if (block.kind === 'h2') return <h2 key={index}>{inline(block.text)}</h2>;
+      if (block.kind === 'h3') return <h3 key={index}>{inline(block.text)}</h3>;
       if (block.kind === 'p') return <p key={index}>{inline(block.text)}</p>;
+      if (block.kind === 'note')
+        return (
+          <p key={index} class="ligungi-note">
+            {inline(block.text)}
+          </p>
+        );
       if (block.kind === 'sources') return <Fragment key={index}>{sources}</Fragment>;
+      if (block.kind === 'assets') return <Fragment key={index}>{assets}</Fragment>;
       const items = block.items.map((item, i) => <li key={i}>{inline(item)}</li>);
       return block.kind === 'ul' ? (
         <ul key={index} class={listClass}>

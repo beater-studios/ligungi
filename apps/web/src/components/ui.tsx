@@ -210,6 +210,55 @@ export const SubmitButton = ({ children, disabled = false }: { children: Compone
   </div>
 );
 
+interface DisclosureProps {
+  readonly title: ComponentChildren;
+  /** Beside the title, as a pill: how many of the options inside are on. */
+  readonly badge?: ComponentChildren;
+  /** Under the title: what the options inside are set to, readable while it is closed. */
+  readonly summary?: ComponentChildren;
+  readonly children: ComponentChildren;
+}
+
+/** Options kept out of the way until asked for: a row that opens below itself, saying while closed what is set inside. */
+export const Disclosure = ({ title, badge, summary, children }: DisclosureProps) => (
+  <details class="ligungi-disclosure">
+    <summary class="ligungi-disclosure__summary">
+      <span class="ligungi-disclosure__title">{title}</span>
+      {badge !== undefined && <span class="ligungi-disclosure__badge">{badge}</span>}
+      {summary !== undefined && <span class="ligungi-disclosure__note">{summary}</span>}
+    </summary>
+    <div class="ligungi-disclosure__body">{children}</div>
+  </details>
+);
+
+interface SaveBarProps {
+  /** Unsaved changes: the bar stays at the bottom of the screen and offers to drop them. */
+  readonly dirty: boolean;
+  readonly busy?: boolean;
+  /** What happened last (saved, an error) or that there are unsaved changes; read out when it changes. */
+  readonly status: ComponentChildren;
+  readonly saveLabel: ComponentChildren;
+  readonly discardLabel: ComponentChildren;
+  readonly onDiscard: () => void;
+}
+
+/** The save action of a long form, in place of SubmitButton: it follows the screen while there is something to save. */
+export const SaveBar = ({ dirty, busy = false, status, saveLabel, discardLabel, onDiscard }: SaveBarProps) => (
+  <div class={`ligungi-save-bar${dirty ? ' is-dirty' : ''}`}>
+    <p class="ligungi-save-bar__status" role="status">
+      {status}
+    </p>
+    {dirty && (
+      <button type="button" class="button button-empty" disabled={busy} onClick={onDiscard}>
+        {discardLabel}
+      </button>
+    )}
+    <button type="submit" class="button" disabled={busy || !dirty}>
+      {saveLabel}
+    </button>
+  </div>
+);
+
 interface ColorFieldProps {
   readonly id: string;
   readonly label: ComponentChildren;

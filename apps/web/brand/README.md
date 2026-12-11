@@ -43,8 +43,21 @@ Images for listings outside the site are rendered to the git-ignored `/media` fo
 | `arena-wide.svg` (same) | `arena/arena-wide-1200x675.png` | 1200×675 | X post announcing the Weekly Arena |
 | `arena-event.svg` (same) | `arena/arena-event-1600x640.png` | 1600×640 | Cover of the recurring Weekly Arena event on Discord |
 
+The press kit (`/press`) serves PNG and JPEG files from `public/press`, rendered from these sources with Noto Sans loaded from `../src/assets/font` and the kanji from the system Mincho (as for the emojis), and listed in `src/pages/pressAssets.ts` (a test checks each file and its size). After changing a source, render it again, and keep `public/press/thumbs` (the same name, 480 wide, shown in the gallery) in step:
+
+| Source | Output in `public/press` | Size |
+|---|---|---|
+| `logo-color.svg`, `logo-white.svg`, `logo-black.svg` | `logo-color-1600x480.png`, `logo-white-1600x480.png`, `logo-black-1600x480.png` (transparent) | 1600×480 |
+| `../src/assets/logo.svg` | `icon-1024.png` (transparent) | 1024×1024 |
+| `keyart-logo.svg`, `keyart.svg`, `infographic.svg` | `keyart-logo-1920x1080.jpg`, `keyart-1920x1080.jpg`, `infographic-1920x1080.jpg` (JPEG at 92%) | 1920×1080 |
+| `cover.svg`, `cover-square.svg` | `cover-1200x1600.jpg`, `cover-square-1024x1024.jpg` | 1200×1600, 1024×1024 |
+| `x-banner.svg` | `header-1500x500.jpg` | 1500×500 |
+| `discord-banner.svg` | `banner-680x240.png` | 680×240 |
+| `banner-728x90-{dark,light}.svg`, `banner-468x60-{dark,light}.svg`, `banner-300x250-{dark,light}.svg`, `button-88x31-{dark,light}.svg` (no words in any language, so they fit any site) | the same names in PNG | 728×90, 468×60, 300×250, 88×31 |
+| screenshots of ligungi.org (1920×1080, English, cookie notice and newcomer boxes dismissed) | `screenshot-{home,puzzle,lessons,rules,practice,tv}-1920x1080.jpg` (JPEG at 85%) | 1920×1080 |
+
 Text uses Noto Sans, bundled in `src/assets/font` (license in its [README](../src/assets/font/README.md)).
 
 ## License
 
-The images in this folder, the logo (`../src/assets/logo.svg`), the PNGs rendered from them and the screenshots of the site in `../public/screenshots` are original work by Beater Studios, under the license of ligungi (AGPL-3.0-or-later, see [LICENSE](../../../LICENSE)).
+The images in this folder, the logo (`../src/assets/logo.svg`), the PNGs and JPEGs rendered from them and the screenshots of the site in `../public/screenshots` and `../public/press` are original work by Beater Studios, under the license of ligungi (AGPL-3.0-or-later, see [LICENSE](../../../LICENSE)).

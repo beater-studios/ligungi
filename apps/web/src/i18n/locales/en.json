@@ -48,9 +48,18 @@
     "correspondence": "Correspondence"
   },
   "freeDraftTag": "free draft",
+  "fullDraftTag": "full draft",
+  "blindDraftTag": "blind draft",
+  "doneWithLastTag": "done with the last piece",
+  "partialBetrayalTag": "partial betrayal",
+  "randomFirstTag": "first player drawn",
+  "afterDraftTags": {
+    "second": "second player moves first",
+    "finishedFirst": "who finished first moves first",
+    "finishedLast": "who finished last moves first"
+  },
   "freeDraftHint": "Each player places pieces until they declare done; the draft only ends when both are done.",
   "freeDraftLabel": "Each player finishes their own draft",
-  "freeDraftRatedHint": "Casual games only. Rated games follow the rulebook.",
   "done": "Done",
   "errors": {
     "invalidSettings": "Invalid settings.",
@@ -65,6 +74,8 @@
     "unlimitedNotRated": "Games without a clock cannot be rated.",
     "invalidDraftOption": "Invalid draft option.",
     "ratedNeedsOfficialDraft": "Rated games follow the official draft rule.",
+    "ratedNeedsWhiteFirst": "In rated games, White always starts.",
+    "blindDraftNeedsNoClock": "The blind draft is only for correspondence games and games without a clock.",
     "tooManyAttempts": "Too many attempts. Wait a minute.",
     "invalidUsername": "Username: 3 to 20 characters, letters, digits, _ or -.",
     "invalidPassword": "The password needs at least 8 characters.",
@@ -320,6 +331,9 @@
     "reportProblem": "Report a problem",
     "contribute": "Contribute",
     "sites": "Friendly sites",
+    "mentions": "Mentions",
+    "press": "Press kit",
+    "tours": "Site tours",
     "terms": "Terms of service",
     "account": "Account",
     "moderation": "Moderation",
@@ -376,15 +390,22 @@
     "bioHelp": "{used} of {max} characters. Plain text: addresses written here do not become links.",
     "country": "Country",
     "noCountry": "None",
-    "socialTitle": "Social networks",
-    "otherGamesTitle": "Profiles on other game sites",
     "gameNames": {
       "lichess": "Chess",
       "lishogi": "Shogi",
       "lidraughts": "Draughts",
       "libaduk": "Go"
     },
-    "linksHelp": "Type only your username on each site; the full address is built for you. Leave empty what you do not use.",
+    "linksHelp": "They show as icons on your profile. Type only your username on each site; the full address is built for you.",
+    "aboutTitle": "About you",
+    "linksTitle": "Links",
+    "linkAdd": "Add a link",
+    "linkAddChoose": "Choose a site",
+    "linkRemove": "Remove {site}",
+    "unsaved": "Unsaved changes.",
+    "discard": "Discard",
+    "previewTitle": "How it shows on your profile",
+    "bioPreview": "Your bio shows here.",
     "linkInvalid": "That name is not valid on this site.",
     "profileSave": "Save profile",
     "profileSaved": "Profile saved.",
@@ -516,6 +537,7 @@
     "draftCount": "{board} on the board · {hand} in hand",
     "draftDone": "done",
     "draftFreeNotice": "Free draft: it ends when both players declare done.",
+    "draftFullNotice": "Full draft: it ends once both players have placed every piece.",
     "draftBookNotice": "The draft ends when the second player declares done."
   },
   "home": {
@@ -602,14 +624,15 @@
     "unlimitedNote": "Without a clock, the game cannot be rated.",
     "type": "Type",
     "loginForRated": "Sign in to play rated games",
+    "casualHelp": "Doesn't change your rating, and you can play unofficial rules.",
+    "ratedHelp": "Changes your rating and always follows the rulebook.",
     "createLink": "Create challenge link",
     "create": "Create game",
     "challengeTitle": "Challenge {name}",
     "sendChallenge": "Send challenge",
-    "when": "When",
-    "now": "Now",
-    "schedule": "Schedule",
     "scheduleLogin": "Sign in to schedule a game",
+    "scheduleLater": "Schedule for later",
+    "scheduleLaterHelp": "Pick a day and a time; the game starts on its own.",
     "date": "Date",
     "time": "Time",
     "scheduleHelp": "Your time zone ({zone}). From 15 minutes to 7 days ahead.",
@@ -622,7 +645,51 @@
     "discordUnlinked": "Link your Discord account to post your game in #matchmaking. You come back here with your choices kept.",
     "discordPaused": "You left our Discord server. Join it again to post your games there.",
     "discordLink": "Link Discord",
-    "discordJoin": "Join the Discord"
+    "discordJoin": "Join the Discord",
+    "rules": {
+      "title": "Unofficial rules",
+      "active": "{n} on",
+      "intro": "Variations the community plays, outside the rulebook. Casual games only, and whoever joins sees which are on before playing.",
+      "draft": "Draft",
+      "draftBook": "Rulebook",
+      "draftFree": "Free",
+      "draftFull": "Full",
+      "draftBlind": "Blind",
+      "draftBookHelp": "The second player's done ends the draft for both, as in the rulebook.",
+      "draftFullHelp": "Each player places all 25 pieces and nobody declares done: the game starts with empty hands.",
+      "draftBlindHelp": "Both players build their army at the same time, without seeing the other's, and both appear once both confirm.",
+      "draftBlindLive": "The blind draft is for correspondence games and games without a clock.",
+      "after": "First move",
+      "afterNames": {
+        "first": "Who placed first",
+        "second": "Who placed second",
+        "finishedFirst": "Who finished first",
+        "finishedLast": "Who finished last"
+      },
+      "afterHelp": {
+        "first": "The player who placed first in the draft makes the first move, as in the rulebook.",
+        "second": "After the draft, the player who placed second makes the first move.",
+        "finishedFirst": "After the draft, whoever finished it first (declared done, or placed every piece) makes the first move.",
+        "finishedLast": "After the draft, whoever finished it last makes the first move."
+      },
+      "done": "Declare done",
+      "doneTurn": "On its own turn",
+      "doneLast": "With the last piece",
+      "doneTurnHelp": "Done takes a whole turn, instead of placing a piece.",
+      "doneLastHelp": "You declare done together with your last piece, in one turn, as gungi.io plays it.",
+      "betrayal": "Betrayal",
+      "betrayalAll": "All or nothing",
+      "betrayalPartial": "Partial",
+      "betrayalAllHelp": "The Tactician swaps every enemy piece of the tower or none, as in the rulebook.",
+      "betrayalPartialHelp": "The Tactician may swap only some of the enemy pieces of the tower: one, or all of them.",
+      "first": "Who starts",
+      "firstWhite": "White",
+      "firstDrawn": "Drawn",
+      "firstWhiteHelp": "White always starts, as in chess.",
+      "firstDrawnHelp": "Drawn when the game starts, so Black may start, as in the rulebook.",
+      "drawnStarts": "Who starts is drawn when the game starts.",
+      "reset": "Back to the rulebook"
+    }
   },
   "challenge": {
     "title": "Challenge",
@@ -742,7 +809,20 @@
     "heading": "{white} against {black}",
     "winTitle": "{winner, select, white {White wins} other {Black wins}}",
     "drawTitle": "Draw",
-    "byReason": "by {reason}"
+    "byReason": "by {reason}",
+    "blackStarts": "Black starts: who starts was drawn.",
+    "doneNext": "Done with the next piece",
+    "doneNextHelp": "Your next placement will also declare done.",
+    "doneWithLastNotice": "Done comes with the last piece of each draft, in one turn, as gungi.io plays it.",
+    "blind": {
+      "title": "Your blind draft",
+      "hint": "Build your army on the board. Your opponent sees none of your pieces, nor you theirs, until both have confirmed.",
+      "confirm": "Confirm my draft",
+      "waiting": "Draft confirmed. Waiting for your opponent to confirm theirs.",
+      "opponentReady": "Your opponent has confirmed their draft.",
+      "status": "Blind draft: both build their army",
+      "notice": "Blind draft: both players build their army at the same time, and both appear once both confirm."
+    }
   },
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
@@ -898,6 +978,7 @@
     "blockConfirm": "Click again to block",
     "blockedNotice": "You blocked this player: no challenges, follows or games between you, and no pairing in the lobby. They are not told.",
     "ratingsLabel": "Rating per mode",
+    "sectionsLabel": "Profile sections",
     "gamesTitle": "Games",
     "tabAll": "All",
     "tabRated": "Rated",
@@ -1928,7 +2009,7 @@
     "handTitle": "Pieces in hand (新)",
     "hand": "Pieces you did not place during the draft stay in your hand. On your turn, instead of moving, you can drop one of them on an empty square or on one of your pieces, on any row up to the row of your most advanced piece.",
     "setupTitle": "Setup",
-    "setup": "White always moves first. In the Introductory and Beginner modes the starting position is fixed. In the Intermediate and Advanced modes the players take turns placing pieces in their own territory, starting with the Marshal. A player who does not want to place more pieces declares <b>済み (done)</b>. If the first player declares, the second may keep going; when the second declares, the draft ends for both. In casual games, whoever creates the game can choose the <b>free draft</b> option, where each player places pieces until declaring done and the draft only ends when both are done.",
+    "setup": "White moves first (a casual game can draw who starts, as in the rulebook). In the Introductory and Beginner modes the starting position is fixed. In the Intermediate and Advanced modes the players take turns placing pieces in their own territory, starting with the Marshal. A player who does not want to place more pieces declares <b>済み (done)</b>. If the first player declares, the second may keep going; when the second declares, the draft ends for both. In casual games, whoever creates the game can choose the <b>free draft</b> option, where each player places pieces until declaring done and the draft only ends when both are done.",
     "movementTitle": "How the pieces move",
     "contents": "On this page",
     "piecesHint": "Pick a piece to see how far it reaches at each tower level and to practise on the board.",
@@ -2202,7 +2283,9 @@
       "remove": "remove\ntake",
       "turn": "turn",
       "variation": "variation"
-    }
+    },
+    "doneNextOn": "Your next placement will declare done.",
+    "doneNextOff": "Your next placement will not declare done."
   },
   "gameSearch": {
     "title": "Search games",
@@ -2343,7 +2426,19 @@
       },
       "sites": {
         "title": "Friendly sites · ligungi",
-        "description": "Other free board game sites built on lila, such as lichess, lishogi and lidraughts, and more."
+        "description": "ligungi's partners, The Hunters' Tavern and a Gungi board made in Brazil, and other free board game sites built on lila, such as lichess."
+      },
+      "mentions": {
+        "title": "Mentions · ligungi",
+        "description": "Where we published ligungi: game databases such as BoardGameGeek, IGDB and IndieDB, Product Hunt and posts on Reddit."
+      },
+      "press": {
+        "title": "Press kit · ligungi",
+        "description": "Facts, descriptions, logos, artwork, banners and screenshots of ligungi, free to use to write about it or link to it."
+      },
+      "tour": {
+        "title": "Site tours · ligungi",
+        "description": "Short guided tours of ligungi: where to play, train and follow your games, step by step on each page."
       },
       "terms": {
         "title": "Terms of service · ligungi",
@@ -2654,5 +2749,254 @@
     "endTitle": "End of the game",
     "end": "Capture the opposing Marshal to win.\nNo move that keeps your Marshal safe: you lose, in check or not.\nThe same position for the fourth time: draw.\nResignation, time and agreement also end the game.",
     "site": "Play, learn and practice for free at ligungi.org"
+  },
+  "press": {
+    "download": "Download",
+    "downloadLabel": "Download {name}, {size}",
+    "themed": "{name}, {theme}",
+    "themes": {
+      "dark": "dark",
+      "light": "light"
+    },
+    "groups": {
+      "logos": "Logos",
+      "art": "Artwork",
+      "banners": "Banners",
+      "screenshots": "Screenshots"
+    },
+    "intros": {
+      "logos": "With a transparent background. The icon is the stack of discs on its own, for small spaces.",
+      "art": "Key art, covers and an infographic on how Gungi is played.",
+      "banners": "To link to ligungi from a site or a profile, in the usual sizes and in a dark and a light version. They have no words in any language, so they fit any site.",
+      "screenshots": "The site in English, as it looks today."
+    },
+    "names": {
+      "logoColor": "Logo, for light backgrounds",
+      "logoWhite": "Logo, white",
+      "logoBlack": "Logo, black",
+      "icon": "Icon",
+      "keyartLogo": "Key art with the logo",
+      "keyart": "Key art",
+      "cover": "Cover",
+      "coverSquare": "Square cover",
+      "infographic": "Infographic",
+      "banner": "Banner",
+      "button": "Button",
+      "header": "Profile header",
+      "wideBanner": "Wide banner",
+      "home": "Home page",
+      "puzzle": "Puzzles",
+      "lessons": "Lessons",
+      "rules": "Rules",
+      "practice": "Practice, with kanji pieces",
+      "tv": "Gungi TV"
+    }
+  },
+  "tour": {
+    "offer": {
+      "eyebrow": "Site tour · 1 minute",
+      "title": "Welcome to ligungi, {name}!",
+      "text": "In a minute we show you where to create games, train and follow your games. If you would rather explore on your own, you can skip it.",
+      "start": "Start the tour",
+      "later": "Not now",
+      "note": "You can start this tour and others any time in <tours>Site tours</tours>, in the footer."
+    },
+    "close": "Close the tour",
+    "progress": "{n} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip the tour",
+    "finish": "Done",
+    "lessons": "Go to the lessons",
+    "page": {
+      "title": "Site tours",
+      "intro": "Short tours that show each part of the site. Each one opens on its own page and highlights only what matters at each step. You can leave whenever you like.",
+      "done": "Done",
+      "start": "Start",
+      "again": "Take it again",
+      "meta": "{n, plural, one {# step} other {# steps}} · starts on: {page}"
+    },
+    "tours": {
+      "start": {
+        "title": "First steps",
+        "text": "Quick games, creating games, open games, the menu, notifications and your account.",
+        "page": "Home page",
+        "steps": {
+          "quick": {
+            "title": "Quick game",
+            "text": "Pick a mode and a pace, and the site finds you an opponent. The game starts as soon as someone picks the same one."
+          },
+          "create": {
+            "title": "Create a game",
+            "text": "Choose the mode, the clock and whether the game is rated. It goes to the lobby or becomes a link to send a friend, or you play the computer."
+          },
+          "open": {
+            "title": "Open games",
+            "text": "Games other players created, waiting for an opponent: live, by correspondence (days per move) or scheduled.",
+            "hint": "Click Correspondence to continue."
+          },
+          "menu": {
+            "title": "The menu",
+            "text": "Play, Puzzles, Learn, Community, Watch and Tools, each with its pages."
+          },
+          "bell": {
+            "title": "Notifications",
+            "text": "Challenges, your turn in correspondence games and notices from the site arrive here."
+          },
+          "account": {
+            "title": "Your account",
+            "text": "Your profile, your preferences (board, pieces, language, theme), the screen reader mode and signing out."
+          },
+          "tours": {
+            "title": "Site tours",
+            "text": "This tour and the ones for other pages live here. To learn the rules of Gungi, the lessons teach them as you play."
+          }
+        }
+      },
+      "game": {
+        "title": "A game",
+        "text": "The board, the pieces in hand, the draft, the move list and the actions of a game, in a game against the computer.",
+        "page": "Play the computer",
+        "steps": {
+          "level": {
+            "title": "The computer's strength",
+            "text": "From level 1, which plays almost at random, to level 5, which looks a few moves ahead."
+          },
+          "mode": {
+            "title": "The mode",
+            "text": "Introductory and Beginner start from a set position. Intermediate and Advanced start with the draft, where each player sets up their army."
+          },
+          "play": {
+            "title": "Start",
+            "text": "With the clock and your color chosen below, the game starts.",
+            "hint": "Click Start to continue."
+          },
+          "board": {
+            "title": "The board",
+            "text": "Click a piece and then where it goes. Pieces stack into towers, and the higher a piece stands, the further it reaches."
+          },
+          "hand": {
+            "title": "Pieces in hand",
+            "text": "Placing a piece from your hand on the board is also a move. In the modes with a draft, you set up your army from here."
+          },
+          "panels": {
+            "title": "The tower panel",
+            "text": "Hover or tap a square to see its tower, top to bottom. In a draft it also shows how many pieces each player has left to place."
+          },
+          "moves": {
+            "title": "The moves",
+            "text": "Every move of the game. Go back to see an earlier position, flip the board or open the game in the analysis."
+          },
+          "controls": {
+            "title": "Game actions",
+            "text": "Here, take back a move. Against a person this is also where you offer a draw, resign or ask for a rematch."
+          }
+        }
+      },
+      "train": {
+        "title": "Training",
+        "text": "Puzzles: the goal, playing the solution, the themes and the timed modes.",
+        "page": "Puzzles",
+        "steps": {
+          "task": {
+            "title": "The goal",
+            "text": "What the puzzle asks (a mate in a few moves, winning material) and who plays."
+          },
+          "board": {
+            "title": "Play the solution",
+            "text": "Make the move on the board; the opponent answers. A wrong move costs a try, not the puzzle."
+          },
+          "controls": {
+            "title": "Stuck?",
+            "text": "Show the solution or try again from the start."
+          },
+          "filters": {
+            "title": "Themes and modes",
+            "text": "Train one kind of puzzle, or one mode, at a time."
+          },
+          "runs": {
+            "title": "More ways to train",
+            "text": "The puzzle of the day, Streak (until the first mistake), Storm (against the clock) and Racer (against other players)."
+          }
+        }
+      },
+      "analysis": {
+        "title": "Analysis",
+        "text": "The analysis board: free moves, variations, the controls and the tools to load and save positions.",
+        "page": "Analysis",
+        "steps": {
+          "board": {
+            "title": "Free board",
+            "text": "Play the moves of both sides to try out ideas; nothing here counts for a game."
+          },
+          "moves": {
+            "title": "Moves and variations",
+            "text": "Playing another move from an earlier position starts a variation, kept beside the main line."
+          },
+          "controls": {
+            "title": "Controls",
+            "text": "Flip the board, take back, draw arrows and step through the moves."
+          },
+          "tools": {
+            "title": "Positions and records",
+            "text": "A new position in any mode, a FEN to paste or copy, a game to import, and the export of what you played."
+          }
+        }
+      },
+      "arena": {
+        "title": "Arena and seasons",
+        "text": "The weekly Arena: when it is, how it scores, how to join and the standings.",
+        "page": "Arena",
+        "steps": {
+          "info": {
+            "title": "This week's Arena",
+            "text": "Its mode, clock and length, and the season it counts for."
+          },
+          "how": {
+            "title": "How it works",
+            "text": "You are paired again as soon as your game ends. Wins score more in a row, and you can pause between games."
+          },
+          "join": {
+            "title": "Join",
+            "text": "Join before it starts or while it runs; here you also pause and come back."
+          },
+          "facts": {
+            "title": "Players and prizes",
+            "text": "How many players it needs to start, and the trophies for the best."
+          },
+          "players": {
+            "title": "Who plays",
+            "text": "The players who joined, and once it starts, the standings with each player's results."
+          }
+        }
+      },
+      "settings": {
+        "title": "Preferences",
+        "text": "The look of the board and pieces, sounds and notifications, how moves are written, and accessibility.",
+        "page": "Preferences",
+        "steps": {
+          "menu": {
+            "title": "Your settings",
+            "text": "The preferences, and with an account your profile, privacy, security and data."
+          },
+          "appearance": {
+            "title": "Appearance",
+            "text": "Theme, board, pieces and colors, with a preview beside them."
+          },
+          "game": {
+            "title": "During a game",
+            "text": "Confirming moves, sounds, notifications and how a tap on a tower shows it."
+          },
+          "record": {
+            "title": "How moves are written",
+            "text": "The notation, piece names and what the move list shows."
+          },
+          "accessibility": {
+            "title": "Accessibility",
+            "text": "The screen reader mode, moves read aloud and more. Everything is saved as you change it."
+          }
+        }
+      }
+    }
   }
 }

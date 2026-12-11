@@ -6,6 +6,7 @@ import { legalMoves, opposite, parseFen, parseMove, repetitionKey, toFen, type C
 import { PRACTICE_LEVEL, PRACTICE_POSITIONS, PRACTICE_SECTIONS, practiceResult, type PracticePosition } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MiniBoard } from '../components/MiniBoard.tsx';
+import { SideBlock, SideCard, SideHead, SideProgress, SideTask } from '../components/SideCard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
@@ -73,6 +74,7 @@ const PracticeList = ({ progress }: { progress: PracticeProgress | null }) => {
 /** One position against the computer at its strongest, with the goal and the moves left. */
 const PracticeGame = ({ practice, record }: { practice: PracticePosition; record: (id: string, moves: number) => void }) => {
   const t = useT();
+  const { user, loaded } = useStore(session);
   const start = useMemo(() => parseFen(practice.fen), [practice.fen]);
   const player: Color = start.turn;
   const bot = opposite(player);
@@ -193,22 +195,33 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
         </div>
       }
       side={
-        <section class="ligungi-card ligungi-game-info ligungi-drill">
-          <a class="text" href="/practice" data-icon={icons.LessThan}>
-            {t.practice.all}
-          </a>
-          <h1 class="ligungi-drill__title">{t.practice.positions[practice.id as keyof typeof t.practice.positions]}</h1>
-          <p class="ligungi-drill__task">
-            <strong>{goalText(t, practice.goal)}</strong>
-          </p>
-          <p class="ligungi-game-info__setup">
-            {t.practice.movesUsed(playerMoves, practice.goal.moves)} · {t.modes[start.mode]}
-          </p>
-          <p class={`ligungi-drill__feedback${result === 'failed' ? ' error' : result === 'won' ? ' ligungi-success' : ''}`} role="status">
-            {status}
-          </p>
-          <LoginLine />
-        </section>
+        <SideCard class="ligungi-drill">
+          <SideHead
+            before={
+              <a class="text" href="/practice" data-icon={icons.LessThan}>
+                {t.practice.all}
+              </a>
+            }
+            icon={icons.GraduateCap}
+            title={t.practice.positions[practice.id as keyof typeof t.practice.positions]}
+            setup={`${t.practice.title} · ${t.modes[start.mode]}`}
+          />
+          <SideTask color={player} title={goalText(t, practice.goal)}>
+            <p class={`ligungi-drill__feedback${result === 'failed' ? ' error' : result === 'won' ? ' ligungi-success' : ''}`} role="status">
+              {status}
+            </p>
+          </SideTask>
+          <SideBlock>
+            <SideProgress text={t.practice.movesUsed(playerMoves, practice.goal.moves)} value={playerMoves} total={practice.goal.moves} />
+          </SideBlock>
+          {loaded && !user && (
+            <SideBlock class="ligungi-side__footer">
+              <p class="ligungi-drill__login">
+                <a href="/login">{t.practice.loginToSave}</a>
+              </p>
+            </SideBlock>
+          )}
+        </SideCard>
       }
     />
   );

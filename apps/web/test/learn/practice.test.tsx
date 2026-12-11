@@ -56,7 +56,7 @@ describe('a practice position', () => {
   it('plays against the computer at its strongest, and records the goal reached with the moves it took', async () => {
     computer.answer = () => LINE.reply;
     await openSite(`/practice/${ID}`);
-    expect(find('.ligungi-drill__task').textContent).toBe('Mate within 8 moves');
+    expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe('Mate within 8 moves');
     expect(feedback()).toBe('Your move.');
 
     await playOnBoard(LINE.first);

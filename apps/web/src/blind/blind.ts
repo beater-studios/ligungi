@@ -88,6 +88,7 @@ export const describeMove = (s: Speaker, before: Position, move: Move): string =
     const turned = move.betray.map((index) => b.atLevel(pieceText(s, target[index]!), index + 1));
     text += ` ${b.betray(listText(s.t, turned), turned.length, color)}`;
   }
+  if (move.kind === 'drop' && move.done) text += ` ${b.done(color)}`;
   return text;
 };
 
@@ -126,6 +127,7 @@ export const shortMoveText = (s: Speaker, before: Position, move: Move): string 
     text = move.action === 'capture' ? w.capture(piece, to) : move.action === 'stack' ? w.stack(piece, to, level) : w.move(piece, to);
   }
   if (move.betray?.length) text += ` ${w.betray}`;
+  if (move.kind === 'drop' && move.done) text += ` ${w.done}`;
   const after = applyMove(before, move);
   if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
   const threat = threatAfter(after);
@@ -143,6 +145,7 @@ export const notationMoveText = (s: Speaker, before: Position, move: Move): stri
   if (parts.done) return w.done;
   const marks = [parts.drop ? w.notationDrop : '', parts.capture ? w.notationCapture : '', parts.betray ? w.notationBetray : ''].filter(Boolean);
   let text = w.notation(parts.column, parts.row, parts.level, [name(s, parts.role), ...marks].join(', '));
+  if (parts.withDone) text += ` ${w.done}`;
   const after = applyMove(before, move);
   if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
   const threat = threatAfter(after);

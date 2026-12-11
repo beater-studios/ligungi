@@ -15,6 +15,7 @@ import { Stars } from '../../learn/Stars.tsx';
 import { icons } from '../../icons.ts';
 import { ResultBar } from '../../components/ResultBar.tsx';
 import { Records } from '../../puzzles/Records.tsx';
+import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../../components/SideCard.tsx';
 import { Example, Section } from './parts.tsx';
 
 const lessonPosition = parseFen('9/9/9/9/9/9/4P4/4S4/9 w - advanced p w');
@@ -103,31 +104,61 @@ export const GameSection = () => (
         64%
       </span>
     </Example>
-    <Example label="Puzzle Storm card: clock with a time bonus, score, combo toward the next bonus and records (.ligungi-run)">
-      <section class="ligungi-card ligungi-game-info ligungi-run" style={{ maxWidth: '18rem' }}>
-        <div class="ligungi-run__clock">
-          <span class="ligungi-run__time">2:41</span>
-          <span class="ligungi-run__flash is-good" style={{ animation: 'none' }}>
-            +5s
-          </span>
-          <span class="ligungi-run__bar">
-            <span style={{ width: '89%' }} />
-          </span>
-        </div>
-        <p class="ligungi-run__score">
-          <strong>9</strong>
-          <span>Solved</span>
-        </p>
-        <div class="ligungi-run__combo">
-          <span>
-            Combo <strong>14</strong>
-          </span>
-          <span class="ligungi-run__bar is-combo">
-            <span style={{ width: '25%' }} />
-          </span>
-        </div>
-        <Records records={{ today: 9, week: 14, ever: 21 }} />
-      </section>
+    <Example label="The card beside the board on every screen (components/SideCard.tsx, the game card's look): a heading block, the task with the color to play, numbers with a bar, then links as small buttons and the sign-in line. Every child is a block; never use .ligungi-game-info without them">
+      <div style={{ maxWidth: '19rem' }}>
+        <SideCard class="ligungi-drill">
+          <SideHead icon={icons.ArcheryTarget} title="Puzzle of the day" setup="Intermediate" />
+          <SideTask color="black" title="Black to play and mate in 2" />
+          <SideBlock>
+            <SideProgress text="2 of 319 solved" value={2} total={319} />
+          </SideBlock>
+          <SideLinks
+            links={[
+              { href: '/puzzles', label: 'Puzzles' },
+              { href: '/streak', label: 'Puzzle Streak' },
+              { href: '/storm', label: 'Puzzle Storm' },
+            ]}
+            note={
+              <p class="ligungi-drill__login">
+                <a href="/login">Sign in to get a puzzle rating and keep your progress on your account.</a>
+              </p>
+            }
+          />
+        </SideCard>
+      </div>
+    </Example>
+    <Example label="Puzzle Storm card: clock with a time bonus, score, combo toward the next bonus and records (.ligungi-run, built from the side card blocks)">
+      <div style={{ maxWidth: '19rem' }}>
+        <SideCard class="ligungi-run">
+          <SideHead icon={icons.Tornado} title="Puzzle Storm" setup="Advanced" />
+          <SideBlock class="ligungi-run__clock">
+            <span class="ligungi-run__time">2:41</span>
+            <span class="ligungi-run__flash is-good" style={{ animation: 'none' }}>
+              +5s
+            </span>
+            <span class="ligungi-run__bar">
+              <span style={{ width: '89%' }} />
+            </span>
+          </SideBlock>
+          <SideBlock>
+            <p class="ligungi-run__score">
+              <strong>9</strong>
+              <span>Solved</span>
+            </p>
+            <div class="ligungi-run__combo">
+              <span>
+                Combo <strong>14</strong>
+              </span>
+              <span class="ligungi-run__bar is-combo">
+                <span style={{ width: '25%' }} />
+              </span>
+            </div>
+          </SideBlock>
+          <SideBlock>
+            <Records records={{ today: 9, week: 14, ever: 21 }} />
+          </SideBlock>
+        </SideCard>
+      </div>
     </Example>
     <Example label="Results of the draft explorer: White wins, draws and Black wins (.ligungi-explorer__bar)">
       <div style={{ maxWidth: '16rem' }}>

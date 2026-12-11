@@ -67,7 +67,7 @@ export class DraftExplorer {
     const rows = this.#db
       .prepare(
         `select moves, winner, white_rating, black_rating from games
-         where status = 'ended' and mode = ? and voided = 0 and free_draft = 0 and first_player = 'white' and (? = 0 or rated = 1)`,
+         where status = 'ended' and mode = ? and voided = 0 and free_draft = 0 and done_with_last = 0 and full_draft = 0 and after_draft = 'first' and partial_betrayal = 0 and first_player = 'white' and (? = 0 or rated = 1)`,
       )
       .all(mode, rated ? 1 : 0) as unknown as GameRow[];
     const [low, high] = BAND_RANGES[band];

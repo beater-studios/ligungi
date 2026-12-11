@@ -228,34 +228,70 @@ describe('privacy', () => {
   });
 });
 
+/** Picks `value` in the select `selector`, as a person would. */
+const choose = async (selector: string, value: string) => {
+  const select = find<HTMLSelectElement>(selector);
+  await act(() => {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settle();
+};
+
 describe('the profile', () => {
-  it('saves the bio, the country and the links, and refuses a link the site cannot have', async () => {
+  const openProfile = async (details: ProfileDetails = { bio: '', country: null, links: {} }) => {
     server
-      .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
+      .get('/api/account/profile', details)
       .get('/api/account/discord', { enabled: false, matchmaking: false, link: null } satisfies DiscordLinkView)
       .post('/api/account/profile', (call) => call.body);
     await openSite('/account', { account: ALICE });
-    const form = find('form.ligungi-profile-form');
+    return find('form.ligungi-profile-form');
+  };
+
+  it('saves the bio, the country and the links, and refuses a link the site cannot have', async () => {
+    const form = await openProfile();
+    // Only the sites in use are listed; another one comes from the list.
+    expect(document.querySelector('#acc-link-github')).toBeNull();
+    await choose('#acc-link-add', 'github');
+    expect(document.activeElement?.id).toBe('acc-link-github');
+    expect(find<HTMLButtonElement>('.ligungi-save-bar button[type="submit"]').disabled).toBe(true);
 
     await type(find<HTMLInputElement>('#acc-link-github'), 'not a valid name!');
     expect(form.textContent).toContain('That name is not valid on this site.');
+    expect(find('.ligungi-save-bar').textContent).toContain('Unsaved changes.');
     await submit(form);
     expect(server.callsTo('/api/account/profile', 'POST')).toEqual([]);
 
     await type(find<HTMLInputElement>('#acc-link-github'), 'alice-dev');
     await type(find<HTMLTextAreaElement>('#acc-bio'), 'Gungi player from Recife.');
-    const country = find<HTMLSelectElement>('#acc-country');
-    await act(() => {
-      country.value = 'br';
-      country.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await settle();
+    await choose('#acc-country', 'br');
+    expect(find('.ligungi-profile-form__preview').textContent).toContain('Gungi player from Recife.');
     await submit(form);
     const sent = server.callsTo('/api/account/profile', 'POST')[0]?.body as { bio: string; country: string; links: Record<string, string> };
     expect(sent.bio).toBe('Gungi player from Recife.');
     expect(sent.country).toBe('br');
     expect(sent.links.github).toBe('alice-dev');
-    expect(form.textContent).toContain('Profile saved.');
+    expect(find('.ligungi-save-bar').textContent).toContain('Profile saved.');
+    expect(find('.ligungi-save-bar').classList.contains('is-dirty')).toBe(false);
+  });
+
+  it('removes a link, and discards the changes not saved', async () => {
+    const form = await openProfile({ bio: 'Hi.', country: null, links: { github: 'alice-dev', youtube: 'alice' } });
+    expect(find<HTMLInputElement>('#acc-link-github').value).toBe('alice-dev');
+
+    await click(find('button[aria-label="Remove GitHub"]'));
+    expect(document.querySelector('#acc-link-github')).toBeNull();
+    expect(document.activeElement?.id).toBe('acc-link-add');
+    await type(find<HTMLTextAreaElement>('#acc-bio'), 'Changed.');
+    await click(button('Discard'));
+    expect(find<HTMLTextAreaElement>('#acc-bio').value).toBe('Hi.');
+    expect(find<HTMLInputElement>('#acc-link-github').value).toBe('alice-dev');
+
+    await click(find('button[aria-label="Remove GitHub"]'));
+    await submit(form);
+    const sent = server.callsTo('/api/account/profile', 'POST')[0]?.body as { links: Record<string, string> };
+    expect(sent.links.github).toBe('');
+    expect(sent.links.youtube).toBe('alice');
   });
 });
 

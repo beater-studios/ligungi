@@ -3,7 +3,7 @@
 
 import { MODES, type Mode } from '@ligungi/engine';
 import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, speedOf, type GameSettings, type LobbyView, type SeekView, type TimeControl } from '@ligungi/protocol';
-import { playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
+import { modeText, playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
@@ -84,7 +84,7 @@ export const QuickGame = ({
 }) => {
   const t = useT();
   return (
-    <section class="ligungi-card ligungi-home__quick">
+    <section class="ligungi-card ligungi-home__quick" data-tour="quick">
       <div class="ligungi-home__quick-head">
         <h1>{t.home.quickGame}</h1>
         <div class="ligungi-segmented ligungi-home__modes" role="group" aria-label={t.common.mode}>
@@ -133,7 +133,7 @@ export const QuickGame = ({
 export const SeekRow = ({ seek, onAccept, onCancel }: { seek: SeekView; onAccept: (s: SeekView) => void; onCancel: (s: SeekView) => void }) => {
   const t = useT();
   const { settings } = seek;
-  const mode = `${t.modes[settings.mode]}${settings.freeDraft ? ` (${t.freeDraftTag})` : ''}`;
+  const mode = modeText(t, settings);
   const kind = settings.rated ? t.rated : t.casual;
   return (
     <li class={`ligungi-seek${seek.mine ? ' ligungi-seek--mine' : ''}`}>

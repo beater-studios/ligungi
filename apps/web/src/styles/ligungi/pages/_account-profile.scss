@@ -1,36 +1,141 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/* ===== Account profile form: links typed after the fixed part of each site's address ===== */
+/* ===== Account profile form (pages/account/ProfileForm.tsx): the cards and the save bar, a preview of the profile beside ===== */
 .ligungi-profile-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+
+  @media (min-width: at-least($large)) {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
   &__help {
     color: $c-font-dim;
   }
 
-  &__groups {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 0 2rem;
+  &__country {
+    max-width: 22rem;
   }
 
   &__links {
-    min-width: 0;
     margin: 0;
     padding: 0;
-    border: 0;
-
-    legend {
-      margin-bottom: 0.75rem;
-      padding: 0;
-      color: $c-font-clear;
-      font-size: 1.05rem;
-      font-weight: 500;
-    }
+    list-style: none;
 
     .form-label {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
+    }
+  }
+
+  &__link {
+    display: flex;
+    gap: 0.5rem;
+
+    .ligungi-prefixed {
+      flex: 1 1 auto;
+    }
+  }
+
+  &__remove {
+    flex: none;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  &__add {
+    max-width: 22rem;
+  }
+
+  // Only beside the form: on narrower screens the profile page itself is the preview.
+  &__preview {
+    display: none;
+    position: sticky;
+    top: 1rem;
+
+    @media (min-width: at-least($large)) {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+  }
+
+  &__preview-title {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__preview-who {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1.25rem;
+    text-align: center;
+
+    strong {
+      color: $c-font-clear;
+      font-size: 1.35rem;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    span:not(.ligungi-avatar) {
+      color: $c-font-dim;
+      font-size: 0.9em;
+    }
+  }
+
+  &__preview-about {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem 1.25rem;
+    border-top: $border;
+
+    p {
+      margin: 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+
+      &.is-empty {
+        color: $c-font-dim;
+        font-style: italic;
+      }
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border: $border;
+      border-radius: 4px;
+      font-size: 0.85em;
     }
   }
 }
@@ -66,85 +171,8 @@
   }
 }
 
-.ligungi-profile__online {
-  color: $c-good;
-}
-
-.ligungi-profile__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-
-  .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-}
-
-.ligungi-profile__ratings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1rem;
-}
-
+// Wins, draws and losses as one bar (the profile ratings list and the rating history).
 .ligungi-rating-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 1.25rem;
-  color: $c-font;
-
-  &:hover {
-    color: $c-font;
-    box-shadow:
-      0 0 0 1px $c-border,
-      0 2px 6px rgba(0, 0, 0, 0.25);
-  }
-
-  &--empty {
-    opacity: 0.7;
-  }
-
-  &__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  &__mode {
-    color: $c-font-dim;
-    font-size: 0.8em;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  &__rank {
-    color: $c-brag;
-    font-size: 0.8em;
-  }
-
-  &__rating {
-    color: $c-font-clear;
-    font-size: 2.5rem;
-    font-weight: 600;
-    line-height: 1;
-  }
-
-  /* The full kyu or dan rank under the rating (players/Rank.tsx). */
-  &__level {
-    color: $c-font;
-    font-size: 1.05rem;
-  }
-
-  &__games,
-  &__record {
-    color: $c-font-dim;
-    font-size: 0.85em;
-  }
-
   &__bar {
     display: flex;
     gap: 2px;
@@ -372,47 +400,8 @@
     padding-inline: 0.5rem;
   }
 
-  .ligungi-profile__hero {
-    gap: 1rem;
-    padding: 1.25rem;
-  }
-
-  .ligungi-avatar--large {
-    width: 4rem;
-    height: 4rem;
-    font-size: 1.9rem;
-  }
-
-  .ligungi-profile__identity {
-    flex-basis: calc(100% - 5.5rem);
-
-    h1 {
-      font-size: 1.6rem;
-    }
-  }
-
-  .ligungi-profile__actions {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    width: 100%;
-
-    .button {
-      justify-content: center;
-    }
-  }
-
-  .ligungi-profile__ratings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-
-  .ligungi-rating-card {
-    padding: 0.9rem;
-
-    &__rating {
-      font-size: 1.75rem;
-    }
+  .ligungi-profile__identity h1 {
+    font-size: 1.6rem;
   }
 
   // These rows scroll sideways inside the card instead of widening the page.

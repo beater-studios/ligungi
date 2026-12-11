@@ -333,6 +333,7 @@
     "sites": "Sites amigos",
     "mentions": "Citações",
     "press": "Kit de imprensa",
+    "tours": "Tours do site",
     "terms": "Condições de uso",
     "account": "Conta",
     "moderation": "Moderação",
@@ -2395,6 +2396,10 @@
         "title": "Kit de imprensa · ligungi",
         "description": "Dados, descrições, logos, artes, banners e capturas de tela do ligungi, livres para usar ao escrever sobre ele ou divulgá-lo."
       },
+      "tour": {
+        "title": "Tours do site · ligungi",
+        "description": "Passeios guiados e curtos pelo ligungi: onde jogar, treinar e acompanhar suas partidas, passo a passo em cada página."
+      },
       "terms": {
         "title": "Condições de uso · ligungi",
         "description": "As condições de uso do ligungi, site gratuito para jogar Gungi online."
@@ -2745,6 +2750,69 @@
       "rules": "Regras",
       "practice": "Prática, com peças em kanji",
       "tv": "Gungi TV"
+    }
+  },
+  "tour": {
+    "offer": {
+      "eyebrow": "Tour do site · 1 minuto",
+      "title": "Boas-vindas ao ligungi, {name}!",
+      "text": "Em um minuto mostramos onde criar partidas, treinar e acompanhar seus jogos. Se preferir explorar por conta própria, pode pular.",
+      "start": "Começar o tour",
+      "later": "Agora não",
+      "note": "Você pode começar este e outros tours quando quiser em <tours>Tours do site</tours>, no rodapé."
+    },
+    "close": "Fechar o tour",
+    "progress": "{n} de {total}",
+    "back": "Voltar",
+    "next": "Próximo",
+    "skip": "Pular o tour",
+    "finish": "Concluir",
+    "lessons": "Ir para as lições",
+    "page": {
+      "title": "Tours do site",
+      "intro": "Passeios curtos que mostram cada parte do site. Cada um abre na própria página e destaca só o que importa em cada passo. Você pode sair quando quiser.",
+      "done": "Concluído",
+      "start": "Começar",
+      "again": "Refazer",
+      "meta": "{n, plural, one {# passo} other {# passos}} · começa em: {page}"
+    },
+    "tours": {
+      "start": {
+        "title": "Primeiros passos",
+        "text": "Partida rápida, criar partidas, partidas abertas, o menu, as notificações e a sua conta.",
+        "page": "Página inicial",
+        "steps": {
+          "quick": {
+            "title": "Partida rápida",
+            "text": "Escolha o modo e o ritmo, e o site encontra um adversário. A partida começa assim que alguém escolhe o mesmo."
+          },
+          "create": {
+            "title": "Criar uma partida",
+            "text": "Escolha o modo, o relógio e se a partida vale rating. Ela entra no lobby ou vira um link para chamar um amigo, ou você joga contra o computador."
+          },
+          "open": {
+            "title": "Partidas abertas",
+            "text": "Partidas que outros jogadores criaram e esperam um adversário: em tempo real, por correspondência (dias por lance) ou agendadas.",
+            "hint": "Clique em Correspondência para continuar."
+          },
+          "menu": {
+            "title": "O menu",
+            "text": "Jogar, problemas, aprender, a comunidade, partidas ao vivo e as ferramentas, cada um com as suas páginas."
+          },
+          "bell": {
+            "title": "Notificações",
+            "text": "Desafios, sua vez nas partidas por correspondência e avisos do site chegam aqui."
+          },
+          "account": {
+            "title": "Sua conta",
+            "text": "Seu perfil, suas preferências (tabuleiro, peças, idioma, tema), o modo para leitores de tela e o botão de sair."
+          },
+          "tours": {
+            "title": "Tours do site",
+            "text": "Este tour e os das outras páginas ficam aqui. Para aprender as regras do Gungi, as lições ensinam jogando."
+          }
+        }
+      }
     }
   }
 }

@@ -351,6 +351,10 @@ export const SCHEMA = {
   'sheet.turn': lines,
   'sheet.towers': lines,
   'sheet.end': lines,
+  'tour.offer.title': text<[name: string]>('name'),
+  'tour.offer.note': rich<[]>({ tours: internal('/tour') }),
+  'tour.progress': text<[n: number, total: number]>('n', 'total'),
+  'tour.page.meta': text<[n: number, page: string]>('n', 'page'),
   'scheduled.blockedUntil': text<[date: string]>('date'),
   'scheduled.ratedBlockedUntil': text<[date: string]>('date'),
 

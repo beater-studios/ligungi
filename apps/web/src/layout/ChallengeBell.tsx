@@ -169,7 +169,7 @@ export const ChallengeBell = () => {
   }, [shown]);
   const label = count ? `${t.nav.notifications} (${count})` : t.nav.notifications;
   return (
-    <div class={`ligungi-challenges${shown ? ' shown' : ''}`} ref={ref}>
+    <div class={`ligungi-challenges${shown ? ' shown' : ''}`} ref={ref} data-tour="bell">
       <button type="button" class="toggle link" title={label} aria-label={label} aria-expanded={shown} onClick={() => setShown(!shown)}>
         <span class="data-count" data-count={count} data-icon={icons.BellOutline} />
       </button>

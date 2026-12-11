@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { icons } from '../../icons.ts';
 import { Example, Section } from './parts.tsx';
 
 export const FeedbackSection = () => (
@@ -40,6 +41,33 @@ export const FeedbackSection = () => (
           </button>
         </div>
       </div>
+    </Example>
+    <Example label="Tour step (tour/TourHost.tsx, fixed beside the lit element; static here): an action step asks to click the element and has no Next">
+      <section class="ligungi-tour__card ligungi-tour__card--static" aria-label="Tour step example">
+        <span class="ligungi-tour__arrow ligungi-tour__arrow--top" style={{ left: '40px' }} aria-hidden="true" />
+        <button type="button" class="ligungi-tour__close" aria-label="Close the tour" data-icon={icons.X} />
+        <div class="ligungi-tour__progress">
+          <span class="ligungi-tour__dots" aria-hidden="true">
+            <span class="is-past" />
+            <span class="is-past" />
+            <span class="is-current" />
+            <span />
+            <span />
+          </span>
+          3 of 5
+        </div>
+        <h2>Open games</h2>
+        <p>Games other players created, waiting for an opponent.</p>
+        <p class="ligungi-tour__hint">Click Correspondence to continue.</p>
+        <div class="ligungi-tour__buttons">
+          <button type="button" class="button button-empty">
+            Back
+          </button>
+          <button type="button" class="button button-empty ligungi-tour__skip">
+            Skip the tour
+          </button>
+        </div>
+      </section>
     </Example>
   </Section>
 );

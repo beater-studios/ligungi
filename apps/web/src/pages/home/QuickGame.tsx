@@ -84,7 +84,7 @@ export const QuickGame = ({
 }) => {
   const t = useT();
   return (
-    <section class="ligungi-card ligungi-home__quick">
+    <section class="ligungi-card ligungi-home__quick" data-tour="quick">
       <div class="ligungi-home__quick-head">
         <h1>{t.home.quickGame}</h1>
         <div class="ligungi-segmented ligungi-home__modes" role="group" aria-label={t.common.mode}>

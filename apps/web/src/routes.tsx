@@ -17,6 +17,7 @@ import { GameSearchPage } from './pages/GameSearchPage.tsx';
 import { InsightsPage } from './pages/InsightsPage.tsx';
 import { OverlayPage } from './pages/OverlayPage.tsx';
 import { INFO_KINDS, InfoPage, isInfoKind } from './pages/InfoPage.tsx';
+import { TourPage } from './pages/TourPage.tsx';
 import { GamePage } from './pages/GamePage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { ActivityHub } from './discord/Hub.tsx';
@@ -88,6 +89,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/editor$/, render: () => <EditorPage /> },
   { pattern: /^\/learn$/, render: () => <LearnPage /> },
   { pattern: /^\/learn\/sheet$/, render: () => <SheetPage /> },
+  { pattern: /^\/tour$/, render: () => <TourPage /> },
   { pattern: /^\/lessons$/, render: () => <LessonsPage /> },
   { pattern: new RegExp(`^/lessons/(${LESSON_STAGE_IDS.join('|')})$`), render: ([stage]) => <LessonsPage stage={stage!} /> },
   { pattern: new RegExp(`^/lessons/(${LESSON_STAGE_IDS.join('|')})/(\\d{1,2})$`), render: ([stage, n]) => <LessonsPage stage={stage!} exercise={Number(n)} /> },

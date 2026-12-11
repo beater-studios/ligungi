@@ -34,6 +34,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/lessons', 'lessons'],
     ['/learn', 'learn'],
     ['/learn/sheet', 'sheet'],
+    ['/tour', 'tour'],
     ['/puzzles', 'puzzles'],
     ['/streak', 'streak'],
     ['/storm', 'storm'],

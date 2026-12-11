@@ -333,6 +333,7 @@
     "sites": "Friendly sites",
     "mentions": "Mentions",
     "press": "Press kit",
+    "tours": "Site tours",
     "terms": "Terms of service",
     "account": "Account",
     "moderation": "Moderation",
@@ -2395,6 +2396,10 @@
         "title": "Press kit · ligungi",
         "description": "Facts, descriptions, logos, artwork, banners and screenshots of ligungi, free to use to write about it or link to it."
       },
+      "tour": {
+        "title": "Site tours · ligungi",
+        "description": "Short guided tours of ligungi: where to play, train and follow your games, step by step on each page."
+      },
       "terms": {
         "title": "Terms of service · ligungi",
         "description": "The terms of service of ligungi, a free site to play Gungi online."
@@ -2745,6 +2750,69 @@
       "rules": "Rules",
       "practice": "Practice, with kanji pieces",
       "tv": "Gungi TV"
+    }
+  },
+  "tour": {
+    "offer": {
+      "eyebrow": "Site tour · 1 minute",
+      "title": "Welcome to ligungi, {name}!",
+      "text": "In a minute we show you where to create games, train and follow your games. If you would rather explore on your own, you can skip it.",
+      "start": "Start the tour",
+      "later": "Not now",
+      "note": "You can start this tour and others any time in <tours>Site tours</tours>, in the footer."
+    },
+    "close": "Close the tour",
+    "progress": "{n} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip the tour",
+    "finish": "Done",
+    "lessons": "Go to the lessons",
+    "page": {
+      "title": "Site tours",
+      "intro": "Short tours that show each part of the site. Each one opens on its own page and highlights only what matters at each step. You can leave whenever you like.",
+      "done": "Done",
+      "start": "Start",
+      "again": "Take it again",
+      "meta": "{n, plural, one {# step} other {# steps}} · starts on: {page}"
+    },
+    "tours": {
+      "start": {
+        "title": "First steps",
+        "text": "Quick games, creating games, open games, the menu, notifications and your account.",
+        "page": "Home page",
+        "steps": {
+          "quick": {
+            "title": "Quick game",
+            "text": "Pick a mode and a pace, and the site finds you an opponent. The game starts as soon as someone picks the same one."
+          },
+          "create": {
+            "title": "Create a game",
+            "text": "Choose the mode, the clock and whether the game is rated. It goes to the lobby or becomes a link to send a friend, or you play the computer."
+          },
+          "open": {
+            "title": "Open games",
+            "text": "Games other players created, waiting for an opponent: live, by correspondence (days per move) or scheduled.",
+            "hint": "Click Correspondence to continue."
+          },
+          "menu": {
+            "title": "The menu",
+            "text": "Play, puzzles, learning, the community, live games and the tools, each with its pages."
+          },
+          "bell": {
+            "title": "Notifications",
+            "text": "Challenges, your turn in correspondence games and notices from the site arrive here."
+          },
+          "account": {
+            "title": "Your account",
+            "text": "Your profile, your preferences (board, pieces, language, theme), the screen reader mode and signing out."
+          },
+          "tours": {
+            "title": "Site tours",
+            "text": "This tour and the ones for other pages live here. To learn the rules of Gungi, the lessons teach them as you play."
+          }
+        }
+      }
     }
   }
 }

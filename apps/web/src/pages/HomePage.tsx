@@ -194,7 +194,14 @@ export const HomePage = () => {
                     ['scheduled', t.home.scheduledTab, scheduledGames.length],
                   ] as const
                 ).map(([value, label, count]) => (
-                  <button key={value} type="button" class={tab === value ? 'active' : ''} aria-pressed={tab === value} onClick={() => setTab(value)}>
+                  <button
+                    key={value}
+                    type="button"
+                    class={tab === value ? 'active' : ''}
+                    aria-pressed={tab === value}
+                    onClick={() => setTab(value)}
+                    data-tour={value === 'correspondence' ? 'open' : undefined}
+                  >
                     {label} <span class="ligungi-home__open-count">{count}</span>
                   </button>
                 ))}
@@ -231,7 +238,7 @@ export const HomePage = () => {
 
         <div class="ligungi-home__side">
           <NextArena />
-          <div class="ligungi-home__actions">
+          <div class="ligungi-home__actions" data-tour="create">
             <button type="button" class="button ligungi-button-good" onClick={() => setCreate('lobby')}>
               {t.nav.createGame}
             </button>

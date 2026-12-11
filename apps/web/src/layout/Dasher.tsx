@@ -54,7 +54,7 @@ export const Dasher = () => {
   );
 
   return (
-    <div class={`dasher${shown ? ' shown' : ''}`} ref={ref}>
+    <div class={`dasher${shown ? ' shown' : ''}`} ref={ref} data-tour="account">
       {user ? (
         <button id="user_tag" type="button" class="toggle link" aria-expanded={shown} onClick={() => setShown(!shown)}>
           {user.name}

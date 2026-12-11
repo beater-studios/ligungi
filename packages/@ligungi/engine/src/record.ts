@@ -3,10 +3,10 @@
 
 import { Game } from './game.ts';
 import { parseFen, toFen } from './fen.ts';
-import { initialPosition } from './position.ts';
+import { draftOptionsOf, initialPosition } from './position.ts';
 import { moveToRulebook, moveToString, parseMove } from './notation.ts';
 import { positionProblems } from './validate.ts';
-import { MODES, type Color, type Mode, type Move, type Outcome, type Position } from './types.ts';
+import { AFTER_DRAFT, MODES, type AfterDraft, type Color, type Mode, type Move, type Outcome, type Position } from './types.ts';
 
 /** A game read from text: what it needs to be replayed from the start. */
 export interface GameRecord {
@@ -14,6 +14,8 @@ export interface GameRecord {
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
   readonly doneWithLast: boolean;
+  readonly fullDraft: boolean;
+  readonly afterDraft: AfterDraft;
   /** The FEN of a start other than the mode's own (a set-up position), from the `FEN` tag. */
   readonly start?: string;
   readonly moves: readonly Move[];
@@ -54,7 +56,7 @@ export const recordResult = (outcome: Outcome | null, aborted = false): string =
 export const formatGameRecord = ({ start, moves, tags, result }: RecordSource): string => {
   const tag = (name: string, value: string) => `[${name} "${value.replaceAll('"', "'")}"]`;
   const lines = tags.map(([name, value]) => tag(name, value));
-  const own = initialPosition(start.mode, start.firstPlayer, { freeDraft: start.freeDraft, doneWithLast: start.doneWithLast });
+  const own = initialPosition(start.mode, start.firstPlayer, draftOptionsOf(start));
   if (toFen(start) !== toFen(own)) lines.push(tag('FEN', toFen(start)));
   lines.push('');
   const game = new Game(start);
@@ -97,11 +99,15 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
     }
     if (positionProblems(start).length > 0) return { kind: 'badFen', line: fenLine, text: tags.FEN };
   } else {
-    const freeDraft = tags.Draft === 'free';
-    const doneWithLast = tags.Done === 'last';
-    start = initialPosition((tags.Mode as Mode | undefined) ?? fallbackMode, tags.FirstPlayer === 'black' ? 'black' : 'white', { freeDraft, doneWithLast });
+    const options = {
+      freeDraft: tags.Draft === 'free',
+      fullDraft: tags.Draft === 'full',
+      doneWithLast: tags.Done === 'last',
+      afterDraft: AFTER_DRAFT.find((after) => after === tags.AfterDraft) ?? 'first',
+    };
+    start = initialPosition((tags.Mode as Mode | undefined) ?? fallbackMode, tags.FirstPlayer === 'black' ? 'black' : 'white', options);
   }
-  const { mode, firstPlayer, freeDraft, doneWithLast } = start;
+  const { mode, firstPlayer, freeDraft, doneWithLast, fullDraft, afterDraft } = start;
   const game = new Game(start);
 
   for (; index < lines.length; index++) {
@@ -134,5 +140,15 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
     }
   }
   if (game.moves.length === 0 && Object.keys(tags).length === 0) return { kind: 'empty', line: 1, text: '' };
-  return { mode, firstPlayer, freeDraft, doneWithLast, ...(tags.FEN === undefined ? {} : { start: toFen(start) }), moves: game.moves, tags };
+  return {
+    mode,
+    firstPlayer,
+    freeDraft,
+    doneWithLast,
+    fullDraft,
+    afterDraft,
+    ...(tags.FEN === undefined ? {} : { start: toFen(start) }),
+    moves: game.moves,
+    tags,
+  };
 };

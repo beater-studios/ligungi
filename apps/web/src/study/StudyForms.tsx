@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODES, initialPosition, moveToString, parseGameRecord, toFen, type Color, type Mode } from '@ligungi/engine';
+import { MODES, draftOptionsOf, initialPosition, moveToString, parseGameRecord, toFen, type Color, type Mode } from '@ligungi/engine';
 import {
   STUDY_CHAPTER_NAME_MAX,
   STUDY_DESCRIPTION_MAX,
@@ -143,10 +143,7 @@ const buildChapter = async (t: Messages, state: ChapterState): Promise<ChapterIn
       if (!id) return errorText(t, 'gameNotFound');
       try {
         const game = await api.get<GameView>(`/api/games/${id}`);
-        return chapter(
-          toFen(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft, doneWithLast: game.doneWithLast })),
-          lineRoot(game.moves),
-        );
+        return chapter(toFen(initialPosition(game.mode, game.firstPlayer, draftOptionsOf(game))), lineRoot(game.moves));
       } catch (err) {
         return (err as Error).message;
       }
@@ -154,7 +151,7 @@ const buildChapter = async (t: Messages, state: ChapterState): Promise<ChapterIn
     case 'import': {
       const record = parseGameRecord(state.text, state.mode);
       if ('kind' in record) return recordErrorText(t, record);
-      const start = initialPosition(record.mode, record.firstPlayer, { freeDraft: record.freeDraft, doneWithLast: record.doneWithLast });
+      const start = initialPosition(record.mode, record.firstPlayer, draftOptionsOf(record));
       return chapter(toFen(start), lineRoot(record.moves.map(moveToString)));
     }
   }

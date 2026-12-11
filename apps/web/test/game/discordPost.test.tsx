@@ -109,6 +109,8 @@ describe('joining a game posted on Discord', () => {
       color: 'random',
       freeDraft: false,
       doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
       randomFirst: false,
     },
     player: { name: 'bob', user: BOB, rating: 1600, provisional: false },

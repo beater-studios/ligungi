@@ -1,7 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Game, initialPosition, moveToString, opposite, parseMove, toFen, type Color, type Mode, type Outcome } from '@ligungi/engine';
+import {
+  Game,
+  draftOptionsOf,
+  initialPosition,
+  moveToString,
+  opposite,
+  parseMove,
+  toFen,
+  type AfterDraft,
+  type Color,
+  type Mode,
+  type Outcome,
+} from '@ligungi/engine';
 import {
   DAY_MS,
   DRAFT_QUEUE_MAX,
@@ -33,6 +45,8 @@ export interface RoomInit {
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
   readonly doneWithLast?: boolean;
+  readonly fullDraft?: boolean;
+  readonly afterDraft?: AfterDraft;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly moves?: readonly string[];
@@ -85,6 +99,8 @@ export class GameRoom {
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
   readonly doneWithLast: boolean;
+  readonly fullDraft: boolean;
+  readonly afterDraft: AfterDraft;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly game: Game;
@@ -128,10 +144,12 @@ export class GameRoom {
     this.firstPlayer = init.firstPlayer;
     this.freeDraft = init.freeDraft;
     this.doneWithLast = init.doneWithLast ?? false;
+    this.fullDraft = init.fullDraft ?? false;
+    this.afterDraft = init.afterDraft ?? 'first';
     this.seats = init.seats;
     this.createdAt = init.createdAt;
     this.#hooks = hooks;
-    this.game = new Game(initialPosition(init.mode, init.firstPlayer, { freeDraft: init.freeDraft, doneWithLast: this.doneWithLast }));
+    this.game = new Game(initialPosition(init.mode, init.firstPlayer, draftOptionsOf(this)));
     for (const text of init.moves ?? []) {
       const move = parseMove(text);
       if (!move) throw new Error(`${REPLAY_ERROR}: ${init.id}`);
@@ -507,6 +525,8 @@ export class GameRoom {
       firstPlayer: this.firstPlayer,
       freeDraft: this.freeDraft,
       doneWithLast: this.doneWithLast,
+      fullDraft: this.fullDraft,
+      afterDraft: this.afterDraft,
       moves: this.game.moves.map(moveToString),
       status: this.status,
       outcome: this.outcome,

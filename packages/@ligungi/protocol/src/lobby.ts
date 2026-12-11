@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODE_RULES, MODES, type Color, type Mode } from '@ligungi/engine';
+import { AFTER_DRAFT, MODE_RULES, MODES, type AfterDraft, type Color, type Mode } from '@ligungi/engine';
 import type { ErrorCode } from './errors.ts';
 import { BYOYOMI_PERIODS_MAX, BYOYOMI_SECONDS, CORRESPONDENCE_DAYS, type TimeControl } from './time.ts';
 import type { Opponent } from './users.ts';
@@ -27,6 +27,13 @@ export interface GameSettings {
    * it), instead of on a turn of its own. See `Position.doneWithLast` in the engine.
    */
   readonly doneWithLast: boolean;
+  /**
+   * Casual draft modes only: both players place every piece and nobody declares done, so the game starts with empty
+   * hands. It leaves no room for `freeDraft` or `doneWithLast`, which are dropped. See `Position.fullDraft`.
+   */
+  readonly fullDraft: boolean;
+  /** Casual draft modes only: who moves first once the draft is over; `first` (the rulebook) otherwise. */
+  readonly afterDraft: AfterDraft;
   /**
    * Casual games only: who starts (places first in the draft, or moves first in the fixed setups) is drawn when the
    * game starts, as in the rulebook, so Black may start. Without it White always starts.
@@ -102,8 +109,14 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   const freeDraft = value.freeDraft === true && MODE_RULES[value.mode as Mode].draft;
   if (value.rated && freeDraft) return 'ratedNeedsOfficialDraft';
   if (value.doneWithLast !== undefined && typeof value.doneWithLast !== 'boolean') return 'invalidDraftOption';
-  const doneWithLast = value.doneWithLast === true && MODE_RULES[value.mode as Mode].draft;
-  if (value.rated && doneWithLast) return 'ratedNeedsOfficialDraft';
+  const draftMode = MODE_RULES[value.mode as Mode].draft;
+  if (value.fullDraft !== undefined && typeof value.fullDraft !== 'boolean') return 'invalidDraftOption';
+  const fullDraft = value.fullDraft === true && draftMode;
+  const doneWithLast = value.doneWithLast === true && draftMode && !fullDraft;
+  if (value.rated && (doneWithLast || fullDraft)) return 'ratedNeedsOfficialDraft';
+  if (value.afterDraft !== undefined && !(AFTER_DRAFT as readonly unknown[]).includes(value.afterDraft)) return 'invalidDraftOption';
+  const afterDraft: AfterDraft = draftMode ? ((value.afterDraft as AfterDraft | undefined) ?? 'first') : 'first';
+  if (value.rated && afterDraft !== 'first') return 'ratedNeedsOfficialDraft';
   if (value.randomFirst !== undefined && typeof value.randomFirst !== 'boolean') return 'invalidSettings';
   const randomFirst = value.randomFirst === true;
   if (value.rated && randomFirst) return 'ratedNeedsWhiteFirst';
@@ -113,8 +126,10 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
     timeControl,
     daysPerMove,
     color: value.color as ColorChoice,
-    freeDraft,
+    freeDraft: freeDraft && !fullDraft,
     doneWithLast,
+    fullDraft,
+    afterDraft,
     randomFirst,
   };
 };

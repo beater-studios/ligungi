@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODES, MODE_RULES, type Mode } from '@ligungi/engine';
+import { AFTER_DRAFT, MODES, MODE_RULES, type AfterDraft, type Mode } from '@ligungi/engine';
 import {
   BYOYOMI_PERIODS_MAX,
   BYOYOMI_SECONDS,
@@ -70,6 +70,8 @@ interface Draft {
   readonly rated: boolean;
   readonly color: ColorChoice;
   readonly freeDraft: boolean;
+  readonly fullDraft: boolean;
+  readonly afterDraft: AfterDraft;
   readonly doneWithLast: boolean;
   readonly randomFirst: boolean;
   readonly when: When;
@@ -112,6 +114,8 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [rated, setRated] = useState(draft?.rated ?? Boolean(user));
   const [color, setColor] = useState<ColorChoice>(draft?.color ?? 'random');
   const [freeDraft, setFreeDraft] = useState(draft?.freeDraft ?? false);
+  const [fullDraft, setFullDraft] = useState(draft?.fullDraft ?? false);
+  const [afterDraft, setAfterDraft] = useState<AfterDraft>(draft?.afterDraft ?? 'first');
   const [doneWithLast, setDoneWithLast] = useState(draft?.doneWithLast ?? false);
   const [randomFirst, setRandomFirst] = useState(draft?.randomFirst ?? false);
   const [when, setWhen] = useState<When>(draft?.when ?? 'now');
@@ -125,10 +129,14 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const canRate = Boolean(user) && speed !== 'unlimited';
   const draftMode = MODE_RULES[mode].draft;
   const ranked = canRate && rated;
-  const free = draftMode && freeDraft && !ranked;
-  const withLast = draftMode && doneWithLast && !ranked;
+  // The unofficial rules apply only to casual games, and the draft ones only to the modes with a draft.
+  const casualDraft = draftMode && !ranked;
+  const full = casualDraft && fullDraft;
+  const free = casualDraft && freeDraft && !full;
+  const after: AfterDraft = casualDraft ? afterDraft : 'first';
+  const withLast = casualDraft && doneWithLast && !full;
   const drawn = randomFirst && !ranked;
-  const tags = ruleTags(t, { freeDraft: free, doneWithLast: withLast, randomFirst: drawn });
+  const tags = ruleTags(t, { fullDraft: full, freeDraft: free, doneWithLast: withLast, afterDraft: after, randomFirst: drawn });
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
@@ -164,6 +172,8 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       rated,
       color,
       freeDraft,
+      fullDraft,
+      afterDraft,
       doneWithLast,
       randomFirst,
       when,
@@ -192,6 +202,8 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       color,
       freeDraft: free,
       doneWithLast: withLast,
+      fullDraft: full,
+      afterDraft: after,
       randomFirst: drawn,
     };
     try {
@@ -244,7 +256,14 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
     setRated(next);
     // The unofficial rules are for casual games only; a rated game goes back to the rulebook.
     if (!next) return;
+    resetRules();
+  };
+
+  /** Back to the rulebook: every unofficial rule off. */
+  const resetRules = () => {
     setFreeDraft(false);
+    setFullDraft(false);
+    setAfterDraft('first');
     setDoneWithLast(false);
     setRandomFirst(false);
   };
@@ -389,19 +408,37 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
             <p class="ligungi-create__note">{t.create.rules.intro}</p>
             <div class="ligungi-create__rules">
               {draftMode && (
-                <Field label={t.create.rules.draft} htmlFor="cg-draft" help={free ? t.freeDraftHint : t.create.rules.draftBookHelp}>
+                <Field
+                  label={t.create.rules.draft}
+                  htmlFor="cg-draft"
+                  help={full ? t.create.rules.draftFullHelp : free ? t.freeDraftHint : t.create.rules.draftBookHelp}
+                >
                   <Select
                     id="cg-draft"
-                    value={free}
+                    value={full ? 'full' : free ? 'free' : 'book'}
                     options={[
-                      { value: false, label: t.create.rules.draftBook },
-                      { value: true, label: t.create.rules.draftFree },
+                      { value: 'book' as const, label: t.create.rules.draftBook },
+                      { value: 'free' as const, label: t.create.rules.draftFree },
+                      { value: 'full' as const, label: t.create.rules.draftFull },
                     ]}
-                    onChange={setFreeDraft}
+                    onChange={(kind) => {
+                      setFreeDraft(kind === 'free');
+                      setFullDraft(kind === 'full');
+                    }}
                   />
                 </Field>
               )}
               {draftMode && (
+                <Field label={t.create.rules.after} htmlFor="cg-after" help={t.create.rules.afterHelp[after]}>
+                  <Select
+                    id="cg-after"
+                    value={after}
+                    options={AFTER_DRAFT.map((value) => ({ value, label: t.create.rules.afterNames[value] }))}
+                    onChange={setAfterDraft}
+                  />
+                </Field>
+              )}
+              {draftMode && !full && (
                 <Field label={t.create.rules.done} htmlFor="cg-done" help={withLast ? t.create.rules.doneLastHelp : t.create.rules.doneTurnHelp}>
                   <Select
                     id="cg-done"
@@ -427,15 +464,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
               </Field>
             </div>
             {tags.length > 0 && (
-              <button
-                type="button"
-                class="button button-empty ligungi-create__reset"
-                onClick={() => {
-                  setFreeDraft(false);
-                  setDoneWithLast(false);
-                  setRandomFirst(false);
-                }}
-              >
+              <button type="button" class="button button-empty ligungi-create__reset" onClick={resetRules}>
                 {t.create.rules.reset}
               </button>
             )}

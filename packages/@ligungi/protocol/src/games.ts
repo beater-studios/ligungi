@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODES, type Color, type Mode, type Outcome } from '@ligungi/engine';
+import { MODES, type AfterDraft, type Color, type Mode, type Outcome } from '@ligungi/engine';
 import type { TimeControl } from './time.ts';
 import type { UserRef } from './users.ts';
 
@@ -34,6 +34,10 @@ export interface GameView {
   readonly freeDraft: boolean;
   /** Done comes with the last placement, see `GameSettings.doneWithLast`. */
   readonly doneWithLast: boolean;
+  /** Every piece placed in the draft, see `GameSettings.fullDraft`. */
+  readonly fullDraft: boolean;
+  /** Who moves first after the draft, see `GameSettings.afterDraft`. */
+  readonly afterDraft: AfterDraft;
   /** Machine notation, see `moveToString` in the engine. */
   readonly moves: readonly string[];
   readonly status: GameStatus;

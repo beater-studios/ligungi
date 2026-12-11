@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Shape } from '@ligungi/board';
-import { applyMove, legalMoves, moveToString, opposite, type Color, type Move } from '@ligungi/engine';
+import { applyMove, draftOptionsOf, legalMoves, moveToString, opposite, type Color, type Move } from '@ligungi/engine';
 import { DAY_MS, EXTRA_TIME_SECONDS, isByoyomi, type GameView } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -57,7 +57,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
 
   // Keyed on the last move too: after a takeback the list can come back with the same length but other moves.
   const replay = useMemo(
-    () => (view ? replayGame(view.mode, view.firstPlayer, { freeDraft: view.freeDraft, doneWithLast: view.doneWithLast }, view.moves) : null),
+    () => (view ? replayGame(view.mode, view.firstPlayer, draftOptionsOf(view), view.moves) : null),
     [view?.id, view?.moves.length, view?.moves[view.moves.length - 1]],
   );
 

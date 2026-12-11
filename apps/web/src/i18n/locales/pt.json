@@ -48,8 +48,14 @@
     "correspondence": "Correspondência"
   },
   "freeDraftTag": "draft livre",
+  "fullDraftTag": "draft completo",
   "doneWithLastTag": "pronto com a última peça",
   "randomFirstTag": "quem começa sorteado",
+  "afterDraftTags": {
+    "second": "o segundo joga primeiro",
+    "finishedFirst": "quem terminou primeiro joga primeiro",
+    "finishedLast": "quem terminou por último joga primeiro"
+  },
   "freeDraftHint": "Cada jogador coloca peças até declarar pronto; o draft só termina quando os dois terminam.",
   "freeDraftLabel": "Cada jogador termina seu draft",
   "done": "Pronto",
@@ -527,6 +533,7 @@
     "draftCount": "{board} no tabuleiro · {hand} na mão",
     "draftDone": "pronto",
     "draftFreeNotice": "Draft livre: termina quando os dois declararem pronto.",
+    "draftFullNotice": "Draft completo: termina quando os dois colocarem todas as peças.",
     "draftBookNotice": "O draft termina quando o segundo jogador declarar pronto."
   },
   "home": {
@@ -642,7 +649,22 @@
       "draft": "Draft",
       "draftBook": "Do livro",
       "draftFree": "Livre",
+      "draftFull": "Completo",
       "draftBookHelp": "O pronto do segundo jogador encerra o draft dos dois, como no livro.",
+      "draftFullHelp": "Cada jogador coloca as 25 peças e ninguém declara pronto: a partida começa com as mãos vazias.",
+      "after": "Primeiro lance",
+      "afterNames": {
+        "first": "Quem começou o draft",
+        "second": "Quem montou em segundo",
+        "finishedFirst": "Quem terminou primeiro",
+        "finishedLast": "Quem terminou por último"
+      },
+      "afterHelp": {
+        "first": "Quem colocou a primeira peça no draft faz o primeiro lance, como no livro.",
+        "second": "Depois do draft, quem montou em segundo faz o primeiro lance.",
+        "finishedFirst": "Depois do draft, quem terminou primeiro (declarou pronto ou colocou todas as peças) faz o primeiro lance.",
+        "finishedLast": "Depois do draft, quem terminou por último faz o primeiro lance."
+      },
       "done": "Declarar pronto",
       "doneTurn": "Numa vez própria",
       "doneLast": "Com a última peça",

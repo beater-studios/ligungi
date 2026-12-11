@@ -104,7 +104,7 @@ export const DraftPanel = ({ position, names }: { position: Position; names: Rea
           </li>
         ))}
       </ul>
-      <p class="ligungi-notice">{position.freeDraft ? t.panels.draftFreeNotice : t.panels.draftBookNotice}</p>
+      <p class="ligungi-notice">{position.fullDraft ? t.panels.draftFullNotice : position.freeDraft ? t.panels.draftFreeNotice : t.panels.draftBookNotice}</p>
     </section>
   );
 };

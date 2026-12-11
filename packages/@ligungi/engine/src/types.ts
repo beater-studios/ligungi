@@ -40,6 +40,14 @@ export type Mode = (typeof MODES)[number];
 
 export type Phase = 'draft' | 'play';
 
+/**
+ * Who makes the first move once a draft is over: the player who placed first (the rulebook), the one who placed
+ * second, or the one who finished their draft first or last (declared done, or placed every piece). Under the
+ * rulebook's cut, a second player who declares before the first has finished first. Platform options for casual games.
+ */
+export const AFTER_DRAFT = ['first', 'second', 'finishedFirst', 'finishedLast'] as const;
+export type AfterDraft = (typeof AFTER_DRAFT)[number];
+
 export interface Position {
   readonly mode: Mode;
   readonly phase: Phase;
@@ -62,6 +70,13 @@ export interface Position {
    * turn (a drop with `done`), and never on its own.
    */
   readonly doneWithLast: boolean;
+  /**
+   * Full draft (platform option for casual games): both players place every piece, nobody declares done, and the draft
+   * ends once both hands are empty, so drops play no part in the game.
+   */
+  readonly fullDraft: boolean;
+  /** Who moves first once the draft is over; `first` in the rulebook. */
+  readonly afterDraft: AfterDraft;
   readonly draftDone: Readonly<Record<Color, boolean>>;
 }
 

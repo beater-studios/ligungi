@@ -48,8 +48,14 @@
     "correspondence": "Correspondencia"
   },
   "freeDraftTag": "draft libre",
+  "fullDraftTag": "draft completo",
   "doneWithLastTag": "listo con la última pieza",
   "randomFirstTag": "quien empieza sorteado",
+  "afterDraftTags": {
+    "second": "el segundo juega primero",
+    "finishedFirst": "quien terminó primero juega primero",
+    "finishedLast": "quien terminó último juega primero"
+  },
   "freeDraftHint": "Cada jugador coloca piezas hasta declarar listo; el draft solo termina cuando los dos terminan.",
   "freeDraftLabel": "Cada jugador termina su draft",
   "done": "Listo",
@@ -527,6 +533,7 @@
     "draftCount": "{board} en el tablero · {hand} en la mano",
     "draftDone": "listo",
     "draftFreeNotice": "Draft libre: termina cuando los dos declaren listo.",
+    "draftFullNotice": "Draft completo: termina cuando los dos hayan colocado todas las piezas.",
     "draftBookNotice": "El draft termina cuando el segundo jugador declara listo."
   },
   "home": {
@@ -642,7 +649,22 @@
       "draft": "Draft",
       "draftBook": "Del libro",
       "draftFree": "Libre",
+      "draftFull": "Completo",
       "draftBookHelp": "El listo del segundo jugador termina el draft de los dos, como en el libro.",
+      "draftFullHelp": "Cada jugador coloca las 25 piezas y nadie declara listo: la partida empieza con las manos vacías.",
+      "after": "Primera jugada",
+      "afterNames": {
+        "first": "Quien empezó el draft",
+        "second": "Quien colocó en segundo lugar",
+        "finishedFirst": "Quien terminó primero",
+        "finishedLast": "Quien terminó último"
+      },
+      "afterHelp": {
+        "first": "Quien colocó la primera pieza en el draft hace la primera jugada, como en el libro.",
+        "second": "Después del draft, quien colocó en segundo lugar hace la primera jugada.",
+        "finishedFirst": "Después del draft, quien lo terminó primero (declaró listo o colocó todas las piezas) hace la primera jugada.",
+        "finishedLast": "Después del draft, quien lo terminó último hace la primera jugada."
+      },
       "done": "Declarar listo",
       "doneTurn": "En un turno propio",
       "doneLast": "Con la última pieza",

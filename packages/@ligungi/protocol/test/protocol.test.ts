@@ -41,6 +41,8 @@ describe('protocol', () => {
       color: 'random',
       freeDraft: false,
       doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
       randomFirst: false,
     };
     expect(parseSettings(valid)).toEqual(valid);
@@ -52,6 +54,20 @@ describe('protocol', () => {
     expect(parseSettings({ ...valid, rated: false, doneWithLast: true })).toMatchObject({ doneWithLast: true });
     // Only the draft modes have a done to declare.
     expect(parseSettings({ ...valid, rated: false, mode: 'beginner', doneWithLast: true })).toMatchObject({ doneWithLast: false });
+    expect(parseSettings({ ...valid, fullDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, afterDraft: 'second' })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, afterDraft: 'sometimes' })).toBe('invalidDraftOption');
+    // A full draft has no done to declare, so the free draft and done with the last placement are dropped.
+    expect(parseSettings({ ...valid, rated: false, fullDraft: true, freeDraft: true, doneWithLast: true, afterDraft: 'finishedLast' })).toMatchObject({
+      fullDraft: true,
+      freeDraft: false,
+      doneWithLast: false,
+      afterDraft: 'finishedLast',
+    });
+    expect(parseSettings({ ...valid, rated: false, mode: 'beginner', fullDraft: true, afterDraft: 'second' })).toMatchObject({
+      fullDraft: false,
+      afterDraft: 'first',
+    });
     expect(parseSettings({ ...valid, randomFirst: true })).toBe('ratedNeedsWhiteFirst');
     expect(parseSettings({ ...valid, randomFirst: 'yes' })).toBe('invalidSettings');
     expect(parseSettings({ ...valid, rated: false, randomFirst: true })).toMatchObject({ randomFirst: true });

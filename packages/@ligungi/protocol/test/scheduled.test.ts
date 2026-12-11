@@ -19,6 +19,8 @@ describe('a new scheduled game', () => {
         color: 'random',
         freeDraft: false,
         doneWithLast: false,
+        fullDraft: false,
+        afterDraft: 'first',
         randomFirst: false,
       },
       startsAt,

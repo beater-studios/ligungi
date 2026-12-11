@@ -74,12 +74,14 @@ export class ScheduledGames {
   }
 
   #settings(row: Row): GameSettings {
-    // Games scheduled before the options existed have neither: White starts and done takes a turn, as they did then.
+    // Games scheduled before these options existed have none of them: the rulebook draft and White first, as then.
     return {
       randomFirst: false,
       doneWithLast: false,
-      ...(JSON.parse(row.settings) as Omit<GameSettings, 'randomFirst' | 'doneWithLast'> & Partial<GameSettings>),
-    };
+      fullDraft: false,
+      afterDraft: 'first',
+      ...(JSON.parse(row.settings) as Partial<GameSettings>),
+    } as GameSettings;
   }
 
   /** The no-shows of the last `SCHEDULE.noShowDays`, rated ones counted twice, and the blocks they bring. */
@@ -330,6 +332,8 @@ export class ScheduledGames {
       daysPerMove: null,
       freeDraft: settings.freeDraft,
       doneWithLast: settings.doneWithLast,
+      fullDraft: settings.fullDraft,
+      afterDraft: settings.afterDraft,
       firstPlayer: settings.randomFirst && Math.random() < 0.5 ? 'black' : 'white',
       players: creatorColor === 'white' ? { white: creator, black: opponent } : { white: opponent, black: creator },
     });

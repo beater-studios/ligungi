@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { AfterDraft } from '@ligungi/engine';
 import { formatTimeControl, type Attendance, type GameSettings, type ScheduledStatus } from '@ligungi/protocol';
 
 const MODES = { intro: 'Introductory', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } as const;
@@ -27,14 +28,23 @@ export type SeekPostState = 'open' | 'started' | 'closed';
 
 const clock = (settings: GameSettings): string =>
   settings.daysPerMove ? `${settings.daysPerMove} days per move` : settings.timeControl ? formatTimeControl(settings.timeControl) : 'No clock';
+const AFTER_DRAFT_TEXT: Readonly<Record<AfterDraft, string>> = {
+  first: 'first player moves first',
+  second: 'second player moves first',
+  finishedFirst: 'who finished the draft first moves first',
+  finishedLast: 'who finished the draft last moves first',
+};
+
 /** The unofficial rules of a casual game come last, so whoever joins from Discord knows what they play. */
 const title = (settings: GameSettings): string =>
   [
     MODES[settings.mode],
     clock(settings),
     settings.rated ? 'Rated' : 'Casual',
+    ...(settings.fullDraft ? ['full draft'] : []),
     ...(settings.freeDraft ? ['free draft'] : []),
     ...(settings.doneWithLast ? ['done with the last piece'] : []),
+    ...(settings.afterDraft !== 'first' ? [AFTER_DRAFT_TEXT[settings.afterDraft]] : []),
     ...(settings.randomFirst ? ['first player drawn'] : []),
   ].join(' · ');
 const rating = (payload: PostPayload) => ({ name: 'Rating', value: `${payload.rating}${payload.provisional ? '?' : ''}`, inline: true });

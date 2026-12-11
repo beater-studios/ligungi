@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatGameRecord, initialPosition, recordResult, type Color } from '@ligungi/engine';
+import { draftOptionsOf, draftTags, formatGameRecord, initialPosition, recordResult, type Color } from '@ligungi/engine';
 import { formatTimeControl } from '@ligungi/protocol';
 import type { GameRoom } from './room.ts';
 
@@ -17,7 +17,7 @@ export const exportGame = (room: GameRoom, site: string): string => {
     return value ? [[`${color === 'white' ? 'White' : 'Black'}Rating`, String(value)]] : [];
   };
   return formatGameRecord({
-    start: initialPosition(room.mode, room.firstPlayer, { freeDraft: room.freeDraft, doneWithLast: room.doneWithLast }),
+    start: initialPosition(room.mode, room.firstPlayer, draftOptionsOf(room)),
     moves: room.game.moves,
     result,
     tags: [
@@ -29,8 +29,7 @@ export const exportGame = (room: GameRoom, site: string): string => {
       ...rating('white'),
       ...rating('black'),
       ['FirstPlayer', room.firstPlayer],
-      ...(room.freeDraft ? [['Draft', 'free'] as const] : []),
-      ...(room.doneWithLast ? [['Done', 'last'] as const] : []),
+      ...draftTags(draftOptionsOf(room)),
       ['TimeControl', formatTimeControl(room.timeControl)],
       ['Rated', room.rated ? 'yes' : 'no'],
       ['Result', result],

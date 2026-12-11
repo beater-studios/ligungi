@@ -16,6 +16,8 @@ const settings = {
   color: 'white',
   freeDraft: false,
   doneWithLast: false,
+  fullDraft: false,
+  afterDraft: 'first',
   randomFirst: false,
 } as const;
 

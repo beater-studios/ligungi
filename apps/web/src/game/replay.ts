@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Game, initialPosition, parseMove, type Color, type Mode, type Move, type Position } from '@ligungi/engine';
+import { Game, initialPosition, parseMove, type Color, type Mode, type Move, type Position, type PositionOptions } from '@ligungi/engine';
 
 export interface Replay {
   readonly game: Game;
@@ -24,10 +24,6 @@ export const replayFrom = (start: Position, moves: readonly (Move | string)[]): 
   return { game, positions: game.positions, moves: game.moves };
 };
 
-/** Replays a game of the site from its mode's start, with its draft options (`GameView.freeDraft`, `doneWithLast`). */
-export const replayGame = (
-  mode: Mode,
-  firstPlayer: Color,
-  options: { readonly freeDraft: boolean; readonly doneWithLast: boolean },
-  moves: readonly string[],
-): Replay => replayFrom(initialPosition(mode, firstPlayer, options), moves);
+/** Replays a game of the site from its mode's start, with its draft options (see `draftOptionsOf`). */
+export const replayGame = (mode: Mode, firstPlayer: Color, options: PositionOptions, moves: readonly string[]): Replay =>
+  replayFrom(initialPosition(mode, firstPlayer, options), moves);

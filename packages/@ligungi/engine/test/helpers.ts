@@ -58,6 +58,8 @@ export const build = (towers: Record<string, string>, options: BuildOptions = {}
     firstPlayer: options.firstPlayer ?? 'white',
     freeDraft: false,
     doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
     draftDone: { white: true, black: true },
   };
 };

@@ -35,6 +35,8 @@ const scheduled = (overrides: Partial<ScheduledGameView> = {}): ScheduledGameVie
     color: 'white',
     freeDraft: false,
     doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
     randomFirst: false,
   },
   startsAt: Date.now() + 2 * 60 * MINUTE,
@@ -136,6 +138,8 @@ describe('scheduling a game', () => {
       color: 'random',
       freeDraft: false,
       doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
       randomFirst: false,
       startsAt: new Date('2026-12-20T19:30').getTime(),
     });

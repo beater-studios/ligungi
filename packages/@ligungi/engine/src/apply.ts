@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { handSize } from './position.ts';
-import { opposite, type Color, type Move, type Piece, type Position, type Role } from './types.ts';
+import { opposite, type AfterDraft, type Color, type Move, type Piece, type Position, type Role } from './types.ts';
 
 /** Applies a move without validating it. Use `legalMoves` or `Game` to validate. */
 export const applyMove = (position: Position, move: Move): Position => {
@@ -47,15 +47,24 @@ export const applyMove = (position: Position, move: Move): Position => {
 
   if (handSize(hand) === 0) draftDone[color] = true;
   const secondPlayer = opposite(position.firstPlayer);
-  const finished = position.freeDraft ? draftDone.white && draftDone.black : draftDone[secondPlayer];
+  const finished = position.freeDraft || position.fullDraft ? draftDone.white && draftDone.black : draftDone[secondPlayer];
   if (finished) {
+    // The player who had finished before this move finished first; otherwise the mover did (cutting the first player
+    // short under the rulebook's rule).
+    const finishedFirst = position.draftDone[opposite(color)] ? opposite(color) : color;
+    const starter: Record<AfterDraft, Color> = {
+      first: position.firstPlayer,
+      second: secondPlayer,
+      finishedFirst,
+      finishedLast: opposite(finishedFirst),
+    };
     return {
       ...position,
       phase: 'play',
       board,
       hands,
       draftDone: { white: true, black: true },
-      turn: position.firstPlayer,
+      turn: starter[position.afterDraft],
     };
   }
   const turn = draftDone[opposite(color)] ? color : opposite(color);

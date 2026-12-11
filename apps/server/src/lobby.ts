@@ -375,6 +375,8 @@ export class Lobby {
       daysPerMove: settings.daysPerMove,
       freeDraft: settings.freeDraft,
       doneWithLast: settings.doneWithLast,
+      fullDraft: settings.fullDraft,
+      afterDraft: settings.afterDraft,
       firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
@@ -422,6 +424,8 @@ const compatible = (a: GameSettings, b: GameSettings): boolean =>
   a.rated === b.rated &&
   a.freeDraft === b.freeDraft &&
   a.doneWithLast === b.doneWithLast &&
+  a.fullDraft === b.fullDraft &&
+  a.afterDraft === b.afterDraft &&
   a.randomFirst === b.randomFirst &&
   sameTimeControl(a.timeControl, b.timeControl) &&
   a.daysPerMove === b.daysPerMove &&

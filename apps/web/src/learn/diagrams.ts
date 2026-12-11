@@ -23,6 +23,8 @@ const alone = (role: Role, tier: Tier): Position => {
     firstPlayer: 'white',
     freeDraft: false,
     doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
     draftDone: { white: true, black: true },
   };
 };

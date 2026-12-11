@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AFTER_DRAFT,
   MODES,
+  draftOptionsOf,
+  draftTags,
   formatGameRecord,
   initialPosition,
   legalMoves,
@@ -74,7 +77,7 @@ export const AnalysisPage = () => {
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
           const moves = game.moves.map(parseMove).filter((m): m is Move => Boolean(m));
-          local.reset(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft, doneWithLast: game.doneWithLast }), moves);
+          local.reset(initialPosition(game.mode, game.firstPlayer, draftOptionsOf(game)), moves);
           setMode(game.mode);
           setSource(gameId);
           if (game.you) setOrientation(game.you);
@@ -97,7 +100,15 @@ export const AnalysisPage = () => {
         .split(',')
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
-      local.reset(initialPosition(queryMode, first, { freeDraft: params.get('free') === '1', doneWithLast: params.get('last') === '1' }), moves);
+      local.reset(
+        initialPosition(queryMode, first, {
+          freeDraft: params.get('free') === '1',
+          doneWithLast: params.get('last') === '1',
+          fullDraft: params.get('full') === '1',
+          afterDraft: AFTER_DRAFT.find((after) => after === params.get('after')) ?? 'first',
+        }),
+        moves,
+      );
       setMode(queryMode);
     }
   }, [search]);
@@ -328,8 +339,7 @@ export const AnalysisPage = () => {
                     ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
                     ['Mode', local.start.mode],
                     ['FirstPlayer', local.start.firstPlayer],
-                    ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
-                    ...(local.start.doneWithLast ? [['Done', 'last'] as const] : []),
+                    ...draftTags(draftOptionsOf(local.start)),
                     ['Result', result],
                   ],
                 });

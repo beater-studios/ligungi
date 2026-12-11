@@ -1,7 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODE_RULES, ROLES, applyMove, initialPosition, opposite, parseMove, toFen, type Color, type Mode, type Outcome, type Role } from '@ligungi/engine';
+import {
+  MODE_RULES,
+  ROLES,
+  applyMove,
+  initialPosition,
+  opposite,
+  parseMove,
+  toFen,
+  type AfterDraft,
+  type Color,
+  type Mode,
+  type Outcome,
+  type Role,
+} from '@ligungi/engine';
 import {
   CROSSTABLE_RECENT,
   GAME_LENGTHS,
@@ -43,6 +56,8 @@ export interface GameRow {
   first_player: Color;
   free_draft: number;
   done_with_last: number;
+  full_draft: number;
+  after_draft: AfterDraft;
   white_session: string;
   white_user: string | null;
   white_name: string;
@@ -613,7 +628,12 @@ export class GameHistory {
     const cached = this.#room(row.id);
     if (cached) return cached.summary();
     const moves = row.moves ? row.moves.split(' ') : [];
-    let position = initialPosition(row.mode, row.first_player, { freeDraft: row.free_draft === 1, doneWithLast: row.done_with_last === 1 });
+    let position = initialPosition(row.mode, row.first_player, {
+      freeDraft: row.free_draft === 1,
+      doneWithLast: row.done_with_last === 1,
+      fullDraft: row.full_draft === 1,
+      afterDraft: row.after_draft,
+    });
     for (const text of moves) {
       const move = parseMove(text);
       if (!move) throw new Error(`cannot read move ${text} of game ${row.id}`);

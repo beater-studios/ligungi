@@ -188,6 +188,47 @@ describe('playing online', () => {
     expect((await d.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', seek)).data.gameId).toBeUndefined();
   });
 
+  it('runs the draft variants: who moves first after the draft, and the full draft with no done', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const { id, view } = await startGame(a, b, { ...casual, mode: 'advanced', color: 'white', afterDraft: 'second' });
+    expect(view.afterDraft).toBe('second');
+    const send = async (c: Client, move: string, ply: number) => {
+      c.send({ t: 'move', game: id, move, ply });
+      return c.waitGame(id, (g) => g.moves.length === ply + 1);
+    };
+    await send(a, 'M*e1', 0);
+    await send(b, 'M*e9', 1);
+    await send(a, 'done', 2);
+    await send(b, 'done', 3);
+    // The draft is over and Black, who placed second, moves first: White's move is refused, Black's is played.
+    a.send({ t: 'move', game: id, move: 'e1e2', ply: 4 });
+    expect((await send(b, 'e9e8', 4)).moves[4]).toBe('e9e8');
+    expect((await a.request<string>('GET', `/api/games/${id}/export`)).data).toContain('[AfterDraft "second"]');
+
+    const c = client();
+    const d = client();
+    const full = await startGame(c, d, { ...casual, mode: 'advanced', color: 'white', fullDraft: true, freeDraft: true });
+    expect(full.view).toMatchObject({ fullDraft: true, freeDraft: false });
+    c.send({ t: 'move', game: full.id, move: 'M*e1', ply: 0 });
+    await c.waitGame(full.id, (g) => g.moves.length === 1);
+    d.send({ t: 'move', game: full.id, move: 'M*e9', ply: 1 });
+    await d.waitGame(full.id, (g) => g.moves.length === 2);
+    // Nobody declares done in a full draft.
+    c.send({ t: 'move', game: full.id, move: 'done', ply: 2 });
+    c.send({ t: 'move', game: full.id, move: 'P*d1', ply: 2 });
+    expect((await c.waitGame(full.id, (g) => g.moves.length === 3)).moves[2]).toBe('P*d1');
+
+    const e = client();
+    const f = client();
+    await e.connect();
+    await f.connect();
+    const seek = { ...casual, mode: 'advanced', color: 'random' };
+    expect((await e.request<{ seekId?: string }>('POST', '/api/seeks', { ...seek, fullDraft: true })).data.seekId).toBeTruthy();
+    expect((await f.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', { ...seek, afterDraft: 'finishedFirst' })).data.gameId).toBeUndefined();
+  });
+
   it('draws who starts in a casual game when asked, so Black may place first', async () => {
     server = await startServer();
     const a = client();

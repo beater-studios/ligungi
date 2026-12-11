@@ -48,8 +48,14 @@
     "correspondence": "Correspondence"
   },
   "freeDraftTag": "free draft",
+  "fullDraftTag": "full draft",
   "doneWithLastTag": "done with the last piece",
   "randomFirstTag": "first player drawn",
+  "afterDraftTags": {
+    "second": "second player moves first",
+    "finishedFirst": "who finished first moves first",
+    "finishedLast": "who finished last moves first"
+  },
   "freeDraftHint": "Each player places pieces until they declare done; the draft only ends when both are done.",
   "freeDraftLabel": "Each player finishes their own draft",
   "done": "Done",
@@ -527,6 +533,7 @@
     "draftCount": "{board} on the board · {hand} in hand",
     "draftDone": "done",
     "draftFreeNotice": "Free draft: it ends when both players declare done.",
+    "draftFullNotice": "Full draft: it ends once both players have placed every piece.",
     "draftBookNotice": "The draft ends when the second player declares done."
   },
   "home": {
@@ -642,7 +649,22 @@
       "draft": "Draft",
       "draftBook": "Rulebook",
       "draftFree": "Free",
+      "draftFull": "Full",
       "draftBookHelp": "The second player's done ends the draft for both, as in the rulebook.",
+      "draftFullHelp": "Each player places all 25 pieces and nobody declares done: the game starts with empty hands.",
+      "after": "First move",
+      "afterNames": {
+        "first": "Who placed first",
+        "second": "Who placed second",
+        "finishedFirst": "Who finished first",
+        "finishedLast": "Who finished last"
+      },
+      "afterHelp": {
+        "first": "The player who placed first in the draft makes the first move, as in the rulebook.",
+        "second": "After the draft, the player who placed second makes the first move.",
+        "finishedFirst": "After the draft, whoever finished it first (declared done, or placed every piece) makes the first move.",
+        "finishedLast": "After the draft, whoever finished it last makes the first move."
+      },
       "done": "Declare done",
       "doneTurn": "On its own turn",
       "doneLast": "With the last piece",

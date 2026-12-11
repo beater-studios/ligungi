@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { PieceNames } from '@ligungi/board';
-import type { Outcome } from '@ligungi/engine';
+import type { AfterDraft, Outcome } from '@ligungi/engine';
 import { DAY_MS, formatTimeControl, isErrorCode, type GameSettings, type TimeControl } from '@ligungi/protocol';
 import type { ColorChoice } from '@ligungi/protocol';
 import { prefs, resolveLang, updatePrefs, type Prefs, type Theme } from '../prefs/prefs.ts';
@@ -58,13 +58,23 @@ export const speedText = (t: Messages, game: { readonly timeControl: TimeControl
   game.daysPerMove ? t.daysPerMove(game.daysPerMove) : timeControlText(t, game.timeControl);
 
 /** The unofficial rules of a casual game, as `GameSettings` carries them. */
-type RuleOptions = { readonly freeDraft?: boolean; readonly doneWithLast?: boolean; readonly randomFirst?: boolean };
+type RuleOptions = {
+  readonly freeDraft?: boolean;
+  readonly doneWithLast?: boolean;
+  readonly fullDraft?: boolean;
+  readonly afterDraft?: AfterDraft;
+  readonly randomFirst?: boolean;
+};
 
 /** The unofficial rules a casual game plays, as short tags; none for the rulebook. */
 export const ruleTags = (t: Messages, settings: RuleOptions): string[] =>
-  [settings.freeDraft ? t.freeDraftTag : null, settings.doneWithLast ? t.doneWithLastTag : null, settings.randomFirst ? t.randomFirstTag : null].filter(
-    (tag): tag is string => tag !== null,
-  );
+  [
+    settings.fullDraft ? t.fullDraftTag : null,
+    settings.freeDraft ? t.freeDraftTag : null,
+    settings.doneWithLast ? t.doneWithLastTag : null,
+    settings.afterDraft && settings.afterDraft !== 'first' ? t.afterDraftTags[settings.afterDraft] : null,
+    settings.randomFirst ? t.randomFirstTag : null,
+  ].filter((tag): tag is string => tag !== null);
 
 /** The mode, followed by the unofficial rules in parentheses when there are any. */
 export const modeText = (t: Messages, settings: RuleOptions & { readonly mode: GameSettings['mode'] }): string => {

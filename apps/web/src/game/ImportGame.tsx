@@ -58,8 +58,12 @@ export const ImportGame = ({ onClose }: { onClose: () => void }) => {
     const params = record.start
       ? new URLSearchParams({ fen: record.start, moves })
       : new URLSearchParams({ mode: record.mode, first: record.firstPlayer, moves });
-    if (!record.start && record.freeDraft) params.set('free', '1');
-    if (!record.start && record.doneWithLast) params.set('last', '1');
+    if (!record.start) {
+      if (record.freeDraft) params.set('free', '1');
+      if (record.doneWithLast) params.set('last', '1');
+      if (record.fullDraft) params.set('full', '1');
+      if (record.afterDraft !== 'first') params.set('after', record.afterDraft);
+    }
     onClose();
     navigate(`/analysis?${params.toString()}`);
   };

@@ -45,6 +45,8 @@ describe('creating a game', () => {
       color: 'random',
       freeDraft: false,
       doneWithLast: false,
+      fullDraft: false,
+      afterDraft: 'first',
       randomFirst: false,
     });
     expect(window.location.pathname).toBe('/newgame1');
@@ -86,24 +88,24 @@ describe('creating a game', () => {
     await choose('cg-rated', 'Casual');
     const rules = find('.ligungi-disclosure');
     expect(rules.querySelector('.ligungi-disclosure__badge')).toBeNull();
-    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'free');
     expect(rules.querySelector('.ligungi-disclosure__badge')?.textContent).toBe('1 on');
     expect(rules.querySelector('.ligungi-disclosure__note')?.textContent).toBe('free draft');
     // Rated games follow the rulebook: going rated turns the free draft off, and back to casual it stays off.
     await choose('cg-rated', 'Rated');
     expect(document.querySelector('.ligungi-disclosure')).toBeNull();
     await choose('cg-rated', 'Casual');
-    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('false');
-    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('book');
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'free');
     await submit(form);
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false, freeDraft: true });
   });
 
   it('sets a free draft back to the rulebook with one button', async () => {
     await openCreate('Create a game', null);
-    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'free');
     await click(findAll('.ligungi-create__reset')[0]);
-    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('false');
+    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('book');
     expect(document.querySelector('.ligungi-create__reset')).toBeNull();
   });
 
@@ -117,11 +119,26 @@ describe('creating a game', () => {
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ doneWithLast: true, freeDraft: false });
   });
 
+  it('offers the full draft, which needs no done, and who moves first after the draft', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game', null);
+    expect(document.querySelector('#cg-done')).not.toBeNull();
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'full');
+    expect(document.querySelector('#cg-done')).toBeNull();
+    expect(pageText()).toContain('Each player places all 25 pieces');
+    await pick(find<HTMLSelectElement>('#cg-after'), 'finishedLast');
+    expect(pageText()).toContain('whoever finished it last makes the first move');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('full draft · who finished last moves first');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ fullDraft: true, freeDraft: false, doneWithLast: false, afterDraft: 'finishedLast' });
+  });
+
   it('offers in the modes with a fixed setup only the rules that apply there', async () => {
     await openCreate('Create a game', null);
     await choose('cg-mode', 'Beginner');
     expect(document.querySelector('#cg-draft')).toBeNull();
     expect(document.querySelector('#cg-done')).toBeNull();
+    expect(document.querySelector('#cg-after')).toBeNull();
     expect(document.querySelector('#cg-first')).not.toBeNull();
   });
 
@@ -134,7 +151,7 @@ describe('creating a game', () => {
     expect(find('.ligungi-disclosure__badge').textContent).toBe('1 on');
     expect(find('.ligungi-disclosure__note').textContent).toBe('first player drawn');
     expect(pageText()).toContain('Who starts is drawn when the game starts.');
-    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'free');
     expect(find('.ligungi-disclosure__badge').textContent).toBe('2 on');
     expect(find('.ligungi-disclosure__note').textContent).toBe('free draft · first player drawn');
     // Going rated sets both back to the rulebook.
@@ -142,7 +159,7 @@ describe('creating a game', () => {
     expect(pageText()).toContain('White moves first.');
     await choose('cg-rated', 'Casual');
     expect(find<HTMLSelectElement>('#cg-first').value).toBe('false');
-    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('false');
+    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('book');
     await pick(find<HTMLSelectElement>('#cg-first'), 'true');
     await submit(form);
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false, freeDraft: false, randomFirst: true });

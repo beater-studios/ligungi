@@ -177,6 +177,8 @@ describe('the notification bell', () => {
     color: 'white',
     freeDraft: false,
     doneWithLast: false,
+    fullDraft: false,
+    afterDraft: 'first',
     randomFirst: false,
   };
   const challenge = (id: string, overrides: Partial<ChallengeView> = {}): ChallengeView => ({

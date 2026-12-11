@@ -179,6 +179,8 @@ export const pseudoLegalMoves = (position: Position): Move[] => {
   const moves = dropMoves(position);
   if (position.phase === 'draft') {
     const hand = position.hands[position.turn];
+    // A full draft has no done: each player places every piece.
+    if (position.fullDraft) return moves;
     if (!position.doneWithLast) {
       if (hand.marshal === 0) moves.push({ kind: 'done' });
       return moves;

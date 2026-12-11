@@ -102,6 +102,25 @@ export const PageBlocksSection = () => (
         </ul>
       </div>
     </Example>
+    <Example label="Press kit image (.ligungi-press__item, pages/PressKit.tsx): a preview on its own backdrop, the name, the size and a download link named after the image and its size">
+      <ul class="ligungi-press__grid" style={{ maxWidth: '30rem' }}>
+        <li class="ligungi-press__item">
+          <div class="ligungi-press__preview ligungi-press__preview--dark">
+            <img src="/press/thumbs/logo-white-1600x480.png" alt="" width={1600} height={480} />
+          </div>
+          <span class="ligungi-press__name">Logo, white</span>
+          <span class="ligungi-press__size">1600 × 480 · PNG</span>
+          <a
+            class="button button-empty ligungi-press__download"
+            href="/press/logo-white-1600x480.png"
+            download="ligungi-logo-white-1600x480.png"
+            aria-label="Download Logo, white, 1600 × 480"
+          >
+            Download
+          </a>
+        </li>
+      </ul>
+    </Example>
     <Example label="Live badge (.ligungi-live-badge)">
       <span class="ligungi-live-badge">Live</span>
     </Example>

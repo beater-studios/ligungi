@@ -196,6 +196,8 @@ export const SCHEMA = {
   'friends.summary': rich<[n: number, online: number]>({ strong, online: onlineCount }, 'n', 'online'),
 
   'info.updated': text<[date: string]>('date'),
+  'press.downloadLabel': text<[name: string, size: string]>('name', 'size'),
+  'press.themed': text<[name: string, theme: string]>('name', 'theme'),
 
   'lessons.stage': text<[n: number]>('n'),
   'lessons.exerciseOf': text<[n: number, total: number]>('n', 'total'),

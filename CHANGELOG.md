@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- A press kit (`/press`, linked in the footer): the facts about ligungi, a short and a long description, its features, and the logos, artwork, link banners in the usual sizes (dark and light, with no words so they fit any site) and screenshots to download, with how to use them. In English, Portuguese and Spanish.
+
 ## [0.18.2] - 2026-12-10
 
 ### Added

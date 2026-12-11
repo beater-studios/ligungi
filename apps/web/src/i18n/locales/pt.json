@@ -321,6 +321,7 @@
     "contribute": "Contribuir",
     "sites": "Sites amigos",
     "mentions": "Citações",
+    "press": "Kit de imprensa",
     "terms": "Condições de uso",
     "account": "Conta",
     "moderation": "Moderação",
@@ -2318,6 +2319,10 @@
         "title": "Citações · ligungi",
         "description": "Onde publicamos o ligungi: bancos de jogos como BoardGameGeek, IGDB e IndieDB, Product Hunt e posts no Reddit."
       },
+      "press": {
+        "title": "Kit de imprensa · ligungi",
+        "description": "Dados, descrições, logos, artes, banners e capturas de tela do ligungi, livres para usar ao escrever sobre ele ou divulgá-lo."
+      },
       "terms": {
         "title": "Condições de uso · ligungi",
         "description": "As condições de uso do ligungi, site gratuito para jogar Gungi online."
@@ -2627,5 +2632,47 @@
     "endTitle": "Fim da partida",
     "end": "Capture o Marechal adversário para vencer.\nSem lance que deixe o seu Marechal a salvo: você perde, em xeque ou não.\nA mesma posição pela quarta vez: empate.\nDesistência, tempo e acordo também encerram a partida.",
     "site": "Jogue, aprenda e treine de graça em ligungi.org"
+  },
+  "press": {
+    "download": "Baixar",
+    "downloadLabel": "Baixar {name}, {size}",
+    "themed": "{name}, {theme}",
+    "themes": {
+      "dark": "escuro",
+      "light": "claro"
+    },
+    "groups": {
+      "logos": "Logos",
+      "art": "Artes",
+      "banners": "Banners",
+      "screenshots": "Capturas de tela"
+    },
+    "intros": {
+      "logos": "Com fundo transparente. O ícone é a pilha de discos sozinha, para espaços pequenos.",
+      "art": "Key art, capas e um infográfico sobre como se joga Gungi.",
+      "banners": "Para pôr um link para o ligungi num site ou perfil, nos tamanhos de costume, em versão escura e clara. Não têm palavras em nenhum idioma, então servem para qualquer site.",
+      "screenshots": "O site em inglês, como está hoje."
+    },
+    "names": {
+      "logoColor": "Logo, para fundos claros",
+      "logoWhite": "Logo, branco",
+      "logoBlack": "Logo, preto",
+      "icon": "Ícone",
+      "keyartLogo": "Key art com o logo",
+      "keyart": "Key art",
+      "cover": "Capa",
+      "coverSquare": "Capa quadrada",
+      "infographic": "Infográfico",
+      "banner": "Banner",
+      "button": "Botão",
+      "header": "Cabeçalho de perfil",
+      "wideBanner": "Banner largo",
+      "home": "Página inicial",
+      "puzzle": "Puzzles",
+      "lessons": "Lições",
+      "rules": "Regras",
+      "practice": "Prática, com peças em kanji",
+      "tv": "Gungi TV"
+    }
   }
 }

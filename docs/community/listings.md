@@ -47,6 +47,8 @@ The shared texts, in English:
 - **Short:** Free, open source site to play Gungi (軍儀), the strategy board game from HUNTER×HUNTER, with the official 2022 rules: rated and casual games, play against the computer, puzzles, lessons, studies and an analysis board. A fan project, not officially affiliated with the rights holders.
 - **Long:** ligungi is a free, open source website to play Gungi (軍儀), the two-player strategy board game from the HUNTER×HUNTER manga, with the official rules published in 2022. Pieces can be stacked into towers of up to three, and a tower's height extends the reach of the piece on top. Players build their armies in an open draft, taking turns, or start from fixed setups. It offers rated and casual games with Glicko-2 ratings, correspondence games, play against the computer, daily puzzles, Puzzle Streak and Puzzle Storm, interactive lessons, studies, an analysis board and a screen reader mode. A fan project, not officially affiliated with the rights holders.
 
+The press kit at `/press` has these texts, the facts and the images to download (logos, artwork, link banners and screenshots), so a listing or an article can point there.
+
 Share the Discord server as `discord.ligungi.org` (or `ligungi.org/discord`), never the raw invite, so a new invite never breaks an old post. The site links to `discord.ligungi.org` too.
 
 ## Where to publish next

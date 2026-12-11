@@ -2,6 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /* ===== Header ===== */
+// lila's header sticks to the top when motion is allowed: what takes the focus (or an anchor) stops below it instead
+// of scrolling under it (WCAG 2.4.11). The header height is set on body, out of reach of html, so its value is repeated.
+@include mq-sticky-header {
+  html {
+    scroll-padding-top: calc(#{$site-header-tall-height} + 0.5rem);
+  }
+}
+
 // lila hides these on its auth pages through a stylesheet loaded only there; ligungi bundles all CSS.
 .site-buttons .signin-or-signup {
   display: flex;

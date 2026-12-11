@@ -123,6 +123,9 @@ export const launch = async (): Promise<Browser> => {
     await call('Network.setBypassServiceWorker', { bypass: true });
     // The site's CSP would refuse the scripts the checks inject.
     await call('Page.setBypassCSP', { enabled: true });
+    // The same pages on every machine: lila's header sticks to the top only when motion is allowed, and a system set to
+    // reduce motion would hide focus problems under it.
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     // An alert or a confirmation would hold every script run until someone answers it.
     listeners.add((message) => {
       if (message.sessionId === sessionId && message.method === 'Page.javascriptDialogOpening') void call('Page.handleJavaScriptDialog', { accept: false });

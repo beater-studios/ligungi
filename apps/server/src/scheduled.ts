@@ -80,6 +80,7 @@ export class ScheduledGames {
       doneWithLast: false,
       fullDraft: false,
       afterDraft: 'first',
+      blindDraft: false,
       ...(JSON.parse(row.settings) as Partial<GameSettings>),
     } as GameSettings;
   }

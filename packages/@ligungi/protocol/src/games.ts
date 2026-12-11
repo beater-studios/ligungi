@@ -38,6 +38,10 @@ export interface GameView {
   readonly fullDraft: boolean;
   /** Who moves first after the draft, see `GameSettings.afterDraft`. */
   readonly afterDraft: AfterDraft;
+  /** A blind draft, see `GameSettings.blindDraft`. While it lasts, `draftQueue` holds the viewer's own draft. */
+  readonly blindDraft: boolean;
+  /** In a blind draft still being built: which players have confirmed theirs; `null` otherwise. */
+  readonly blindReady: Readonly<Record<Color, boolean>> | null;
   /** Machine notation, see `moveToString` in the engine. */
   readonly moves: readonly string[];
   readonly status: GameStatus;

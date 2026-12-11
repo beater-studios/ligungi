@@ -21,6 +21,7 @@ describe('a new scheduled game', () => {
         doneWithLast: false,
         fullDraft: false,
         afterDraft: 'first',
+        blindDraft: false,
         randomFirst: false,
       },
       startsAt,

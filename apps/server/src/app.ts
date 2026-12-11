@@ -145,7 +145,7 @@ const createDeps = (config: ServerConfig) => {
   const sendTurns = (userId: string): void => {
     const waiting = games
       .ongoing()
-      .filter((room) => room.daysPerMove !== null && room.seats[room.game.position.turn].userId === userId)
+      .filter((room) => room.daysPerMove !== null && room.waitingOn().some((color) => room.seats[color].userId === userId))
       .map((room) => room.summary());
     for (const client of hub.clients()) if (client.player.userId === userId) hub.send(client, { t: 'turns', games: waiting });
   };
@@ -161,7 +161,10 @@ const createDeps = (config: ServerConfig) => {
 
   const push = new Push(db, { config: config.push, fetch: config.fetch, now: config.now });
   const connected = (userId: string): boolean => hub.clients().some((client) => client.player.userId === userId);
-  /** The ply each correspondence game last told its player to move at, so a broadcast without a move tells nobody again. */
+  /**
+   * The ply each correspondence game last told each player to move at (keyed by game and color, since a blind draft
+   * waits on both), so a broadcast without a move tells nobody again.
+   */
   const turnPushed = new Map<string, number>();
 
   /**
@@ -171,20 +174,22 @@ const createDeps = (config: ServerConfig) => {
   const pushTurn = (room: GameRoom): void => {
     if (room.daysPerMove === null) return;
     if (room.status !== 'started' || room.game.outcome) {
-      turnPushed.delete(room.id);
+      for (const color of ['white', 'black'] as const) turnPushed.delete(`${room.id}:${color}`);
       return;
     }
-    const color = room.game.position.turn;
-    const seat = room.seats[color];
-    if (!seat.userId || turnPushed.get(room.id) === room.plies) return;
-    turnPushed.set(room.id, room.plies);
-    if (connected(seat.userId)) return;
-    const opponent = room.seats[opposite(color)];
-    void push.send(
-      seat.userId,
-      { kind: 'turn', path: `/${room.id}`, name: opponent.userId ? opponent.name : null, mode: room.mode },
-      { ttlSeconds: room.daysPerMove * 86_400, urgency: 'normal', topic: `turn-${room.id}` },
-    );
+    for (const color of room.waitingOn()) {
+      const seat = room.seats[color];
+      const key = `${room.id}:${color}`;
+      if (!seat.userId || turnPushed.get(key) === room.plies) continue;
+      turnPushed.set(key, room.plies);
+      if (connected(seat.userId)) continue;
+      const opponent = room.seats[opposite(color)];
+      void push.send(
+        seat.userId,
+        { kind: 'turn', path: `/${room.id}`, name: opponent.userId ? opponent.name : null, mode: room.mode },
+        { ttlSeconds: room.daysPerMove * 86_400, urgency: 'normal', topic: `turn-${room.id}` },
+      );
+    }
   };
 
   /** Challenges already sent to their player's devices, while they wait for an answer. */
@@ -218,7 +223,9 @@ const createDeps = (config: ServerConfig) => {
     finished: (room) => arenas.gameFinished(room),
   });
   // Games restored on a restart had their turn told before it; only a move from now on tells it again.
-  for (const room of games.ongoing()) if (room.daysPerMove !== null) turnPushed.set(room.id, room.plies);
+  for (const room of games.ongoing()) {
+    if (room.daysPerMove !== null) for (const color of room.waitingOn()) turnPushed.set(`${room.id}:${color}`, room.plies);
+  }
 
   /** The session of a client where a player has an Arena, or their last Arena game, open; `null` when away. */
   const arenaPresence = (arenaId: string, userId: string, lastGame: string | null): string | null => {

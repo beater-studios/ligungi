@@ -502,6 +502,9 @@ const MIGRATIONS = [
   alter table games add column full_draft integer not null default 0;
   alter table games add column after_draft text not null default 'first';
   `,
+  `
+  alter table games add column blind_draft integer not null default 0;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

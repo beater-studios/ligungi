@@ -373,7 +373,9 @@ export class Lobby {
       rated: settings.rated,
       timeControl: settings.timeControl,
       daysPerMove: settings.daysPerMove,
-      freeDraft: settings.freeDraft,
+      // A blind draft plays as a free draft once revealed.
+      freeDraft: settings.freeDraft || settings.blindDraft,
+      blindDraft: settings.blindDraft,
       doneWithLast: settings.doneWithLast,
       fullDraft: settings.fullDraft,
       afterDraft: settings.afterDraft,
@@ -426,6 +428,7 @@ const compatible = (a: GameSettings, b: GameSettings): boolean =>
   a.doneWithLast === b.doneWithLast &&
   a.fullDraft === b.fullDraft &&
   a.afterDraft === b.afterDraft &&
+  a.blindDraft === b.blindDraft &&
   a.randomFirst === b.randomFirst &&
   sameTimeControl(a.timeControl, b.timeControl) &&
   a.daysPerMove === b.daysPerMove &&

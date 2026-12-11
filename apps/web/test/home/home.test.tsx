@@ -22,6 +22,7 @@ const settings = (overrides: Partial<GameSettings> = {}): GameSettings => ({
   doneWithLast: false,
   fullDraft: false,
   afterDraft: 'first',
+  blindDraft: false,
   randomFirst: false,
   ...overrides,
 });

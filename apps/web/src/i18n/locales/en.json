@@ -49,6 +49,7 @@
   },
   "freeDraftTag": "free draft",
   "fullDraftTag": "full draft",
+  "blindDraftTag": "blind draft",
   "doneWithLastTag": "done with the last piece",
   "randomFirstTag": "first player drawn",
   "afterDraftTags": {
@@ -73,6 +74,7 @@
     "invalidDraftOption": "Invalid draft option.",
     "ratedNeedsOfficialDraft": "Rated games follow the official draft rule.",
     "ratedNeedsWhiteFirst": "In rated games, White always starts.",
+    "blindDraftNeedsNoClock": "The blind draft is only for correspondence games and games without a clock.",
     "tooManyAttempts": "Too many attempts. Wait a minute.",
     "invalidUsername": "Username: 3 to 20 characters, letters, digits, _ or -.",
     "invalidPassword": "The password needs at least 8 characters.",
@@ -650,8 +652,11 @@
       "draftBook": "Rulebook",
       "draftFree": "Free",
       "draftFull": "Full",
+      "draftBlind": "Blind",
       "draftBookHelp": "The second player's done ends the draft for both, as in the rulebook.",
       "draftFullHelp": "Each player places all 25 pieces and nobody declares done: the game starts with empty hands.",
+      "draftBlindHelp": "Both players build their army at the same time, without seeing the other's, and both appear once both confirm.",
+      "draftBlindLive": "The blind draft is for correspondence games and games without a clock.",
       "after": "First move",
       "afterNames": {
         "first": "Who placed first",
@@ -801,7 +806,16 @@
     "blackStarts": "Black starts: who starts was drawn.",
     "doneNext": "Done with the next piece",
     "doneNextHelp": "Your next placement will also declare done.",
-    "doneWithLastNotice": "Done comes with the last piece of each draft, in one turn, as gungi.io plays it."
+    "doneWithLastNotice": "Done comes with the last piece of each draft, in one turn, as gungi.io plays it.",
+    "blind": {
+      "title": "Your blind draft",
+      "hint": "Build your army on the board. Your opponent sees none of your pieces, nor you theirs, until both have confirmed.",
+      "confirm": "Confirm my draft",
+      "waiting": "Draft confirmed. Waiting for your opponent to confirm theirs.",
+      "opponentReady": "Your opponent has confirmed their draft.",
+      "status": "Blind draft: both build their army",
+      "notice": "Blind draft: both players build their army at the same time, and both appear once both confirm."
+    }
   },
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",

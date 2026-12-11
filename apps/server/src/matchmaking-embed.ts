@@ -41,6 +41,7 @@ const title = (settings: GameSettings): string =>
     MODES[settings.mode],
     clock(settings),
     settings.rated ? 'Rated' : 'Casual',
+    ...(settings.blindDraft ? ['blind draft'] : []),
     ...(settings.fullDraft ? ['full draft'] : []),
     ...(settings.freeDraft ? ['free draft'] : []),
     ...(settings.doneWithLast ? ['done with the last piece'] : []),

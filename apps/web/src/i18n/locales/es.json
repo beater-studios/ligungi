@@ -49,6 +49,7 @@
   },
   "freeDraftTag": "draft libre",
   "fullDraftTag": "draft completo",
+  "blindDraftTag": "draft a ciegas",
   "doneWithLastTag": "listo con la última pieza",
   "randomFirstTag": "quien empieza sorteado",
   "afterDraftTags": {
@@ -73,6 +74,7 @@
     "invalidDraftOption": "Opción de draft no válida.",
     "ratedNeedsOfficialDraft": "Las partidas puntuables siguen la regla oficial del draft.",
     "ratedNeedsWhiteFirst": "En las partidas puntuables, siempre empiezan las blancas.",
+    "blindDraftNeedsNoClock": "El draft a ciegas es solo para partidas por correspondencia o sin reloj.",
     "tooManyAttempts": "Demasiados intentos. Espera un minuto.",
     "invalidUsername": "Nombre de usuario: de 3 a 20 caracteres, letras, números, _ o -.",
     "invalidPassword": "La contraseña necesita al menos 8 caracteres.",
@@ -650,8 +652,11 @@
       "draftBook": "Del libro",
       "draftFree": "Libre",
       "draftFull": "Completo",
+      "draftBlind": "A ciegas",
       "draftBookHelp": "El listo del segundo jugador termina el draft de los dos, como en el libro.",
       "draftFullHelp": "Cada jugador coloca las 25 piezas y nadie declara listo: la partida empieza con las manos vacías.",
+      "draftBlindHelp": "Los dos arman su ejército al mismo tiempo, sin ver el del otro, y todo aparece cuando los dos confirman.",
+      "draftBlindLive": "El draft a ciegas es para partidas por correspondencia o sin reloj.",
       "after": "Primera jugada",
       "afterNames": {
         "first": "Quien empezó el draft",
@@ -801,7 +806,16 @@
     "blackStarts": "Empiezan las negras: quién empieza se sorteó.",
     "doneNext": "Listo con la próxima pieza",
     "doneNextHelp": "La próxima pieza que coloques también declara listo.",
-    "doneWithLastNotice": "El listo va junto con la última pieza de cada draft, en un solo turno, como en gungi.io."
+    "doneWithLastNotice": "El listo va junto con la última pieza de cada draft, en un solo turno, como en gungi.io.",
+    "blind": {
+      "title": "Tu draft a ciegas",
+      "hint": "Arma tu ejército en el tablero. El rival no ve ninguna de tus piezas, ni tú las suyas, hasta que los dos confirmen.",
+      "confirm": "Confirmar mi draft",
+      "waiting": "Draft confirmado. Esperando a que el rival confirme el suyo.",
+      "opponentReady": "El rival ya confirmó su draft.",
+      "status": "Draft a ciegas: los dos arman su ejército",
+      "notice": "Draft a ciegas: los dos arman su ejército al mismo tiempo, y todo aparece cuando los dos confirman."
+    }
   },
   "computer": {
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",

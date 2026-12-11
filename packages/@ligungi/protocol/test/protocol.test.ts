@@ -43,6 +43,7 @@ describe('protocol', () => {
       doneWithLast: false,
       fullDraft: false,
       afterDraft: 'first',
+      blindDraft: false,
       randomFirst: false,
     };
     expect(parseSettings(valid)).toEqual(valid);
@@ -68,6 +69,18 @@ describe('protocol', () => {
       fullDraft: false,
       afterDraft: 'first',
     });
+    // The blind draft: casual, without a live clock, a free draft once revealed, started by the first or second player.
+    const untimed = { ...valid, rated: false, timeControl: null };
+    expect(parseSettings({ ...valid, blindDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, blindDraft: true })).toBe('blindDraftNeedsNoClock');
+    expect(parseSettings({ ...untimed, blindDraft: true, afterDraft: 'finishedFirst' })).toBe('invalidDraftOption');
+    expect(parseSettings({ ...untimed, blindDraft: true, freeDraft: true, doneWithLast: true, afterDraft: 'second' })).toMatchObject({
+      blindDraft: true,
+      freeDraft: false,
+      doneWithLast: false,
+      afterDraft: 'second',
+    });
+    expect(parseSettings({ ...untimed, blindDraft: true, fullDraft: true })).toMatchObject({ blindDraft: false, fullDraft: true });
     expect(parseSettings({ ...valid, randomFirst: true })).toBe('ratedNeedsWhiteFirst');
     expect(parseSettings({ ...valid, randomFirst: 'yes' })).toBe('invalidSettings');
     expect(parseSettings({ ...valid, rated: false, randomFirst: true })).toMatchObject({ randomFirst: true });

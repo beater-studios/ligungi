@@ -58,6 +58,7 @@ export interface GameRow {
   done_with_last: number;
   full_draft: number;
   after_draft: AfterDraft;
+  blind_draft: number;
   white_session: string;
   white_user: string | null;
   white_name: string;

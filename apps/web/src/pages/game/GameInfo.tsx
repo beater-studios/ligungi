@@ -54,7 +54,7 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
   const canVoid = moderator && view.status === 'ended' && view.rated && !view.voided;
   const notices = [
     view.fullDraft ? t.create.rules.draftFullHelp : null,
-    view.freeDraft ? t.freeDraftHint : null,
+    view.blindDraft ? t.game.blind.notice : view.freeDraft ? t.freeDraftHint : null,
     view.afterDraft !== 'first' ? t.create.rules.afterHelp[view.afterDraft] : null,
     view.doneWithLast ? t.game.doneWithLastNotice : null,
     view.firstPlayer === 'black' ? t.game.blackStarts : null,

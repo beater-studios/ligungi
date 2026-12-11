@@ -60,6 +60,26 @@ describe('done with the last placement', () => {
     expect(find('.ligungi-game-info').textContent).toContain('Done comes with the last piece of each draft');
   });
 
+  it('builds a blind draft on the board, without a turn, and says when the opponent confirmed', async () => {
+    server.post('/api/games/:id/queue', {});
+    await openGame(
+      gameView({
+        rated: false,
+        freeDraft: true,
+        blindDraft: true,
+        blindReady: { white: false, black: true },
+        timeControl: null,
+        clock: null,
+        draftQueue: ['M*e1'],
+      }),
+    );
+    expect(find('.ligungi-draft-queue__title').textContent).toBe('Your blind draft');
+    expect(find('.ligungi-draft-queue').textContent).toContain('Your opponent has confirmed their draft.');
+    expect(findAll('button').some((button) => button.textContent === 'Confirm my draft')).toBe(true);
+    expect(findAll('.ligungi-done')).toHaveLength(0);
+    expect(find('.ligungi-game-info').textContent).toContain('Blind draft: both players build their army');
+  });
+
   it('keeps the Done button in the rulebook draft', async () => {
     await openGame(gameView({ moves: ['M*e1', 'M*e9'] }));
     expect(findAll('.ligungi-done').map((button) => button.textContent)).toEqual(['Done']);

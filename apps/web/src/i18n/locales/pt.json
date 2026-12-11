@@ -49,6 +49,7 @@
   },
   "freeDraftTag": "draft livre",
   "fullDraftTag": "draft completo",
+  "blindDraftTag": "draft às cegas",
   "doneWithLastTag": "pronto com a última peça",
   "randomFirstTag": "quem começa sorteado",
   "afterDraftTags": {
@@ -73,6 +74,7 @@
     "invalidDraftOption": "Opção de draft inválida.",
     "ratedNeedsOfficialDraft": "Partidas ranqueadas seguem a regra oficial do draft.",
     "ratedNeedsWhiteFirst": "Em partidas ranqueadas, as brancas sempre começam.",
+    "blindDraftNeedsNoClock": "A montagem às cegas é só para partidas por correspondência ou sem relógio.",
     "tooManyAttempts": "Muitas tentativas. Aguarde um minuto.",
     "invalidUsername": "Nome de usuário: 3 a 20 caracteres, letras, números, _ ou -.",
     "invalidPassword": "A senha precisa ter pelo menos 8 caracteres.",
@@ -650,8 +652,11 @@
       "draftBook": "Do livro",
       "draftFree": "Livre",
       "draftFull": "Completo",
+      "draftBlind": "Às cegas",
       "draftBookHelp": "O pronto do segundo jogador encerra o draft dos dois, como no livro.",
       "draftFullHelp": "Cada jogador coloca as 25 peças e ninguém declara pronto: a partida começa com as mãos vazias.",
+      "draftBlindHelp": "Os dois montam o exército ao mesmo tempo, sem ver o do outro, e tudo aparece quando os dois confirmarem.",
+      "draftBlindLive": "A montagem às cegas é para partidas por correspondência ou sem relógio.",
       "after": "Primeiro lance",
       "afterNames": {
         "first": "Quem começou o draft",
@@ -801,7 +806,16 @@
     "blackStarts": "As pretas começam: quem começa foi sorteado.",
     "doneNext": "Pronto com a próxima peça",
     "doneNextHelp": "A próxima peça que você colocar também declara pronto.",
-    "doneWithLastNotice": "O pronto vem junto com a última peça de cada draft, numa vez só, como no gungi.io."
+    "doneWithLastNotice": "O pronto vem junto com a última peça de cada draft, numa vez só, como no gungi.io.",
+    "blind": {
+      "title": "Sua montagem às cegas",
+      "hint": "Monte o seu exército no tabuleiro. O adversário não vê as suas peças, nem você as dele, até os dois confirmarem.",
+      "confirm": "Confirmar minha montagem",
+      "waiting": "Montagem confirmada. Esperando o adversário confirmar a dele.",
+      "opponentReady": "O adversário já confirmou a montagem dele.",
+      "status": "Montagem às cegas: os dois montam o exército",
+      "notice": "Montagem às cegas: os dois montam o exército ao mesmo tempo, e tudo aparece quando os dois confirmarem."
+    }
   },
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",

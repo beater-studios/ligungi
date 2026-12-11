@@ -114,7 +114,9 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const live = ply === null;
   const you = view?.you ?? null;
   const position = replay ? (live ? replay.game.position : (replay.positions[ply] ?? replay.game.position)) : null;
-  const myTurn = Boolean(view && you && view.status === 'started' && position?.turn === you && live);
+  // A blind draft being built: nobody has a turn, each player builds their own army in the queue.
+  const blindBuilding = Boolean(view?.blindReady);
+  const myTurn = Boolean(view && you && view.status === 'started' && position?.turn === you && live && !blindBuilding);
   usePresence(
     view && {
       kind: 'game',
@@ -137,14 +139,14 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const armable = replay !== null && canDeclareWithPlacement(replay.game.position, moves);
   const boardMoves = useMemo(() => (replay ? placementsFor(replay.game.position, moves, doneNext && armable) : moves), [replay, moves, doneNext, armable]);
   // Correspondence draft, on the opponent's turn: the viewer plans their next placements on the board.
+  // Correspondence draft on the opponent's turn, or a blind draft being built: the viewer plans placements on the board.
   const queuing = Boolean(
     view &&
     you &&
     live &&
     view.status === 'started' &&
-    view.daysPerMove !== null &&
     replay?.game.position.phase === 'draft' &&
-    replay.game.position.turn !== you,
+    (blindBuilding || (view.daysPerMove !== null && replay.game.position.turn !== you)),
   );
   const plan = useMemo(
     () => (queuing && replay && view && you ? draftPlan(replay.game.position, view.draftQueue, you) : null),
@@ -318,7 +320,11 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       ? { white: correspondenceClock('white'), black: correspondenceClock('black') }
       : null;
 
-  const status = started ? t.turnStatus(position.phase === 'draft', turn, myTurn ? 'you' : null) : outcomeText(t, view.outcome, view.status === 'aborted');
+  const status = !started
+    ? outcomeText(t, view.outcome, view.status === 'aborted')
+    : blindBuilding
+      ? t.game.blind.status
+      : t.turnStatus(position.phase === 'draft', turn, myTurn ? 'you' : null);
 
   const pendingText = pending ? (({ text, full }) => full ?? text)(listedMove(position, pending)) : null;
   const controls = (
@@ -336,7 +342,10 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     />
   );
 
-  const queuePanel = plan ? <DraftQueue plan={plan} withDone={queueWithDone(plan, planMoves)} onChange={sendQueue} /> : null;
+  const opponentReady = view.blindReady && you ? view.blindReady[opposite(you)] : false;
+  const queuePanel = plan ? (
+    <DraftQueue plan={plan} withDone={queueWithDone(plan, planMoves)} onChange={sendQueue} {...(blindBuilding ? { blind: { opponentReady } } : {})} />
+  ) : null;
   const info = <GameInfo view={view} notice={notice} premove={premove} />;
   // Between two accounts, their record so far, from the viewer's side when they play; reloaded when the game ends.
   const [whiteUser, blackUser] = [view.players.white.user, view.players.black.user];

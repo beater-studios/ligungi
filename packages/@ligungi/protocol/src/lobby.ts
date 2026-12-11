@@ -35,6 +35,12 @@ export interface GameSettings {
   /** Casual draft modes only: who moves first once the draft is over; `first` (the rulebook) otherwise. */
   readonly afterDraft: AfterDraft;
   /**
+   * Casual draft modes without a live clock (correspondence or no clock) only: both players build their draft at the
+   * same time, each without seeing the other's, and both are shown once both have confirmed. It plays as a free draft
+   * (`freeDraft` and `doneWithLast` are dropped), and the first move after it goes to the first or the second player.
+   */
+  readonly blindDraft: boolean;
+  /**
    * Casual games only: who starts (places first in the draft, or moves first in the fixed setups) is drawn when the
    * game starts, as in the rulebook, so Black may start. Without it White always starts.
    */
@@ -117,6 +123,12 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   if (value.afterDraft !== undefined && !(AFTER_DRAFT as readonly unknown[]).includes(value.afterDraft)) return 'invalidDraftOption';
   const afterDraft: AfterDraft = draftMode ? ((value.afterDraft as AfterDraft | undefined) ?? 'first') : 'first';
   if (value.rated && afterDraft !== 'first') return 'ratedNeedsOfficialDraft';
+  if (value.blindDraft !== undefined && typeof value.blindDraft !== 'boolean') return 'invalidDraftOption';
+  const blindDraft = value.blindDraft === true && draftMode && !fullDraft;
+  if (value.rated && blindDraft) return 'ratedNeedsOfficialDraft';
+  if (blindDraft && timeControl) return 'blindDraftNeedsNoClock';
+  // Nobody finishes before the other in a blind draft: both confirm, and the record shows no order between them.
+  if (blindDraft && afterDraft !== 'first' && afterDraft !== 'second') return 'invalidDraftOption';
   if (value.randomFirst !== undefined && typeof value.randomFirst !== 'boolean') return 'invalidSettings';
   const randomFirst = value.randomFirst === true;
   if (value.rated && randomFirst) return 'ratedNeedsWhiteFirst';
@@ -126,10 +138,11 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
     timeControl,
     daysPerMove,
     color: value.color as ColorChoice,
-    freeDraft: freeDraft && !fullDraft,
-    doneWithLast,
+    freeDraft: freeDraft && !fullDraft && !blindDraft,
+    doneWithLast: doneWithLast && !blindDraft,
     fullDraft,
     afterDraft,
+    blindDraft,
     randomFirst,
   };
 };

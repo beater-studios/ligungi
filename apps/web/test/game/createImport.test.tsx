@@ -47,6 +47,7 @@ describe('creating a game', () => {
       doneWithLast: false,
       fullDraft: false,
       afterDraft: 'first',
+      blindDraft: false,
       randomFirst: false,
     });
     expect(window.location.pathname).toBe('/newgame1');
@@ -131,6 +132,21 @@ describe('creating a game', () => {
     expect(find('.ligungi-disclosure__note').textContent).toBe('full draft · who finished last moves first');
     await submit(form);
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ fullDraft: true, freeDraft: false, doneWithLast: false, afterDraft: 'finishedLast' });
+  });
+
+  it('offers the blind draft only without a live clock, started by the first or the second player', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game', null);
+    const blind = () => findAll<HTMLOptionElement>('#cg-draft option').find((option) => option.value === 'blind')!;
+    expect(blind().disabled).toBe(true);
+    await choose('cg-speed', 'No clock');
+    expect(blind().disabled).toBe(false);
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'blind');
+    expect(document.querySelector('#cg-done')).toBeNull();
+    expect(findAll<HTMLOptionElement>('#cg-after option').map((option) => option.value)).toEqual(['first', 'second']);
+    expect(find('.ligungi-disclosure__note').textContent).toBe('blind draft');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ blindDraft: true, freeDraft: false, timeControl: null });
   });
 
   it('offers in the modes with a fixed setup only the rules that apply there', async () => {

@@ -71,6 +71,7 @@ interface Draft {
   readonly color: ColorChoice;
   readonly freeDraft: boolean;
   readonly fullDraft: boolean;
+  readonly blindDraft: boolean;
   readonly afterDraft: AfterDraft;
   readonly doneWithLast: boolean;
   readonly randomFirst: boolean;
@@ -115,6 +116,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [color, setColor] = useState<ColorChoice>(draft?.color ?? 'random');
   const [freeDraft, setFreeDraft] = useState(draft?.freeDraft ?? false);
   const [fullDraft, setFullDraft] = useState(draft?.fullDraft ?? false);
+  const [blindDraft, setBlindDraft] = useState(draft?.blindDraft ?? false);
   const [afterDraft, setAfterDraft] = useState<AfterDraft>(draft?.afterDraft ?? 'first');
   const [doneWithLast, setDoneWithLast] = useState(draft?.doneWithLast ?? false);
   const [randomFirst, setRandomFirst] = useState(draft?.randomFirst ?? false);
@@ -132,11 +134,14 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   // The unofficial rules apply only to casual games, and the draft ones only to the modes with a draft.
   const casualDraft = draftMode && !ranked;
   const full = casualDraft && fullDraft;
-  const free = casualDraft && freeDraft && !full;
-  const after: AfterDraft = casualDraft ? afterDraft : 'first';
-  const withLast = casualDraft && doneWithLast && !full;
+  // Both players build at once, so the blind draft has no turns for a live clock to count.
+  const blind = casualDraft && blindDraft && !full && speed !== 'live';
+  const free = casualDraft && freeDraft && !full && !blind;
+  // Nobody finishes before the other in a blind draft: only who placed first or second can start.
+  const after: AfterDraft = !casualDraft || (blind && afterDraft !== 'second') ? 'first' : afterDraft;
+  const withLast = casualDraft && doneWithLast && !full && !blind;
   const drawn = randomFirst && !ranked;
-  const tags = ruleTags(t, { fullDraft: full, freeDraft: free, doneWithLast: withLast, afterDraft: after, randomFirst: drawn });
+  const tags = ruleTags(t, { blindDraft: blind, fullDraft: full, freeDraft: free, doneWithLast: withLast, afterDraft: after, randomFirst: drawn });
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
@@ -173,6 +178,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       color,
       freeDraft,
       fullDraft,
+      blindDraft,
       afterDraft,
       doneWithLast,
       randomFirst,
@@ -203,6 +209,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       freeDraft: free,
       doneWithLast: withLast,
       fullDraft: full,
+      blindDraft: blind,
       afterDraft: after,
       randomFirst: drawn,
     };
@@ -263,6 +270,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const resetRules = () => {
     setFreeDraft(false);
     setFullDraft(false);
+    setBlindDraft(false);
     setAfterDraft('first');
     setDoneWithLast(false);
     setRandomFirst(false);
@@ -411,19 +419,31 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                 <Field
                   label={t.create.rules.draft}
                   htmlFor="cg-draft"
-                  help={full ? t.create.rules.draftFullHelp : free ? t.freeDraftHint : t.create.rules.draftBookHelp}
+                  help={
+                    full
+                      ? t.create.rules.draftFullHelp
+                      : blind
+                        ? t.create.rules.draftBlindHelp
+                        : free
+                          ? t.freeDraftHint
+                          : speed === 'live'
+                            ? `${t.create.rules.draftBookHelp} ${t.create.rules.draftBlindLive}`
+                            : t.create.rules.draftBookHelp
+                  }
                 >
                   <Select
                     id="cg-draft"
-                    value={full ? 'full' : free ? 'free' : 'book'}
+                    value={full ? 'full' : blind ? 'blind' : free ? 'free' : 'book'}
                     options={[
                       { value: 'book' as const, label: t.create.rules.draftBook },
                       { value: 'free' as const, label: t.create.rules.draftFree },
                       { value: 'full' as const, label: t.create.rules.draftFull },
+                      { value: 'blind' as const, label: t.create.rules.draftBlind, disabled: speed === 'live' },
                     ]}
                     onChange={(kind) => {
                       setFreeDraft(kind === 'free');
                       setFullDraft(kind === 'full');
+                      setBlindDraft(kind === 'blind');
                     }}
                   />
                 </Field>
@@ -433,12 +453,15 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                   <Select
                     id="cg-after"
                     value={after}
-                    options={AFTER_DRAFT.map((value) => ({ value, label: t.create.rules.afterNames[value] }))}
+                    options={AFTER_DRAFT.filter((value) => !blind || value === 'first' || value === 'second').map((value) => ({
+                      value,
+                      label: t.create.rules.afterNames[value],
+                    }))}
                     onChange={setAfterDraft}
                   />
                 </Field>
               )}
-              {draftMode && !full && (
+              {draftMode && !full && !blind && (
                 <Field label={t.create.rules.done} htmlFor="cg-done" help={withLast ? t.create.rules.doneLastHelp : t.create.rules.doneTurnHelp}>
                   <Select
                     id="cg-done"

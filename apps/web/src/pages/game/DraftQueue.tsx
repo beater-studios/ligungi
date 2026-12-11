@@ -59,20 +59,31 @@ export const DraftQueue = ({
   plan,
   withDone,
   onChange,
+  blind,
 }: {
   plan: DraftPlan;
   /** The queue with done after it (`queueWithDone`), or null when done cannot follow. */
   withDone: readonly Move[] | null;
   onChange: (moves: readonly Move[]) => void;
+  /** A blind draft: the queue is the viewer's whole army, confirmed with done; and whether the opponent confirmed. */
+  blind?: { readonly opponentReady: boolean };
 }) => {
   const t = useT();
   const listed = useMoveText();
   const q = t.game.queue;
+  const b = t.game.blind;
+  const title = blind ? b.title : q.title;
   return (
-    <section class="ligungi-draft-queue" aria-label={q.title}>
-      <p class="ligungi-draft-queue__title">{q.title}</p>
+    <section class="ligungi-draft-queue" aria-label={title}>
+      <p class="ligungi-draft-queue__title">{title}</p>
+      {blind && (
+        <p class="ligungi-draft-queue__hint" role="status">
+          {plan.endsWithDone ? b.waiting : b.hint}
+          {blind.opponentReady ? ` ${b.opponentReady}` : ''}
+        </p>
+      )}
       {plan.moves.length === 0 ? (
-        <p class="ligungi-draft-queue__hint">{q.hint}</p>
+        !blind && <p class="ligungi-draft-queue__hint">{q.hint}</p>
       ) : (
         <ol class="ligungi-draft-queue__list">
           {plan.moves.map((move, i) => (
@@ -82,8 +93,8 @@ export const DraftQueue = ({
       )}
       <div class="ligungi-draft-queue__actions">
         {withDone && (
-          <button type="button" class="button button-empty" onClick={() => onChange(withDone)}>
-            {q.thenDone}
+          <button type="button" class={`button${blind ? '' : ' button-empty'}`} onClick={() => onChange(withDone)}>
+            {blind ? b.confirm : q.thenDone}
           </button>
         )}
         {plan.moves.length > 0 && (
@@ -97,7 +108,7 @@ export const DraftQueue = ({
           </>
         )}
       </div>
-      {plan.moves.length > 0 && <p class="ligungi-draft-queue__hint">{q.note}</p>}
+      {plan.moves.length > 0 && !blind && <p class="ligungi-draft-queue__hint">{q.note}</p>}
     </section>
   );
 };

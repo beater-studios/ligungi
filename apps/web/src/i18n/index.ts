@@ -62,6 +62,7 @@ type RuleOptions = {
   readonly freeDraft?: boolean;
   readonly doneWithLast?: boolean;
   readonly fullDraft?: boolean;
+  readonly blindDraft?: boolean;
   readonly afterDraft?: AfterDraft;
   readonly randomFirst?: boolean;
 };
@@ -69,6 +70,7 @@ type RuleOptions = {
 /** The unofficial rules a casual game plays, as short tags; none for the rulebook. */
 export const ruleTags = (t: Messages, settings: RuleOptions): string[] =>
   [
+    settings.blindDraft ? t.blindDraftTag : null,
     settings.fullDraft ? t.fullDraftTag : null,
     settings.freeDraft ? t.freeDraftTag : null,
     settings.doneWithLast ? t.doneWithLastTag : null,

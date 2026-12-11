@@ -43,6 +43,7 @@ const setup = (role: Role, level: number, enemies: boolean): Position => {
     doneWithLast: false,
     fullDraft: false,
     afterDraft: 'first',
+    partialBetrayal: false,
     draftDone: { white: true, black: true },
   };
 };

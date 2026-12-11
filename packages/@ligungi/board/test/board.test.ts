@@ -147,6 +147,14 @@ describe('Gungiground', () => {
     expect(labels).toContain('返Trair');
   });
 
+  it('names the pieces each betrayal turns when a square offers several', () => {
+    mount(build({ e5: 'PT', f6: 'pr' }, { hands: { white: { soldier: 1, rider: 1 } }, partialBetrayal: true }));
+    click('e5');
+    click('f6');
+    const labels = [...root.querySelectorAll('.gg-chooser button')].map((b) => b.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['返Trair: Soldier', '返Trair: Knight', '返Trair: Soldier + Knight']));
+  });
+
   it('drops a piece from the hand', () => {
     const played = mount(build({ e1: 'M', c3: 'P' }, { hands: { white: { spy: 1 } } }));
     press(root.querySelector('.gg-hand-bottom .gg-hand-piece[data-role="spy"]')!);

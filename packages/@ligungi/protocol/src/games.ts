@@ -42,6 +42,8 @@ export interface GameView {
   readonly blindDraft: boolean;
   /** In a blind draft still being built: which players have confirmed theirs; `null` otherwise. */
   readonly blindReady: Readonly<Record<Color, boolean>> | null;
+  /** Partial betrayal, see `GameSettings.partialBetrayal`. */
+  readonly partialBetrayal: boolean;
   /** Machine notation, see `moveToString` in the engine. */
   readonly moves: readonly string[];
   readonly status: GameStatus;

@@ -379,6 +379,7 @@ export class Lobby {
       doneWithLast: settings.doneWithLast,
       fullDraft: settings.fullDraft,
       afterDraft: settings.afterDraft,
+      partialBetrayal: settings.partialBetrayal,
       firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
@@ -429,6 +430,7 @@ const compatible = (a: GameSettings, b: GameSettings): boolean =>
   a.fullDraft === b.fullDraft &&
   a.afterDraft === b.afterDraft &&
   a.blindDraft === b.blindDraft &&
+  a.partialBetrayal === b.partialBetrayal &&
   a.randomFirst === b.randomFirst &&
   sameTimeControl(a.timeControl, b.timeControl) &&
   a.daysPerMove === b.daysPerMove &&

@@ -63,6 +63,7 @@ export const ImportGame = ({ onClose }: { onClose: () => void }) => {
       if (record.doneWithLast) params.set('last', '1');
       if (record.fullDraft) params.set('full', '1');
       if (record.afterDraft !== 'first') params.set('after', record.afterDraft);
+      if (record.partialBetrayal) params.set('betrayal', 'partial');
     }
     onClose();
     navigate(`/analysis?${params.toString()}`);

@@ -25,6 +25,7 @@ export interface BuildOptions {
   firstPlayer?: Color;
   mode?: Mode;
   hands?: Partial<Record<Color, Partial<Record<Role, number>>>>;
+  partialBetrayal?: boolean;
 }
 
 /**
@@ -60,6 +61,7 @@ export const build = (towers: Record<string, string>, options: BuildOptions = {}
     doneWithLast: false,
     fullDraft: false,
     afterDraft: 'first',
+    partialBetrayal: options.partialBetrayal ?? false,
     draftDone: { white: true, black: true },
   };
 };

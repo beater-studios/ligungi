@@ -194,6 +194,7 @@ describe('the Discord Activity', () => {
             fullDraft: false,
             afterDraft: 'first',
             blindDraft: false,
+            partialBetrayal: false,
             randomFirst: false,
           },
           challenger: { name: 'bob', user: { id: 'id-bob', name: 'bob' }, rating: 1600, provisional: false },

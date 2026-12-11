@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   Game,
-  draftOptionsOf,
-  draftTags,
+  positionOptionsOf,
+  optionTags,
   formatGameRecord,
   handSize,
   initialPosition,
@@ -64,7 +64,7 @@ describe('the full draft', () => {
 
   it('drops the free draft and done with the last placement, which have nothing to change there', () => {
     const start = initialPosition('advanced', 'white', { fullDraft: true, freeDraft: true, doneWithLast: true });
-    expect(draftOptionsOf(start)).toEqual({ fullDraft: true, freeDraft: false, doneWithLast: false, afterDraft: 'first' });
+    expect(positionOptionsOf(start)).toEqual({ fullDraft: true, freeDraft: false, doneWithLast: false, afterDraft: 'first', partialBetrayal: false });
     expect(initialPosition('beginner', 'white', { fullDraft: true, afterDraft: 'second' })).toMatchObject({ fullDraft: false, afterDraft: 'first' });
   });
 });
@@ -84,7 +84,7 @@ describe('the draft options in writing', () => {
 
   it('round-trip through a game record, by their tags', () => {
     const start = initialPosition('advanced', 'white', { fullDraft: true, afterDraft: 'second' });
-    const tags = draftTags(draftOptionsOf(start));
+    const tags = optionTags(positionOptionsOf(start));
     expect(tags).toEqual([
       ['Draft', 'full'],
       ['AfterDraft', 'second'],
@@ -95,6 +95,6 @@ describe('the draft options in writing', () => {
     expect(record).toMatchObject({ fullDraft: true, afterDraft: 'second', freeDraft: false });
     if ('kind' in record) throw new Error('unreadable');
     expect(record.moves.map(moveToString)).toEqual(['M*e1']);
-    expect(draftTags(draftOptionsOf(initialPosition('advanced')))).toEqual([]);
+    expect(optionTags(positionOptionsOf(initialPosition('advanced')))).toEqual([]);
   });
 });

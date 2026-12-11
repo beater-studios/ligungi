@@ -44,6 +44,7 @@ describe('protocol', () => {
       fullDraft: false,
       afterDraft: 'first',
       blindDraft: false,
+      partialBetrayal: false,
       randomFirst: false,
     };
     expect(parseSettings(valid)).toEqual(valid);
@@ -81,6 +82,11 @@ describe('protocol', () => {
       afterDraft: 'second',
     });
     expect(parseSettings({ ...untimed, blindDraft: true, fullDraft: true })).toMatchObject({ blindDraft: false, fullDraft: true });
+    expect(parseSettings({ ...valid, partialBetrayal: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, partialBetrayal: 1 })).toBe('invalidSettings');
+    expect(parseSettings({ ...valid, rated: false, partialBetrayal: true })).toMatchObject({ partialBetrayal: true });
+    expect(parseSettings({ ...valid, rated: false, mode: 'intermediate', partialBetrayal: true })).toMatchObject({ partialBetrayal: false });
+    expect(parseSettings({ ...valid, partialBetrayal: undefined })).toEqual(valid);
     expect(parseSettings({ ...valid, randomFirst: true })).toBe('ratedNeedsWhiteFirst');
     expect(parseSettings({ ...valid, randomFirst: 'yes' })).toBe('invalidSettings');
     expect(parseSettings({ ...valid, rated: false, randomFirst: true })).toMatchObject({ randomFirst: true });

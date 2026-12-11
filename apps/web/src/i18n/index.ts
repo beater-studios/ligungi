@@ -64,6 +64,7 @@ type RuleOptions = {
   readonly fullDraft?: boolean;
   readonly blindDraft?: boolean;
   readonly afterDraft?: AfterDraft;
+  readonly partialBetrayal?: boolean;
   readonly randomFirst?: boolean;
 };
 
@@ -75,6 +76,7 @@ export const ruleTags = (t: Messages, settings: RuleOptions): string[] =>
     settings.freeDraft ? t.freeDraftTag : null,
     settings.doneWithLast ? t.doneWithLastTag : null,
     settings.afterDraft && settings.afterDraft !== 'first' ? t.afterDraftTags[settings.afterDraft] : null,
+    settings.partialBetrayal ? t.partialBetrayalTag : null,
     settings.randomFirst ? t.randomFirstTag : null,
   ].filter((tag): tag is string => tag !== null);
 

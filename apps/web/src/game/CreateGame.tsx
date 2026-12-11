@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { AFTER_DRAFT, MODES, MODE_RULES, type AfterDraft, type Mode } from '@ligungi/engine';
+import { AFTER_DRAFT, MODES, MODE_RULES, offersPartialBetrayal, type AfterDraft, type Mode } from '@ligungi/engine';
 import {
   BYOYOMI_PERIODS_MAX,
   BYOYOMI_SECONDS,
@@ -74,6 +74,7 @@ interface Draft {
   readonly blindDraft: boolean;
   readonly afterDraft: AfterDraft;
   readonly doneWithLast: boolean;
+  readonly partialBetrayal: boolean;
   readonly randomFirst: boolean;
   readonly when: When;
   readonly date: string;
@@ -119,6 +120,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [blindDraft, setBlindDraft] = useState(draft?.blindDraft ?? false);
   const [afterDraft, setAfterDraft] = useState<AfterDraft>(draft?.afterDraft ?? 'first');
   const [doneWithLast, setDoneWithLast] = useState(draft?.doneWithLast ?? false);
+  const [partialBetrayal, setPartialBetrayal] = useState(draft?.partialBetrayal ?? false);
   const [randomFirst, setRandomFirst] = useState(draft?.randomFirst ?? false);
   const [when, setWhen] = useState<When>(draft?.when ?? 'now');
   const [date, setDate] = useState(() => draft?.date ?? localDate(defaultStart()));
@@ -140,8 +142,18 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   // Nobody finishes before the other in a blind draft: only who placed first or second can start.
   const after: AfterDraft = !casualDraft || (blind && afterDraft !== 'second') ? 'first' : afterDraft;
   const withLast = casualDraft && doneWithLast && !full && !blind;
+  const betrayalChoice = offersPartialBetrayal(mode) && !ranked;
+  const partial = betrayalChoice && partialBetrayal;
   const drawn = randomFirst && !ranked;
-  const tags = ruleTags(t, { blindDraft: blind, fullDraft: full, freeDraft: free, doneWithLast: withLast, afterDraft: after, randomFirst: drawn });
+  const tags = ruleTags(t, {
+    blindDraft: blind,
+    fullDraft: full,
+    freeDraft: free,
+    doneWithLast: withLast,
+    afterDraft: after,
+    partialBetrayal: partial,
+    randomFirst: drawn,
+  });
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
@@ -181,6 +193,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       blindDraft,
       afterDraft,
       doneWithLast,
+      partialBetrayal,
       randomFirst,
       when,
       date,
@@ -211,6 +224,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       fullDraft: full,
       blindDraft: blind,
       afterDraft: after,
+      partialBetrayal: partial,
       randomFirst: drawn,
     };
     try {
@@ -273,6 +287,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
     setBlindDraft(false);
     setAfterDraft('first');
     setDoneWithLast(false);
+    setPartialBetrayal(false);
     setRandomFirst(false);
   };
 
@@ -471,6 +486,23 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                       { value: true, label: t.create.rules.doneLast },
                     ]}
                     onChange={setDoneWithLast}
+                  />
+                </Field>
+              )}
+              {betrayalChoice && (
+                <Field
+                  label={t.create.rules.betrayal}
+                  htmlFor="cg-betrayal"
+                  help={partial ? t.create.rules.betrayalPartialHelp : t.create.rules.betrayalAllHelp}
+                >
+                  <Select
+                    id="cg-betrayal"
+                    value={partial}
+                    options={[
+                      { value: false, label: t.create.rules.betrayalAll },
+                      { value: true, label: t.create.rules.betrayalPartial },
+                    ]}
+                    onChange={setPartialBetrayal}
                   />
                 </Field>
               )}

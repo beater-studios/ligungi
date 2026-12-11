@@ -180,6 +180,7 @@ describe('the notification bell', () => {
     fullDraft: false,
     afterDraft: 'first',
     blindDraft: false,
+    partialBetrayal: false,
     randomFirst: false,
   };
   const challenge = (id: string, overrides: Partial<ChallengeView> = {}): ChallengeView => ({

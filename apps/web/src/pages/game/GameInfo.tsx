@@ -57,6 +57,7 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
     view.blindDraft ? t.game.blind.notice : view.freeDraft ? t.freeDraftHint : null,
     view.afterDraft !== 'first' ? t.create.rules.afterHelp[view.afterDraft] : null,
     view.doneWithLast ? t.game.doneWithLastNotice : null,
+    view.partialBetrayal ? t.create.rules.betrayalPartialHelp : null,
     view.firstPlayer === 'black' ? t.game.blackStarts : null,
     notice,
     premove ? t.game.premove(moveToString(premove)) : null,

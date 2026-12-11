@@ -7,8 +7,8 @@ import {
   AFTER_DRAFT,
   COLORS,
   Game,
-  draftOptionsOf,
-  draftTags,
+  positionOptionsOf,
+  optionTags,
   MODES,
   applyMove,
   initialPosition,
@@ -30,14 +30,15 @@ const games = fc.record({
   doneWithLast: fc.boolean(),
   fullDraft: fc.boolean(),
   afterDraft: fc.constantFrom(...AFTER_DRAFT),
+  partialBetrayal: fc.boolean(),
   picks: fc.array(fc.nat(), { maxLength: 80 }),
 });
 
 type Setup = typeof games extends fc.Arbitrary<infer T> ? T : never;
 
 /** The start of a random game, with its draft options (which the modes with a fixed setup drop). */
-const start = ({ mode, firstPlayer, freeDraft, doneWithLast, fullDraft, afterDraft }: Setup) =>
-  initialPosition(mode, firstPlayer, { freeDraft, doneWithLast, fullDraft, afterDraft });
+const start = ({ mode, firstPlayer, freeDraft, doneWithLast, fullDraft, afterDraft, partialBetrayal }: Setup) =>
+  initialPosition(mode, firstPlayer, { freeDraft, doneWithLast, fullDraft, afterDraft, partialBetrayal });
 
 const play = (setup: Setup) => {
   const { picks } = setup;
@@ -81,7 +82,7 @@ describe('properties of random games', () => {
     const tags = [
       `[Mode "${setup.mode}"]`,
       `[FirstPlayer "${setup.firstPlayer}"]`,
-      ...draftTags(draftOptionsOf(start(setup))).map(([name, value]) => `[${name} "${value}"]`),
+      ...optionTags(positionOptionsOf(start(setup))).map(([name, value]) => `[${name} "${value}"]`),
       '',
     ];
     const replay = new Game(start(setup));

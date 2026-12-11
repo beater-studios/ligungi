@@ -16,6 +16,12 @@ export const MODE_RULES: Readonly<Record<Mode, ModeRules>> = {
   advanced: { maxHeight: 3, marshalStacks: true, draft: true },
 };
 
+/**
+ * Whether partial betrayal can change anything in a mode: only a tower of three, the Tactician on top, holds two enemy
+ * pieces to choose between, so it needs the advanced mode's height (and its draft, which brings the Tactician).
+ */
+export const offersPartialBetrayal = (mode: Mode): boolean => MODE_RULES[mode].draft && MODE_RULES[mode].maxHeight === 3;
+
 /** Rulebook coordinates `[column, row, role]` for White; Black mirrors them by 180° rotation. */
 export type FixedLayout = readonly (readonly [number, number, Role])[];
 

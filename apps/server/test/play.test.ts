@@ -229,6 +229,23 @@ describe('playing online', () => {
     expect((await f.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', { ...seek, afterDraft: 'finishedFirst' })).data.gameId).toBeUndefined();
   });
 
+  it('keeps partial betrayal with the game, in its view, its record and the seeks it pairs with', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const { id, view } = await startGame(a, b, { ...casual, mode: 'advanced', color: 'white', partialBetrayal: true });
+    expect(view.partialBetrayal).toBe(true);
+    expect((await a.request<string>('GET', `/api/games/${id}/export`)).data).toContain('[Betrayal "partial"]');
+
+    const c = client();
+    const d = client();
+    await c.connect();
+    await d.connect();
+    const seek = { ...casual, mode: 'advanced', color: 'random' };
+    expect((await c.request<{ seekId?: string }>('POST', '/api/seeks', { ...seek, partialBetrayal: true })).data.seekId).toBeTruthy();
+    expect((await d.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', seek)).data.gameId).toBeUndefined();
+  });
+
   it('draws who starts in a casual game when asked, so Black may place first', async () => {
     server = await startServer();
     const a = client();

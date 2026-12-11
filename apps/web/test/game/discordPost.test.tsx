@@ -112,6 +112,7 @@ describe('joining a game posted on Discord', () => {
       fullDraft: false,
       afterDraft: 'first',
       blindDraft: false,
+      partialBetrayal: false,
       randomFirst: false,
     },
     player: { name: 'bob', user: BOB, rating: 1600, provisional: false },

@@ -4,8 +4,8 @@
 import {
   AFTER_DRAFT,
   MODES,
-  draftOptionsOf,
-  draftTags,
+  positionOptionsOf,
+  optionTags,
   formatGameRecord,
   initialPosition,
   legalMoves,
@@ -77,7 +77,7 @@ export const AnalysisPage = () => {
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
           const moves = game.moves.map(parseMove).filter((m): m is Move => Boolean(m));
-          local.reset(initialPosition(game.mode, game.firstPlayer, draftOptionsOf(game)), moves);
+          local.reset(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
           setMode(game.mode);
           setSource(gameId);
           if (game.you) setOrientation(game.you);
@@ -106,6 +106,7 @@ export const AnalysisPage = () => {
           doneWithLast: params.get('last') === '1',
           fullDraft: params.get('full') === '1',
           afterDraft: AFTER_DRAFT.find((after) => after === params.get('after')) ?? 'first',
+          partialBetrayal: params.get('betrayal') === 'partial',
         }),
         moves,
       );
@@ -339,7 +340,7 @@ export const AnalysisPage = () => {
                     ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
                     ['Mode', local.start.mode],
                     ['FirstPlayer', local.start.firstPlayer],
-                    ...draftTags(draftOptionsOf(local.start)),
+                    ...optionTags(positionOptionsOf(local.start)),
                     ['Result', result],
                   ],
                 });

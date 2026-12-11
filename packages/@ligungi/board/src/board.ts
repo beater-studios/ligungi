@@ -767,11 +767,18 @@ export class Board implements Api {
       return;
     }
     const labels = this.#labels;
+    const tower = this.#config.position.board[chooser.square]!;
+    // With partial betrayal (a casual option) one square can offer several, so each names the pieces it turns.
+    const betrayals = chooser.options.filter((option) => !('select' in option) && option.move.kind !== 'done' && option.move.betray?.length).length;
     const describe = (option: ChooserOption): [string, string] => {
       if ('select' in option) return ['選', labels.select];
       const move = option.move;
       if (move.kind === 'done') return ['', ''];
-      if (move.betray?.length) return ['返', labels.betray];
+      if (move.betray?.length) {
+        if (betrayals < 2) return ['返', labels.betray];
+        const names = move.betray.map((level) => pieceName(tower[level]!.role, this.#config.pieceNames));
+        return ['返', `${labels.betray}: ${names.join(' + ')}`];
+      }
       if (move.kind === 'drop') return ['新', labels.drop];
       return move.action === 'capture' ? ['取', labels.capture] : ['付', labels.stack];
     };

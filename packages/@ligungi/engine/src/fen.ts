@@ -24,7 +24,8 @@ const AFTER_FROM_LETTER: Readonly<Record<string, AfterDraft>> = { s: 'second', f
  *   declaring done with the last placement, e.g. `d!` or `d+!` (see `Position.doneWithLast`). A `*` between the
  *   two marks the full draft (`d*`, see `Position.fullDraft`), and a last letter who moves first after the draft
  *   when it is not the first player: `s` the second player, `f` whoever finished first, `l` whoever finished last
- *   (see `Position.afterDraft`), e.g. `d*s` or `p+f`.
+ *   (see `Position.afterDraft`), e.g. `d*s` or `p+f`. A `^` before that letter marks partial betrayal (`p^`,
+ *   `d+^s`, see `Position.partialBetrayal`).
  * - first: `w` or `b`, the first player of the game.
  */
 export const INITIAL_DRAFT_FEN = '9/9/9/9/9/9/9/9/9 w MGL2J2S3N2R2Y2F4PC2AKTmgl2j2s3n2r2y2f4pc2akt advanced d w';
@@ -66,7 +67,7 @@ export const toFen = (position: Position): string => {
     }
   }
   const phase = position.phase === 'play' ? 'p' : `d${position.draftDone.white ? 'w' : ''}${position.draftDone.black ? 'b' : ''}`;
-  const phaseText = `${phase}${position.freeDraft ? '+' : ''}${position.fullDraft ? '*' : ''}${position.doneWithLast ? '!' : ''}${AFTER_LETTER[position.afterDraft]}`;
+  const phaseText = `${phase}${position.freeDraft ? '+' : ''}${position.fullDraft ? '*' : ''}${position.doneWithLast ? '!' : ''}${position.partialBetrayal ? '^' : ''}${AFTER_LETTER[position.afterDraft]}`;
   const letter = (color: Color) => (color === 'white' ? 'w' : 'b');
   return [ranks.join('/'), letter(position.turn), hands || '-', position.mode, phaseText, letter(position.firstPlayer)].join(' ');
 };
@@ -123,7 +124,7 @@ export const parseFen = (fen: string): Position => {
     }
   }
   if (!(MODES as readonly string[]).includes(modeText)) throw new FenError('Bad mode');
-  const flags = /^(p|dw?b?)(\+?)(\*?)(!?)([sfl]?)$/.exec(phaseText);
+  const flags = /^(p|dw?b?)(\+?)(\*?)(!?)(\^?)([sfl]?)$/.exec(phaseText);
   if (!flags) throw new FenError('Bad phase');
   const play = phaseText.startsWith('p');
 
@@ -137,7 +138,8 @@ export const parseFen = (fen: string): Position => {
     freeDraft: flags[2] === '+',
     doneWithLast: flags[4] === '!',
     fullDraft: flags[3] === '*',
-    afterDraft: AFTER_FROM_LETTER[flags[5]!] ?? 'first',
+    partialBetrayal: flags[5] === '^',
+    afterDraft: AFTER_FROM_LETTER[flags[6]!] ?? 'first',
     draftDone: play ? { white: true, black: true } : { white: phaseText.includes('w'), black: phaseText.includes('b') },
   };
 };

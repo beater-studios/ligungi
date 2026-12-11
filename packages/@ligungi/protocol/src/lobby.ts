@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { AFTER_DRAFT, MODE_RULES, MODES, type AfterDraft, type Color, type Mode } from '@ligungi/engine';
+import { AFTER_DRAFT, MODE_RULES, MODES, offersPartialBetrayal, type AfterDraft, type Color, type Mode } from '@ligungi/engine';
 import type { ErrorCode } from './errors.ts';
 import { BYOYOMI_PERIODS_MAX, BYOYOMI_SECONDS, CORRESPONDENCE_DAYS, type TimeControl } from './time.ts';
 import type { Opponent } from './users.ts';
@@ -40,6 +40,11 @@ export interface GameSettings {
    * (`freeDraft` and `doneWithLast` are dropped), and the first move after it goes to the first or the second player.
    */
   readonly blindDraft: boolean;
+  /**
+   * Casual games of the advanced mode only (`offersPartialBetrayal`): the Tactician may turn any of the enemy pieces of a
+   * tower, not all or none as in the rulebook. See `Position.partialBetrayal` in the engine.
+   */
+  readonly partialBetrayal: boolean;
   /**
    * Casual games only: who starts (places first in the draft, or moves first in the fixed setups) is drawn when the
    * game starts, as in the rulebook, so Black may start. Without it White always starts.
@@ -129,6 +134,9 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   if (blindDraft && timeControl) return 'blindDraftNeedsNoClock';
   // Nobody finishes before the other in a blind draft: both confirm, and the record shows no order between them.
   if (blindDraft && afterDraft !== 'first' && afterDraft !== 'second') return 'invalidDraftOption';
+  if (value.partialBetrayal !== undefined && typeof value.partialBetrayal !== 'boolean') return 'invalidSettings';
+  const partialBetrayal = value.partialBetrayal === true && offersPartialBetrayal(value.mode as Mode);
+  if (value.rated && partialBetrayal) return 'ratedNeedsOfficialDraft';
   if (value.randomFirst !== undefined && typeof value.randomFirst !== 'boolean') return 'invalidSettings';
   const randomFirst = value.randomFirst === true;
   if (value.rated && randomFirst) return 'ratedNeedsWhiteFirst';
@@ -143,6 +151,7 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
     fullDraft,
     afterDraft,
     blindDraft,
+    partialBetrayal,
     randomFirst,
   };
 };

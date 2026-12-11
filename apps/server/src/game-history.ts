@@ -59,6 +59,7 @@ export interface GameRow {
   full_draft: number;
   after_draft: AfterDraft;
   blind_draft: number;
+  partial_betrayal: number;
   white_session: string;
   white_user: string | null;
   white_name: string;
@@ -634,6 +635,7 @@ export class GameHistory {
       doneWithLast: row.done_with_last === 1,
       fullDraft: row.full_draft === 1,
       afterDraft: row.after_draft,
+      partialBetrayal: row.partial_betrayal === 1,
     });
     for (const text of moves) {
       const move = parseMove(text);

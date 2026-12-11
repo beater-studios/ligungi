@@ -3,7 +3,7 @@
 
 import { Game } from './game.ts';
 import { parseFen, toFen } from './fen.ts';
-import { draftOptionsOf, initialPosition } from './position.ts';
+import { positionOptionsOf, initialPosition } from './position.ts';
 import { moveToRulebook, moveToString, parseMove } from './notation.ts';
 import { positionProblems } from './validate.ts';
 import { AFTER_DRAFT, MODES, type AfterDraft, type Color, type Mode, type Move, type Outcome, type Position } from './types.ts';
@@ -16,6 +16,7 @@ export interface GameRecord {
   readonly doneWithLast: boolean;
   readonly fullDraft: boolean;
   readonly afterDraft: AfterDraft;
+  readonly partialBetrayal: boolean;
   /** The FEN of a start other than the mode's own (a set-up position), from the `FEN` tag. */
   readonly start?: string;
   readonly moves: readonly Move[];
@@ -56,7 +57,7 @@ export const recordResult = (outcome: Outcome | null, aborted = false): string =
 export const formatGameRecord = ({ start, moves, tags, result }: RecordSource): string => {
   const tag = (name: string, value: string) => `[${name} "${value.replaceAll('"', "'")}"]`;
   const lines = tags.map(([name, value]) => tag(name, value));
-  const own = initialPosition(start.mode, start.firstPlayer, draftOptionsOf(start));
+  const own = initialPosition(start.mode, start.firstPlayer, positionOptionsOf(start));
   if (toFen(start) !== toFen(own)) lines.push(tag('FEN', toFen(start)));
   lines.push('');
   const game = new Game(start);
@@ -104,10 +105,11 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
       fullDraft: tags.Draft === 'full',
       doneWithLast: tags.Done === 'last',
       afterDraft: AFTER_DRAFT.find((after) => after === tags.AfterDraft) ?? 'first',
+      partialBetrayal: tags.Betrayal === 'partial',
     };
     start = initialPosition((tags.Mode as Mode | undefined) ?? fallbackMode, tags.FirstPlayer === 'black' ? 'black' : 'white', options);
   }
-  const { mode, firstPlayer, freeDraft, doneWithLast, fullDraft, afterDraft } = start;
+  const { mode, firstPlayer, freeDraft, doneWithLast, fullDraft, afterDraft, partialBetrayal } = start;
   const game = new Game(start);
 
   for (; index < lines.length; index++) {
@@ -147,6 +149,7 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
     doneWithLast,
     fullDraft,
     afterDraft,
+    partialBetrayal,
     ...(tags.FEN === undefined ? {} : { start: toFen(start) }),
     moves: game.moves,
     tags,

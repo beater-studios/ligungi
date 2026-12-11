@@ -25,6 +25,7 @@ const alone = (role: Role, tier: Tier): Position => {
     doneWithLast: false,
     fullDraft: false,
     afterDraft: 'first',
+    partialBetrayal: false,
     draftDone: { white: true, black: true },
   };
 };

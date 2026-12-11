@@ -4,7 +4,7 @@
 import {
   Game,
   applyMove,
-  draftOptionsOf,
+  positionOptionsOf,
   handSize,
   initialPosition,
   legalMoves,
@@ -52,6 +52,7 @@ export interface RoomInit {
   readonly fullDraft?: boolean;
   readonly afterDraft?: AfterDraft;
   readonly blindDraft?: boolean;
+  readonly partialBetrayal?: boolean;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly moves?: readonly string[];
@@ -111,6 +112,7 @@ export class GameRoom {
    * and once both have confirmed (done last, or every piece placed) the two are played interleaved, as a free draft.
    */
   readonly blindDraft: boolean;
+  readonly partialBetrayal: boolean;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly game: Game;
@@ -157,10 +159,11 @@ export class GameRoom {
     this.fullDraft = init.fullDraft ?? false;
     this.afterDraft = init.afterDraft ?? 'first';
     this.blindDraft = init.blindDraft ?? false;
+    this.partialBetrayal = init.partialBetrayal ?? false;
     this.seats = init.seats;
     this.createdAt = init.createdAt;
     this.#hooks = hooks;
-    this.game = new Game(initialPosition(init.mode, init.firstPlayer, draftOptionsOf(this)));
+    this.game = new Game(initialPosition(init.mode, init.firstPlayer, positionOptionsOf(this)));
     for (const text of init.moves ?? []) {
       const move = parseMove(text);
       if (!move) throw new Error(`${REPLAY_ERROR}: ${init.id}`);
@@ -598,6 +601,7 @@ export class GameRoom {
       afterDraft: this.afterDraft,
       blindDraft: this.blindDraft,
       blindReady: this.blindPending ? { white: this.#blindReady('white'), black: this.#blindReady('black') } : null,
+      partialBetrayal: this.partialBetrayal,
       moves: this.game.moves.map(moveToString),
       status: this.status,
       outcome: this.outcome,

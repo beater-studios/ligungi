@@ -81,6 +81,7 @@ export class ScheduledGames {
       fullDraft: false,
       afterDraft: 'first',
       blindDraft: false,
+      partialBetrayal: false,
       ...(JSON.parse(row.settings) as Partial<GameSettings>),
     } as GameSettings;
   }
@@ -335,6 +336,7 @@ export class ScheduledGames {
       doneWithLast: settings.doneWithLast,
       fullDraft: settings.fullDraft,
       afterDraft: settings.afterDraft,
+      partialBetrayal: settings.partialBetrayal,
       firstPlayer: settings.randomFirst && Math.random() < 0.5 ? 'black' : 'white',
       players: creatorColor === 'white' ? { white: creator, black: opponent } : { white: opponent, black: creator },
     });

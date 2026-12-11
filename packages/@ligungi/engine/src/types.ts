@@ -77,6 +77,11 @@ export interface Position {
   readonly fullDraft: boolean;
   /** Who moves first once the draft is over; `first` in the rulebook. */
   readonly afterDraft: AfterDraft;
+  /**
+   * Partial betrayal (platform option for casual games): the Tactician may swap any of the enemy pieces of the tower
+   * it lands on, instead of all of them or none (the rulebook's all or nothing, docs/rules.md section 6).
+   */
+  readonly partialBetrayal: boolean;
   readonly draftDone: Readonly<Record<Color, boolean>>;
 }
 

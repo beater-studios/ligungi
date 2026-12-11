@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { SQUARE_COUNT, fromRulebook } from './board.ts';
-import { FIXED_SETUPS, MODE_RULES } from './modes.ts';
+import { FIXED_SETUPS, MODE_RULES, offersPartialBetrayal } from './modes.ts';
 import { ROLE_INFO } from './roles.ts';
 import { COLORS, ROLES, type AfterDraft, type Color, type Hand, type Mode, type Piece, type Position, type Role, type Square, type Tower } from './types.ts';
 
@@ -21,29 +21,33 @@ export interface PositionOptions {
   readonly doneWithLast?: boolean;
   readonly fullDraft?: boolean;
   readonly afterDraft?: AfterDraft;
+  readonly partialBetrayal?: boolean;
 }
 
-/** The draft options of a position or a game, to start another position with the same ones. */
-export const draftOptionsOf = (source: {
+/** The rule options of a position or a game (the draft ones and partial betrayal), to start another with the same ones. */
+export const positionOptionsOf = (source: {
   readonly freeDraft: boolean;
   readonly doneWithLast: boolean;
   readonly fullDraft: boolean;
   readonly afterDraft: AfterDraft;
+  readonly partialBetrayal: boolean;
 }): Required<PositionOptions> => ({
   freeDraft: source.freeDraft,
   doneWithLast: source.doneWithLast,
   fullDraft: source.fullDraft,
   afterDraft: source.afterDraft,
+  partialBetrayal: source.partialBetrayal,
 });
 
 /**
- * The tag pairs a game record writes for the draft options (`Draft`, `Done`, `AfterDraft`), none for the rulebook;
- * `parseGameRecord` reads them back.
+ * The tag pairs a game record writes for the rule options (`Draft`, `Done`, `AfterDraft`, `Betrayal`), none for the
+ * rulebook; `parseGameRecord` reads them back.
  */
-export const draftTags = (options: Required<PositionOptions>): (readonly [string, string])[] => [
+export const optionTags = (options: Required<PositionOptions>): (readonly [string, string])[] => [
   ...(options.fullDraft ? [['Draft', 'full'] as const] : options.freeDraft ? [['Draft', 'free'] as const] : []),
   ...(options.doneWithLast ? [['Done', 'last'] as const] : []),
   ...(options.afterDraft !== 'first' ? [['AfterDraft', options.afterDraft] as const] : []),
+  ...(options.partialBetrayal ? [['Betrayal', 'partial'] as const] : []),
 ];
 
 export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', options: PositionOptions = {}): Position => {
@@ -54,6 +58,7 @@ export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', option
   const freeDraft = draft && !fullDraft && (options.freeDraft ?? false);
   const doneWithLast = draft && !fullDraft && (options.doneWithLast ?? false);
   const afterDraft: AfterDraft = draft ? (options.afterDraft ?? 'first') : 'first';
+  const partialBetrayal = offersPartialBetrayal(mode) && (options.partialBetrayal ?? false);
   if (MODE_RULES[mode].draft || !fixed) {
     return {
       mode,
@@ -66,6 +71,7 @@ export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', option
       doneWithLast,
       fullDraft,
       afterDraft,
+      partialBetrayal,
       draftDone: { white: false, black: false },
     };
   }
@@ -87,6 +93,7 @@ export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', option
     doneWithLast,
     fullDraft,
     afterDraft,
+    partialBetrayal,
     draftDone: { white: true, black: true },
   };
 };

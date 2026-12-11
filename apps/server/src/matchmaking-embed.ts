@@ -46,6 +46,7 @@ const title = (settings: GameSettings): string =>
     ...(settings.freeDraft ? ['free draft'] : []),
     ...(settings.doneWithLast ? ['done with the last piece'] : []),
     ...(settings.afterDraft !== 'first' ? [AFTER_DRAFT_TEXT[settings.afterDraft]] : []),
+    ...(settings.partialBetrayal ? ['partial betrayal'] : []),
     ...(settings.randomFirst ? ['first player drawn'] : []),
   ].join(' · ');
 const rating = (payload: PostPayload) => ({ name: 'Rating', value: `${payload.rating}${payload.provisional ? '?' : ''}`, inline: true });

@@ -42,6 +42,7 @@ export const gameView = (overrides: Partial<GameView> = {}): GameView => ({
   fullDraft: false,
   afterDraft: 'first',
   blindDraft: false,
+  partialBetrayal: false,
   blindReady: null,
   moves: [],
   status: 'started',

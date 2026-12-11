@@ -19,6 +19,7 @@ const settings = {
   fullDraft: false,
   afterDraft: 'first',
   blindDraft: false,
+  partialBetrayal: false,
   randomFirst: false,
 } as const;
 

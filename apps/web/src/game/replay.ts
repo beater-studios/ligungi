@@ -24,6 +24,6 @@ export const replayFrom = (start: Position, moves: readonly (Move | string)[]): 
   return { game, positions: game.positions, moves: game.moves };
 };
 
-/** Replays a game of the site from its mode's start, with its draft options (see `draftOptionsOf`). */
+/** Replays a game of the site from its mode's start, with its rule options (see `positionOptionsOf`). */
 export const replayGame = (mode: Mode, firstPlayer: Color, options: PositionOptions, moves: readonly string[]): Replay =>
   replayFrom(initialPosition(mode, firstPlayer, options), moves);

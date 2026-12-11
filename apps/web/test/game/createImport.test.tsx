@@ -48,6 +48,7 @@ describe('creating a game', () => {
       fullDraft: false,
       afterDraft: 'first',
       blindDraft: false,
+      partialBetrayal: false,
       randomFirst: false,
     });
     expect(window.location.pathname).toBe('/newgame1');
@@ -149,12 +150,28 @@ describe('creating a game', () => {
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ blindDraft: true, freeDraft: false, timeControl: null });
   });
 
+  it('offers partial betrayal in the advanced mode, as a tag and in the settings sent', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game', null);
+    expect(pageText()).toContain('every enemy piece of the tower or none');
+    await pick(find<HTMLSelectElement>('#cg-betrayal'), 'true');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('partial betrayal');
+    expect(pageText()).toContain('may swap only some of the enemy pieces');
+    await choose('cg-mode', 'Intermediate');
+    expect(document.querySelector('#cg-betrayal')).toBeNull();
+    expect(document.querySelector('.ligungi-disclosure__note')).toBeNull();
+    await choose('cg-mode', 'Advanced');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ partialBetrayal: true });
+  });
+
   it('offers in the modes with a fixed setup only the rules that apply there', async () => {
     await openCreate('Create a game', null);
     await choose('cg-mode', 'Beginner');
     expect(document.querySelector('#cg-draft')).toBeNull();
     expect(document.querySelector('#cg-done')).toBeNull();
     expect(document.querySelector('#cg-after')).toBeNull();
+    expect(document.querySelector('#cg-betrayal')).toBeNull();
     expect(document.querySelector('#cg-first')).not.toBeNull();
   });
 
@@ -212,6 +229,13 @@ describe('importing a game', () => {
     const params = new URLSearchParams(window.location.search);
     expect(params.get('mode')).toBe('advanced');
     expect(params.get('moves')).toBe('M*e1,M*e9,done,done');
+  });
+
+  it('keeps the rule options of the record, partial betrayal among them', async () => {
+    const form = await openImport();
+    await type(find<HTMLTextAreaElement>('#import-text'), '[Mode "advanced"]\n[Betrayal "partial"]\n\nM*e1');
+    await submit(form);
+    expect(new URLSearchParams(window.location.search).get('betrayal')).toBe('partial');
   });
 
   it('says which line it could not read, and opens nothing', async () => {

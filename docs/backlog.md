@@ -30,7 +30,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Rating range filter for seeks | Find opponents of similar strength | S | Low | lichess, lishogi |
 | Bot accounts through a bot API (engines play on the site, list of online bots) | Lets engine authors join, gives players more opponents | L | Low | lichess, lishogi |
 | Simultaneous exhibitions | Strong players against many at once | L | Low | lichess, lidraughts, lishogi |
-| Partial betrayal (casual option): when the Tactician betrays, the player chooses which enemy pieces of the tower to swap, instead of all of them | Asked by a player used to gungi.io, who would like both rules on offer while agreeing the rulebook one stays. Rated games keep all or nothing (rules.md section 6 and section 11, item 3): the rulebook and FAQ only say betraying is optional, 軍儀Web says every enemy piece is swapped, and partial swaps only appear as speculation on a blog, so this is a variant, recorded as such. Needs the option stored with the game (engine, FEN, records, as the free draft), move generation offering each subset of swappable pieces, a way to pick them in the board's action menu, notation for a partial swap, and the draft explorer leaving these games out. The player says the case rarely comes up | M | Low | internal |
 
 ## Watch
 

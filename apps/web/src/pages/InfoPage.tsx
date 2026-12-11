@@ -7,12 +7,12 @@ import { ACCESSIBILITY_UPDATED, LEGAL_UPDATED, usePage } from '../i18n/content/i
 import { faqItems, Markdown } from '../i18n/content/markdown.tsx';
 import { useT } from '../i18n/index.ts';
 
-export const INFO_KINDS = ['about', 'faq', 'contact', 'sites', 'terms', 'privacy', 'accessibility'] as const;
+export const INFO_KINDS = ['about', 'faq', 'contact', 'sites', 'mentions', 'terms', 'privacy', 'accessibility'] as const;
 export type InfoKind = (typeof INFO_KINDS)[number];
 
 export const isInfoKind = (value: string): value is InfoKind => (INFO_KINDS as readonly string[]).includes(value);
 
-/** About, FAQ, contact, friendly sites, legal pages and the accessibility statement: a menu between them beside (on phones above) the article. */
+/** About, FAQ, contact, friendly sites, mentions, legal pages and the accessibility statement: a menu between them beside (on phones above) the article. */
 export const InfoPage = ({ kind }: { kind: InfoKind }) => {
   const t = useT();
   const source = usePage(kind);
@@ -56,7 +56,7 @@ export const InfoPage = ({ kind }: { kind: InfoKind }) => {
             <Markdown
               source={source}
               sources={sources !== null && <Markdown source={sources} />}
-              {...(kind === 'sites' ? { listClass: 'ligungi-sites' } : {})}
+              {...(kind === 'sites' || kind === 'mentions' ? { listClass: 'ligungi-sites' } : {})}
             />
           )}
           {kind === 'privacy' && <CookiePreferences />}

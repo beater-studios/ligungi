@@ -54,6 +54,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/faq', 'faq'],
     ['/contact', 'contact'],
     ['/sites', 'sites'],
+    ['/mentions', 'mentions'],
     ['/terms', 'terms'],
     ['/privacy', 'privacy'],
     ['/accessibility', 'accessibility'],

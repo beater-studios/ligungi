@@ -6,7 +6,7 @@ import { LANGS, type Lang } from '../languages.ts';
 import { markdownProblems, placeholdersOf } from './markdown.tsx';
 
 /** The long pages, one Markdown file per language in `content/<lang>/<page>.md`. */
-export const LONG_PAGES = ['about', 'faq', 'contact', 'sites', 'terms', 'privacy', 'accessibility', 'sources', 'questions'] as const;
+export const LONG_PAGES = ['about', 'faq', 'contact', 'sites', 'mentions', 'terms', 'privacy', 'accessibility', 'sources', 'questions'] as const;
 export type LongPage = (typeof LONG_PAGES)[number];
 
 /** Date of the terms and privacy policy in force, shown at their top. */

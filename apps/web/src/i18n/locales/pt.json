@@ -319,7 +319,8 @@
     "discord": "Discord",
     "reportProblem": "Reportar um problema",
     "contribute": "Contribuir",
-    "sites": "Sites semelhantes",
+    "sites": "Sites amigos",
+    "mentions": "Citações",
     "terms": "Condições de uso",
     "account": "Conta",
     "moderation": "Moderação",
@@ -2310,8 +2311,12 @@
         "description": "Fale com a equipe do ligungi: dúvidas, sugestões e erros nas regras ou no site."
       },
       "sites": {
-        "title": "Sites semelhantes · ligungi",
-        "description": "Outros sites gratuitos de jogos de tabuleiro feitos sobre o lila, como o lichess, o lishogi e o lidraughts, e mais."
+        "title": "Sites amigos · ligungi",
+        "description": "Os parceiros do ligungi, a The Hunters' Tavern e um tabuleiro de Gungi feito no Brasil, e outros sites gratuitos sobre o lila, como o lichess."
+      },
+      "mentions": {
+        "title": "Citações · ligungi",
+        "description": "Onde publicamos o ligungi: bancos de jogos como BoardGameGeek, IGDB e IndieDB, Product Hunt e posts no Reddit."
       },
       "terms": {
         "title": "Condições de uso · ligungi",

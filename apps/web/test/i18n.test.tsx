@@ -161,6 +161,13 @@ describe('long pages', () => {
     ]);
   });
 
+  it('renders subheadings and notes', () => {
+    expect(html('## Section\n\n> For players\n> in Brazil.\n\n### Where to buy\n\n- one')).toBe(
+      '<h2>Section</h2><p class="ligungi-note">For players in Brazil.</p><h3>Where to buy</h3><ul><li>one</li></ul>',
+    );
+    expect(faqItems('## Q1?\n\n### Detail\n\nA1.')).toEqual([{ q: 'Q1?', a: '### Detail\n\nA1.' }]);
+  });
+
   it('never links where the code does not', () => {
     expect(html('[bad](https://evil.example) and [worse](javascript:alert(1)) <script>x</script>')).toBe('<p>bad and worse) &lt;script>x&lt;/script></p>');
     expect(markdownProblems('[bad](https://evil.example) {name} **open')).toHaveLength(3);

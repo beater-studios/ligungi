@@ -1,3 +1,19 @@
+Os parceiros do ligungi e outros sites de jogos de tabuleiro que vale conhecer.
+
+## Parceiros
+
+- [The Hunters' Tavern](huntersTavern): comunidade no Discord, em inglês, que quer trazer elementos de HUNTER×HUNTER para a vida real, como uma Associação Hunter e exames de Hunter que durem além da nossa geração. Um desses elementos é o Gungi: a comunidade trabalha para popularizar o jogo, com a meta de sediar um campeonato mundial de Gungi em 2028.
+- [De Outro Mundo](deOutroMundo): loja brasileira de jogos de tabuleiro que faz um tabuleiro de Gungi para jogar na mesa, com manual em português baseado nas regras do ligungi.
+
+### Tabuleiro de Gungi da De Outro Mundo
+
+> Para jogadores no Brasil: loja brasileira, com preços em reais e manual em português.
+
+- [Edição com kanji](deOutroMundoKanji): as peças trazem o kanji, como no jogo oficial.
+- [Edição com os ícones do ligungi](deOutroMundoIcons): as peças trazem os mesmos ícones das peças ilustradas do site. A loja a chama de versão ocidental.
+
+## Sites semelhantes
+
 O ligungi é feito sobre o [lila](lila), o código aberto do lichess. Outros sites nasceram da mesma base, cada um para um jogo. Se você gosta do ligungi, vale conhecer:
 
 - [lichess.org](lichess): xadrez. O site em que tudo começou, gratuito, sem anúncios e de código aberto.
@@ -9,4 +25,4 @@ O ligungi é feito sobre o [lila](lila), o código aberto do lichess. Outros sit
 
 - [libaduk.com](libaduk): go (baduk), para jogar e aprender, com lições e uma biblioteca de partidas.
 
-Mantém um site parecido e quer aparecer aqui? Fale com a gente pela página de [contato](/contact).
+Mantém um site ou uma comunidade parecida e quer aparecer aqui? Fale com a gente pela página de [contato](/contact).

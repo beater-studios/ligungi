@@ -38,6 +38,7 @@ export const PATHS: readonly string[] = [
   '/faq',
   '/contact',
   '/sites',
+  '/mentions',
   '/terms',
   '/privacy',
   '/accessibility',

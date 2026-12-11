@@ -17,6 +17,9 @@ export const TypographySection = () => (
     <Example label="Secondary (.ligungi-notice)">
       <p class="ligungi-notice">Preferences are saved in this browser.</p>
     </Example>
+    <Example label="Note in a long page (.ligungi-note, `> ` in its Markdown)">
+      <p class="ligungi-note">For players in Brazil: a Brazilian store, with prices in reais and a manual in Portuguese.</p>
+    </Example>
     <Example label="Pointer for newcomers (.ligungi-home__newcomer)">
       <p class="ligungi-home__newcomer">
         New to Gungi? Start with <a href="/lessons/pieces">the first lesson</a>, or play <a href="/computer">the computer in Beginner mode</a>.

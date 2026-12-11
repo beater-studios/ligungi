@@ -320,6 +320,7 @@
     "reportProblem": "Report a problem",
     "contribute": "Contribute",
     "sites": "Friendly sites",
+    "mentions": "Mentions",
     "terms": "Terms of service",
     "account": "Account",
     "moderation": "Moderation",
@@ -2311,7 +2312,11 @@
       },
       "sites": {
         "title": "Friendly sites · ligungi",
-        "description": "Other free board game sites built on lila, such as lichess, lishogi and lidraughts, and more."
+        "description": "ligungi's partners, The Hunters' Tavern and a Gungi board made in Brazil, and other free board game sites built on lila, such as lichess."
+      },
+      "mentions": {
+        "title": "Mentions · ligungi",
+        "description": "Where we published ligungi: game databases such as BoardGameGeek, IGDB and IndieDB, Product Hunt and posts on Reddit."
       },
       "terms": {
         "title": "Terms of service · ligungi",

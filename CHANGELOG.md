@@ -4,6 +4,13 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-10
+
+### Added
+
+- Friendly sites: a Partners section, with The Hunters' Tavern, a community working to make Gungi popular and host a world championship, and De Outro Mundo, a Brazilian store whose Gungi board comes in a kanji edition and one with ligungi's illustrated pieces, with a note that it is meant for players in Brazil. In Portuguese the page is now called Sites amigos.
+- A Mentions page (`/mentions`, linked in the footer next to the friendly sites): where we published ligungi, the catalogs where it has a page (BoardGameGeek, IGDB, IndieDB, Product Hunt, AlternativeTo, Libre Game Wiki, the Microsoft Store) and the posts where it was presented on Reddit and BoardGameGeek.
+
 ## [0.18.1] - 2026-12-10
 
 ### Fixed
@@ -683,7 +690,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/beater-studios/ligungi/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/beater-studios/ligungi/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/beater-studios/ligungi/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/beater-studios/ligungi/compare/v0.17.2...v0.17.3

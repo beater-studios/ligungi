@@ -2,6 +2,8 @@
 
 Where ligungi is listed outside its own site, what was filled in, and where it could be published next. The images for listings are rendered to the git-ignored `/media` folder from the sources in `apps/web/brand` (see its README).
 
+The public page `/mentions` (`apps/web/src/i18n/content/<lang>/mentions.md`, addresses in `LINKS`) shows only what we published ourselves: the catalogs where ligungi has a page of its own and the posts. When such a row is added below, add it there too. Coverage by others stays out unless it comes from a well-known source; pages that only copy another listing (such as the ones fed by IGDB) and pending submissions stay out too.
+
 ## Listed
 
 | Where | Status | What was filled in |

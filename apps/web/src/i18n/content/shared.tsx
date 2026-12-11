@@ -31,6 +31,22 @@ export const LINKS = {
   lidraughts: 'https://lidraughts.org/',
   playstrategy: 'https://playstrategy.org/',
   libaduk: 'https://libaduk.com/',
+  /** A partner community that wants to make Gungi popular and host a world championship. */
+  huntersTavern: 'https://discord.gg/G26QJM3hvB',
+  /** A Brazilian store that makes a Gungi board, in a kanji edition and one with ligungi's illustrated pieces. */
+  deOutroMundo: 'https://www.deoutromundo.com.br/',
+  deOutroMundoKanji: 'https://www.deoutromundo.com.br/gungi-jogo-de-tabuleiro-do-anime-hunter-x-hunter',
+  deOutroMundoIcons: 'https://www.deoutromundo.com.br/gungi-jogo-de-tabuleiro-do-anime-hunter-x-hunter-versao-ocidental',
+  /** Where we published ligungi outside its own site, listed on /mentions (the full record is docs/community/listings.md). */
+  bggWeblink: 'https://boardgamegeek.com/weblink/385039/ligungi-play-gungi-online-with-the-official-2022-r',
+  bggThread: 'https://boardgamegeek.com/thread/3806456/ligungi-a-free-site-to-play-gungi-online-with-the',
+  igdb: 'https://www.igdb.com/games/ligungi',
+  productHunt: 'https://www.producthunt.com/posts/ligungi',
+  libreGameWiki: 'https://libregamewiki.org/Ligungi',
+  redditHunterXHunter: 'https://www.reddit.com/r/HunterXHunter/comments/1xuyjqn/gungi_now_has_its_own_lichess_ligungiorg_free_and/',
+  redditAbstractGames: 'https://www.reddit.com/r/abstractgames/comments/1y1j16l/gungi_the_stacking_strategy_game_from/',
+  redditWebGames: 'https://www.reddit.com/r/WebGames/comments/1y2e33f/ligungi_play_gungi_the_towerstacking_strategy/',
+  redditPlayMyGame: 'https://www.reddit.com/r/playmygame/comments/1y3fe60/ligungi_an_online_version_of_gungi_the/',
   discord: DISCORD_LINK,
   /** An invite of its own for the home page's card, so the server's invite list counts who joined from there. */
   discordHome: 'https://discord.gg/dqp5acUdSA',

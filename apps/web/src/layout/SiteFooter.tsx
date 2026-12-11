@@ -70,6 +70,7 @@ export const SiteFooter = () => {
         ['/contact', t.nav.contact],
         [LINKS.support, t.nav.support],
         ['/sites', t.nav.sites],
+        ['/mentions', t.nav.mentions],
         [LINKS.status, t.nav.status],
         [SOURCE_URL, t.footer.sourceCode],
         [LINKS.lila, t.footer.basedOnLila],

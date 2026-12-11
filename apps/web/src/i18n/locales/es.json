@@ -320,6 +320,7 @@
     "reportProblem": "Reportar un problema",
     "contribute": "Contribuir",
     "sites": "Sitios amigos",
+    "mentions": "Menciones",
     "terms": "Condiciones de uso",
     "account": "Cuenta",
     "moderation": "Moderación",
@@ -2311,7 +2312,11 @@
       },
       "sites": {
         "title": "Sitios amigos · ligungi",
-        "description": "Otros sitios gratuitos de juegos de mesa hechos sobre lila, como lichess, lishogi y lidraughts, y más."
+        "description": "Los aliados de ligungi, The Hunters' Tavern y un tablero de Gungi hecho en Brasil, y otros sitios gratuitos sobre lila, como lichess."
+      },
+      "mentions": {
+        "title": "Menciones · ligungi",
+        "description": "Dónde publicamos ligungi: bases de datos de juegos como BoardGameGeek, IGDB e IndieDB, Product Hunt y posts en Reddit."
       },
       "terms": {
         "title": "Condiciones de uso · ligungi",

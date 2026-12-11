@@ -11,6 +11,12 @@
     margin: 1.8rem 0 0.6rem;
   }
 
+  h3 {
+    font-size: 1.08em;
+    font-weight: 500;
+    margin: 1.3rem 0 0.5rem;
+  }
+
   p,
   ul,
   ol {
@@ -33,6 +39,15 @@
   li {
     margin-bottom: 0.35rem;
   }
+}
+
+// A paragraph set apart in a long page (`> ` in its Markdown), such as who a section is for.
+.ligungi-note {
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 3px solid $c-primary;
+  border-radius: 4px;
+  background: $c-bg-zebra;
+  color: $c-font-clear;
 }
 
 // Each question opens and closes on its own; the first starts open.

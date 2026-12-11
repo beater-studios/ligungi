@@ -34,6 +34,7 @@ const title = (settings: GameSettings): string =>
     clock(settings),
     settings.rated ? 'Rated' : 'Casual',
     ...(settings.freeDraft ? ['free draft'] : []),
+    ...(settings.doneWithLast ? ['done with the last piece'] : []),
     ...(settings.randomFirst ? ['first player drawn'] : []),
   ].join(' · ');
 const rating = (payload: PostPayload) => ({ name: 'Rating', value: `${payload.rating}${payload.provisional ? '?' : ''}`, inline: true });

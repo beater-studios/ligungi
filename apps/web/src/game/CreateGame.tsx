@@ -70,6 +70,7 @@ interface Draft {
   readonly rated: boolean;
   readonly color: ColorChoice;
   readonly freeDraft: boolean;
+  readonly doneWithLast: boolean;
   readonly randomFirst: boolean;
   readonly when: When;
   readonly date: string;
@@ -111,6 +112,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [rated, setRated] = useState(draft?.rated ?? Boolean(user));
   const [color, setColor] = useState<ColorChoice>(draft?.color ?? 'random');
   const [freeDraft, setFreeDraft] = useState(draft?.freeDraft ?? false);
+  const [doneWithLast, setDoneWithLast] = useState(draft?.doneWithLast ?? false);
   const [randomFirst, setRandomFirst] = useState(draft?.randomFirst ?? false);
   const [when, setWhen] = useState<When>(draft?.when ?? 'now');
   const [date, setDate] = useState(() => draft?.date ?? localDate(defaultStart()));
@@ -124,8 +126,9 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const draftMode = MODE_RULES[mode].draft;
   const ranked = canRate && rated;
   const free = draftMode && freeDraft && !ranked;
+  const withLast = draftMode && doneWithLast && !ranked;
   const drawn = randomFirst && !ranked;
-  const tags = ruleTags(t, { freeDraft: free, randomFirst: drawn });
+  const tags = ruleTags(t, { freeDraft: free, doneWithLast: withLast, randomFirst: drawn });
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
@@ -161,6 +164,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       rated,
       color,
       freeDraft,
+      doneWithLast,
       randomFirst,
       when,
       date,
@@ -187,6 +191,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
       daysPerMove: speed === 'correspondence' ? days : null,
       color,
       freeDraft: free,
+      doneWithLast: withLast,
       randomFirst: drawn,
     };
     try {
@@ -240,6 +245,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
     // The unofficial rules are for casual games only; a rated game goes back to the rulebook.
     if (!next) return;
     setFreeDraft(false);
+    setDoneWithLast(false);
     setRandomFirst(false);
   };
 
@@ -395,6 +401,19 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                   />
                 </Field>
               )}
+              {draftMode && (
+                <Field label={t.create.rules.done} htmlFor="cg-done" help={withLast ? t.create.rules.doneLastHelp : t.create.rules.doneTurnHelp}>
+                  <Select
+                    id="cg-done"
+                    value={withLast}
+                    options={[
+                      { value: false, label: t.create.rules.doneTurn },
+                      { value: true, label: t.create.rules.doneLast },
+                    ]}
+                    onChange={setDoneWithLast}
+                  />
+                </Field>
+              )}
               <Field label={t.create.rules.first} htmlFor="cg-first" help={drawn ? t.create.rules.firstDrawnHelp : t.create.rules.firstWhiteHelp}>
                 <Select
                   id="cg-first"
@@ -413,6 +432,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                 class="button button-empty ligungi-create__reset"
                 onClick={() => {
                   setFreeDraft(false);
+                  setDoneWithLast(false);
                   setRandomFirst(false);
                 }}
               >

@@ -158,6 +158,36 @@ describe('playing online', () => {
     expect(other.data.gameId).toBeUndefined();
   });
 
+  it('runs the option of declaring done with the last placement, and keeps it in the export', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const { id, view } = await startGame(a, b, { ...casual, mode: 'advanced', color: 'white', doneWithLast: true });
+    expect(view.doneWithLast).toBe(true);
+    const send = async (c: Client, move: string, ply: number) => {
+      c.send({ t: 'move', game: id, move, ply });
+      return c.waitGame(id, (g) => g.moves.length === ply + 1);
+    };
+    await send(a, 'M*e1', 0);
+    await send(b, 'M*e9', 1);
+    await send(a, 'P*d1!', 2);
+    // Done comes only with a placement: on a turn of its own it is refused, and Black's cut ends the draft.
+    b.send({ t: 'move', game: id, move: 'done', ply: 3 });
+    const after = await send(b, 'P*d9!', 3);
+    expect(after.moves).toEqual(['M*e1', 'M*e9', 'P*d1!', 'P*d9!']);
+    const exported = (await a.request<string>('GET', `/api/games/${id}/export`)).data;
+    expect(exported).toContain('[Done "last"]');
+    expect(exported).toContain('{P*d1!}');
+
+    const c = client();
+    const d = client();
+    await c.connect();
+    await d.connect();
+    const seek = { ...casual, mode: 'advanced', color: 'random' };
+    expect((await c.request<{ seekId?: string }>('POST', '/api/seeks', { ...seek, doneWithLast: true })).data.seekId).toBeTruthy();
+    expect((await d.request<{ seekId?: string; gameId?: string }>('POST', '/api/seeks', seek)).data.gameId).toBeUndefined();
+  });
+
   it('draws who starts in a casual game when asked, so Black may place first', async () => {
     server = await startServer();
     const a = client();

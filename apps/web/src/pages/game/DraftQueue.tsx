@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { applyMove, parseMove, type Color, type Move, type Position } from '@ligungi/engine';
+import { applyMove, legalMoves, moveToString, parseMove, type Color, type Move, type Position } from '@ligungi/engine';
+import { declaresWithPlacement } from '../../game/doneNext.ts';
 import { useT } from '../../i18n/index.ts';
 import { useMoveText } from '../../game/notation.ts';
 
@@ -32,7 +33,22 @@ export const draftPlan = (current: Position, queue: readonly string[], you: Colo
       break;
     }
   }
-  return { moves, position, before, endsWithDone: moves[moves.length - 1]?.kind === 'done' };
+  const last = moves[moves.length - 1];
+  return { moves, position, before, endsWithDone: last?.kind === 'done' || (last?.kind === 'drop' && Boolean(last.done)) };
+};
+
+/**
+ * The queue with done after it, or null when done cannot follow: on a turn of its own after the queued placements, or,
+ * where done comes with the last placement, marked on the last queued one.
+ */
+export const queueWithDone = (plan: DraftPlan, legal: readonly Move[]): readonly Move[] | null => {
+  if (plan.endsWithDone) return null;
+  if (!declaresWithPlacement(plan.position)) return legal.some((move) => move.kind === 'done') ? [...plan.moves, { kind: 'done' }] : null;
+  const last = plan.moves[plan.moves.length - 1];
+  if (last?.kind !== 'drop') return null;
+  const marked: Move = { ...last, done: true };
+  const allowed = legalMoves(plan.before[plan.moves.length - 1]!).some((move) => moveToString(move) === moveToString(marked));
+  return allowed ? [...plan.moves.slice(0, -1), marked] : null;
 };
 
 /**
@@ -41,12 +57,12 @@ export const draftPlan = (current: Position, queue: readonly string[], you: Colo
  */
 export const DraftQueue = ({
   plan,
-  canDone,
+  withDone,
   onChange,
 }: {
   plan: DraftPlan;
-  /** Whether "done" could follow the queued placements. */
-  canDone: boolean;
+  /** The queue with done after it (`queueWithDone`), or null when done cannot follow. */
+  withDone: readonly Move[] | null;
   onChange: (moves: readonly Move[]) => void;
 }) => {
   const t = useT();
@@ -65,8 +81,8 @@ export const DraftQueue = ({
         </ol>
       )}
       <div class="ligungi-draft-queue__actions">
-        {canDone && !plan.endsWithDone && (
-          <button type="button" class="button button-empty" onClick={() => onChange([...plan.moves, { kind: 'done' }])}>
+        {withDone && (
+          <button type="button" class="button button-empty" onClick={() => onChange(withDone)}>
             {q.thenDone}
           </button>
         )}

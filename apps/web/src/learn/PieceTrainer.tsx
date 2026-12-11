@@ -40,6 +40,7 @@ const setup = (role: Role, level: number, enemies: boolean): Position => {
     turn: 'white',
     firstPlayer: 'white',
     freeDraft: false,
+    doneWithLast: false,
     draftDone: { white: true, black: true },
   };
 };

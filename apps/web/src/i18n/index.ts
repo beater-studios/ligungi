@@ -57,23 +57,23 @@ export const timeControlText = (t: Messages, tc: TimeControl | null): string => 
 export const speedText = (t: Messages, game: { readonly timeControl: TimeControl | null; readonly daysPerMove: number | null }): string =>
   game.daysPerMove ? t.daysPerMove(game.daysPerMove) : timeControlText(t, game.timeControl);
 
+/** The unofficial rules of a casual game, as `GameSettings` carries them. */
+type RuleOptions = { readonly freeDraft?: boolean; readonly doneWithLast?: boolean; readonly randomFirst?: boolean };
+
 /** The unofficial rules a casual game plays, as short tags; none for the rulebook. */
-export const ruleTags = (t: Messages, settings: { readonly freeDraft?: boolean; readonly randomFirst?: boolean }): string[] =>
-  [settings.freeDraft ? t.freeDraftTag : null, settings.randomFirst ? t.randomFirstTag : null].filter((tag): tag is string => tag !== null);
+export const ruleTags = (t: Messages, settings: RuleOptions): string[] =>
+  [settings.freeDraft ? t.freeDraftTag : null, settings.doneWithLast ? t.doneWithLastTag : null, settings.randomFirst ? t.randomFirstTag : null].filter(
+    (tag): tag is string => tag !== null,
+  );
 
 /** The mode, followed by the unofficial rules in parentheses when there are any. */
-export const modeText = (
-  t: Messages,
-  settings: { readonly mode: GameSettings['mode']; readonly freeDraft?: boolean; readonly randomFirst?: boolean },
-): string => {
+export const modeText = (t: Messages, settings: RuleOptions & { readonly mode: GameSettings['mode'] }): string => {
   const tags = ruleTags(t, settings);
   return `${t.modes[settings.mode]}${tags.length ? ` (${tags.join(', ')})` : ''}`;
 };
 
-export const settingsText = (
-  t: Messages,
-  settings: Pick<GameSettings, 'mode' | 'rated' | 'timeControl' | 'daysPerMove'> & { readonly freeDraft?: boolean; readonly randomFirst?: boolean },
-): string => `${modeText(t, settings)} · ${speedText(t, settings)} · ${settings.rated ? t.rated : t.casual}`;
+export const settingsText = (t: Messages, settings: Pick<GameSettings, 'mode' | 'rated' | 'timeControl' | 'daysPerMove'> & RuleOptions): string =>
+  `${modeText(t, settings)} · ${speedText(t, settings)} · ${settings.rated ? t.rated : t.casual}`;
 
 export const formatClock = (ms: number): string => {
   const total = Math.max(0, ms);

@@ -32,6 +32,8 @@ export interface GameView {
   /** White for every new game; games created before White always started may say black. */
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  /** Done comes with the last placement, see `GameSettings.doneWithLast`. */
+  readonly doneWithLast: boolean;
   /** Machine notation, see `moveToString` in the engine. */
   readonly moves: readonly string[];
   readonly status: GameStatus;

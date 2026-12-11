@@ -32,7 +32,7 @@ const OverlayGame = ({ id, name, coordinates }: { id: string; name: string; coor
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, [view !== null]);
   const replay = useMemo(
-    () => (view ? replayGame(view.mode, view.firstPlayer, view.freeDraft, view.moves) : null),
+    () => (view ? replayGame(view.mode, view.firstPlayer, { freeDraft: view.freeDraft, doneWithLast: view.doneWithLast }, view.moves) : null),
     [view?.id, view?.moves.length, view?.moves[view.moves.length - 1]],
   );
   if (!view || !replay) return null;

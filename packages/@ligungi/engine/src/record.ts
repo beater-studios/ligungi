@@ -13,6 +13,7 @@ export interface GameRecord {
   readonly mode: Mode;
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  readonly doneWithLast: boolean;
   /** The FEN of a start other than the mode's own (a set-up position), from the `FEN` tag. */
   readonly start?: string;
   readonly moves: readonly Move[];
@@ -53,7 +54,7 @@ export const recordResult = (outcome: Outcome | null, aborted = false): string =
 export const formatGameRecord = ({ start, moves, tags, result }: RecordSource): string => {
   const tag = (name: string, value: string) => `[${name} "${value.replaceAll('"', "'")}"]`;
   const lines = tags.map(([name, value]) => tag(name, value));
-  const own = initialPosition(start.mode, start.firstPlayer, { freeDraft: start.freeDraft });
+  const own = initialPosition(start.mode, start.firstPlayer, { freeDraft: start.freeDraft, doneWithLast: start.doneWithLast });
   if (toFen(start) !== toFen(own)) lines.push(tag('FEN', toFen(start)));
   lines.push('');
   const game = new Game(start);
@@ -97,9 +98,10 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
     if (positionProblems(start).length > 0) return { kind: 'badFen', line: fenLine, text: tags.FEN };
   } else {
     const freeDraft = tags.Draft === 'free';
-    start = initialPosition((tags.Mode as Mode | undefined) ?? fallbackMode, tags.FirstPlayer === 'black' ? 'black' : 'white', { freeDraft });
+    const doneWithLast = tags.Done === 'last';
+    start = initialPosition((tags.Mode as Mode | undefined) ?? fallbackMode, tags.FirstPlayer === 'black' ? 'black' : 'white', { freeDraft, doneWithLast });
   }
-  const { mode, firstPlayer, freeDraft } = start;
+  const { mode, firstPlayer, freeDraft, doneWithLast } = start;
   const game = new Game(start);
 
   for (; index < lines.length; index++) {
@@ -132,5 +134,5 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
     }
   }
   if (game.moves.length === 0 && Object.keys(tags).length === 0) return { kind: 'empty', line: 1, text: '' };
-  return { mode, firstPlayer, freeDraft, ...(tags.FEN === undefined ? {} : { start: toFen(start) }), moves: game.moves, tags };
+  return { mode, firstPlayer, freeDraft, doneWithLast, ...(tags.FEN === undefined ? {} : { start: toFen(start) }), moves: game.moves, tags };
 };

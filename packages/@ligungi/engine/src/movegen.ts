@@ -3,7 +3,7 @@
 
 import { SQUARES, fileOf, forwardOf, onBoard, rankOf, relativeRank, squareAt } from './board.ts';
 import { MODE_RULES } from './modes.ts';
-import { findMarshal, topOf } from './position.ts';
+import { findMarshal, handSize, topOf } from './position.ts';
 import { MOVE_RULES, crossedCells } from './roles.ts';
 import { ROLES, opposite, type BoardAction, type Color, type Move, type Piece, type Position, type Role, type Square, type Tower } from './types.ts';
 import { applyMove } from './apply.ts';
@@ -178,8 +178,16 @@ export const isMarshalAttacked = (position: Position, color: Color): boolean => 
 export const pseudoLegalMoves = (position: Position): Move[] => {
   const moves = dropMoves(position);
   if (position.phase === 'draft') {
-    if (position.hands[position.turn].marshal === 0) moves.push({ kind: 'done' });
-    return moves;
+    const hand = position.hands[position.turn];
+    if (!position.doneWithLast) {
+      if (hand.marshal === 0) moves.push({ kind: 'done' });
+      return moves;
+    }
+    // Done comes with a placement: any drop once the Marshal is down (or the Marshal's own), except the one that empties
+    // the hand, which ends the player's draft anyway.
+    const last = handSize(hand) === 1;
+    const withDone = last ? [] : moves.filter((move) => move.kind === 'drop' && (hand.marshal === 0 || move.role === 'marshal'));
+    return [...moves, ...withDone.map((move) => ({ ...move, done: true as const }))];
   }
   for (const square of SQUARES) {
     if (topOf(position.board[square]!)?.color === position.turn) {

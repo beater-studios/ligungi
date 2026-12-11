@@ -374,6 +374,7 @@ export class Lobby {
       timeControl: settings.timeControl,
       daysPerMove: settings.daysPerMove,
       freeDraft: settings.freeDraft,
+      doneWithLast: settings.doneWithLast,
       firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
@@ -420,6 +421,7 @@ const compatible = (a: GameSettings, b: GameSettings): boolean =>
   a.mode === b.mode &&
   a.rated === b.rated &&
   a.freeDraft === b.freeDraft &&
+  a.doneWithLast === b.doneWithLast &&
   a.randomFirst === b.randomFirst &&
   sameTimeControl(a.timeControl, b.timeControl) &&
   a.daysPerMove === b.daysPerMove &&

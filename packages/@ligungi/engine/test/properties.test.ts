@@ -24,13 +24,14 @@ const games = fc.record({
   mode: fc.constantFrom(...MODES),
   firstPlayer: fc.constantFrom(...COLORS),
   freeDraft: fc.boolean(),
+  doneWithLast: fc.boolean(),
   picks: fc.array(fc.nat(), { maxLength: 80 }),
 });
 
 type Setup = typeof games extends fc.Arbitrary<infer T> ? T : never;
 
-const play = ({ mode, firstPlayer, freeDraft, picks }: Setup) => {
-  const game = new Game(initialPosition(mode, firstPlayer, { freeDraft }));
+const play = ({ mode, firstPlayer, freeDraft, doneWithLast, picks }: Setup) => {
+  const game = new Game(initialPosition(mode, firstPlayer, { freeDraft, doneWithLast }));
   const steps: { before: Position; move: Move }[] = [];
   for (const pick of picks) {
     if (game.outcome) break;
@@ -67,8 +68,14 @@ describe('properties of random games', () => {
 
   // The export of apps/server/src/game-export.ts: tag pairs, then one numbered move per line, rulebook then machine notation.
   const exported = (setup: Setup, moves: readonly Move[], machine: boolean): string => {
-    const tags = [`[Mode "${setup.mode}"]`, `[FirstPlayer "${setup.firstPlayer}"]`, ...(setup.freeDraft ? ['[Draft "free"]'] : []), ''];
-    const replay = new Game(initialPosition(setup.mode, setup.firstPlayer, { freeDraft: setup.freeDraft }));
+    const tags = [
+      `[Mode "${setup.mode}"]`,
+      `[FirstPlayer "${setup.firstPlayer}"]`,
+      ...(setup.freeDraft ? ['[Draft "free"]'] : []),
+      ...(setup.doneWithLast ? ['[Done "last"]'] : []),
+      '',
+    ];
+    const replay = new Game(initialPosition(setup.mode, setup.firstPlayer, { freeDraft: setup.freeDraft, doneWithLast: setup.doneWithLast }));
     const lines = moves.map((move, index) => {
       const line = `${index + 1}. ${moveToRulebook(replay.position, move)}${machine ? ` {${moveToString(move)}}` : ''}`;
       replay.play(move);

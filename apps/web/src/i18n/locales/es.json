@@ -48,6 +48,7 @@
     "correspondence": "Correspondencia"
   },
   "freeDraftTag": "draft libre",
+  "doneWithLastTag": "listo con la última pieza",
   "randomFirstTag": "quien empieza sorteado",
   "freeDraftHint": "Cada jugador coloca piezas hasta declarar listo; el draft solo termina cuando los dos terminan.",
   "freeDraftLabel": "Cada jugador termina su draft",
@@ -642,6 +643,11 @@
       "draftBook": "Del libro",
       "draftFree": "Libre",
       "draftBookHelp": "El listo del segundo jugador termina el draft de los dos, como en el libro.",
+      "done": "Declarar listo",
+      "doneTurn": "En un turno propio",
+      "doneLast": "Con la última pieza",
+      "doneTurnHelp": "El listo ocupa un turno entero, en lugar de colocar una pieza.",
+      "doneLastHelp": "Declaras listo junto con tu última pieza, en un solo turno, como en gungi.io.",
       "first": "Quién empieza",
       "firstWhite": "Las blancas",
       "firstDrawn": "Sorteo",
@@ -770,7 +776,10 @@
     "winTitle": "{winner, select, white {Ganan las blancas} other {Ganan las negras}}",
     "drawTitle": "Tablas",
     "byReason": "por {reason}",
-    "blackStarts": "Empiezan las negras: quién empieza se sorteó."
+    "blackStarts": "Empiezan las negras: quién empieza se sorteó.",
+    "doneNext": "Listo con la próxima pieza",
+    "doneNextHelp": "La próxima pieza que coloques también declara listo.",
+    "doneWithLastNotice": "El listo va junto con la última pieza de cada draft, en un solo turno, como en gungi.io."
   },
   "computer": {
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",
@@ -2191,7 +2200,9 @@
       "remove": "quita\nquitar\nsaca",
       "turn": "turno",
       "variation": "variante"
-    }
+    },
+    "doneNextOn": "La próxima pieza que coloques declarará listo.",
+    "doneNextOff": "La próxima pieza ya no declarará listo."
   },
   "gameSearch": {
     "title": "Buscar partidas",

@@ -23,6 +23,11 @@ export interface GameSettings {
    */
   readonly freeDraft: boolean;
   /**
+   * Casual draft modes only: done is declared together with a player's last placement, as one turn (as gungi.io plays
+   * it), instead of on a turn of its own. See `Position.doneWithLast` in the engine.
+   */
+  readonly doneWithLast: boolean;
+  /**
    * Casual games only: who starts (places first in the draft, or moves first in the fixed setups) is drawn when the
    * game starts, as in the rulebook, so Black may start. Without it White always starts.
    */
@@ -96,6 +101,9 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   if (value.freeDraft !== undefined && typeof value.freeDraft !== 'boolean') return 'invalidDraftOption';
   const freeDraft = value.freeDraft === true && MODE_RULES[value.mode as Mode].draft;
   if (value.rated && freeDraft) return 'ratedNeedsOfficialDraft';
+  if (value.doneWithLast !== undefined && typeof value.doneWithLast !== 'boolean') return 'invalidDraftOption';
+  const doneWithLast = value.doneWithLast === true && MODE_RULES[value.mode as Mode].draft;
+  if (value.rated && doneWithLast) return 'ratedNeedsOfficialDraft';
   if (value.randomFirst !== undefined && typeof value.randomFirst !== 'boolean') return 'invalidSettings';
   const randomFirst = value.randomFirst === true;
   if (value.rated && randomFirst) return 'ratedNeedsWhiteFirst';
@@ -106,6 +114,7 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
     daysPerMove,
     color: value.color as ColorChoice,
     freeDraft,
+    doneWithLast,
     randomFirst,
   };
 };

@@ -17,7 +17,7 @@ export const exportGame = (room: GameRoom, site: string): string => {
     return value ? [[`${color === 'white' ? 'White' : 'Black'}Rating`, String(value)]] : [];
   };
   return formatGameRecord({
-    start: initialPosition(room.mode, room.firstPlayer, { freeDraft: room.freeDraft }),
+    start: initialPosition(room.mode, room.firstPlayer, { freeDraft: room.freeDraft, doneWithLast: room.doneWithLast }),
     moves: room.game.moves,
     result,
     tags: [
@@ -30,6 +30,7 @@ export const exportGame = (room: GameRoom, site: string): string => {
       ...rating('black'),
       ['FirstPlayer', room.firstPlayer],
       ...(room.freeDraft ? [['Draft', 'free'] as const] : []),
+      ...(room.doneWithLast ? [['Done', 'last'] as const] : []),
       ['TimeControl', formatTimeControl(room.timeControl)],
       ['Rated', room.rated ? 'yes' : 'no'],
       ['Result', result],

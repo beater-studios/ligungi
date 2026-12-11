@@ -23,6 +23,7 @@ export type Declined = 'draw' | 'takeback' | 'rematch';
 export const GameControls = ({
   view,
   doneAvailable,
+  doneNext = null,
   pendingText,
   onCancelPending,
   onConfirmPending,
@@ -33,6 +34,8 @@ export const GameControls = ({
 }: {
   view: GameView;
   doneAvailable: boolean;
+  /** Where done comes with the last placement: whether the next placement declares done, and the switch. */
+  doneNext?: { readonly armed: boolean; readonly toggle: () => void } | null;
   /** The move waiting for Confirm, or null. */
   pendingText: string | null;
   onCancelPending: () => void;
@@ -63,6 +66,17 @@ export const GameControls = ({
           {doneAvailable && (
             <button type="button" class="fbt text strong glowing ligungi-done" onClick={onDone}>
               {t.done}
+            </button>
+          )}
+          {doneNext && (
+            <button
+              type="button"
+              class={`fbt text strong ligungi-done${doneNext.armed ? ' active' : ' glowing'}`}
+              aria-pressed={doneNext.armed}
+              title={t.game.doneNextHelp}
+              onClick={doneNext.toggle}
+            >
+              {t.game.doneNext}
             </button>
           )}
           {confirming ? (

@@ -58,6 +58,7 @@ describe('move notation', () => {
       drop: false,
       capture: false,
       betray: false,
+      withDone: false,
     });
     const drop = build({ a1: 'M', f3: 'P' }, { hands: { white: { spy: 1 } } });
     expect(rulebookParts(drop, parseMove('Y*f3')!)).toMatchObject({ level: 2, role: 'spy', drop: true });

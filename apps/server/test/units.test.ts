@@ -261,6 +261,9 @@ describe('correspondence draft queue', () => {
     const { db, room } = setup();
     expect(room.queue('black', ['done', ...blackPlacements(room.game.position, 1)])).toBe('invalidMove');
     expect(room.queue('black', ['e1e2'])).toBe('invalidMove');
+    // A placement that declares done (where done comes with the last placement) is last too.
+    const [first = '', second = ''] = blackPlacements(room.game.position, 2);
+    expect(room.queue('black', [`${first}!`, second])).toBe('invalidMove');
     expect(room.queue('black', [...blackPlacements(room.game.position, 1), 'done'])).toBeNull();
     db.close();
   });

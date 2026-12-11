@@ -42,6 +42,7 @@ export interface GameRow {
   clock_periods: number | null;
   first_player: Color;
   free_draft: number;
+  done_with_last: number;
   white_session: string;
   white_user: string | null;
   white_name: string;
@@ -612,7 +613,7 @@ export class GameHistory {
     const cached = this.#room(row.id);
     if (cached) return cached.summary();
     const moves = row.moves ? row.moves.split(' ') : [];
-    let position = initialPosition(row.mode, row.first_player, { freeDraft: row.free_draft === 1 });
+    let position = initialPosition(row.mode, row.first_player, { freeDraft: row.free_draft === 1, doneWithLast: row.done_with_last === 1 });
     for (const text of moves) {
       const move = parseMove(text);
       if (!move) throw new Error(`cannot read move ${text} of game ${row.id}`);

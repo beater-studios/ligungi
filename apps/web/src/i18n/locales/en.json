@@ -48,6 +48,7 @@
     "correspondence": "Correspondence"
   },
   "freeDraftTag": "free draft",
+  "doneWithLastTag": "done with the last piece",
   "randomFirstTag": "first player drawn",
   "freeDraftHint": "Each player places pieces until they declare done; the draft only ends when both are done.",
   "freeDraftLabel": "Each player finishes their own draft",
@@ -642,6 +643,11 @@
       "draftBook": "Rulebook",
       "draftFree": "Free",
       "draftBookHelp": "The second player's done ends the draft for both, as in the rulebook.",
+      "done": "Declare done",
+      "doneTurn": "On its own turn",
+      "doneLast": "With the last piece",
+      "doneTurnHelp": "Done takes a whole turn, instead of placing a piece.",
+      "doneLastHelp": "You declare done together with your last piece, in one turn, as gungi.io plays it.",
       "first": "Who starts",
       "firstWhite": "White",
       "firstDrawn": "Drawn",
@@ -770,7 +776,10 @@
     "winTitle": "{winner, select, white {White wins} other {Black wins}}",
     "drawTitle": "Draw",
     "byReason": "by {reason}",
-    "blackStarts": "Black starts: who starts was drawn."
+    "blackStarts": "Black starts: who starts was drawn.",
+    "doneNext": "Done with the next piece",
+    "doneNextHelp": "Your next placement will also declare done.",
+    "doneWithLastNotice": "Done comes with the last piece of each draft, in one turn, as gungi.io plays it."
   },
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
@@ -2191,7 +2200,9 @@
       "remove": "remove\ntake",
       "turn": "turn",
       "variation": "variation"
-    }
+    },
+    "doneNextOn": "Your next placement will declare done.",
+    "doneNextOff": "Your next placement will not declare done."
   },
   "gameSearch": {
     "title": "Search games",

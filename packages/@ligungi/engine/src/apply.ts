@@ -36,6 +36,7 @@ export const applyMove = (position: Position, move: Move): Position => {
   } else if (move.kind === 'drop') {
     hand[move.role]--;
     land(move.to, { role: move.role, color }, move.betray);
+    if (move.done) draftDone[color] = true;
   } else {
     draftDone[color] = true;
   }

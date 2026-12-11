@@ -56,6 +56,12 @@ export interface Position {
    * `true` (platform option for casual games): it ends only when both players have declared done.
    */
   readonly freeDraft: boolean;
+  /**
+   * How done is declared in the draft. `false` (rulebook, as the platform reads it): on a turn of its own, instead of
+   * a placement. `true` (platform option for casual games, as gungi.io plays it): together with a placement, as one
+   * turn (a drop with `done`), and never on its own.
+   */
+  readonly doneWithLast: boolean;
   readonly draftDone: Readonly<Record<Color, boolean>>;
 }
 
@@ -78,6 +84,8 @@ export type Move =
       readonly role: Role;
       readonly to: Square;
       readonly betray?: readonly number[];
+      /** In a draft with `doneWithLast`: the player declares done with this placement, their last. */
+      readonly done?: true;
     }
   | { readonly kind: 'done' };
 

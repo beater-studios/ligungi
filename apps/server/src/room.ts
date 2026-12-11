@@ -32,6 +32,7 @@ export interface RoomInit {
   readonly timeControl: TimeControl | null;
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  readonly doneWithLast?: boolean;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly moves?: readonly string[];
@@ -83,6 +84,7 @@ export class GameRoom {
   readonly timeControl: TimeControl | null;
   readonly firstPlayer: Color;
   readonly freeDraft: boolean;
+  readonly doneWithLast: boolean;
   readonly seats: Record<Color, Seat>;
   readonly createdAt: number;
   readonly game: Game;
@@ -125,10 +127,11 @@ export class GameRoom {
     this.timeControl = init.timeControl;
     this.firstPlayer = init.firstPlayer;
     this.freeDraft = init.freeDraft;
+    this.doneWithLast = init.doneWithLast ?? false;
     this.seats = init.seats;
     this.createdAt = init.createdAt;
     this.#hooks = hooks;
-    this.game = new Game(initialPosition(init.mode, init.firstPlayer, { freeDraft: init.freeDraft }));
+    this.game = new Game(initialPosition(init.mode, init.firstPlayer, { freeDraft: init.freeDraft, doneWithLast: this.doneWithLast }));
     for (const text of init.moves ?? []) {
       const move = parseMove(text);
       if (!move) throw new Error(`${REPLAY_ERROR}: ${init.id}`);
@@ -242,15 +245,17 @@ export class GameRoom {
   }
 
   /**
-   * Replaces `color`'s queue. Each entry is a placement or "done", and "done" can only come last: after it the player
-   * places nothing more. On the player's own turn the first one is played at once.
+   * Replaces `color`'s queue. Each entry is a placement or "done", and "done" (or a placement that declares it, where
+   * done comes with the last placement) can only come last: after it the player places nothing more. On the player's
+   * own turn the first one is played at once.
    */
   queue(color: Color, moves: readonly string[]): ErrorCode | null {
     if (!this.canQueue()) return 'queueUnavailable';
     if (moves.length > DRAFT_QUEUE_MAX) return 'invalidMove';
     for (const [i, text] of moves.entries()) {
       const move = parseMove(text);
-      if (!move || move.kind === 'move' || (move.kind === 'done' && i !== moves.length - 1)) return 'invalidMove';
+      const declares = move?.kind === 'done' || (move?.kind === 'drop' && move.done === true);
+      if (!move || move.kind === 'move' || (declares && i !== moves.length - 1)) return 'invalidMove';
     }
     this.draftQueue[color] = [...moves];
     this.#runQueue();
@@ -501,6 +506,7 @@ export class GameRoom {
       players: { white: this.#playerView('white'), black: this.#playerView('black') },
       firstPlayer: this.firstPlayer,
       freeDraft: this.freeDraft,
+      doneWithLast: this.doneWithLast,
       moves: this.game.moves.map(moveToString),
       status: this.status,
       outcome: this.outcome,

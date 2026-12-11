@@ -30,6 +30,7 @@ import { Select } from '../components/ui.tsx';
 import { SideBlock, SideCard, SideHead, SideTask } from '../components/SideCard.tsx';
 import { outcomeText, useT } from '../i18n/index.ts';
 import { useMoveText } from '../game/notation.ts';
+import { canDeclareWithPlacement, placementsFor } from '../game/doneNext.ts';
 import { icons } from '../icons.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { prefs } from '../prefs/prefs.ts';
@@ -73,7 +74,7 @@ export const AnalysisPage = () => {
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
           const moves = game.moves.map(parseMove).filter((m): m is Move => Boolean(m));
-          local.reset(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft }), moves);
+          local.reset(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft, doneWithLast: game.doneWithLast }), moves);
           setMode(game.mode);
           setSource(gameId);
           if (game.you) setOrientation(game.you);
@@ -96,13 +97,18 @@ export const AnalysisPage = () => {
         .split(',')
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
-      local.reset(initialPosition(queryMode, first, { freeDraft: params.get('free') === '1' }), moves);
+      local.reset(initialPosition(queryMode, first, { freeDraft: params.get('free') === '1', doneWithLast: params.get('last') === '1' }), moves);
       setMode(queryMode);
     }
   }, [search]);
 
   const position = local.position;
-  const legal = useMemo(() => legalMoves(position), [position]);
+  const allLegal = useMemo(() => legalMoves(position), [position]);
+  // A draft where done comes with the last placement: "Done with the next piece" picks which placements are offered.
+  const [doneNext, setDoneNext] = useState(false);
+  useEffect(() => setDoneNext(false), [position]);
+  const armable = canDeclareWithPlacement(position, allLegal);
+  const legal = useMemo(() => placementsFor(position, allLegal, doneNext && armable), [position, allLegal, doneNext, armable]);
   const outcome = local.ply === null ? (local.replay.game.outcome ?? null) : null;
   const doneAvailable = position.phase === 'draft' && legal.some((m) => m.kind === 'done');
   const { replay } = local;
@@ -236,6 +242,19 @@ export const AnalysisPage = () => {
             </button>
           </div>
         )}
+        {armable && (
+          <div class="ligungi-analysis-done">
+            <button
+              type="button"
+              class={`fbt text strong ligungi-done${doneNext ? ' active' : ' glowing'}`}
+              aria-pressed={doneNext}
+              title={t.game.doneNextHelp}
+              onClick={() => setDoneNext(!doneNext)}
+            >
+              {t.game.doneNext}
+            </button>
+          </div>
+        )}
       </div>
       <div class="analyse__controls analyse-controls">
         <div class="features">
@@ -310,6 +329,7 @@ export const AnalysisPage = () => {
                     ['Mode', local.start.mode],
                     ['FirstPlayer', local.start.firstPlayer],
                     ...(local.start.freeDraft ? [['Draft', 'free'] as const] : []),
+                    ...(local.start.doneWithLast ? [['Done', 'last'] as const] : []),
                     ['Result', result],
                   ],
                 });

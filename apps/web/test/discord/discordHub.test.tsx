@@ -15,6 +15,7 @@ const settings = {
   daysPerMove: null,
   color: 'white',
   freeDraft: false,
+  doneWithLast: false,
   randomFirst: false,
 } as const;
 

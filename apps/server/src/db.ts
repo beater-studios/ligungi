@@ -495,6 +495,9 @@ const MIGRATIONS = [
   );
   create index discord_posts_user on discord_posts(user_id, created_at);
   `,
+  `
+  alter table games add column done_with_last integer not null default 0;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

@@ -57,6 +57,7 @@ export const build = (towers: Record<string, string>, options: BuildOptions = {}
     turn: options.turn ?? 'white',
     firstPlayer: options.firstPlayer ?? 'white',
     freeDraft: false,
+    doneWithLast: false,
     draftDone: { white: true, black: true },
   };
 };

@@ -18,6 +18,7 @@ describe('a new scheduled game', () => {
         daysPerMove: null,
         color: 'random',
         freeDraft: false,
+        doneWithLast: false,
         randomFirst: false,
       },
       startsAt,

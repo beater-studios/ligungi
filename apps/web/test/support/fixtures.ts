@@ -38,6 +38,7 @@ export const gameView = (overrides: Partial<GameView> = {}): GameView => ({
   players: { white: player(ALICE), black: player(BOB) },
   firstPlayer: 'white',
   freeDraft: false,
+  doneWithLast: false,
   moves: [],
   status: 'started',
   outcome: null,

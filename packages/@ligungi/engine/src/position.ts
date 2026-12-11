@@ -18,11 +18,13 @@ const rotate = (square: Square): Square => SQUARE_COUNT - 1 - square;
 
 export interface PositionOptions {
   readonly freeDraft?: boolean;
+  readonly doneWithLast?: boolean;
 }
 
 export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', options: PositionOptions = {}): Position => {
   const fixed = FIXED_SETUPS[mode];
   const freeDraft = MODE_RULES[mode].draft && (options.freeDraft ?? false);
+  const doneWithLast = MODE_RULES[mode].draft && (options.doneWithLast ?? false);
   if (MODE_RULES[mode].draft || !fixed) {
     return {
       mode,
@@ -32,6 +34,7 @@ export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', option
       turn: firstPlayer,
       firstPlayer,
       freeDraft,
+      doneWithLast,
       draftDone: { white: false, black: false },
     };
   }
@@ -50,6 +53,7 @@ export const initialPosition = (mode: Mode, firstPlayer: Color = 'white', option
     turn: firstPlayer,
     firstPlayer,
     freeDraft,
+    doneWithLast,
     draftDone: { white: true, black: true },
   };
 };

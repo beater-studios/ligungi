@@ -143,7 +143,10 @@ const buildChapter = async (t: Messages, state: ChapterState): Promise<ChapterIn
       if (!id) return errorText(t, 'gameNotFound');
       try {
         const game = await api.get<GameView>(`/api/games/${id}`);
-        return chapter(toFen(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft })), lineRoot(game.moves));
+        return chapter(
+          toFen(initialPosition(game.mode, game.firstPlayer, { freeDraft: game.freeDraft, doneWithLast: game.doneWithLast })),
+          lineRoot(game.moves),
+        );
       } catch (err) {
         return (err as Error).message;
       }
@@ -151,7 +154,7 @@ const buildChapter = async (t: Messages, state: ChapterState): Promise<ChapterIn
     case 'import': {
       const record = parseGameRecord(state.text, state.mode);
       if ('kind' in record) return recordErrorText(t, record);
-      const start = initialPosition(record.mode, record.firstPlayer, { freeDraft: record.freeDraft });
+      const start = initialPosition(record.mode, record.firstPlayer, { freeDraft: record.freeDraft, doneWithLast: record.doneWithLast });
       return chapter(toFen(start), lineRoot(record.moves.map(moveToString)));
     }
   }

@@ -40,6 +40,7 @@ describe('protocol', () => {
       daysPerMove: null,
       color: 'random',
       freeDraft: false,
+      doneWithLast: false,
       randomFirst: false,
     };
     expect(parseSettings(valid)).toEqual(valid);
@@ -47,6 +48,10 @@ describe('protocol', () => {
     expect(parseSettings({ ...valid, firstPlayer: 'black' })).toEqual(valid);
     expect(parseSettings({ ...valid, freeDraft: undefined })).toEqual(valid);
     expect(parseSettings({ ...valid, freeDraft: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, doneWithLast: true })).toBe('ratedNeedsOfficialDraft');
+    expect(parseSettings({ ...valid, rated: false, doneWithLast: true })).toMatchObject({ doneWithLast: true });
+    // Only the draft modes have a done to declare.
+    expect(parseSettings({ ...valid, rated: false, mode: 'beginner', doneWithLast: true })).toMatchObject({ doneWithLast: false });
     expect(parseSettings({ ...valid, randomFirst: true })).toBe('ratedNeedsWhiteFirst');
     expect(parseSettings({ ...valid, randomFirst: 'yes' })).toBe('invalidSettings');
     expect(parseSettings({ ...valid, rated: false, randomFirst: true })).toMatchObject({ randomFirst: true });

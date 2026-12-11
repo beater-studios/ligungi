@@ -21,7 +21,7 @@ export const moveText = (notation: Notation, position: Position, move: Move, t: 
   if (parts.done) return t.done;
   const marks = `${parts.drop ? '+' : ''}${parts.capture ? '×' : ''}${parts.betray ? '⇄' : ''}`;
   const name = short ? pieceShortName(parts.role, names) : pieceName(parts.role, names);
-  return `${parts.column}-${parts.row}-${parts.level} ${marks}${name}`;
+  return `${parts.column}-${parts.row}-${parts.level} ${marks}${name}${parts.withDone ? ` · ${t.done}` : ''}`;
 };
 
 /** A move as a move list shows it: the abbreviated text, and the full one when it differs (for hover and screen readers). */

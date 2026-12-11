@@ -15,13 +15,14 @@ import { moveText, useMoveText } from '../game/notation.ts';
 import { notify } from '../notify.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { replayGame } from '../game/replay.ts';
+import { canDeclareWithPlacement, placementsFor } from '../game/doneNext.ts';
 import { socket } from '../core/socket.ts';
 import { playSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
 import { GameInfo } from './game/GameInfo.tsx';
-import { DraftQueue, draftPlan } from './game/DraftQueue.tsx';
+import { DraftQueue, draftPlan, queueWithDone } from './game/DraftQueue.tsx';
 import { useGameSocket } from './game/useGameSocket.ts';
 
 /**
@@ -56,7 +57,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
 
   // Keyed on the last move too: after a takeback the list can come back with the same length but other moves.
   const replay = useMemo(
-    () => (view ? replayGame(view.mode, view.firstPlayer, view.freeDraft, view.moves) : null),
+    () => (view ? replayGame(view.mode, view.firstPlayer, { freeDraft: view.freeDraft, doneWithLast: view.doneWithLast }, view.moves) : null),
     [view?.id, view?.moves.length, view?.moves[view.moves.length - 1]],
   );
 
@@ -130,6 +131,11 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   );
 
   const moves = useMemo(() => (replay && myTurn ? legalMoves(replay.game.position) : []), [replay, myTurn]);
+  // A draft where done comes with the last placement: the player asks for it before placing their last piece.
+  const [doneNext, setDoneNext] = useState(false);
+  useEffect(() => setDoneNext(false), [view?.id, view?.moves.length]);
+  const armable = replay !== null && canDeclareWithPlacement(replay.game.position, moves);
+  const boardMoves = useMemo(() => (replay ? placementsFor(replay.game.position, moves, doneNext && armable) : moves), [replay, moves, doneNext, armable]);
   // Correspondence draft, on the opponent's turn: the viewer plans their next placements on the board.
   const queuing = Boolean(
     view &&
@@ -266,6 +272,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const { action, offer } = gameCommands(view.id);
   const giveTime = view.canGiveTime ? { label: t.game.giveTime(EXTRA_TIME_SECONDS), onClick: () => socket.send({ t: 'moretime', game: view.id }) } : null;
   const doneAvailable = myTurn && position.phase === 'draft' && moves.some((m) => m.kind === 'done');
+  const doneNextControl = myTurn && armable ? { armed: doneNext, toggle: () => setDoneNext(!doneNext) } : null;
 
   const player = (color: Color): RoundPlayer => {
     const p = view.players[color];
@@ -318,6 +325,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     <GameControls
       view={view}
       doneAvailable={doneAvailable}
+      doneNext={doneNextControl}
       pendingText={pendingText}
       onCancelPending={() => setPending(null)}
       onConfirmPending={confirmPending}
@@ -328,7 +336,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     />
   );
 
-  const queuePanel = plan ? <DraftQueue plan={plan} canDone={planMoves.some((m) => m.kind === 'done')} onChange={sendQueue} /> : null;
+  const queuePanel = plan ? <DraftQueue plan={plan} withDone={queueWithDone(plan, planMoves)} onChange={sendQueue} /> : null;
   const info = <GameInfo view={view} notice={notice} premove={premove} />;
   // Between two accounts, their record so far, from the viewer's side when they play; reloaded when the game ends.
   const [whiteUser, blackUser] = [view.players.white.user, view.players.black.user];
@@ -354,7 +362,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               // The queued placements are shown placed, each square marked, and a move on the board adds one more.
               position: plan.position,
               movableColor: you,
-              moves: planMoves.filter((m) => m.kind !== 'done'),
+              moves: placementsFor(plan.position, planMoves, false).filter((m) => m.kind !== 'done'),
               lastMove,
               onMove: (move: Move) => sendQueue([...plan.moves, move]),
               shapes: planShapes,
@@ -363,7 +371,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               // A move waiting for Confirm is shown played, and the board waits for the answer.
               position: pending ? applyMove(position, pending) : position,
               movableColor: live && started && you && !pending ? you : null,
-              moves: pending ? [] : moves,
+              moves: pending ? [] : boardMoves,
               lastMove: pending ?? lastMove,
               onMove: onBoardMove,
               premoveMoves: pending ? [] : premoveMoves,
@@ -397,7 +405,15 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               ? { draw: t.game.drawDeclined, takeback: t.game.takebackDeclined, rematch: t.game.rematchDeclined }[declined]
               : null
       }
-      {...(you && started ? { commands: { resign: () => action('resign'), draw: () => offer('draw', view.drawOffer === opponent ? 'accept' : 'offer') } } : {})}
+      {...(you && started
+        ? {
+            commands: {
+              resign: () => action('resign'),
+              draw: () => offer('draw', view.drawOffer === opponent ? 'accept' : 'offer'),
+              ...(doneNextControl ? { doneNext: doneNextControl } : {}),
+            },
+          }
+        : {})}
       controls={
         <>
           {queuePanel}

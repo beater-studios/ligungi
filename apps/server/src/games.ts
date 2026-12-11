@@ -22,6 +22,7 @@ export interface NewGame {
   readonly timeControl: TimeControl | null;
   readonly daysPerMove: number | null;
   readonly freeDraft: boolean;
+  readonly doneWithLast?: boolean;
   readonly players: Record<Color, Player>;
   /** Who places or moves first: White, unless a casual game drew Black (`GameSettings.randomFirst`). */
   readonly firstPlayer?: Color;
@@ -115,6 +116,7 @@ export class Games {
         daysPerMove: game.daysPerMove,
         firstPlayer: game.firstPlayer ?? 'white',
         freeDraft: game.freeDraft,
+        doneWithLast: game.doneWithLast ?? false,
         seats: { white: seat('white'), black: seat('black') },
         createdAt: this.#options.now(),
         arena: game.arena ?? null,
@@ -322,6 +324,7 @@ export class Games {
       timeControl: room.timeControl,
       daysPerMove: room.daysPerMove,
       freeDraft: room.freeDraft,
+      doneWithLast: room.doneWithLast,
       players: { white: player(room.seats.black), black: player(room.seats.white) },
     });
   }
@@ -348,6 +351,7 @@ export class Games {
       timeControl: timeControlOf(row),
       firstPlayer: row.first_player,
       freeDraft: row.free_draft === 1,
+      doneWithLast: row.done_with_last === 1,
       seats: { white: seatFrom(row, 'white'), black: seatFrom(row, 'black') },
       createdAt: row.created_at,
       moves: row.moves ? row.moves.split(' ') : [],
@@ -374,12 +378,12 @@ export class Games {
     const moves = room.game.moves.map(moveToString).join(' ');
     this.#db
       .prepare(
-        `insert into games (id, mode, rated, clock_initial, clock_increment, clock_byoyomi, clock_periods, first_player, free_draft,
+        `insert into games (id, mode, rated, clock_initial, clock_increment, clock_byoyomi, clock_periods, first_player, free_draft, done_with_last,
           white_session, white_user, white_name, white_rating, white_provisional, white_diff,
           black_session, black_user, black_name, black_rating, black_provisional, black_diff,
           moves, status, winner, reason, clock_white, clock_black, clock_running, days_per_move, deadline, rematch_id,
           created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set white_session = excluded.white_session, black_session = excluded.black_session,
           white_diff = excluded.white_diff, black_diff = excluded.black_diff,
           moves = excluded.moves, status = excluded.status, winner = excluded.winner, reason = excluded.reason,
@@ -398,6 +402,7 @@ export class Games {
         room.timeControl?.periods ?? null,
         room.firstPlayer,
         room.freeDraft ? 1 : 0,
+        room.doneWithLast ? 1 : 0,
         white.sessionId,
         white.userId,
         white.name,

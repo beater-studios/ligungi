@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - A press kit (`/press`, linked in the footer): the facts about ligungi, a short and a long description, its features, and the logos, artwork, link banners in the usual sizes (dark and light, with no words so they fit any site) and screenshots to download, with how to use them. In English, Portuguese and Spanish.
+- "Declare done" among the unofficial rules of casual draft games: with the last piece, in one turn, as gungi.io plays it, instead of on a turn of its own. In such a game the Done button becomes "Done with the next piece", a switch for your next placement (the `done` command of the screen reader mode switches it too, and "then done" in the queue of a correspondence draft marks the last queued piece); the game lists show it ("done with the last piece") and the game card says how done is declared. Rated games keep the rulebook's separate turn.
 - "Who starts" among the unofficial rules of casual games: drawn when the game starts, as in the rulebook, so Black may start; rated games always start with White. The lobby, challenges, scheduled games and the Discord post show it ("first player drawn"), the color choice says that who starts is drawn, and a game Black starts says so in its card.
 
 ### Changed

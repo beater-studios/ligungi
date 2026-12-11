@@ -44,6 +44,7 @@ describe('creating a game', () => {
       daysPerMove: null,
       color: 'random',
       freeDraft: false,
+      doneWithLast: false,
       randomFirst: false,
     });
     expect(window.location.pathname).toBe('/newgame1');
@@ -106,10 +107,21 @@ describe('creating a game', () => {
     expect(document.querySelector('.ligungi-create__reset')).toBeNull();
   });
 
+  it('declares done with the last piece when asked, in the draft modes only', async () => {
+    server.post('/api/seeks', { seekId: 'seek1' });
+    const form = await openCreate('Create a game', null);
+    await pick(find<HTMLSelectElement>('#cg-done'), 'true');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('done with the last piece');
+    expect(pageText()).toContain('You declare done together with your last piece');
+    await submit(form);
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ doneWithLast: true, freeDraft: false });
+  });
+
   it('offers in the modes with a fixed setup only the rules that apply there', async () => {
     await openCreate('Create a game', null);
     await choose('cg-mode', 'Beginner');
     expect(document.querySelector('#cg-draft')).toBeNull();
+    expect(document.querySelector('#cg-done')).toBeNull();
     expect(document.querySelector('#cg-first')).not.toBeNull();
   });
 

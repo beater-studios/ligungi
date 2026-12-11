@@ -48,6 +48,7 @@
     "correspondence": "Correspondência"
   },
   "freeDraftTag": "draft livre",
+  "doneWithLastTag": "pronto com a última peça",
   "randomFirstTag": "quem começa sorteado",
   "freeDraftHint": "Cada jogador coloca peças até declarar pronto; o draft só termina quando os dois terminam.",
   "freeDraftLabel": "Cada jogador termina seu draft",
@@ -642,6 +643,11 @@
       "draftBook": "Do livro",
       "draftFree": "Livre",
       "draftBookHelp": "O pronto do segundo jogador encerra o draft dos dois, como no livro.",
+      "done": "Declarar pronto",
+      "doneTurn": "Numa vez própria",
+      "doneLast": "Com a última peça",
+      "doneTurnHelp": "O pronto ocupa uma vez inteira, no lugar de uma peça.",
+      "doneLastHelp": "Você declara pronto junto com a última peça, numa vez só, como no gungi.io.",
       "first": "Quem começa",
       "firstWhite": "As brancas",
       "firstDrawn": "Sorteio",
@@ -770,7 +776,10 @@
     "winTitle": "{winner, select, white {Vitória do Branco} other {Vitória do Preto}}",
     "drawTitle": "Empate",
     "byReason": "por {reason}",
-    "blackStarts": "As pretas começam: quem começa foi sorteado."
+    "blackStarts": "As pretas começam: quem começa foi sorteado.",
+    "doneNext": "Pronto com a próxima peça",
+    "doneNextHelp": "A próxima peça que você colocar também declara pronto.",
+    "doneWithLastNotice": "O pronto vem junto com a última peça de cada draft, numa vez só, como no gungi.io."
   },
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",
@@ -2191,7 +2200,9 @@
       "remove": "tira\ntirar\nremove",
       "turn": "vez",
       "variation": "variante"
-    }
+    },
+    "doneNextOn": "A próxima peça que você colocar vai declarar pronto.",
+    "doneNextOff": "A próxima peça não vai mais declarar pronto."
   },
   "gameSearch": {
     "title": "Buscar partidas",

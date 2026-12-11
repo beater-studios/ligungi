@@ -24,5 +24,10 @@ export const replayFrom = (start: Position, moves: readonly (Move | string)[]): 
   return { game, positions: game.positions, moves: game.moves };
 };
 
-export const replayGame = (mode: Mode, firstPlayer: Color, freeDraft: boolean, moves: readonly string[]): Replay =>
-  replayFrom(initialPosition(mode, firstPlayer, { freeDraft }), moves);
+/** Replays a game of the site from its mode's start, with its draft options (`GameView.freeDraft`, `doneWithLast`). */
+export const replayGame = (
+  mode: Mode,
+  firstPlayer: Color,
+  options: { readonly freeDraft: boolean; readonly doneWithLast: boolean },
+  moves: readonly string[],
+): Replay => replayFrom(initialPosition(mode, firstPlayer, options), moves);

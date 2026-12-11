@@ -59,6 +59,7 @@ export const ImportGame = ({ onClose }: { onClose: () => void }) => {
       ? new URLSearchParams({ fen: record.start, moves })
       : new URLSearchParams({ mode: record.mode, first: record.firstPlayer, moves });
     if (!record.start && record.freeDraft) params.set('free', '1');
+    if (!record.start && record.doneWithLast) params.set('last', '1');
     onClose();
     navigate(`/analysis?${params.toString()}`);
   };

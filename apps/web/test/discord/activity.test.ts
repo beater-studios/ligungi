@@ -190,6 +190,7 @@ describe('the Discord Activity', () => {
             daysPerMove: null,
             color: 'white',
             freeDraft: false,
+            doneWithLast: false,
             randomFirst: false,
           },
           challenger: { name: 'bob', user: { id: 'id-bob', name: 'bob' }, rating: 1600, provisional: false },

@@ -23,7 +23,7 @@ import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { Modal } from '../components/Modal.tsx';
-import { Checkbox, Field, FieldRow, OptionCards, Slider, SubmitButton } from '../components/ui.tsx';
+import { Checkbox, Disclosure, Field, FieldRow, OptionCards, Select, Slider, SubmitButton } from '../components/ui.tsx';
 import { timeZone } from '../arena/arena.ts';
 import { LINKS } from '../i18n/content/shared.tsx';
 
@@ -90,8 +90,9 @@ const takeDraft = (): Partial<Draft> | null => {
 
 /**
  * Creating a game: in the lobby, as a link for a friend, or as a challenge to a player (`to`). One window for all three,
- * short enough to need no scrolling: the mode and every choice are buttons side by side, the clock values sliders under a
- * summary of the time control and a sentence that says what it means.
+ * in the order the choices are made: the mode and whether it is rated first, since they decide what else is offered,
+ * then the clock and the color. What few games need stays out of the way: the unofficial rules of casual games in a
+ * closed section that says which are on, and scheduling and the Discord post as boxes to tick at the end.
  */
 export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?: string; onClose: () => void }) => {
   const t = useT();
@@ -119,7 +120,8 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
   const [busy, setBusy] = useState(false);
   const canRate = Boolean(user) && speed !== 'unlimited';
   const draftMode = MODE_RULES[mode].draft;
-  const free = draftMode && freeDraft && !(canRate && rated);
+  const ranked = canRate && rated;
+  const free = draftMode && freeDraft && !ranked;
   const byo = clockKind === 'byoyomi';
   const canSchedule = target === 'lobby' && !to;
   const scheduling = canSchedule && when === 'schedule' && Boolean(user);
@@ -159,7 +161,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
     setError(null);
     const settings: GameSettings = {
       mode,
-      rated: canRate && rated,
+      rated: ranked,
       timeControl,
       daysPerMove: speed === 'correspondence' ? days : null,
       color,
@@ -211,6 +213,12 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
     setRated(false);
   };
 
+  const pickRated = (next: boolean) => {
+    setRated(next);
+    // The unofficial rules are for casual games only; a rated game goes back to the rulebook.
+    if (next) setFreeDraft(false);
+  };
+
   const pickClock = (kind: ClockKind) => {
     setClockTouched(true);
     setClockKind(kind);
@@ -231,45 +239,21 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
           help={t.modeDescriptions[mode]}
         />
 
-        {canSchedule && (
-          <div class="ligungi-create__when">
-            <OptionCards
-              name="cg-when"
-              legend={t.create.when}
-              layout="segmented"
-              value={scheduling ? 'schedule' : 'now'}
-              options={[
-                { value: 'now' as const, label: t.create.now },
-                { value: 'schedule' as const, label: t.create.schedule, disabled: !user, title: user ? '' : t.create.scheduleLogin },
-              ]}
-              onChange={pickWhen}
-            />
-            {scheduling && (
-              <div class="ligungi-create__box">
-                <FieldRow>
-                  <Field label={t.create.date} htmlFor="cg-date">
-                    <input
-                      id="cg-date"
-                      type="date"
-                      class="form-control"
-                      required
-                      min={localDate(new Date())}
-                      max={localDate(new Date(Date.now() + SCHEDULE.maxAheadMs))}
-                      value={date}
-                      onInput={(e) => setDate((e.target as HTMLInputElement).value)}
-                    />
-                  </Field>
-                  <Field label={t.create.time} htmlFor="cg-time">
-                    <input id="cg-time" type="time" class="form-control" required value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} />
-                  </Field>
-                </FieldRow>
-                <p class="ligungi-create__note">
-                  {t.create.scheduleHelp(timeZone())} {t.create.scheduleNote}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+        <div class="ligungi-create__type">
+          <OptionCards
+            name="cg-rated"
+            legend={t.create.type}
+            layout="segmented"
+            value={ranked}
+            options={[
+              { value: false, label: t.casual },
+              { value: true, label: t.rated, disabled: !canRate, title: user ? '' : t.create.loginForRated },
+            ]}
+            onChange={pickRated}
+            help={ranked ? t.create.ratedHelp : draftMode ? t.create.casualRulesHelp : t.create.casualHelp}
+          />
+          {scheduling && ranked && <p class="ligungi-create__note">{t.create.ratedScheduleNote}</p>}
+        </div>
 
         <div class="ligungi-create__speed">
           <OptionCards
@@ -357,34 +341,6 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
           {speed === 'unlimited' && <p class="ligungi-create__box ligungi-create__note">{t.create.unlimitedNote}</p>}
         </div>
 
-        <div class="ligungi-create__type">
-          <OptionCards
-            name="cg-rated"
-            legend={t.create.type}
-            layout="segmented"
-            value={rated && canRate}
-            options={[
-              { value: false, label: t.casual },
-              { value: true, label: t.rated, disabled: !canRate, title: user ? '' : t.create.loginForRated },
-            ]}
-            onChange={setRated}
-          />
-          {scheduling && rated && canRate && <p class="ligungi-create__note">{t.create.ratedScheduleNote}</p>}
-          {draftMode && (
-            <Checkbox
-              id="cg-free"
-              checked={free}
-              disabled={canRate && rated}
-              title={canRate && rated ? t.freeDraftRatedHint : t.freeDraftHint}
-              label={t.freeDraftLabel}
-              onChange={(checked) => {
-                setFreeDraft(checked);
-                if (checked) setRated(false);
-              }}
-            />
-          )}
-        </div>
-
         <OptionCards
           name="cg-color"
           legend={t.common.yourColor}
@@ -397,6 +353,68 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
           onChange={setColor}
           help={t.common.whiteStarts}
         />
+
+        {draftMode && !ranked && (
+          <Disclosure title={t.create.rules.title} {...(free ? { badge: t.create.rules.active(1), summary: t.freeDraftTag } : {})}>
+            <p class="ligungi-create__note">{t.create.rules.intro}</p>
+            <div class="ligungi-create__rules">
+              <Field label={t.create.rules.draft} htmlFor="cg-draft" help={free ? t.freeDraftHint : t.create.rules.draftBookHelp}>
+                <Select
+                  id="cg-draft"
+                  value={free}
+                  options={[
+                    { value: false, label: t.create.rules.draftBook },
+                    { value: true, label: t.create.rules.draftFree },
+                  ]}
+                  onChange={setFreeDraft}
+                />
+              </Field>
+            </div>
+            {free && (
+              <button type="button" class="button button-empty ligungi-create__reset" onClick={() => setFreeDraft(false)}>
+                {t.create.rules.reset}
+              </button>
+            )}
+          </Disclosure>
+        )}
+
+        {canSchedule && (
+          <div class="ligungi-create__when">
+            <Checkbox
+              id="cg-schedule"
+              checked={scheduling}
+              disabled={!user}
+              title={user ? '' : t.create.scheduleLogin}
+              label={t.create.scheduleLater}
+              {...(scheduling ? {} : { help: t.create.scheduleLaterHelp })}
+              onChange={(checked) => pickWhen(checked ? 'schedule' : 'now')}
+            />
+            {scheduling && (
+              <div class="ligungi-create__box">
+                <FieldRow>
+                  <Field label={t.create.date} htmlFor="cg-date">
+                    <input
+                      id="cg-date"
+                      type="date"
+                      class="form-control"
+                      required
+                      min={localDate(new Date())}
+                      max={localDate(new Date(Date.now() + SCHEDULE.maxAheadMs))}
+                      value={date}
+                      onInput={(e) => setDate((e.target as HTMLInputElement).value)}
+                    />
+                  </Field>
+                  <Field label={t.create.time} htmlFor="cg-time">
+                    <input id="cg-time" type="time" class="form-control" required value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} />
+                  </Field>
+                </FieldRow>
+                <p class="ligungi-create__note">
+                  {t.create.scheduleHelp(timeZone())} {t.create.scheduleNote}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {postable && (
           <div class="ligungi-create__discord">

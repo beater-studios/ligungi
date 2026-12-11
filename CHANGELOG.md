@@ -8,6 +8,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - A press kit (`/press`, linked in the footer): the facts about ligungi, a short and a long description, its features, and the logos, artwork, link banners in the usual sizes (dark and light, with no words so they fit any site) and screenshots to download, with how to use them. In English, Portuguese and Spanish.
 
+### Changed
+
+- The Create a game window follows the order the choices are made: the mode and whether the game is rated first, since they decide what else is offered, then the clock and your color. Each type says what it means (a rated game changes your rating and always follows the rulebook). Scheduling is now a box to tick at the end, "Schedule for later", instead of a row of buttons near the top, and on phones the create button stays in reach at the bottom.
+- The free draft moved into a new "Unofficial rules" section of casual games, closed until opened, which says while closed how many rules are on and which, with a button back to the rulebook. More community variations will join it.
+
 ## [0.18.2] - 2026-12-10
 
 ### Added

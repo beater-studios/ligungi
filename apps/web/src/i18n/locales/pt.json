@@ -50,7 +50,6 @@
   "freeDraftTag": "draft livre",
   "freeDraftHint": "Cada jogador coloca peças até declarar pronto; o draft só termina quando os dois terminam.",
   "freeDraftLabel": "Cada jogador termina seu draft",
-  "freeDraftRatedHint": "Só em partidas casuais. Ranqueadas seguem a regra do livro.",
   "done": "Pronto",
   "errors": {
     "invalidSettings": "Configuração inválida.",
@@ -611,14 +610,16 @@
     "unlimitedNote": "Sem relógio, a partida não pode ser ranqueada.",
     "type": "Tipo",
     "loginForRated": "Entre na sua conta para jogar ranqueadas",
+    "casualHelp": "Não muda o seu rating.",
+    "casualRulesHelp": "Não muda o seu rating, e você pode jogar com regras não oficiais.",
+    "ratedHelp": "Muda o seu rating e segue sempre as regras do livro.",
     "createLink": "Criar link do desafio",
     "create": "Criar partida",
     "challengeTitle": "Desafiar {name}",
     "sendChallenge": "Enviar desafio",
-    "when": "Quando",
-    "now": "Agora",
-    "schedule": "Agendar",
     "scheduleLogin": "Entre para agendar uma partida",
+    "scheduleLater": "Agendar para mais tarde",
+    "scheduleLaterHelp": "Escolha o dia e a hora; a partida começa sozinha.",
     "date": "Data",
     "time": "Horário",
     "scheduleHelp": "Seu fuso horário ({zone}). De 15 minutos a 7 dias à frente.",
@@ -631,7 +632,17 @@
     "discordUnlinked": "Vincule sua conta do Discord para postar a partida no #matchmaking. Você volta para cá com as suas escolhas mantidas.",
     "discordPaused": "Você saiu do nosso servidor do Discord. Entre de novo para postar suas partidas lá.",
     "discordLink": "Vincular Discord",
-    "discordJoin": "Entrar no Discord"
+    "discordJoin": "Entrar no Discord",
+    "rules": {
+      "title": "Regras não oficiais",
+      "active": "{n, plural, one {# ativa} other {# ativas}}",
+      "intro": "Variações que a comunidade joga, fora do livro de regras. Só em partidas casuais, e quem entrar vê quais estão ativas antes de jogar.",
+      "draft": "Draft",
+      "draftBook": "Do livro",
+      "draftFree": "Livre",
+      "draftBookHelp": "O pronto do segundo jogador encerra o draft dos dois, como no livro.",
+      "reset": "Voltar às regras do livro"
+    }
   },
   "challenge": {
     "title": "Desafio",

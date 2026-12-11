@@ -137,3 +137,73 @@ select.ligungi-select {
     }
   }
 }
+
+// Disclosure (ui.tsx): options kept closed until asked for; the title row says, while closed, what is set inside.
+.ligungi-disclosure {
+  border: 1px solid $c-border;
+  border-radius: 6px;
+  background: $c-bg-zebra;
+
+  &__summary {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 0.15rem 0.6rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // A chevron that points down while closed and up while open.
+    &::after {
+      content: '';
+      grid-area: 1 / 4;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-right: 2px solid $c-font-dim;
+      border-bottom: 2px solid $c-font-dim;
+      transform: translateY(-25%) rotate(45deg);
+    }
+  }
+
+  &[open] > &__summary::after {
+    transform: translateY(25%) rotate(-135deg);
+  }
+
+  &__title {
+    color: $c-font-clear;
+    font-weight: 500;
+  }
+
+  &__badge {
+    padding: 0.05rem 0.55rem;
+    border-radius: 99px;
+    background: $c-secondary;
+    color: $c-over;
+    font-size: 0.8em;
+    white-space: nowrap;
+  }
+
+  &__note {
+    grid-column: 1 / -1;
+    color: $c-font-dim;
+    font-size: 0.88em;
+
+    // The summary reuses lowercase tags (the lobby's "free draft"); here it starts a line.
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.8rem 0.9rem 0.9rem;
+    border-top: 1px solid $c-border;
+  }
+}

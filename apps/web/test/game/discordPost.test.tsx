@@ -90,7 +90,7 @@ describe('Post on Discord', () => {
     const created = { id: 'sched001' } as ScheduledGameView;
     server.get('/api/account/discord', LINKED).post('/api/scheduled', created).get('/api/scheduled/sched001', created);
     const form = await openCreate();
-    await choose('cg-when', 'Schedule');
+    await click(find('#cg-schedule'));
     expect(find('.ligungi-create__discord').textContent).toContain("with the time in each reader's time zone");
     await click(find('#cg-discord'));
     await submit(form);

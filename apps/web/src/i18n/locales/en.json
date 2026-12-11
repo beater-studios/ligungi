@@ -50,7 +50,6 @@
   "freeDraftTag": "free draft",
   "freeDraftHint": "Each player places pieces until they declare done; the draft only ends when both are done.",
   "freeDraftLabel": "Each player finishes their own draft",
-  "freeDraftRatedHint": "Casual games only. Rated games follow the rulebook.",
   "done": "Done",
   "errors": {
     "invalidSettings": "Invalid settings.",
@@ -611,14 +610,16 @@
     "unlimitedNote": "Without a clock, the game cannot be rated.",
     "type": "Type",
     "loginForRated": "Sign in to play rated games",
+    "casualHelp": "Doesn't change your rating.",
+    "casualRulesHelp": "Doesn't change your rating, and you can play unofficial rules.",
+    "ratedHelp": "Changes your rating and always follows the rulebook.",
     "createLink": "Create challenge link",
     "create": "Create game",
     "challengeTitle": "Challenge {name}",
     "sendChallenge": "Send challenge",
-    "when": "When",
-    "now": "Now",
-    "schedule": "Schedule",
     "scheduleLogin": "Sign in to schedule a game",
+    "scheduleLater": "Schedule for later",
+    "scheduleLaterHelp": "Pick a day and a time; the game starts on its own.",
     "date": "Date",
     "time": "Time",
     "scheduleHelp": "Your time zone ({zone}). From 15 minutes to 7 days ahead.",
@@ -631,7 +632,17 @@
     "discordUnlinked": "Link your Discord account to post your game in #matchmaking. You come back here with your choices kept.",
     "discordPaused": "You left our Discord server. Join it again to post your games there.",
     "discordLink": "Link Discord",
-    "discordJoin": "Join the Discord"
+    "discordJoin": "Join the Discord",
+    "rules": {
+      "title": "Unofficial rules",
+      "active": "{n} on",
+      "intro": "Variations the community plays, outside the rulebook. Casual games only, and whoever joins sees which are on before playing.",
+      "draft": "Draft",
+      "draftBook": "Rulebook",
+      "draftFree": "Free",
+      "draftBookHelp": "The second player's done ends the draft for both, as in the rulebook.",
+      "reset": "Back to the rulebook"
+    }
   },
   "challenge": {
     "title": "Challenge",

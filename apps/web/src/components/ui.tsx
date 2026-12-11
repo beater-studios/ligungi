@@ -210,6 +210,27 @@ export const SubmitButton = ({ children, disabled = false }: { children: Compone
   </div>
 );
 
+interface DisclosureProps {
+  readonly title: ComponentChildren;
+  /** Beside the title, as a pill: how many of the options inside are on. */
+  readonly badge?: ComponentChildren;
+  /** Under the title: what the options inside are set to, readable while it is closed. */
+  readonly summary?: ComponentChildren;
+  readonly children: ComponentChildren;
+}
+
+/** Options kept out of the way until asked for: a row that opens below itself, saying while closed what is set inside. */
+export const Disclosure = ({ title, badge, summary, children }: DisclosureProps) => (
+  <details class="ligungi-disclosure">
+    <summary class="ligungi-disclosure__summary">
+      <span class="ligungi-disclosure__title">{title}</span>
+      {badge !== undefined && <span class="ligungi-disclosure__badge">{badge}</span>}
+      {summary !== undefined && <span class="ligungi-disclosure__note">{summary}</span>}
+    </summary>
+    <div class="ligungi-disclosure__body">{children}</div>
+  </details>
+);
+
 interface SaveBarProps {
   /** Unsaved changes: the bar stays at the bottom of the screen and offers to drop them. */
   readonly dirty: boolean;

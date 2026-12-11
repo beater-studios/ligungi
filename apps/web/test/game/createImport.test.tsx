@@ -4,7 +4,8 @@
 
 import { Game, formatGameRecord, moveToString, parseFen, toFen } from '@ligungi/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { click, find, findAll, openSite, resetSite, server, submit, type } from '../support/site.tsx';
+import { act } from 'preact/test-utils';
+import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 
@@ -14,6 +15,15 @@ beforeEach(resetSite);
 const choose = async (name: string, label: string) => {
   const input = findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label));
   await click(input);
+};
+
+/** Picks `value` in a select, as the player would. */
+const pick = async (select: HTMLSelectElement, value: string) => {
+  await act(() => {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settle();
 };
 
 const openCreate = async (button: 'Create a game' | 'Play with a friend', account = ALICE as typeof ALICE | null) => {
@@ -67,14 +77,38 @@ describe('creating a game', () => {
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false });
   });
 
-  it('turns a free draft on only for a casual game', async () => {
+  it('offers the unofficial rules, the free draft among them, only for a casual game', async () => {
     server.post('/api/seeks', { seekId: 'seek1' });
     const form = await openCreate('Create a game');
-    expect(find<HTMLInputElement>('#cg-free').disabled).toBe(true);
+    expect(document.querySelector('.ligungi-disclosure')).toBeNull();
     await choose('cg-rated', 'Casual');
-    await click(find('#cg-free'));
+    const rules = find('.ligungi-disclosure');
+    expect(rules.querySelector('.ligungi-disclosure__badge')).toBeNull();
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    expect(rules.querySelector('.ligungi-disclosure__badge')?.textContent).toBe('1 on');
+    expect(rules.querySelector('.ligungi-disclosure__note')?.textContent).toBe('free draft');
+    // Rated games follow the rulebook: going rated turns the free draft off, and back to casual it stays off.
+    await choose('cg-rated', 'Rated');
+    expect(document.querySelector('.ligungi-disclosure')).toBeNull();
+    await choose('cg-rated', 'Casual');
+    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('false');
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
     await submit(form);
     expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ rated: false, freeDraft: true });
+  });
+
+  it('sets a free draft back to the rulebook with one button', async () => {
+    await openCreate('Create a game', null);
+    await pick(find<HTMLSelectElement>('#cg-draft'), 'true');
+    await click(findAll('.ligungi-create__reset')[0]);
+    expect(find<HTMLSelectElement>('#cg-draft').value).toBe('false');
+    expect(document.querySelector('.ligungi-create__reset')).toBeNull();
+  });
+
+  it('has no unofficial rules in the modes with a fixed setup', async () => {
+    await openCreate('Create a game', null);
+    await choose('cg-mode', 'Beginner');
+    expect(document.querySelector('.ligungi-disclosure')).toBeNull();
   });
 
   it('makes a challenge link for a friend and opens it', async () => {

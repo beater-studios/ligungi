@@ -7,6 +7,7 @@ import { QrCode } from '../../components/QrCode.tsx';
 import {
   Checkbox,
   ColorField,
+  Disclosure,
   Field,
   FieldRow,
   OptionCards,
@@ -105,6 +106,23 @@ export const FormsSection = () => {
             </button>
           )}
         </form>
+      </Example>
+      <Example label="Disclosure: options few people need, closed until asked for (the unofficial rules of a casual game); while closed, the pill says how many are on and the line under the title which">
+        <div class="form3" style={{ width: '100%' }}>
+          <Disclosure title="Unofficial rules" badge="1 on" summary="free draft">
+            <Field label="Draft" htmlFor="ds-draft" help="Each player places pieces until declaring done; the draft ends only when both are done.">
+              <Select
+                id="ds-draft"
+                value="free"
+                options={[
+                  { value: 'book', label: 'Rulebook' },
+                  { value: 'free', label: 'Free' },
+                ]}
+                onChange={() => undefined}
+              />
+            </Field>
+          </Disclosure>
+        </div>
       </Example>
       <Example label="Settings rows (SettingRow + Toggle, OptionCards for choices), as on the preferences page">
         <div class="form3" style={{ width: '100%' }}>

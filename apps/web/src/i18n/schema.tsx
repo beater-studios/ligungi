@@ -195,6 +195,7 @@ export const SCHEMA = {
   'friends.login': rich<[]>(AUTH),
   'friends.summary': rich<[n: number, online: number]>({ strong, online: onlineCount }, 'n', 'online'),
 
+  'create.rules.active': text<[n: number]>('n'),
   'info.updated': text<[date: string]>('date'),
   'press.downloadLabel': text<[name: string, size: string]>('name', 'size'),
   'press.themed': text<[name: string, theme: string]>('name', 'theme'),

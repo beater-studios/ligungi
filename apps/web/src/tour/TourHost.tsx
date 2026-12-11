@@ -11,8 +11,14 @@ import { icons } from '../icons.ts';
 import { closeTour, finishTour, goToStep, startTour, tourState } from './tour.ts';
 import { TOURS, stepTarget, stepText, tourSteps, type TourId } from './tours.ts';
 
-/** How long a step waits for its element to appear (a list still loading) before the tour moves past it. */
-const WAIT_MS = 3000;
+/**
+ * How long a step waits for its element before the tour moves past it: the first, while the page loads; the others only
+ * for what a click just opened, since a page in another state (an Arena under way) shows other blocks.
+ */
+const FIRST_WAIT_MS = 3000;
+const WAIT_MS = 1000;
+/** Room the card needs above or below the element; with less on both sides (a tall section) it sits at the bottom. */
+const CARD_ROOM = 230;
 /** Room around the highlighted element, and between it and the card. */
 const PAD = 6;
 const GAP = 14;
@@ -45,7 +51,8 @@ const cardPlace = (box: Box) => {
   const left = clamp(box.left + box.width / 2 - cardWidth / 2, 12, width - cardWidth - 12);
   const arrowLeft = clamp(box.left + box.width / 2 - left, 20, cardWidth - 20);
   const room = height - (box.top + box.height);
-  return room >= 260 || room > box.top
+  if (room < CARD_ROOM && box.top < CARD_ROOM) return { style: { bottom: 12, right: 24, width: cardWidth }, arrow: null };
+  return room >= CARD_ROOM || room > box.top
     ? { style: { top: box.top + box.height + GAP, left, width: cardWidth }, arrow: { side: 'top', left: arrowLeft } }
     : { style: { bottom: height - box.top + GAP, left, width: cardWidth }, arrow: { side: 'bottom', left: arrowLeft } };
 };
@@ -60,7 +67,7 @@ export const TourHost = () => {
   const running = state?.kind === 'running' ? state : null;
   // Leaving the tour's page (a link in the page, the browser's back button) ends it.
   useEffect(() => {
-    if (running && path !== TOURS[running.id].path) closeTour();
+    if (running && !TOURS[running.id].at.test(path)) closeTour();
   }, [path]);
   if (state?.kind === 'offer') return <Offer />;
   if (running) return <Step key={`${running.id}:${running.step}`} id={running.id} step={running.step} />;
@@ -106,9 +113,13 @@ const Step = ({ id, step }: { id: TourId; step: number }) => {
     const look = () => {
       const found = stepTarget(current);
       if (found) {
-        found.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+        // Centred when it fits; a tall element (a whole section) shows from its top, under the sticky header.
+        const rect = found.getBoundingClientRect();
+        const tall = rect.height > window.innerHeight * 0.55;
+        const top = window.scrollY + rect.top - (tall ? 72 : (window.innerHeight - rect.height) / 2);
+        window.scrollTo({ top: Math.max(0, top), behavior: reducedMotion() ? 'auto' : 'smooth' });
         setTarget(found);
-      } else if (Date.now() - began > WAIT_MS) {
+      } else if (Date.now() - began > (step === 0 ? FIRST_WAIT_MS : WAIT_MS)) {
         if (last) closeTour();
         else goToStep(step + 1);
       } else timer = window.setTimeout(look, 50);
@@ -159,6 +170,10 @@ const Step = ({ id, step }: { id: TourId; step: number }) => {
 
   if (!text) return null;
   const place = box ? cardPlace(box) : null;
+  // Back goes to the last earlier step still on the page: one the page no longer shows (the form of a game that has
+  // started, a block of an Arena in another state) would only skip forward again.
+  let previous = step - 1;
+  while (previous >= 0 && stepTarget(steps[previous]!) === null) previous--;
   const progress = t.tour.progress(step + 1, steps.length);
   return (
     <div class="ligungi-tour">
@@ -194,17 +209,19 @@ const Step = ({ id, step }: { id: TourId; step: number }) => {
           <p id="tour-step-text">{text.text}</p>
           {current.action && text.hint && <p class="ligungi-tour__hint">{text.hint}</p>}
           <div class="ligungi-tour__buttons">
-            {step > 0 && (
-              <button type="button" class="button button-empty" onClick={() => goToStep(step - 1)}>
+            {previous >= 0 && (
+              <button type="button" class="button button-empty" onClick={() => goToStep(previous)}>
                 {t.tour.back}
               </button>
             )}
             {last ? (
               <>
-                <a class="button" href="/lessons" onClick={() => finishTour(id)}>
-                  {t.tour.lessons}
-                </a>
-                <button type="button" class="button button-empty" ref={primary} onClick={() => finishTour(id)}>
+                {TOURS[id].lessons && (
+                  <a class="button" href="/lessons" onClick={() => finishTour(id)}>
+                    {t.tour.lessons}
+                  </a>
+                )}
+                <button type="button" class={TOURS[id].lessons ? 'button button-empty' : 'button'} ref={primary} onClick={() => finishTour(id)}>
                   {t.tour.finish}
                 </button>
               </>

@@ -24,8 +24,9 @@ export const doneTours = createStore<readonly TourId[]>(readDone());
 /** Right after signing up: offers the first tour, which the player may start or put off. */
 export const offerTour = (): void => tourState.set({ kind: 'offer' });
 
+/** Goes to the tour's page first, unless the player is already on one it runs on (a puzzle stays the one shown). */
 export const startTour = (id: TourId): void => {
-  navigate(TOURS[id].path);
+  if (!TOURS[id].at.test(window.location.pathname)) navigate(TOURS[id].path);
   tourState.set({ kind: 'running', id, step: 0 });
 };
 

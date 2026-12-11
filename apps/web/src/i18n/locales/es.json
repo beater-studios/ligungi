@@ -2797,7 +2797,7 @@
           },
           "menu": {
             "title": "El menú",
-            "text": "Jugar, problemas, aprender, la comunidad, partidas en vivo y las herramientas, cada uno con sus páginas."
+            "text": "Jugar, Puzzles, Aprender, Comunidad, Ver y Herramientas, cada uno con sus páginas."
           },
           "bell": {
             "title": "Notificaciones",
@@ -2810,6 +2810,150 @@
           "tours": {
             "title": "Recorridos del sitio",
             "text": "Este recorrido y los de las otras páginas están aquí. Para aprender las reglas del Gungi, las lecciones las enseñan jugando."
+          }
+        }
+      },
+      "game": {
+        "title": "Una partida",
+        "text": "El tablero, las piezas en la mano, el draft, la lista de jugadas y las acciones de la partida, en una partida contra la computadora.",
+        "page": "Jugar contra la computadora",
+        "steps": {
+          "level": {
+            "title": "La fuerza de la computadora",
+            "text": "Desde el nivel 1, que juega casi al azar, hasta el nivel 5, que piensa algunas jugadas por delante."
+          },
+          "mode": {
+            "title": "El modo",
+            "text": "Introducción y Principiante empiezan desde una posición armada. Intermedio y Avanzado empiezan con el draft, en el que cada jugador arma su ejército."
+          },
+          "play": {
+            "title": "Empezar",
+            "text": "Con el reloj y tu color elegidos más abajo, la partida empieza.",
+            "hint": "Haz clic en Empezar para continuar."
+          },
+          "board": {
+            "title": "El tablero",
+            "text": "Haz clic en una pieza y luego en el destino. Las piezas se apilan en torres, y cuanto más alta está una pieza, más lejos llega."
+          },
+          "hand": {
+            "title": "Piezas en la mano",
+            "text": "Colocar una pieza de la mano en el tablero también es una jugada. En los modos con draft, armas tu ejército desde aquí."
+          },
+          "panels": {
+            "title": "El panel de la torre",
+            "text": "Pasa el ratón o toca una casilla para ver su torre, de arriba abajo. En el draft también muestra cuántas piezas le quedan por colocar a cada jugador."
+          },
+          "moves": {
+            "title": "Las jugadas",
+            "text": "Todas las jugadas de la partida. Vuelve para ver una posición anterior, gira el tablero o abre la partida en el análisis."
+          },
+          "controls": {
+            "title": "Acciones de la partida",
+            "text": "Aquí, deshacer una jugada. Contra una persona, también es aquí donde ofreces tablas, abandonas o pides la revancha."
+          }
+        }
+      },
+      "train": {
+        "title": "Entrenar",
+        "text": "Los puzzles: el objetivo, jugar la solución, los temas y los modos contra el reloj.",
+        "page": "Puzzles",
+        "steps": {
+          "task": {
+            "title": "El objetivo",
+            "text": "Lo que pide el puzzle (un mate en pocas jugadas, ganar material) y quién juega."
+          },
+          "board": {
+            "title": "Juega la solución",
+            "text": "Haz la jugada en el tablero; el rival responde. Una jugada equivocada cuesta un intento, no el puzzle."
+          },
+          "controls": {
+            "title": "¿Atascado?",
+            "text": "Mira la solución o inténtalo de nuevo desde el principio."
+          },
+          "filters": {
+            "title": "Temas y modos",
+            "text": "Entrena un tipo de puzzle, o un modo, cada vez."
+          },
+          "runs": {
+            "title": "Más formas de entrenar",
+            "text": "El puzzle del día, Streak (hasta el primer error), Storm (contra el reloj) y Racer (contra otros jugadores)."
+          }
+        }
+      },
+      "analysis": {
+        "title": "Análisis",
+        "text": "El tablero de análisis: jugadas libres, variantes, los controles y las herramientas para cargar y guardar posiciones.",
+        "page": "Análisis",
+        "steps": {
+          "board": {
+            "title": "Tablero libre",
+            "text": "Juega las jugadas de los dos lados para probar ideas; nada aquí cuenta como partida."
+          },
+          "moves": {
+            "title": "Jugadas y variantes",
+            "text": "Jugar otra jugada desde una posición anterior abre una variante, guardada junto a la línea principal."
+          },
+          "controls": {
+            "title": "Controles",
+            "text": "Girar el tablero, deshacer, dibujar flechas y moverte por las jugadas."
+          },
+          "tools": {
+            "title": "Posiciones y registros",
+            "text": "Una posición nueva en cualquier modo, un FEN para pegar o copiar, una partida para importar y la exportación de lo que jugaste."
+          }
+        }
+      },
+      "arena": {
+        "title": "Arena y temporadas",
+        "text": "La Arena semanal: cuándo es, cómo puntúa, cómo entrar y la clasificación.",
+        "page": "Arena",
+        "steps": {
+          "info": {
+            "title": "La Arena de la semana",
+            "text": "Su modo, su reloj y su duración, y la temporada para la que cuenta."
+          },
+          "how": {
+            "title": "Cómo funciona",
+            "text": "Te emparejan de nuevo en cuanto termina tu partida. Las victorias seguidas valen más, y puedes pausar entre partidas."
+          },
+          "join": {
+            "title": "Entrar",
+            "text": "Entra antes de que empiece o mientras se juega; aquí también pausas y vuelves."
+          },
+          "facts": {
+            "title": "Jugadores y premios",
+            "text": "Cuántos jugadores necesita para empezar y los trofeos de los mejores."
+          },
+          "players": {
+            "title": "Quién juega",
+            "text": "Los jugadores que entraron y, una vez empezada, la clasificación con los resultados de cada uno."
+          }
+        }
+      },
+      "settings": {
+        "title": "Preferencias",
+        "text": "El aspecto del tablero y las piezas, sonidos y notificaciones, cómo se escriben las jugadas y accesibilidad.",
+        "page": "Preferencias",
+        "steps": {
+          "menu": {
+            "title": "Tu configuración",
+            "text": "Las preferencias y, con una cuenta, tu perfil, la privacidad, la seguridad y tus datos."
+          },
+          "appearance": {
+            "title": "Aspecto",
+            "text": "Tema, tablero, piezas y colores, con una vista previa al lado."
+          },
+          "game": {
+            "title": "Durante la partida",
+            "text": "Confirmar jugadas, sonidos, notificaciones y cómo un toque en una torre la muestra."
+          },
+          "record": {
+            "title": "Cómo se escriben las jugadas",
+            "text": "La notación, los nombres de las piezas y lo que muestra la lista de jugadas."
+          },
+          "accessibility": {
+            "title": "Accesibilidad",
+            "text": "El modo para lectores de pantalla, las jugadas leídas en voz alta y más. Todo se guarda en cuanto lo cambias."
           }
         }
       }

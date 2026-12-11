@@ -4,12 +4,34 @@
 
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
+import { click, computer, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, me } from '../support/fixtures.ts';
 import { loadAllLanguages, messagesFor } from '../../src/i18n/index.ts';
 import { LANGS } from '../../src/i18n/languages.ts';
 import { startTour, tourState } from '../../src/tour/tour.ts';
-import { TOUR_IDS, TOURS, stepTarget, stepText } from '../../src/tour/tours.ts';
+import { TOUR_IDS, TOURS, stepTarget, stepText, type TourId } from '../../src/tour/tours.ts';
+import { legalMoves, moveToString, parseFen } from '@ligungi/engine';
+import { PUZZLES } from '@ligungi/content/puzzles';
+import type { ArenaView } from '@ligungi/protocol';
+
+const ARENA: ArenaView = {
+  id: 'arena001',
+  status: 'created',
+  mode: 'advanced',
+  timeControl: { initial: 600, increment: 5 },
+  rated: true,
+  durationMinutes: 120,
+  minPlayers: 4,
+  startsAt: Date.now() + 86_400_000,
+  startedAt: null,
+  endsAt: null,
+  finishedAt: null,
+  season: 'S0',
+  players: 0,
+  standings: [],
+  games: [],
+  you: { joined: false, paused: false, game: null },
+};
 
 beforeEach(resetSite);
 
@@ -124,16 +146,84 @@ describe('the site tours', () => {
     expect(localStorage.getItem('ligungi.tours')).toBeNull();
   });
 
-  it('has the words of every step in each language, and finds every element it lights on its page', async () => {
+  it('has the words of every step in each language, and finds every element of the first tour on its page', async () => {
     await loadAllLanguages();
     for (const id of TOUR_IDS)
-      for (const lang of LANGS) for (const step of TOURS[id].steps) expect(stepText(messagesFor(lang), id, step), `${lang} ${step.id}`).toBeDefined();
+      for (const lang of LANGS) for (const step of TOURS[id].steps) expect(stepText(messagesFor(lang), id, step), `${lang} ${id} ${step.id}`).toBeDefined();
     home();
-    for (const id of TOUR_IDS) {
-      await openSite(TOURS[id].path, { account: ALICE });
-      await settle();
-      for (const step of TOURS[id].steps) expect(stepTarget(step), step.id).not.toBeNull();
+    await openSite(TOURS.start.path, { account: ALICE });
+    await settle();
+    for (const step of TOURS.start.steps) expect(stepTarget(step), step.id).not.toBeNull();
+  });
+
+  /** Runs a tour from its first step, checking each title, clicking where a step asks and Next elsewhere, then Done. */
+  const walk = async (id: TourId, titles: readonly string[]) => {
+    act(() => startTour(id));
+    await settle(10);
+    for (const [index, expected] of titles.entries()) {
+      expect(title(), `step ${index + 1}`).toBe(expected);
+      const step = TOURS[id].steps[index]!;
+      if (index === titles.length - 1) await click(button('Done'));
+      else if (step.action) await click(stepTarget(step));
+      else await click(button('Next'));
+      await settle(10);
     }
+    expect(card()).toBeNull();
+    expect(JSON.parse(localStorage.getItem('ligungi.tours') ?? '[]')).toContain(id);
+  };
+
+  it('plays a game against the computer through its tour, from the form to the game', async () => {
+    computer.answer = ({ fen }) => moveToString(legalMoves(parseFen(fen))[0]!);
+    await openSite('/computer');
+    await walk('game', ["The computer's strength", 'The mode', 'Start', 'The board', 'Pieces in hand', 'The tower panel', 'The moves', 'Game actions']);
+  });
+
+  it('goes back only to steps still on the page: none once the game has started, and over a block the Arena no longer shows', async () => {
+    computer.answer = ({ fen }) => moveToString(legalMoves(parseFen(fen))[0]!);
+    await openSite('/computer');
+    act(() => startTour('game'));
+    await settle(10);
+    await click(button('Next'));
+    await click(button('Next'));
+    await click(stepTarget(TOURS.game.steps[2]!));
+    await settle(10);
+    expect(title()).toBe('The board');
+    expect(button('Back')).toBeUndefined();
+    await click(button('Next'));
+    await click(button('Back'));
+    expect(title()).toBe('The board');
+
+    server.get('/api/arena', { current: { ...ARENA, status: 'started', startedAt: Date.now(), endsAt: Date.now() + 3_600_000 }, recent: [] });
+    await openSite('/arena', { account: ALICE });
+    await settle(10);
+    act(() => startTour('arena'));
+    await settle(10);
+    while (title() !== 'Who plays') {
+      await click(button('Next'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 1100)));
+      await settle();
+    }
+    expect(document.querySelector('.ligungi-arena__facts')).toBeNull();
+    await click(button('Back'));
+    expect(title()).toBe('Join');
+  });
+
+  it('walks through the puzzles, the analysis board, the Arena and the preferences', async () => {
+    server.get('/api/puzzles/next', { id: PUZZLES[0]!.id }).get('/api/puzzles/:id', (_, { id = '' }) => ({ id, rating: 1500, plays: 3, attempt: null }));
+    await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    await walk('train', ['The goal', 'Play the solution', 'Stuck?', 'Themes and modes', 'More ways to train']);
+
+    await openSite('/analysis');
+    await walk('analysis', ['Free board', 'Moves and variations', 'Controls', 'Positions and records']);
+
+    server.get('/api/arena', { current: ARENA, recent: [] });
+    await openSite('/arena', { account: ALICE });
+    await settle(10);
+    await walk('arena', ["This week's Arena", 'How it works', 'Join', 'Players and prizes', 'Who plays']);
+
+    await openSite('/settings');
+    await walk('settings', ['Your settings', 'Appearance', 'During a game', 'How moves are written', 'Accessibility']);
   });
 });
 

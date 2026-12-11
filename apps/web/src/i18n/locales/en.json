@@ -2797,7 +2797,7 @@
           },
           "menu": {
             "title": "The menu",
-            "text": "Play, puzzles, learning, the community, live games and the tools, each with its pages."
+            "text": "Play, Puzzles, Learn, Community, Watch and Tools, each with its pages."
           },
           "bell": {
             "title": "Notifications",
@@ -2810,6 +2810,150 @@
           "tours": {
             "title": "Site tours",
             "text": "This tour and the ones for other pages live here. To learn the rules of Gungi, the lessons teach them as you play."
+          }
+        }
+      },
+      "game": {
+        "title": "A game",
+        "text": "The board, the pieces in hand, the draft, the move list and the actions of a game, in a game against the computer.",
+        "page": "Play the computer",
+        "steps": {
+          "level": {
+            "title": "The computer's strength",
+            "text": "From level 1, which plays almost at random, to level 5, which looks a few moves ahead."
+          },
+          "mode": {
+            "title": "The mode",
+            "text": "Introductory and Beginner start from a set position. Intermediate and Advanced start with the draft, where each player sets up their army."
+          },
+          "play": {
+            "title": "Start",
+            "text": "With the clock and your color chosen below, the game starts.",
+            "hint": "Click Start to continue."
+          },
+          "board": {
+            "title": "The board",
+            "text": "Click a piece and then where it goes. Pieces stack into towers, and the higher a piece stands, the further it reaches."
+          },
+          "hand": {
+            "title": "Pieces in hand",
+            "text": "Placing a piece from your hand on the board is also a move. In the modes with a draft, you set up your army from here."
+          },
+          "panels": {
+            "title": "The tower panel",
+            "text": "Hover or tap a square to see its tower, top to bottom. In a draft it also shows how many pieces each player has left to place."
+          },
+          "moves": {
+            "title": "The moves",
+            "text": "Every move of the game. Go back to see an earlier position, flip the board or open the game in the analysis."
+          },
+          "controls": {
+            "title": "Game actions",
+            "text": "Here, take back a move. Against a person this is also where you offer a draw, resign or ask for a rematch."
+          }
+        }
+      },
+      "train": {
+        "title": "Training",
+        "text": "Puzzles: the goal, playing the solution, the themes and the timed modes.",
+        "page": "Puzzles",
+        "steps": {
+          "task": {
+            "title": "The goal",
+            "text": "What the puzzle asks (a mate in a few moves, winning material) and who plays."
+          },
+          "board": {
+            "title": "Play the solution",
+            "text": "Make the move on the board; the opponent answers. A wrong move costs a try, not the puzzle."
+          },
+          "controls": {
+            "title": "Stuck?",
+            "text": "Show the solution or try again from the start."
+          },
+          "filters": {
+            "title": "Themes and modes",
+            "text": "Train one kind of puzzle, or one mode, at a time."
+          },
+          "runs": {
+            "title": "More ways to train",
+            "text": "The puzzle of the day, Streak (until the first mistake), Storm (against the clock) and Racer (against other players)."
+          }
+        }
+      },
+      "analysis": {
+        "title": "Analysis",
+        "text": "The analysis board: free moves, variations, the controls and the tools to load and save positions.",
+        "page": "Analysis",
+        "steps": {
+          "board": {
+            "title": "Free board",
+            "text": "Play the moves of both sides to try out ideas; nothing here counts for a game."
+          },
+          "moves": {
+            "title": "Moves and variations",
+            "text": "Playing another move from an earlier position starts a variation, kept beside the main line."
+          },
+          "controls": {
+            "title": "Controls",
+            "text": "Flip the board, take back, draw arrows and step through the moves."
+          },
+          "tools": {
+            "title": "Positions and records",
+            "text": "A new position in any mode, a FEN to paste or copy, a game to import, and the export of what you played."
+          }
+        }
+      },
+      "arena": {
+        "title": "Arena and seasons",
+        "text": "The weekly Arena: when it is, how it scores, how to join and the standings.",
+        "page": "Arena",
+        "steps": {
+          "info": {
+            "title": "This week's Arena",
+            "text": "Its mode, clock and length, and the season it counts for."
+          },
+          "how": {
+            "title": "How it works",
+            "text": "You are paired again as soon as your game ends. Wins score more in a row, and you can pause between games."
+          },
+          "join": {
+            "title": "Join",
+            "text": "Join before it starts or while it runs; here you also pause and come back."
+          },
+          "facts": {
+            "title": "Players and prizes",
+            "text": "How many players it needs to start, and the trophies for the best."
+          },
+          "players": {
+            "title": "Who plays",
+            "text": "The players who joined, and once it starts, the standings with each player's results."
+          }
+        }
+      },
+      "settings": {
+        "title": "Preferences",
+        "text": "The look of the board and pieces, sounds and notifications, how moves are written, and accessibility.",
+        "page": "Preferences",
+        "steps": {
+          "menu": {
+            "title": "Your settings",
+            "text": "The preferences, and with an account your profile, privacy, security and data."
+          },
+          "appearance": {
+            "title": "Appearance",
+            "text": "Theme, board, pieces and colors, with a preview beside them."
+          },
+          "game": {
+            "title": "During a game",
+            "text": "Confirming moves, sounds, notifications and how a tap on a tower shows it."
+          },
+          "record": {
+            "title": "How moves are written",
+            "text": "The notation, piece names and what the move list shows."
+          },
+          "accessibility": {
+            "title": "Accessibility",
+            "text": "The screen reader mode, moves read aloud and more. Everything is saved as you change it."
           }
         }
       }

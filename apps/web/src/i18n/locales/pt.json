@@ -2797,7 +2797,7 @@
           },
           "menu": {
             "title": "O menu",
-            "text": "Jogar, problemas, aprender, a comunidade, partidas ao vivo e as ferramentas, cada um com as suas páginas."
+            "text": "Jogar, Puzzles, Aprender, Comunidade, Assistir e Ferramentas, cada um com as suas páginas."
           },
           "bell": {
             "title": "Notificações",
@@ -2810,6 +2810,150 @@
           "tours": {
             "title": "Tours do site",
             "text": "Este tour e os das outras páginas ficam aqui. Para aprender as regras do Gungi, as lições ensinam jogando."
+          }
+        }
+      },
+      "game": {
+        "title": "Uma partida",
+        "text": "O tabuleiro, as peças na mão, o draft, a lista de lances e as ações da partida, numa partida contra o computador.",
+        "page": "Jogar contra o computador",
+        "steps": {
+          "level": {
+            "title": "A força do computador",
+            "text": "Do nível 1, que joga quase ao acaso, ao nível 5, que pensa alguns lances à frente."
+          },
+          "mode": {
+            "title": "O modo",
+            "text": "Introdução e Iniciante começam de uma posição montada. Intermediário e Avançado começam pelo draft, em que cada jogador monta o seu exército."
+          },
+          "play": {
+            "title": "Começar",
+            "text": "Com o relógio e a sua cor escolhidos mais abaixo, a partida começa.",
+            "hint": "Clique em Começar para continuar."
+          },
+          "board": {
+            "title": "O tabuleiro",
+            "text": "Clique numa peça e depois no destino. As peças se empilham em torres, e quanto mais alta a peça, mais longe ela alcança."
+          },
+          "hand": {
+            "title": "Peças na mão",
+            "text": "Colocar uma peça da mão no tabuleiro também é um lance. Nos modos com draft, você monta o seu exército daqui."
+          },
+          "panels": {
+            "title": "O painel da torre",
+            "text": "Passe o mouse ou toque numa casa para ver a torre dela, de cima para baixo. No draft, ele também mostra quantas peças cada jogador ainda tem para colocar."
+          },
+          "moves": {
+            "title": "Os lances",
+            "text": "Todos os lances da partida. Volte para ver uma posição anterior, gire o tabuleiro ou abra a partida na análise."
+          },
+          "controls": {
+            "title": "Ações da partida",
+            "text": "Aqui, voltar um lance. Contra uma pessoa, é aqui também que você propõe empate, desiste ou pede revanche."
+          }
+        }
+      },
+      "train": {
+        "title": "Treinar",
+        "text": "Os puzzles: o objetivo, jogar a solução, os temas e os modos contra o relógio.",
+        "page": "Puzzles",
+        "steps": {
+          "task": {
+            "title": "O objetivo",
+            "text": "O que o puzzle pede (um mate em poucos lances, ganhar material) e quem joga."
+          },
+          "board": {
+            "title": "Jogue a solução",
+            "text": "Faça o lance no tabuleiro; o adversário responde. Um lance errado custa uma tentativa, não o puzzle."
+          },
+          "controls": {
+            "title": "Travou?",
+            "text": "Veja a solução ou tente de novo desde o início."
+          },
+          "filters": {
+            "title": "Temas e modos",
+            "text": "Treine um tipo de puzzle, ou um modo, de cada vez."
+          },
+          "runs": {
+            "title": "Outros jeitos de treinar",
+            "text": "O puzzle do dia, o Streak (até o primeiro erro), o Storm (contra o relógio) e o Racer (contra outros jogadores)."
+          }
+        }
+      },
+      "analysis": {
+        "title": "Análise",
+        "text": "O tabuleiro de análise: lances livres, variantes, os controles e as ferramentas para carregar e salvar posições.",
+        "page": "Análise",
+        "steps": {
+          "board": {
+            "title": "Tabuleiro livre",
+            "text": "Jogue os lances dos dois lados para testar ideias; nada aqui conta como partida."
+          },
+          "moves": {
+            "title": "Lances e variantes",
+            "text": "Jogar outro lance a partir de uma posição anterior abre uma variante, guardada ao lado da linha principal."
+          },
+          "controls": {
+            "title": "Controles",
+            "text": "Girar o tabuleiro, voltar um lance, desenhar setas e andar pelos lances."
+          },
+          "tools": {
+            "title": "Posições e registros",
+            "text": "Uma posição nova em qualquer modo, um FEN para colar ou copiar, uma partida para importar e a exportação do que você jogou."
+          }
+        }
+      },
+      "arena": {
+        "title": "Arena e temporadas",
+        "text": "A Arena semanal: quando acontece, como pontua, como entrar e a classificação.",
+        "page": "Arena",
+        "steps": {
+          "info": {
+            "title": "A Arena da semana",
+            "text": "O modo, o relógio e a duração, e a temporada em que ela conta."
+          },
+          "how": {
+            "title": "Como funciona",
+            "text": "Você é pareado de novo assim que a sua partida termina. Vitórias seguidas valem mais, e você pode pausar entre as partidas."
+          },
+          "join": {
+            "title": "Entrar",
+            "text": "Entre antes de começar ou durante a Arena; é aqui também que você pausa e volta."
+          },
+          "facts": {
+            "title": "Jogadores e prêmios",
+            "text": "Quantos jogadores ela precisa para começar e os troféus dos melhores."
+          },
+          "players": {
+            "title": "Quem joga",
+            "text": "Os jogadores que entraram e, depois do início, a classificação com os resultados de cada um."
+          }
+        }
+      },
+      "settings": {
+        "title": "Preferências",
+        "text": "A aparência do tabuleiro e das peças, sons e notificações, como os lances aparecem e acessibilidade.",
+        "page": "Preferências",
+        "steps": {
+          "menu": {
+            "title": "Suas configurações",
+            "text": "As preferências e, com conta, o seu perfil, a privacidade, a segurança e os seus dados."
+          },
+          "appearance": {
+            "title": "Aparência",
+            "text": "Tema, tabuleiro, peças e cores, com uma prévia ao lado."
+          },
+          "game": {
+            "title": "Durante a partida",
+            "text": "Confirmação de lances, sons, notificações e como um toque numa torre a mostra."
+          },
+          "record": {
+            "title": "Como os lances aparecem",
+            "text": "A notação, os nomes das peças e o que a lista de lances mostra."
+          },
+          "accessibility": {
+            "title": "Acessibilidade",
+            "text": "O modo para leitores de tela, os lances lidos em voz alta e mais. Tudo fica salvo assim que você muda."
           }
         }
       }

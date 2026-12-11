@@ -160,6 +160,22 @@ describe('the home page', () => {
     expect(strips[1]!.textContent).toContain("opponent's turn");
   });
 
+  it('says "your turn" to both players while they build a blind draft, until each confirms', async () => {
+    server.get('/api/lobby', lobby([]));
+    await openSite('/learn', { account: BOB });
+    const blind = (waitingOn: ('white' | 'black')[]) =>
+      gameSummary({ id: 'blind001', status: 'started', outcome: null, endedAt: null, turn: 'white', waitingOn, daysPerMove: 3, deadlineIn: 86_400_000 });
+    server.get('/api/me', me(BOB, { playing: [blind(['white', 'black'])] }));
+    await act(() => navigate('/'));
+    await settle();
+    expect(find('.ligungi-live-strip').classList.contains('is-my-turn')).toBe(true);
+    server.get('/api/me', me(BOB, { playing: [blind(['white'])] }));
+    await act(() => navigate('/learn'));
+    await act(() => navigate('/'));
+    await settle();
+    expect(find('.ligungi-live-strip').textContent).toContain("opponent's turn");
+  });
+
   it('pauses the live game, which then keeps its board and clocks until resumed', async () => {
     const live = (id: string) =>
       gameSummary({ id, status: 'started', outcome: null, endedAt: null, clock: { white: 300_000, black: 300_000, running: 'white' } });

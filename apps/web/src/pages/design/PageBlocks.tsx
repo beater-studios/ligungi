@@ -307,6 +307,7 @@ export const PageBlocksSection = () => (
               daysPerMove: null,
               deadlineIn: null,
               turn: 'white',
+              waitingOn: ['white'],
               voided: false,
               arena: null,
             },

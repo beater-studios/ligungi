@@ -668,6 +668,7 @@ export class GameHistory {
       daysPerMove: row.days_per_move,
       deadlineIn: null,
       turn: null,
+      waitingOn: [],
       voided: row.voided === 1,
       arena: row.arena_id,
     };

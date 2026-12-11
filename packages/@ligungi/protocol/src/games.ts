@@ -102,6 +102,11 @@ export interface GameSummary {
   readonly deadlineIn: number | null;
   /** Whose move it is; `null` once the game is over. */
   readonly turn: Color | null;
+  /**
+   * The players the game waits on: the one to move, or both in a blind draft still being built (each until they
+   * confirm theirs); empty once the game is over. Lists say "your turn" from this, not from `turn`.
+   */
+  readonly waitingOn: readonly Color[];
   readonly voided: boolean;
   /** The Arena this game was paired in, if any. */
   readonly arena: string | null;

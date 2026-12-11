@@ -92,6 +92,7 @@ export const gameSummary = (overrides: Partial<GameSummary> = {}): GameSummary =
   daysPerMove: null,
   deadlineIn: null,
   turn: null,
+  waitingOn: overrides.turn ? [overrides.turn] : [],
   voided: false,
   arena: null,
   ...overrides,

@@ -5,7 +5,8 @@ import { opposite } from '@ligungi/engine';
 import { DAY_MS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { incoming, noticeName, noticePath, noticeText, notices, turns } from '../game/challenges.ts';
+import { incoming, noticeName, noticePath, noticeText, notices, turns, waitingColor } from '../game/challenges.ts';
+import { session } from '../core/session.ts';
 import { formatClock, modeText, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
@@ -98,7 +99,8 @@ const Item = ({ challenge, onError }: { challenge: ChallengeView; onError: (mess
 /** A correspondence game waiting for the viewer's move: the opponent and how long is left, in warning color on the last day. */
 const Turn = ({ game }: { game: GameSummary }) => {
   const t = useT();
-  const opponent = playerName(t, game.players[opposite(game.turn ?? 'white')]);
+  const { user } = useStore(session);
+  const opponent = playerName(t, game.players[opposite(waitingColor(game, user?.id ?? null) ?? game.turn ?? 'white')]);
   const urgent = game.deadlineIn !== null && game.deadlineIn < DAY_MS;
   return (
     <li class="ligungi-bell__item ligungi-bell__item--turn">

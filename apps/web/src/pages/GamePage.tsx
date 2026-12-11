@@ -100,7 +100,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
         const { notation, pieceNames } = prefs.get();
         const t = getT();
         const text = moveText(notation, played, last, t, pieceNamesFor(t, pieceNames));
-        notify(turnNotice({ ...view, turn: me }, getT().notify.lastMove(text)));
+        notify(turnNotice(view, me, getT().notify.lastMove(text)));
       }
     }
     if (before.status === 'started' && view.status !== 'started') {

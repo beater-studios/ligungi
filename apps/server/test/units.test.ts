@@ -277,12 +277,15 @@ describe('correspondence draft queue', () => {
       const { db, users, options, room } = blindRoom(null);
       expect(room.view('w', null).blindReady).toEqual({ white: false, black: false });
       expect(room.waitingOn()).toEqual(['white', 'black']);
+      // The game lists wait on both too, so neither player reads "opponent's turn".
+      expect(room.summary().waitingOn).toEqual(['white', 'black']);
       // Nobody has a turn: moves go through each player's own draft.
       expect(room.move('white', 'M*e1', 0)).toBe('invalidMove');
       expect(room.queue('white', ['M*e1', 'P*d1', 'P*f1', 'done'])).toBeNull();
       expect(room.view('b', null).draftQueue).toEqual([]);
       expect(room.view('b', null).blindReady).toEqual({ white: true, black: false });
       expect(room.waitingOn()).toEqual(['black']);
+      expect(room.summary().waitingOn).toEqual(['black']);
       expect(room.plies).toBe(0);
       // A restart keeps both drafts as they were.
       const restored = new Games(db, users, options).get(room.id)!;
@@ -290,6 +293,7 @@ describe('correspondence draft queue', () => {
       expect(restored.queue('black', ['M*e9', 'done'])).toBeNull();
       expect(restored.game.moves.map(moveToString)).toEqual(['M*e1', 'M*e9', 'P*d1', 'done', 'P*f1', 'done']);
       expect(restored.game.position.phase).toBe('play');
+      expect(restored.summary().waitingOn).toEqual([restored.game.position.turn]);
       expect(restored.view('w', null).blindReady).toBeNull();
       expect(restored.view('w', null).draftQueue).toEqual([]);
       db.close();

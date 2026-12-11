@@ -649,6 +649,7 @@ export class GameRoom {
       daysPerMove: this.daysPerMove,
       deadlineIn: this.deadline === null ? null : Math.max(0, this.deadline - this.#hooks.now()),
       turn: this.status === 'started' ? this.game.position.turn : null,
+      waitingOn: this.waitingOn(),
       voided: this.voided,
       arena: this.arena,
     };

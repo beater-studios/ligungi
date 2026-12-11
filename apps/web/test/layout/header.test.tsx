@@ -252,6 +252,17 @@ describe('the notification bell', () => {
     expect(server.callsTo('/api/notices/read', 'POST')).toHaveLength(1);
   });
 
+  it('names the opponent of a blind draft being built, where the game waits on both players', async () => {
+    await openSite('/learn', { account: BOB });
+    server.push({
+      t: 'turns',
+      games: [gameSummary({ id: 'blind001', status: 'started', outcome: null, endedAt: null, turn: 'white', waitingOn: ['white', 'black'], daysPerMove: 3 })],
+    });
+    await settle();
+    await click(bell());
+    expect(find('.ligungi-bell').textContent).toContain('Your turn against alice');
+  });
+
   it('accepts a challenge and opens its game, or declines it, and says why when that fails', async () => {
     server
       .post('/api/challenges/:id/accept', { gameId: 'newgame1' })

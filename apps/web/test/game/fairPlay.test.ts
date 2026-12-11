@@ -25,6 +25,7 @@ const summary = (position: Position, over: Partial<GameSummary> = {}): GameSumma
   daysPerMove: null,
   deadlineIn: null,
   turn: position.turn,
+  waitingOn: [position.turn],
   voided: false,
   arena: null,
   ...over,

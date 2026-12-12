@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-12
+
 ### Added
 
 - Komugi, a neural network opponent, at Play against the computer: Advanced games with the rulebook draft, in four strengths (Casual, Focused, Sharp and Awakened), each with a cap on its thinking time per move. It runs in the browser. It is offered only for Advanced with the rulebook draft (greyed out in the other formats), and when it cannot make a move the game says why and offers to try again. The server must have its network and runtime installed (`scripts/komugi-assets.sh` downloads the published model release); otherwise the option is shown disabled. When the server does not answer, the form says it could not check and offers to check again, and the built-in levels stay available. A browser that cannot run it (no WebAssembly with SIMD, or a page not served over HTTPS) sees it disabled with the reason. Its first game shows the download of its network and the start of its engine. It is credited to its maker, chessai, beside its name and in the About page.
@@ -706,7 +708,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/beater-studios/ligungi/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/beater-studios/ligungi/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/beater-studios/ligungi/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/beater-studios/ligungi/compare/v0.17.3...v0.18.0

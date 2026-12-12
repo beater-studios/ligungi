@@ -3,7 +3,7 @@
 
 import { createReadStream, readdirSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { ERROR_MESSAGES, type ErrorCode } from '@ligungi/protocol';
 import type { Session } from './auth.ts';
 import type { TrustProxy } from './config.ts';
@@ -137,6 +137,9 @@ export const readJson = (req: IncomingMessage): Promise<unknown> =>
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.ogg': 'audio/ogg',
@@ -265,7 +268,9 @@ export const serveStatic = (
   res.writeHead(200, {
     'content-type': NAMED_MIME[pathname] ?? MIME[extname(file)] ?? 'application/octet-stream',
     'content-length': stats.size,
-    'cache-control': cacheControl(pathname, file),
+    // Classified by the file served, not the address asked for: an encoded alias (/komugi/ort-1%2F..%2Fmodels.json)
+    // must not get the policy of the directory it seems to name.
+    'cache-control': cacheControl(`/${relative(base, candidate).split(sep).join('/')}`, file),
     ...headers,
   });
   if (headOnly) res.end();
@@ -281,11 +286,20 @@ export const serveStatic = (
  * revalidated so a deploy shows up at once. Anything else keeps a fixed name (the favicon), so it gets a week.
  */
 const cacheControl = (pathname: string, file: string): string => {
-  if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
-  // The service worker has a fixed name and changes with a deploy; a cached copy would keep the old one installed.
-  if (pathname === '/sw.js') return 'no-cache';
+  // First, whatever the path: a path with no extension that names no file gets the app shell, under /assets/ as well.
   // no-transform: CDNs must not rewrite the page (Cloudflare would inject its analytics beacon before consent).
   if (extname(file) === '.html') return 'no-cache, no-transform';
+  if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
+  // Komugi engine files (scripts/komugi-assets.sh): the runtime sits in a versioned ort-<version>/ directory and the
+  // model's name ends with its hash (komugi-c6-s580800-c4970e1e.onnx), so both can be cached for a year. The JSON files
+  // keep their names across releases (a card is named after its model, not its own content), so they must revalidate.
+  if (pathname.startsWith('/komugi/')) {
+    if (/^\/komugi\/ort-\d[^/]*\/[^/]+\.(?:mjs|wasm)$/.test(pathname)) return 'public, max-age=31536000, immutable';
+    if (/^\/komugi\/[^/]+-[0-9a-f]{8,}\.onnx$/.test(pathname)) return 'public, max-age=31536000, immutable';
+    if (['.json', '.onnx'].includes(extname(file))) return 'no-cache';
+  }
+  // The service worker has a fixed name and changes with a deploy; a cached copy would keep the old one installed.
+  if (pathname === '/sw.js') return 'no-cache';
   // Generated on every build under fixed names, so a deploy must show up within a day.
   if (['.txt', '.xml', '.webmanifest'].includes(extname(file))) return 'public, max-age=86400';
   if (pathname in NAMED_MIME) return 'public, max-age=86400';

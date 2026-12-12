@@ -50,6 +50,8 @@ npm test
 npm run typecheck
 ```
 
+The Komugi opponent comes from the npm package [`@komugi-ai/engine`](https://www.npmjs.com/package/@komugi-ai/engine) (MIT), which `npm install` installs from the npm registry. Its network and runtime files are not committed: after `npm install`, run `scripts/komugi-assets.sh` to download the published model release from GitHub and install it into `apps/web/public/komugi/` (git-ignored), before `npm run dev` or `npm run build`. To install a release you already have, pass its directory (`scripts/komugi-assets.sh <release-dir>`) or set `KOMUGI_RELEASE_DIR`. Without these files the site shows Komugi disabled. See [docs/architecture.md](docs/architecture.md#komugi-opponent-komugi-aiengine).
+
 ## Production
 
 ```sh
@@ -91,7 +93,7 @@ Behind HTTPS (a reverse proxy or a CDN in front of the server), use `SECURE_COOK
 
 Set `TRUST_PROXY` to match how traffic reaches the server, otherwise rate limits see every user as the same IP (behind a proxy) or can be bypassed with forged headers. Use `cloudflare` only when the origin accepts traffic from Cloudflare alone (Cloudflare Tunnel or a firewall limited to Cloudflare's IP ranges); if the origin is reachable directly, anyone can forge `CF-Connecting-IP`.
 
-There is a [Dockerfile](Dockerfile) that builds an image with the server and the site, with the database in `/data`. The build context has no `.git`, so pass the commit for the footer and `/api/version`: `docker build --build-arg LIGUNGI_COMMIT=$(git rev-parse --short HEAD) .` Every commit of `main` is also published, built by CI and with a build provenance attestation, as `ghcr.io/beater-studios/ligungi:<commit>`; see "The server image" in [SECURITY.md](SECURITY.md) to check one.
+There is a [Dockerfile](Dockerfile) that builds an image with the server and the site, with the database in `/data`. The build context has no `.git`, so pass the commit for the footer and `/api/version`: `docker build --build-arg LIGUNGI_COMMIT=$(git rev-parse --short HEAD) .` Every commit of `main` is also published, built by CI and with a build provenance attestation, as `ghcr.io/beater-studios/ligungi:<commit>`, with Komugi's model and runtime installed by `scripts/komugi-assets.sh`; see "The server image" in [SECURITY.md](SECURITY.md) to check one.
 
 ## Versions
 
@@ -109,6 +111,6 @@ ligungi is made by [Beater Studios](https://beaterstudios.com/).
 
 Copyright (C) 2026 Beater Studios. Open source under the [GNU AGPL-3.0](LICENSE) (or any later version), like lichess and its derivatives. The files in `apps/web/vendor/lila` remain copyright of the lila authors, under the same license (see their [NOTICE](apps/web/vendor/lila/NOTICE.md)). The documentation (this README, `docs/` and the other guides) and the texts of the site (`apps/web/src/i18n`) are under the same license, except the [code of conduct](CODE_OF_CONDUCT.md), adapted from the Contributor Covenant under CC BY 4.0.
 
-The repository follows the [REUSE](https://reuse.software/) specification: [REUSE.toml](REUSE.toml) gives the copyright and license of every file, and the license texts are in [LICENSES](LICENSES). The sounds, fonts and images have their own free licenses, listed next to them: [sounds](apps/web/src/assets/sound/README.md), [fonts](apps/web/src/assets/font/README.md), [kanji fonts](apps/web/src/assets/font/kanji/README.md), [flags](apps/web/src/assets/flags/README.md) and [brand images](apps/web/brand/README.md). The icons of the official profiles in the footer come from [Simple Icons](https://simpleicons.org/), in the public domain (CC0 1.0), as noted in `apps/web/src/layout/SocialLinks.tsx`.
+The repository follows the [REUSE](https://reuse.software/) specification: [REUSE.toml](REUSE.toml) gives the copyright and license of every file, and the license texts are in [LICENSES](LICENSES). The sounds, fonts and images have their own free licenses, listed next to them: [sounds](apps/web/src/assets/sound/README.md), [fonts](apps/web/src/assets/font/README.md), [kanji fonts](apps/web/src/assets/font/kanji/README.md), [flags](apps/web/src/assets/flags/README.md) and [brand images](apps/web/brand/README.md). The Komugi opponent's engine (`@komugi-ai/engine`), its model and onnxruntime-web, installed by `scripts/komugi-assets.sh`, are under the MIT license. The icons of the official profiles in the footer come from [Simple Icons](https://simpleicons.org/), in the public domain (CC0 1.0), as noted in `apps/web/src/layout/SocialLinks.tsx`.
 
 Gungi and HUNTER×HUNTER belong to their owners (Yoshihiro Togashi, Shueisha, Universal Music). ligungi is not affiliated with them and uses no characters, artwork or logos from the series.

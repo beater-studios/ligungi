@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-const SOURCE = /\.(ts|tsx|js|mjs|scss|css|py|html)$/;
+const SOURCE = /\.(ts|tsx|js|mjs|scss|css|py|html|sh)$/;
 const VENDORED = ['apps/web/vendor/', 'references/', 'LICENSES/'];
 
 const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })

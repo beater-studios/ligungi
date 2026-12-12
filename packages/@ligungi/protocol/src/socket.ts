@@ -36,6 +36,11 @@ export type ClientMessage =
 
 export type ServerMessage =
   | { readonly t: 'game'; readonly game: GameView }
+  /**
+   * How many people watch the game besides its players (each account or signed-out browser once), on subscribing to
+   * `game:<id>` and when it changes, at most every `SPECTATORS_PUBLISH_MS`.
+   */
+  | { readonly t: 'spectators'; readonly game: string; readonly count: number }
   | { readonly t: 'race'; readonly race: RaceView }
   /** An Arena's standings and games, on subscribing to `arena:<id>` and after every change. */
   | { readonly t: 'arena'; readonly arena: ArenaView }

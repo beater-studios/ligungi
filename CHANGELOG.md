@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Spectators: the game card beside the board says how many people are watching the game, besides its two players, for everyone, players included. Each account counts once, and so does each browser without an account, however many tabs it has open. The line is left out while nobody watches.
+
 ## [0.19.0] - 2026-12-12
 
 ### Added

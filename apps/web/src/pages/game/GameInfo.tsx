@@ -43,8 +43,22 @@ const GameResult = ({ view }: { view: GameView }) => {
   return <OutcomeBlock outcome={view.outcome} plies={view.moves.length} />;
 };
 
-/** The game's card beside the board: what game it is, how it ended, its notices, then export, bookmark, report and void. */
-export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: string | null; premove: Move | null }) => {
+/**
+ * The game's card beside the board: what game it is, how many watch it, how it ended, its notices, then export,
+ * bookmark, report and void.
+ */
+export const GameInfo = ({
+  view,
+  notice,
+  premove,
+  spectators = 0,
+}: {
+  view: GameView;
+  notice: string | null;
+  premove: Move | null;
+  /** People watching besides the players; the line is left out at 0. */
+  spectators?: number;
+}) => {
   const t = useT();
   const { user, moderator } = useStore(session);
   const opponent = view.you ? opposite(view.you) : null;
@@ -74,6 +88,11 @@ export const GameInfo = ({ view, notice, premove }: { view: GameView; notice: st
             </p>
           </div>
         </div>
+        {spectators > 0 && (
+          <p class="ligungi-game-info__spectators" data-icon={icons.Eye}>
+            {t.game.spectators(spectators)}
+          </p>
+        )}
         {view.arena && (
           <a class="ligungi-game-info__arena" href={`/arena/${view.arena}`} data-icon={icons.Trophy}>
             {t.arena.title}

@@ -135,6 +135,7 @@ export const SCHEMA = {
   'game.giveTime': text<[seconds: number]>('seconds'),
   'game.periodsLeft': text<[n: number]>('n'),
   'game.premove': text<[move: string]>('move'),
+  'game.spectators': text<[n: number]>('n'),
   'game.winTitle': text<[winner: Color]>('winner'),
   'game.byReason': text<[reason: string]>('reason'),
 

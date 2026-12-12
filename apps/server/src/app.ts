@@ -62,6 +62,8 @@ const ARENA_TICK_MS = 2_000;
 const SCHEDULED_TICK_MS = 5_000;
 /** Changes to an Arena (a game ending, a player joining) are gathered and sent at most this often. */
 const ARENA_PUBLISH_MS = 250;
+/** A game's spectator count is sent at most this often, so a crowd arriving at once is one message, not one each. */
+const SPECTATORS_PUBLISH_MS = 2_000;
 /** Cloudflare Web Analytics: no cookies, aggregate only; its edge injects this script into the HTML. */
 const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
 const ANALYTICS_REPORT = 'https://cloudflareinsights.com';
@@ -397,13 +399,50 @@ const createDeps = (config: ServerConfig) => {
     );
   };
 
+  const isSeat = (room: GameRoom, color: Color, player: Player): boolean => {
+    const seat = room.seats[color];
+    return player.sessionId === seat.sessionId || (seat.userId !== null && player.userId === seat.userId);
+  };
+
+  /** Who watches the game besides its players: each account once, and each signed-out browser once. */
+  const spectatorCount = (room: GameRoom): number => {
+    const watchers = hub.subscribers(`game:${room.id}`).filter((client) => !isSeat(room, 'white', client.player) && !isSeat(room, 'black', client.player));
+    return new Set(watchers.map(({ player }) => (player.userId ? `u:${player.userId}` : `s:${player.sessionId}`))).size;
+  };
+  /** The count each game's watchers were last told, and the games waiting to tell a new one. */
+  const spectatorsTold = new Map<string, number>();
+  const spectatorTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const publishSpectators = (room: GameRoom): void => {
+    if (spectatorTimers.has(room.id)) return;
+    const timer = setTimeout(() => {
+      spectatorTimers.delete(room.id);
+      const topic = `game:${room.id}` as const;
+      // Nobody left to tell: forget the game, so a later visitor starts from scratch.
+      if (hub.subscribers(topic).length === 0) {
+        spectatorsTold.delete(room.id);
+        return;
+      }
+      const count = spectatorCount(room);
+      if (spectatorsTold.get(room.id) === count) return;
+      spectatorsTold.set(room.id, count);
+      hub.publish(topic, () => ({ t: 'spectators', game: room.id, count }));
+    }, SPECTATORS_PUBLISH_MS);
+    timer.unref();
+    spectatorTimers.set(room.id, timer);
+  };
+  const stopSpectatorPublishing = () => {
+    for (const timer of spectatorTimers.values()) clearTimeout(timer);
+    spectatorTimers.clear();
+  };
+
+  /** Called whenever a socket subscribes to a game or leaves it: the players' presence, then the spectator count. */
   const updatePresence = (room: GameRoom) => {
     const watchers = hub.subscribers(`game:${room.id}`);
     for (const color of ['white', 'black'] as Color[]) {
-      const seat = room.seats[color];
-      const online = watchers.some((client) => client.player.sessionId === seat.sessionId || (seat.userId !== null && client.player.userId === seat.userId));
+      const online = watchers.some((client) => isSeat(room, color, client.player));
       room.setPresence(color, online);
     }
+    publishSpectators(room);
   };
 
   /**
@@ -545,6 +584,7 @@ const createDeps = (config: ServerConfig) => {
     seekStore,
     lobby,
     updatePresence,
+    spectatorCount,
     onlineUsers,
     seatsBlocked,
     findUser,
@@ -567,6 +607,7 @@ const createDeps = (config: ServerConfig) => {
     publishScheduledList,
     posts,
     stopArenaPublishing,
+    stopSpectatorPublishing,
     ACTIVITY_INSTANCE,
     activityCaller,
     sendIncoming,
@@ -785,6 +826,7 @@ export const createApp = (config: ServerConfig): App => {
         clearInterval(arenaTick);
         clearInterval(scheduledTick);
         deps.stopArenaPublishing();
+        deps.stopSpectatorPublishing();
         for (const client of hub.clients()) client.socket.terminate();
         wss.close();
         server.close(() => {

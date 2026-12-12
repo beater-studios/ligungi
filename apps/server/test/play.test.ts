@@ -13,6 +13,7 @@ import {
   type LobbyView,
   type Me,
   type PlayersView,
+  type ServerMessage,
   type BookmarkedGame,
   type BookmarkView,
   type UserProfile,
@@ -24,6 +25,59 @@ const { start: startServer, client } = useServer();
 let server: TestServer | undefined;
 
 describe('playing online', () => {
+  it('counts the spectators of a game, each browser or account once and never its players', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const { id } = await startGame(a, b);
+    type Spectators = Extract<ServerMessage, { t: 'spectators' }>;
+    const spectators =
+      (wanted: (count: number) => boolean = () => true) =>
+      (m: ServerMessage): m is Spectators =>
+        m.t === 'spectators' && m.game === id && wanted(m.count);
+    // The players are told on subscribing that nobody watches.
+    expect((await a.waitFor(spectators())).count).toBe(0);
+
+    const watcher = client();
+    await watcher.connect();
+    watcher.send({ t: 'sub', topic: `game:${id}` });
+    expect((await watcher.waitFor(spectators())).count).toBe(1);
+    // A second tab of the same browser is the same spectator.
+    const tab = client();
+    tab.cookie = watcher.cookie;
+    await tab.connect();
+    tab.send({ t: 'sub', topic: `game:${id}` });
+    expect((await tab.waitFor(spectators())).count).toBe(1);
+    // The players hear of it once the count settles, in one message.
+    expect(
+      (
+        await a.waitFor(
+          spectators((n) => n > 0),
+          5000,
+        )
+      ).count,
+    ).toBe(1);
+    expect(
+      (
+        await b.waitFor(
+          spectators((n) => n > 0),
+          5000,
+        )
+      ).count,
+    ).toBe(1);
+
+    watcher.disconnect();
+    tab.disconnect();
+    expect(
+      (
+        await b.waitFor(
+          spectators((n) => n === 0),
+          5000,
+        )
+      ).count,
+    ).toBe(0);
+  });
+
   it('plays a challenge game over WebSocket, rejects bad moves, resigns and rematches', async () => {
     server = await startServer();
     const a = client();

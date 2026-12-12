@@ -184,6 +184,7 @@ Server to client:
 | Message | When |
 |---|---|
 | `{ t: 'game', game }` | Any change in a subscribed game (full state). |
+| `{ t: 'spectators', game, count }` | How many watch a subscribed game besides its players, each account once and each signed-out browser once: on subscribing, then when it changes, at most every 2 seconds (`SPECTATORS_PUBLISH_MS`), so a crowd arriving at once is one message. |
 | `{ t: 'lobby', lobby }` | A change in the lobby. |
 | `{ t: 'tv', games }` | The live games of `GET /api/tv`: on subscribing to `tv`, and again when one of them changes (a move, a new game, an end), at most twice a second. |
 | `{ t: 'challenge', challenge }` | A change in a subscribed challenge. |

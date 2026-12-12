@@ -27,6 +27,24 @@ describe('the game page', () => {
     expect(played()[0]).toMatch(/Marshal/);
   });
 
+  it('shows how many watch the game, from the socket, and nothing while nobody does', async () => {
+    server.get('/api/games/:id', (_, { id = '' }) => gameView({ id }));
+    await openSite('/abcd1234', { account: ALICE });
+    expect(findAll('.ligungi-game-info__spectators')).toHaveLength(0);
+
+    server.push({ t: 'spectators', game: 'abcd1234', count: 3 });
+    await settle();
+    expect(find('.ligungi-game-info__spectators').textContent).toBe('3 spectators');
+    // Another game's count is not this one's.
+    server.push({ t: 'spectators', game: 'zzzz9999', count: 1 });
+    await settle();
+    expect(find('.ligungi-game-info__spectators').textContent).toBe('3 spectators');
+
+    server.push({ t: 'spectators', game: 'abcd1234', count: 0 });
+    await settle();
+    expect(findAll('.ligungi-game-info__spectators')).toHaveLength(0);
+  });
+
   it('resigns only after the player confirms', async () => {
     server.get('/api/games/:id', gameView({ moves: ['M*e1', 'M*e9'], canAbort: false }));
     await openSite('/abcd1234', { account: ALICE });

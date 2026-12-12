@@ -31,6 +31,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     sendIncoming,
     sendNotices,
     sendTurns,
+    spectatorCount,
     tvGames,
     updatePresence,
   } = deps;
@@ -107,6 +108,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.subscribe(client, topic);
           updatePresence(room);
           hub.send(client, { t: 'game', game: room.view(client.player.sessionId, client.player.userId) });
+          hub.send(client, { t: 'spectators', game: room.id, count: spectatorCount(room) });
         } else if (kind === 'race' && id) {
           const race = racers.view(id, client.player);
           if (!race) return error('raceNotFound');

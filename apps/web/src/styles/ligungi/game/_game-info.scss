@@ -47,6 +47,14 @@
     font-size: 0.9rem;
   }
 
+  &__spectators {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: $c-font-dim;
+    font-size: 0.9rem;
+  }
+
   &__arena {
     display: inline-flex;
     align-items: center;

@@ -811,6 +811,7 @@
     "drawTitle": "Draw",
     "byReason": "by {reason}",
     "blackStarts": "Black starts: who starts was drawn.",
+    "spectators": "{n, plural, one {# spectator} other {# spectators}}",
     "doneNext": "Done with the next piece",
     "doneNextHelp": "Your next placement will also declare done.",
     "doneWithLastNotice": "Done comes with the last piece of each draft, in one turn, as gungi.io plays it.",

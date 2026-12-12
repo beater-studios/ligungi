@@ -811,6 +811,7 @@
     "drawTitle": "Empate",
     "byReason": "por {reason}",
     "blackStarts": "As pretas começam: quem começa foi sorteado.",
+    "spectators": "{n, plural, one {# espectador} other {# espectadores}}",
     "doneNext": "Pronto com a próxima peça",
     "doneNextHelp": "A próxima peça que você colocar também declara pronto.",
     "doneWithLastNotice": "O pronto vem junto com a última peça de cada draft, numa vez só, como no gungi.io.",

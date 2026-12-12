@@ -811,6 +811,7 @@
     "drawTitle": "Tablas",
     "byReason": "por {reason}",
     "blackStarts": "Empiezan las negras: quién empieza se sorteó.",
+    "spectators": "{n, plural, one {# espectador} other {# espectadores}}",
     "doneNext": "Listo con la próxima pieza",
     "doneNextHelp": "La próxima pieza que coloques también declara listo.",
     "doneWithLastNotice": "El listo va junto con la última pieza de cada draft, en un solo turno, como en gungi.io.",

@@ -46,7 +46,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const previous = useRef<(Pick<GameView, 'status' | 'drawOffer' | 'takebackOffer' | 'rematchOffer'> & { plies: number }) | null>(null);
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
-  const { view, receivedAt, error } = useGameSocket(id, setNotice);
+  const { view, receivedAt, error, spectators } = useGameSocket(id, setNotice);
 
   useEffect(() => {
     setPly(null);
@@ -346,7 +346,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const queuePanel = plan ? (
     <DraftQueue plan={plan} withDone={queueWithDone(plan, planMoves)} onChange={sendQueue} {...(blindBuilding ? { blind: { opponentReady } } : {})} />
   ) : null;
-  const info = <GameInfo view={view} notice={notice} premove={premove} />;
+  const info = <GameInfo view={view} notice={notice} premove={premove} spectators={spectators} />;
   // Between two accounts, their record so far, from the viewer's side when they play; reloaded when the game ends.
   const [whiteUser, blackUser] = [view.players.white.user, view.players.black.user];
   const crosstable =

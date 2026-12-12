@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
+import { toFen } from '@ligungi/engine';
 import {
   type FriendView,
   type GameSummary,
@@ -11,12 +12,13 @@ import {
   type LobbyView,
   type PlayersView,
   type RankingView,
+  type TvGame,
   type ModeStats,
   type Crosstable,
   type UserProfile,
   type UserSearchResult,
 } from '@ligungi/protocol';
-import { Client, casual, makeModerator, play, signup, startGame, useServer, type TestServer } from './helpers.ts';
+import { Client, casual, makeModerator, play, positionOf, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 let server: TestServer | undefined;
@@ -140,6 +142,24 @@ describe('community', () => {
     expect((await a.request<GameSummary[]>('GET', '/api/tv')).data).toEqual([]);
     const [ended] = (await a.request<GameSummary[]>('GET', '/api/users/knov/games')).data;
     expect(ended).toMatchObject({ id, status: 'ended', clock: null });
+  });
+
+  it("lists each live game's last moves and spectators on the TV", async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const { id, view } = await startGame(a, b);
+    const start = toFen(positionOf(view));
+    const played = await play(b, a, await play(a, b, view));
+    const tvList = async () => (await a.request<TvGame[]>('GET', '/api/tv')).data;
+    // The moves so far, from the position before the first of them.
+    expect((await tvList())[0]).toMatchObject({ id, spectators: 0, recent: { fen: start, moves: played.moves } });
+
+    const watcher = client();
+    await watcher.connect();
+    watcher.send({ t: 'sub', topic: `game:${id}` });
+    await watcher.waitFor((m) => m.t === 'spectators' && m.game === id);
+    expect((await tvList())[0]).toMatchObject({ id, spectators: 1 });
   });
 
   it('ranks established players per mode and shows the rank on the profile', async () => {

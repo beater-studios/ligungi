@@ -2,8 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { opposite, type Color } from '@ligungi/engine';
-import { CORRESPONDENCE_WAIT_DAYS, ERROR_MESSAGES, SHORT_LINKS, type LobbyView, type NoticeKind, type NoticeView } from '@ligungi/protocol';
+import { moveToString, opposite, toFen, type Color } from '@ligungi/engine';
+import {
+  CORRESPONDENCE_WAIT_DAYS,
+  ERROR_MESSAGES,
+  SHORT_LINKS,
+  TV_RECENT_MOVES,
+  type LobbyView,
+  type NoticeKind,
+  type NoticeView,
+  type TvGame,
+} from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
 import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { arenaMessage } from './arena-announce.ts';
@@ -297,11 +306,17 @@ const createDeps = (config: ServerConfig) => {
   });
   const explorer = new DraftExplorer(db, config.now);
   const studies = new Studies(db, config.now);
-  const tvGames = () =>
-    tv
-      .live()
-      .slice(0, TV_GAMES)
-      .map((room) => room.summary());
+  /** A live game as the TV lists it: its summary, its spectators and its last moves. */
+  const tvGame = (room: GameRoom): TvGame => {
+    const { moves, positions } = room.game;
+    const from = Math.max(0, moves.length - TV_RECENT_MOVES);
+    return {
+      ...room.summary(),
+      spectators: spectatorCount(room),
+      recent: { fen: toFen(positions[from]!), moves: moves.slice(from).map((move) => moveToString(move)) },
+    };
+  };
+  const tvGames = (): TvGame[] => tv.live().slice(0, TV_GAMES).map(tvGame);
   // Every move of every live game changes the list, so changes are gathered and sent at most every TV_PUBLISH_MS.
   let tvTimer: ReturnType<typeof setTimeout> | null = null;
   const publishTv = () => {
@@ -419,13 +434,17 @@ const createDeps = (config: ServerConfig) => {
       const topic = `game:${room.id}` as const;
       // Nobody left to tell: forget the game, so a later visitor starts from scratch.
       if (hub.subscribers(topic).length === 0) {
+        const told = spectatorsTold.get(room.id) ?? 0;
         spectatorsTold.delete(room.id);
+        if (told > 0 && room.status === 'started') publishTv();
         return;
       }
       const count = spectatorCount(room);
       if (spectatorsTold.get(room.id) === count) return;
       spectatorsTold.set(room.id, count);
       hub.publish(topic, () => ({ t: 'spectators', game: room.id, count }));
+      // The TV shows each game's spectators too.
+      if (room.status === 'started') publishTv();
     }, SPECTATORS_PUBLISH_MS);
     timer.unref();
     spectatorTimers.set(room.id, timer);

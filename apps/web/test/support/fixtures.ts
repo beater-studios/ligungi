@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Mode } from '@ligungi/engine';
-import type { GameSummary, GameView, Me, PlayerView, UserProfile, UserRef } from '@ligungi/protocol';
+import type { GameSummary, GameView, Me, PlayerView, TvGame, UserProfile, UserRef } from '@ligungi/protocol';
 
 /** Example data with the shapes of `@ligungi/protocol`, to be adjusted per test with spread overrides. */
 
@@ -95,6 +95,14 @@ export const gameSummary = (overrides: Partial<GameSummary> = {}): GameSummary =
   waitingOn: overrides.turn ? [overrides.turn] : [],
   voided: false,
   arena: null,
+  ...overrides,
+});
+
+/** A live game as the TV lists it: Alice and Bob at 5+3, White to move, nobody watching, no move yet. */
+export const tvGame = (overrides: Partial<TvGame> = {}): TvGame => ({
+  ...gameSummary({ status: 'started', outcome: null, endedAt: null, turn: 'white', clock: { white: 300_000, black: 300_000, running: 'white' } }),
+  spectators: 0,
+  recent: { fen: '4m4/9/9/9/9/9/9/9/4M4 w - advanced p w', moves: [] },
   ...overrides,
 });
 

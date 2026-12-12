@@ -8,6 +8,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Spectators: the game card beside the board says how many people are watching the game, besides its two players, for everyone, players included. Each account counts once, and so does each browser without an account, however many tabs it has open. The line is left out while nobody watches.
 
+### Changed
+
+- Gungi TV, redone: the featured game keeps a board as tall as the window allows, whatever the number of games, with the players and their clocks beside it, what game it is, how many watch it, its last moves and a Watch button. The other games follow in a grid across the whole page, each saying how many watch it, and the mode filter says how many games each mode has. With nothing to watch, the page offers a game and the recent ones. On phones, the live channel sits beside the title and the modes scroll without a bar.
+
 ## [0.19.0] - 2026-12-12
 
 ### Added

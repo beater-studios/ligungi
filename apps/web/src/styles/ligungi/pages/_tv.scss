@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /* ===== TV ===== */
+.ligungi-tv {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
 .ligungi-tv__head {
   display: flex;
   flex-wrap: wrap;
@@ -24,27 +30,157 @@
   }
 }
 
-.ligungi-tv__empty {
-  margin: 0;
-  padding: 1.25rem;
-  color: $c-font-dim;
-}
+// The modes scroll sideways on a phone, without a scrollbar over them.
+.ligungi-segmented.ligungi-tv__modes {
+  scrollbar-width: none;
 
-.ligungi-tv__body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1.25rem;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
-  > .ligungi-tv-game--featured {
-    flex: 2 1 24rem;
+  // A mode with no game reads dim, but stays clickable and readable: it says so once picked.
+  button.is-empty:not(.active) {
+    color: $c-font-dim;
   }
 }
 
-.ligungi-tv__grid {
-  flex: 3 1 32rem;
+.ligungi-tv__count {
+  margin-inline-start: 0.15em;
+  color: $c-font-dim;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ligungi-tv__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 0;
+  padding: 1.25rem;
+  color: $c-font-dim;
+
+  p {
+    margin: 0;
+  }
+}
+
+.ligungi-tv__empty-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The featured game: the board as tall as the window allows, the players and what goes on in the game beside it. */
+.ligungi-tv-featured {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  grid-template-columns: minmax(0, min(34rem, 62vh)) minmax(15rem, 20rem);
+  justify-content: center;
+  gap: 1.25rem 2rem;
+  padding: 1.25rem;
+
+  &__board {
+    display: block;
+    align-self: start;
+
+    &:hover .gg-mini {
+      box-shadow: 0 0 0 2px $c-primary;
+    }
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  &__label {
+    margin: 0;
+    color: $c-brag;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__player {
+    font-size: 1.15rem;
+
+    .ligungi-live-player__clock {
+      font-size: 1.6rem;
+    }
+  }
+
+  &__line,
+  &__spectators {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.9rem;
+  }
+
+  &__spectators {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  // Takes the room between the two players, so White's name sits at the foot of the board.
+  &__moves {
+    flex: 1;
+
+    h3 {
+      margin: 0 0 0.4rem;
+      color: $c-font-dim;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    ol {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.2rem 1.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    li {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__ply {
+    color: $c-font-dim;
+  }
+
+  &__watch {
+    align-self: stretch;
+    text-align: center;
+  }
+}
+
+.ligungi-tv__others {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ligungi-tv__others-title {
+  margin: 0;
+  color: $c-font-dim;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ligungi-tv__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
   gap: 1rem;
 }
 
@@ -64,43 +200,100 @@
       0 2px 6px rgba(0, 0, 0, 0.25);
   }
 
-  &__label {
-    color: $c-brag;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
   &__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
     color: $c-font-dim;
     font-size: 0.85em;
   }
 
-  &--featured {
-    gap: 0.75rem;
-    padding: 1rem;
-    font-size: 1em;
+  &__line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-    .ligungi-live-player__clock {
-      font-size: 1.4rem;
-    }
+  &__spectators {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
   }
 }
 
 @media (max-width: at-most($small)) {
-  .ligungi-tv__head h1 {
-    font-size: 1.5rem;
+  .ligungi-tv {
+    gap: 1rem;
   }
 
-  .ligungi-segmented.ligungi-tv__modes {
-    flex-wrap: nowrap;
-    max-width: 100%;
-    overflow-x: auto;
+  // The title and the channel on one row, the modes under them.
+  .ligungi-tv__head {
+    h1 {
+      font-size: 1.5rem;
+    }
+
+    .ligungi-tv__modes {
+      flex-wrap: nowrap;
+      order: 3;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+  }
+
+  // One column, in reading order: Black, the board, White, then what goes on in the game.
+  .ligungi-tv-featured {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+
+    &__side {
+      display: contents;
+    }
+
+    &__label {
+      order: 1;
+    }
+
+    &__player.is-black {
+      order: 2;
+    }
+
+    &__board {
+      order: 3;
+    }
+
+    &__player {
+      font-size: 1rem;
+
+      &.is-white {
+        order: 4;
+      }
+
+      .ligungi-live-player__clock {
+        font-size: 1.3rem;
+      }
+    }
+
+    &__line {
+      order: 5;
+    }
+
+    &__spectators {
+      order: 6;
+    }
+
+    &__moves {
+      order: 7;
+    }
+
+    &__watch {
+      order: 8;
+    }
   }
 
   .ligungi-tv__grid {
-    flex-basis: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
   }

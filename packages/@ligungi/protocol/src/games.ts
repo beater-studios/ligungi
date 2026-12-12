@@ -112,6 +112,17 @@ export interface GameSummary {
   readonly arena: string | null;
 }
 
+/** How many of a live game's last moves the TV lists. */
+export const TV_RECENT_MOVES = 6;
+
+/** A live game on the TV and the home page: its summary, who watches it and its last moves. */
+export interface TvGame extends GameSummary {
+  /** People watching besides the players, each account or signed-out browser once. */
+  readonly spectators: number;
+  /** The last moves (at most `TV_RECENT_MOVES`, in the engine's notation) and the position before the first of them. */
+  readonly recent: { readonly fen: string; readonly moves: readonly string[] };
+}
+
 /** TV channels: the strongest live game of the site, and of each mode. */
 export const TV_CHANNELS = ['best', ...MODES] as const;
 export type TvChannel = (typeof TV_CHANNELS)[number];

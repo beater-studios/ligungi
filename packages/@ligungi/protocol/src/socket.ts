@@ -3,7 +3,7 @@
 
 import type { ArenaView } from './arena.ts';
 import type { ErrorCode } from './errors.ts';
-import type { GameSummary, GameView } from './games.ts';
+import type { GameSummary, GameView, TvGame } from './games.ts';
 import type { ChallengeView, LobbyView } from './lobby.ts';
 import type { NoticeView } from './notices.ts';
 import type { RaceView } from './racer.ts';
@@ -46,7 +46,7 @@ export type ServerMessage =
   | { readonly t: 'arena'; readonly arena: ArenaView }
   | { readonly t: 'lobby'; readonly lobby: LobbyView }
   /** Live games with at least one move, strongest first (as `GET /api/tv`). */
-  | { readonly t: 'tv'; readonly games: readonly GameSummary[] }
+  | { readonly t: 'tv'; readonly games: readonly TvGame[] }
   | { readonly t: 'challenge'; readonly challenge: ChallengeView }
   /** The scheduled games list (as `GET /api/scheduled`), on subscribing to `scheduled` and after every change. */
   | { readonly t: 'scheduled'; readonly list: ScheduledList }

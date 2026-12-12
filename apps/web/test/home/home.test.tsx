@@ -6,7 +6,7 @@ import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, type GameSettings, type 
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
-import { ALICE, BOB, gameSummary, me, player } from '../support/fixtures.ts';
+import { ALICE, BOB, gameSummary, me, player, tvGame } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { navigate } from '../../src/core/router.ts';
 
@@ -177,8 +177,7 @@ describe('the home page', () => {
   });
 
   it('pauses the live game, which then keeps its board and clocks until resumed', async () => {
-    const live = (id: string) =>
-      gameSummary({ id, status: 'started', outcome: null, endedAt: null, clock: { white: 300_000, black: 300_000, running: 'white' } });
+    const live = (id: string) => tvGame({ id });
     server.get('/api/lobby', lobby([])).get('/api/tv', [live('live0001')]);
     await openSite('/');
     const shown = () => find('.ligungi-home__live-game').getAttribute('href');

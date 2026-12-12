@@ -1559,7 +1559,12 @@
     "noGame": "Sin partidas ahora",
     "allGames": "Todas las partidas",
     "openChannel": "Canal en vivo",
-    "channelEmpty": "No hay partidas en este canal ahora. En cuanto alguien empiece una, aparecerá aquí."
+    "channelEmpty": "No hay partidas en este canal ahora. En cuanto alguien empiece una, aparecerá aquí.",
+    "recentMoves": "Últimas jugadas",
+    "watch": "Ver",
+    "otherGames": "Otras partidas",
+    "play": "Jugar una partida",
+    "recentGames": "Partidas recientes"
   },
   "beginner": {
     "title": "¿Nuevo en Gungi?",

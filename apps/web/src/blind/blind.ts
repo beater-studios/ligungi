@@ -114,7 +114,7 @@ export const moveNotes = (s: Speaker, before: Position, after: Position): string
 };
 
 /** The short form, quick enough for fast games: "Samurai, 6-6.", "Lancer stacks on 4-7, tier 2.", "Check.", "Checkmate." */
-export const shortMoveText = (s: Speaker, before: Position, move: Move): string => {
+export const shortMoveText = (s: Speaker, before: Position, move: Move, after = applyMove(before, move)): string => {
   const w = s.t.speech;
   if (move.kind === 'done') return w.done;
   const parts = rulebookParts(before, move);
@@ -128,7 +128,6 @@ export const shortMoveText = (s: Speaker, before: Position, move: Move): string 
   }
   if (move.betray?.length) text += ` ${w.betray}`;
   if (move.kind === 'drop' && move.done) text += ` ${w.done}`;
-  const after = applyMove(before, move);
   if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
   const threat = threatAfter(after);
   if (threat) text += ` ${w[threat]}`;
@@ -139,27 +138,30 @@ export const shortMoveText = (s: Speaker, before: Position, move: Move): string 
  * The move as the rulebook notation writes it (`4-7-2 忍新`), part by part for the voice: "4, 7, 2, Ninja, from the
  * hand.", for a player learning to read it. The check and the end of the draft follow, as in the short form.
  */
-export const notationMoveText = (s: Speaker, before: Position, move: Move): string => {
+export const notationMoveText = (s: Speaker, before: Position, move: Move, after = applyMove(before, move)): string => {
   const w = s.t.speech;
   const parts = rulebookParts(before, move);
   if (parts.done) return w.done;
   const marks = [parts.drop ? w.notationDrop : '', parts.capture ? w.notationCapture : '', parts.betray ? w.notationBetray : ''].filter(Boolean);
   let text = w.notation(parts.column, parts.row, parts.level, [name(s, parts.role), ...marks].join(', '));
   if (parts.withDone) text += ` ${w.done}`;
-  const after = applyMove(before, move);
   if (before.phase === 'draft' && after.phase === 'play') text += ` ${w.draftOver}`;
   const threat = threatAfter(after);
   if (threat) text += ` ${w[threat]}`;
   return text;
 };
 
-/** The move in the chosen form: the short one, the notation read out, or the full sentences of the screen reader mode. */
-export const spokenMoveText = (s: Speaker, before: Position, move: Move, style: SpeechStyle): string =>
+/**
+ * The move in the chosen form: the short one, the notation read out, or the full sentences of the screen reader mode.
+ * `after` is the position the move leads to, or, for a move that stands for the moves after it (Komugi's 終 placement
+ * and its `done`), the position they lead to: the end of the draft and a check are read from it.
+ */
+export const spokenMoveText = (s: Speaker, before: Position, move: Move, style: SpeechStyle, after = applyMove(before, move)): string =>
   style === 'short'
-    ? shortMoveText(s, before, move)
+    ? shortMoveText(s, before, move, after)
     : style === 'notation'
-      ? notationMoveText(s, before, move)
-      : [describeMove(s, before, move), ...moveNotes(s, before, applyMove(before, move))].join(' ');
+      ? notationMoveText(s, before, move, after)
+      : [describeMove(s, before, move), ...moveNotes(s, before, after)].join(' ');
 
 export const describeSquare = (s: Speaker, position: Position, square: Square): string => {
   const b = s.t.blind;

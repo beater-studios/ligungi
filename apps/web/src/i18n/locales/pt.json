@@ -857,13 +857,15 @@
       "builtin": "Cinco níveis, todos os modos.",
       "komugi": "Uma rede neural, só no Avançado."
     },
-    "komugiDownload": "Komugi roda no seu navegador. A primeira partida baixa a rede neural e o runtime, cerca de 20 MB.",
+    "komugiBy": "por chessai",
+    "komugiDownload": "Komugi roda no seu navegador. A primeira partida baixa a rede neural e o ambiente de execução, cerca de 20 MB.",
     "komugiUnavailable": {
-      "mode": "Komugi só joga o Avançado, com o draft do regulamento e as brancas começando.",
-      "freeDraft": "Komugi só joga com o draft do regulamento, sem a opção acima.",
+      "mode": "Komugi só joga o Avançado, com o draft do livro de regras e as brancas começando.",
+      "freeDraft": "Komugi só joga com o draft do livro de regras, sem a opção acima.",
       "missing": "A rede neural não está instalada neste servidor, então só os níveis integrados podem jogar.",
       "unreachable": "Não foi possível verificar se este servidor oferece Komugi: ele não respondeu. Os níveis integrados continuam disponíveis.",
-      "loading": "Verificando se este servidor oferece Komugi…"
+      "loading": "Verificando se este servidor oferece Komugi…",
+      "unsupported": "Este navegador não consegue rodar o Komugi. Os níveis integrados continuam disponíveis."
     },
     "komugiCheckAgain": "Verificar de novo",
     "komugiAvailable": "Este servidor oferece Komugi.",
@@ -881,10 +883,13 @@
       "awakened": "Força máxima, até {seconds} s por lance."
     },
     "komugiBot": "Komugi · {strength}",
+    "komugiDownloading": "Baixando a rede neural do Komugi…",
+    "komugiDownloadingPercent": "Baixando a rede neural do Komugi: {percent}%",
+    "komugiStarting": "Iniciando o motor do Komugi…",
     "komugiFailed": "Komugi não conseguiu fazer seu lance.",
     "komugiFailedReasons": {
       "model": "A rede neural não carregou.",
-      "time": "O tempo acabou.",
+      "time": "Não respondeu a tempo.",
       "engine": "O motor falhou."
     },
     "retry": "Tentar de novo"

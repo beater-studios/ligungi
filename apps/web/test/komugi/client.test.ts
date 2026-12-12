@@ -17,7 +17,16 @@ import { applyMove, fromRulebook, initialPosition, legalMoves, moveToString, typ
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KOMUGI_RULES, komugiFen, komugiPlays, komugiReplyToLigungi, komugiSearchInput, type KomugiPosition } from '../../src/komugi/bridge.ts';
-import { KomugiPlayer, findKomugiAssets, komugiRequest, type KomugiAssets, type KomugiTurn, type KomugiTurnInput } from '../../src/komugi/client.ts';
+import {
+  KomugiPlayer,
+  findKomugiAssets,
+  komugiRequest,
+  komugiSupported,
+  type KomugiAssets,
+  type KomugiLoadState,
+  type KomugiTurn,
+  type KomugiTurnInput,
+} from '../../src/komugi/client.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isInit = (message: unknown): message is WorkerInitRequest => isRecord(message) && message.type === 'init';
@@ -130,6 +139,7 @@ type SetupOptions = {
   /** Stands between the player and the served files (to hold or stall a download). */
   readonly fetch?: (url: string, served: (url: string) => Promise<Response>) => Promise<Response>;
   readonly modelTimeoutMs?: number;
+  readonly onLoad?: (state: KomugiLoadState) => void;
 };
 
 /**
@@ -156,6 +166,7 @@ const setup = (options: SetupOptions = {}) => {
   const player = track(
     new KomugiPlayer({
       ...(options.modelTimeoutMs === undefined ? {} : { modelTimeoutMs: options.modelTimeoutMs }),
+      ...(options.onLoad === undefined ? {} : { onLoad: options.onLoad }),
       assets: ASSETS,
       createWorker:
         options.createWorker ??
@@ -210,6 +221,29 @@ const within = <T>(promise: Promise<T>, ms = 300): Promise<T | 'pending'> =>
 afterEach(() => {
   for (const player of players.splice(0)) player.dispose();
   vi.useRealTimers();
+});
+
+describe('komugiSupported', () => {
+  it('needs a worker, and WebAssembly with SIMD and shared memory', () => {
+    vi.stubGlobal('Worker', undefined);
+    expect(komugiSupported()).toBe(false);
+    vi.stubGlobal('Worker', class {});
+    expect(komugiSupported()).toBe(true);
+    // Not a secure context: no crypto.subtle to check the model with.
+    const realCrypto = globalThis.crypto;
+    vi.stubGlobal('crypto', {});
+    expect(komugiSupported()).toBe(false);
+    vi.stubGlobal('crypto', realCrypto);
+    const validate = vi.spyOn(WebAssembly, 'validate').mockReturnValue(false);
+    expect(komugiSupported()).toBe(false);
+    validate.mockRestore();
+    const memory = vi.spyOn(WebAssembly, 'Memory').mockImplementation(() => {
+      throw new TypeError('no shared memory');
+    });
+    expect(komugiSupported()).toBe(false);
+    memory.mockRestore();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe('komugi player', () => {
@@ -516,8 +550,8 @@ describe('komugi player', () => {
     expect(await again).toMatchObject({ ok: true, moves: [soldier(5, 7)] });
   });
 
-  it('searches anew after Try again, even for a turn it has answered', async () => {
-    const { player, worker, searched } = setup();
+  it('searches anew after Try again, even for a turn it has answered, on the same healthy worker', async () => {
+    const { player, worker, workers, searched } = setup();
     const input = game([marshal(5, 9), marshal(5, 1)]);
     const first = player.turn(input);
     const w = await worker();
@@ -525,9 +559,59 @@ describe('komugi player', () => {
     answer(w, await searched(), 'D:soldier@7-5');
     await first;
     player.retry();
-    void player.turn(input);
-    (await worker(2)).ready();
-    await searched();
+    const again = player.turn(input);
+    answer(w, await searched(2), 'D:soldier@7-5');
+    expect(await again).toMatchObject({ ok: true, moves: [soldier(5, 7)] });
+    expect(workers).toHaveLength(1);
+    expect(w.terminated).toBe(false);
+  });
+
+  it('cancels the turn under way when the next one asks for a position Komugi does not play', async () => {
+    const { player, worker, searched } = setup();
+    const first = player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    const w = await worker();
+    w.ready();
+    const search = await searched();
+    const beginner = initialPosition('beginner');
+    expect(await player.turn({ position: beginner, start: beginner, moves: [], level: 'focused' })).toMatchObject({
+      ok: false,
+      failure: { code: 'bridge-error' },
+    });
+    answer(w, search, 'D:soldier@7-5');
+    expect(await first).toMatchObject({ ok: false, failure: { code: 'cancelled' } });
+  });
+
+  it('keeps the start stage of a model it cannot check (no crypto.subtle), so Try again looks for the files again', async () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto), randomUUID: crypto.randomUUID.bind(crypto) });
+    try {
+      const { player } = setup();
+      expect(await player.turn(game([marshal(5, 9), marshal(5, 1)]))).toMatchObject({ ok: false, failure: { code: 'init-failed', stage: 'init' } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says how far it got: the model download, then the engine start, then ready', async () => {
+    const states: KomugiLoadState[] = [];
+    const { player, worker } = setup({ onLoad: (state) => states.push(state) });
+    player.prepare();
+    const w = await worker();
+    expect(states[0]).toEqual({ stage: 'model', loaded: 0, total: null });
+    expect(states.at(-1)).toEqual({ stage: 'engine' });
+    w.ready();
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ stage: 'ready' }));
+    expect(states.filter((state) => state.stage === 'ready')).toHaveLength(1);
+  });
+
+  it('stops pondering while the page is hidden, also for an engine started after it was hidden', async () => {
+    const { player, worker } = setup();
+    player.setHidden(true);
+    void player.turn(game([marshal(5, 9), marshal(5, 1)]));
+    const w = await worker();
+    w.ready();
+    await vi.waitFor(() => expect(w.sent).toContainEqual(expect.objectContaining({ type: 'ponderSettings', hidden: true })));
+    player.setHidden(false);
+    await vi.waitFor(() => expect(w.sent).toContainEqual(expect.objectContaining({ type: 'ponderSettings', hidden: false })));
   });
 
   it('answers a stopped search with no move, even when its move had already arrived', async () => {

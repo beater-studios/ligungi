@@ -19,13 +19,13 @@ const speaker = (): Speaker => {
  * Says the move when the player asked for spoken moves at this place and from this side. Quiet with the screen reader
  * mode on, whose own announcements would talk over it. Returns whether it spoke.
  */
-export const sayMove = (place: SpeechPlace, before: Position, move: Move, mover: Mover): boolean => {
+export const sayMove = (place: SpeechPlace, before: Position, move: Move, mover: Mover, after = applyMove(before, move)): boolean => {
   const { spokenMoves, spokenPlaces, spokenStyle, screenReader, sound } = prefs.get();
   if (spokenMoves === 'off' || !sound || screenReader || !spokenPlaces.includes(place)) return false;
   if (spokenMoves === 'opponent' && mover === 'self') return false;
   const s = speaker();
   // In line: the opponent's answer must not cut off the move just said.
-  speak(spokenMoveText(s, before, move, spokenStyle), s.t.locale, 'queue');
+  speak(spokenMoveText(s, before, move, spokenStyle, after), s.t.locale, 'queue');
   return true;
 };
 
@@ -35,7 +35,7 @@ export const sayMove = (place: SpeechPlace, before: Position, move: Move, mover:
  * move that stands for the moves after it (Komugi's 終 placement and its `done`), the position they lead to.
  */
 export const moveSound = (place: SpeechPlace, before: Position, move: Move, mover: Mover, after = applyMove(before, move)): void => {
-  if (sayMove(place, before, move, mover)) return;
+  if (sayMove(place, before, move, mover, after)) return;
   if (after.phase === 'play' && isMarshalAttacked(after, after.turn)) playSound('check');
   else playSound(move.kind === 'move' && move.action === 'capture' ? 'capture' : 'move');
 };

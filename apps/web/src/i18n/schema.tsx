@@ -145,6 +145,7 @@ export const SCHEMA = {
   'computer.strengthHints.sharp': text<[seconds: number]>('seconds'),
   'computer.strengthHints.awakened': text<[seconds: number]>('seconds'),
   'computer.komugiBot': text<[strength: string]>('strength'),
+  'computer.komugiDownloadingPercent': text<[percent: number]>('percent'),
   'discordActivity.youPlay': text<[color: string]>('color'),
   'discordActivity.moves': text<[plies: number]>('plies'),
   'discordActivity.openSite': text<[site: string]>('site'),

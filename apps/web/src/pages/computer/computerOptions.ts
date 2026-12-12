@@ -16,11 +16,14 @@ export type Opponent = 'builtin' | 'komugi';
 
 export const OPPONENTS: readonly Opponent[] = ['builtin', 'komugi'];
 
-/** Whether the server has Komugi's network: being looked up, absent, unknown (the lookup failed) or installed. */
-export type KomugiModelState = 'loading' | 'missing' | 'unreachable' | 'installed';
+/**
+ * Whether Komugi can play here: the server's network being looked up, absent, unknown (the lookup failed) or
+ * installed, or this browser unable to run it.
+ */
+export type KomugiModelState = 'loading' | 'missing' | 'unreachable' | 'installed' | 'unsupported';
 
-/** Why Komugi cannot be picked: not Advanced, the free draft, or its network not (yet) known to be available. */
-export type KomugiUnavailable = 'mode' | 'freeDraft' | 'missing' | 'unreachable' | 'loading';
+/** Why Komugi cannot be picked: not Advanced, the free draft, its network not (yet) known to be available, or the browser. */
+export type KomugiUnavailable = 'mode' | 'freeDraft' | 'missing' | 'unreachable' | 'loading' | 'unsupported';
 
 export interface ComputerChoices {
   readonly opponent: Opponent;

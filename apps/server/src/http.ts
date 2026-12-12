@@ -3,7 +3,7 @@
 
 import { createReadStream, readdirSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { ERROR_MESSAGES, type ErrorCode } from '@ligungi/protocol';
 import type { Session } from './auth.ts';
 import type { TrustProxy } from './config.ts';
@@ -268,7 +268,9 @@ export const serveStatic = (
   res.writeHead(200, {
     'content-type': NAMED_MIME[pathname] ?? MIME[extname(file)] ?? 'application/octet-stream',
     'content-length': stats.size,
-    'cache-control': cacheControl(pathname, file),
+    // Classified by the file served, not the address asked for: an encoded alias (/komugi/ort-1%2F..%2Fmodels.json)
+    // must not get the policy of the directory it seems to name.
+    'cache-control': cacheControl(`/${relative(base, candidate).split(sep).join('/')}`, file),
     ...headers,
   });
   if (headOnly) res.end();
@@ -292,7 +294,7 @@ const cacheControl = (pathname: string, file: string): string => {
   // model's name ends with its hash (komugi-c6-s580800-c4970e1e.onnx), so both can be cached for a year. The JSON files
   // keep their names across releases (a card is named after its model, not its own content), so they must revalidate.
   if (pathname.startsWith('/komugi/')) {
-    if (/^\/komugi\/ort-\d[^/]*\//.test(pathname)) return 'public, max-age=31536000, immutable';
+    if (/^\/komugi\/ort-\d[^/]*\/[^/]+\.(?:mjs|wasm)$/.test(pathname)) return 'public, max-age=31536000, immutable';
     if (/^\/komugi\/[^/]+-[0-9a-f]{8,}\.onnx$/.test(pathname)) return 'public, max-age=31536000, immutable';
     if (['.json', '.onnx'].includes(extname(file))) return 'no-cache';
   }

@@ -857,13 +857,15 @@
       "builtin": "Cinco niveles, todos los modos.",
       "komugi": "Una red neuronal, solo en Avanzado."
     },
-    "komugiDownload": "Komugi funciona en tu navegador. Su primera partida descarga su red y su runtime, unos 20 MB.",
+    "komugiBy": "por chessai",
+    "komugiDownload": "Komugi funciona en tu navegador. Su primera partida descarga su red y su entorno de ejecución, unos 20 MB.",
     "komugiUnavailable": {
       "mode": "Komugi solo juega Avanzado, con el draft del reglamento y las blancas empezando.",
       "freeDraft": "Komugi solo juega con el draft del reglamento, sin la opción de arriba.",
       "missing": "La red de Komugi no está instalada en este servidor, así que solo pueden jugar los niveles integrados.",
       "unreachable": "No se pudo comprobar si este servidor tiene Komugi: no respondió. Los niveles integrados siguen disponibles.",
-      "loading": "Comprobando si este servidor tiene Komugi…"
+      "loading": "Comprobando si este servidor tiene Komugi…",
+      "unsupported": "Este navegador no puede ejecutar Komugi. Los niveles integrados siguen disponibles."
     },
     "komugiCheckAgain": "Comprobar de nuevo",
     "komugiAvailable": "Este servidor tiene Komugi.",
@@ -881,10 +883,13 @@
       "awakened": "Fuerza máxima, hasta {seconds} s por jugada."
     },
     "komugiBot": "Komugi · {strength}",
+    "komugiDownloading": "Descargando la red de Komugi…",
+    "komugiDownloadingPercent": "Descargando la red de Komugi: {percent}%",
+    "komugiStarting": "Iniciando el motor de Komugi…",
     "komugiFailed": "Komugi no pudo hacer su jugada.",
     "komugiFailedReasons": {
       "model": "Su red no se pudo cargar.",
-      "time": "Se quedó sin tiempo.",
+      "time": "No respondió a tiempo.",
       "engine": "Su motor falló."
     },
     "retry": "Reintentar"

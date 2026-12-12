@@ -857,13 +857,15 @@
       "builtin": "Five levels, every mode.",
       "komugi": "A neural network, Advanced only."
     },
+    "komugiBy": "by chessai",
     "komugiDownload": "Komugi runs in your browser. Its first game downloads its network and runtime, about 20 MB.",
     "komugiUnavailable": {
       "mode": "Komugi plays only Advanced, with the rulebook draft and White moving first.",
       "freeDraft": "Komugi plays only the rulebook draft, without the option above.",
       "missing": "Komugi's network is not installed on this server, so only the built-in levels can play.",
       "unreachable": "Could not check whether this server has Komugi: it did not answer. The built-in levels can still play.",
-      "loading": "Checking whether this server has Komugi…"
+      "loading": "Checking whether this server has Komugi…",
+      "unsupported": "This browser cannot run Komugi. The built-in levels can still play."
     },
     "komugiCheckAgain": "Check again",
     "komugiAvailable": "This server has Komugi.",
@@ -881,10 +883,13 @@
       "awakened": "Full strength, up to {seconds} s per move."
     },
     "komugiBot": "Komugi · {strength}",
+    "komugiDownloading": "Downloading Komugi's network…",
+    "komugiDownloadingPercent": "Downloading Komugi's network: {percent}%",
+    "komugiStarting": "Starting Komugi's engine…",
     "komugiFailed": "Komugi could not make its move.",
     "komugiFailedReasons": {
       "model": "Its network could not be loaded.",
-      "time": "It ran out of time.",
+      "time": "It did not answer in time.",
       "engine": "Its engine failed."
     },
     "retry": "Try again"

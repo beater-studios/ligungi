@@ -28,6 +28,7 @@ import { TIME_PRESETS, formatTimeControl, type ColorChoice, type Me, type TimeCo
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePresence } from '../presence.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
+import { SideProgress } from '../components/SideCard.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Checkbox, OptionCards, SubmitButton } from '../components/ui.tsx';
 import {
@@ -44,7 +45,15 @@ import {
 } from './computer/computerOptions.ts';
 import { icons } from '../icons.ts';
 import { colorChoiceOptions, outcomeText, timeControlText, useT } from '../i18n/index.ts';
-import { KomugiPlayer, findKomugiAssets, type KomugiAssets, type KomugiAssetsLookup, type KomugiFailure } from '../komugi/client.ts';
+import {
+  KomugiPlayer,
+  findKomugiAssets,
+  komugiSupported,
+  type KomugiAssets,
+  type KomugiAssetsLookup,
+  type KomugiFailure,
+  type KomugiLoadState,
+} from '../komugi/client.ts';
 import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
@@ -103,7 +112,9 @@ export const ComputerPage = () => {
   const [colorChoice, setColorChoice] = useState<ColorChoice>('white');
   const [freeDraft, setFreeDraft] = useState(false);
   const [clockChoice, setClockChoice] = useState<number>(-1);
-  const [assets, setAssets] = useState<KomugiAssetsLookup | 'loading'>('loading');
+  const [assets, setAssets] = useState<KomugiAssetsLookup | 'loading' | 'unsupported'>('loading');
+  /** How far Komugi got in getting ready for the game. */
+  const [komugiLoad, setKomugiLoad] = useState<KomugiLoadState | null>(null);
   /** Bumped by Check again, to look for Komugi's files once more after the lookup failed. */
   const [lookup, setLookup] = useState(0);
   const [me, setMe] = useState<Color | null>(null);
@@ -144,6 +155,8 @@ export const ComputerPage = () => {
 
   useEffect(() => {
     let live = true;
+    // Checked here, not while rendering: the prerender has no browser to check.
+    if (!komugiSupported()) return setAssets('unsupported');
     setAssets('loading');
     void findKomugiAssets(location.href).then((found) => {
       if (live) setAssets(found);
@@ -232,7 +245,9 @@ export const ComputerPage = () => {
     if (komugi.current && JSON.stringify(komugiAssets.current) === JSON.stringify(found)) return komugi.current;
     komugi.current?.dispose();
     komugiAssets.current = found;
-    return (komugi.current = new KomugiPlayer({ assets: found, createWorker: createKomugiWorker }));
+    const player = new KomugiPlayer({ assets: found, createWorker: createKomugiWorker, onLoad: setKomugiLoad });
+    player.setHidden(document.hidden);
+    return (komugi.current = player);
   };
 
   const retry = () => {
@@ -258,8 +273,17 @@ export const ComputerPage = () => {
   };
 
   useEffect(() => {
-    if (outcome) playSound('notify');
+    if (!outcome) return;
+    playSound('notify');
+    // Komugi would otherwise go on pondering a game that is over.
+    komugi.current?.endGame();
   }, [Boolean(outcome)]);
+
+  useEffect(() => {
+    const seen = () => komugi.current?.setHidden(document.hidden);
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
 
   // Only the player's clock runs, on their turn in the game (looking back through the moves does not stop it), and their
   // move adds the increment. The computer keeps the time it always takes, Komugi included.
@@ -381,6 +405,7 @@ export const ComputerPage = () => {
                 value: o,
                 label: t.computer.opponents[o],
                 hint: t.computer.opponentHints[o],
+                ...(o === 'komugi' ? { byline: t.computer.komugiBy } : {}),
                 ...(o === 'komugi' && form.komugiUnavailable !== null ? { disabled: true } : {}),
                 ...(o === 'komugi' && komugiWhy ? { title: komugiWhy } : {}),
               }))}
@@ -474,9 +499,19 @@ export const ComputerPage = () => {
       ],
     });
   };
+  // While Komugi gets ready for the game: its model's download (said in steps of 10%, so the live region is not
+  // flooded), then its engine's start.
+  const loadingNote =
+    rival !== 'komugi' || failure || outcome || !komugiLoad || komugiLoad.stage === 'ready'
+      ? null
+      : komugiLoad.stage === 'engine'
+        ? t.computer.komugiStarting
+        : komugiLoad.total
+          ? t.computer.komugiDownloadingPercent(Math.min(100, Math.floor((komugiLoad.loaded / komugiLoad.total) * 10) * 10))
+          : t.computer.komugiDownloading;
   const players = {
     [me]: { name: t.common.you, first: local.start.firstPlayer === me },
-    [bot]: { name: botName, first: local.start.firstPlayer === bot },
+    [bot]: { name: botName, first: local.start.firstPlayer === bot, ...(rival === 'komugi' ? { byline: t.computer.komugiBy } : {}) },
   } as Record<Color, RoundPlayer>;
 
   return (
@@ -523,6 +558,8 @@ export const ComputerPage = () => {
               onClick={() => {
                 // After a failed turn no bot turn is under way, so no cleanup moves this on: a lookup of Try again drops its answer.
                 request.current++;
+                // Back on the player's turn, no new search replaces the line Komugi was pondering on: stop it.
+                if (rival === 'komugi') komugi.current?.endGame();
                 setFailure(null);
                 local.undo(takeback);
               }}
@@ -569,6 +606,15 @@ export const ComputerPage = () => {
             </div>
             {local.start.freeDraft && <p class="ligungi-notice">{t.freeDraftHint}</p>}
           </div>
+          {loadingNote && (
+            <div class="ligungi-game-info__block" role="status">
+              {komugiLoad?.stage === 'model' && komugiLoad.total ? (
+                <SideProgress text={loadingNote} value={komugiLoad.loaded} total={komugiLoad.total} />
+              ) : (
+                <p>{loadingNote}</p>
+              )}
+            </div>
+          )}
           {outcome && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
           <div class="ligungi-game-info__block ligungi-game-info__actions">
             {/* Once the game is over, a new one is what comes next. */}

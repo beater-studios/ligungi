@@ -283,6 +283,9 @@ describe('static files', () => {
     expect(await cache('/komugi/unhashed.onnx')).toBe('no-cache');
     for (const name of ['komugi-c6-s1-0123abcd.card.json', 'models.json', 'ort-assets.json']) expect(await cache(`/komugi/${name}`)).toBe('no-cache');
     expect((await raw('/komugi/absent.json')).status).toBe(404);
+    // An encoded alias is classified by the file it serves, not by the directory it seems to name.
+    expect(await cache('/komugi/ort-1.31.1/..%2Fmodels.json')).toBe('no-cache');
+    expect(await cache('/assets/..%2Fkomugi/models.json')).toBe('no-cache');
     // A path with no extension that names no file gets the app shell, which revalidates as every page does, even
     // under the directories whose files are cached for a year.
     for (const path of ['/komugi/ort-1.31.1/missing', '/assets/missing']) {

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['Dockerfile', '.dockerignore', 'package-lock.json', '.github/workflows/docker.yml']
+    paths: ['Dockerfile', '.dockerignore', 'package-lock.json', 'scripts/komugi-assets.sh', '.github/workflows/docker.yml']
   # New vulnerabilities in the base image or the dependencies show up without any change here.
   schedule:
     - cron: '0 6 * * 1'
@@ -32,6 +32,13 @@ jobs:
       - uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: Dockerfile
+      # The same Komugi install as publish runs, so a pull request that changes the pinned release is checked here.
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/komugi-assets.sh
       - run: docker build --tag ligungi:ci .
       # Fails on critical or high vulnerabilities that have a fix. Trivy runs from its image, pinned by tag and digest,
       # rather than trivy-action: its owner's IP allow list keeps gh actions-lock --verify from checking the action, and

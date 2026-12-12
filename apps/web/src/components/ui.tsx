@@ -113,6 +113,8 @@ export interface CardOption<T> extends Option<T> {
   readonly icon?: ComponentChildren;
   /** One line under the label. */
   readonly hint?: ComponentChildren;
+  /** Small text beside the label, such as who made the option. */
+  readonly byline?: ComponentChildren;
 }
 
 interface OptionCardsProps<T> {
@@ -151,7 +153,10 @@ export const OptionCards = <T,>({ name, legend, value, options, onChange, help, 
             {option.badge !== undefined && <span class="ligungi-choice__badge">{option.badge}</span>}
             {option.icon}
             <span class="ligungi-choice__text">
-              <span class="ligungi-choice__label">{option.label}</span>
+              <span class="ligungi-choice__label">
+                {option.label}
+                {option.byline !== undefined && <small class="ligungi-choice__byline">{option.byline}</small>}
+              </span>
               {option.hint !== undefined && <span class="ligungi-choice__hint">{option.hint}</span>}
             </span>
           </label>

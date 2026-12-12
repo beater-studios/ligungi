@@ -216,5 +216,17 @@ describe('the lookup for Komugi', () => {
     expect(find('.ligungi-computer__form p[role="status"]').textContent).toBe(
       "Komugi's network is not installed on this server, so only the built-in levels can play.",
     );
+    // Its maker is named beside it, with no link.
+    expect(find('label[for="ai-opponent-komugi"] .ligungi-choice__byline').textContent).toBe('by chessai');
+    expect(findAll('label[for="ai-opponent-komugi"] a')).toHaveLength(0);
+  });
+
+  it('does not ask the server when the browser cannot run Komugi, and says so', async () => {
+    vi.spyOn(WebAssembly, 'validate').mockReturnValue(false);
+    const fetched = vi.spyOn(globalThis, 'fetch');
+    await openSite('/computer');
+    await settle();
+    expect(find('.ligungi-computer__form p[role="status"]').textContent).toBe('This browser cannot run Komugi. The built-in levels can still play.');
+    expect(fetched.mock.calls.some(([url]) => String(url).includes('/komugi/'))).toBe(false);
   });
 });

@@ -164,12 +164,43 @@ export type KomugiTurnInput = { readonly position: Position; readonly start: Pos
 export type KomugiTurn =
   { readonly ok: true; readonly moves: readonly Move[]; readonly stats: WorkerStats | null } | { readonly ok: false; readonly failure: KomugiFailure };
 
-/** `load` reaches loadModel (tests pass a fake fetch); `modelTimeoutMs` bounds the model's load (tests shorten it). */
+/**
+ * How far Komugi got in getting ready: downloading its model (`loaded` bytes of `total`, when the server says), then
+ * starting its engine (which downloads its runtime the first time), then ready.
+ */
+export type KomugiLoadState =
+  { readonly stage: 'model'; readonly loaded: number; readonly total: number | null } | { readonly stage: 'engine' } | { readonly stage: 'ready' };
+
+/**
+ * `load` reaches loadModel (tests pass a fake fetch); `modelTimeoutMs` bounds the model's load (tests shorten it);
+ * `onLoad` hears how far Komugi got in getting ready.
+ */
 export type KomugiPlayerOptions = {
   readonly assets: KomugiAssets;
   readonly createWorker: KomugiWorkerFactory;
   readonly load?: LoadModelOptions;
   readonly modelTimeoutMs?: number;
+  readonly onLoad?: (state: KomugiLoadState) => void;
+};
+
+/**
+ * Whether this browser can run Komugi: a worker, crypto.subtle to check the model (a secure context), and WebAssembly
+ * with SIMD and shared memory, which onnxruntime-web's wasm build needs even on one thread. Checked before the server is
+ * asked for the files.
+ */
+export const komugiSupported = (): boolean => {
+  try {
+    if (typeof Worker === 'undefined' || typeof WebAssembly !== 'object') return false;
+    // The model is checked with crypto.subtle, which only a secure context (HTTPS, or localhost) has.
+    if (!globalThis.crypto?.subtle) return false;
+    // The smallest module that uses a SIMD instruction (v128.const, then i8x16.splat).
+    const simd = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+    if (!WebAssembly.validate(simd)) return false;
+    new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 type Search = { readonly ok: true; readonly reply: WorkerReplyOk } | { readonly ok: false; readonly failure: KomugiFailure };
@@ -214,6 +245,8 @@ export class KomugiPlayer {
   /** Stops the model load under way (its download and its deadline). */
   #stopLoad: (() => void) | null = null;
   #disposed = false;
+  /** Whether the page is hidden: Komugi does not ponder then. */
+  #hidden = false;
 
   constructor(options: KomugiPlayerOptions) {
     this.#options = options;
@@ -221,14 +254,29 @@ export class KomugiPlayer {
 
   /** Loads the model and starts the engine ahead of the first move. */
   prepare(): void {
-    void this.#load().then((client) => (client instanceof KomugiClient && !this.#disposed ? client.init() : null));
+    void this.#load().then((client) => (client instanceof KomugiClient && !this.#disposed ? this.#init(client) : null));
+  }
+
+  /** Starts the engine (or waits for the start under way), and says when it is ready. */
+  async #init(client: KomugiClient): ReturnType<KomugiClient['init']> {
+    const ready = await client.init();
+    if (ready.status !== 'failed' && this.#ready === client && !this.#disposed) this.#options.onLoad?.({ stage: 'ready' });
+    return ready;
+  }
+
+  /** The page was hidden or shown again: Komugi ponders only while the player can see the game. */
+  setHidden(hidden: boolean): void {
+    this.#hidden = hidden;
+    if (this.#ready instanceof KomugiClient) void this.#ready.setPonder({ hidden }).catch(() => null);
   }
 
   retry(): void {
     // Try again always searches anew, never answers with the reply that failed.
     this.#answered = null;
-    if (this.#ready instanceof KomugiClient) this.#ready.retry();
-    else if (this.#ready) this.#client = this.#ready = null;
+    // A worker that is still healthy (the bridge refused its reply) is kept, so Try again does not start it over.
+    if (this.#ready instanceof KomugiClient) {
+      if (this.#ready.state === 'failed') this.#ready.retry();
+    } else if (this.#ready) this.#client = this.#ready = null;
   }
 
   /**
@@ -292,7 +340,11 @@ export class KomugiPlayer {
   async turn(input: KomugiTurnInput): Promise<KomugiTurn> {
     const { position } = input;
     if (this.#disposed) return CANCELLED;
-    if (!komugiPlays(position)) return failed('bridge-error', 'Komugi does not play this position');
+    if (!komugiPlays(position)) {
+      // Like moves that do not lead to the position: it still replaces the turn under way.
+      this.cancel();
+      return failed('bridge-error', 'Komugi does not play this position');
+    }
     let key: string | null = null;
     try {
       const played = input.moves.map(moveToString);
@@ -365,7 +417,12 @@ export class KomugiPlayer {
       end((this.#ready = { code: 'model-fetch', message: `The model did not load within ${Math.round(modelTimeoutMs / 1000)} s` }));
     }, modelTimeoutMs);
     const fetchModel = (url: string): Promise<Response> => fetch(url, { ...komugiRequest(url), signal: abort.signal });
-    const loaded = loadModel({ manifestUrl: assets.cardUrl }, { fetch: fetchModel, ...load }).then((result): KomugiClient | KomugiFailure => {
+    const { onLoad } = this.#options;
+    onLoad?.({ stage: 'model', loaded: 0, total: null });
+    const onProgress = (loaded: number, total: number | null) => {
+      if (!late && !this.#disposed) onLoad?.({ stage: 'model', loaded, total });
+    };
+    const loaded = loadModel({ manifestUrl: assets.cardUrl }, { fetch: fetchModel, onProgress, ...load }).then((result): KomugiClient | KomugiFailure => {
       clearTimeout(timer);
       settled();
       // Too late (the deadline has passed) or no longer wanted: the result is not used.
@@ -374,8 +431,15 @@ export class KomugiPlayer {
         return CANCELLED.failure;
       }
       // Kept in the same step that makes it, so a dispose() from then on releases the engine.
-      if (result.status === 'failed') return (this.#ready = { code: result.failure.code, message: result.failure.message });
-      return (this.#ready = new KomugiClient({ createWorker, model: result.model, ortAssets: assets.ortAssets, initTimeoutMs: INIT_TIMEOUT_MS }));
+      // The loader's own start (no crypto.subtle to verify the model) keeps its stage: Try again looks for the files again.
+      if (result.status === 'failed') {
+        const { code, message, stage } = result.failure;
+        return (this.#ready = { code, message, ...(stage === 'init' ? { stage } : {}) });
+      }
+      const client = (this.#ready = new KomugiClient({ createWorker, model: result.model, ortAssets: assets.ortAssets, initTimeoutMs: INIT_TIMEOUT_MS }));
+      if (this.#hidden) void client.setPonder({ hidden: true }).catch(() => null);
+      onLoad?.({ stage: 'engine' });
+      return client;
     });
     return (this.#client = Promise.race([loaded, ended]));
   }
@@ -407,7 +471,7 @@ export class KomugiPlayer {
       // Stopped while the model loaded: no engine starts for it, and a load failure is not its to report.
       if (!live()) return CANCELLED;
       if (!(client instanceof KomugiClient)) return { ok: false, failure: client };
-      const ready = await client.init();
+      const ready = await this.#init(client);
       if (!live()) return CANCELLED;
       if (ready.status === 'failed') return failed(ready.failure.code, ready.failure.message, 'init');
       // The level's playouts and time cap, at the batch size that suits the backend the engine picked.

@@ -159,13 +159,23 @@ export const FormsSection = () => {
           />
         </div>
       </Example>
-      <Example label="OptionCards: one choice among a few, as cards (layout cards, row or segmented); cards stack on phones">
+      <Example label="OptionCards: one choice among a few, as cards (layout cards, row or segmented), with an optional byline; cards stack on phones">
         <div style={{ display: 'grid', gap: '1.25rem', width: '100%' }}>
           <OptionCards
             name="ds-cards"
             legend="Level"
             value={level}
             options={[1, 2, 3].map((n) => ({ value: n, badge: n, label: ['Random', 'Greedy', 'Careful'][n - 1]!, hint: 'One line of help.' }))}
+            onChange={setLevel}
+          />
+          <OptionCards
+            name="ds-byline"
+            legend="Opponent (byline: who made an option, small beside its label)"
+            value={level}
+            options={[
+              { value: 1, label: 'Built-in', hint: 'One line of help.' },
+              { value: 2, label: 'Komugi', byline: 'by chessai', hint: 'One line of help.' },
+            ]}
             onChange={setLevel}
           />
           <OptionCards

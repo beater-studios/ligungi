@@ -866,7 +866,9 @@
       "missing": "Komugi's network is not installed on this server, so only the built-in levels can play.",
       "unreachable": "Could not check whether this server has Komugi: it did not answer. The built-in levels can still play.",
       "loading": "Checking whether this server has Komugi…",
-      "unsupported": "This browser cannot run Komugi. The built-in levels can still play."
+      "unsupported": "This browser cannot run Komugi. The built-in levels can still play.",
+      "insecure": "Komugi needs the site opened over a secure connection, at an address starting with https://. The built-in levels can still play.",
+      "simd": "This device cannot run Komugi: its processor, or this browser, lacks the instructions Komugi computes with (WebAssembly SIMD). Older processors do not have them. The built-in levels can still play."
     },
     "komugiCheckAgain": "Check again",
     "komugiAvailable": "This server has Komugi.",

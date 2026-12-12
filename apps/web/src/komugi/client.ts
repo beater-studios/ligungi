@@ -183,23 +183,26 @@ export type KomugiPlayerOptions = {
   readonly onLoad?: (state: KomugiLoadState) => void;
 };
 
+/** Why this browser cannot run Komugi: not a secure context, no WebAssembly SIMD, or anything else it lacks. */
+export type KomugiUnsupported = 'insecure' | 'simd' | 'unsupported';
+
 /**
- * Whether this browser can run Komugi: a worker, crypto.subtle to check the model (a secure context), and WebAssembly
- * with SIMD and shared memory, which onnxruntime-web's wasm build needs even on one thread. Checked before the server is
- * asked for the files.
+ * What stops this browser from running Komugi, or null when nothing does. It needs a worker, crypto.subtle to check the
+ * model (only a secure context has it), and WebAssembly with SIMD and shared memory, which onnxruntime-web's wasm build
+ * needs even on one thread. Firefox turns SIMD off on processors without SSE4.1, so `simd` is usually an old processor.
+ * Checked before the server is asked for the files.
  */
-export const komugiSupported = (): boolean => {
+export const komugiUnsupported = (): KomugiUnsupported | null => {
   try {
-    if (typeof Worker === 'undefined' || typeof WebAssembly !== 'object') return false;
-    // The model is checked with crypto.subtle, which only a secure context (HTTPS, or localhost) has.
-    if (!globalThis.crypto?.subtle) return false;
-    // The smallest module that uses a SIMD instruction (v128.const, then i8x16.splat).
+    if (typeof Worker === 'undefined' || typeof WebAssembly !== 'object') return 'unsupported';
+    if (!globalThis.crypto?.subtle) return 'insecure';
+    // The smallest module that uses SIMD instructions (i32.const, then i8x16.splat and i8x16.popcnt).
     const simd = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
-    if (!WebAssembly.validate(simd)) return false;
+    if (!WebAssembly.validate(simd)) return 'simd';
     new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
-    return true;
+    return null;
   } catch {
-    return false;
+    return 'unsupported';
   }
 };
 

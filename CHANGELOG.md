@@ -13,6 +13,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Gungi TV, redone: the featured game keeps a board as tall as the window allows, whatever the number of games, with the players and their clocks beside it, what game it is, how many watch it, its last moves and a Watch button. The other games follow in a grid across the whole page, each saying how many watch it, and the mode filter says how many games each mode has. With nothing to watch, the page offers a game and the recent ones. On phones, the live channel sits beside the title and the modes scroll without a bar.
 
+### Fixed
+
+- Komugi unavailable: the computer page says why the browser cannot run it. On a device whose processor lacks the instructions Komugi computes with (WebAssembly SIMD, which Firefox turns off on processors without SSE4.1), it says so, and on an address without HTTPS it asks for one, instead of only saying that the browser cannot.
+
 ## [0.19.0] - 2026-12-12
 
 ### Added

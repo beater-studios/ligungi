@@ -21,7 +21,7 @@ import {
   KomugiPlayer,
   findKomugiAssets,
   komugiRequest,
-  komugiSupported,
+  komugiUnsupported,
   type KomugiAssets,
   type KomugiLoadState,
   type KomugiTurn,
@@ -223,24 +223,24 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('komugiSupported', () => {
-  it('needs a worker, and WebAssembly with SIMD and shared memory', () => {
+describe('komugiUnsupported', () => {
+  it('needs a worker, a secure context, and WebAssembly with SIMD and shared memory, and says which is missing', () => {
     vi.stubGlobal('Worker', undefined);
-    expect(komugiSupported()).toBe(false);
+    expect(komugiUnsupported()).toBe('unsupported');
     vi.stubGlobal('Worker', class {});
-    expect(komugiSupported()).toBe(true);
+    expect(komugiUnsupported()).toBeNull();
     // Not a secure context: no crypto.subtle to check the model with.
     const realCrypto = globalThis.crypto;
     vi.stubGlobal('crypto', {});
-    expect(komugiSupported()).toBe(false);
+    expect(komugiUnsupported()).toBe('insecure');
     vi.stubGlobal('crypto', realCrypto);
     const validate = vi.spyOn(WebAssembly, 'validate').mockReturnValue(false);
-    expect(komugiSupported()).toBe(false);
+    expect(komugiUnsupported()).toBe('simd');
     validate.mockRestore();
     const memory = vi.spyOn(WebAssembly, 'Memory').mockImplementation(() => {
       throw new TypeError('no shared memory');
     });
-    expect(komugiSupported()).toBe(false);
+    expect(komugiUnsupported()).toBe('unsupported');
     memory.mockRestore();
     vi.unstubAllGlobals();
   });

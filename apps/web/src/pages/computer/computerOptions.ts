@@ -10,7 +10,7 @@
 
 import { applyMove, initialPosition, type Color, type Mode, type Move, type Position } from '@ligungi/engine';
 import { komugiCanStart } from '../../komugi/bridge.ts';
-import type { KomugiFailure } from '../../komugi/client.ts';
+import type { KomugiFailure, KomugiUnsupported } from '../../komugi/client.ts';
 
 export type Opponent = 'builtin' | 'komugi';
 
@@ -18,12 +18,12 @@ export const OPPONENTS: readonly Opponent[] = ['builtin', 'komugi'];
 
 /**
  * Whether Komugi can play here: the server's network being looked up, absent, unknown (the lookup failed) or
- * installed, or this browser unable to run it.
+ * installed, or this browser unable to run it, and why (`KomugiUnsupported`).
  */
-export type KomugiModelState = 'loading' | 'missing' | 'unreachable' | 'installed' | 'unsupported';
+export type KomugiModelState = 'loading' | 'missing' | 'unreachable' | 'installed' | KomugiUnsupported;
 
 /** Why Komugi cannot be picked: not Advanced, the free draft, its network not (yet) known to be available, or the browser. */
-export type KomugiUnavailable = 'mode' | 'freeDraft' | 'missing' | 'unreachable' | 'loading' | 'unsupported';
+export type KomugiUnavailable = 'mode' | 'freeDraft' | 'missing' | 'unreachable' | 'loading' | KomugiUnsupported;
 
 export interface ComputerChoices {
   readonly opponent: Opponent;

@@ -866,7 +866,9 @@
       "missing": "A rede neural não está instalada neste servidor, então só os níveis integrados podem jogar.",
       "unreachable": "Não foi possível verificar se este servidor oferece Komugi: ele não respondeu. Os níveis integrados continuam disponíveis.",
       "loading": "Verificando se este servidor oferece Komugi…",
-      "unsupported": "Este navegador não consegue rodar o Komugi. Os níveis integrados continuam disponíveis."
+      "unsupported": "Este navegador não consegue rodar o Komugi. Os níveis integrados continuam disponíveis.",
+      "insecure": "O Komugi precisa do site aberto por uma conexão segura, num endereço que começa com https://. Os níveis integrados continuam disponíveis.",
+      "simd": "Este aparelho não consegue rodar o Komugi: o processador, ou este navegador, não tem as instruções com que o Komugi calcula (WebAssembly SIMD). Processadores mais antigos não as têm. Os níveis integrados continuam disponíveis."
     },
     "komugiCheckAgain": "Verificar de novo",
     "komugiAvailable": "Este servidor oferece Komugi.",

@@ -48,11 +48,12 @@ import { colorChoiceOptions, outcomeText, timeControlText, useT } from '../i18n/
 import {
   KomugiPlayer,
   findKomugiAssets,
-  komugiSupported,
+  komugiUnsupported,
   type KomugiAssets,
   type KomugiAssetsLookup,
   type KomugiFailure,
   type KomugiLoadState,
+  type KomugiUnsupported,
 } from '../komugi/client.ts';
 import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
@@ -112,7 +113,7 @@ export const ComputerPage = () => {
   const [colorChoice, setColorChoice] = useState<ColorChoice>('white');
   const [freeDraft, setFreeDraft] = useState(false);
   const [clockChoice, setClockChoice] = useState<number>(-1);
-  const [assets, setAssets] = useState<KomugiAssetsLookup | 'loading' | 'unsupported'>('loading');
+  const [assets, setAssets] = useState<KomugiAssetsLookup | 'loading' | KomugiUnsupported>('loading');
   /** How far Komugi got in getting ready for the game. */
   const [komugiLoad, setKomugiLoad] = useState<KomugiLoadState | null>(null);
   /** Bumped by Check again, to look for Komugi's files once more after the lookup failed. */
@@ -156,7 +157,8 @@ export const ComputerPage = () => {
   useEffect(() => {
     let live = true;
     // Checked here, not while rendering: the prerender has no browser to check.
-    if (!komugiSupported()) return setAssets('unsupported');
+    const unsupported = komugiUnsupported();
+    if (unsupported) return setAssets(unsupported);
     setAssets('loading');
     void findKomugiAssets(location.href).then((found) => {
       if (live) setAssets(found);

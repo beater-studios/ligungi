@@ -866,7 +866,9 @@
       "missing": "La red de Komugi no está instalada en este servidor, así que solo pueden jugar los niveles integrados.",
       "unreachable": "No se pudo comprobar si este servidor tiene Komugi: no respondió. Los niveles integrados siguen disponibles.",
       "loading": "Comprobando si este servidor tiene Komugi…",
-      "unsupported": "Este navegador no puede ejecutar Komugi. Los niveles integrados siguen disponibles."
+      "unsupported": "Este navegador no puede ejecutar Komugi. Los niveles integrados siguen disponibles.",
+      "insecure": "Komugi necesita el sitio abierto por una conexión segura, en una dirección que empiece por https://. Los niveles integrados siguen disponibles.",
+      "simd": "Este dispositivo no puede ejecutar Komugi: su procesador, o este navegador, no tiene las instrucciones con las que calcula Komugi (WebAssembly SIMD). Los procesadores más antiguos no las tienen. Los niveles integrados siguen disponibles."
     },
     "komugiCheckAgain": "Comprobar de nuevo",
     "komugiAvailable": "Este servidor tiene Komugi.",

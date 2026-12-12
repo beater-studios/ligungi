@@ -111,6 +111,26 @@ describe('a game against the computer', () => {
     expect(computer.requests).toEqual([]);
   });
 
+  it("chimes when the computer's reply makes it the player's turn, if they turned it on", async () => {
+    const played: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this.src);
+      return Promise.resolve();
+    });
+    const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+    computer.answer = firstLegal;
+    await openSite('/computer');
+    updatePrefs({ turnSound: 'always' });
+    await choose('ai-color', 'Black');
+    await click(button('Start'));
+    // The start of the game has its own sound, the same file.
+    played.length = 0;
+    await think();
+    await think();
+    expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(1);
+    expect(played.filter((src) => src.includes('GenericNotify'))).toHaveLength(1);
+  });
+
   it('lets the computer open the game when the player takes Black', async () => {
     computer.answer = firstLegal;
     await openSite('/computer');

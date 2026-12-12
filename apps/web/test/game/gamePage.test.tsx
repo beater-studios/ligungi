@@ -2,12 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { applyMove, initialPosition, legalMoves, moveToString, parseMove } from '@ligungi/engine';
+import { act } from 'preact/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { ALICE, BOB, gameView } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
+import { updatePrefs } from '../../src/prefs/prefs.ts';
+import { TURN_SOUND_DELAY_MS } from '../../src/sound.ts';
 
 beforeEach(resetSite);
+afterEach(() => vi.restoreAllMocks());
 
 describe('the game page', () => {
   it('loads the game, follows it over the socket and shows each move the server sends', async () => {
@@ -25,6 +30,49 @@ describe('the game page', () => {
     await settle();
     expect(played()).toHaveLength(1);
     expect(played()[0]).toMatch(/Marshal/);
+  });
+
+  it("chimes when the opponent's move makes it the player's turn, if they turned it on, and only while away when they asked", async () => {
+    const played: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this.src);
+      return Promise.resolve();
+    });
+    const chimes = () => played.filter((src) => src.includes('GenericNotify')).length;
+    const looking = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    // Alice (White) places, then Bob answers: four placements, two of them Bob's.
+    const moves: string[] = [];
+    let position = initialPosition('advanced');
+    for (let i = 0; i < 4; i++) {
+      const move = legalMoves(position)[0]!;
+      moves.push(moveToString(move));
+      position = applyMove(position, parseMove(moves[i]!)!);
+    }
+    server.get('/api/games/:id', (_, { id = '' }) => gameView({ id, canAbort: false }));
+    await openSite('/abcd1234', { account: ALICE });
+    // The start of the game has its own sound, the same file.
+    played.length = 0;
+    const push = async (plies: number) => {
+      server.push({ t: 'game', game: gameView({ moves: moves.slice(0, plies), canAbort: false }) });
+      await settle();
+      await act(() => new Promise((resolve) => setTimeout(resolve, TURN_SOUND_DELAY_MS + 50)));
+    };
+
+    updatePrefs({ turnSound: 'always' });
+    await push(1);
+    expect(chimes()).toBe(0);
+    await push(2);
+    expect(chimes()).toBe(1);
+
+    updatePrefs({ turnSound: 'background' });
+    await push(3);
+    await push(4);
+    expect(chimes()).toBe(1);
+    looking.mockReturnValue(false);
+    server.push({ t: 'game', game: gameView({ moves: moves.slice(0, 3), canAbort: false }) });
+    await settle();
+    await push(4);
+    expect(chimes()).toBe(2);
   });
 
   it('shows how many watch the game, from the socket, and nothing while nobody does', async () => {

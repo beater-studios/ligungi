@@ -1874,6 +1874,13 @@
       "nes": "8-bit"
     },
     "soundSetHelp": "Changes every sound of the site, the Marshal under attack included. Picking one plays a sample move.",
+    "turnSound": "Sound on your turn",
+    "turnSounds": {
+      "off": "Off",
+      "always": "Always",
+      "background": "In the background"
+    },
+    "turnSoundHelp": "A chime when your opponent moves and it is your turn, after the move sound, in your games against people and the computer. In the background, only while the site is in another tab or window. Picking one plays it.",
     "byoyomiCount": "Byo-yomi count",
     "byoyomiCounts": {
       "beep": "Beep",
@@ -2618,7 +2625,7 @@
     "minutes": "{n} minutes",
     "seasonZero": "Season 0",
     "howTitle": "How it works",
-    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win.\nLeaving the page pauses you. Come back whenever you like.\nPairings close 15 minutes before the end. Games still running at the end don't count.",
+    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nPairings close 15 minutes before the end. Games still running at the end don't count.",
     "timezone": "Times in your time zone ({zone}).",
     "playersTitle": "Players ({count})",
     "standings": "Standings",

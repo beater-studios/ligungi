@@ -17,7 +17,7 @@ import { prefs } from '../prefs/prefs.ts';
 import { replayGame } from '../game/replay.ts';
 import { canDeclareWithPlacement, placementsFor } from '../game/doneNext.ts';
 import { socket } from '../core/socket.ts';
-import { playSound } from '../sound.ts';
+import { playSound, playTurnSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
@@ -94,6 +94,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       const last = replay.moves[replay.moves.length - 1];
       const played = replay.positions[replay.moves.length - 1];
       if (last && played) moveSound(view.you ? 'online' : 'watching', played, last, !view.you ? 'other' : played.turn === view.you ? 'self' : 'opponent');
+      if (played && me && played.turn !== me && view.status === 'started' && !view.blindReady && replay.game.position.turn === me) playTurnSound();
       setNotice(null);
       // A correspondence game is announced by the `turns` message, on whatever page the player is.
       if (last && played && me && view.status === 'started' && view.daysPerMove === null && replay.game.position.turn === me) {

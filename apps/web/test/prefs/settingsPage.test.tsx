@@ -139,6 +139,23 @@ describe('the settings page', () => {
     expect(played).toHaveLength(1);
     expect(played[0]).toContain(`/${set}/Move.`);
   });
+
+  it('turns on the sound on your turn, playing it when picked', async () => {
+    const played: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this.src);
+      return Promise.resolve();
+    });
+    await openSite('/settings');
+    expect(prefs.get().turnSound).toBe('off');
+    await choose('turnSound', 'In the background');
+    expect(prefs.get().turnSound).toBe('background');
+    expect(played).toHaveLength(1);
+    expect(played[0]).toContain('/sfx/GenericNotify.');
+    await choose('turnSound', 'Off');
+    expect(prefs.get().turnSound).toBe('off');
+    expect(played).toHaveLength(1);
+  });
 });
 
 describe('browser notifications in the settings', () => {

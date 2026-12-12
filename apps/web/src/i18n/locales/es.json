@@ -1874,6 +1874,13 @@
       "nes": "8 bits"
     },
     "soundSetHelp": "Cambia todos los sonidos del sitio, también el del Mariscal amenazado. Al elegir uno, suena una jugada de ejemplo.",
+    "turnSound": "Sonido en tu turno",
+    "turnSounds": {
+      "off": "Desactivado",
+      "always": "Siempre",
+      "background": "En segundo plano"
+    },
+    "turnSoundHelp": "Un aviso cuando tu rival juega y te toca, después del sonido de la jugada, en tus partidas contra personas y contra la computadora. En segundo plano, solo con el sitio en otra pestaña o ventana. Al elegirlo, suena.",
     "byoyomiCount": "Cuenta en el byo-yomi",
     "byoyomiCounts": {
       "beep": "Pitido",
@@ -2618,7 +2625,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Cómo funciona",
-    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que no terminen antes del final no cuentan.",
+    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas, siempre que la partida dure al menos 7 jugadas después del draft.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que no terminen antes del final no cuentan.",
     "timezone": "Horarios en tu zona horaria ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Clasificación",

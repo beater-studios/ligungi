@@ -43,7 +43,8 @@ const show = ({ title, body, tag, path }: NotifyMessage): boolean => {
   }
 };
 
-const away = (): boolean => document.hidden || !document.hasFocus();
+/** Whether the player is not looking at the site: another tab, another window or a hidden page. */
+export const away = (): boolean => document.hidden || !document.hasFocus();
 
 /** Shows a browser notification when the player turned them on and is not looking at the site. */
 export const notify = (message: NotifyMessage): void => {

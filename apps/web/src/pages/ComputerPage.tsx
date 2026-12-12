@@ -58,7 +58,7 @@ import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
-import { playSound } from '../sound.ts';
+import { playSound, playTurnSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { ExportGame } from '../game/ExportGame.tsx';
 import { OutcomeBlock } from './game/GameInfo.tsx';
@@ -175,6 +175,13 @@ export const ComputerPage = () => {
   const outcome: Outcome | null = replay.game.outcome ?? (flagged && me ? { winner: opposite(me), reason: 'timeout' } : null);
   const botColor = me ? opposite(me) : null;
   const botTurn = Boolean(me && !outcome && local.ply === null && position.turn === botColor);
+  // The computer's reply makes it the player's turn unless it ended the game, which only the replayed game knows.
+  const turnSoundOwed = useRef(false);
+  useEffect(() => {
+    if (!turnSoundOwed.current) return;
+    turnSoundOwed.current = false;
+    if (me && !outcome && position.turn === me) playTurnSound();
+  }, [replay]);
   // A game against Komugi has a strength, not one of the built-in levels.
   const opponentPresence = rival === 'komugi' ? { opponent: 'komugi', strength } : { level: String(level) };
   usePresence(me && { kind: 'computer', mode: local.start.mode, ...opponentPresence, color: me, status: outcome ? 'ended' : 'started' });
@@ -231,6 +238,7 @@ export const ComputerPage = () => {
         }
         for (const { before, move, after } of announcedMoves(from, moves)) moveSound('computer', before, move, 'opponent', after);
         for (const move of moves) local.play(move);
+        turnSoundOwed.current = true;
         setThinking(false);
       }, wait);
     });

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { away } from './notify.ts';
 import { prefs, type SoundSet } from './prefs/prefs.ts';
 
 /**
@@ -93,6 +94,16 @@ export const speak = (text: string, locale: string, mode: 'replace' | 'queue' = 
 };
 
 export const playSound = (name: SoundName): void => playFile(FILES[name]);
+
+/** How long the turn chime waits, so it follows the opponent's move sound instead of covering it. */
+export const TURN_SOUND_DELAY_MS = 250;
+
+/** The chime of "Sound on your turn", when the player turned it on: always, or only while away from the site. */
+export const playTurnSound = (): void => {
+  const { turnSound } = prefs.get();
+  if (turnSound === 'off' || (turnSound === 'background' && !away())) return;
+  setTimeout(() => playSound('notify'), TURN_SOUND_DELAY_MS);
+};
 
 /**
  * One second of the countdown of the chosen set, from 10 down to 0. The "nes" set has one beat for 10 to 6 and a faster

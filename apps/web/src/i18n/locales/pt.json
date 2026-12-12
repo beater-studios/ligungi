@@ -1874,6 +1874,13 @@
       "nes": "8 bits"
     },
     "soundSetHelp": "Troca todos os sons do site, inclusive o do Marechal ameaçado. Ao escolher, toca um lance de exemplo.",
+    "turnSound": "Som na sua vez",
+    "turnSounds": {
+      "off": "Desligado",
+      "always": "Sempre",
+      "background": "Em segundo plano"
+    },
+    "turnSoundHelp": "Um aviso quando o adversário joga e a vez é sua, depois do som do lance, nas partidas contra pessoas e contra o computador. Em segundo plano, só com o site em outra aba ou janela. Ao escolher, ele toca.",
     "byoyomiCount": "Contagem no byo-yomi",
     "byoyomiCounts": {
       "beep": "Bipe",
@@ -2618,7 +2625,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Como funciona",
-    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
+    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
     "timezone": "Horários no seu fuso ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Classificação",

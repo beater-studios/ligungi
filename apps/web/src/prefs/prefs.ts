@@ -62,6 +62,8 @@ export interface Prefs {
   readonly soundSet: SoundSet;
   /** Byo-yomi: how the last seconds of each period are counted. */
   readonly byoyomiCount: ByoyomiCount;
+  /** A chime when the opponent's move makes it the player's turn: never, always, or only while the site is in the background. */
+  readonly turnSound: TurnSound;
   readonly theme: 'auto' | 'light' | 'dark';
   readonly boardTheme: BoardTheme;
   readonly boardView: BoardView;
@@ -103,6 +105,9 @@ export type SoundSet = (typeof SOUND_SETS)[number];
 /** The last seconds of a byo-yomi period: a beep, the browser's voice, or the countdown of the sound set. */
 export const BYOYOMI_COUNTS = ['beep', 'voice', 'sounds'] as const;
 export type ByoyomiCount = (typeof BYOYOMI_COUNTS)[number];
+/** When the opponent's move making it the player's turn plays a chime. */
+export const TURN_SOUNDS = ['off', 'always', 'background'] as const;
+export type TurnSound = (typeof TURN_SOUNDS)[number];
 /** Spoken moves: never, only the opponent's, or every move. */
 export const SPOKEN_MOVES = ['off', 'opponent', 'all'] as const;
 export type SpokenMoves = (typeof SPOKEN_MOVES)[number];
@@ -150,6 +155,7 @@ const DEFAULTS: Prefs = {
   towerContents: 'none',
   soundSet: 'sfx',
   byoyomiCount: 'beep',
+  turnSound: 'off',
   screenReader: false,
   keyboardMove: false,
   zen: false,
@@ -204,6 +210,7 @@ const load = (): Prefs => {
       soundSet: oneOf(SOUND_SETS, stored.soundSet, DEFAULTS.soundSet),
       // The spoken countdown used to be a switch of its own.
       byoyomiCount: oneOf(BYOYOMI_COUNTS, stored.byoyomiCount, (stored as Record<string, unknown>).byoyomiVoice === true ? 'voice' : DEFAULTS.byoyomiCount),
+      turnSound: oneOf(TURN_SOUNDS, stored.turnSound, DEFAULTS.turnSound),
       screenReader: stored.screenReader === true,
       keyboardMove: stored.keyboardMove === true,
       zen: stored.zen === true,

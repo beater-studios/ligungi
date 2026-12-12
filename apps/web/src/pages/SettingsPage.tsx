@@ -29,6 +29,7 @@ import {
   SPOKEN_MOVES,
   THEMES,
   TOWER_TAPS,
+  TURN_SOUNDS,
   prefs,
   updatePrefs,
   type Prefs,
@@ -401,6 +402,18 @@ export const SettingsPage = () => {
               help={s.soundSetHelp}
             />
           </div>
+          {choice(
+            'turnSound',
+            s.turnSound,
+            TURN_SOUNDS.map((value) => [value, s.turnSounds[value]]),
+            {
+              help: s.turnSoundHelp,
+              onChange: (turnSound) => {
+                updatePrefs({ turnSound });
+                if (turnSound !== 'off') playSound('notify');
+              },
+            },
+          )}
           {choice(
             'byoyomiCount',
             s.byoyomiCount,

@@ -89,6 +89,12 @@
     color: $c-font-clear;
   }
 
+  &__byline {
+    margin-inline-start: 0.4em;
+    color: $c-font-dim;
+    font-size: 0.8em;
+  }
+
   &__hint {
     color: $c-font-dim;
     font-size: 0.8em;

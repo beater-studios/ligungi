@@ -14,6 +14,10 @@ describe('Discord status inside the Activity', () => {
       details: 'Intermediate',
       state: 'Computer · level 3',
     });
+    expect(presenceOf({ kind: 'computer', mode: 'advanced', opponent: 'komugi', strength: 'focused', status: 'started' })).toEqual({
+      details: 'Advanced',
+      state: 'Komugi · Focused',
+    });
     expect(presenceOf({ kind: 'computer', mode: 'intro' })).toEqual({ details: 'Introductory', state: 'Playing a game' });
     expect(presenceOf({})).toEqual({ state: 'Browsing the site' });
   });

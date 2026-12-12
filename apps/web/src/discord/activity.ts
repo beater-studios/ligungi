@@ -111,6 +111,11 @@ export const presenceOf = (page: Readonly<Record<string, string>>): { details?: 
     return { details: t.modes[mode], state: page.status !== 'started' ? p.reviewing : page.role === 'player' ? p.playing : p.watching };
   }
   const level = Number(page.level);
+  const strengths = t.computer.strengths;
+  const strength = (Object.keys(strengths) as (keyof typeof strengths)[]).find((s) => s === page.strength);
+  if (page.kind === 'computer' && mode && page.opponent === 'komugi' && strength) {
+    return { details: t.modes[mode], state: t.computer.komugiBot(strengths[strength]) };
+  }
   if (page.kind === 'computer' && mode) return { details: t.modes[mode], state: level ? t.computer.bot(level) : p.playing };
   return { state: p.browsing };
 };

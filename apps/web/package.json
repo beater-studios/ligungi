@@ -14,11 +14,13 @@
   },
   "dependencies": {
     "@discord/embedded-app-sdk": "2.5.0",
+    "@komugi-ai/engine": "0.2.0",
     "@ligungi/board": "*",
     "@ligungi/bot": "*",
     "@ligungi/content": "*",
     "@ligungi/engine": "*",
     "@ligungi/protocol": "*",
+    "onnxruntime-web": "1.31.1",
     "preact": "11.2.0"
   },
   "devDependencies": {

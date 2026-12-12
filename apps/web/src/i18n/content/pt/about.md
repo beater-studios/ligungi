@@ -19,6 +19,7 @@ O ligungi é gratuito e vai continuar assim, sem anúncios. Se você gosta dele,
 - Visual: [lila](lila), o código aberto do lichess.org (AGPL-3.0).
 - Sons: conjuntos sfx, piano, futuristic e nes, de Enigmahack, e fonte de ícones, ambos do lila (veja o [COPYING.md do lila](lilaCopying)).
 - Fontes Noto Sans e Roboto, do Google, sob a [SIL Open Font License](ofl).
+- Komugi, o adversário de rede neural: [@komugi-ai/engine](komugi), de chessai, que roda no [onnxruntime-web](onnxruntime) da Microsoft, ambos sob a [licença MIT](mit).
 
 ## Aviso
 

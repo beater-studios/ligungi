@@ -31,6 +31,8 @@ export interface RoundPlayer {
   readonly first?: boolean;
   /** Went berserk in an Arena game. */
   readonly berserk?: boolean;
+  /** Small text under the name, such as who made a computer opponent. */
+  readonly byline?: string;
 }
 
 export interface RoundClock {
@@ -212,6 +214,7 @@ export const UserBox = ({ player, color, position, myTurn = false }: { player: R
         </span>
         <span class="ligungi-ruser__line">
           <RankName rating={player.rating} provisional={player.provisional} class="ligungi-ruser__status ligungi-ruser__rank" />
+          {player.byline && <span class="ligungi-ruser__status">{player.byline}</span>}
           {player.berserk && (
             <span class="ligungi-berserk-tag" data-icon={icons.Swords} title={t.arena.berserkTitle}>
               {t.arena.berserkTag}

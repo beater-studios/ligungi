@@ -11,6 +11,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- The computer drafts its army as players do: it mostly keeps the General and the Lieutenant General in hand, puts down most of its Soldiers and Fortresses, builds its towers on cheap pieces with the ranged pieces on top, and never stacks on its Generals. It used to place every General and Cannon and few Soldiers. Its drafts at levels 4 and 5 now leave almost nothing to take on the first move.
 - Arena ties: a tie on points goes to the games between the tied players (when they all met), then more wins, then the points their opponents scored in the Arena, then who reached the score first. Ratings no longer decide a tie (performance did before). The standings list what broke each tie, and How it works explains the order.
 - Arena pairings: a free player waits up to 20 seconds for an opponent closer in score who is finishing a game, and up to 5 minutes, while anyone else is still in the Arena, instead of meeting the opponent they just played again. The Arena page shows the rest after a game and these waits, with the reason and a bar with the seconds left.
 - Weekly Arena: 3 hours instead of 2, still at 10+5. Its games last about half an hour, so 2 hours gave each player only 3 or 4 games; the Arena already scheduled moves to the new length, keeping who joined.

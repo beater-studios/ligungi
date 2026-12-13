@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { Game, initialPosition, opposite, reachableSquares, relativeRank, topOf, type Color, type Position } from '@ligungi/engine';
+import { Game, initialPosition, opposite, reachableSquares, relativeRank, topOf, type Color, type Position, type Role } from '@ligungi/engine';
 import { DEFAULT_WEIGHTS, DRAFT_STYLES, chooseMove, type DraftStyle } from '../src/index.ts';
 import { playGame } from '../src/tuning.ts';
 
@@ -80,10 +80,23 @@ describe('draft styles', () => {
     expect(towers(first, 'white').some((tower) => tower.height > 1)).toBe(true);
   });
 
+  it('keeps the Generals in hand in most drafts and puts the Soldiers down, as players do', () => {
+    const count = (position: Position, color: Color, role: Role) =>
+      position.board.flat().filter((piece) => piece.color === color && piece.role === role).length;
+    const sides = seeds.flatMap((seed) => {
+      const position = draft({ white: DRAFT_STYLES.react, black: DRAFT_STYLES.react }, seed);
+      return (['white', 'black'] as const).map((color) => ({ general: count(position, color, 'general'), soldiers: count(position, color, 'soldier') }));
+    });
+    // Drawing among all drops alike, the General went down in every draft and the four Soldiers in a third.
+    expect(sides.filter((side) => side.general > 0).length).toBeLessThan(sides.length / 2);
+    expect(sides.reduce((sum, side) => sum + side.soldiers, 0) / sides.length).toBeGreaterThan(2);
+  }, 60_000);
+
   it('answers the opponent when reacting: fewer pieces left to capture, more threats of its own', () => {
     const total = (style: DraftStyle) => {
       const sum = { open: 0, threats: 0 };
-      for (const seed of Array.from({ length: 20 }, (_, i) => i + 1)) {
+      // Few threats per draft: with fewer seeds the two styles can tie by chance.
+      for (const seed of Array.from({ length: 60 }, (_, i) => i + 1)) {
         const position = draft({ white: DRAFT_STYLES.towers, black: style }, seed);
         sum.open += exposed(position, 'black');
         sum.threats += exposed(position, 'white');

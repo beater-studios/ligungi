@@ -87,6 +87,55 @@ const placedBy = (position: Position, color: Position['turn']): number =>
 /** A cheap piece can stand under a tower; a valuable one goes on top, where it acts. */
 const CHEAP = 230;
 
+/**
+ * How often players place each piece in the draft, per piece of the kind (Advanced games on ligungi, December 2026):
+ * the Generals mostly stay in hand, the Soldiers and Fortresses mostly go down. The Marshal goes first, on its own.
+ */
+const ARMY: Readonly<Record<Role, number>> = {
+  marshal: 0,
+  general: 0.2,
+  lieutenant: 0.19,
+  major: 0.23,
+  samurai: 0.64,
+  lancer: 0.36,
+  rider: 0.51,
+  spy: 0.47,
+  fortress: 0.77,
+  soldier: 0.91,
+  cannon: 0.45,
+  archer: 0.3,
+  musketeer: 0.33,
+  tactician: 0.39,
+};
+
+/** The pieces players put on top of a tower, where their reach counts; the others mostly stand under one. */
+const TOP_ROLES = new Set<Role>(['major', 'samurai', 'lancer', 'archer', 'musketeer', 'cannon']);
+
+/**
+ * No tower is built on the Marshal or the Generals: a piece on top would hide them, and the tower would make them a
+ * target.
+ */
+const NOT_UNDER = new Set<Role>(['marshal', 'general', 'lieutenant']);
+
+/**
+ * Keeps the drops of one piece among `drops`, drawn by `ARMY` and how many of it are in hand (times `bias`): the piece is
+ * chosen before the square, since drawing among drops alike made one of a kind, as the General, come out as often as all
+ * four Soldiers.
+ */
+const byArmy = <T extends Extract<Move, { kind: 'drop' }>>(
+  position: Position,
+  drops: readonly T[],
+  random: Random,
+  bias: (role: Role) => number = () => 1,
+): readonly T[] => {
+  const hand = position.hands[position.turn];
+  const roles = [...new Set(drops.map((move) => move.role))];
+  const weights = roles.map((role) => ARMY[role] * hand[role] * bias(role));
+  let draw = random() * weights.reduce((sum, weight) => sum + weight, 0);
+  const role = roles.find((_, index) => (draw -= weights[index]!) < 0);
+  return role ? drops.filter((move) => move.role === role) : drops;
+};
+
 const stackScore = (position: Position, move: Extract<Move, { kind: 'drop' }>, style: DraftStyle, random: Random): number => {
   const color = position.turn;
   const tower = position.board[move.to]!;
@@ -234,22 +283,26 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, d
     return best ?? done;
   }
   if (style.stack > 0 && random() < style.stack) {
-    const stacks = drops.filter((m) => position.board[m.to]!.length > 0);
+    // Towers grow on cheap pieces: not on the Generals, nor on the pieces that act from the top.
+    const stacks = drops.filter((m) => {
+      const top = topOf(position.board[m.to]!)?.role;
+      return top !== undefined && !NOT_UNDER.has(top) && !TOP_ROLES.has(top);
+    });
     // With nothing to build on where towers go, a cheap piece starts one there.
     if (!stacks.some((m) => relativeRank(m.to, color) === style.towerRank)) {
       const bases = drops.filter((m) => position.board[m.to]!.length === 0 && relativeRank(m.to, color) === style.towerRank && VALUE[m.role] <= CHEAP);
-      if (bases.length) return choose(position, bases, random, style)!;
+      if (bases.length) return choose(position, byArmy(position, bases, random), random, style)!;
     }
     let best: Move | undefined;
     let bestScore = -Infinity;
-    for (const move of stacks) {
+    for (const move of byArmy(position, stacks, random, (role) => (TOP_ROLES.has(role) ? 3 : 1))) {
       const score = stackScore(position, move, style, random) + (style.react > 0 ? (style.react * reaction(position, move, color, random)) / 100 : 0);
       if (score > bestScore) [best, bestScore] = [move, score];
     }
     if (best) return best;
   }
   const flat = drops.filter((m) => position.board[m.to]!.length === 0);
-  const candidates = flat.length ? flat : drops;
+  const candidates = byArmy(position, flat.length ? flat : drops, random);
   const preferredRank = (role: Role) => (FRONT_ROLES.has(role) ? 2 : BACK_ROLES.has(role) ? 0 : 1);
   const fitting = candidates.filter((m) => relativeRank(m.to, color) === preferredRank(m.role));
   return choose(position, fitting.length ? fitting : candidates, random, style) ?? done ?? moves[0]!;

@@ -7,13 +7,14 @@ import type { TimeControl } from './time.ts';
 import type { UserRef } from './users.ts';
 
 /**
- * The weekly Arena: one tournament every Saturday at 18:00 UTC, in the Advanced mode at 10+5, for 2 hours, rated. Players
+ * The weekly Arena: one tournament every Saturday at 18:00 UTC, in the Advanced mode at 10+5, for 3 hours, rated. Players
  * join and leave at any time and are paired again as soon as they finish a game (as in lichess's Arena).
  */
 export const ARENA = {
   mode: 'advanced' as Mode,
   timeControl: { initial: 600, increment: 5 } as TimeControl,
-  durationMinutes: 120,
+  // A 10+5 game with the draft lasts about half an hour, so 3 hours give each player 5 or 6 games.
+  durationMinutes: 180,
   /** Day of the week (0 = Sunday, UTC) and time (UTC) of the weekly start. */
   weekday: 6,
   hour: 18,
@@ -21,8 +22,20 @@ export const ARENA = {
   /** Players needed at the start; with fewer, the Arena waits `startGraceMinutes` and is then canceled. */
   minPlayers: 4,
   startGraceMinutes: 10,
-  /** No new pairings this close to the end: a 10+5 game with a draft rarely ends sooner, and games still running at the end do not count. */
+  /** No new pairings this close to the end, so the games still running at the end are few. */
   pairingCutoffMinutes: 15,
+  /**
+   * Games still running at the end count: the final standings wait for them, at most this long after the end (a
+   * 10+5 game rarely lasts more than 40 minutes). A game still running then does not count.
+   */
+  overtimeMinutes: 60,
+  /** A free player waits up to this long after their rest for an opponent closer in score who is finishing a game. */
+  pairingWaitSeconds: 20,
+  /**
+   * A free player whose only free opponent is the one they just played waits up to this long for the others' games to
+   * end: players aborted such rematches rather than play the same opponent again and again.
+   */
+  repeatWaitSeconds: 300,
   /** Games a player needs for a trophy. */
   trophyMinGames: 3,
   /** A draw before this many moves of the play phase (the draft does not count) gives no points. */
@@ -139,6 +152,14 @@ export interface ArenaSheetEntry {
 /** `playing`: in an Arena game now; `waiting`: on the Arena page, to be paired; `away`: paused or off the page. */
 export type ArenaPlayerState = 'playing' | 'waiting' | 'away';
 
+/**
+ * What separates two players tied on points, in this order, all from the Arena itself: the games between them (only
+ * when every player of the tie met every other; a win counts 1, a draw a half), more wins, the points their opponents
+ * scored in the Arena (once per game played against them), then who reached the score first.
+ */
+export const ARENA_TIEBREAKS = ['headToHead', 'wins', 'opponents', 'first'] as const;
+export type ArenaTiebreak = (typeof ARENA_TIEBREAKS)[number];
+
 export interface ArenaStanding {
   readonly rank: number;
   readonly user: UserRef;
@@ -155,6 +176,19 @@ export interface ArenaStanding {
   readonly state: ArenaPlayerState | null;
   /** Once finished: the trophy this place earned, if any. */
   readonly trophy: TrophyKind | null;
+  /** Tied on points with the next player: what placed this one ahead. */
+  readonly tiebreak: ArenaTiebreak | null;
+}
+
+/**
+ * Why a free player is not paired yet, and until when: their rest after a game, a wait for an opponent closer in score
+ * who is finishing a game (`ARENA.pairingWaitSeconds`), or for someone other than the opponent just played
+ * (`ARENA.repeatWaitSeconds`).
+ */
+export interface ArenaPairingWait {
+  readonly reason: 'rest' | 'closer' | 'repeat';
+  readonly since: number;
+  readonly until: number;
 }
 
 export interface ArenaView {
@@ -178,7 +212,7 @@ export interface ArenaView {
   /** Arena games being played, strongest first. */
   readonly games: readonly GameSummary[];
   /** The viewer, when signed in. */
-  readonly you: { readonly joined: boolean; readonly paused: boolean; readonly game: string | null } | null;
+  readonly you: { readonly joined: boolean; readonly paused: boolean; readonly game: string | null; readonly wait: ArenaPairingWait | null } | null;
 }
 
 export interface ArenaSummary {

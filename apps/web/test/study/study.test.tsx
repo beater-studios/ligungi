@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { initialPosition, legalMoves, moveToString, toFen } from '@ligungi/engine';
+import { applyMove, initialPosition, legalMoves, moveToString, toFen } from '@ligungi/engine';
 import type { StudyChapter, StudyLikes, StudyList, StudyRoot, StudyView } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'preact/test-utils';
@@ -161,6 +161,27 @@ describe('writing a study', () => {
     await waitForSave();
     expect(saved.at(-1)?.children.map((child) => child.move)).toEqual([FIRST]);
     expect(find('.ligungi-study__save').textContent).toBe('Saved');
+  });
+
+  it('declares done in the draft, as the analysis board does, so the chapter can reach the play phase', async () => {
+    const saved = serve(mine(), { comment: '', shapes: [], children: [] });
+    // A chapter in the Advanced draft, once done is a legal move (the Marshal placed).
+    let draft = initialPosition('advanced');
+    while (!legalMoves(draft).some((move) => move.kind === 'done')) draft = applyMove(draft, legalMoves(draft)[0]!);
+    const fen = toFen(draft);
+    server.get('/api/studies/:id/chapters/:chapter', chapter({ fen, root: { comment: '', shapes: [], children: [] } }));
+    await openSite('/study/study001', { account: ALICE });
+    await click(button('Done'));
+    expect(moves()).toHaveLength(1);
+    await waitForSave();
+    expect(saved.at(-1)?.children.map((child) => child.move)).toEqual([moveToString({ kind: 'done' })]);
+
+    // A reader cannot write in the chapter, so there is nothing to declare.
+    await resetSite();
+    serve(study(), { comment: '', shapes: [], children: [] });
+    server.get('/api/studies/:id/chapters/:chapter', chapter({ fen, root: { comment: '', shapes: [], children: [] } }));
+    await openSite('/study/study001', { account: ALICE });
+    expect(button('Done')).toBeUndefined();
   });
 
   it('starts a variation with another move where the chapter already goes on, and makes it the main line', async () => {

@@ -18,15 +18,18 @@ import {
   seasonCounted,
   seasonRange,
   type ArenaList,
+  type ArenaPairingWait,
   type ArenaSheetEntry,
   type ArenaStanding,
   type ArenaStatus,
   type ArenaSummary,
+  type ArenaTiebreak,
   type ArenaView,
   type ErrorCode,
   type NoticeKind,
   type PlayerArenas,
   type PlayerSeason,
+  type PushPayload,
   type SeasonStanding,
   type SeasonView,
   type TrophyKind,
@@ -44,6 +47,8 @@ import type { Users } from './users.ts';
 
 /** A player who just finished a game gets this long to see the result before the next pairing. */
 const REST_MS = 8_000;
+/** A player off the Arena page this long (a reload, a look at another page) may still come back for the next pairing. */
+const AWAY_GRACE_MS = 60_000;
 const MINUTE = 60_000;
 
 interface ArenaRow {
@@ -137,6 +142,8 @@ export interface ArenasOptions {
   readonly changed: (arena: string) => void;
   readonly gameStarted: (room: GameRoom) => void;
   readonly notice: (userId: string, kind: NoticeKind, details: NoticeDetails) => void;
+  /** Tells a player's devices, when no page of the site is open (it expires after `ttlSeconds`). */
+  readonly push: (userId: string, payload: PushPayload, ttlSeconds: number) => void;
   readonly announce: (event: ArenaEvent) => void;
 }
 
@@ -151,13 +158,62 @@ export interface PairingCandidate {
   readonly freeSince: number;
 }
 
+/** What a free player may wait for, and the time. */
+export interface PairingWait {
+  readonly now: number;
+  /** The scores of the players still in an Arena game. */
+  readonly playing: readonly number[];
+  /**
+   * The other players who joined and did not pause but cannot be paired this round: in a game, resting after one, or
+   * off the page for a moment (`AWAY_GRACE_MS`, a reload). Any of them can be the next opponent; a player who never came
+   * or left long ago is not counted.
+   */
+  readonly elsewhere: number;
+}
+
+/**
+ * The free players who wait for the next round, and why. `repeat`: the only free opponent is the one they just played
+ * and someone else is still in the Arena (`elsewhere`), so they wait for them, up to `ARENA.repeatWaitSeconds` after
+ * their rest. `closer`: someone still playing is closer to their score than every free opponent they could get, so they
+ * wait for them, up to `ARENA.pairingWaitSeconds`. Both are counted from the end of the last game, which leaving the
+ * page and coming back does not change.
+ */
+export const pairingWaits = (candidates: readonly PairingCandidate[], { now, playing, elsewhere }: PairingWait): Map<string, ArenaPairingWait> => {
+  const waits = new Map<string, ArenaPairingWait>();
+  for (const candidate of candidates) {
+    const since = candidate.freeSince + REST_MS;
+    const others = candidates.filter((other) => other !== candidate);
+    const eligible = others.filter((other) => other.id !== candidate.lastOpponent && other.lastOpponent !== candidate.id);
+    const gap = (score: number) => Math.abs(score - candidate.score);
+    const until = (seconds: number) => since + seconds * 1000;
+    if (eligible.length === 0) {
+      if (others.length > 0 && elsewhere > 0 && now < until(ARENA.repeatWaitSeconds))
+        waits.set(candidate.id, { reason: 'repeat', since, until: until(ARENA.repeatWaitSeconds) });
+    } else if (
+      playing.length > 0 &&
+      now < until(ARENA.pairingWaitSeconds) &&
+      Math.min(...playing.map(gap)) < Math.min(...eligible.map((other) => gap(other.score)))
+    ) {
+      waits.set(candidate.id, { reason: 'closer', since, until: until(ARENA.pairingWaitSeconds) });
+    }
+  }
+  return waits;
+};
+
 /**
  * Pairs the free players: the best placed first, each with the nearest player in the standings that is not the one
- * they just played (falling back to the nearest when no other is free). With an odd number, the one who has been free
- * the shortest time waits for the next round, so nobody is left out round after round.
+ * they just played (falling back to the nearest when no other is free). A player whose closest opponent in score is
+ * finishing a game, or whose only free opponent is the one they just played, waits a little (`pairingWaits`). With an
+ * odd number, the one who has been free the shortest time waits for the next round, so nobody is left out round after
+ * round.
  */
-export const pairCandidates = (candidates: readonly PairingCandidate[], random: () => number): Array<{ readonly white: string; readonly black: string }> => {
-  let pool = [...candidates].sort((a, b) => b.score - a.score || b.rating - a.rating || a.id.localeCompare(b.id));
+export const pairCandidates = (
+  candidates: readonly PairingCandidate[],
+  random: () => number,
+  wait: PairingWait = { now: 0, playing: [], elsewhere: 0 },
+): Array<{ readonly white: string; readonly black: string }> => {
+  const waits = pairingWaits(candidates, wait);
+  let pool = candidates.filter((candidate) => !waits.has(candidate.id)).sort((a, b) => b.score - a.score || b.rating - a.rating || a.id.localeCompare(b.id));
   if (pool.length % 2 === 1) {
     const latest = pool.reduce((last, c) => (c.freeSince > last.freeSince ? c : last));
     pool = pool.filter((c) => c !== latest);
@@ -174,6 +230,83 @@ export const pairCandidates = (candidates: readonly PairingCandidate[], random: 
   return pairs;
 };
 
+/** What the standings compare after the points. */
+export interface RankingEntry {
+  readonly id: string;
+  readonly score: number;
+  readonly wins: number;
+  /** The points their opponents scored in the Arena, once per game played against them. */
+  readonly opponents: number;
+  /** When the player reached their score (when they joined, before scoring). */
+  readonly scoredAt: number;
+  readonly joinedAt: number;
+}
+
+/** A counted Arena game: who played it and who won (`null` for a draw). */
+export interface RankingGame {
+  readonly white: string;
+  readonly black: string;
+  readonly winner: Color | null;
+}
+
+/**
+ * The tiebreaks between two players tied on points, in `ARENA_TIEBREAKS` order: positive when `a` goes first. The
+ * games between them count only when every player of the tie met every other (`headToHead` has no entry otherwise).
+ */
+const tiebreaks = (a: RankingEntry, b: RankingEntry, headToHead: ReadonlyMap<string, number>): Array<[ArenaTiebreak, number]> => [
+  ['headToHead', (headToHead.get(a.id) ?? 0) - (headToHead.get(b.id) ?? 0)],
+  ['wins', a.wins - b.wins],
+  ['opponents', a.opponents - b.opponents],
+  ['first', b.scoredAt - a.scoredAt || b.joinedAt - a.joinedAt],
+];
+
+/** Each player's result against the others of their tie (a win 1, a draw a half), for the ties where all met. */
+const headToHeads = (entries: readonly RankingEntry[], games: readonly RankingGame[]): Map<string, number> => {
+  const result = new Map<string, number>();
+  const ties = new Map<number, string[]>();
+  for (const e of entries) ties.set(e.score, [...(ties.get(e.score) ?? []), e.id]);
+  for (const ids of ties.values()) {
+    if (ids.length < 2) continue;
+    const members = new Set(ids);
+    const between = games.filter((g) => g.white !== g.black && members.has(g.white) && members.has(g.black));
+    const met = new Set(between.map((g) => [g.white, g.black].sort().join(' ')));
+    if (met.size < (ids.length * (ids.length - 1)) / 2) continue;
+    for (const id of ids) result.set(id, 0);
+    for (const g of between) {
+      if (g.winner === null) {
+        result.set(g.white, result.get(g.white)! + 0.5);
+        result.set(g.black, result.get(g.black)! + 0.5);
+      } else {
+        const winner = g.winner === 'white' ? g.white : g.black;
+        result.set(winner, result.get(winner)! + 1);
+      }
+    }
+  }
+  return result;
+};
+
+/**
+ * The Arena's order: by points, then the tiebreaks, each player with the one that placed them ahead of the next player
+ * when both have the same points. `stored` keeps an order already decided (a finished Arena's places) and names only a
+ * tiebreak that agrees with it, since Arenas ranked before these tiebreaks may not.
+ */
+export const rankArena = (
+  entries: readonly RankingEntry[],
+  games: readonly RankingGame[],
+  stored?: ReadonlyMap<string, number>,
+): Array<{ readonly id: string; readonly tiebreak: ArenaTiebreak | null }> => {
+  const headToHead = headToHeads(entries, games);
+  const decisive = (a: RankingEntry, b: RankingEntry) => tiebreaks(a, b, headToHead).find(([, diff]) => diff !== 0) ?? null;
+  const ordered = [...entries].sort((a, b) =>
+    stored ? (stored.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (stored.get(b.id) ?? Number.MAX_SAFE_INTEGER) : b.score - a.score || -(decisive(a, b)?.[1] ?? 0),
+  );
+  return ordered.map((entry, i) => {
+    const next = ordered[i + 1];
+    const decided = next && next.score === entry.score ? decisive(entry, next) : null;
+    return { id: entry.id, tiebreak: decided && decided[1] > 0 ? decided[0] : null };
+  });
+};
+
 /** Accounts suspended for good are left out of standings and trophies, as on the leaderboards. */
 const NOT_BANNED = `(users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})`;
 
@@ -182,6 +315,10 @@ export class Arenas {
   readonly #games: Games;
   readonly #users: Users;
   readonly #options: ArenasOptions;
+  /** Per Arena, the free players the last pairing round kept waiting, and why, for their page to show. */
+  readonly #waits = new Map<string, Map<string, ArenaPairingWait>>();
+  /** Per Arena, when each player was last seen on its page (or their game's), by the pairing rounds. */
+  readonly #seen = new Map<string, Map<string, number>>();
 
   constructor(db: Db, games: Games, users: Users, options: ArenasOptions) {
     this.#db = db;
@@ -221,16 +358,17 @@ export class Arenas {
     const rows = this.#db.prepare(`select * from arenas where status in ('created', 'started') order by starts_at`).all() as unknown as ArenaRow[];
     for (const row of rows) {
       if (row.status === 'created') this.#beforeStart(row, now);
-      else if (now >= this.#endsAt(row)) this.#finish(row, now);
-      else this.#pair(row, now);
+      else if (now < this.#endsAt(row)) this.#pair(row, now);
+      // The games still running at the end count: the final standings wait for them, up to the overtime.
+      else if (!this.#stillPlaying(row) || now >= this.#endsAt(row) + ARENA.overtimeMinutes * MINUTE) this.#finish(row, now);
     }
   }
 
   join(arenaId: string, userId: string): ErrorCode | null {
     const row = this.#row(arenaId);
     if (!row) return 'arenaNotFound';
-    if (row.status !== 'created' && row.status !== 'started') return 'arenaOver';
     const now = this.#options.now();
+    if (row.status !== 'created' && (row.status !== 'started' || now >= this.#endsAt(row))) return 'arenaOver';
     const rating = Math.round(this.#users.rating(userId, row.mode).rating);
     this.#db
       .prepare(
@@ -253,14 +391,14 @@ export class Arenas {
     return null;
   }
 
-  /** An Arena game is over: score it, unless it was aborted or ended after the Arena. */
+  /** An Arena game is over: score it, unless it was aborted or ended after the final standings (the overtime ran out). */
   gameFinished(room: GameRoom): void {
     if (!room.arena) return;
     const pairing = this.#db.prepare('select * from arena_pairings where game_id = ?').get(room.id) as PairingRow | undefined;
     if (!pairing || pairing.status !== 'started') return;
     const row = this.#row(pairing.arena_id);
     const now = this.#options.now();
-    const counts = row !== undefined && row.status === 'started' && room.status === 'ended' && now < this.#endsAt(row);
+    const counts = row !== undefined && row.status === 'started' && room.status === 'ended';
     if (!counts) {
       this.#db
         .prepare('update arena_pairings set status = ?, winner = ?, ended_at = ? where game_id = ?')
@@ -500,6 +638,12 @@ export class Arenas {
     return (row.started_at ?? row.starts_at) + row.duration * MINUTE;
   }
 
+  /** Whether an Arena game is still being played (a game lost to a restart is not). */
+  #stillPlaying(row: ArenaRow): boolean {
+    const started = this.#db.prepare(`select game_id from arena_pairings where arena_id = ? and status = 'started'`).all(row.id) as Array<{ game_id: string }>;
+    return started.some(({ game_id }) => this.#games.get(game_id)?.status === 'started');
+  }
+
   #ensureUpcoming(now: number): void {
     // A new weekly clock or length also applies to the Arena already scheduled, keeping the players who joined it.
     const { initial, increment } = ARENA.timeControl;
@@ -539,6 +683,12 @@ export class Arenas {
     if (joined >= row.min_players) {
       this.#db.prepare(`update arenas set status = 'started', started_at = ? where id = ?`).run(now, row.id);
       this.#options.announce({ kind: 'started', arena: row.id, joined });
+      // Only players on the Arena page are paired: tell the others it started, in the bell and on their devices.
+      for (const userId of this.#joinedIds(row.id)) {
+        if (this.#options.presence(row.id, userId, null)) continue;
+        this.#options.notice(userId, 'arenaStarted', { ref: row.id });
+        this.#options.push(userId, { kind: 'arena', path: `/arena/${row.id}`, name: null, mode: row.mode }, ARENA.durationMinutes * 60);
+      }
       this.#options.changed(row.id);
       this.#pair({ ...row, status: 'started', started_at: now }, now);
     } else if (now >= row.starts_at + ARENA.startGraceMinutes * MINUTE) {
@@ -556,7 +706,10 @@ export class Arenas {
   }
 
   #pair(row: ArenaRow, now: number): void {
-    if (now >= this.#endsAt(row) - ARENA.pairingCutoffMinutes * MINUTE) return;
+    if (now >= this.#endsAt(row) - ARENA.pairingCutoffMinutes * MINUTE) {
+      if (this.#waits.delete(row.id)) this.#options.changed(row.id);
+      return;
+    }
     const pairings = this.#db.prepare('select * from arena_pairings where arena_id = ? order by created_at').all(row.id) as unknown as PairingRow[];
     const lastGame = new Map<string, PairingRow>();
     const balance = new Map<string, number>();
@@ -577,12 +730,21 @@ export class Arenas {
       .all(row.id) as unknown as PlayerRow[];
     const sessions = new Map<string, { session: string; name: string }>();
     const candidates: PairingCandidate[] = [];
+    const playing: number[] = [];
+    let elsewhere = 0;
+    const seen = this.#seen.get(row.id) ?? new Map<string, number>();
+    this.#seen.set(row.id, seen);
     for (const player of players) {
       const last = lastGame.get(player.user_id);
-      if (last && (last.status === 'started' || (last.ended_at !== null && now - last.ended_at < REST_MS))) continue;
-      if (this.#options.busy(player.user_id)) continue;
+      if (last?.status === 'started') playing.push(player.score);
       const session = this.#options.presence(row.id, player.user_id, last?.game_id ?? null);
-      if (!session) continue;
+      if (session) seen.set(player.user_id, now);
+      const resting = last !== undefined && (last.status === 'started' || (last.ended_at !== null && now - last.ended_at < REST_MS));
+      if (resting) elsewhere++;
+      else if (this.#options.busy(player.user_id) || !session) {
+        if (now - (seen.get(player.user_id) ?? Number.MIN_SAFE_INTEGER) < AWAY_GRACE_MS) elsewhere++;
+      }
+      if (resting || this.#options.busy(player.user_id) || !session) continue;
       sessions.set(player.user_id, { session, name: player.username });
       const lastOpponent = last ? (last.white_user === player.user_id ? last.black_user : last.white_user) : null;
       const freeSince = last?.ended_at ?? Math.max(row.started_at ?? row.starts_at, player.joined_at);
@@ -595,7 +757,10 @@ export class Arenas {
         freeSince,
       });
     }
-    const pairs = pairCandidates(candidates, this.#options.random);
+    const pairs = pairCandidates(candidates, this.#options.random, { now, playing, elsewhere });
+    const waits = pairingWaits(candidates, { now, playing, elsewhere });
+    const waitsChanged = JSON.stringify([...waits]) !== JSON.stringify([...(this.#waits.get(row.id) ?? [])]);
+    this.#waits.set(row.id, waits);
     for (const pair of pairs) {
       const seat = (userId: string) => ({ sessionId: sessions.get(userId)!.session, userId, name: sessions.get(userId)!.name });
       const room = this.#games.create({
@@ -615,10 +780,12 @@ export class Arenas {
         .run(room.id, row.id, pair.white, pair.black, rating('white'), rating('black'), now);
       this.#options.gameStarted(room);
     }
-    if (pairs.length) this.#options.changed(row.id);
+    if (pairs.length || waitsChanged) this.#options.changed(row.id);
   }
 
   #finish(row: ArenaRow, now: number): void {
+    this.#waits.delete(row.id);
+    this.#seen.delete(row.id);
     this.#db.prepare(`update arenas set status = 'finished', finished_at = ? where id = ?`).run(now, row.id);
     const finished = { ...row, status: 'finished' as const, finished_at: now };
     const standings = this.#standings(finished, true);
@@ -672,11 +839,23 @@ export class Arenas {
       })
       .sort((a, b) => (b.seats.white.rating ?? 0) + (b.seats.black.rating ?? 0) - ((a.seats.white.rating ?? 0) + (a.seats.black.rating ?? 0)))
       .map((room) => room.summary());
+    const now = this.#options.now();
+    const pairingOpen = running && now < this.#endsAt(row) - ARENA.pairingCutoffMinutes * MINUTE;
+    /** Why a free player is not paired yet: their rest right after a game, else what the last pairing round decided. */
+    const waitOf = (userId: string): ArenaPairingWait | null => {
+      if (!pairingOpen) return null;
+      const last = this.#db
+        .prepare(`select ended_at from arena_pairings where arena_id = ? and (white_user = ? or black_user = ?) order by created_at desc limit 1`)
+        .get(row.id, userId, userId) as { ended_at: number | null } | undefined;
+      const ended = last?.ended_at ?? null;
+      if (ended !== null && now - ended < REST_MS) return { reason: 'rest', since: ended, until: ended + REST_MS };
+      return this.#waits.get(row.id)?.get(userId) ?? null;
+    };
     const you = (viewerId: string) => {
       const me = this.#db.prepare('select paused from arena_players where arena_id = ? and user_id = ?').get(row.id, viewerId) as
         { paused: number } | undefined;
       const game = ongoing.find((g) => g.players.white.user?.id === viewerId || g.players.black.user?.id === viewerId)?.id ?? null;
-      return { joined: me !== undefined, paused: me?.paused === 1, game };
+      return { joined: me !== undefined, paused: me?.paused === 1, game, wait: me && !me.paused && !game ? waitOf(viewerId) : null };
     };
     const base = {
       id: row.id,
@@ -698,7 +877,7 @@ export class Arenas {
     return (viewerId) => ({ ...base, you: viewerId ? you(viewerId) : null });
   }
 
-  /** The standings: by points, then performance, then who reached their score first; final places once finished. */
+  /** The standings: by points, then the tiebreaks (`rankArena`); final places once finished. */
   #standings(row: ArenaRow, finishing: boolean): ArenaStanding[] {
     const players = this.#db
       .prepare(`select arena_players.*, users.username from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`)
@@ -707,7 +886,9 @@ export class Arenas {
     const sheets = new Map<string, ArenaSheetEntry[]>();
     const opponents = new Map<string, number[]>();
     const playing = new Map<string, string>();
+    const results: RankingGame[] = [];
     for (const p of pairings) {
+      if (p.counted && p.white_user && p.black_user) results.push({ white: p.white_user, black: p.black_user, winner: p.winner });
       for (const color of ['white', 'black'] as const) {
         const userId = color === 'white' ? p.white_user : p.black_user;
         if (!userId) continue;
@@ -763,19 +944,31 @@ export class Arenas {
           sheet: sheets.get(player.user_id) ?? [],
           state,
           trophy: trophies.get(player.user_id) ?? null,
+          tiebreak: null,
         } satisfies ArenaStanding,
       };
     });
     const stored = row.status === 'finished' && !finishing;
-    rows.sort((a, b) =>
-      stored
-        ? (a.player.rank ?? Infinity) - (b.player.rank ?? Infinity)
-        : b.player.score - a.player.score ||
-          (b.standing.performance ?? -Infinity) - (a.standing.performance ?? -Infinity) ||
-          a.player.scored_at - b.player.scored_at ||
-          a.player.joined_at - b.player.joined_at,
+    const byId = new Map(rows.map((r) => [r.player.user_id, r]));
+    const scoreOf = (userId: string) => byId.get(userId)?.player.score ?? 0;
+    const opponentPoints = (userId: string) =>
+      results.reduce((sum, g) => sum + (g.white === userId ? scoreOf(g.black) : g.black === userId ? scoreOf(g.white) : 0), 0);
+    const ranked = rankArena(
+      rows.map(({ player }) => ({
+        id: player.user_id,
+        score: player.score,
+        wins: player.wins,
+        opponents: opponentPoints(player.user_id),
+        scoredAt: player.scored_at,
+        joinedAt: player.joined_at,
+      })),
+      results,
+      stored ? new Map(rows.flatMap(({ player }) => (player.rank === null ? [] : [[player.user_id, player.rank] as const]))) : undefined,
     );
-    return rows.map(({ player, standing }, i) => ({ ...standing, rank: stored ? (player.rank ?? i + 1) : i + 1 }));
+    return ranked.map(({ id, tiebreak }, i) => {
+      const { player, standing } = byId.get(id)!;
+      return { ...standing, tiebreak, rank: stored ? (player.rank ?? i + 1) : i + 1 };
+    });
   }
 
   #summary(row: ArenaRow): ArenaSummary {

@@ -2145,6 +2145,7 @@
     "studyDrawingsCleared": "The moderators removed the drawings from a chapter of your study \"{title}\". The moves and comments stay.",
     "suspensionLifted": "The suspension of your account was lifted.",
     "arenaSoon": "The Weekly Arena starts in 10 minutes.",
+    "arenaStarted": "The Weekly Arena has started. Open it to get your first game.",
     "arenaResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena.",
     "arenaTrophy": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena and won a trophy.",
     "seasonChampion": "You're the champion of {season}! The season trophy is on your profile.",
@@ -2164,7 +2165,8 @@
     "gameStartedBody": "Open the board to play.",
     "lastMove": "Last move: {move}",
     "scheduledHour": "Your scheduled game against {name} starts in an hour",
-    "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes"
+    "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes",
+    "arenaStarted": "The Weekly Arena has started"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2538,7 +2540,7 @@
       },
       "arena": {
         "title": "Weekly Arena · ligungi",
-        "description": "Every Saturday at 18:00 UTC: a 2-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
+        "description": "Every Saturday at 18:00 UTC: a 3-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
       },
       "sheet": {
         "title": "Gungi quick reference to print (official rules) · ligungi",
@@ -2627,7 +2629,7 @@
     "minutes": "{n} minutes",
     "seasonZero": "Season 0",
     "howTitle": "How it works",
-    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nPairings close 15 minutes before the end. Games still running at the end don't count.",
+    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings. If someone closer in score is finishing a game, you may wait a few seconds for them, and you don't play the same opponent twice in a row while others are still playing.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nTies on points go to the games between the tied players (if they all met), then more wins, then the points their opponents scored in the Arena, then who got there first.\nPairings close 15 minutes before the end. Games still running at the end still count: the final standings come once they are over.",
     "timezone": "Times in your time zone ({zone}).",
     "playersTitle": "Players ({count})",
     "standings": "Standings",
@@ -2649,6 +2651,15 @@
     "goToGame": "Go to your game",
     "notJoinedBar": "Join to play in this Arena.",
     "closedBar": "Pairings are closed: the Arena ends soon.",
+    "ties": "Ties on points",
+    "tieLine": "{ahead} ahead of {behind}: {by, select, headToHead {won the games between them} wins {more wins} opponents {their opponents scored more} other {reached the score first}}",
+    "timeUp": "Time is up",
+    "gamesLeft": "{count, plural, one {# game left} other {# games left}}",
+    "overtimeBar": "Time is up. The games still running count: the final standings come once they are over.",
+    "waitRest": "Resting after your game. The next pairing comes right after.",
+    "waitCloser": "Waiting a few seconds for an opponent closer in score who is finishing a game.",
+    "waitRepeat": "Waiting for another opponent, so you don't play your last one again.",
+    "waitSeconds": "{n} s",
     "featured": "Featured game",
     "watch": "Watch the game",
     "ongoing": "Games in progress ({count})",
@@ -2665,7 +2676,7 @@
     "gamesCount": "{n, plural, one {# game} other {# games}}",
     "winsCount": "{n, plural, one {# win} other {# wins}}",
     "perf": "perf. {n}",
-    "trophyNote": "Trophies for {prize, select, champion {the champion} podium {1st, 2nd and 3rd} other {the podium and the top 10%}}, because {players} players played. At least 3 games are needed for one. Ties are broken by performance.",
+    "trophyNote": "Trophies for {prize, select, champion {the champion} podium {1st, 2nd and 3rd} other {the podium and the top 10%}}, because {players} players played. At least 3 games are needed for one.",
     "noTrophies": "No trophies: fewer than 4 players played.",
     "trophies": {
       "arenaChampion": "Arena champion",

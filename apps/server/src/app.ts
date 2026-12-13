@@ -285,6 +285,9 @@ const createDeps = (config: ServerConfig) => {
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
     },
     notice: (userId, kind, details) => notice(userId, kind, details),
+    push: (userId, payload, ttlSeconds) => {
+      if (!connected(userId)) void push.send(userId, payload, { ttlSeconds, urgency: 'high', topic: `arena-${payload.path.split('/').pop()}` });
+    },
     announce: (event) => {
       const origin = discord.siteOrigin ?? 'https://ligungi.org';
       void discord.postArena(arenaMessage(event, origin, discord.arenaRoleId, (userId) => discord.linkedDiscordId(userId)));

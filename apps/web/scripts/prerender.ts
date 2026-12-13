@@ -99,6 +99,7 @@ interface Prerender {
     challenge: string;
     scheduledHour: string;
     scheduledSoon: string;
+    arenaStarted: string;
     anonymous: string;
     modes: Readonly<Record<string, string>>;
   };

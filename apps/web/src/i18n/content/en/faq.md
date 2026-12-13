@@ -32,7 +32,7 @@ They are kyu and dan ranks, as in Go and shogi: one for each 100 points of ratin
 
 ## Are there tournaments?
 
-Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 2 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
+Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 3 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
 
 ## Can I show my games on a stream?
 

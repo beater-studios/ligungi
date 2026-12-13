@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ARENA, type ArenaStanding, type ArenaSummary, type ArenaView } from '@ligungi/protocol';
+import { ARENA, type ArenaPairingWait, type ArenaStanding, type ArenaSummary, type ArenaView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { arenaTime, countdown, prizeKey, seasonLabel, timeZone, useArena, useNow } from '../arena/arena.ts';
 import { ShareImage } from '../arena/ShareImage.tsx';
@@ -103,7 +103,47 @@ const Standings = ({ view, youId }: { view: ArenaView; youId: string | null }) =
         </tbody>
       </table>
       {running && <p class="ligungi-arena__note">{a.legend}</p>}
+      <Ties standings={view.standings} />
     </section>
+  );
+};
+
+/**
+ * How long until the next pairing can come, as a bar that fills and the seconds left. Hidden from screen readers: the
+ * reason is in the status bar beside it, and seconds read out every second would only be noise.
+ */
+const WaitProgress = ({ wait, now }: { wait: ArenaPairingWait; now: number }) => {
+  const a = useT().arena;
+  const span = Math.max(1, wait.until - wait.since);
+  const done = Math.min(1, Math.max(0, (now - wait.since) / span));
+  const left = Math.max(0, Math.ceil((wait.until - now) / 1000));
+  return (
+    <span class="ligungi-arena__wait" aria-hidden="true">
+      <span class="ligungi-arena__wait-track">
+        <span style={`width: ${Math.round(done * 100)}%`} />
+      </span>
+      <span class="ligungi-arena__wait-left">{a.waitSeconds(left)}</span>
+    </span>
+  );
+};
+
+/** The ties on points, each with what placed one player ahead of the next. */
+const Ties = ({ standings }: { standings: readonly ArenaStanding[] }) => {
+  const a = useT().arena;
+  const ties = standings.flatMap((s, i) => {
+    const next = standings[i + 1];
+    return s.tiebreak && next ? [{ key: s.user.id, text: a.tieLine(s.user.name, next.user.name, s.tiebreak) }] : [];
+  });
+  if (ties.length === 0) return null;
+  return (
+    <div class="ligungi-arena__ties">
+      <h2>{a.ties}</h2>
+      <ul>
+        {ties.map((tie) => (
+          <li key={tie.key}>{tie.text}</li>
+        ))}
+      </ul>
+    </div>
   );
 };
 
@@ -223,8 +263,17 @@ export const ArenaPage = ({ id }: { id?: string }) => {
       </div>
       {view.status === 'started' && view.endsAt !== null && (
         <div class="ligungi-arena__clock">
-          <span>{a.endsIn}</span>
-          <strong>{countdown(view.endsAt - now)}</strong>
+          {now < view.endsAt ? (
+            <>
+              <span>{a.endsIn}</span>
+              <strong>{countdown(view.endsAt - now)}</strong>
+            </>
+          ) : (
+            <>
+              <span>{a.timeUp}</span>
+              <strong>{a.gamesLeft(view.games.length)}</strong>
+            </>
+          )}
         </div>
       )}
     </section>
@@ -320,15 +369,25 @@ export const ArenaPage = ({ id }: { id?: string }) => {
 
   if (view.status === 'started') {
     const closed = view.endsAt !== null && now >= view.endsAt - ARENA.pairingCutoffMinutes * 60_000;
+    // After the end, the games still running are played out before the final standings.
+    const overtime = view.endsAt !== null && now >= view.endsAt;
+    const closedText = overtime ? a.overtimeBar : a.closedBar;
+    // A wait that ran out stays in the view until the server sends the next one: the player is simply free by then.
+    const wait = you?.wait && you.wait.until > now ? you.wait : null;
     const [featured] = view.games;
     const bar =
       !user || !you?.joined
-        ? { text: closed ? a.closedBar : a.notJoinedBar, tone: '', button: user && !closed ? { label: a.join, run: () => void act('join') } : null }
+        ? { text: closed ? closedText : a.notJoinedBar, tone: '', button: user && !closed ? { label: a.join, run: () => void act('join') } : null }
         : you.game
           ? { text: a.playingBar, tone: 'is-playing', link: `/${you.game}` }
           : you.paused
             ? { text: a.pausedBar, tone: 'is-away', button: { label: a.resume, run: () => void act('join') } }
-            : { text: closed ? a.closedBar : a.waitingBar, tone: 'is-waiting', button: { label: a.pause, run: () => void act('pause') } };
+            : {
+                text: closed ? closedText : wait ? { rest: a.waitRest, closer: a.waitCloser, repeat: a.waitRepeat }[wait.reason] : a.waitingBar,
+                tone: 'is-waiting',
+                button: { label: a.pause, run: () => void act('pause') },
+                wait: closed ? null : wait,
+              };
     return (
       <main class="ligungi-page ligungi-arena">
         <div class="ligungi-arena__layout">
@@ -336,6 +395,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
             {header}
             <section class={`ligungi-arena__bar ${bar.tone}`} role="status">
               <span>{bar.text}</span>
+              {'wait' in bar && bar.wait && <WaitProgress wait={bar.wait} now={now} />}
               {'link' in bar && bar.link && (
                 <a class="button" href={bar.link}>
                   {a.goToGame}

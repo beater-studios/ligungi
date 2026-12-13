@@ -30,7 +30,7 @@ const ARENA: ArenaView = {
   players: 0,
   standings: [],
   games: [],
-  you: { joined: false, paused: false, game: null },
+  you: { joined: false, paused: false, game: null, wait: null },
 };
 
 beforeEach(resetSite);

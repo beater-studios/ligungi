@@ -29,6 +29,7 @@ const standing = (rank: number, account: typeof ALICE, score: number, overrides:
   ],
   state: 'waiting',
   trophy: null,
+  tiebreak: null,
   ...overrides,
 });
 
@@ -48,7 +49,7 @@ const arena = (overrides: Partial<ArenaView> = {}): ArenaView => ({
   players: 0,
   standings: [],
   games: [],
-  you: { joined: false, paused: false, game: null },
+  you: { joined: false, paused: false, game: null, wait: null },
   ...overrides,
 });
 
@@ -58,8 +59,8 @@ describe('the Weekly Arena', () => {
   it('shows the next Arena, lets a player join and pause, and follows it over the socket', async () => {
     server
       .get('/api/arena', { current: arena(), recent: [] } satisfies ArenaList)
-      .post('/api/arena/:id/join', arena({ standings: [standing(1, ALICE, 0)], players: 1, you: { joined: true, paused: false, game: null } }))
-      .post('/api/arena/:id/pause', arena({ standings: [], players: 0, you: { joined: false, paused: true, game: null } }));
+      .post('/api/arena/:id/join', arena({ standings: [standing(1, ALICE, 0)], players: 1, you: { joined: true, paused: false, game: null, wait: null } }))
+      .post('/api/arena/:id/pause', arena({ standings: [], players: 0, you: { joined: false, paused: true, game: null, wait: null } }));
     await openSite('/arena', { account: ALICE });
     expect(find('.ligungi-arena__title h1').textContent).toBe('Weekly Arena');
     expect(server.sent('sub')).toContainEqual({ t: 'sub', topic: 'arena:arena001' });
@@ -99,7 +100,7 @@ describe('the Weekly Arena', () => {
         players: 2,
         standings: [standing(1, ALICE, 2, { state: 'playing' }), standing(2, BOB, 0, { state: 'playing' })],
         games: [gameSummary({ id: 'arenag01', status: 'started', outcome: null, arena: 'arena001' })],
-        you: { joined: true, paused: false, game: 'arenag01' },
+        you: { joined: true, paused: false, game: 'arenag01', wait: null },
       }),
     );
     await openSite('/arena/arena001', { account: ALICE });
@@ -119,12 +120,71 @@ describe('the Weekly Arena', () => {
           standing(3, CAROL, 4, { performance: 1500 }),
           standing(4, user('dave'), 0, { performance: 1300 }),
         ],
-        you: { joined: true, paused: false, game: null },
+        you: { joined: true, paused: false, game: null, wait: null },
       }),
     });
     await settle();
     expect(find('.ligungi-arena__podium').textContent).toContain('alice');
     expect(pageText()).toContain('Finished');
+  });
+
+  it('says what broke each tie, and waits for the games still running once the time is up', async () => {
+    const endsAt = Date.now() - 60_000;
+    server.get(
+      '/api/arena/:id',
+      arena({
+        status: 'started',
+        startedAt: endsAt - 7_200_000,
+        endsAt,
+        players: 3,
+        standings: [standing(1, BOB, 4, { tiebreak: 'headToHead', state: 'playing' }), standing(2, ALICE, 4, { tiebreak: 'wins' }), standing(3, CAROL, 4)],
+        games: [gameSummary({ id: 'arenag02', status: 'started', outcome: null, arena: 'arena001' })],
+        you: { joined: true, paused: false, game: null, wait: null },
+      }),
+    );
+    await openSite('/arena/arena001', { account: ALICE });
+    expect(findAll('.ligungi-arena__ties li').map((li) => li.textContent)).toEqual([
+      'bob ahead of alice: won the games between them',
+      'alice ahead of carol: more wins',
+    ]);
+    expect(find('.ligungi-arena__clock').textContent).toBe('Time is up1 game left');
+    expect(find('.ligungi-arena__bar').textContent).toContain('The games still running count');
+  });
+
+  it('says why a free player is not paired yet, with how long the wait can last', async () => {
+    const now = Date.now();
+    server.get(
+      '/api/arena/:id',
+      arena({
+        status: 'started',
+        startedAt: now - 600_000,
+        endsAt: now + 6_000_000,
+        players: 2,
+        standings: [standing(1, ALICE, 4), standing(2, BOB, 0, { state: 'playing' })],
+        you: { joined: true, paused: false, game: null, wait: { reason: 'repeat', since: now - 10_000, until: now + 50_000 } },
+      }),
+    );
+    await openSite('/arena/arena001', { account: ALICE });
+    const bar = find('.ligungi-arena__bar');
+    expect(bar.textContent).toContain("Waiting for another opponent, so you don't play your last one again.");
+    expect(find('.ligungi-arena__wait').getAttribute('aria-hidden')).toBe('true');
+    expect(find('.ligungi-arena__wait-left').textContent).toMatch(/^(49|50) s$/);
+
+    // A wait that ran out before the next update: the player is simply waiting for a game.
+    server.push({
+      t: 'arena',
+      arena: arena({
+        status: 'started',
+        startedAt: now - 600_000,
+        endsAt: now + 6_000_000,
+        players: 2,
+        standings: [standing(1, ALICE, 4), standing(2, BOB, 0)],
+        you: { joined: true, paused: false, game: null, wait: { reason: 'rest', since: now - 20_000, until: now - 12_000 } },
+      }),
+    });
+    await settle();
+    expect(find('.ligungi-arena__bar').textContent).toContain("You're waiting for a game.");
+    expect(document.querySelector('.ligungi-arena__wait')).toBeNull();
   });
 
   it('asks a visitor to sign in to join, with a link', async () => {

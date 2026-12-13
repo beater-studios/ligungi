@@ -2145,6 +2145,7 @@
     "studyDrawingsCleared": "Os moderadores apagaram os desenhos de um capítulo do seu estudo \"{title}\". Os lances e comentários continuam.",
     "suspensionLifted": "A suspensão da sua conta foi retirada.",
     "arenaSoon": "A Arena semanal começa em 10 minutos.",
+    "arenaStarted": "A Arena semanal começou. Abra a página dela para ser pareado.",
     "arenaResult": "Você terminou em {place}º de {players} na Arena semanal.",
     "arenaTrophy": "Você terminou em {place}º de {players} na Arena semanal e ganhou um troféu.",
     "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil.",
@@ -2164,7 +2165,8 @@
     "gameStartedBody": "Abra o tabuleiro para jogar.",
     "lastMove": "Último lance: {move}",
     "scheduledHour": "Sua partida agendada contra {name} começa em uma hora",
-    "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos"
+    "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos",
+    "arenaStarted": "A Arena semanal começou"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -2538,7 +2540,7 @@
       },
       "arena": {
         "title": "Arena semanal · ligungi",
-        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 2 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
+        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 3 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
       },
       "sheet": {
         "title": "Guia rápido de Gungi para imprimir (regras oficiais) · ligungi",
@@ -2627,7 +2629,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Como funciona",
-    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que não terminarem até o fim não contam.",
+    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação. Se alguém com pontuação mais próxima estiver terminando uma partida, você pode esperar alguns segundos por essa pessoa, e não joga duas vezes seguidas contra o mesmo adversário enquanto outros ainda estão jogando.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nEmpate em pontos é decidido pelas partidas entre os empatados (se todos se enfrentaram), depois por mais vitórias, depois pelos pontos que os adversários fizeram na Arena e por fim por quem chegou antes à pontuação.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que ainda estiverem em andamento no fim contam: a classificação final sai quando elas terminam.",
     "timezone": "Horários no seu fuso ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Classificação",
@@ -2649,6 +2651,15 @@
     "goToGame": "Ir para a partida",
     "notJoinedBar": "Entre para jogar nesta Arena.",
     "closedBar": "Os pareamentos fecharam: a Arena termina em breve.",
+    "ties": "Empates em pontos",
+    "tieLine": "{ahead} à frente de {behind}: {by, select, headToHead {venceu o confronto direto} wins {mais vitórias} opponents {os adversários somaram mais pontos} other {chegou antes à pontuação}}",
+    "timeUp": "O tempo acabou",
+    "gamesLeft": "{count, plural, one {falta # partida} other {faltam # partidas}}",
+    "overtimeBar": "O tempo acabou. As partidas ainda em andamento contam: a classificação final sai quando elas terminarem.",
+    "waitRest": "Descansando depois da partida. O próximo pareamento vem logo em seguida.",
+    "waitCloser": "Esperando alguns segundos por um adversário de pontuação mais próxima que está terminando uma partida.",
+    "waitRepeat": "Esperando outro adversário, para você não jogar de novo contra o último.",
+    "waitSeconds": "{n} s",
     "featured": "Partida em destaque",
     "watch": "Assistir à partida",
     "ongoing": "Partidas em andamento ({count})",
@@ -2665,7 +2676,7 @@
     "gamesCount": "{n, plural, one {# partida} other {# partidas}}",
     "winsCount": "{n, plural, one {# vitória} other {# vitórias}}",
     "perf": "perf. {n}",
-    "trophyNote": "Troféus para {prize, select, champion {o campeão} podium {1º, 2º e 3º} other {o pódio e o top 10%}}, porque {players} jogadores jogaram. É preciso ter pelo menos 3 partidas. Desempate por performance.",
+    "trophyNote": "Troféus para {prize, select, champion {o campeão} podium {1º, 2º e 3º} other {o pódio e o top 10%}}, porque {players} jogadores jogaram. É preciso ter pelo menos 3 partidas.",
     "noTrophies": "Sem troféus: menos de 4 jogadores jogaram.",
     "trophies": {
       "arenaChampion": "Campeão da Arena",

@@ -42,6 +42,7 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     case 'gameVoided':
     case 'suspensionLifted':
     case 'arenaSoon':
+    case 'arenaStarted':
       return n[notice.kind];
     case 'seasonChampion':
       return n.seasonChampion(seasonLabel(getT(), subject));
@@ -74,7 +75,7 @@ export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'gameVoided') return notice.ref ? `/${notice.ref}` : null;
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
     return notice.ref ? `/study/${notice.ref}` : null;
-  if (notice.kind === 'arenaSoon' || notice.kind === 'arenaResult') return notice.ref ? `/arena/${notice.ref}` : '/arena';
+  if (notice.kind === 'arenaSoon' || notice.kind === 'arenaStarted' || notice.kind === 'arenaResult') return notice.ref ? `/arena/${notice.ref}` : '/arena';
   if (notice.kind.startsWith('scheduled')) return notice.ref ? `/scheduled/${notice.ref}` : '/';
   if (notice.kind === 'seasonChampion') return notice.subject ? `/arena/season/${notice.subject}` : '/arena/season';
   return null;

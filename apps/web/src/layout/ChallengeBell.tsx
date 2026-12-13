@@ -27,6 +27,7 @@ const NOTICE_LOOK: Record<NoticeView['kind'], { readonly icon: string; readonly 
   studyDeleted: { icon: icons.StudyBoard, tone: 'study' },
   studyDrawingsCleared: { icon: icons.StudyBoard, tone: 'study' },
   arenaSoon: { icon: icons.Trophy, tone: 'arena' },
+  arenaStarted: { icon: icons.Trophy, tone: 'arena' },
   arenaResult: { icon: icons.Trophy, tone: 'arena' },
   seasonChampion: { icon: icons.Trophy, tone: 'arena' },
   scheduledJoined: { icon: icons.Clock, tone: 'scheduled' },

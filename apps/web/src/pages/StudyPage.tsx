@@ -353,6 +353,14 @@ export const StudyPage = ({ id }: { id: string }) => {
         <div class="analyse__moves areplay">
           {start && tree && <StudyMoves start={start} root={tree} current={path} onSelect={setPath} empty={editable ? t.study.emptyAuthor : t.study.empty} />}
         </div>
+        {/* The draft's "done", as on the analysis board: without it a chapter that starts in the draft never reaches the play phase. */}
+        {editable && position?.phase === 'draft' && legal.some((m) => m.kind === 'done') && (
+          <div class="ligungi-analysis-done">
+            <button type="button" class="fbt text strong glowing ligungi-done" onClick={() => onMove({ kind: 'done' })}>
+              {t.done}
+            </button>
+          </div>
+        )}
         {node && tree && editable && (
           <div class="ligungi-study__editor">
             <Field label={path.length ? t.study.moveComment : t.study.chapterIntro} htmlFor="study-comment">

@@ -11,10 +11,16 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- Arena ties: a tie on points goes to the games between the tied players (when they all met), then more wins, then the points their opponents scored in the Arena, then who reached the score first. Ratings no longer decide a tie (performance did before). The standings list what broke each tie, and How it works explains the order.
+- Arena pairings: a free player waits up to 20 seconds for an opponent closer in score who is finishing a game, and up to 5 minutes, while anyone else is still in the Arena, instead of meeting the opponent they just played again. The Arena page shows the rest after a game and these waits, with the reason and a bar with the seconds left.
+- Weekly Arena: 3 hours instead of 2, still at 10+5. Its games last about half an hour, so 2 hours gave each player only 3 or 4 games; the Arena already scheduled moves to the new length, keeping who joined.
+- Arena start: players who joined but are not on the Arena page when it starts are told in the bell and, with notifications turned on, on their devices, since only players on the page are paired.
+- Arena end: games still running when the time is up now count. The Arena shows how many are left, and gives its final standings and trophies once they end (up to an hour after the end). Nobody can join after the end.
 - Gungi TV, redone: the featured game keeps a board as tall as the window allows, whatever the number of games, with the players and their clocks beside it, what game it is, how many watch it, its last moves and a Watch button. The other games follow in a grid across the whole page, each saying how many watch it, and the mode filter says how many games each mode has. With nothing to watch, the page offers a game and the recent ones. On phones, the live channel sits beside the title and the modes scroll without a bar.
 
 ### Fixed
 
+- Studies: the author can declare done in the draft, as on the analysis board, so a chapter that starts with the draft can go on to the play phase.
 - Komugi unavailable: the computer page says why the browser cannot run it. On a device whose processor lacks the instructions Komugi computes with (WebAssembly SIMD, which Firefox turns off on processors without SSE4.1), it says so, and on an address without HTTPS it asks for one, instead of only saying that the browser cannot.
 
 ## [0.19.0] - 2026-12-12

@@ -19,7 +19,7 @@ const seasonName = (season: string): string => {
   return quarter ? `the Q${quarter[2]} ${quarter[1]} season` : 'Season 0';
 };
 
-/** The weekly Arena's clock and length, as the announcements say them: "10+5", "2 hours". */
+/** The weekly Arena's clock and length, as the announcements say them: "10+5", "3 hours". */
 const clock = `${ARENA.timeControl.initial / 60}+${ARENA.timeControl.increment}`;
 const hours = ARENA.durationMinutes / 60;
 const length = Number.isInteger(hours) ? `${hours} hour${hours === 1 ? '' : 's'}` : `${ARENA.durationMinutes} minutes`;

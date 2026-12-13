@@ -13,6 +13,7 @@ const TEXTS = {
     lang: 'en',
     turn: 'Your turn against \u0001',
     challenge: '\u0001 challenged you',
+    arenaStarted: 'The Weekly Arena has started',
     anonymous: 'Anonymous',
     modes: { intro: 'Introductory', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
   },
@@ -64,6 +65,17 @@ describe('service worker notifications', () => {
       {
         title: 'Anônimo desafiou você',
         options: { body: 'Introdução', tag: 'challenge:/challenge/xyz', lang: 'pt-BR', icon: '/icon-192.png', data: { path: '/challenge/xyz' } },
+      },
+    ]);
+  });
+
+  it('tells a player the Arena they joined has started', async () => {
+    const worker = loadWorker();
+    await worker.dispatch('push', push({ kind: 'arena', path: '/arena/abc12345', name: null, mode: 'advanced' }));
+    expect(worker.shown).toEqual([
+      {
+        title: 'The Weekly Arena has started',
+        options: { body: 'Advanced', tag: 'arena:/arena/abc12345', lang: 'en', icon: '/icon-192.png', data: { path: '/arena/abc12345' } },
       },
     ]);
   });

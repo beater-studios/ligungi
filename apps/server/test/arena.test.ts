@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { ARENA, type ArenaView, type GameView, type NoticeView, type PlayerArenas, type ServerMessage } from '@ligungi/protocol';
-import { pairCandidates } from '../src/arenas.ts';
+import { pairCandidates, pairingWaits, rankArena, type RankingEntry } from '../src/arenas.ts';
 import { arenaMessage } from '../src/arena-announce.ts';
 import { firstMove, signup, useServer, type Client } from './helpers.ts';
 
@@ -57,6 +57,91 @@ describe('arena pairing', () => {
   it('gives White to whoever had it less', () => {
     expect(pairCandidates([candidate('a', 2, null, 1), candidate('b', 0, null, -1)], () => 0)).toEqual([{ white: 'b', black: 'a' }]);
   });
+
+  it('lets a player wait a little for an opponent closer in score who is finishing a game', () => {
+    const free = [candidate('a', 4), candidate('c', 0)];
+    const rested = 8_000;
+    // Someone with a's score is still playing: a waits, and c alone cannot be paired.
+    expect(pairCandidates(free, () => 0, { now: rested + 5_000, playing: [4], elsewhere: 1 })).toEqual([]);
+    // Not past the wait: then a plays whoever is free.
+    expect(pairCandidates(free, () => 0, { now: rested + ARENA.pairingWaitSeconds * 1000, playing: [4], elsewhere: 1 })).toHaveLength(1);
+    // A free player as close as the one still playing: no wait (c, free the shortest, sits out the odd one).
+    const three = [candidate('a', 4), candidate('b', 4), candidate('c', 0, null, 0, 1)];
+    expect(pairCandidates(three, () => 0, { now: rested, playing: [4], elsewhere: 1 }).map((p) => [p.white, p.black].sort())).toEqual([['a', 'b']]);
+  });
+
+  it('does not pair the same two again while others are still playing, unless the wait runs out', () => {
+    const justPlayed = [candidate('a', 4, 'b'), candidate('b', 2, 'a')];
+    const rested = 8_000;
+    expect(pairCandidates(justPlayed, () => 0, { now: rested + 30_000, playing: [2, 0], elsewhere: 2 })).toEqual([]);
+    expect(pairingWaits(justPlayed, { now: rested + 30_000, playing: [2, 0], elsewhere: 2 }).get('a')).toEqual({
+      reason: 'repeat',
+      since: rested,
+      until: rested + ARENA.repeatWaitSeconds * 1000,
+    });
+    expect(pairCandidates(justPlayed, () => 0, { now: rested + ARENA.repeatWaitSeconds * 1000, playing: [2, 0], elsewhere: 2 })).toHaveLength(1);
+    // Someone else resting or reloading the page counts too, though nobody is playing.
+    expect(pairingWaits(justPlayed, { now: rested, playing: [], elsewhere: 1 }).get('a')?.reason).toBe('repeat');
+    // Nobody else in the Arena: they play again at once.
+    expect(pairCandidates(justPlayed, () => 0, { now: rested, playing: [], elsewhere: 0 })).toHaveLength(1);
+  });
+});
+
+describe('arena ties', () => {
+  const entry = (id: string, score: number, wins: number, opponents = 0, scoredAt = 0): RankingEntry => ({
+    id,
+    score,
+    wins,
+    opponents,
+    scoredAt,
+    joinedAt: 0,
+  });
+
+  it("breaks a tie by the games between the tied players, then wins, the opponents' points and who scored first", () => {
+    // b beat a, so b goes first although a has more wins.
+    expect(rankArena([entry('a', 4, 2), entry('b', 4, 1), entry('c', 0, 0)], [{ white: 'a', black: 'b', winner: 'black' }])).toEqual([
+      { id: 'b', tiebreak: 'headToHead' },
+      { id: 'a', tiebreak: null },
+      { id: 'c', tiebreak: null },
+    ]);
+    // Three tied, but a and c never met: the games between them do not count, wins do.
+    expect(
+      rankArena(
+        [entry('a', 4, 1), entry('b', 4, 2), entry('c', 4, 2, 6)],
+        [
+          { white: 'a', black: 'b', winner: 'white' },
+          { white: 'b', black: 'c', winner: 'white' },
+        ],
+      ),
+    ).toEqual([
+      { id: 'c', tiebreak: 'opponents' },
+      { id: 'b', tiebreak: 'wins' },
+      { id: 'a', tiebreak: null },
+    ]);
+    expect(rankArena([entry('a', 2, 1, 0, 20), entry('b', 2, 1, 0, 10)], [])).toEqual([
+      { id: 'b', tiebreak: 'first' },
+      { id: 'a', tiebreak: null },
+    ]);
+  });
+
+  it('keeps the places of a finished Arena, naming only a tiebreak that agrees with them', () => {
+    const entries = [entry('a', 4, 2), entry('b', 4, 1), entry('c', 4, 0)];
+    expect(
+      rankArena(
+        entries,
+        [],
+        new Map([
+          ['b', 1],
+          ['a', 2],
+          ['c', 3],
+        ]),
+      ),
+    ).toEqual([
+      { id: 'b', tiebreak: null },
+      { id: 'a', tiebreak: 'wins' },
+      { id: 'c', tiebreak: null },
+    ]);
+  });
 });
 
 describe('arena announcements', () => {
@@ -66,7 +151,7 @@ describe('arena announcements', () => {
     expect(soon.content).toContain('<@&999>');
     expect(soon.content).toContain('<t:1800000000:t>');
     expect(soon.content).toContain('https://ligungi.org/arena/abc');
-    expect(soon.content).toContain('Advanced · 10+5 · 2 hours · rated.');
+    expect(soon.content).toContain('Advanced · 10+5 · 3 hours · rated.');
     expect(soon.roles).toEqual(['999']);
     const done = arenaMessage(
       {
@@ -154,6 +239,11 @@ describe('weekly arena', () => {
         const loser = anaIndex >= 0 ? 1 - anaIndex : views.findIndex((v) => v.data.you === 'black');
         await win(pair, gameId, loser);
       }
+      if (round === 0) {
+        // Right after a game, the page shows the rest before the next pairing.
+        const anaId = arenas.view(id, null)!.standings.find((s) => s.user.name === 'ana')!.user.id;
+        expect(arenas.view(id, anaId)!.you!.wait).toEqual({ reason: 'rest', since: clock, until: clock + 8_000 });
+      }
     }
     const running = arenas.view(id, null)!;
     expect(running.status).toBe('started');
@@ -185,6 +275,100 @@ describe('weekly arena', () => {
     const anaGame = [...games].find(([, pair]) => pair.includes(players[0]!))![0].split(':')[1]!;
     players[0]!.send({ t: 'rematch', game: anaGame, action: 'offer' });
     await players[0]!.waitFor((m) => m.t === 'error' && m.code === 'rematchUnavailable');
+  });
+
+  it('counts the games still running at the end, and gives the final standings once they are over', async () => {
+    let clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock });
+    const arenas = server.app.arenas;
+    const id = arenas.create(clock);
+    const players: Client[] = [];
+    for (const name of ['ot1', 'ot2', 'ot3', 'ot4']) {
+      const c = client();
+      await signup(c, name);
+      await c.connect();
+      c.send({ t: 'sub', topic: `arena:${id}` });
+      await c.waitFor((m) => m.t === 'arena');
+      await c.request('POST', `/api/arena/${id}/join`);
+      players.push(c);
+    }
+    const redirects = players.map((c) => c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect').then((m) => m.path.slice(1)));
+    arenas.tick();
+    const gameOf = await Promise.all(redirects);
+    const [first, second] = [...new Set(gameOf)];
+    const pair = (gameId: string) => players.filter((_, i) => gameOf[i] === gameId);
+
+    clock = arenas.view(id, null)!.endsAt!;
+    arenas.tick();
+    expect(arenas.view(id, null)!.status).toBe('started');
+    // Too late to join, though the games go on.
+    const late = client();
+    await signup(late, 'ot5');
+    expect((await late.request('POST', `/api/arena/${id}/join`)).status).toBe(409);
+
+    await win(pair(first!), first!, 1);
+    arenas.tick();
+    expect(arenas.view(id, null)!.status).toBe('started');
+    await win(pair(second!), second!, 1);
+    arenas.tick();
+    const finished = arenas.view(id, null)!;
+    expect(finished.status).toBe('finished');
+    expect(finished.standings.map((s) => s.games)).toEqual([1, 1, 1, 1]);
+    expect(finished.standings.map((s) => s.score)).toEqual([2, 2, 0, 0]);
+  });
+
+  it('pairs the same two again at once when the others who joined never came to the Arena page', async () => {
+    let clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock });
+    const arenas = server.app.arenas;
+    const id = arenas.create(clock);
+    const players: Client[] = [];
+    for (const name of ['rp1', 'rp2', 'rp3', 'rp4']) {
+      const c = client();
+      await signup(c, name);
+      await c.connect();
+      await c.request('POST', `/api/arena/${id}/join`);
+      players.push(c);
+    }
+    const [one, two] = players as [Client, Client];
+    for (const c of [one, two]) {
+      c.send({ t: 'sub', topic: `arena:${id}` });
+      await c.waitFor((m) => m.t === 'arena');
+    }
+    const redirect = (c: Client) => c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect').then((m) => m.path.slice(1));
+    const firstGame = redirect(one);
+    arenas.tick();
+    const gameId = await firstGame;
+    await win([one, two], gameId, 1);
+    // rp3 and rp4 joined but never opened the Arena: nobody to wait for after the rest.
+    clock += 9_000;
+    const again = redirect(one);
+    arenas.tick();
+    expect(await again).not.toBe(gameId);
+  });
+
+  it('tells the players who joined but are away from its page that the Arena started', async () => {
+    const clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock });
+    const arenas = server.app.arenas;
+    const id = arenas.create(clock);
+    const players: Client[] = [];
+    for (const name of ['st1', 'st2', 'st3', 'st4']) {
+      const c = client();
+      await signup(c, name);
+      await c.connect();
+      await c.request('POST', `/api/arena/${id}/join`);
+      players.push(c);
+    }
+    // Three are on the Arena page; the fourth joined earlier and is elsewhere on the site.
+    for (const c of players.slice(0, 3)) {
+      c.send({ t: 'sub', topic: `arena:${id}` });
+      await c.waitFor((m) => m.t === 'arena');
+    }
+    arenas.tick();
+    const started = (c: Client) => c.messages.some((m) => m.t === 'notices' && m.notices.some((n: NoticeView) => n.kind === 'arenaStarted'));
+    await players[3]!.waitFor((m) => m.t === 'notices' && m.notices.some((n: NoticeView) => n.kind === 'arenaStarted' && n.ref === id));
+    expect(players.slice(0, 3).some(started)).toBe(false);
   });
 
   it('pauses a player who left when their game is aborted', async () => {
@@ -366,7 +550,7 @@ describe('weekly arena', () => {
     const c = client();
     await signup(c, 'leaver');
     const joined = await c.request<ArenaView>('POST', `/api/arena/${id}/join`);
-    expect(joined.data.you).toEqual({ joined: true, paused: false, game: null });
+    expect(joined.data.you).toEqual({ joined: true, paused: false, game: null, wait: null });
     const left = await c.request<ArenaView>('POST', `/api/arena/${id}/pause`);
     expect(left.data.you?.joined).toBe(false);
     expect(left.data.standings).toHaveLength(0);

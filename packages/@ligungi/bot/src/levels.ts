@@ -19,7 +19,7 @@ import {
   type Role,
   type Tower,
 } from '@ligungi/engine';
-import { VALUE, evaluate } from './eval.ts';
+import { VALUE, evaluate, evaluateForSideToMove } from './eval.ts';
 import { Searcher, type Random, type SearchLimits } from './search.ts';
 
 export type BotLevel = 1 | 2 | 3 | 4 | 5;
@@ -140,16 +140,47 @@ const bestCapture = (position: Position, color: Color): number => {
   return best;
 };
 
+/** Who moves first once the draft is over, when `color` declares done now (`Position['afterDraft']`). */
+const starterAfter = (position: Position, color: Color): Color => {
+  const finishedFirst = position.draftDone[opposite(color)] ? opposite(color) : color;
+  const starter: Record<Position['afterDraft'], Color> = {
+    first: position.firstPlayer,
+    second: opposite(position.firstPlayer),
+    finishedFirst,
+    finishedLast: opposite(finishedFirst),
+  };
+  return starter[position.afterDraft];
+};
+
+/**
+ * What the side that moves first after the draft may win at once, at most, for the draft to be ended: the draft used to
+ * end with pieces left to capture, two thirds of the `react` drafts losing 300 or more on the first moves.
+ */
+const EXPOSURE_LIMIT = 150;
+
+/**
+ * What `color` leaves open if the draft ended with this board: what the opponent wins at once by captures (a quiescence
+ * search), `Infinity` with `color`'s Marshal attacked, and 0 when `color` moves first, as it answers what is open itself.
+ * A first player's done leaves the draft to the second, so it is weighed as if play started now.
+ */
+const exposure = (position: Position, color: Color, random: Random): number => {
+  const start: Position = { ...position, phase: 'play', draftDone: { white: true, black: true }, turn: starterAfter(position, color) };
+  if (start.turn === color) return 0;
+  if (isMarshalAttacked(start, color)) return Infinity;
+  return new Searcher({ timeMs: Infinity, maxDepth: 1 }, random).quiescence(start) - evaluateForSideToMove(start);
+};
+
 /**
  * How a placement answers the opponent's, in piece value: what it lets `color` capture once play starts, less what it
- * leaves the opponent. The first player moves first, so the opponent's captures count in full against the second player
- * and by half against the first, who can answer them before they happen.
+ * leaves the opponent. The first player moves first, so the opponent's captures count by half against it, who can answer
+ * them before they happen; against the second player they count in full, measured by `exposure` (a quiescence search,
+ * which sees what `bestCapture`'s single capture misses).
  */
-const reaction = (position: Position, move: Move, color: Color): number => {
+const reaction = (position: Position, move: Move, color: Color, random: Random): number => {
   const after = applyMove(position, move);
   const ours = bestCapture(after, color);
-  const theirs = bestCapture(after, opposite(color));
-  return ours - theirs * (color === position.firstPlayer ? 0.5 : 1);
+  if (color === position.firstPlayer) return ours - bestCapture(after, opposite(color)) * 0.5;
+  return ours - Math.min(exposure(after, color, random), MARSHAL_AT_RISK);
 };
 
 /** At most this many placements are weighed against the opponent's, drawn at random, to keep each choice quick. */
@@ -161,16 +192,23 @@ const choose = (position: Position, moves: readonly Move[], random: Random, styl
   let best: Move | undefined;
   let bestScore = -Infinity;
   for (const move of shuffle(moves, random).slice(0, REACTION_SAMPLE)) {
-    const score = (style.react * reaction(position, move, position.turn)) / 100 + random() * 1.5;
+    const score = (style.react * reaction(position, move, position.turn, random)) / 100 + random() * 1.5;
     if (score > bestScore) [best, bestScore] = [move, score];
   }
   return best;
 };
 
-const draftMove = (position: Position, moves: readonly Move[], random: Random, style: DraftStyle): Move => {
+/** Placements weighed when the draft cannot end yet, to close what is left open (drawn at random, to keep it quick). */
+const REPAIR_SAMPLE = 30;
+
+const draftMove = (position: Position, moves: readonly Move[], random: Random, draftStyle: DraftStyle): Move => {
   const color = position.turn;
   const hand = position.hands[color];
   const drops = moves.filter((move): move is Extract<Move, { kind: 'drop' }> => move.kind === 'drop');
+  const second = color !== position.firstPlayer;
+  // The second player's towers stand a rank back: at the front they are in reach of the first player's tall pieces,
+  // who moves first.
+  const style: DraftStyle = second && draftStyle.towerRank === 2 ? { ...draftStyle, towerRank: 1 } : draftStyle;
   if (hand.marshal > 0) {
     const central = drops.filter((m) => relativeRank(m.to, color) === style.marshalRank && Math.abs(fileOf(m.to) - 4) <= 1);
     return pick(central.length ? central : drops, random);
@@ -178,9 +216,23 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, s
   const placed = placedBy(position, color);
   const done = moves.find((move) => move.kind === 'done');
   const [least, most] = style.placed;
-  if (done && placed >= least + Math.floor(random() * (most - least + 1))) return done;
-  const second = color !== position.firstPlayer;
-  if (done && style.cut && second && placed >= least && placed >= placedBy(position, position.firstPlayer)) return done;
+  const ready = placed >= least + Math.floor(random() * (most - least + 1));
+  const cutting = style.cut && second && placed >= least && placed >= placedBy(position, position.firstPlayer);
+  if (done && (ready || cutting)) {
+    // With pieces left to place, done waits until nothing is left open, and the next placement closes what it can. When
+    // no placement closes anything, more pieces would only be more targets: the draft ends.
+    const open = drops.length === 0 ? 0 : exposure(position, color, random);
+    if (open <= EXPOSURE_LIMIT) return done;
+    let best: Move | undefined;
+    let least = open;
+    // A style that never stacks keeps to empty squares here too.
+    const repairs = style.stack > 0 ? drops : drops.filter((m) => position.board[m.to]!.length === 0);
+    for (const move of shuffle(repairs, random).slice(0, REPAIR_SAMPLE)) {
+      const left = exposure(applyMove(position, move), color, random);
+      if (left < least) [best, least] = [move, left];
+    }
+    return best ?? done;
+  }
   if (style.stack > 0 && random() < style.stack) {
     const stacks = drops.filter((m) => position.board[m.to]!.length > 0);
     // With nothing to build on where towers go, a cheap piece starts one there.
@@ -191,7 +243,7 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, s
     let best: Move | undefined;
     let bestScore = -Infinity;
     for (const move of stacks) {
-      const score = stackScore(position, move, style, random) + (style.react > 0 ? (style.react * reaction(position, move, color)) / 100 : 0);
+      const score = stackScore(position, move, style, random) + (style.react > 0 ? (style.react * reaction(position, move, color, random)) / 100 : 0);
       if (score > bestScore) [best, bestScore] = [move, score];
     }
     if (best) return best;
@@ -201,6 +253,18 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, s
   const preferredRank = (role: Role) => (FRONT_ROLES.has(role) ? 2 : BACK_ROLES.has(role) ? 0 : 1);
   const fitting = candidates.filter((m) => relativeRank(m.to, color) === preferredRank(m.role));
   return choose(position, fitting.length ? fitting : candidates, random, style) ?? done ?? moves[0]!;
+};
+
+/**
+ * A move that wins at once: the opponent's Marshal attacked and no safe move left. Every move is tried, drops included:
+ * levels 2 and 3 weigh only some of the drops, and a mate that only a drop gives was missed four times out of five.
+ */
+const winningMove = (position: Position, moves: readonly Move[]): Move | undefined => {
+  const enemy = opposite(position.turn);
+  return moves.find((move) => {
+    const after = applyMove(position, move);
+    return isMarshalAttacked(after, enemy) && legalMoves(after).length === 0;
+  });
 };
 
 const limitDrops = (moves: readonly Move[], random: Random, limit: number): Move[] => {
@@ -275,6 +339,8 @@ export const chooseMove = (position: Position, level: BotLevel, options: ChooseO
   const top = moves.find((m) => m.kind === 'move' && topOf(position.board[m.to]!)?.role === 'marshal');
   if (top) return top;
   if (level === 1) return pick(moves, random);
+  const win = winningMove(position, moves);
+  if (win) return win;
   if (level === 2) return greedy(position, moves, random);
   if (level === 3) return search(position, moves, random);
   return new Searcher(options.limits ?? SEARCH_LIMITS[level], random).choose(position, options.history).move;

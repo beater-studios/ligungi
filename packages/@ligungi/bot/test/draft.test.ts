@@ -94,5 +94,6 @@ describe('draft styles', () => {
     const reacting = total(DRAFT_STYLES.react);
     expect(reacting.open).toBeLessThan(plain.open);
     expect(reacting.threats).toBeGreaterThan(plain.threats);
-  });
+    // Weighing what each placement leaves open takes a quiescence search per placement: slower than the other styles.
+  }, 60_000);
 });

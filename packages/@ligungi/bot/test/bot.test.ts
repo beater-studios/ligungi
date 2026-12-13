@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { Game, applyMove, initialPosition, legalMoves, moveToString, repetitionKey } from '@ligungi/engine';
+import { Game, applyMove, initialPosition, legalMoves, moveToString, parseFen, repetitionKey } from '@ligungi/engine';
 import { build } from '../../engine/test/helpers.ts';
 import { BOT_LEVELS, Searcher, chooseMove } from '../src/index.ts';
 
@@ -30,6 +30,17 @@ describe('bot', () => {
       const game = new Game(position);
       game.play(chooseMove(position, level, { random: seeded(7), limits: fixed(3) }));
       expect(game.outcome?.winner, `level ${level}`).toBe('white');
+    }
+  });
+
+  it('finds a mate that only a drop gives, among a hundred drops, at levels 2 and 3', () => {
+    // From a real game: the Lancer dropped on b3 is the only mate, and levels 2 and 3 weigh only some drops.
+    const position = parseFen('9/1r2m4/p3(pr)(sa)(fN)1p/2f2(PG)3/4n4/2Sg2F1L/P3PS2P/1(yn)M1(NJ)2R1/9 b RYnp beginner p w');
+    expect(legalMoves(position).filter((move) => move.kind === 'drop').length).toBeGreaterThan(100);
+    for (const level of [2, 3] as const) {
+      for (let seed = 1; seed <= 10; seed++) {
+        expect(moveToString(chooseMove(position, level, { random: seeded(seed) })), `level ${level}, seed ${seed}`).toBe('N*b3');
+      }
     }
   });
 

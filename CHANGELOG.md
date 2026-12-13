@@ -20,6 +20,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Fixed
 
+- The computer: levels 2 and 3 no longer miss a mate in one that only a drop gives, since they now try every move for one before choosing. In the draft, the computer no longer declares done with its Marshal attacked or with pieces the opponent, moving first, can take at once: it first places what closes them, and as the second player it builds its towers a rank further back. At levels 4 and 5, drafts that left 300 or more to take on the first move went from two thirds to a third.
 - Studies: the author can declare done in the draft, as on the analysis board, so a chapter that starts with the draft can go on to the play phase.
 - Komugi unavailable: the computer page says why the browser cannot run it. On a device whose processor lacks the instructions Komugi computes with (WebAssembly SIMD, which Firefox turns off on processors without SSE4.1), it says so, and on an address without HTTPS it asks for one, instead of only saying that the browser cannot.
 

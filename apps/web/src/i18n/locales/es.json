@@ -1171,7 +1171,7 @@
       },
       "front": {
         "title": "El Mariscal al frente",
-        "intro": "Por qué el Mariscal nunca debe quedar en la fila delantera de tu territorio, a partir del estudio de PurplePoison. Las negras colocan las últimas piezas del draft y pueden dejar a un Mariscal blanco al frente sin ninguna jugada antes de que empiece la partida; en la segunda fila todavía podría retroceder, y la red solo ganaría un tiempo. Y las blancas, que mueven primero, capturan en el acto a un Mariscal negro dejado al frente con un Cañón en el nivel 3."
+        "intro": "Por qué el Mariscal nunca debe quedar en la fila delantera de tu territorio, a partir del estudio de PurplePoison: allí puede quedarse sin ninguna jugada antes incluso de que empiece la partida. En la segunda fila, todavía podría retroceder."
       },
       "problems": {
         "title": "Problemas de mate",
@@ -1357,7 +1357,7 @@
       },
       "mistakes-tall-tower": {
         "instruction": "Una torre alta al alcance: las Blancas mueven primero al terminar el draft, así que la torre de 3 que las Negras dejaron en su fila delantera ya está perdida. Sobre una torre de 3, tu Lancero alcanza cuatro casillas hacia adelante: captura la torre de la estrella.",
-        "hint": "El Lancero en e3 está en el nivel 3, así que puede capturar una torre de 3."
+        "hint": "Tu Lancero está en el nivel 3, así que puede capturar una torre de 3."
       },
       "mistakes-block-stack": {
         "instruction": "Bloquea el apilamiento: el Lancero enemigo puede apilarse en tu Soldado solo y empezar una torre alta en tu campo. Una pieza solo se apila en una torre de altura igual o menor que su nivel, así que convierte la tuya en una torre de 2.",
@@ -1372,15 +1372,15 @@
         "hint": "Busca la casilla desde donde el Arquero ataca al Mariscal con todas sus casillas de escape cubiertas."
       },
       "front-study": {
-        "instruction": "Del estudio de PurplePoison: las blancas colocaron el Mariscal en la fila delantera, en c3, y declararon listo. Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "instruction": "Del estudio de PurplePoison: las blancas colocaron el Mariscal en la fila delantera y declararon listo. Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
         "hint": "El Cañón en el nivel 3 y el Mosquetero ya cortan las columnas junto al Mariscal. Pon el General en la columna del Mariscal y el Teniente General en su diagonal."
       },
       "front-center": {
-        "instruction": "La misma red funciona en cualquier casilla de la fila delantera. El Mariscal blanco está en e3: Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "instruction": "La misma red funciona en cualquier casilla de la fila delantera. Ahora el Mariscal blanco está en el centro: coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
         "hint": "El General y el Teniente General ya están en su sitio. Pon el Cañón y el Mosquetero en las torres junto a la columna del Mariscal: en el nivel 3, los dos alcanzan la fila delantera de las blancas."
       },
       "front-edge": {
-        "instruction": "En el borde hace falta todavía menos. El Mariscal blanco está en i3: Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "instruction": "En el borde hace falta todavía menos: coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
         "hint": "El General en la columna del Mariscal y el Cañón en el nivel 3 en la columna de al lado."
       },
       "front-behind": {
@@ -1388,7 +1388,7 @@
         "hint": "Apila el General en tu Soldado, en el nivel 2, y pon el Teniente General en la diagonal del Mariscal."
       },
       "front-first-move": {
-        "instruction": "Ahora juegas con las blancas, y las negras dejaron el Mariscal en la fila delantera, en c7. Las negras también atraparon a tu Mariscal, pero tú mueves primero: gana la partida en tu primera jugada.",
+        "instruction": "Ahora juegas con las blancas, y las negras dejaron el Mariscal en la fila delantera. Las negras también atraparon a tu Mariscal, pero tú mueves primero: gana la partida en tu primera jugada.",
         "hint": "Tu Cañón está en el nivel 3: salta por encima de las torres y cae 3, 4 o 5 casillas por delante."
       },
       "problems-1": {

@@ -1171,7 +1171,7 @@
       },
       "front": {
         "title": "The Marshal at the front",
-        "intro": "Why the Marshal should never stand on the front rank of your territory, from PurplePoison's study. Black places the last pieces of the draft and can leave a White Marshal at the front with no move before the game starts; on the second rank it could still step back, so the net would only gain a tempo. And White, who moves first, takes a Black Marshal left at the front at once with a Cannon at tier 3."
+        "intro": "Why the Marshal should never stand on the front rank of your territory, from PurplePoison's study: there it can be left with no move before the game even starts. On the second rank it could still step back."
       },
       "problems": {
         "title": "Mate problems",
@@ -1357,7 +1357,7 @@
       },
       "mistakes-tall-tower": {
         "instruction": "A tall tower in reach: White moves first once the draft ends, so the tower of 3 Black left on its front rank is already lost. On a tower of 3 your Lancer reaches four squares ahead: capture the tower on the star.",
-        "hint": "The Lancer on e3 stands at tier 3, so it can capture a tower of 3."
+        "hint": "Your Lancer stands at tier 3, so it can capture a tower of 3."
       },
       "mistakes-block-stack": {
         "instruction": "Block a stack: the enemy Lancer can stack on your lone Soldier and start a tall tower in your camp. A piece only stacks on a tower no taller than its own tier, so make yours a tower of 2.",
@@ -1372,15 +1372,15 @@
         "hint": "Look for the square from where the Archer attacks the Marshal while every escape square is covered."
       },
       "front-study": {
-        "instruction": "From PurplePoison's study: White placed the Marshal on the front rank, on c3, and declared done. Place your last two pieces so that White has no move when the game starts.",
+        "instruction": "From PurplePoison's study: White placed the Marshal on the front rank and declared done. Place your last two pieces so that White has no move when the game starts.",
         "hint": "The Cannon at tier 3 and the Musketeer already cut the files beside the Marshal. Put the General on the Marshal's file and the Lieutenant General on its diagonal."
       },
       "front-center": {
-        "instruction": "The same net works on any square of the front rank. White's Marshal is on e3: Place your last two pieces so that White has no move when the game starts.",
+        "instruction": "The same net works on any square of the front rank. Now White's Marshal is in the middle: place your last two pieces so that White has no move when the game starts.",
         "hint": "The General and the Lieutenant General are already in place. Put the Cannon and the Musketeer on the towers beside the Marshal's file: at tier 3 both reach White's front rank."
       },
       "front-edge": {
-        "instruction": "On the edge it takes even less. White's Marshal is on i3: Place your last two pieces so that White has no move when the game starts.",
+        "instruction": "On the edge it takes even less: place your last two pieces so that White has no move when the game starts.",
         "hint": "The General on the Marshal's file, and the Cannon at tier 3 on the file beside it."
       },
       "front-behind": {
@@ -1388,7 +1388,7 @@
         "hint": "Stack the General on your Soldier, at tier 2, and put the Lieutenant General on the Marshal's diagonal."
       },
       "front-first-move": {
-        "instruction": "Now you play White, and Black left the Marshal on the front rank, on c7. Black has trapped your Marshal too, but you move first: win the game with your first move.",
+        "instruction": "Now you play White, and Black left the Marshal on the front rank. Black has trapped your Marshal too, but you move first: win the game with your first move.",
         "hint": "Your Cannon is at tier 3: it jumps over towers and lands 3, 4 or 5 squares ahead."
       },
       "problems-1": {

@@ -1171,7 +1171,7 @@
       },
       "front": {
         "title": "O Marechal na frente",
-        "intro": "Por que o Marechal nunca deve ficar na fileira da frente do seu território, a partir do estudo de PurplePoison. As pretas colocam as últimas peças do draft e podem deixar um Marechal branco na frente sem nenhum lance antes de o jogo começar; na segunda fileira ele ainda poderia recuar, e a rede só ganharia um tempo. E as brancas, que jogam primeiro, capturam na hora um Marechal preto deixado na frente com um Canhão no nível 3."
+        "intro": "Por que o Marechal nunca deve ficar na fileira da frente do seu território, a partir do estudo de PurplePoison: ali ele pode ficar sem nenhum lance antes mesmo de o jogo começar. Na segunda fileira, ainda poderia recuar."
       },
       "problems": {
         "title": "Problemas de mate",
@@ -1357,7 +1357,7 @@
       },
       "mistakes-tall-tower": {
         "instruction": "Torre alta ao alcance: as Brancas jogam primeiro quando o draft acaba, então a torre de 3 que as Pretas deixaram na fileira da frente já está perdida. Numa torre de 3, o seu Lanceiro alcança quatro casas à frente: capture a torre da estrela.",
-        "hint": "O Lanceiro em e3 está no nível 3, então pode capturar uma torre de 3."
+        "hint": "O seu Lanceiro está no nível 3, então pode capturar uma torre de 3."
       },
       "mistakes-block-stack": {
         "instruction": "Bloqueie o empilhamento: o Lanceiro inimigo pode empilhar no seu Soldado sozinho e começar uma torre alta no seu campo. Uma peça só empilha numa torre de altura igual ou menor que o seu nível, então transforme a sua numa torre de 2.",
@@ -1372,15 +1372,15 @@
         "hint": "Procure a casa de onde o Arqueiro ataca o Marechal com todas as casas de fuga cobertas."
       },
       "front-study": {
-        "instruction": "Do estudo de PurplePoison: as brancas colocaram o Marechal na fileira da frente, em c3, e declararam pronto. Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "instruction": "Do estudo de PurplePoison: as brancas colocaram o Marechal na fileira da frente e declararam pronto. Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
         "hint": "O Canhão no nível 3 e o Mosqueteiro já cortam as colunas ao lado do Marechal. Ponha o General na coluna do Marechal e o Tenente-General na diagonal dele."
       },
       "front-center": {
-        "instruction": "A mesma rede funciona em qualquer casa da fileira da frente. O Marechal branco está em e3: Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "instruction": "A mesma rede funciona em qualquer casa da fileira da frente. Agora o Marechal branco está no meio: coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
         "hint": "O General e o Tenente-General já estão no lugar. Ponha o Canhão e o Mosqueteiro nas torres ao lado da coluna do Marechal: no nível 3, os dois alcançam a fileira da frente das brancas."
       },
       "front-edge": {
-        "instruction": "Na borda é preciso ainda menos. O Marechal branco está em i3: Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "instruction": "Na borda é preciso ainda menos: coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
         "hint": "O General na coluna do Marechal e o Canhão no nível 3 na coluna ao lado."
       },
       "front-behind": {
@@ -1388,7 +1388,7 @@
         "hint": "Empilhe o General no seu Soldado, no nível 2, e ponha o Tenente-General na diagonal do Marechal."
       },
       "front-first-move": {
-        "instruction": "Agora você joga com as brancas, e as pretas deixaram o Marechal na fileira da frente, em c7. As pretas também prenderam o seu Marechal, mas você joga primeiro: vença a partida no primeiro lance.",
+        "instruction": "Agora você joga com as brancas, e as pretas deixaram o Marechal na fileira da frente. As pretas também prenderam o seu Marechal, mas você joga primeiro: vença a partida no primeiro lance.",
         "hint": "Seu Canhão está no nível 3: ele salta por cima das torres e cai 3, 4 ou 5 casas à frente."
       },
       "problems-1": {

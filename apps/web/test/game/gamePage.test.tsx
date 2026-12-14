@@ -32,6 +32,22 @@ describe('the game page', () => {
     expect(played()[0]).toMatch(/Marshal/);
   });
 
+  it('opens at the move given after # in the address, where a puzzle links to the game it came from', async () => {
+    const moves: string[] = [];
+    let position = initialPosition('advanced');
+    for (let i = 0; i < 4; i++) {
+      const move = legalMoves(position)[0]!;
+      moves.push(moveToString(move));
+      position = applyMove(position, move);
+    }
+    server.get('/api/games/:id', (_, { id = '' }) => gameView({ id, moves, canAbort: false }));
+    await openSite('/abcd1234#2', { account: ALICE });
+    await settle();
+    const cells = findAll('.rmoves z7yx:not(.empty)');
+    expect(cells).toHaveLength(4);
+    expect(cells.findIndex((cell) => cell.classList.contains('a1t'))).toBe(1);
+  });
+
   it("chimes when the opponent's move makes it the player's turn, if they turned it on, and only while away when they asked", async () => {
     const played: string[] = [];
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {

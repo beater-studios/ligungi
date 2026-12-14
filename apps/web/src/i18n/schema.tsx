@@ -241,6 +241,7 @@ export const SCHEMA = {
   'puzzles.progress': text<[solved: number, total: number]>('solved', 'total'),
   'puzzles.ratingChange': text<[change: string, rating: number]>('change', 'rating'),
   'puzzles.details': text<[id: string, rating: number, plays: number]>('id', 'rating', 'plays'),
+  'puzzles.fromGame': rich<[game: ComponentChildren]>({}, 'game'),
   'puzzles.ratingSummary': text<[games: number, rate: number]>('games', 'rate'),
 
   'tv.liveCount': text<[n: number]>('n'),

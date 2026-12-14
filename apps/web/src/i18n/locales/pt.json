@@ -1101,7 +1101,7 @@
   },
   "lessons": {
     "title": "Lições",
-    "intro": "Aprenda Gungi jogando: nove etapas curtas, das peças à estratégia de draft. Cada exercício vale até 3 estrelas, conforme o número de lances.",
+    "intro": "Aprenda Gungi jogando: dez etapas curtas, das peças aos erros comuns. Cada exercício vale até 3 estrelas, conforme o número de lances.",
     "stage": "Etapa {n}",
     "exerciseOf": "Exercício {n} de {total}",
     "stars": "{n} de {max} estrelas",
@@ -1160,7 +1160,11 @@
       },
       "strategy": {
         "title": "Estratégia de draft",
-        "intro": "Como montar suas peças no draft: torres que se protegem e peças que abrem caminho para as colocações da mão."
+        "intro": "Como montar suas peças no draft: torres que se protegem e peças que abrem caminho para as colocações da mão. Com ideias dos estudos de 019."
+      },
+      "mistakes": {
+        "title": "Erros comuns",
+        "intro": "Erros vistos em partidas jogadas no ligungi, e como punir ou evitar cada um. Com ideias dos estudos de egor, 019 e PurplePoison."
       }
     },
     "exercises": {
@@ -1339,6 +1343,22 @@
       "strategy-cannon-track": {
         "instruction": "Trilho do Canhão: no alto de uma torre o Canhão salta mais longe, e peças baixas ao lado deixam ele mudar de coluna sem perder altura. Passe o Canhão para cima de um Soldado ao lado e depois capture a peça na estrela.",
         "hint": "No nível 2 o Canhão salta 3 ou 4 casas para a frente, e empilhar no Soldado o mantém no nível 2."
+      },
+      "mistakes-tall-tower": {
+        "instruction": "Torre alta ao alcance: as Brancas jogam primeiro quando o draft acaba, então a torre de 3 que as Pretas deixaram na fileira da frente já está perdida. Numa torre de 3, o seu Lanceiro alcança quatro casas à frente: capture a torre da estrela.",
+        "hint": "O Lanceiro em e3 está no nível 3, então pode capturar uma torre de 3."
+      },
+      "mistakes-block-stack": {
+        "instruction": "Bloqueie o empilhamento: o Lanceiro inimigo pode empilhar no seu Soldado sozinho e começar uma torre alta no seu campo. Uma peça só empilha numa torre de altura igual ou menor que o seu nível, então transforme a sua numa torre de 2.",
+        "hint": "Coloque o Soldado da sua mão em cima do seu próprio Soldado."
+      },
+      "mistakes-forward-marshal": {
+        "instruction": "Marechal adiantado demais: nesta partida o Marechal das Pretas entrou fundo no campo das Brancas, longe das próprias peças. Dê mate em 2.",
+        "hint": "Primeiro tire uma casa de fuga com a Fortaleza; depois o seu Marechal, no nível 3, alcança duas casas."
+      },
+      "mistakes-drop-mate": {
+        "instruction": "Mate com drop, de uma partida no ligungi: uma peça da mão pode entrar exatamente onde dá mate. Dê mate em 1 com o Arqueiro da sua mão.",
+        "hint": "Procure a casa de onde o Arqueiro ataca o Marechal com todas as casas de fuga cobertas."
       }
     }
   },
@@ -1496,7 +1516,10 @@
       "advantage-endgame": "Final com vantagem",
       "defense-down-general": "Sem o General",
       "defense-attack": "Marechal cercado",
-      "defense-hand": "Defesa com a mão"
+      "defense-hand": "Defesa com a mão",
+      "defense-game-pressure": "De uma partida: sob pressão",
+      "defense-game-lieutenant": "De uma partida: um Tenente-General a menos",
+      "defense-game-riders": "De uma partida: dois Cavaleiros a menos"
     }
   },
   "puzzles": {
@@ -1513,6 +1536,8 @@
     "solved": "Resolvido!",
     "solvedAfterFail": "Resolvido, mas não de primeira.",
     "revealed": "Esta é a solução: avance pela lista de lances.",
+    "fromGame": "Da partida {game}",
+    "sourceGame": "Ver a partida de onde veio",
     "retry": "Recomeçar",
     "showSolution": "Ver solução",
     "next": "Próximo puzzle",

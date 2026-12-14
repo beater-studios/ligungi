@@ -1101,7 +1101,7 @@
   },
   "lessons": {
     "title": "Lecciones",
-    "intro": "Aprende Gungi jugando: nueve etapas cortas, de las piezas a la estrategia del draft. Cada ejercicio vale hasta 3 estrellas, según el número de jugadas.",
+    "intro": "Aprende Gungi jugando: diez etapas cortas, de las piezas a los errores comunes. Cada ejercicio vale hasta 3 estrellas, según el número de jugadas.",
     "stage": "Etapa {n}",
     "exerciseOf": "Ejercicio {n} de {total}",
     "stars": "{n} de {max} estrellas",
@@ -1160,7 +1160,11 @@
       },
       "strategy": {
         "title": "Estrategia del draft",
-        "intro": "Cómo colocar tus piezas en el draft: torres que se protegen y piezas que abren camino a las colocaciones desde la mano."
+        "intro": "Cómo colocar tus piezas en el draft: torres que se protegen y piezas que abren camino a las colocaciones desde la mano. Con ideas de los estudios de 019."
+      },
+      "mistakes": {
+        "title": "Errores comunes",
+        "intro": "Errores vistos en partidas jugadas en ligungi, y cómo castigarlos o evitarlos. Con ideas de los estudios de egor, 019 y PurplePoison."
       }
     },
     "exercises": {
@@ -1339,6 +1343,22 @@
       "strategy-cannon-track": {
         "instruction": "Riel del Cañón: en lo alto de una torre el Cañón salta más lejos, y las piezas bajas a su lado le permiten cambiar de columna sin perder altura. Pasa el Cañón encima de un Soldado a su lado y después captura la pieza de la estrella.",
         "hint": "En el nivel 2 el Cañón salta 3 o 4 casillas hacia delante, y apilarse en el Soldado lo mantiene en el nivel 2."
+      },
+      "mistakes-tall-tower": {
+        "instruction": "Una torre alta al alcance: las Blancas mueven primero al terminar el draft, así que la torre de 3 que las Negras dejaron en su fila delantera ya está perdida. Sobre una torre de 3, tu Lancero alcanza cuatro casillas hacia adelante: captura la torre de la estrella.",
+        "hint": "El Lancero en e3 está en el nivel 3, así que puede capturar una torre de 3."
+      },
+      "mistakes-block-stack": {
+        "instruction": "Bloquea el apilamiento: el Lancero enemigo puede apilarse en tu Soldado solo y empezar una torre alta en tu campo. Una pieza solo se apila en una torre de altura igual o menor que su nivel, así que convierte la tuya en una torre de 2.",
+        "hint": "Coloca el Soldado de tu mano encima de tu propio Soldado."
+      },
+      "mistakes-forward-marshal": {
+        "instruction": "Un Mariscal demasiado adelantado: en esta partida el Mariscal de las Negras entró hasta el fondo del campo de las Blancas, lejos de sus piezas. Dale mate en 2.",
+        "hint": "Primero quítale una casilla de escape con la Fortaleza; después tu Mariscal, en el nivel 3, alcanza dos casillas."
+      },
+      "mistakes-drop-mate": {
+        "instruction": "Mate con una pieza de la mano, de una partida en ligungi: una pieza en mano puede caer justo donde da mate. Da mate en 1 con el Arquero de tu mano.",
+        "hint": "Busca la casilla desde donde el Arquero ataca al Mariscal con todas sus casillas de escape cubiertas."
       }
     }
   },
@@ -1496,7 +1516,10 @@
       "advantage-endgame": "Un final con ventaja",
       "defense-down-general": "Sin el General",
       "defense-attack": "Mariscal rodeado",
-      "defense-hand": "Defensa con la mano"
+      "defense-hand": "Defensa con la mano",
+      "defense-game-pressure": "De una partida: bajo presión",
+      "defense-game-lieutenant": "De una partida: un Teniente General de menos",
+      "defense-game-riders": "De una partida: dos Caballeros de menos"
     }
   },
   "puzzles": {
@@ -1513,6 +1536,8 @@
     "solved": "¡Resuelto!",
     "solvedAfterFail": "Resuelto, pero no al primer intento.",
     "revealed": "Esta es la solución: avanza por la lista de jugadas.",
+    "fromGame": "De la partida {game}",
+    "sourceGame": "Ver la partida de donde viene",
     "retry": "Empezar de nuevo",
     "showSolution": "Ver solución",
     "next": "Siguiente puzzle",

@@ -14,7 +14,7 @@ vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await i
 
 const { playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
-const { ALICE } = await import('../support/fixtures.ts');
+const { ALICE, gameView } = await import('../support/fixtures.ts');
 const { ENGLISH } = await import('../../src/i18n/messages.ts');
 
 beforeEach(resetSite);
@@ -119,6 +119,30 @@ describe('a puzzle', () => {
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain('Solved!');
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ win: false }, { win: true }]);
+  });
+
+  it('links to the game on ligungi the position comes from once the puzzle is over, never before', async () => {
+    const sourced = PUZZLES.find((puzzle) => puzzle.source);
+    if (!sourced?.source) throw new Error('No puzzle from a game on ligungi in the collection');
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .get('/api/games/:id', (_, { id = '' }) => gameView({ id }))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${sourced.id}`, { account: ALICE });
+    await settle(10);
+    const href = `/${sourced.source.game}#${sourced.source.ply}`;
+    // The game goes on with the solution: no link while the puzzle is open.
+    expect(document.querySelector(`a[href="${href}"]`)).toBeNull();
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(10);
+    expect(find(`a[href="${href}"]`).textContent).toBe('alice × bob');
+    expect(pageText()).toContain('From the game alice × bob');
+    expect(server.callsTo(`/api/games/${sourced.source.game}`)).toHaveLength(1);
   });
 
   it('refuses a move off the line of a material puzzle at once', async () => {

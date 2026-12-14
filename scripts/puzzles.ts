@@ -2,20 +2,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Generates the puzzles: the computer plays games against itself, and two kinds of positions become puzzles, each with
- * its solution line.
+ * Generates the puzzles: the computer plays games against itself, or the positions of a file are gone through game by
+ * game, and two kinds of positions become puzzles, each with its solution line.
  *
- * - Mate: the side to move mates in 1 to 3 moves, every one attacking the Marshal (tsume), with a single first move.
+ * - Mate: the side to move mates in 1 to 3 moves (3 only with few pieces in hand, `MATE_IN_3_HAND`), every one attacking
+ *   the Marshal (tsume), with a single first move.
  * - Material: one move wins material, clearly better than every other move at two search depths, and the line goes on
  *   while the solver keeps a single good move, until the material is won.
  *
  * Puzzles already in packages/@ligungi/content/src/puzzle-data.ts keep their ids, so running it again only adds new ones. The
  * file is written every few games, so a long run can be stopped without losing what it found.
  *
- *   node scripts/puzzles.ts [--games 100] [--seed 1] [--workers 4]
+ *   node scripts/puzzles.ts [--games 100] [--seed 1] [--workers 4] [--komugi]
+ *   node scripts/puzzles.ts --positions <file> [--komugi]
+ *
+ * --positions reads rows of { game, fen } (as `scripts/tune.ts selfplay` writes them), one game's positions in order,
+ * such as the positions of games played on ligungi: they hold the mistakes people make, which self-play does not. A row
+ * may carry `source` ({ game, ply }: the game's id on ligungi and the moves played before the position), which the page
+ * links to once the puzzle is over; a puzzle already in the file takes the source of a row with its position.
+ * --komugi keeps a material puzzle only when its first move is also the move Komugi's network rates best, by a clear
+ * margin (`scripts/komugi.ts`, on a developer machine), which leaves out the ones it cannot judge (every mode but
+ * Advanced with the rulebook draft). Mates need no second opinion: the search proves them.
  */
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -29,12 +39,32 @@ import {
   mateDistance,
   mateSolutions,
 } from '../packages/@ligungi/bot/src/index.ts';
-import { Game, MODES, applyMove, initialPosition, isMarshalAttacked, moveToString, opposite, parseFen, toFen } from '../packages/@ligungi/engine/src/index.ts';
+import {
+  Game,
+  MODES,
+  applyMove,
+  findMarshal,
+  handSize,
+  initialPosition,
+  isMarshalAttacked,
+  legalMoves,
+  moveToString,
+  opposite,
+  parseFen,
+  toFen,
+} from '../packages/@ligungi/engine/src/index.ts';
 import type { Color, Position } from '../packages/@ligungi/engine/src/index.ts';
 import { PUZZLES } from '../packages/@ligungi/content/src/puzzle-data.ts';
-import type { Puzzle } from '../packages/@ligungi/content/src/puzzles.ts';
+import type { Puzzle, PuzzleSource } from '../packages/@ligungi/content/src/puzzles.ts';
+import { komugiChoices, komugiJudges, loadKomugi, type Komugi } from './komugi.ts';
 
 const MAX_MATE = 3;
+/**
+ * Mates in 3 are looked for only while both hands together hold at most this many pieces: every piece in hand adds
+ * dozens of drops at each of the five plies, and in games where players keep their army in hand one position could take
+ * minutes. With more, mates in 1 and 2 only.
+ */
+const MATE_IN_3_HAND = 4;
 const MAX_PLIES = 400;
 /** A material puzzle wins at least this much (a bit over two Soldiers), and its move beats the second best by as much. */
 const GAIN = 250;
@@ -42,10 +72,18 @@ const GAP = 250;
 const MAX_SOLVER_MOVES = 3;
 /** Plies skipped after a material puzzle, so one game does not give the same tactic twice. */
 const MATERIAL_SPACING = 6;
+/** How much Komugi's expected score for the puzzle's move must beat its second best move's, with --komugi. */
+const KOMUGI_GAP = 0.1;
 const OUTPUT = new URL('../packages/@ligungi/content/src/puzzle-data.ts', import.meta.url);
 const WRITE_EVERY = 5;
 
 type Found = Omit<Puzzle, 'id'>;
+
+interface Row {
+  readonly game: number;
+  readonly fen: string;
+  readonly source?: PuzzleSource;
+}
 
 const mateLine = (start: Position, moves: number): string[] => {
   const line: string[] = [];
@@ -85,13 +123,20 @@ const singleBest = (position: Position, deep: boolean) => {
   return best;
 };
 
-/** A material puzzle from this position, or null: see the header for the conditions. */
-const materialPuzzle = (position: Position, random: () => number): Found | null => {
+/**
+ * A material puzzle from this position, or null: see the header for the conditions. `expected` (with --komugi) is asked
+ * between the quick search and the deep analysis, which scores every move at depths 3 and 4 and takes minutes where
+ * hundreds of drops are legal: the move the solution must start with, or null to give up at once.
+ */
+const materialPuzzle = async (position: Position, random: () => number, expected?: () => Promise<string | null>): Promise<Found | null> => {
   const base = evaluateForSideToMove(position, BASE_WEIGHTS);
   const quick = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 2 }, random, BASE_WEIGHTS).choose(position);
   if (quick.score - base < GAIN || quick.score >= 90_000 || mateDistance(position, 2) !== null) return null;
+  const wanted = expected ? await expected() : undefined;
+  if (wanted === null) return null;
   const first = singleBest(position, true);
   if (!first || first.score - base < GAIN || first.score >= 90_000) return null;
+  if (wanted !== undefined && moveToString(first.move) !== wanted) return null;
   const solver = position.turn;
   const before = material(position, solver);
   const line: string[] = [];
@@ -109,33 +154,77 @@ const materialPuzzle = (position: Position, random: () => number): Found | null 
   return null;
 };
 
-/** Plays one game and returns its puzzles: at most one mate of each length, material ones spaced out. */
-const puzzlesOfGame = (index: number, seed: number): Found[] => {
-  let state = (seed * 7919 + index * 104729) % 2147483647 || 1;
-  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
-  const game = new Game(initialPosition(MODES[index % MODES.length]!));
+/** The move Komugi rates best, when it beats the next one by `KOMUGI_GAP`; null otherwise. */
+const komugiPick = async (komugi: Komugi, position: Position): Promise<string | null> => {
+  const [best, second] = await komugiChoices(komugi, position);
+  return best && (!second || best.score - second.score >= KOMUGI_GAP) ? moveToString(best.move) : null;
+};
+
+/** Goes through one game's positions in order: at most one mate of each length, material ones spaced out. */
+const scanner = (random: () => number, komugi: Komugi | null) => {
   const mates = new Map<number, Found>();
   const found: Found[] = [];
   let lastMaterial = -MATERIAL_SPACING;
-  for (let ply = 0; ply < MAX_PLIES && !game.outcome; ply++) {
-    const position = game.position;
-    // A Marshal left attacked on the opponent's move only happens right after the draft: not a puzzle position.
-    if (position.phase === 'play' && !isMarshalAttacked(position, opposite(position.turn))) {
-      const moves = mateDistance(position, MAX_MATE);
-      if (moves !== null) {
-        if (!mates.has(moves) && mateSolutions(position, moves).length === 1)
-          mates.set(moves, { fen: toFen(position), line: mateLine(position, moves), kind: 'mate' });
-      } else if (ply - lastMaterial >= MATERIAL_SPACING) {
-        const puzzle = materialPuzzle(position, random);
-        if (puzzle) {
-          found.push(puzzle);
-          lastMaterial = ply;
-        }
+  const visit = async (position: Position, ply: number): Promise<void> => {
+    // A Marshal left attacked on the opponent's move only happens right after the draft: not a puzzle position. A game's
+    // last position may also be over (no Marshal, or no move left), when it comes from a file.
+    if (position.phase !== 'play' || isMarshalAttacked(position, opposite(position.turn))) return;
+    if (findMarshal(position, 'white') === undefined || findMarshal(position, 'black') === undefined || legalMoves(position).length === 0) return;
+    const depth = handSize(position.hands.white) + handSize(position.hands.black) <= MATE_IN_3_HAND ? MAX_MATE : MAX_MATE - 1;
+    const moves = mateDistance(position, depth);
+    if (moves !== null) {
+      if (!mates.has(moves) && mateSolutions(position, moves).length === 1)
+        mates.set(moves, { fen: toFen(position), line: mateLine(position, moves), kind: 'mate' });
+    } else if (ply - lastMaterial >= MATERIAL_SPACING && (!komugi || komugiJudges(position))) {
+      const puzzle = await materialPuzzle(position, random, komugi ? () => komugiPick(komugi, position) : undefined);
+      if (puzzle) {
+        found.push(puzzle);
+        lastMaterial = ply;
       }
     }
+  };
+  return { visit, puzzles: (): Found[] => [...mates.values(), ...found] };
+};
+
+const randomFor = (seed: number, index: number) => {
+  let state = (seed * 7919 + index * 104729) % 2147483647 || 1;
+  return () => (state = (state * 16807) % 2147483647) / 2147483647;
+};
+
+/** Plays one game and returns its puzzles. */
+const puzzlesOfGame = async (index: number, seed: number, komugi: Komugi | null): Promise<Found[]> => {
+  const random = randomFor(seed, index);
+  const game = new Game(initialPosition(MODES[index % MODES.length]!));
+  const scan = scanner(random, komugi);
+  for (let ply = 0; ply < MAX_PLIES && !game.outcome; ply++) {
+    const position = game.position;
+    await scan.visit(position, ply);
     game.play(chooseMove(position, random() < 0.5 ? 3 : 2, { random }));
   }
-  return [...mates.values(), ...found];
+  return scan.puzzles();
+};
+
+/** The puzzles of one game given by its positions, each with the source of its row. */
+const puzzlesOfPositions = async (rows: readonly Row[], index: number, seed: number, komugi: Komugi | null): Promise<Found[]> => {
+  const scan = scanner(randomFor(seed, index), komugi);
+  for (const [ply, row] of rows.entries()) await scan.visit(parseFen(row.fen), ply);
+  const sources = new Map(rows.flatMap((row) => (row.source ? [[toFen(parseFen(row.fen)), row.source] as const] : [])));
+  return scan.puzzles().map((puzzle) => {
+    const source = sources.get(puzzle.fen);
+    return source ? { ...puzzle, source } : puzzle;
+  });
+};
+
+/** The rows of a file, one list per game, in the order of the file. */
+const gamesOf = (path: string): Row[][] => {
+  const games = new Map<number, Row[]>();
+  for (const line of readFileSync(path, 'utf8').split('\n').filter(Boolean)) {
+    const row = JSON.parse(line) as Row;
+    let rows = games.get(row.game);
+    if (!rows) games.set(row.game, (rows = []));
+    rows.push(row);
+  }
+  return [...games.values()];
 };
 
 const idOf = (fen: string): string => createHash('sha256').update(fen).digest('hex').slice(0, 8);
@@ -146,41 +235,68 @@ const write = (puzzles: readonly Puzzle[]): void => {
   const body = sorted.map((puzzle) => `  ${JSON.stringify(puzzle)},`).join('\n');
   writeFileSync(
     OUTPUT,
-    `import type { Puzzle } from './puzzles.ts';\n\n` +
-      `// Generated by scripts/puzzles.ts from games the computer played against itself. Do not edit by hand.\n` +
+    `// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors\n` +
+      `// SPDX-License-Identifier: AGPL-3.0-or-later\n\n` +
+      `import type { Puzzle } from './puzzles.ts';\n\n` +
+      `// Generated by scripts/puzzles.ts from self-play and from games played on ligungi. Do not edit by hand.\n` +
       `export const PUZZLES: readonly Puzzle[] = [\n${body}\n];\n`,
   );
 };
 
 if (isMainThread) {
-  const { values } = parseArgs({ options: { games: { type: 'string', default: '100' }, seed: { type: 'string', default: '1' }, workers: { type: 'string' } } });
-  const games = Number(values.games);
+  const { values } = parseArgs({
+    options: {
+      games: { type: 'string', default: '100' },
+      seed: { type: 'string', default: '1' },
+      workers: { type: 'string' },
+      positions: { type: 'string' },
+      komugi: { type: 'boolean', default: false },
+    },
+  });
+  const given = values.positions ? gamesOf(values.positions) : null;
+  const games = given ? given.length : Number(values.games);
   const seed = Number(values.seed);
   const workers = Math.max(1, Math.min(games, Number(values.workers ?? Math.max(1, availableParallelism() - 1))));
   const known = new Map(PUZZLES.map((puzzle) => [puzzle.fen, puzzle]));
+  for (const row of given?.flat() ?? []) {
+    const puzzle = row.source && known.get(toFen(parseFen(row.fen)));
+    if (puzzle && !puzzle.source) known.set(puzzle.fen, { ...puzzle, source: row.source! });
+  }
   const before = known.size;
   let done = 0;
+  let next = 0;
+  // One game at a time per worker, the next to whichever is free: games take from seconds to many minutes.
   await Promise.all(
     Array.from(
       { length: workers },
-      (_, worker) =>
+      () =>
         new Promise<void>((resolve, reject) => {
-          const indexes = Array.from({ length: games }, (_, i) => i).filter((i) => i % workers === worker);
-          const thread = new Worker(new URL(import.meta.url), { workerData: { indexes, seed } });
-          thread.on('message', (puzzles: Found[]) => {
-            for (const puzzle of puzzles) if (!known.has(puzzle.fen)) known.set(puzzle.fen, { id: idOf(puzzle.fen), ...puzzle });
-            done++;
-            if (done % WRITE_EVERY === 0) write([...known.values()]);
-            process.stdout.write(`\r${done}/${games} games, ${known.size - before} new puzzles`);
+          const thread = new Worker(new URL(import.meta.url), { workerData: { seed, komugi: values.komugi } });
+          const send = () => {
+            if (next >= games) return void thread.terminate().then(() => resolve());
+            const index = next++;
+            thread.postMessage({ index, rows: given ? given[index]! : null });
+          };
+          thread.on('message', (message: 'ready' | Found[]) => {
+            if (message !== 'ready') {
+              for (const puzzle of message) if (!known.has(puzzle.fen)) known.set(puzzle.fen, { id: idOf(puzzle.fen), ...puzzle });
+              done++;
+              if (done % WRITE_EVERY === 0) write([...known.values()]);
+              process.stdout.write(`\r${done}/${games} games, ${known.size - before} new puzzles`);
+            }
+            send();
           });
           thread.on('error', reject);
-          thread.on('exit', () => resolve());
         }),
     ),
   );
   write([...known.values()]);
   process.stdout.write(`\nWrote ${known.size} puzzles (${known.size - before} new).\n`);
 } else {
-  const { indexes, seed } = workerData as { indexes: number[]; seed: number };
-  for (const index of indexes) parentPort!.postMessage(puzzlesOfGame(index, seed));
+  const { seed, komugi: useKomugi } = workerData as { seed: number; komugi: boolean };
+  const komugi = useKomugi ? await loadKomugi() : null;
+  parentPort!.on('message', async ({ index, rows }: { index: number; rows: Row[] | null }) => {
+    parentPort!.postMessage(rows ? await puzzlesOfPositions(rows, index, seed, komugi) : await puzzlesOfGame(index, seed, komugi));
+  });
+  parentPort!.postMessage('ready');
 }

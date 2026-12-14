@@ -64,6 +64,17 @@ export const PRACTICE_SECTIONS: readonly PracticeSection[] = [
         fen: fenFromTowers({ e1: 'M', d1: 'F', f1: 'F', e8: 'm', d5: 'g', f5: 's' }, { hands: '2PS' }),
         goal: { kind: 'survive', moves: 12 },
       },
+      {
+        id: 'defense-game-pressure',
+        fen: '6(rg)1m/4l(ff)1a(pn)/4(pr)(pj)(psn)(sy)1/8(jn)/9/4F4/1T1(PS)1(PS)1(PN)(RJ)/2N1FK3/L1YAM1(ACR)1G w JNcakt advanced p w',
+        goal: { kind: 'survive', moves: 20 },
+      },
+      {
+        id: 'defense-game-lieutenant',
+        fen: '(AL)8/4(ssf)4/3N(py)p(pr)2/6m2/1R3(fk)3/3N5/9/3(PS)2(PT)2/4n1(RM)F1 b J advanced p w',
+        goal: { kind: 'survive', moves: 20 },
+      },
+      { id: 'defense-game-riders', fen: '5y2p/5(fm)n2/3f2p1s/R8/2Ya2K(NR)1/2F6/9/(PP)1TMJ(PP)2k/9 b - advanced p w', goal: { kind: 'survive', moves: 20 } },
     ],
   },
 ];

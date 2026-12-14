@@ -1101,7 +1101,7 @@
   },
   "lessons": {
     "title": "Lessons",
-    "intro": "Learn Gungi by playing: nine short stages, from the pieces to draft strategy. Each exercise is worth up to 3 stars, by the number of moves.",
+    "intro": "Learn Gungi by playing: ten short stages, from the pieces to common mistakes. Each exercise is worth up to 3 stars, by the number of moves.",
     "stage": "Stage {n}",
     "exerciseOf": "Exercise {n} of {total}",
     "stars": "{n} of {max} stars",
@@ -1160,7 +1160,11 @@
       },
       "strategy": {
         "title": "Draft strategy",
-        "intro": "How to set up your pieces in the draft: towers that protect each other, and pieces that open the way for your drops."
+        "intro": "How to set up your pieces in the draft: towers that protect each other, and pieces that open the way for your drops. With ideas from 019's studies."
+      },
+      "mistakes": {
+        "title": "Common mistakes",
+        "intro": "Mistakes seen in games played on ligungi, and how to punish or avoid them. With ideas from the studies of egor, 019 and PurplePoison."
       }
     },
     "exercises": {
@@ -1339,6 +1343,22 @@
       "strategy-cannon-track": {
         "instruction": "Cannon track: on top of a tower the Cannon jumps farther, and low pieces beside it let it change file without losing height. Shift the Cannon onto a Soldier beside it, then capture the piece on the star.",
         "hint": "At tier 2 the Cannon jumps 3 or 4 squares forward, and stacking on the Soldier keeps it at tier 2."
+      },
+      "mistakes-tall-tower": {
+        "instruction": "A tall tower in reach: White moves first once the draft ends, so the tower of 3 Black left on its front rank is already lost. On a tower of 3 your Lancer reaches four squares ahead: capture the tower on the star.",
+        "hint": "The Lancer on e3 stands at tier 3, so it can capture a tower of 3."
+      },
+      "mistakes-block-stack": {
+        "instruction": "Block a stack: the enemy Lancer can stack on your lone Soldier and start a tall tower in your camp. A piece only stacks on a tower no taller than its own tier, so make yours a tower of 2.",
+        "hint": "Drop the Soldier from your hand on your own Soldier."
+      },
+      "mistakes-forward-marshal": {
+        "instruction": "A Marshal too far forward: in this game Black's Marshal walked deep into White's camp, far from its own pieces. Mate it in 2.",
+        "hint": "First take away an escape square with the Fortress; then your Marshal, at tier 3, reaches two squares."
+      },
+      "mistakes-drop-mate": {
+        "instruction": "Mate with a drop, from a game on ligungi: a piece in hand can land right where it mates. Mate in 1 with the Archer in your hand.",
+        "hint": "Look for the square from where the Archer attacks the Marshal while every escape square is covered."
       }
     }
   },
@@ -1496,7 +1516,10 @@
       "advantage-endgame": "An endgame ahead",
       "defense-down-general": "Without the General",
       "defense-attack": "Marshal surrounded",
-      "defense-hand": "Defending with the hand"
+      "defense-hand": "Defending with the hand",
+      "defense-game-pressure": "From a game: under pressure",
+      "defense-game-lieutenant": "From a game: a Lieutenant General down",
+      "defense-game-riders": "From a game: two Knights down"
     }
   },
   "puzzles": {
@@ -1513,6 +1536,8 @@
     "solved": "Solved!",
     "solvedAfterFail": "Solved, but not at the first try.",
     "revealed": "This is the solution: step through the move list.",
+    "fromGame": "From the game {game}",
+    "sourceGame": "See the game it comes from",
     "retry": "Start over",
     "showSolution": "Show solution",
     "next": "Next puzzle",

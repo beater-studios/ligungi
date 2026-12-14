@@ -25,6 +25,8 @@ Cualquier jugador con cuenta puede denunciar a otro desde su perfil, desde una p
 
 Las partidas, resultados, puntuaciones y nombres de usuario son públicos: cualquiera puede ver y exportar las partidas jugadas en el sitio. Lo que escribes en tu perfil (bio y enlaces a otros sitios) también es público y no puede ofender, engañar ni difundir contenido inapropiado; la moderación puede borrar lo que incumpla esta regla. La misma regla vale para los estudios públicos y no listados (título, descripción, comentarios y dibujos), que cualquiera con el enlace puede ver; la moderación puede ocultarlos o borrarlos.
 
+Un estudio sigue siendo de su autor. Al hacer público un estudio a partir del 14 de diciembre de 2026, permites que ligungi use fragmentos de él (jugadas, posiciones, comentarios y dibujos) en sus lecciones, prácticas y puzzles, sin costo y mientras el sitio exista, con tu nombre de usuario como autor. Los estudios hechos públicos antes de esa fecha, y los no listados o privados, solo se usan con el permiso de su autor. Puedes pedir en cualquier momento, desde la página de contacto, que se retire un fragmento tuyo.
+
 ## Código y marcas
 
 El código de ligungi es abierto bajo la [GNU AGPL-3.0](agpl), que tiene sus propias reglas para quien copia o modifica el código. Gungi y HUNTER×HUNTER pertenecen a sus propietarios; ligungi es un proyecto de fans, sin afiliación oficial.

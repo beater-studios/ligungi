@@ -40,7 +40,7 @@ export interface LessonExercise {
   readonly par: number;
 }
 
-export const LESSON_STAGE_IDS = ['pieces', 'towers', 'hand', 'jumpers', 'betrayal', 'marshal', 'mate', 'draft', 'strategy'] as const;
+export const LESSON_STAGE_IDS = ['pieces', 'towers', 'hand', 'jumpers', 'betrayal', 'marshal', 'mate', 'draft', 'strategy', 'mistakes'] as const;
 export type LessonStageId = (typeof LESSON_STAGE_IDS)[number];
 
 export interface LessonStage {
@@ -152,6 +152,27 @@ export const LESSON_STAGES: readonly LessonStage[] = [
       { id: 'strategy-runner', fen: fenFromTowers({ e1: 'M', a3: 'PPR' }), goal: targets('a9'), par: 2 },
       { id: 'strategy-deep-drop', fen: fenFromTowers({ e1: 'M', b3: 'PPN' }, { hands: 'S' }), goal: targets('f6'), par: 2 },
       { id: 'strategy-stop', fen: fenFromTowers({ e1: 'M', a4: 'P', a6: 'pp' }, { hands: 'P' }), goal: targets('a6'), par: 2 },
+    ],
+  },
+  {
+    // Mistakes seen in games played on ligungi, with ideas from players' studies (credited in the stage's intro); the
+    // mates are positions of those games.
+    id: 'mistakes',
+    exercises: [
+      { id: 'mistakes-tall-tower', fen: fenFromTowers({ e1: 'M', e3: 'PPN', e7: 'pps', e9: 'm' }), goal: targets('e7'), par: 1 },
+      {
+        id: 'mistakes-block-stack',
+        fen: fenFromTowers({ e1: 'M', e4: 'P', e5: 'n', e9: 'm' }, { hands: 'P' }),
+        goal: { kind: 'build', towers: { e4: 2 } },
+        par: 1,
+      },
+      { id: 'mistakes-forward-marshal', fen: '9/6l2/9/1(tR)7/9/4(PPM)4/1F3P3/9/3m5 w - advanced p w', goal: { kind: 'mate', moves: 2 }, par: 2 },
+      {
+        id: 'mistakes-drop-mate',
+        fen: '2(rsn)t(pjm)p3/9/3(fc)p(fs)3/9/2p1r4/7l1/3n(kSg)4/4F1M2/4P4 b a advanced p w',
+        goal: { kind: 'mate', moves: 1 },
+        par: 1,
+      },
     ],
   },
 ];

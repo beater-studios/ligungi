@@ -25,6 +25,8 @@ Any player with an account can report another from their profile, from a game or
 
 Games, results, ratings and usernames are public: anyone can view and export games played on the site. What you write on your profile (bio and links to other sites) is public too and must not offend, mislead or spread inappropriate content; moderators may delete what breaks this rule. The same rule applies to public and unlisted studies (title, description, comments and drawings), which anyone with the link can see; moderators may hide or delete them.
 
+A study stays its author's. By making a study public from December 14, 2026 on, you allow ligungi to use excerpts of it (moves, positions, comments and drawings) in its lessons, practice and puzzles, free of charge and for as long as the site exists, naming you as the author by your username. Studies made public before that date, and unlisted or private ones, are used only with their author's permission. You can ask us at any time, through the contact page, to remove an excerpt of yours.
+
 ## Code and trademarks
 
 ligungi's code is open under the [GNU AGPL-3.0](agpl), which has its own rules for anyone who copies or modifies the code. Gungi and HUNTER×HUNTER belong to their owners; ligungi is a fan project, not officially affiliated.

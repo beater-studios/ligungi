@@ -44,6 +44,8 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const listedMove = useMoveText();
   const [confirming, setConfirming] = useState<'resign' | 'draw' | null>(null);
   const previous = useRef<(Pick<GameView, 'status' | 'drawOffer' | 'takebackOffer' | 'rematchOffer'> & { plies: number }) | null>(null);
+  /** `/<id>#<ply>` opens the game at that move, as a puzzle's link to the game it came from does: read once per game. */
+  const fromHash = useRef(true);
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
   const { view, receivedAt, error, spectators } = useGameSocket(id, setNotice);
@@ -53,7 +55,16 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     setPremove(null);
     setDeclined(null);
     previous.current = null;
+    fromHash.current = true;
   }, [id]);
+
+  useEffect(() => {
+    if (!view || view.id !== id || !fromHash.current) return;
+    fromHash.current = false;
+    const match = /^#(\d+)$/.exec(location.hash);
+    const at = match ? Number(match[1]) : null;
+    if (at !== null && at < view.moves.length) setPly(at);
+  }, [view]);
 
   // Keyed on the last move too: after a takeback the list can come back with the same length but other moves.
   const replay = useMemo(

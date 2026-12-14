@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, opposite, parseMove, type Color, type Mode } from '@ligungi/engine';
-import { type DailyPuzzle, type PuzzleAttemptResult, type PuzzleView } from '@ligungi/protocol';
-import { PUZZLE_THEMES, type PuzzleTheme } from '@ligungi/content';
+import { type DailyPuzzle, type GameView, type PuzzleAttemptResult, type PuzzleView } from '@ligungi/protocol';
+import { PUZZLE_THEMES, type PuzzleSource, type PuzzleTheme } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
 import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../components/SideCard.tsx';
-import { errorText, useT } from '../i18n/index.ts';
+import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
 import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
@@ -37,6 +37,36 @@ const filterQuery = (filter: { theme: PuzzleTheme | null; mode: Mode | null }): 
   if (filter.mode) params.set('mode', filter.mode);
   const query = params.toString();
   return query ? `?${query}` : '';
+};
+
+/**
+ * The game a puzzle comes from, linked at the move it starts from, with its players' names once they load. Shown only
+ * once the puzzle is over: the game goes on with the solution.
+ */
+const SourceGame = ({ source }: { source: PuzzleSource }) => {
+  const t = useT();
+  const [players, setPlayers] = useState<GameView['players'] | null>(null);
+  useEffect(() => {
+    let current = true;
+    setPlayers(null);
+    api
+      .get<GameView>(`/api/games/${source.game}`)
+      .then((game) => current && setPlayers(game.players))
+      .catch(() => current && setPlayers(null));
+    return () => {
+      current = false;
+    };
+  }, [source.game]);
+  const href = `/${source.game}#${source.ply}`;
+  return (
+    <p class="ligungi-drill__intro">
+      {players ? (
+        t.puzzles.fromGame(<a href={href}>{`${playerName(t, players.white)} × ${playerName(t, players.black)}`}</a>)
+      ) : (
+        <a href={href}>{t.puzzles.sourceGame}</a>
+      )}
+    </p>
+  );
 };
 
 /**
@@ -256,6 +286,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
               ) : (
                 <p class="ligungi-drill__intro">{t.puzzles.alreadyTried}</p>
               ))}
+            {finished && puzzle.source && <SourceGame source={puzzle.source} />}
           </SideTask>
           <SideBlock>
             {!daily && (

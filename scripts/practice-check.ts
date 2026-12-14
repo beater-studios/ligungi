@@ -6,7 +6,7 @@
  * practice opponent at its strongest, a few times per position, and the report says how often the goal was reached.
  * A position that is never done here should be changed before it ships. It plays real games, so it takes a while.
  *
- *   node scripts/practice-check.ts [--runs 2] [--level 4] [--only <id>]
+ *   node scripts/practice-check.ts [--runs 2] [--level 4] [--only <id>,<id>]
  */
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -50,7 +50,8 @@ const play = ({ id, run, level }: Job): Report => {
 if (isMainThread) {
   const { values } = parseArgs({ options: { runs: { type: 'string', default: '2' }, level: { type: 'string', default: '4' }, only: { type: 'string' } } });
   const level = Number(values.level) as BotLevel;
-  const positions = PRACTICE_POSITIONS.filter((position) => !values.only || position.id === values.only);
+  const only = values.only?.split(',');
+  const positions = PRACTICE_POSITIONS.filter((position) => !only || only.includes(position.id));
   const jobs: Job[] = positions.flatMap((position) => Array.from({ length: Number(values.runs) }, (_, run) => ({ id: position.id, run, level })));
   const workers = Math.max(1, Math.min(jobs.length, availableParallelism() - 1));
   const reports: Report[] = [];

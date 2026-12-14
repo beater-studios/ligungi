@@ -26,7 +26,7 @@ ligungi is a free, open source website to play Gungi (軍儀), the two-player st
 - All four official modes, from fixed beginner setups to the full game with the draft
 - Games against other players, rated or casual, live, by correspondence or scheduled for a set time
 - A computer opponent with five levels that plays in the browser
-- Nine stages of interactive lessons, a daily puzzle, and Puzzle Streak, Storm and Racer
+- Ten stages of interactive lessons, a daily puzzle, and Puzzle Streak, Storm and Racer
 - An analysis board, a position editor, studies and a draft explorer
 - A weekly Arena tournament, rankings with kyu and dan ranks, and live games on Gungi TV
 - A screen reader mode, typed and spoken moves, and accessibility checked against WCAG 2.2 AA

@@ -13,6 +13,14 @@ export interface Puzzle {
   readonly line: readonly string[];
   /** Kept with the line so reading every puzzle needs no move generation; the tests check it. */
   readonly kind: 'mate' | 'material';
+  /** The game on ligungi the position comes from, shown once the puzzle is over; self-play puzzles have none. */
+  readonly source?: PuzzleSource;
+}
+
+/** A game and the number of moves played in it (the draft included) up to the puzzle's position: `/<game>#<ply>`. */
+export interface PuzzleSource {
+  readonly game: string;
+  readonly ply: number;
 }
 
 export const PUZZLE_THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'material', 'capture', 'drop', 'stack', 'betrayal'] as const;

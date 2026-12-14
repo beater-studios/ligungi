@@ -6,11 +6,15 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- Lessons: a tenth stage, Common mistakes, with mistakes seen in games played on ligungi (a tall tower left in reach, a stack left open, a Marshal too far forward, a mate by drop) and ideas from the studies of egor, 019 and PurplePoison, credited in its intro. The Draft strategy stage now credits the studies of 019 its ideas come from.
+- Puzzles from games played on ligungi: positions of those games where one move mates or wins material. Mates are proven by the search, and a material puzzle joins only when Komugi also rates its move the best, by a clear margin. Once you solve one (or look at the solution), it links to the game it came from, at that move, with the players' names. A game's address now opens it at a given move with `#` and the move number.
+- Practice: three defense positions from games played on ligungi, each to hold for 20 moves against the computer at its strongest.
 - Spectators: the game card beside the board says how many people are watching the game, besides its two players, for everyone, players included. Each account counts once, and so does each browser without an account, however many tabs it has open. The line is left out while nobody watches.
 - Sound on your turn: a setting (off by default) that plays a chime, the sound set's notification, when the opponent's move makes it your turn, in games against people and the computer. It plays always, or only while the site is in another tab or window.
 
 ### Changed
 
+- Terms of use: a study stays its author's, and one made public from December 14, 2026 on may be quoted in lessons, practice and puzzles, with the author's username as credit; earlier, unlisted and private studies only with the author's permission, and an author can ask for an excerpt to be removed.
 - The computer drafts its army as players do: it mostly keeps the General and the Lieutenant General in hand, puts down most of its Soldiers and Fortresses, builds its towers on cheap pieces with the ranged pieces on top, and never stacks on its Generals. It used to place every General and Cannon and few Soldiers. Its drafts at levels 4 and 5 now leave almost nothing to take on the first move.
 - The computer at levels 4 and 5 plays stronger: it now watches the safety of its Marshal and the opponent's (free squares around it and enemy pieces reaching it) and gives each piece in hand a value of its own, with numbers fitted to how Komugi judges positions rather than to the computer's own games. It scored 62% against the earlier version (about +90 Elo).
 - Arena ties: a tie on points goes to the games between the tied players (when they all met), then more wins, then the points their opponents scored in the Arena, then who reached the score first. Ratings no longer decide a tie (performance did before). The standings list what broke each tie, and How it works explains the order.

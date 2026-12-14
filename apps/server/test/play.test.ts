@@ -156,7 +156,10 @@ describe('playing online', () => {
       ['beginner', null],
       ['intermediate', null],
       ['advanced', null],
+      ['correspondence', null],
     ]);
+    // Correspondence games are listed apart: none here.
+    expect((await watcher.request<GameSummary[]>('GET', '/api/tv/correspondence')).data).toEqual([]);
   });
 
   it('updates ratings after a rated game and shows it on the profiles', async () => {

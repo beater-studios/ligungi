@@ -72,12 +72,16 @@ export interface RoomInit {
   readonly berserk?: Readonly<Record<Color, boolean>> | null;
   /** Page leaves during each player's own turn, as stored. */
   readonly blurs?: Readonly<Record<Color, number>> | null;
+  /** When the last move was played (epoch ms), as stored. */
+  readonly lastMoveAt?: number | null;
 }
 
 export interface RoomHooks {
   readonly now: () => number;
   readonly abortAfterMs: number;
   readonly claimAfterMs: number;
+  /** How long a game without a clock or days per move waits for a move before an absent guest's game is aborted. */
+  readonly abandonAfterMs?: number;
   /** Something visible changed: broadcast and persist. */
   readonly onChange: (room: GameRoom) => void;
   /** The game just ended (not aborted): update ratings before the final broadcast. */
@@ -91,6 +95,15 @@ export interface RoomHooks {
 export type Action = 'offer' | 'accept' | 'decline';
 
 const REPLAY_ERROR = 'Stored game cannot be replayed';
+
+/**
+ * A game without a clock or days per move has nothing to end it when its players leave, and a player without an account
+ * may never find it again: after this long without a move, with such a player away, it is aborted.
+ */
+export const ABANDON_AFTER_MS = 7 * DAY_MS;
+
+/** A game without a clock or days per move counts as played live only while a move came this recently. */
+export const UNTIMED_LIVE_MS = 10 * 60_000;
 
 /** setTimeout fires at once beyond this delay (about 24.8 days); later deadlines are reached in steps. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -143,6 +156,9 @@ export class GameRoom {
   readonly arena: string | null;
   /** Page leaves during each player's own turn in a rated game, for the moderators (see `blur`). */
   readonly blurs: Record<Color, number>;
+  /** When the last move was played, or the game created before any. */
+  lastMoveAt: number;
+  #movedAtPlies: number;
   readonly #absentSince: Record<Color, number | null>;
   readonly #hooks: RoomHooks;
   #turnStartedAt: number;
@@ -180,6 +196,8 @@ export class GameRoom {
     const now = hooks.now();
     this.#turnStartedAt = now;
     this.#absentSince = { white: now, black: now };
+    this.lastMoveAt = init.lastMoveAt ?? init.createdAt;
+    this.#movedAtPlies = this.game.moves.length;
     this.clock = init.timeControl ? new Clock(init.timeControl, init.clock ?? undefined, init.berserk ?? undefined) : null;
     if (this.clock && init.clock?.running && this.status === 'started') this.clock.start(init.clock.running, now);
     this.daysPerMove = init.daysPerMove ?? null;
@@ -189,6 +207,21 @@ export class GameRoom {
 
   get plies(): number {
     return this.game.moves.length;
+  }
+
+  /** Whether the game is played at the board right now: any game with a clock, one without only while moves come. */
+  liveAt(now: number): boolean {
+    return this.daysPerMove === null && (this.clock !== null || now - this.lastMoveAt < UNTIMED_LIVE_MS);
+  }
+
+  /** A game without a clock or days per move, with a player without an account who is away: nothing else would end it. */
+  #abandonable(): boolean {
+    return (
+      this.clock === null &&
+      this.daysPerMove === null &&
+      this.plies >= 2 &&
+      (['white', 'black'] as const).some((color) => this.seats[color].userId === null && this.#absentSince[color] !== null)
+    );
   }
 
   colorOf(sessionId: string, userId: string | null): Color | null {
@@ -528,6 +561,10 @@ export class GameRoom {
       }
       return;
     }
+    if (this.#abandonable() && now - this.lastMoveAt >= (this.#hooks.abandonAfterMs ?? ABANDON_AFTER_MS)) {
+      this.#finish('aborted', null);
+      return;
+    }
     // Building a blind draft takes a while: no abort for not moving until it is revealed.
     if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#hooks.abortAfterMs) {
       this.#finish('aborted', null);
@@ -705,6 +742,10 @@ export class GameRoom {
   }
 
   #changed(): void {
+    if (this.plies !== this.#movedAtPlies) {
+      this.lastMoveAt = this.#hooks.now();
+      this.#movedAtPlies = this.plies;
+    }
     this.#schedule();
     this.#hooks.onChange(this);
   }
@@ -726,6 +767,7 @@ export class GameRoom {
           if (at > now) deadlines.push(at);
         }
       }
+      if (this.#abandonable()) deadlines.push(this.lastMoveAt + (this.#hooks.abandonAfterMs ?? ABANDON_AFTER_MS));
     }
     if (deadlines.length === 0) return;
     const delay = Math.min(MAX_TIMER_MS, Math.max(0, Math.min(...deadlines) - now) + 20);

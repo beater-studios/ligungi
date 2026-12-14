@@ -3,7 +3,8 @@
 
 import { applyMove, MODES, parseFen, parseMove, type Mode, type Move, type Position } from '@ligungi/engine';
 import type { TvGame } from '@ligungi/protocol';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { api } from '../core/api.ts';
 import { LivePlayer } from '../game/LivePlayer.tsx';
 import { useMoveText, type ListedMove } from '../game/notation.ts';
 import { MiniBoard } from '../components/MiniBoard.tsx';
@@ -103,6 +104,41 @@ const GameCard = ({ game, since }: { game: TvGame; since: number }) => {
   );
 };
 
+/**
+ * Correspondence games in progress, the most recently moved first: apart from the live ones, since their moves come days
+ * apart. Loaded once with the page; nothing is shown while there are none.
+ */
+const Correspondence = () => {
+  const t = useT();
+  const [games, setGames] = useState<readonly TvGame[]>([]);
+  useEffect(() => {
+    let alive = true;
+    api
+      .get<TvGame[]>('/api/tv/correspondence')
+      .then((list) => alive && setGames(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (games.length === 0) return null;
+  return (
+    <section class="ligungi-tv__others" aria-labelledby="tv-correspondence">
+      <h2 id="tv-correspondence" class="ligungi-tv__others-title">
+        {t.tv.correspondenceGames}{' '}
+        <a class="text ligungi-tv__channel-link" href="/tv/correspondence" data-icon={icons.AnalogTv}>
+          {t.tv.correspondenceChannel}
+        </a>
+      </h2>
+      <div class="ligungi-tv__grid">
+        {games.map((game) => (
+          <GameCard key={game.id} game={game} since={0} />
+        ))}
+      </div>
+    </section>
+  );
+};
+
 /** Games in progress, followed live: the strongest one large, the rest in a grid below, with a filter by mode and a link to its channel. */
 export const TvPage = () => {
   const t = useT();
@@ -172,6 +208,7 @@ export const TvPage = () => {
           </div>
         </section>
       )}
+      <Correspondence />
     </main>
   );
 };

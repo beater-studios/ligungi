@@ -52,6 +52,25 @@ describe('the TV', () => {
     expect(pageText()).toContain('No games in progress in this mode right now.');
   });
 
+  it('lists the correspondence games apart, below the live ones, with a link to their channel', async () => {
+    server
+      .get('/api/tv', [tvGame({ id: 'live0001' })])
+      .get('/api/tv/correspondence', [tvGame({ id: 'corr0001', clock: null, timeControl: null, daysPerMove: 3 })]);
+    await openSite('/tv');
+    const section = find('section[aria-labelledby="tv-correspondence"]');
+    expect(section.querySelector('h2')!.textContent).toContain('Correspondence games');
+    expect([...section.querySelectorAll('.ligungi-tv-game')].map((card) => card.getAttribute('href'))).toEqual(['/corr0001']);
+    expect(section.querySelector('a[href="/tv/correspondence"]')!.textContent).toBe('Correspondence channel');
+    // The live list and its count leave it out.
+    expect(find('.ligungi-tv-featured__watch').getAttribute('href')).toBe('/live0001');
+  });
+
+  it('leaves the correspondence section out while there are none', async () => {
+    server.get('/api/tv', [tvGame({ id: 'live0001' })]).get('/api/tv/correspondence', []);
+    await openSite('/tv');
+    expect(document.querySelector('section[aria-labelledby="tv-correspondence"]')).toBeNull();
+  });
+
   it('offers a game and the recent ones when nothing is being played', async () => {
     server.get('/api/tv', []);
     await openSite('/tv');

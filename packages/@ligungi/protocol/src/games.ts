@@ -123,8 +123,8 @@ export interface TvGame extends GameSummary {
   readonly recent: { readonly fen: string; readonly moves: readonly string[] };
 }
 
-/** TV channels: the strongest live game of the site, and of each mode. */
-export const TV_CHANNELS = ['best', ...MODES] as const;
+/** TV channels: the strongest live game of the site and of each mode, and the correspondence game moved last. */
+export const TV_CHANNELS = ['best', ...MODES, 'correspondence'] as const;
 export type TvChannel = (typeof TV_CHANNELS)[number];
 
 /** The game a TV channel shows, kept until it ends and for a few seconds after; `null` when nothing is being played. */

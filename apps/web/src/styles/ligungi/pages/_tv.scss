@@ -178,6 +178,13 @@
   text-transform: uppercase;
 }
 
+.ligungi-tv__channel-link {
+  margin-inline-start: 0.75rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .ligungi-tv__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));

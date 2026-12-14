@@ -320,6 +320,7 @@ const createDeps = (config: ServerConfig) => {
     };
   };
   const tvGames = (): TvGame[] => tv.live().slice(0, TV_GAMES).map(tvGame);
+  const correspondenceGames = (): TvGame[] => tv.correspondence().slice(0, TV_GAMES).map(tvGame);
   // Every move of every live game changes the list, so changes are gathered and sent at most every TV_PUBLISH_MS.
   let tvTimer: ReturnType<typeof setTimeout> | null = null;
   const publishTv = () => {
@@ -600,6 +601,7 @@ const createDeps = (config: ServerConfig) => {
     push,
     pushLimiter,
     tvGames,
+    correspondenceGames,
     lobbyView,
     publishLobby,
     challengeStore,

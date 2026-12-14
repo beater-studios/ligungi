@@ -38,6 +38,8 @@ export interface GamesOptions {
   readonly now: () => number;
   readonly abortAfterMs: number;
   readonly claimAfterMs: number;
+  /** Overrides `ABANDON_AFTER_MS` (tests). */
+  readonly abandonAfterMs?: number;
   /** Pushes the new state of a room to its subscribers. */
   readonly broadcast: (room: GameRoom) => void;
   /** Called after players' ratings change: a rated game ended or one was voided. */
@@ -246,7 +248,8 @@ export class Games {
    * lasts (they stay free to challenge, and the TV and the live counts show only games played at the board).
    */
   live(): GameRoom[] {
-    return this.ongoing().filter((room) => room.daysPerMove === null);
+    const now = this.#options.now();
+    return this.ongoing().filter((room) => room.liveAt(now));
   }
 
   playingFor(sessionId: string, userId: string | null): GameSummary[] {
@@ -314,6 +317,7 @@ export class Games {
       now: this.#options.now,
       abortAfterMs: this.#options.abortAfterMs,
       claimAfterMs: this.#options.claimAfterMs,
+      ...(this.#options.abandonAfterMs === undefined ? {} : { abandonAfterMs: this.#options.abandonAfterMs }),
       onChange: (room: GameRoom) => {
         this.#persist(room);
         this.#options.broadcast(room);
@@ -383,6 +387,7 @@ export class Games {
       arena: row.arena_id,
       berserk: row.berserk ? { white: row.berserk.includes('w'), black: row.berserk.includes('b') } : null,
       blurs: { white: row.white_blurs, black: row.black_blurs },
+      lastMoveAt: row.last_move_at ?? row.updated_at,
     };
     return new GameRoom(init, this.#hooks());
   }
@@ -398,15 +403,15 @@ export class Games {
           white_session, white_user, white_name, white_rating, white_provisional, white_diff,
           black_session, black_user, black_name, black_rating, black_provisional, black_diff,
           moves, status, winner, reason, clock_white, clock_black, clock_running, days_per_move, deadline, rematch_id,
-          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs, last_move_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set white_session = excluded.white_session, black_session = excluded.black_session,
           white_diff = excluded.white_diff, black_diff = excluded.black_diff,
           moves = excluded.moves, status = excluded.status, winner = excluded.winner, reason = excluded.reason,
           clock_white = excluded.clock_white, clock_black = excluded.clock_black, clock_running = excluded.clock_running,
           deadline = excluded.deadline, rematch_id = excluded.rematch_id, ended_at = excluded.ended_at, updated_at = excluded.updated_at,
           board_moves = excluded.board_moves, draft_queue = excluded.draft_queue, berserk = excluded.berserk,
-          white_blurs = excluded.white_blurs, black_blurs = excluded.black_blurs`,
+          white_blurs = excluded.white_blurs, black_blurs = excluded.black_blurs, last_move_at = excluded.last_move_at`,
       )
       .run(
         room.id,
@@ -454,6 +459,7 @@ export class Games {
         `${room.berserk.white ? 'w' : ''}${room.berserk.black ? 'b' : ''}` || null,
         room.blurs.white,
         room.blurs.black,
+        room.lastMoveAt,
       );
   }
 }

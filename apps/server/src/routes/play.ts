@@ -13,7 +13,7 @@ const SITE_NAME = 'ligungi';
 
 /** Games: the lobby, seeks, challenges, game pages, the TV, bookmarks and search; also the health and version checks. */
 export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
-  const { db, games, hub, lobby, lobbyLimiter, lobbyView, posts, searchLimiter, sendIncoming, socialLimiter, tv, tvGames, users } = deps;
+  const { db, games, hub, lobby, lobbyLimiter, lobbyView, posts, searchLimiter, sendIncoming, socialLimiter, tv, tvGames, correspondenceGames, users } = deps;
   const lobbyWrite = (ctx: { session: { id: string } }) => {
     if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
   };
@@ -78,6 +78,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('GET', '/api/tv', (ctx) => sendJson(ctx.res, 200, tvGames()))
     .add('GET', '/api/tv/channels', (ctx) => sendJson(ctx.res, 200, tv.channels()))
+    .add('GET', '/api/tv/correspondence', (ctx) => sendJson(ctx.res, 200, correspondenceGames()))
     .add('GET', '/api/version', (ctx) => sendJson(ctx.res, 200, BUILD))
     .add('GET', '/api/lobby', (ctx) => sendJson(ctx.res, 200, lobbyView(ctx.player)))
     .add('POST', '/api/seeks', async (ctx) => {

@@ -216,6 +216,11 @@
   &.is-my-turn .ligungi-live-badge {
     color: $c-good;
   }
+
+  // A correspondence game is in progress, not live: the badge keeps its shape but not the red of live play.
+  .ligungi-live-badge.is-correspondence {
+    color: $c-font-dim;
+  }
 }
 
 .ligungi-profile__games {

@@ -455,9 +455,12 @@ export const ProfilePage = ({ name }: { name: string }) => {
 
         {profile.playing.map((game) => (
           <section key={game.id} class="ligungi-card ligungi-live-strip">
-            <span class="ligungi-live-badge">{t.profile.live}</span>
+            <span class={game.daysPerMove === null ? 'ligungi-live-badge' : 'ligungi-live-badge is-correspondence'}>
+              {game.daysPerMove === null ? t.profile.live : t.profile.correspondence}
+            </span>
             <span class="ligungi-live-strip__text">
               {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
+              {game.daysPerMove !== null && game.turn && ` · ${t.profile.toMove(playerName(t, game.players[game.turn]))}`}
             </span>
             <a class="button" href={`/${game.id}`}>
               {t.profile.watch}

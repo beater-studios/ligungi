@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Clock } from '../src/clock.ts';
 import { openDatabase } from '../src/db.ts';
 import { Games, type Player } from '../src/games.ts';
+import { ABANDON_AFTER_MS, UNTIMED_LIVE_MS } from '../src/room.ts';
 import { applyMove, legalMoves, moveToString, type Position } from '@ligungi/engine';
 import { DEFAULT_RATING, updateRating } from '../src/glicko.ts';
 import { base32Decode, base32Encode, hotp, matchStep, newRecoveryCodes, normalizeCode, otpauthUri, TOTP_STEP_MS } from '../src/totp.ts';
@@ -461,6 +462,102 @@ describe('tv channels', () => {
     now += 1;
     expect(channel('best')).toBe(strong.id);
     expect(channel('intro')).toBeNull();
+    db.close();
+  });
+});
+
+describe('untimed games', () => {
+  const setup = () => {
+    const clock = { now: 1_000_000 };
+    const db = openDatabase(':memory:');
+    const users = new Users(db, () => clock.now);
+    const options = { now: () => clock.now, abortAfterMs: 60_000, claimAfterMs: 30_000, broadcast: () => {} };
+    const games = new Games(db, users, options);
+    const start = (white: Player, black: Player, daysPerMove: number | null = null) => {
+      const room = games.create({ mode: 'intro', rated: false, timeControl: null, daysPerMove, freeDraft: false, players: { white, black } });
+      for (const [ply, color] of (['white', 'black'] as const).entries()) {
+        expect(room.move(color, moveToString(legalMoves(room.game.position)[0]!), ply)).toBeNull();
+      }
+      return room;
+    };
+    const guest = (name: string): Player => ({ sessionId: `s-${name}`, userId: null, name });
+    const account = (name: string): Player => {
+      const user = users.create(name, 'x')!;
+      return { sessionId: `s-${name}`, userId: user.id, name: user.name };
+    };
+    return { clock, db, users, options, games, start, guest, account };
+  };
+
+  it('count as played live only while a move came in the last ten minutes, and come back with the next move', () => {
+    const { clock, db, games, start, guest } = setup();
+    const tv = new Tv(games, () => clock.now);
+    const room = start(guest('Gon'), guest('Killua'));
+    expect(games.live().map((game) => game.id)).toEqual([room.id]);
+    clock.now += UNTIMED_LIVE_MS - 1;
+    expect(tv.live().map((game) => game.id)).toEqual([room.id]);
+    expect(tv.channels().find((view) => view.channel === 'intro')!.game?.id).toBe(room.id);
+    clock.now += 1;
+    // Off the live list, the TV and its channel, though still in progress.
+    expect(games.live()).toEqual([]);
+    expect(tv.live()).toEqual([]);
+    expect(tv.channels().find((view) => view.channel === 'intro')!.game).toBeNull();
+    expect(room.status).toBe('started');
+    expect(room.move('white', moveToString(legalMoves(room.game.position)[0]!), room.plies)).toBeNull();
+    expect(games.live().map((game) => game.id)).toEqual([room.id]);
+    db.close();
+  });
+
+  it('are aborted after seven days without a move when a player without an account is away, never otherwise', () => {
+    const { clock, db, games, start, guest, account } = setup();
+    const guests = start(guest('Gon'), guest('Killua'));
+    const accounts = start(account('Netero'), account('Meruem'));
+    const watched = start(guest('Leorio'), account('Kurapika'));
+    // The guest of the third game is still on its page.
+    watched.setPresence('white', true);
+    clock.now += ABANDON_AFTER_MS - 1;
+    for (const room of [guests, accounts, watched]) room.tick();
+    expect([guests.status, accounts.status, watched.status]).toEqual(['started', 'started', 'started']);
+    clock.now += 1;
+    for (const room of [guests, accounts, watched]) room.tick();
+    expect(guests.status).toBe('aborted');
+    expect(accounts.status).toBe('started');
+    expect(watched.status).toBe('started');
+    // Once the guest leaves, a week after the last move, nothing is left to wait for.
+    watched.setPresence('white', false);
+    watched.tick();
+    expect(watched.status).toBe('aborted');
+    db.close();
+  });
+
+  it('keep the time of their last move across a restart', () => {
+    const { clock, db, users, options, games, start, guest } = setup();
+    const room = start(guest('Gon'), guest('Killua'));
+    const movedAt = clock.now;
+    clock.now += 5 * 60_000;
+    room.setPresence('white', true);
+    const restored = new Games(db, users, options).get(room.id)!;
+    expect(restored.lastMoveAt).toBe(movedAt);
+    expect(games.get(room.id)!.lastMoveAt).toBe(movedAt);
+    db.close();
+  });
+
+  it('leave correspondence games to a list and a channel of their own, the most recently moved first', () => {
+    const { clock, db, games, start, guest } = setup();
+    const tv = new Tv(games, () => clock.now);
+    const live = start(guest('Gon'), guest('Killua'));
+    const older = start(guest('Leorio'), guest('Kurapika'), 3);
+    clock.now += 60_000;
+    const newer = start(guest('Bisky'), guest('Wing'), 7);
+    expect(tv.live().map((room) => room.id)).toEqual([live.id]);
+    expect(tv.correspondence().map((room) => room.id)).toEqual([newer.id, older.id]);
+    const channel = (name: string) => tv.channels().find((view) => view.channel === name)!.game?.id ?? null;
+    expect(channel('correspondence')).toBe(newer.id);
+    expect(channel('best')).toBe(live.id);
+    // The channel keeps its game while it is played, even when another one moves.
+    clock.now += 60_000;
+    expect(older.move('white', moveToString(legalMoves(older.game.position)[0]!), older.plies)).toBeNull();
+    expect(tv.correspondence()[0]!.id).toBe(older.id);
+    expect(channel('correspondence')).toBe(newer.id);
     db.close();
   });
 });

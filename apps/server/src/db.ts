@@ -508,6 +508,9 @@ const MIGRATIONS = [
   `
   alter table games add column partial_betrayal integer not null default 0;
   `,
+  `
+  alter table games add column last_move_at integer;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

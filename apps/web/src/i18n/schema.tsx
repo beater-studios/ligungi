@@ -245,6 +245,7 @@ export const SCHEMA = {
   'puzzles.ratingSummary': text<[games: number, rate: number]>('games', 'rate'),
 
   'tv.liveCount': text<[n: number]>('n'),
+  'profile.toMove': text<[name: string]>('name'),
   'tv.move': text<[n: number]>('n'),
 
   'report.title': text<[name: string]>('name'),

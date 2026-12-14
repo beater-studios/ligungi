@@ -24,7 +24,7 @@ export class Tv {
     this.#now = now;
   }
 
-  /** Games with at least one move, without correspondence, strongest first. */
+  /** Games played live with at least one move (`Games.live`: no correspondence, untimed ones only while moving), strongest first. */
   live(): GameRoom[] {
     return this.#games
       .live()
@@ -32,10 +32,20 @@ export class Tv {
       .sort((a, b) => strength(b) - strength(a) || b.createdAt - a.createdAt);
   }
 
+  /** Correspondence games with at least one move, the most recently moved first: their moves come days apart. */
+  correspondence(): GameRoom[] {
+    return this.#games
+      .ongoing()
+      .filter((room) => room.daysPerMove !== null && room.plies > 0)
+      .sort((a, b) => b.lastMoveAt - a.lastMoveAt);
+  }
+
   channels(): TvChannelView[] {
     const live = this.live();
+    const correspondence = this.correspondence();
     return TV_CHANNELS.map((channel) => {
-      const room = this.#keep(channel) ?? live.find((candidate) => channel === 'best' || candidate.mode === channel);
+      const room =
+        this.#keep(channel) ?? (channel === 'correspondence' ? correspondence[0] : live.find((candidate) => channel === 'best' || candidate.mode === channel));
       if (room) this.#current.set(channel, room.id);
       else this.#current.delete(channel);
       return { channel, game: room ? room.summary() : null };
@@ -45,8 +55,9 @@ export class Tv {
   #keep(channel: TvChannel): GameRoom | undefined {
     const id = this.#current.get(channel);
     const room = id === undefined ? undefined : this.#games.get(id);
-    if (!room || room.daysPerMove !== null) return undefined;
-    if (room.status === 'started') return room;
+    if (!room || (room.daysPerMove !== null) !== (channel === 'correspondence')) return undefined;
+    // An untimed game nobody moves in any more leaves its channel, as it leaves the live list.
+    if (room.status === 'started') return channel === 'correspondence' || room.liveAt(this.#now()) ? room : undefined;
     if (room.status === 'ended' && room.endedAt !== null && this.#now() - room.endedAt < TV_LINGER_MS) return room;
     return undefined;
   }

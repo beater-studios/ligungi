@@ -93,6 +93,9 @@ export interface GameRow {
   /** Page leaves during each player's own turn in a rated game, for the moderators. */
   white_blurs: number;
   black_blurs: number;
+  updated_at: number;
+  /** When the last move was played; `null` for games stored before it was kept. */
+  last_move_at: number | null;
 }
 
 /** A game search with its player names resolved to ids and its days to milliseconds. */

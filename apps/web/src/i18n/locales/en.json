@@ -1007,7 +1007,9 @@
     "inactiveHint": "Off the leaderboard: no rated game in this mode in the last {days} days. Back with the next one.",
     "record": "{wins} W · {draws} D · {losses} L",
     "live": "Live",
-    "watch": "Watch"
+    "watch": "Watch",
+    "correspondence": "Correspondence",
+    "toMove": "{name} to move"
   },
   "players": {
     "title": "Players",
@@ -1591,7 +1593,10 @@
     "watch": "Watch",
     "otherGames": "Other games",
     "play": "Play a game",
-    "recentGames": "Recent games"
+    "recentGames": "Recent games",
+    "correspondence": "Correspondence",
+    "correspondenceGames": "Correspondence games",
+    "correspondenceChannel": "Correspondence channel"
   },
   "beginner": {
     "title": "New to Gungi?",

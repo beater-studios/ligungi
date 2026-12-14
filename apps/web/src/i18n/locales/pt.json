@@ -1007,7 +1007,9 @@
     "inactiveHint": "Fora do ranking: nenhuma partida ranqueada neste modo nos últimos {days} dias. Volta na próxima.",
     "record": "{wins} V · {draws} E · {losses} D",
     "live": "Ao vivo",
-    "watch": "Assistir"
+    "watch": "Assistir",
+    "correspondence": "Correspondência",
+    "toMove": "vez de {name}"
   },
   "players": {
     "title": "Jogadores",
@@ -1591,7 +1593,10 @@
     "watch": "Assistir",
     "otherGames": "Outras partidas",
     "play": "Jogar uma partida",
-    "recentGames": "Partidas recentes"
+    "recentGames": "Partidas recentes",
+    "correspondence": "Correspondência",
+    "correspondenceGames": "Partidas por correspondência",
+    "correspondenceChannel": "Canal de correspondência"
   },
   "beginner": {
     "title": "Novo no Gungi?",

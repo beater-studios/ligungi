@@ -21,7 +21,7 @@ const ChannelList = ({ channels, active }: { channels: readonly TvChannelView[] 
         const current = channel === active;
         return (
           <a key={channel} class={`ligungi-tv-channel${current ? ' active' : ''}`} href={`/tv/${channel}`} aria-current={current ? 'page' : undefined}>
-            <strong>{channel === 'best' ? t.tv.best : t.modes[channel]}</strong>
+            <strong>{channel === 'best' ? t.tv.best : channel === 'correspondence' ? t.tv.correspondence : t.modes[channel]}</strong>
             <span>{game ? `${playerName(t, game.players.white)} × ${playerName(t, game.players.black)}` : t.tv.noGame}</span>
           </a>
         );

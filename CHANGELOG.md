@@ -6,6 +6,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- Gungi TV: correspondence games have a section of their own below the live ones, the most recently moved first, and a channel (`/tv/correspondence`) that follows the one moved last.
 - Lessons: a tenth stage, Common mistakes, with mistakes seen in games played on ligungi (a tall tower left in reach, a stack left open, a Marshal too far forward, a mate by drop) and ideas from the studies of egor, 019 and PurplePoison, credited in its intro. The Draft strategy stage now credits the studies of 019 its ideas come from.
 - Puzzles from games played on ligungi: positions of those games where one move mates or wins material. Mates are proven by the search, and a material puzzle joins only when Komugi also rates its move the best, by a clear margin. Once you solve one (or look at the solution), it links to the game it came from, at that move, with the players' names. A game's address now opens it at a given move with `#` and the move number.
 - Practice: three defense positions from games played on ligungi, each to hold for 20 moves against the computer at its strongest.
@@ -14,6 +15,9 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- Profiles call a game in progress by correspondence what it is, with whose move it is, instead of marking it live.
+- A game without a clock counts as played live only while a move came in the last 10 minutes: Gungi TV, the home page's live games, the count of games being played and who is playing now leave it out after that, so one its players left no longer stays there for good, nor keeps them out of the Arena.
+- A game without a clock is aborted after 7 days without a move while a player without an account is away from it, since nothing else would ever end it. Games between two accounts stay as they are.
 - Terms of use: a study stays its author's, and one made public from December 14, 2026 on may be quoted in lessons, practice and puzzles, with the author's username as credit; earlier, unlisted and private studies only with the author's permission, and an author can ask for an excerpt to be removed.
 - The computer drafts its army as players do: it mostly keeps the General and the Lieutenant General in hand, puts down most of its Soldiers and Fortresses, builds its towers on cheap pieces with the ranged pieces on top, and never stacks on its Generals. It used to place every General and Cannon and few Soldiers. Its drafts at levels 4 and 5 now leave almost nothing to take on the first move.
 - The computer at levels 4 and 5 plays stronger: it now watches the safety of its Marshal and the opponent's (free squares around it and enemy pieces reaching it) and gives each piece in hand a value of its own, with numbers fitted to how Komugi judges positions rather than to the computer's own games. It scored 62% against the earlier version (about +90 Elo).

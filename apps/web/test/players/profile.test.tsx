@@ -195,5 +195,21 @@ describe('who is playing', () => {
     );
     await openSite('/@/bob', { account: ALICE });
     expect(find<HTMLAnchorElement>('.ligungi-live-strip a').getAttribute('href')).toBe('/live0001');
+    expect(find('.ligungi-live-strip .ligungi-live-badge').textContent).toBe('Live');
+  });
+
+  it('names a correspondence game as such, with whose move it is, instead of calling it live', async () => {
+    bobWith();
+    server.get(
+      '/api/users/bob',
+      userProfile(BOB, {
+        playing: [gameSummary({ id: 'corr0001', status: 'started', outcome: null, endedAt: null, timeControl: null, daysPerMove: 7, turn: 'black' })],
+      }),
+    );
+    await openSite('/@/bob', { account: ALICE });
+    const badge = find('.ligungi-live-strip .ligungi-live-badge');
+    expect(badge.textContent).toBe('Correspondence');
+    expect(badge.classList.contains('is-correspondence')).toBe(true);
+    expect(find('.ligungi-live-strip__text').textContent).toContain('bob to move');
   });
 });

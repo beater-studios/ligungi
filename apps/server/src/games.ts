@@ -6,7 +6,7 @@ import { BOOKMARKS_MAX, type BookmarkedGame, type BookmarkView, type GameSummary
 import type { Db } from './db.ts';
 import { updateRating, PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
-import { GameRoom, type RoomInit, type Seat } from './room.ts';
+import { GameRoom, UNTIMED_LIVE_MS, type RoomInit, type Seat } from './room.ts';
 import type { Users } from './users.ts';
 import { GameHistory, rowOutcome, seatFrom, timeControlOf, type GameRow } from './game-history.ts';
 
@@ -250,6 +250,17 @@ export class Games {
   live(): GameRoom[] {
     const now = this.#options.now();
     return this.ongoing().filter((room) => room.liveAt(now));
+  }
+
+  /**
+   * When the live list next changes with no event of its own (a game without a clock leaving it `UNTIMED_LIVE_MS` after
+   * its last move), or `null` when nothing will.
+   */
+  nextLiveExpiry(): number | null {
+    const times = this.live()
+      .filter((room) => room.clock === null)
+      .map((room) => room.lastMoveAt + UNTIMED_LIVE_MS);
+    return times.length ? Math.min(...times) : null;
   }
 
   playingFor(sessionId: string, userId: string | null): GameSummary[] {

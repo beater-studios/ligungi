@@ -94,7 +94,12 @@ const StudyFields = ({ value, onChange }: { value: StudyFieldsValue; onChange: (
         value={value.visibility}
         options={STUDY_VISIBILITIES.map((v) => ({ value: v, label: t.study.visibilities[v] }))}
         onChange={(visibility) => onChange({ ...value, visibility })}
-        help={`${t.study.visibilityHints[value.visibility]} ${t.study.publicHelp}`}
+        help={
+          <>
+            {t.study.visibilityHints[value.visibility]} {t.study.publicHelp}
+            {value.visibility === 'public' && <> {t.study.quoteHelp}</>}
+          </>
+        }
       />
       <TopicPicker value={value.topics} onChange={(topics) => onChange({ ...value, topics })} />
     </>

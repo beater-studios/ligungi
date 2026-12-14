@@ -245,6 +245,20 @@ describe('writing a study', () => {
 describe("the study's settings and chapters", () => {
   const mine = () => study({ owner: ALICE, mine: true });
 
+  it('says, only when Public is chosen, that a public study may be quoted with credit, linking to the terms', async () => {
+    serve(mine());
+    await openSite('/study/study001', { account: ALICE });
+    await click(button('Edit study'));
+    const choose = (label: string) =>
+      click(findAll<HTMLInputElement>('input[name="study-visibility"]').find((radio) => radio.closest('label')?.textContent?.includes(label)));
+    const help = () => find('fieldset .form-help');
+    await choose('Public');
+    expect(help().textContent).toContain('ligungi may quote excerpts of a public study');
+    expect(help().querySelector('a[href="/terms"]')?.textContent).toBe('terms of use');
+    await choose('Unlisted');
+    expect(help().textContent).not.toContain('may quote');
+  });
+
   it('saves the title and who can see it, and deletes the study only on a second click', async () => {
     serve(mine());
     server

@@ -1750,7 +1750,8 @@
       "error": "No se pudo guardar. Revisa la conexión."
     },
     "openInAnalysis": "Abrir en el análisis",
-    "updated": "Actualizado {time}"
+    "updated": "Actualizado {time}",
+    "quoteHelp": "ligungi puede citar fragmentos de un estudio público en sus lecciones, prácticas y puzzles, con tu nombre de usuario como crédito (<terms>términos de uso</terms>)."
   },
   "mod": {
     "title": "Moderación",

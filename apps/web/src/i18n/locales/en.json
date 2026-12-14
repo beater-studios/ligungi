@@ -1750,7 +1750,8 @@
       "error": "Could not save. Check your connection."
     },
     "openInAnalysis": "Open in analysis",
-    "updated": "Updated {time}"
+    "updated": "Updated {time}",
+    "quoteHelp": "ligungi may quote excerpts of a public study in its lessons, practice and puzzles, with your username as credit (<terms>terms of use</terms>)."
   },
   "mod": {
     "title": "Moderation",

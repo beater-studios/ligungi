@@ -75,6 +75,7 @@ export const SCHEMA = {
   'footer.studio': rich<[]>({ studio: external(STUDIO) }),
 
   'consent.text': rich<[]>({ privacy: internal('/privacy') }),
+  'study.quoteHelp': rich<[]>({ terms: internal('/terms') }),
 
   'seo.subpages.lesson': text<[stage: string]>('stage'),
   'seo.subpages.practice': text<[position: string]>('position'),

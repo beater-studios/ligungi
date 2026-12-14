@@ -231,7 +231,10 @@ const createDeps = (config: ServerConfig) => {
     if (room.daysPerMove !== null) {
       for (const seat of Object.values(room.seats)) if (seat.userId) sendTurns(seat.userId);
       pushTurn(room);
-    } else publishTv();
+    } else {
+      publishTv();
+      watchLiveExpiry();
+    }
   };
 
   const discord = new DiscordLinks(db, users, { config: config.discord, fetch: config.fetch, now: config.now });
@@ -339,6 +342,31 @@ const createDeps = (config: ServerConfig) => {
     online: onlineCount(player.sessionId),
   });
   const publishLobby = () => hub.publish('lobby', (client) => ({ t: 'lobby', lobby: lobbyView(client.player) }));
+
+  // A game without a clock leaves the live list a while after its last move, with no event of its own: a timer sends the
+  // TV list and the lobby's count of games being played again then, so pages left open drop it too.
+  let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  const watchLiveExpiry = () => {
+    if (expiryTimer) clearTimeout(expiryTimer);
+    expiryTimer = null;
+    const at = games.nextLiveExpiry();
+    if (at === null) return;
+    expiryTimer = setTimeout(
+      () => {
+        expiryTimer = null;
+        publishTv();
+        publishLobby();
+        watchLiveExpiry();
+      },
+      Math.max(0, at - config.now()) + 20,
+    );
+    expiryTimer.unref();
+  };
+  watchLiveExpiry();
+  const stopLiveExpiry = () => {
+    if (expiryTimer) clearTimeout(expiryTimer);
+    expiryTimer = null;
+  };
 
   const challengeStore = new ChallengeStore(db);
   const seekStore = new SeekStore(db);
@@ -632,6 +660,7 @@ const createDeps = (config: ServerConfig) => {
     posts,
     stopArenaPublishing,
     stopSpectatorPublishing,
+    stopLiveExpiry,
     ACTIVITY_INSTANCE,
     activityCaller,
     sendIncoming,
@@ -851,6 +880,7 @@ export const createApp = (config: ServerConfig): App => {
         clearInterval(scheduledTick);
         deps.stopArenaPublishing();
         deps.stopSpectatorPublishing();
+        deps.stopLiveExpiry();
         for (const client of hub.clients()) client.socket.terminate();
         wss.close();
         server.close(() => {

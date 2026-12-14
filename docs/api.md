@@ -187,7 +187,7 @@ Server to client:
 | `{ t: 'game', game }` | Any change in a subscribed game (full state). |
 | `{ t: 'spectators', game, count }` | How many watch a subscribed game besides its players, each account once and each signed-out browser once: on subscribing, then when it changes, at most every 2 seconds (`SPECTATORS_PUBLISH_MS`), so a crowd arriving at once is one message. |
 | `{ t: 'lobby', lobby }` | A change in the lobby. |
-| `{ t: 'tv', games }` | The live games of `GET /api/tv`: on subscribing to `tv`, and again when one of them changes (a move, a new game, an end, a new spectator count), at most twice a second. |
+| `{ t: 'tv', games }` | The live games of `GET /api/tv`: on subscribing to `tv`, and again when one of them changes (a move, a new game, an end, a new spectator count, a game without a clock leaving the list 10 minutes after its last move), at most twice a second. |
 | `{ t: 'challenge', challenge }` | A change in a subscribed challenge. |
 | `{ t: 'arena', arena }` | A change in a subscribed Arena (`ArenaView`, as seen by that player): a player joins, pauses or leaves the page, a game starts or ends, the Arena starts, finishes or is canceled. Changes are gathered and sent at most every 250 ms. When the Arena pairs a player, they also get `{ t: 'redirect', path }` to the new game. |
 | `{ t: 'scheduled', list }` | The `ScheduledList` of `GET /api/scheduled`, as seen by that player: on subscribing to `scheduled` and after each change to a scheduled game. |

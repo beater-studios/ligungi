@@ -1750,7 +1750,8 @@
       "error": "Não foi possível salvar. Confira a conexão."
     },
     "openInAnalysis": "Abrir na análise",
-    "updated": "Atualizado {time}"
+    "updated": "Atualizado {time}",
+    "quoteHelp": "O ligungi pode citar trechos de um estudo público nas lições, na prática e nos puzzles, com o seu nome de usuário como crédito (<terms>termos de uso</terms>)."
   },
   "mod": {
     "title": "Moderação",

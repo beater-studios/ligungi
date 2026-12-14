@@ -529,6 +529,19 @@ describe('untimed games', () => {
     db.close();
   });
 
+  it('tell when the live list next changes on its own: when the untimed game moved longest ago leaves it', () => {
+    const { clock, db, games, start, guest, account } = setup();
+    expect(games.nextLiveExpiry()).toBeNull();
+    const first = start(guest('Gon'), guest('Killua'));
+    clock.now += 60_000;
+    start(account('Netero'), account('Meruem'));
+    expect(games.nextLiveExpiry()).toBe(first.lastMoveAt + UNTIMED_LIVE_MS);
+    clock.now = first.lastMoveAt + UNTIMED_LIVE_MS;
+    // The first one has left; the next change is the second one leaving.
+    expect(games.nextLiveExpiry()).toBe(first.lastMoveAt + 60_000 + UNTIMED_LIVE_MS);
+    db.close();
+  });
+
   it('keep the time of their last move across a restart', () => {
     const { clock, db, users, options, games, start, guest } = setup();
     const room = start(guest('Gon'), guest('Killua'));

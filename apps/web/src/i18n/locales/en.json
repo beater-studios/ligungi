@@ -1103,7 +1103,7 @@
   },
   "lessons": {
     "title": "Lessons",
-    "intro": "Learn Gungi by playing: ten short stages, from the pieces to common mistakes. Each exercise is worth up to 3 stars, by the number of moves.",
+    "intro": "Learn Gungi by playing: twelve short stages, from the pieces to mate problems. Each exercise is worth up to 3 stars, by the number of moves.",
     "stage": "Stage {n}",
     "exerciseOf": "Exercise {n} of {total}",
     "stars": "{n} of {max} stars",
@@ -1123,6 +1123,7 @@
     "mateDefends": "Right! Your opponent defends...",
     "mateWrong": "That move does not force mate. Try another one.",
     "mateNotCheck": "Here every move must attack the Marshal, or leave the opponent no move at all. Try another one.",
+    "trapMissed": "The draft is over and your opponent can still move. Restart and try again.",
     "declareDone": "Done (済み)",
     "loginToSave": "Sign in to keep your progress on your account.",
     "notFound": "Lesson not found.",
@@ -1167,6 +1168,14 @@
       "mistakes": {
         "title": "Common mistakes",
         "intro": "Mistakes seen in games played on ligungi, and how to punish or avoid them. With ideas from the studies of egor, 019 and PurplePoison."
+      },
+      "front": {
+        "title": "The Marshal at the front",
+        "intro": "Why the Marshal should never stand on the front rank of your territory, from PurplePoison's study. Black places the last pieces of the draft and can leave a White Marshal at the front with no move before the game starts; on the second rank it could still step back, so the net would only gain a tempo. And White, who moves first, takes a Black Marshal left at the front at once with a Cannon at tier 3."
+      },
+      "problems": {
+        "title": "Mate problems",
+        "intro": "Fifteen mate problems composed by Tenppo, from mate in 1 to mate in 3, all in the Advanced mode."
       }
     },
     "exercises": {
@@ -1361,6 +1370,86 @@
       "mistakes-drop-mate": {
         "instruction": "Mate with a drop, from a game on ligungi: a piece in hand can land right where it mates. Mate in 1 with the Archer in your hand.",
         "hint": "Look for the square from where the Archer attacks the Marshal while every escape square is covered."
+      },
+      "front-study": {
+        "instruction": "From PurplePoison's study: White placed the Marshal on the front rank, on c3, and declared done. Place your last two pieces so that White has no move when the game starts.",
+        "hint": "The Cannon at tier 3 and the Musketeer already cut the files beside the Marshal. Put the General on the Marshal's file and the Lieutenant General on its diagonal."
+      },
+      "front-center": {
+        "instruction": "The same net works on any square of the front rank. White's Marshal is on e3: Place your last two pieces so that White has no move when the game starts.",
+        "hint": "The General and the Lieutenant General are already in place. Put the Cannon and the Musketeer on the towers beside the Marshal's file: at tier 3 both reach White's front rank."
+      },
+      "front-edge": {
+        "instruction": "On the edge it takes even less. White's Marshal is on i3: Place your last two pieces so that White has no move when the game starts.",
+        "hint": "The General on the Marshal's file, and the Cannon at tier 3 on the file beside it."
+      },
+      "front-behind": {
+        "instruction": "Here White has a Soldier behind the Marshal: if the Marshal climbs onto it, a General at tier 1 can no longer take it. Place your last two pieces so that White has no move when the game starts.",
+        "hint": "Stack the General on your Soldier, at tier 2, and put the Lieutenant General on the Marshal's diagonal."
+      },
+      "front-first-move": {
+        "instruction": "Now you play White, and Black left the Marshal on the front rank, on c7. Black has trapped your Marshal too, but you move first: win the game with your first move.",
+        "hint": "Your Cannon is at tier 3: it jumps over towers and lands 3, 4 or 5 squares ahead."
+      },
+      "problems-1": {
+        "instruction": "Mate in 1 move.",
+        "hint": "Stack your General on the enemy General: the Marshal cannot take a tower of two."
+      },
+      "problems-2": {
+        "instruction": "Mate in 1 move.",
+        "hint": "Drop the Ninja on the Marshal's diagonal."
+      },
+      "problems-3": {
+        "instruction": "Mate in 1 move.",
+        "hint": "Drop the Lancer next to the Marshal, on its file."
+      },
+      "problems-4": {
+        "instruction": "Mate in 1 move.",
+        "hint": "Stack the Ninja on your General: on a tower of two it reaches one square farther."
+      },
+      "problems-5": {
+        "instruction": "Mate in 1 move.",
+        "hint": "Drop the Ninja on the diagonal that leads to the Marshal."
+      },
+      "problems-6": {
+        "instruction": "Mate in 2 moves.",
+        "hint": "Drop a piece right in front of the Marshal, on a square your Lieutenant General already watches."
+      },
+      "problems-7": {
+        "instruction": "Mate in 2 moves.",
+        "hint": "Stack the Major General on your Soldier, then finish with the Archer."
+      },
+      "problems-8": {
+        "instruction": "Mate in 2 moves.",
+        "hint": "As in the last problem, but with no Archer in hand: the Major General finishes it."
+      },
+      "problems-9": {
+        "instruction": "Mate in 2 moves.",
+        "hint": "Start by giving up your General next to the Marshal."
+      },
+      "problems-10": {
+        "instruction": "Mate in 2 moves.",
+        "hint": "Stack the Lieutenant General on the tower beside it, on the Marshal's diagonal, so it stays tall."
+      },
+      "problems-11": {
+        "instruction": "Mate in 3 moves.",
+        "hint": "Start by stacking the General on the Fortress near the Marshal, then bring in the Ninja."
+      },
+      "problems-12": {
+        "instruction": "Mate in 3 moves.",
+        "hint": "Start by stacking your Soldier on the Samurai."
+      },
+      "problems-13": {
+        "instruction": "Mate in 3 moves.",
+        "hint": "Stack the Major General on your tower in front of the Marshal, then chase it along the back rank with the General."
+      },
+      "problems-14": {
+        "instruction": "Mate in 3 moves.",
+        "hint": "Start with a quiet move: step the Ninja out of the way."
+      },
+      "problems-15": {
+        "instruction": "Mate in 3 moves.",
+        "hint": "Drop the Archer on your tower on the Marshal's file."
       }
     }
   },

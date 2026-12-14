@@ -5,6 +5,7 @@ import {
   applyMove,
   fenFromTowers,
   findMarshal,
+  hasLegalMove,
   opposite,
   parseFen,
   parseSquare,
@@ -20,8 +21,9 @@ import {
  * What an exercise asks. `targets`: end moves on every starred square (moving, stacking, capturing or dropping
  * there). `escape`: get the Marshal out of attack. `betray`: turn the enemy pieces of a tower with the Tactician.
  * `mate`: mate in that many moves against the computer's best defense. `placeMarshal` and `finishDraft`: the draft.
- * `build`: own towers at least that tall on those squares. In every goal but `mate` the opponent does not move, so the
- * player keeps the turn.
+ * `build`: own towers at least that tall on those squares. `trap`: end the draft (by placing the last piece in hand) with
+ * the opponent, who moves first, left without a move. In every goal but `mate` the opponent does not move, so the player
+ * keeps the turn.
  */
 export type LessonGoal =
   | { readonly kind: 'targets'; readonly squares: readonly string[] }
@@ -30,7 +32,8 @@ export type LessonGoal =
   | { readonly kind: 'mate'; readonly moves: number }
   | { readonly kind: 'placeMarshal' }
   | { readonly kind: 'finishDraft' }
-  | { readonly kind: 'build'; readonly towers: Readonly<Record<string, number>> };
+  | { readonly kind: 'build'; readonly towers: Readonly<Record<string, number>> }
+  | { readonly kind: 'trap' };
 
 export interface LessonExercise {
   readonly id: string;
@@ -40,7 +43,20 @@ export interface LessonExercise {
   readonly par: number;
 }
 
-export const LESSON_STAGE_IDS = ['pieces', 'towers', 'hand', 'jumpers', 'betrayal', 'marshal', 'mate', 'draft', 'strategy', 'mistakes'] as const;
+export const LESSON_STAGE_IDS = [
+  'pieces',
+  'towers',
+  'hand',
+  'jumpers',
+  'betrayal',
+  'marshal',
+  'mate',
+  'draft',
+  'strategy',
+  'mistakes',
+  'front',
+  'problems',
+] as const;
 export type LessonStageId = (typeof LESSON_STAGE_IDS)[number];
 
 export interface LessonStage {
@@ -175,6 +191,44 @@ export const LESSON_STAGES: readonly LessonStage[] = [
       },
     ],
   },
+  {
+    // From PurplePoison's study on placing the Marshal on the front rank (credited in the stage's intro): the first
+    // exercise is the study's own net, the others are variations its author asked for.
+    id: 'front',
+    exercises: [
+      {
+        id: 'front-study',
+        fen: '1(ssa)(rpa)m1j1j1/1(nn)(yy)n2r2/1(ffk)p(ppc)2t2/9/9/9/2M3S2/9/9 b GL2JS3N2R2Y2F4PC2AKTgl advanced dw w',
+        goal: { kind: 'trap' },
+        par: 2,
+      },
+      { id: 'front-center', fen: '7m1/4g4/l2(pp)1(ff)3/9/9/9/4M4/2S6/9 b GL2JS3N2R2Y2F4PC2AKTck advanced dw w', goal: { kind: 'trap' }, par: 2 },
+      { id: 'front-edge', fen: '3m5/9/7(pp)1/9/9/9/8M/6S2/9 b GL2JS3N2R2Y2F4PC2AKTcg advanced dw w', goal: { kind: 'trap' }, par: 2 },
+      { id: 'front-behind', fen: '7m1/4p4/3(ppc)1(ffk)3/9/9/9/4M4/4P4/9 b GL2J2S3N2R2Y2F3PC2AKTgl advanced dw w', goal: { kind: 'trap' }, par: 2 },
+      { id: 'front-first-move', fen: '9/4g4/l1m(ppc)1(ffk)3/9/9/9/4M4/2(PPC)6/9 w GL2J2S3N2R2Y2F2P2AKT advanced p w', goal: targets('c7'), par: 1 },
+    ],
+  },
+  {
+    // Tenppo's "15 mate problems" study, used with the author's permission (credited in the stage's intro).
+    id: 'problems',
+    exercises: [
+      { id: 'problems-1', fen: '4m4/4g4/9/9/9/9/9/4G4/4M4 w - advanced p w', goal: { kind: 'mate', moves: 1 }, par: 1 },
+      { id: 'problems-2', fen: '8m/9/7N1/9/9/8p/9/7M1/9 w Y advanced p w', goal: { kind: 'mate', moves: 1 }, par: 1 },
+      { id: 'problems-3', fen: '9/9/9/8m/7(PR)1/6M2/9/9/9 w N advanced p w', goal: { kind: 'mate', moves: 1 }, par: 1 },
+      { id: 'problems-4', fen: '5(pm)f2/3P5/M5(pJ)2/2G6/9/9/9/9/9 w Y advanced p w', goal: { kind: 'mate', moves: 1 }, par: 1 },
+      { id: 'problems-5', fen: '8(fLm)/6S2/2M4F1/5(pS)3/9/9/9/9/9 w Y advanced p w', goal: { kind: 'mate', moves: 1 }, par: 1 },
+      { id: 'problems-6', fen: '4m3M/9/4(lg)4/9/9/8(PL)/9/9/9 w J advanced p w', goal: { kind: 'mate', moves: 2 }, par: 2 },
+      { id: 'problems-7', fen: '9/5g2m/7P1/9/6M2/9/9/9/9 w JA advanced p w', goal: { kind: 'mate', moves: 2 }, par: 2 },
+      { id: 'problems-8', fen: '9/5g2m/7A1/9/6M2/9/9/9/9 w J advanced p w', goal: { kind: 'mate', moves: 2 }, par: 2 },
+      { id: 'problems-9', fen: '9/3f(tm)4/9/1g3(PJG)3/3L5/6M2/9/9/9 w S advanced p w', goal: { kind: 'mate', moves: 2 }, par: 2 },
+      { id: 'problems-10', fen: '9/8(fRm)/9/9/5(Py)(PCL)2/9/6M2/9/9 w - advanced p w', goal: { kind: 'mate', moves: 2 }, par: 2 },
+      { id: 'problems-11', fen: '6j1m/9/1G6f/3M5/9/9/9/9/9 w Y advanced p w', goal: { kind: 'mate', moves: 3 }, par: 3 },
+      { id: 'problems-12', fen: '7m1/9/7S1/7P1/9/9/6G2/5M3/8p w j advanced p w', goal: { kind: 'mate', moves: 3 }, par: 3 },
+      { id: 'problems-13', fen: '2(fl)1(fm)1G2/9/4(PY)4/9/5M3/9/9/9/9 w J advanced p w', goal: { kind: 'mate', moves: 3 }, par: 3 },
+      { id: 'problems-14', fen: '9/MG2(fm)4/9/4Y4/4(PSJ)4/9/9/9/9 w - advanced p w', goal: { kind: 'mate', moves: 3 }, par: 3 },
+      { id: 'problems-15', fen: '9/M6f(Sfm)/6(PJ)2/6l2/9/8(PR)/8y/9/9 w A advanced p w', goal: { kind: 'mate', moves: 3 }, par: 3 },
+    ],
+  },
 ];
 
 export const LESSON_EXERCISES: readonly LessonExercise[] = LESSON_STAGES.flatMap((stage) => stage.exercises);
@@ -222,9 +276,21 @@ export const lessonDone = (exercise: LessonExercise, state: LessonState, player:
       return state.position.phase === 'play';
     case 'build':
       return lessonTargets(exercise, state).length === 0;
+    case 'trap':
+      return lessonTrapMissed(exercise, state) === false;
     case 'mate':
       return false;
   }
+};
+
+/**
+ * Whether a trap exercise ended its draft with the opponent still able to move: the try is over and has to restart.
+ * Null while the draft goes on or for other goals.
+ */
+export const lessonTrapMissed = (exercise: LessonExercise, state: LessonState): boolean | null => {
+  if (exercise.goal.kind !== 'trap' || state.position.phase !== 'play') return null;
+  const opponent = opposite(parseFen(exercise.fen).turn);
+  return hasLegalMove({ ...state.position, turn: opponent });
 };
 
 /**

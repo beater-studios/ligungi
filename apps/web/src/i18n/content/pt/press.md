@@ -26,7 +26,7 @@ O ligungi é um site gratuito e de código aberto para jogar Gungi (軍儀), o j
 - Os quatro modos oficiais, das posições fixas para iniciantes à partida completa com draft
 - Partidas contra outros jogadores, ranqueadas ou casuais, ao vivo, por correspondência ou agendadas para um horário
 - Um computador como adversário, com cinco níveis, que joga no próprio navegador
-- Dez etapas de lições interativas, um puzzle por dia e os modos Puzzle Streak, Storm e Racer
+- Doze etapas de lições interativas, um puzzle por dia e os modos Puzzle Streak, Storm e Racer
 - Tabuleiro de análise, editor de posições, estudos e o explorador de draft
 - Torneio semanal na Arena, ranking com graduação em kyu e dan e partidas ao vivo na Gungi TV
 - Modo para leitores de tela, lances digitados e falados, e acessibilidade avaliada pelas normas WCAG 2.2 AA

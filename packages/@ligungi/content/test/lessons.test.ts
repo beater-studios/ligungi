@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { mateDistance, solvesMate } from '@ligungi/bot';
-import { applyMove, isMarshalAttacked, legalMoves, moveToString, parseFen, positionProblems, toFen } from '@ligungi/engine';
-import { LESSON_EXERCISES, LESSON_STAGES, lessonDone, lessonStars, playLesson, startLesson, type LessonExercise } from '../src/index.ts';
+import { applyMove, isMarshalAttacked, legalMoves, moveToString, parseFen, parseMove, positionProblems, toFen } from '@ligungi/engine';
+import { LESSON_EXERCISES, LESSON_STAGES, lessonDone, lessonStars, lessonTrapMissed, playLesson, startLesson, type LessonExercise } from '../src/index.ts';
 import { describe, expect, it } from 'vitest';
 
 /** Fewest moves that reach a non-mate goal, by breadth-first search over the player's moves (the opponent stays still). */
@@ -75,6 +75,35 @@ describe('lessons', () => {
         expect(isMarshalAttacked({ ...applyMove(start, move), turn: start.turn }, start.turn), `${exercise.id} ${moveToString(move)}`).toBe(false);
       }
     }
+  });
+
+  // A trap ends with the draft, which ends when the second player's hand runs out: every piece in hand has to be placed
+  // and the opponent has to have declared done already.
+  it('sets up trap exercises as the second player placing the last pieces of the draft', () => {
+    const traps = LESSON_EXERCISES.filter((exercise) => exercise.goal.kind === 'trap');
+    expect(traps.length).toBeGreaterThan(0);
+    for (const exercise of traps) {
+      const start = parseFen(exercise.fen);
+      expect(start.phase, exercise.id).toBe('draft');
+      expect(start.turn, exercise.id).toBe(start.firstPlayer === 'white' ? 'black' : 'white');
+      expect(start.draftDone[start.firstPlayer], exercise.id).toBe(true);
+      expect(
+        Object.values(start.hands[start.turn]).reduce((sum, count) => sum + count, 0),
+        exercise.id,
+      ).toBe(exercise.par);
+      expect(lessonTrapMissed(exercise, startLesson(exercise)), exercise.id).toBeNull();
+    }
+  });
+
+  it('misses a trap when the draft ends with the opponent still able to move', () => {
+    const exercise = LESSON_EXERCISES.find((candidate) => candidate.id === 'front-behind')!;
+    const play = (moves: string[]) => moves.reduce((state, text) => playLesson(exercise, state, parseMove(text)!), startLesson(exercise));
+    const plain = play(['G*e7', 'L*a7']);
+    expect(lessonTrapMissed(exercise, plain)).toBe(true);
+    expect(lessonDone(exercise, plain, 'black')).toBe(false);
+    const stacked = play(['G*e8', 'L*a7']);
+    expect(lessonTrapMissed(exercise, stacked)).toBe(false);
+    expect(lessonDone(exercise, stacked, 'black')).toBe(true);
   });
 
   it('scores stars by moves over par, and by mistakes in mates', () => {

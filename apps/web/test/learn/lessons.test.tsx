@@ -199,6 +199,23 @@ describe('an exercise', () => {
     expect(next.getAttribute('href')).toBe(`/lessons/${LESSON_STAGES[LESSON_STAGES.findIndex((stage) => stage.id === 'mate') + 1]!.id}/1`);
   });
 
+  it('in a trap, stops the board when the draft ends with the opponent able to move, and wins when it cannot', async () => {
+    const index = LESSON_STAGES.find((stage) => stage.id === 'front')!.exercises.findIndex((candidate) => candidate.id === 'front-behind');
+    await openSite(`/lessons/front/${index + 1}`);
+    expect(board.movable).toBe('black');
+    expect(button('Done (済み)')).toBeUndefined();
+    for (const move of ['G*e7', 'L*a7']) await playOnBoard(move);
+    expect(find('.ligungi-lesson__message').textContent).toBe('The draft is over and your opponent can still move. Restart and try again.');
+    expect(board.movable).toBeNull();
+    expect(saved()).toEqual({});
+
+    await click(button('Start over'));
+    expect(board.movable).toBe('black');
+    for (const move of ['G*e8', 'L*a7']) await playOnBoard(move);
+    expect(find('.ligungi-lesson__message').textContent).toBe('Well done!');
+    expect(saved()).toEqual({ 'front-behind': 3 });
+  });
+
   it('offers "done" only in the exercise about ending the draft', async () => {
     const index = LESSON_STAGES.find((stage) => stage.id === 'draft')!.exercises.findIndex((candidate) => candidate.goal.kind === 'finishDraft');
     await openSite(`/lessons/draft/${index + 1}`);

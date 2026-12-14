@@ -1103,7 +1103,7 @@
   },
   "lessons": {
     "title": "Lecciones",
-    "intro": "Aprende Gungi jugando: diez etapas cortas, de las piezas a los errores comunes. Cada ejercicio vale hasta 3 estrellas, según el número de jugadas.",
+    "intro": "Aprende Gungi jugando: doce etapas cortas, de las piezas a los problemas de mate. Cada ejercicio vale hasta 3 estrellas, según el número de jugadas.",
     "stage": "Etapa {n}",
     "exerciseOf": "Ejercicio {n} de {total}",
     "stars": "{n} de {max} estrellas",
@@ -1123,6 +1123,7 @@
     "mateDefends": "¡Bien! El rival se defiende...",
     "mateWrong": "Esa jugada no fuerza el mate. Prueba otra.",
     "mateNotCheck": "Aquí cada jugada debe atacar al Mariscal o dejar al rival sin ninguna jugada. Prueba otra.",
+    "trapMissed": "El draft terminó y el rival todavía puede mover. Vuelve a empezar e inténtalo de nuevo.",
     "declareDone": "Listo (済み)",
     "loginToSave": "Entra para guardar el progreso en tu cuenta.",
     "notFound": "Lección no encontrada.",
@@ -1167,6 +1168,14 @@
       "mistakes": {
         "title": "Errores comunes",
         "intro": "Errores vistos en partidas jugadas en ligungi, y cómo castigarlos o evitarlos. Con ideas de los estudios de egor, 019 y PurplePoison."
+      },
+      "front": {
+        "title": "El Mariscal al frente",
+        "intro": "Por qué el Mariscal nunca debe quedar en la fila delantera de tu territorio, a partir del estudio de PurplePoison. Las negras colocan las últimas piezas del draft y pueden dejar a un Mariscal blanco al frente sin ninguna jugada antes de que empiece la partida; en la segunda fila todavía podría retroceder, y la red solo ganaría un tiempo. Y las blancas, que mueven primero, capturan en el acto a un Mariscal negro dejado al frente con un Cañón en el nivel 3."
+      },
+      "problems": {
+        "title": "Problemas de mate",
+        "intro": "Quince problemas de mate compuestos por Tenppo, del mate en 1 al mate en 3, todos en el modo Avanzado."
       }
     },
     "exercises": {
@@ -1361,6 +1370,86 @@
       "mistakes-drop-mate": {
         "instruction": "Mate con una pieza de la mano, de una partida en ligungi: una pieza en mano puede caer justo donde da mate. Da mate en 1 con el Arquero de tu mano.",
         "hint": "Busca la casilla desde donde el Arquero ataca al Mariscal con todas sus casillas de escape cubiertas."
+      },
+      "front-study": {
+        "instruction": "Del estudio de PurplePoison: las blancas colocaron el Mariscal en la fila delantera, en c3, y declararon listo. Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "hint": "El Cañón en el nivel 3 y el Mosquetero ya cortan las columnas junto al Mariscal. Pon el General en la columna del Mariscal y el Teniente General en su diagonal."
+      },
+      "front-center": {
+        "instruction": "La misma red funciona en cualquier casilla de la fila delantera. El Mariscal blanco está en e3: Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "hint": "El General y el Teniente General ya están en su sitio. Pon el Cañón y el Mosquetero en las torres junto a la columna del Mariscal: en el nivel 3, los dos alcanzan la fila delantera de las blancas."
+      },
+      "front-edge": {
+        "instruction": "En el borde hace falta todavía menos. El Mariscal blanco está en i3: Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "hint": "El General en la columna del Mariscal y el Cañón en el nivel 3 en la columna de al lado."
+      },
+      "front-behind": {
+        "instruction": "Aquí las blancas tienen un Soldado detrás del Mariscal: si el Mariscal se sube a él, un General en el nivel 1 ya no puede capturarlo. Coloca tus dos últimas piezas de modo que las blancas no tengan ninguna jugada cuando empiece la partida.",
+        "hint": "Apila el General en tu Soldado, en el nivel 2, y pon el Teniente General en la diagonal del Mariscal."
+      },
+      "front-first-move": {
+        "instruction": "Ahora juegas con las blancas, y las negras dejaron el Mariscal en la fila delantera, en c7. Las negras también atraparon a tu Mariscal, pero tú mueves primero: gana la partida en tu primera jugada.",
+        "hint": "Tu Cañón está en el nivel 3: salta por encima de las torres y cae 3, 4 o 5 casillas por delante."
+      },
+      "problems-1": {
+        "instruction": "Da mate en 1 jugada.",
+        "hint": "Apila tu General en el General enemigo: el Mariscal no puede capturar una torre de dos piezas."
+      },
+      "problems-2": {
+        "instruction": "Da mate en 1 jugada.",
+        "hint": "Coloca el Ninja de tu mano en la diagonal del Mariscal."
+      },
+      "problems-3": {
+        "instruction": "Da mate en 1 jugada.",
+        "hint": "Coloca el Lancero de tu mano pegado al Mariscal, en su columna."
+      },
+      "problems-4": {
+        "instruction": "Da mate en 1 jugada.",
+        "hint": "Apila el Ninja en tu General: en una torre de dos piezas llega una casilla más lejos."
+      },
+      "problems-5": {
+        "instruction": "Da mate en 1 jugada.",
+        "hint": "Coloca el Ninja de tu mano en la diagonal que lleva al Mariscal."
+      },
+      "problems-6": {
+        "instruction": "Da mate en 2 jugadas.",
+        "hint": "Coloca una pieza justo delante del Mariscal, en una casilla que tu Teniente General ya vigila."
+      },
+      "problems-7": {
+        "instruction": "Da mate en 2 jugadas.",
+        "hint": "Apila el Mayor General en tu Soldado y termina con el Arquero."
+      },
+      "problems-8": {
+        "instruction": "Da mate en 2 jugadas.",
+        "hint": "Como en el problema anterior, pero sin Arquero en la mano: el que termina es el Mayor General."
+      },
+      "problems-9": {
+        "instruction": "Da mate en 2 jugadas.",
+        "hint": "Empieza entregando tu General junto al Mariscal."
+      },
+      "problems-10": {
+        "instruction": "Da mate en 2 jugadas.",
+        "hint": "Apila el Teniente General en la torre de al lado, en la diagonal del Mariscal, para que siga alto."
+      },
+      "problems-11": {
+        "instruction": "Da mate en 3 jugadas.",
+        "hint": "Empieza apilando el General en la Fortaleza cerca del Mariscal y después trae el Ninja."
+      },
+      "problems-12": {
+        "instruction": "Da mate en 3 jugadas.",
+        "hint": "Empieza apilando tu Soldado en el Samurái."
+      },
+      "problems-13": {
+        "instruction": "Da mate en 3 jugadas.",
+        "hint": "Apila el Mayor General en tu torre delante del Mariscal y después persíguelo por la última fila con el General."
+      },
+      "problems-14": {
+        "instruction": "Da mate en 3 jugadas.",
+        "hint": "Empieza con una jugada tranquila: quita el Ninja del camino."
+      },
+      "problems-15": {
+        "instruction": "Da mate en 3 jugadas.",
+        "hint": "Coloca el Arquero de tu mano en tu torre que está en la columna del Mariscal."
       }
     }
   },

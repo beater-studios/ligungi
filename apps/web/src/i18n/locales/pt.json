@@ -1103,7 +1103,7 @@
   },
   "lessons": {
     "title": "Lições",
-    "intro": "Aprenda Gungi jogando: dez etapas curtas, das peças aos erros comuns. Cada exercício vale até 3 estrelas, conforme o número de lances.",
+    "intro": "Aprenda Gungi jogando: doze etapas curtas, das peças aos problemas de mate. Cada exercício vale até 3 estrelas, conforme o número de lances.",
     "stage": "Etapa {n}",
     "exerciseOf": "Exercício {n} de {total}",
     "stars": "{n} de {max} estrelas",
@@ -1123,6 +1123,7 @@
     "mateDefends": "Isso! O adversário se defende...",
     "mateWrong": "Esse lance não força o mate. Tente outro.",
     "mateNotCheck": "Aqui cada lance precisa atacar o Marechal ou deixar o adversário sem nenhum lance. Tente outro.",
+    "trapMissed": "O draft acabou e o adversário ainda tem lance. Recomece e tente de novo.",
     "declareDone": "Pronto (済み)",
     "loginToSave": "Entre para guardar o progresso na sua conta.",
     "notFound": "Lição não encontrada.",
@@ -1167,6 +1168,14 @@
       "mistakes": {
         "title": "Erros comuns",
         "intro": "Erros vistos em partidas jogadas no ligungi, e como punir ou evitar cada um. Com ideias dos estudos de egor, 019 e PurplePoison."
+      },
+      "front": {
+        "title": "O Marechal na frente",
+        "intro": "Por que o Marechal nunca deve ficar na fileira da frente do seu território, a partir do estudo de PurplePoison. As pretas colocam as últimas peças do draft e podem deixar um Marechal branco na frente sem nenhum lance antes de o jogo começar; na segunda fileira ele ainda poderia recuar, e a rede só ganharia um tempo. E as brancas, que jogam primeiro, capturam na hora um Marechal preto deixado na frente com um Canhão no nível 3."
+      },
+      "problems": {
+        "title": "Problemas de mate",
+        "intro": "Quinze problemas de mate compostos por Tenppo, do mate em 1 ao mate em 3, todos no modo Avançado."
       }
     },
     "exercises": {
@@ -1361,6 +1370,86 @@
       "mistakes-drop-mate": {
         "instruction": "Mate com drop, de uma partida no ligungi: uma peça da mão pode entrar exatamente onde dá mate. Dê mate em 1 com o Arqueiro da sua mão.",
         "hint": "Procure a casa de onde o Arqueiro ataca o Marechal com todas as casas de fuga cobertas."
+      },
+      "front-study": {
+        "instruction": "Do estudo de PurplePoison: as brancas colocaram o Marechal na fileira da frente, em c3, e declararam pronto. Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "hint": "O Canhão no nível 3 e o Mosqueteiro já cortam as colunas ao lado do Marechal. Ponha o General na coluna do Marechal e o Tenente-General na diagonal dele."
+      },
+      "front-center": {
+        "instruction": "A mesma rede funciona em qualquer casa da fileira da frente. O Marechal branco está em e3: Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "hint": "O General e o Tenente-General já estão no lugar. Ponha o Canhão e o Mosqueteiro nas torres ao lado da coluna do Marechal: no nível 3, os dois alcançam a fileira da frente das brancas."
+      },
+      "front-edge": {
+        "instruction": "Na borda é preciso ainda menos. O Marechal branco está em i3: Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "hint": "O General na coluna do Marechal e o Canhão no nível 3 na coluna ao lado."
+      },
+      "front-behind": {
+        "instruction": "Aqui as brancas têm um Soldado atrás do Marechal: se o Marechal subir nele, um General no nível 1 não consegue mais capturá-lo. Coloque suas duas últimas peças de modo que as brancas fiquem sem nenhum lance quando o jogo começar.",
+        "hint": "Empilhe o General no seu Soldado, no nível 2, e ponha o Tenente-General na diagonal do Marechal."
+      },
+      "front-first-move": {
+        "instruction": "Agora você joga com as brancas, e as pretas deixaram o Marechal na fileira da frente, em c7. As pretas também prenderam o seu Marechal, mas você joga primeiro: vença a partida no primeiro lance.",
+        "hint": "Seu Canhão está no nível 3: ele salta por cima das torres e cai 3, 4 ou 5 casas à frente."
+      },
+      "problems-1": {
+        "instruction": "Dê mate em 1 lance.",
+        "hint": "Empilhe o seu General no General inimigo: o Marechal não captura uma torre de duas peças."
+      },
+      "problems-2": {
+        "instruction": "Dê mate em 1 lance.",
+        "hint": "Coloque o Ninja da mão na diagonal do Marechal."
+      },
+      "problems-3": {
+        "instruction": "Dê mate em 1 lance.",
+        "hint": "Coloque o Lanceiro da mão colado no Marechal, na coluna dele."
+      },
+      "problems-4": {
+        "instruction": "Dê mate em 1 lance.",
+        "hint": "Empilhe o Ninja no seu General: numa torre de duas peças ele alcança uma casa a mais."
+      },
+      "problems-5": {
+        "instruction": "Dê mate em 1 lance.",
+        "hint": "Coloque o Ninja da mão na diagonal que leva ao Marechal."
+      },
+      "problems-6": {
+        "instruction": "Dê mate em 2 lances.",
+        "hint": "Coloque uma peça bem na frente do Marechal, numa casa que o seu Tenente-General já vigia."
+      },
+      "problems-7": {
+        "instruction": "Dê mate em 2 lances.",
+        "hint": "Empilhe o Major-General no seu Soldado e termine com o Arqueiro."
+      },
+      "problems-8": {
+        "instruction": "Dê mate em 2 lances.",
+        "hint": "Como no problema anterior, mas sem Arqueiro na mão: quem termina é o Major-General."
+      },
+      "problems-9": {
+        "instruction": "Dê mate em 2 lances.",
+        "hint": "Comece entregando o seu General ao lado do Marechal."
+      },
+      "problems-10": {
+        "instruction": "Dê mate em 2 lances.",
+        "hint": "Empilhe o Tenente-General na torre ao lado, na diagonal do Marechal, para que ele continue alto."
+      },
+      "problems-11": {
+        "instruction": "Dê mate em 3 lances.",
+        "hint": "Comece empilhando o General na Fortaleza perto do Marechal e depois traga o Ninja."
+      },
+      "problems-12": {
+        "instruction": "Dê mate em 3 lances.",
+        "hint": "Comece empilhando o seu Soldado no Samurai."
+      },
+      "problems-13": {
+        "instruction": "Dê mate em 3 lances.",
+        "hint": "Empilhe o Major-General na sua torre à frente do Marechal e depois persiga-o pela última fileira com o General."
+      },
+      "problems-14": {
+        "instruction": "Dê mate em 3 lances.",
+        "hint": "Comece com um lance tranquilo: tire o Ninja do caminho."
+      },
+      "problems-15": {
+        "instruction": "Dê mate em 3 lances.",
+        "hint": "Coloque o Arqueiro da mão na sua torre que está na coluna do Marechal."
       }
     }
   },

@@ -8,6 +8,7 @@ import {
   lessonDone,
   lessonStars,
   lessonTargets,
+  lessonTrapMissed,
   playLesson,
   startLesson,
   type LessonExercise,
@@ -210,11 +211,17 @@ const Exercise = ({
     setLastMove(move);
     if (goal.kind === 'mate') return mateMove(state, after, move);
     if (lessonDone(exercise, after, player)) finish(after.moves, mistakes);
+    else if (lessonTrapMissed(exercise, after)) {
+      setMessage(t.lessons.trapMissed);
+      playSound('error');
+    }
   };
 
   const finished = stars !== null;
+  // A missed trap leaves the board as the draft ended, until the player restarts.
+  const stopped = finished || waiting || lessonTrapMissed(exercise, state) === true;
   // Kept per position: the board takes a new list as a change, which would drop the piece the player has selected.
-  const allMoves = useMemo(() => (finished || waiting ? [] : legalMoves(state.position)), [state, finished, waiting]);
+  const allMoves = useMemo(() => (stopped ? [] : legalMoves(state.position)), [state, stopped]);
   const boardMoves = useMemo(() => allMoves.filter((move) => move.kind !== 'done'), [allMoves]);
   const targets = useMemo(() => lessonTargets(exercise, state).map((square) => parseSquare(square)!), [state]);
   // Only the exercise about ending the draft offers "done": declared early in another, it would leave no move.
@@ -293,7 +300,7 @@ const Exercise = ({
             <BoardView
               position={state.position}
               orientation={player}
-              movableColor={finished || waiting ? null : player}
+              movableColor={stopped ? null : player}
               moves={boardMoves}
               lastMove={lastMove}
               handElements={hands}

@@ -13,6 +13,12 @@ export interface Puzzle {
   readonly line: readonly string[];
   /** Kept with the line so reading every puzzle needs no move generation; the tests check it. */
   readonly kind: 'mate' | 'material';
+  /**
+   * Mates only: by solver move along the line, the moves that do not attack the Marshal yet still force mate in the moves
+   * left, which the pages accept too. The mate search keeps to checking moves to stay fast, so it cannot find them in
+   * time on its own; the generator does, once. Moves that leave the defender with no move are accepted without this.
+   */
+  readonly quiet?: readonly (readonly string[])[];
   /** The game on ligungi the position comes from, shown once the puzzle is over; self-play puzzles have none. */
   readonly source?: PuzzleSource;
 }

@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-14
+
 ### Added
 
 - Gungi TV: correspondence games have a section of their own below the live ones, the most recently moved first, and a channel (`/tv/correspondence`) that follows the one moved last.
@@ -16,6 +18,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- Mate puzzles also take a move that does not attack the Marshal when it forces mate just as fast, such as a piece that shuts the Marshal in before the mate, in the puzzle page, Storm, Streak and Racer. These moves are found once, when the puzzles are made, since proving one while you play could take minutes; 23 mates had one.
 - Profiles call a game in progress by correspondence what it is, with whose move it is, instead of marking it live.
 - A game without a clock counts as played live only while a move came in the last 10 minutes: Gungi TV, the home page's live games, the count of games being played and who is playing now leave it out after that, so one its players left no longer stays there for good, nor keeps them out of the Arena. Pages left open drop it at that moment too.
 - A game without a clock is aborted after 7 days without a move while a player without an account is away from it, since nothing else would ever end it. Games between two accounts stay as they are.
@@ -739,7 +742,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/beater-studios/ligungi/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/beater-studios/ligungi/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/beater-studios/ligungi/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/beater-studios/ligungi/compare/v0.18.0...v0.18.1

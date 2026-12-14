@@ -16,8 +16,9 @@ const MATE_1 = { id: '0a58673c', line: ['d3b5='] };
 const MATE_1B = { id: '15b08ef7', line: ['e6b3'] };
 const MATE_2 = { id: '233c9982', line: ['e5e2', 'f1g1', 'e2e1'] };
 const SEQUENCE = [MATERIAL.id, MATE_1.id, MATE_2.id, MATE_1B.id, ...Array.from({ length: 60 }, () => MATE_1.id)];
-// A mate in 3 where, after the first move and its answer, a move that does not attack the Marshal leaves it no move at all.
-const MATE_3_QUIET_WIN = { id: '9742ab9c', line: ['c2f5', 'b9a9'], win: 'f5i2x' };
+// A mate in 3 where, after the first move and its answer, a move that does not attack the Marshal leaves it no move at all,
+// and another one (listed with the puzzle) shuts it in for a mate next move.
+const MATE_3_QUIET_WIN = { id: '9742ab9c', line: ['c2f5', 'b9a9'], win: 'f5i2x', quiet: 'f5c8' };
 
 const setup = (randoms: number[] = [], sequence: readonly string[] = SEQUENCE) => {
   const db = openDatabase(':memory:');
@@ -131,6 +132,18 @@ describe('Puzzle Racer', () => {
     expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
     expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.win)).toBe(true);
     expect(racers.view(id, me)!.you).toMatchObject({ index: 1, score: 2, combo: 2 });
+  });
+
+  it('counts a quiet move the puzzle lists as solving its part of a mate', () => {
+    const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
+    const me = guest(1);
+    const id = racers.create(me, 'friends');
+    racers.start(id, me);
+    advance(RACE_COUNTDOWN_MS);
+    expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
+    // The Lieutenant General shuts the Marshal in without attacking it; the mate follows next move.
+    expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.quiet)).toBe(true);
+    expect(racers.view(id, me)!.you).toMatchObject({ index: 0, score: 2, combo: 2 });
   });
 
   it('adds a point at each combo mark', () => {

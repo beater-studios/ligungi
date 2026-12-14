@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen } from '@ligungi/engine';
+import { longestDefense, mateSolutions } from '@ligungi/bot';
+import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove } from '@ligungi/engine';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { DailyPuzzle, PuzzleAttemptResult, PuzzleDashboard, PuzzleRunsView, PuzzleView } from '@ligungi/protocol';
@@ -119,6 +120,25 @@ describe('a puzzle', () => {
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain('Solved!');
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ win: false }, { win: true }]);
+  });
+
+  it('takes a quiet move the puzzle lists, answers it with the defense and goes on to the mate', async () => {
+    const puzzle = PUZZLES.find((candidate) => candidate.quiet?.[1]?.length && puzzleInfo(candidate).mode === 'intro')!;
+    const quiet = puzzle.quiet![1]![0]!;
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite(`/puzzles/${puzzle.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(puzzle.line[0]!);
+    await waitForReply();
+    await playOnBoard(quiet);
+    await settle(10);
+    await waitForReply();
+    expect(pageText()).not.toContain('every move must attack the Marshal');
+    let position = parseFen(puzzle.fen);
+    for (const text of [puzzle.line[0]!, puzzle.line[1]!, quiet]) position = applyMove(position, parseMove(text)!);
+    position = applyMove(position, longestDefense(position, 1)!);
+    await playOnBoard(moveToString(mateSolutions(position, 1)[0]!));
+    expect(pageText()).toContain('Solved!');
   });
 
   it('links to the game on ligungi the position comes from once the puzzle is over, never before', async () => {

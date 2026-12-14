@@ -65,8 +65,8 @@ const PLACEHOLDER = initialPosition('intro');
 
 /**
  * Solving one puzzle at a time on a local board: the solver's moves are checked against the stored line, and in mates any
- * other mating move is accepted (checked in the mate worker, which also finds the defense to it). The opponent's replies
- * come after `answerDelay` ms. What a right or wrong move means is up to the page.
+ * other mating move is accepted (checked in the mate worker, which also finds the defense to it), as are the quiet moves
+ * the puzzle lists. The opponent's replies come after `answerDelay` ms. What a right or wrong move means is up to the page.
  */
 export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
   const local = useLocalGame(PLACEHOLDER);
@@ -155,6 +155,7 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
     const after = applyMove(before, move);
     if (onLine.current && puzzle.line[played] === text) return answer(puzzle.line[played + 1] ?? null, left === 1, after);
     if (info.kind === 'material') return wrong(false);
+    const quiet = onLine.current && puzzle.quiet?.[played / 2]?.includes(text) === true;
     setStage('checking');
     const ticket = ++request.current;
     const listener = (event: MessageEvent<{ id: number; check: boolean; ok: boolean; defense: string | null }>) => {
@@ -166,7 +167,7 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
       answer(event.data.defense, left === 1, after);
     };
     worker.current?.addEventListener('message', listener);
-    worker.current?.postMessage({ id: ticket, fen: toFen(before), move: text, moves: left });
+    worker.current?.postMessage({ id: ticket, fen: toFen(before), move: text, moves: left, quiet });
   };
 
   return { local, entry, stage, yourTurn, moves, begin, stop, retry, onMove };

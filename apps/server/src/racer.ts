@@ -285,7 +285,7 @@ export class Racers {
     if (racer.onLine && stored.line[racer.played] === text) {
       right = true;
       reply = stored.line[racer.played + 1] ?? null;
-    } else if (info.kind === 'mate' && solvesMate(position, after, left)) {
+    } else if (info.kind === 'mate' && ((racer.onLine && stored.quiet?.[racer.played / 2]?.includes(text) === true) || solvesMate(position, after, left))) {
       right = true;
       racer.onLine = false;
       const defense = left > 1 ? longestDefense(after, left - 1) : null;

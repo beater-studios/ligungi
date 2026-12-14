@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { BOARD_SIZE, Game, ROLES, isMarshalAttacked, relativeRank, repetitionKey, type Color, type Position, type Role } from '@ligungi/engine';
-import { DEFAULT_WEIGHTS, evaluateForSideToMove, type EvalWeights } from './eval.ts';
+import { DEFAULT_WEIGHTS, evaluateForSideToMove, safety, type EvalWeights } from './eval.ts';
 import { chooseMove, type DraftStyle } from './levels.ts';
 import { Searcher, type Random, type SearchLimits } from './search.ts';
 
@@ -16,16 +16,30 @@ import { Searcher, type Random, type SearchLimits } from './search.ts';
 export const TUNED_ROLES: readonly Role[] = ROLES.filter((role) => role !== 'marshal');
 const ROLE_COUNT = TUNED_ROLES.length;
 const ROLE_INDEX = new Map(TUNED_ROLES.map((role, index) => [role, index]));
-/** Per role: pieces on the board, levels under the role's top pieces, pieces in hand. Then advance, frontier, stepping. */
+/**
+ * Per role: pieces on the board, levels under the role's top pieces, pieces in hand. Then advance, frontier, stepping
+ * and the Marshal's safety (`safety`): escapes, zone and mobility.
+ */
 const ON_BOARD = 0;
 const LEVELS = ROLE_COUNT;
 const IN_HAND = 2 * ROLE_COUNT;
 const ADVANCE = 3 * ROLE_COUNT;
 const FRONTIER = ADVANCE + 1;
 const STEPPING = ADVANCE + 2;
-export const FEATURE_COUNT = ADVANCE + 3;
-/** Parameters: the role values, then height, hand, advance, frontier and stepping. */
-export const PARAMETER_COUNT = ROLE_COUNT + 5;
+const ESCAPES = ADVANCE + 3;
+const ZONE = ADVANCE + 4;
+const MOBILITY = ADVANCE + 5;
+export const FEATURE_COUNT = ADVANCE + 6;
+/** Parameters: the role values, height, the role values in hand, then advance, frontier, stepping, escapes, zone and mobility. */
+const P_HEIGHT = ROLE_COUNT;
+const P_HAND = ROLE_COUNT + 1;
+const P_ADVANCE = 2 * ROLE_COUNT + 1;
+const P_FRONTIER = P_ADVANCE + 1;
+const P_STEPPING = P_ADVANCE + 2;
+const P_ESCAPES = P_ADVANCE + 3;
+const P_ZONE = P_ADVANCE + 4;
+const P_MOBILITY = P_ADVANCE + 5;
+export const PARAMETER_COUNT = P_ADVANCE + 6;
 
 /** The features of a position from the side to move's point of view, each one the side's count minus the opponent's. */
 export const features = (position: Position): Float64Array => {
@@ -56,34 +70,64 @@ export const features = (position: Position): Float64Array => {
     const sign = side === color ? 1 : -1;
     for (const role of TUNED_ROLES) result[IN_HAND + ROLE_INDEX.get(role)!]! += sign * position.hands[side][role];
   }
+  const sides = safety(position);
+  const own = sides[color];
+  const enemy = sides[color === 'white' ? 'black' : 'white'];
+  result[ESCAPES] = own.escapes - enemy.escapes;
+  result[ZONE] = own.zone - enemy.zone;
+  result[MOBILITY] = own.mobility - enemy.mobility;
   return result;
 };
 
 export const toVector = (weights: EvalWeights): Float64Array =>
-  Float64Array.from([...TUNED_ROLES.map((role) => weights.value[role]), weights.height, weights.hand, weights.advance, weights.frontier, weights.stepping]);
+  Float64Array.from([
+    ...TUNED_ROLES.map((role) => weights.value[role]),
+    weights.height,
+    ...TUNED_ROLES.map((role) => weights.hand[role]),
+    weights.advance,
+    weights.frontier,
+    weights.stepping,
+    weights.escapes,
+    weights.zone,
+    weights.mobility,
+  ]);
 
 export const fromVector = (vector: ArrayLike<number>): EvalWeights => {
   const value = { ...DEFAULT_WEIGHTS.value };
-  TUNED_ROLES.forEach((role, index) => (value[role] = vector[index]!));
+  const hand = { ...DEFAULT_WEIGHTS.hand };
+  TUNED_ROLES.forEach((role, index) => {
+    value[role] = vector[index]!;
+    hand[role] = vector[P_HAND + index]!;
+  });
   return {
     value,
-    height: vector[ROLE_COUNT]!,
-    hand: vector[ROLE_COUNT + 1]!,
-    advance: vector[ROLE_COUNT + 2]!,
-    frontier: vector[ROLE_COUNT + 3]!,
-    stepping: vector[ROLE_COUNT + 4]!,
+    height: vector[P_HEIGHT]!,
+    hand,
+    advance: vector[P_ADVANCE]!,
+    frontier: vector[P_FRONTIER]!,
+    stepping: vector[P_STEPPING]!,
+    escapes: vector[P_ESCAPES]!,
+    zone: vector[P_ZONE]!,
+    mobility: vector[P_MOBILITY]!,
   };
 };
 
 /** The evaluation from features, equal to `evaluateForSideToMove` with the same weights. */
 export const linearEval = (f: ArrayLike<number>, w: ArrayLike<number>): number => {
-  const height = w[ROLE_COUNT]!;
-  const hand = w[ROLE_COUNT + 1]!;
+  const height = w[P_HEIGHT]!;
   let score = 0;
   for (let role = 0; role < ROLE_COUNT; role++) {
-    score += w[role]! * (f[ON_BOARD + role]! + height * f[LEVELS + role]! + hand * f[IN_HAND + role]!);
+    score += w[role]! * (f[ON_BOARD + role]! + height * f[LEVELS + role]!) + w[P_HAND + role]! * f[IN_HAND + role]!;
   }
-  return score + w[ROLE_COUNT + 2]! * f[ADVANCE]! + w[ROLE_COUNT + 3]! * f[FRONTIER]! + w[ROLE_COUNT + 4]! * f[STEPPING]!;
+  return (
+    score +
+    w[P_ADVANCE]! * f[ADVANCE]! +
+    w[P_FRONTIER]! * f[FRONTIER]! +
+    w[P_STEPPING]! * f[STEPPING]! +
+    w[P_ESCAPES]! * f[ESCAPES]! +
+    w[P_ZONE]! * f[ZONE]! +
+    w[P_MOBILITY]! * f[MOBILITY]!
+  );
 };
 
 export interface Sample {
@@ -119,26 +163,37 @@ export const fitScale = (samples: readonly Sample[], w: ArrayLike<number>, low =
 const gradient = (samples: readonly Sample[], w: Float64Array, k: number): Float64Array => {
   const grad = new Float64Array(PARAMETER_COUNT);
   const slope = (Math.LN10 * k) / 400;
-  const height = w[ROLE_COUNT]!;
-  const hand = w[ROLE_COUNT + 1]!;
+  const height = w[P_HEIGHT]!;
   for (const { features: f, result } of samples) {
     const p = expected(linearEval(f, w), k);
     const d = (-2 * (result - p) * p * (1 - p) * slope) / samples.length;
     for (let role = 0; role < ROLE_COUNT; role++) {
-      const value = w[role]!;
-      grad[role]! += d * (f[ON_BOARD + role]! + height * f[LEVELS + role]! + hand * f[IN_HAND + role]!);
-      grad[ROLE_COUNT]! += d * value * f[LEVELS + role]!;
-      grad[ROLE_COUNT + 1]! += d * value * f[IN_HAND + role]!;
+      grad[role]! += d * (f[ON_BOARD + role]! + height * f[LEVELS + role]!);
+      grad[P_HEIGHT]! += d * w[role]! * f[LEVELS + role]!;
+      grad[P_HAND + role]! += d * f[IN_HAND + role]!;
     }
-    grad[ROLE_COUNT + 2]! += d * f[ADVANCE]!;
-    grad[ROLE_COUNT + 3]! += d * f[FRONTIER]!;
-    grad[ROLE_COUNT + 4]! += d * f[STEPPING]!;
+    grad[P_ADVANCE]! += d * f[ADVANCE]!;
+    grad[P_FRONTIER]! += d * f[FRONTIER]!;
+    grad[P_STEPPING]! += d * f[STEPPING]!;
+    grad[P_ESCAPES]! += d * f[ESCAPES]!;
+    grad[P_ZONE]! += d * f[ZONE]!;
+    grad[P_MOBILITY]! += d * f[MOBILITY]!;
   }
   return grad;
 };
 
 /** The size of a step for each parameter, so a learning rate means the same share of a value for all of them. */
-const SCALE = Float64Array.from([...TUNED_ROLES.map((role) => DEFAULT_WEIGHTS.value[role]), 0.15, 0.9, 4, 10, 10]);
+const SCALE = Float64Array.from([
+  ...TUNED_ROLES.map((role) => DEFAULT_WEIGHTS.value[role]),
+  0.15,
+  ...TUNED_ROLES.map((role) => DEFAULT_WEIGHTS.hand[role]),
+  4,
+  10,
+  10,
+  30,
+  30,
+  10,
+]);
 
 export interface TuneOptions {
   readonly epochs: number;
@@ -177,8 +232,8 @@ export const tune = (train: readonly Sample[], valid: readonly Sample[], start: 
       v[i] = beta2 * v[i]! + (1 - beta2) * g * g;
       const step = (options.rate * (m[i]! / (1 - beta1 ** epoch))) / (Math.sqrt(v[i]! / (1 - beta2 ** epoch)) + 1e-12);
       w[i] = w[i]! - step * SCALE[i]!;
-      // Values and shares stay positive; frontier and stepping may come out either way.
-      if (i < ROLE_COUNT + 2) w[i] = Math.max(0, w[i]!);
+      // Values, height and values in hand stay positive; the other terms may come out either way.
+      if (i < P_ADVANCE) w[i] = Math.max(0, w[i]!);
     }
     const validLoss = loss(valid, w, k);
     options.onEpoch?.(epoch, loss(train, w, k), validLoss);
@@ -194,18 +249,24 @@ export const tune = (train: readonly Sample[], valid: readonly Sample[], start: 
   };
 };
 
-/** Rounds the weights the way they are written in `eval.ts`: whole values and advance, shares to three decimals. */
+/** Rounds the weights the way they are written in `eval.ts`: whole numbers, the height share to three decimals. */
 export const roundWeights = (weights: EvalWeights): EvalWeights => {
   const value = { ...weights.value };
-  for (const role of TUNED_ROLES) value[role] = Math.round(value[role]);
-  const share = (x: number) => Math.round(x * 1000) / 1000;
+  const hand = { ...weights.hand };
+  for (const role of TUNED_ROLES) {
+    value[role] = Math.round(value[role]);
+    hand[role] = Math.round(hand[role]);
+  }
   return {
     value,
-    height: share(weights.height),
-    hand: share(weights.hand),
+    height: Math.round(weights.height * 1000) / 1000,
+    hand,
     advance: Math.round(weights.advance),
     frontier: Math.round(weights.frontier),
     stepping: Math.round(weights.stepping),
+    escapes: Math.round(weights.escapes),
+    zone: Math.round(weights.zone),
+    mobility: Math.round(weights.mobility),
   };
 };
 

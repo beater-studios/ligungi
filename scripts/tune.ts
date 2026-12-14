@@ -7,12 +7,14 @@
  *   node scripts/tune.ts selfplay [--games 400] [--nodes 4000]
  *     The computer plays itself and every quiet position of each game is saved with the game's result
  *     (.tuning/positions.jsonl, appended, so runs with other seeds add up).
- *   node scripts/tune.ts fit
- *     Fits the weights of the evaluation to those results and writes them rounded (.tuning/weights.json).
- *   node scripts/tune.ts match [--pairs 200] [--nodes 8000]
+ *   node scripts/tune.ts fit [--data .tuning/positions.jsonl]
+ *     Fits the weights of the evaluation to those results and writes them rounded (.tuning/weights.json). With the rows
+ *     of scripts/komugi-label.ts, it fits them to Komugi's view of each position instead.
+ *   node scripts/tune.ts match [--pairs 200] [--nodes 8000] [--candidate-nodes <n>]
  *     Plays the new weights against the current ones (DEFAULT_WEIGHTS in packages/@ligungi/bot/src/eval.ts), each start
  *     twice with colors swapped. They are accepted only when the whole 95% interval of their score is above 50%; then
- *     the script prints them, to replace DEFAULT_WEIGHTS by hand.
+ *     the script prints them, to replace DEFAULT_WEIGHTS by hand. An evaluation slower than the current one gets fewer
+ *     nodes (--candidate-nodes, in proportion to its speed), so the match weighs it at the same time per move.
  *   node scripts/tune.ts match --draft steps [--base-draft classic]
  *     Plays a draft style (DRAFT_STYLES in packages/@ligungi/bot/src/levels.ts) against another, both sides with
  *     DEFAULT_WEIGHTS unless --candidate is given. Each side drafts in every game, in the modes with a draft.
@@ -56,6 +58,8 @@ interface Config {
   readonly seed: number;
   readonly modes: readonly Mode[];
   readonly nodes: number;
+  /** The candidate's node budget, when it differs from the base's. */
+  readonly candidateNodes: number;
   readonly maxPlies: number;
   readonly candidate: EvalWeights;
   readonly base: EvalWeights;
@@ -88,7 +92,7 @@ const startFor = (config: Config, index: number, random: () => number): Position
   return game.outcome ? first : game.position;
 };
 
-const limitsOf = (config: Config) => ({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 12, maxNodes: config.nodes });
+const limitsOf = (config: Config, nodes = config.nodes) => ({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 12, maxNodes: nodes });
 
 const selfplay = (config: Config, index: number): Outcome => {
   const random = randomFor(config.seed, index);
@@ -113,7 +117,11 @@ const matchPair = (config: Config, index: number): Outcome => {
   const random = randomFor(config.seed, index);
   const drafting = config.candidateDraft !== undefined;
   const start = drafting ? initialPosition(config.modes[index % config.modes.length]!) : startFor(config, index, random);
-  const candidate: Player = { weights: config.candidate, limits: limitsOf(config), ...(drafting ? { draft: DRAFT_STYLES[config.candidateDraft!] } : {}) };
+  const candidate: Player = {
+    weights: config.candidate,
+    limits: limitsOf(config, config.candidateNodes),
+    ...(drafting ? { draft: DRAFT_STYLES[config.candidateDraft!] } : {}),
+  };
   const base: Player = { weights: config.base, limits: limitsOf(config), ...(drafting ? { draft: DRAFT_STYLES[config.baseDraft ?? 'classic'] } : {}) };
   const first = playGame(start, { white: candidate, black: base }, randomFor(config.seed + 1, index), config.maxPlies);
   const second = playGame(start, { white: base, black: candidate }, randomFor(config.seed + 2, index), config.maxPlies);
@@ -123,9 +131,18 @@ const matchPair = (config: Config, index: number): Outcome => {
 const readWeights = (path: string): EvalWeights => {
   const raw = JSON.parse(readFileSync(path, 'utf8')) as { weights?: EvalWeights };
   const weights = raw.weights ?? (raw as EvalWeights);
-  const numbers = [weights.height, weights.hand, weights.advance, weights.frontier, weights.stepping, ...TUNED_ROLES.map((role) => weights.value?.[role])];
+  const numbers = [
+    weights.height,
+    weights.advance,
+    weights.frontier,
+    weights.stepping,
+    weights.escapes,
+    weights.zone,
+    weights.mobility,
+    ...TUNED_ROLES.flatMap((role) => [weights.value?.[role], weights.hand?.[role]]),
+  ];
   if (!numbers.every((x) => typeof x === 'number' && Number.isFinite(x))) throw new Error(`${path} does not hold a full set of weights`);
-  return { ...weights, value: { ...weights.value, marshal: 0 } };
+  return { ...weights, value: { ...weights.value, marshal: 0 }, hand: { ...weights.hand, marshal: 0 } };
 };
 
 /** Runs `count` jobs over the worker threads, one at a time per worker, and hands each outcome to `onOutcome`. */
@@ -154,13 +171,16 @@ const printWeights = (weights: EvalWeights, against: EvalWeights): void => {
   const rows: Array<[string, number, number]> = [
     ...TUNED_ROLES.map((role): [string, number, number] => [role, against.value[role], weights.value[role]]),
     ['height', against.height, weights.height],
-    ['hand', against.hand, weights.hand],
+    ...TUNED_ROLES.map((role): [string, number, number] => [`${role} (hand)`, against.hand[role], weights.hand[role]]),
     ['advance', against.advance, weights.advance],
     ['frontier', against.frontier, weights.frontier],
     ['stepping', against.stepping, weights.stepping],
+    ['escapes', against.escapes, weights.escapes],
+    ['zone', against.zone, weights.zone],
+    ['mobility', against.mobility, weights.mobility],
   ];
   for (const [name, before, after] of rows) {
-    console.log(`  ${name.padEnd(11)} ${String(before).padStart(7)} -> ${String(after).padStart(7)}  (${signed(Math.round((after - before) * 1000) / 1000)})`);
+    console.log(`  ${name.padEnd(18)} ${String(before).padStart(7)} -> ${String(after).padStart(7)}  (${signed(Math.round((after - before) * 1000) / 1000)})`);
   }
 };
 
@@ -254,6 +274,7 @@ const main = async (): Promise<void> => {
       games: { type: 'string', default: '400' },
       pairs: { type: 'string', default: '200' },
       nodes: { type: 'string' },
+      'candidate-nodes': { type: 'string' },
       modes: { type: 'string', default: 'advanced,intermediate,beginner' },
       seed: { type: 'string', default: '1' },
       workers: { type: 'string' },
@@ -297,11 +318,13 @@ const main = async (): Promise<void> => {
     runFit(values.data, values.out ?? WEIGHTS, own, Number(values.epochs), Number(values.rate), Number(values.patience));
     return;
   }
+  const nodes = Number(values.nodes ?? (command === 'match' ? 8000 : 4000));
   const config: Config = {
     command,
     seed: Number(values.seed),
     modes,
-    nodes: Number(values.nodes ?? (command === 'match' ? 8000 : 4000)),
+    nodes,
+    candidateNodes: Number(values['candidate-nodes'] ?? nodes),
     maxPlies: Number(values['max-plies']),
     candidate: command !== 'match' ? own : values.candidate ? readWeights(values.candidate) : candidateDraft ? DEFAULT_WEIGHTS : readWeights(WEIGHTS),
     base: values.base ? readWeights(values.base) : DEFAULT_WEIGHTS,

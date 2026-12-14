@@ -103,7 +103,8 @@ describe('bot', () => {
     ] as const) {
       const random = seeded(level * 11);
       const game = new Game(initialPosition(mode));
-      for (let ply = 0; ply < 120 && !game.outcome; ply++) game.play(chooseMove(game.position, level, { random, limits: fixed(1) }));
+      // Two plies: at one, level 4 cannot see a quiet mate coming and a game may end in a few moves.
+      for (let ply = 0; ply < 120 && !game.outcome; ply++) game.play(chooseMove(game.position, level, { random, limits: fixed(2) }));
       expect(game.moves.length).toBeGreaterThan(10);
     }
   }, 180_000);

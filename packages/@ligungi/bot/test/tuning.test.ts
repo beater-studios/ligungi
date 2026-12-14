@@ -29,9 +29,12 @@ const OTHER: EvalWeights = {
   value: { ...DEFAULT_WEIGHTS.value, general: 950, soldier: 100, tactician: 380 },
   height: 0.2,
   advance: 6,
-  hand: 0.8,
+  hand: { ...DEFAULT_WEIGHTS.hand, general: 700, lieutenant: 500, soldier: 90 },
   frontier: 12,
   stepping: -7,
+  escapes: 30,
+  zone: -40,
+  mobility: 12,
 };
 
 describe('tuning', () => {

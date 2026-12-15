@@ -46,7 +46,8 @@ describe('lessons', () => {
         expect(shortest(exercise, exercise.par + 1), exercise.id).toBe(exercise.par);
       }
     }
-  });
+    // Solves every exercise by search, which takes several seconds on a slower machine (as in CI, under coverage).
+  }, 60_000);
 
   // Mate exercises follow the tsume convention, but a move that leaves the defender no move at all wins at once, so the
   // exercise takes it too: mate-corner has two such moves that attack nothing.

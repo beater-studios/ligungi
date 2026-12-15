@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-14
+
+### Changed
+
+- Node 24.24.0, a security release, in the server image and as the minimum version to develop the project.
+
 ## [0.20.0] - 2026-12-14
 
 ### Added
@@ -18,7 +24,6 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
-- Node 24.24.0, a security release, in the server image and as the minimum version to develop the project.
 - Mate puzzles also take a move that does not attack the Marshal when it forces mate just as fast, such as a piece that shuts the Marshal in before the mate, in the puzzle page, Storm, Streak and Racer. These moves are found once, when the puzzles are made, since proving one while you play could take minutes; 23 mates had one.
 - Profiles call a game in progress by correspondence what it is, with whose move it is, instead of marking it live.
 - A game without a clock counts as played live only while a move came in the last 10 minutes: Gungi TV, the home page's live games, the count of games being played and who is playing now leave it out after that, so one its players left no longer stays there for good, nor keeps them out of the Arena. Pages left open drop it at that moment too.
@@ -743,7 +748,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/beater-studios/ligungi/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/beater-studios/ligungi/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/beater-studios/ligungi/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/beater-studios/ligungi/compare/v0.18.1...v0.18.2

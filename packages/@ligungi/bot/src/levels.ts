@@ -20,6 +20,7 @@ import {
   type Tower,
 } from '@ligungi/engine';
 import { VALUE, evaluate, evaluateForSideToMove } from './eval.ts';
+import { matesWithin } from './mate.ts';
 import { Searcher, type Random, type SearchLimits } from './search.ts';
 
 export type BotLevel = 1 | 2 | 3 | 4 | 5;
@@ -207,13 +208,32 @@ const starterAfter = (position: Position, color: Color): Color => {
  */
 const EXPOSURE_LIMIT = 150;
 
+/** The position play would start from if `color` declared done now. */
+const playStart = (position: Position, color: Color): Position => ({
+  ...position,
+  phase: 'play',
+  draftDone: { white: true, black: true },
+  turn: starterAfter(position, color),
+});
+
+/**
+ * Whether the opponent, moving first, would mate at once if `color` ended the draft now. The quiescence search of
+ * `exposure` only sees captures, and a mate can come from a stack or a drop: a reported game ended at once with the
+ * General stacking next to the Marshal. Checked once per decision to end the draft, not in `reaction`, which weighs
+ * dozens of placements a turn.
+ */
+const matedAtStart = (position: Position, color: Color): boolean => {
+  const start = playStart(position, color);
+  return start.turn !== color && matesWithin(start, 1);
+};
+
 /**
  * What `color` leaves open if the draft ended with this board: what the opponent wins at once by captures (a quiescence
  * search), `Infinity` with `color`'s Marshal attacked, and 0 when `color` moves first, as it answers what is open itself.
  * A first player's done leaves the draft to the second, so it is weighed as if play started now.
  */
 const exposure = (position: Position, color: Color, random: Random): number => {
-  const start: Position = { ...position, phase: 'play', draftDone: { white: true, black: true }, turn: starterAfter(position, color) };
+  const start = playStart(position, color);
   if (start.turn === color) return 0;
   if (isMarshalAttacked(start, color)) return Infinity;
   return new Searcher({ timeMs: Infinity, maxDepth: 1 }, random).quiescence(start) - evaluateForSideToMove(start);
@@ -270,15 +290,20 @@ const draftMove = (position: Position, moves: readonly Move[], random: Random, d
   if (done && (ready || cutting)) {
     // With pieces left to place, done waits until nothing is left open, and the next placement closes what it can. When
     // no placement closes anything, more pieces would only be more targets: the draft ends.
-    const open = drops.length === 0 ? 0 : exposure(position, color, random);
+    const mated = drops.length > 0 && matedAtStart(position, color);
+    const open = drops.length === 0 ? 0 : mated ? Infinity : exposure(position, color, random);
     if (open <= EXPOSURE_LIMIT) return done;
     let best: Move | undefined;
     let least = open;
-    // A style that never stacks keeps to empty squares here too.
-    const repairs = style.stack > 0 ? drops : drops.filter((m) => position.board[m.to]!.length === 0);
-    for (const move of shuffle(repairs, random).slice(0, REPAIR_SAMPLE)) {
-      const left = exposure(applyMove(position, move), color, random);
+    // A style that never stacks keeps to empty squares here too, unless only a stack stops a mate.
+    const repairs = style.stack > 0 || mated ? drops : drops.filter((m) => position.board[m.to]!.length === 0);
+    // A lost Marshal is worth weighing every placement for, until one leaves little open; anything less, a sample.
+    const tried = shuffle(repairs, random);
+    for (const move of open === Infinity ? tried : tried.slice(0, REPAIR_SAMPLE)) {
+      const after = applyMove(position, move);
+      const left = mated && matedAtStart(after, color) ? Infinity : exposure(after, color, random);
       if (left < least) [best, least] = [move, left];
+      if (open === Infinity && least <= EXPOSURE_LIMIT) break;
     }
     return best ?? done;
   }

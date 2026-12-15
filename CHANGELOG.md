@@ -4,6 +4,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-14
+
+### Fixed
+
+- The computer no longer ends the draft leaving the opponent, who moves first, a mate in one when a placement would stop it. It only looked at what the opponent could capture, so a mate by stacking a piece next to its Marshal went unseen.
+
 ## [0.20.1] - 2026-12-14
 
 ### Changed
@@ -748,7 +754,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.20.2...HEAD
+[0.20.2]: https://github.com/beater-studios/ligungi/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/beater-studios/ligungi/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/beater-studios/ligungi/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/beater-studios/ligungi/compare/v0.18.2...v0.19.0

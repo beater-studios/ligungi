@@ -152,7 +152,6 @@ export const safety = (position: Position): Readonly<Record<Color, Safety>> => {
   // such as "__proto__" write outside it.
   const reachedWhite = new Uint8Array(position.board.length);
   const reachedBlack = new Uint8Array(position.board.length);
-  const reached = (color: Color): Uint8Array => (color === 'white' ? reachedWhite : reachedBlack);
   const mobility: Record<Color, number> = { white: 0, black: 0 };
   position.board.forEach((tower, square) => {
     const top = tower[tower.length - 1];
@@ -160,7 +159,7 @@ export const safety = (position: Position): Readonly<Record<Color, Safety>> => {
     const squares = reachableSquares(position, square);
     reach.push({ color: top.color, squares });
     mobility[top.color] += squares.length;
-    const marks = reached(top.color);
+    const marks = top.color === 'white' ? reachedWhite : reachedBlack;
     for (const to of squares) marks[to] = 1;
     if (top.role === 'marshal') marshal[top.color] = { square, squares };
   });
@@ -168,13 +167,14 @@ export const safety = (position: Position): Readonly<Record<Color, Safety>> => {
     const own = marshal[color];
     if (own === undefined) return { escapes: 0, zone: 0, mobility: mobility[color] };
     const enemy = opposite(color);
+    const enemyReached = enemy === 'white' ? reachedWhite : reachedBlack;
     const near = (square: number) => Math.abs(fileOf(square) - fileOf(own.square)) <= 1 && Math.abs(rankOf(square) - rankOf(own.square)) <= 1;
     let zone = 0;
     for (const entry of reach) if (entry.color === enemy) for (const to of entry.squares) if (near(to)) zone++;
     let escapes = 0;
     for (const to of own.squares) {
       const top = position.board[to]![position.board[to]!.length - 1];
-      if (!reached(enemy)[to] && (!top || top.color === color)) escapes++;
+      if (!enemyReached[to] && (!top || top.color === color)) escapes++;
     }
     return { escapes, zone, mobility: mobility[color] };
   };

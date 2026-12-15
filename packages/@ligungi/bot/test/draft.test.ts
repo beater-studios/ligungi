@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { Game, initialPosition, opposite, reachableSquares, relativeRank, topOf, type Color, type Position, type Role } from '@ligungi/engine';
-import { DEFAULT_WEIGHTS, DRAFT_STYLES, chooseMove, type DraftStyle } from '../src/index.ts';
+import { Game, initialPosition, opposite, parseFen, reachableSquares, relativeRank, topOf, type Color, type Position, type Role } from '@ligungi/engine';
+import { DEFAULT_WEIGHTS, DRAFT_STYLES, chooseMove, matesWithin, type DraftStyle } from '../src/index.ts';
 import { playGame } from '../src/tuning.ts';
 
 const seeded = (seed: number) => () => {
@@ -90,6 +90,21 @@ describe('draft styles', () => {
     // Drawing among all drops alike, the General went down in every draft and the four Soldiers in a third.
     expect(sides.filter((side) => side.general > 0).length).toBeLessThan(sides.length / 2);
     expect(sides.reduce((sum, side) => sum + side.soldiers, 0) / sides.length).toBeGreaterThan(2);
+  }, 60_000);
+
+  // A reported game: White declared done, and the computer, with pieces in hand, declared done too, leaving White a mate
+  // in one by stacking the General next to its Marshal (e3e8=), which a search for captures does not see.
+  it('never ends the draft into a mate in one that a placement could stop', () => {
+    const reported = parseFen('1rrtm4/1g1kl1jcj/ppnp1pssf/9/9/9/2FS(PG)(PN)1(PSN)1/2AJFJ1L1/2R1MPR2 b N2YCAKT2n2yf2a advanced dw w');
+    expect(matesWithin({ ...reported, phase: 'play', draftDone: { white: true, black: true }, turn: 'white' }, 1)).toBe(true);
+    for (const level of [1, 3, 5] as const) {
+      for (const seed of [1, 2, 3]) {
+        const random = seeded(seed);
+        const game = new Game(reported);
+        while (game.position.phase === 'draft') game.play(chooseMove(game.position, level, { random }));
+        expect(matesWithin(game.position, 1), `level ${level}, seed ${seed}`).toBe(false);
+      }
+    }
   }, 60_000);
 
   it('answers the opponent when reacting: fewer pieces left to capture, more threats of its own', () => {

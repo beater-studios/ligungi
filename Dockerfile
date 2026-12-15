@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
 # Git commit of the build; .git is not in the context, so the deploy passes it in.
 ARG LIGUNGI_COMMIT=dev
 # Public site token of Cloudflare Web Analytics; empty means no analytics and no cookie notice. It is sent to every
@@ -20,7 +20,7 @@ COPY scripts ./scripts
 COPY docs/rules.md ./docs/rules.md
 RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
 
-FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
 ARG LIGUNGI_COMMIT=dev
 LABEL org.opencontainers.image.title="ligungi" \
       org.opencontainers.image.source="https://github.com/beater-studios/ligungi" \

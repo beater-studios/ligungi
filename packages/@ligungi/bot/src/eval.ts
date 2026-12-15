@@ -148,7 +148,11 @@ export interface Safety {
 export const safety = (position: Position): Readonly<Record<Color, Safety>> => {
   const reach: Array<{ readonly color: Color; readonly squares: readonly number[] }> = [];
   const marshal: Partial<Record<Color, { readonly square: number; readonly squares: readonly number[] }>> = {};
-  const reached: Record<Color, Uint8Array> = { white: new Uint8Array(position.board.length), black: new Uint8Array(position.board.length) };
+  // One array per side, picked by comparing the color: indexing an object by a piece's color would let a crafted color
+  // such as "__proto__" write outside it.
+  const reachedWhite = new Uint8Array(position.board.length);
+  const reachedBlack = new Uint8Array(position.board.length);
+  const reached = (color: Color): Uint8Array => (color === 'white' ? reachedWhite : reachedBlack);
   const mobility: Record<Color, number> = { white: 0, black: 0 };
   position.board.forEach((tower, square) => {
     const top = tower[tower.length - 1];
@@ -156,7 +160,8 @@ export const safety = (position: Position): Readonly<Record<Color, Safety>> => {
     const squares = reachableSquares(position, square);
     reach.push({ color: top.color, squares });
     mobility[top.color] += squares.length;
-    for (const to of squares) reached[top.color][to] = 1;
+    const marks = reached(top.color);
+    for (const to of squares) marks[to] = 1;
     if (top.role === 'marshal') marshal[top.color] = { square, squares };
   });
   const of = (color: Color): Safety => {
@@ -169,7 +174,7 @@ export const safety = (position: Position): Readonly<Record<Color, Safety>> => {
     let escapes = 0;
     for (const to of own.squares) {
       const top = position.board[to]![position.board[to]!.length - 1];
-      if (!reached[enemy][to] && (!top || top.color === color)) escapes++;
+      if (!reached(enemy)[to] && (!top || top.color === color)) escapes++;
     }
     return { escapes, zone, mobility: mobility[color] };
   };

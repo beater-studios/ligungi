@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- 83 puzzles at the Advanced level, from games Komugi played against itself: 48 mates, from mate in 1 to mate in 3, and 35 that win material.
+
 ## [0.20.2] - 2026-12-14
 
 ### Fixed

@@ -12,7 +12,7 @@ import * as ort from 'onnxruntime-web';
 import { encodeStatesBatch, runOrtBatch, type OrtModule, type OrtSession } from '@komugi-ai/engine';
 import { Game as KomugiGame, RepetitionRule, boardFromFen } from '@komugi-ai/engine/rules';
 import { KOMUGI_RULES, komugiFen, komugiPlays, type KomugiPosition } from '../apps/web/src/komugi/bridge.ts';
-import { applyMove, findMarshal, legalMoves, moveToString, type Move, type Position } from '../packages/@ligungi/engine/src/index.ts';
+import { applyMove, findMarshal, hasLegalMove, legalMoves, moveToString, type Move, type Position } from '../packages/@ligungi/engine/src/index.ts';
 
 const ASSETS = 'apps/web/public/komugi';
 /** The most positions the runtime evaluates in one call. */
@@ -98,7 +98,7 @@ export interface KomugiChoice {
 export const komugiChoices = async (komugi: Komugi, position: Position): Promise<KomugiChoice[]> => {
   const moves = legalMoves(position);
   const after = moves.map((move) => applyMove(position, move));
-  const open = after.flatMap((next, index) => (findMarshal(next, next.turn) !== undefined && legalMoves(next).length > 0 ? [index] : []));
+  const open = after.flatMap((next, index) => (findMarshal(next, next.turn) !== undefined && hasLegalMove(next) ? [index] : []));
   const opponent = await komugi.scores(open.map((index) => after[index]!));
   const scoreOf = new Map(open.map((index, i) => [index, 1 - opponent[i]!]));
   return moves

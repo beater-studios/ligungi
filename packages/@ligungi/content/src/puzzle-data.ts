@@ -1120,8 +1120,20 @@ export const PUZZLES: readonly Puzzle[] = [
     quiet: [[], ['c3b2']],
   },
   { id: '02b83a83', fen: 'm8/5(af)2(kp)/1(ps)(pr)5f/6(pyt)2/3C3c1/9/(PY)8/(RA)1(KN)2(APJ)3/2M1(TPF)4 b - advanced p w', line: ['b7d5x'], kind: 'material' },
+  {
+    id: '02bf837d',
+    fen: '3p1m3/1t(acF)1(rfy)(sn)(rpk)1j/f1NN4p/6n2/S6K1/2R4(Ty)1/R(PJ)1(PJ)(Pl)L(PA)2/1Y3M1A1/1Y7 w Gja advanced p w',
+    line: ['d3e3x'],
+    kind: 'material',
+  },
   { id: '0499a723', fen: '1(yt)5(rr)1/k1m6/4s2pn/1p4a2/9/9/4(PPg)1P1(NKJ)/3y1n1F1/(YC)2M3(TJ)1 b - advanced p w', line: ['e3d2='], kind: 'mate' },
   { id: '055f3159', fen: '3(rpf)2y2/1S4km1/p1y2(pa)f(pj)(sr)/3n5/8s/9/8F/4(PC)4/1(YA)3M(RPJ)2 b - advanced p w', line: ['c7b8x'], kind: 'material' },
+  {
+    id: '065e2470',
+    fen: 'y2rm1nt1/j(pfs)a1p1(pc)1k/2nr1(ng)p2/9/9/P2S5/1N(YN)1(FCG)(PAl)P(SF)a/5R1JN/5M2(TR) b JYAKjsyf advanced p w',
+    line: ['f3e3x'],
+    kind: 'material',
+  },
   { id: '06e84533', fen: '9/2c1m4/(sp)4(pp)1(yf)1/2n4(py)1/1n4nk1/4F2(aj)1/9/6t2/(YFR)M(PC)6 b - advanced p w', line: ['b5b3'], kind: 'mate' },
   {
     id: '07e2cdb5',
@@ -1131,12 +1143,19 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'ibDF4tDi', ply: 104 },
   },
   {
+    id: '0a6703ad',
+    fen: '2(fm)asf1(cp)1/rp2p3r/3a3(PtT)1/1(Njn)6p/8y/4(nR)1(jS)2/2(PF)1P1A2/1(KYL)M2n3/1R7 b YA advanced p w',
+    line: ['b6b2x'],
+    kind: 'material',
+  },
+  {
     id: '0b2d533f',
     fen: '4m4/1f1f(pp)(ps)3/9/6(NR)2/G3J1(Jyn)2/4(pk)4/2PR1P(TFC)2/4Y4/1gFM1P3 b 2S2NY2AKl2jsn2ryc2at advanced p w',
     line: ['b1c1='],
     kind: 'mate',
     source: { game: 'xnVqJCW6', ply: 45 },
   },
+  { id: '0b4198aa', fen: '6r2/1p5my/2ft2(Caj)p1/6(nj)1(py)/3G(PsS)4/Y4N1J1/1(PP)2(FY)4/1L2A4/4M2T1 b Ka advanced p w', line: ['g7e5x'], kind: 'material' },
   {
     id: '0f1c3fe7',
     fen: '2(ns)(rpj)mrn2/5s1y1/1k(pyl)(fat)(pjn)f3/7(JL)1/6p2/2N6/1M2(PP)(PRS)3/2(RNK)(YC)T(YAF)3/9 w GJ advanced p w',
@@ -1145,6 +1164,12 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'eiJVsSwi', ply: 72 },
   },
   { id: '0f7ff3a4', fen: 'yyt2mr2/3a1gc1k/s5fsf/9/9/9/SP2S1l2/C2L1(JG)J1A/2T2MYY1 w 2N2R2F3PAK2j3nr4pa advanced p w', line: ['f2f8='], kind: 'mate' },
+  {
+    id: '10f44578',
+    fen: 'r2m2f2/p(krj)fp1c1p1/1j(ntG)spy3/4(TNg)A(nN)R1/9/A1J2K3/S(PS)JF1PP(YF)1/3C1RLN1/3M5 w Ya advanced p w',
+    line: ['c7d8='],
+    kind: 'mate',
+  },
   {
     id: '11440431',
     fen: '4t4/3(ps)1(pm)3/4f(pg)3/3(pj)5/3(yl)3n1/9/9/5FP2/4PM3 b nca advanced p w',
@@ -1208,6 +1233,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
     source: { game: 'ibDF4tDi', ply: 94 },
   },
+  {
+    id: '2396f4a5',
+    fen: '3mt4/1a(rc)1(yfn)3(pps)/ls2f2np/9/9/7S1/PPS(FJ)1(PK)(FJ)(PY)N/5C3/1R2TM3 b GL2NRY2Ag2jnrypak advanced p w',
+    line: ['a7f2='],
+    kind: 'mate',
+  },
   { id: '24ae443f', fen: '9/1m7/7(ppr)1/3f1(PK)3/1(fsj)7/9/2M5p/c8/5(YP)1y1 b - advanced p w', line: ['b5d3'], kind: 'mate' },
   {
     id: '24fe1fec',
@@ -1223,7 +1254,32 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'ZvZfUDNm', ply: 34 },
   },
+  { id: '29f11f9a', fen: '4m4/N6ly/2ff5/2s2(pcG)1np/1N1r(kSj)4/1Y(PPM)6/5(PNn)R2/4(PFs)4/6T2 b - advanced p w', line: ['f3f6x'], kind: 'material' },
+  {
+    id: '2a0db6f6',
+    fen: '1fm4t1/3c2s2/1(njL)2(GS)(Ny)(Np)Np/k4y1J1/9/R2(PJ)3P1/1sn1(PS)(Tg)2F/7(AM)1/3(RY)Y4 w - advanced p w',
+    line: ['e7d8='],
+    kind: 'mate',
+  },
+  {
+    id: '2aab0269',
+    fen: '2y1r2t1/py(kf)c1m1(pp)j/1p1(CGF)3f1/4(YNg)2s1/9/4(Js)4/(PK)1PY2(FT)NP/1n1(APA)1(Sn)3/3M1R3 w Nj2a advanced p w',
+    line: ['d7e6x'],
+    kind: 'material',
+  },
+  {
+    id: '2e85dbfe',
+    fen: '3m3ty/k(pj)(rrf)(cn)1a2g/f1n1p3p/9/9/9/R(FYS)(PAC)1(Pl)TN(PN)(FN)/3S5/4M3Y w GL2JRPAKj2snypa advanced p w',
+    line: ['c3e3x'],
+    kind: 'material',
+  },
   { id: '338a214e', fen: '6m2/3(pr)5/4f3(sr)/9/9/5j3/p2(YA)2M2/7(pa)1/9 w - advanced p w', line: ['g3f4x'], kind: 'material' },
+  {
+    id: '34f4899d',
+    fen: '5r3/p(yy)(kfN)c2(ftG)(ppm)1/1p1C3j1/4(YN)4/6(Fs)1T/4J1N2/(PK)1(PM)1A4/3(APj)1(Sn)1FP/1Yn2R3 b 2a advanced p w',
+    line: ['h8g8x'],
+    kind: 'material',
+  },
   { id: '35dbe606', fen: '5(tp)3/2(yC)3N2/3m4(pr)/4s4/J1P3R2/3k1P3/2S1(FYL)4/7(KN)1/1(TPF)1M4(YP) w - advanced p w', line: ['e3e6='], kind: 'mate' },
   { id: '38e4fe76', fen: '1(yg)1rmtr1y/(aj)2kcj2a/ppfp3sf/9/9/9/l2S(NAG)1PFF/KJ2J1(CL)2/RT1MRY3 w 2NY3PAs3np advanced p w', line: ['e3e8='], kind: 'mate' },
   {
@@ -1248,7 +1304,20 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'aVTr2k43', ply: 85 },
   },
   { id: '40dd9254', fen: 'P3A4/9/9/9/7(kf)1/mp4p2/8p/2M6/4(TPF)2t1 w - advanced p w', line: ['e1h1x'], kind: 'material' },
+  {
+    id: '4108336d',
+    fen: '3y1m3/2r1aj2c/3n(pl)snpf/9/7t1/9/(PJ)1(FYJ)(PAg)S(PN)ST1/3RM3L/1YR6 w G2NFPAKsnryfak advanced p w',
+    line: ['c3d3x'],
+    kind: 'material',
+  },
   { id: '45c0a3f8', fen: '9/6l2/9/1(tR)7/9/4(PPM)4/5P3/2F6/2m6 w - advanced p w', line: ['e4c2='], kind: 'mate', source: { game: 'aVTr2k43', ply: 251 } },
+  {
+    id: '46953070',
+    fen: 'r1t5r/s(fj)1y(ya)mck1/1f1(nl)1npp1/9/9/5(Na)S1N/(FR)(PC)(NT)(PL)1S(PFg)1P/1A1Y2JK1/2J3M(YR)1 b Ajs advanced p w',
+    line: ['g3g2='],
+    kind: 'mate',
+  },
+  { id: '46e5c173', fen: '9/c8/6t2/2(Ap)6/1(Yl)1p2(Sm)2/P3M4/9/1P7/3P1(Rn)3 b - advanced p w', line: ['b5d5='], kind: 'mate' },
   {
     id: '48265d6a',
     fen: '2(nsk)(rpj)m(rsa)(nnj)2/9/1R1fpf(py)S1/9/1(TN)(pl)6/8g/6(SN)(PR)1/6(FY)(PPC)1/6FM1 b GL2JNY2AKcat advanced p w',
@@ -1256,8 +1325,26 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'oqadiWrx', ply: 50 },
   },
+  {
+    id: '489e2d57',
+    fen: 'r2m1f1y1/j(kr)f(ps)1c1p1/p1(nta)1p4/4(Tsn)1n2/2l6/A2J1K3/S(PSN)1(FJN)1(PA)P(YFR)1/3C1RLN1/3M5 w GYgja advanced p w',
+    line: ['b3e6x'],
+    kind: 'material',
+  },
   { id: '4a464718', fen: '8(yt)/2y(kf)ma3/(pj)2(prj)4(nr)/5l1p1/9/1s3N1P1/(SR)2Y5/(JNG)4K(CPS)1(AAR)/3M5 w - advanced p w', line: ['f4f6x'], kind: 'material' },
   { id: '4aab0caf', fen: '3m4(yt)/3(kf)5/3(py)4(nr)/7p1/9/9/(SRN)5j2/6(CPS)1(AAR)/M2r5 w - advanced p w', line: ['g2g3x'], kind: 'material' },
+  {
+    id: '4afc6fbc',
+    fen: 'p2cr4/2(kfN)3(ft)(ppm)1/1p(yya)(CN)3j1/9/3(YJ)1A(Fs)2/6N1T/P1(PM)Y5/3(APj)1S1FP/2K1n1R2 w a advanced p w',
+    line: ['c8c7x'],
+    kind: 'material',
+  },
+  {
+    id: '4b89c355',
+    fen: '6(nl)2/1y(cs)1(ty)(pm)(pn)(pn)1/1(fs)3(pr)1fr/9/4S1(Ag)2/JNR1P1j2/2P(NL)1(Fj)Y(PF)1/4(PNA)CTK1/Y1R2M3 w G2ak advanced p w',
+    line: ['d3f3x'],
+    kind: 'material',
+  },
   {
     id: '5110efd1',
     fen: '1mf6/1(ppt)(fa)6/j1(pn)6/2j6/1(pcn)7/1(syL)7/(YG)2(PP)1(PSY)3/6(PCK)2/4(RTA)M(FF)2 w 2J2NRglnak advanced p w',
@@ -1273,6 +1360,13 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'WT58zvXV', ply: 157 },
   },
   {
+    id: '56a24a67',
+    fen: '3p1ml2/1t(ac)1(rfy)s(rpk)1j/f1(NF)s(CN)1y1(pn)/9/9/2R6/(RS)(PJ)1(PN)P(FS)(PA)1T/JY3M1A1/1Y7 w GLKj2na advanced p w',
+    line: ['e7f8='],
+    kind: 'mate',
+  },
+  { id: '597da890', fen: '1(pc)7/5fp1t/5A(pn)r1/(pL)2(Jkm)3r1/5T3/1RF6/1(RM)1P5/F8/3a3P1 b - advanced p w', line: ['d6a6x'], kind: 'material' },
+  {
     id: '5a74a12d',
     fen: 'mc5g1/plyy5/1f1rr2n(ppp)/5N3/9/9/K1(FP)(YPA)5/G5CPL/P7M b 2J2S2N2RYFAT2j2s2nf2akt advanced p w',
     line: ['b8h2='],
@@ -1286,6 +1380,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
   },
   { id: '5cccfae5', fen: '3m4y/2(lj)4cj/(pg)1p1nL1pn/6k2/9/9/2PS3(SF)1/AG1JJ2CK/RYTM2R2 b 3NYF3PAn2ry2fp2at advanced p w', line: ['g6f7x'], kind: 'material' },
+  {
+    id: '5f49ab66',
+    fen: '5m3/2a1(FGc)1(rp)j1/1f(Ntj)(Np)2s2/3L2(Ak)np/7K1/S1(RJR)4(Ty)1/1P1P(PJ)1P2/4M2A1/1YY6 b a advanced p w',
+    line: ['c7c4x'],
+    kind: 'material',
+  },
   {
     id: '600ab24a',
     fen: '9/4(pG)4/2S2(fJ)2m/1l7/9/8K/2(FRM)1TP3/2P4A1/8P w - advanced p w',
@@ -1307,6 +1407,7 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'Gn6dmCZr', ply: 76 },
   },
+  { id: '645e667c', fen: '6r2/1N2(FGc)1pm1/3(kNM)4p/9/(af)2p(St)1j2/9/5n3/9/1P3s3 w - advanced p w', line: ['d7e8x'], kind: 'material' },
   {
     id: '668b9e01',
     fen: '2(py)1mj2G/2l(fsg)cj3/4pn3/4(ra)2J1/1(RL)Y3(KJ)2/1YP6/5(AR)3/3N2P2/4(PT)MF2 w - advanced p w',
@@ -1314,8 +1415,15 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'Hx8myo9g', ply: 87 },
   },
+  {
+    id: '69228410',
+    fen: '2p1rm3/2r1j1(cf)2/pk1y1s2(py)/4ts3/1(JR)2(an)2(jg)1/2C2n3/1G3A2(YM)/3P(nF)2(SP)1/1P6Y b - advanced p w',
+    line: ['h5h2='],
+    kind: 'mate',
+  },
   { id: '69299242', fen: '4f4/9/5m2M/4T4/p8/2P3p2/9/8(KC)/(RP)5(RF)2 b - advanced p w', line: ['f7e6x'], kind: 'material' },
   { id: '69d659d3', fen: '9/9/6(FR)2/5P2m/4Y1(JM)2/9/9/(PP)7p/9 w - advanced p w', line: ['g7i7'], kind: 'mate', source: { game: '83goUH4g', ply: 322 } },
+  { id: '6bd79f05', fen: '5rmY1/5r2p/P1(Na)1(Rn)4/1f1(Np)2T(fy)(Np)/1J4nR1/1F5(sl)1/aP1P2g2/9/8M b - advanced p w', line: ['g3h2'], kind: 'mate' },
   {
     id: '6be734e7',
     fen: '1mf6/1(pp)(fa)6/(srr)1(pn)6/9/1p7/1(syc)7/(YLG)2(PPS)1(PSY)3/6(PCK)2/4(RTA)M(FF)2 w 2J2NRgl2j2nakt advanced p w',
@@ -1330,6 +1438,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
   },
   { id: '6fb42659', fen: '1m3(yk)(rn)2/1c4(pfs)2/M5(ft)2/9/7F1/9/(YR)8/2(KPF)4j1/2(YP)6 w - advanced p w', line: ['a7b8='], kind: 'mate' },
+  {
+    id: '701f000b',
+    fen: '1rt1y3p/1ycmf(nY)3/1(rNG)sp2p2/p3(agM)2(kS)f/2l1(Yn)4/4(Psj)1P2/1F4N(FS)(PP)/1(NJ)2J2T1/2(Ra)3(RK)2 w - advanced p w',
+    line: ['b7c8='],
+    kind: 'mate',
+  },
   { id: '702a762f', fen: '2tm1yr1r/gj1nlca1j/2p(sG)1pf2/9/9/9/P1N1PF1P1/AL1K3A1/TYRM4Y w 2J2S2NRFPCs2nyf2pak advanced p w', line: ['d7d8='], kind: 'mate' },
   { id: '7157a693', fen: '6A1(yt)/3(kf)5/2S(py)4(nr)/3N3A1/3m5/9/(SR)1r6/M5(CPR)2/9 b - advanced p w', line: ['d5d6x'], kind: 'material' },
   { id: '73ada8b1', fen: 'yy2m(tk)1r1/ga1p1ajcj/n1Lnfsn1s/9/9/9/l1SSFN1PP/2A(JT)(GF)J1C1/4M1RYR w NY2PAKr3p advanced p w', line: ['c7d8='], kind: 'mate' },
@@ -1340,11 +1454,25 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
   },
   {
+    id: '780bed05',
+    fen: '8a/1p1p2(fm)2/(ft)1(pr)1n4/1n1n1(ypF)1(aS)1/4(jy)(Ns)1K1/2(sSJ)2(TYg)3/PPR3P2/1F1A2M2/2Y6 w - advanced p w',
+    line: ['c4f4x'],
+    kind: 'material',
+  },
+  {
     id: '789c4df6',
     fen: '7(fya)m/3(fsj)1(tL)(pck)(lC)1/2(pp)2KF1n/8G/9/7F1/2RNP(PN)3/1Y1(TS)(PJJ)1R2/4MP3 w SNY2A2nya advanced p w',
     line: ['A*i6'],
     kind: 'mate',
     source: { game: 'HWHDpyH4', ply: 60 },
+  },
+  { id: '78cee8f1', fen: '1f6S/2p1k4/2p(fG)5/1m3Y2P/9/2(CM)3(PR)1(NKF)/1S7/1N6R/2n6 w - advanced p w', line: ['d7c7='], kind: 'mate' },
+  { id: '7bb33441', fen: '9/2t6/J1(pJN)p5/3r(KC)4/j1(pYm)1A4/1Pn6/3c1F1(Ppj)1/9/4YF2(PM) b - advanced p w', line: ['c5c7x'], kind: 'material' },
+  {
+    id: '7c264eb7',
+    fen: '2r6/3m1(fky)1(yp)1/2(ptj)3(sf)2/4(pj)3(pN)/6r1A/4R(NnL)3/1(YJ)5(PC)(PA)/KF(PTM)(RP)5/5(Fa)3 b a advanced p w',
+    line: ['c7f4x'],
+    kind: 'material',
   },
   {
     id: '7e42604c',
@@ -1353,13 +1481,28 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
   },
   { id: '7ef60da2', fen: '9/3(kp)5/1(pr)2f2(npj)(nr)/J5m2/9/6MR1/(FY)(PY)4(TP)2/5c3/9 b - advanced p w', line: ['h7h4='], kind: 'mate' },
+  {
+    id: '808f1751',
+    fen: '6(nl)2/1y(cs)1(ty)(pm)(pn)(pn)1/1(fs)3(pr)1fr/9/4S1(Ag)2/JNR1Pj3/2P(NL)1(Fj)Y(PF)1/4(PNA)CTK1/Y1R2M3 b G2ak advanced p w',
+    line: ['f3f2='],
+    kind: 'mate',
+  },
   { id: '816327f7', fen: '1ty2my2/1g1ja1cka/3(nG)1nfn1/9/9/9/1SP2(Sl)1FP/J1A1JLAC1/R3RM3 b 3N2YF2PKTj2s2rf4p advanced p w', line: ['f3f2='], kind: 'mate' },
+  {
+    id: '81c7c5ef',
+    fen: '1r2m4/p(ps)1c(yfp)1y2/sn2j1(fja)(rn)p/9/6(SaA)2/2S2G3/1(PK)1NR(PP)Y(FF)N/4(JN)1M(CY)1/1(PL)T6 b JAgk advanced p w',
+    line: ['g7g5x'],
+    kind: 'material',
+  },
   {
     id: '82b087e2',
     fen: '1r1m1r3/2a(jk)(jff)l3/(ss)2ntpp(ny)(py)/9/9/9/g1(NF)(PA)1P1S1/(AK)3(CR)4/3M(YJ)1(RF)(YJ)(TS) w 2Pp advanced p w',
     line: ['c3a3x'],
     kind: 'material',
   },
+  { id: '83164732', fen: '6rm1/1p6y/2ft2(CaG)p1/6(nj)1(py)/4s2J1/Y4N3/1(PP)2(FYj)4/1L2A4/4M2T1 b Ka advanced p w', line: ['e3e2='], kind: 'mate' },
+  { id: '83eda8dd', fen: '3f3a1/1m7/4t1A1y/fp7/8P/3(rY)3s1/2(yj)1s4/5rkP1/3M3F1 b - advanced p w', line: ['e3d2'], kind: 'mate' },
+  { id: '8534ee97', fen: 'Nfc2pp1p/(Nm)1t(fr)5/1(jG)3SP2/5S1M1/2nP5/9/2s6/3a5/5(aA)F2 b Y advanced p w', line: ['a8b7x'], kind: 'material' },
   {
     id: '85e89d54',
     fen: '2p1m1(pp)2/3(ftl)1(fy)3/4(pc)4/8N/9/2n1n4/5P(PYR)(ssj)(Sy)/5(PCM)3/5F1(Far)1 w GLJ2NRY2AKTjnrak advanced p w',
@@ -1380,6 +1523,7 @@ export const PUZZLES: readonly Puzzle[] = [
     line: ['c7d8='],
     kind: 'mate',
   },
+  { id: '8ea1c1fa', fen: '1f7/1y1Jc2N(Jt)/1(njL)1k1(ym)3/5A2(ps)/9/3(PM)1(TF)1P1/9/s5(pY)2/3n5 b - advanced p w', line: ['e8d8x'], kind: 'material' },
   {
     id: '90bfadfd',
     fen: '2m6/2(pf)n5/1(pp)(tn)(ssr)(nya)(py)3/9/9/2P6/4(RN)l3/2(PCK)(FS)5/1F2(PTA)M3 b GL2J2NR2Yg2jrfca advanced p w',
@@ -1410,12 +1554,37 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'CoqpPhY5', ply: 50 },
   },
   { id: '94d7a88d', fen: '3r5/3p1m3/p7(srj)/3(ny)1(fpf)1(py)1/7k1/7(as)1/9/2M1P2C1/1(YA)4(RPJ)2 b - advanced p w', line: ['h4h2x'], kind: 'material' },
+  {
+    id: '95a54b5f',
+    fen: 'c(pa)1f2r2/2f(kL)1y(pm)tr/5(Aga)(pnY)2/p4N3/1C5(Pj)1/1(RM)7/F1(NNA)(PJ)3P1/1R1JY4/F1T6 b - advanced p w',
+    line: ['f7c3x'],
+    kind: 'material',
+  },
   { id: '96248d7c', fen: '2P3M2/9/9/5f1mC/9/9/(PR)8/8K/9 b - advanced p w', line: ['h6i6x'], kind: 'material' },
+  {
+    id: '972ccffd',
+    fen: '4ym3/cafk1(fg)(pn)t1/(pl)p2nsp2/4(nyj)4/9/9/1(FRC)(NNY)(PJ)S(PG)N(PPS)1/1RJ6/2TM5 w LYF2AKjs2ra advanced p w',
+    line: ['h3e6x'],
+    kind: 'material',
+  },
   {
     id: '98147c55',
     fen: '1(tp)yym4/(jc)1(anr)(ja)(kp)4/(pn)2p1s(fn)(fr)1/5s3/9/9/P(SJK)1S(NTG)1L1F/1(AN)1A4C/(YJ)2YP1(RM)1(RP) w P advanced p w',
     line: ['e3e8='],
     kind: 'mate',
+  },
+  { id: '987b3659', fen: '3m5/3s5/1A(aJ)6/P8/3(jJ)K4/9/9/3M5/4n4 w - advanced p w', line: ['c7d8='], kind: 'mate' },
+  {
+    id: '997a9045',
+    fen: '5s1mr/kt(pas)1an(pjC)p1/1(fgL)1N2(pM)1(nfY)/2c3(yGA)2/7n1/3r5/1P5(lY)1/2(PPJ)1F2j1/3A5 w - advanced p w',
+    line: ['g7h8='],
+    kind: 'mate',
+  },
+  {
+    id: '9aef557a',
+    fen: '6(rm)y1/f(pst)3c(jnC)a1/3P2(pl)p1/8(py)/3(sYg)5/5N3/1(PPG)2(FP)1SL1/4(AM)2(JY)1/7T1 w AKja advanced p w',
+    line: ['b3d5x'],
+    kind: 'material',
   },
   {
     id: '9b0bc721',
@@ -1447,11 +1616,23 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'jFuBaHwZ', ply: 101 },
   },
   {
+    id: 'a043e755',
+    fen: '2y(yt)1r3/1pc1j1(rpn)2/(fk)1N1s(pL)2p/7s(aA)/3S1(PRm)3/2F6/F(JJg)1Y(PSa)2(NT)P/4MKG2/7(NC)R b Y advanced p w',
+    line: ['b3d1'],
+    kind: 'mate',
+  },
+  {
     id: 'a2d45d4a',
     fen: '4ml3/2p(pfk)(pj)f3/4p1s2/9/1NK6/9/2y1P1FRP/3(SaG)(JN)PAY1/3(Fg)ML1C1 w - advanced p w',
     line: ['d2d1x'],
     kind: 'material',
     source: { game: 'fzT3Ad4A', ply: 88 },
+  },
+  {
+    id: 'a4f3de9e',
+    fen: '5f1(rm)p/c3p2f(py)/t1n4k1/3(ryg)1s1(pan)1/4(sS)K3/2(YaA)6/(PN)1F1T(PG)(JR)1P/1(NA)3M1(CS)1/6R2 w Yj advanced p w',
+    line: ['c4d6x'],
+    kind: 'material',
   },
   {
     id: 'a58edafe',
@@ -1467,6 +1648,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'T6YrEGkj', ply: 58 },
   },
+  {
+    id: 'aabab884',
+    fen: '1r3m2l/(rc)3kjaa(ysn)/np1p(pt)fp1(fn)/9/9/9/(PC)(PJ)P(PSg)FRNF1/2LYN(NT)3/3KM3Y b GJSR2Ajsy advanced p w',
+    line: ['d3e2='],
+    kind: 'mate',
+  },
   { id: 'aad03c52', fen: '1ry1m1yr1/1gjctl(af)1j/2f2p2s/9/9/9/1(SJ)3S1FN/JC2(AG)1LKA/1TRM1RY2 w 2NYF4Ps3n3pak advanced p w', line: ['e2e8='], kind: 'mate' },
   {
     id: 'ab6dafb5',
@@ -1476,11 +1663,24 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'VFFHDNua', ply: 65 },
   },
   {
+    id: 'ac59e51d',
+    fen: '4ym3/cafk1(fg)(pn)t1/p(ps)3sp2/4n4/6N2/9/1(FR)(NNY)(PJ)(Sl)2(PP)1/1(RC)JM5/1FT6 w LY2AKj2ra advanced p w',
+    line: ['d3e3x'],
+    kind: 'material',
+  },
+  { id: 'b18826bf', fen: '6(gN)2/1f1(rm)1s3/k2(yp)(pJ)1fn1/9/1K3Y3/7AS/5P3/5TP1P/2PR1M3 b a advanced p w', line: ['d8e7x'], kind: 'material' },
+  {
     id: 'b1d457ae',
     fen: '6n2/1m5pp/1t(Tcj)1S2r1/1p7/(pg)8/1P(naM)5P/F1(Jj)1a2s1/P4(Jn)3/9 w - advanced p w',
     line: ['c4c7x'],
     kind: 'material',
     source: { game: 'jFuBaHwZ', ply: 162 },
+  },
+  {
+    id: 'b403a8f7',
+    fen: '2t2f1g1/r(rA)2pm2l/2fpsyp(pjC)1/3(ysk)5/5(Nnj)S2/1P(aR)6/P2(KnF)2R(PY)1/2(AJ)6/2P(TF)1M3 b GYa advanced p w',
+    line: ['f5f2'],
+    kind: 'mate',
   },
   { id: 'b6919581', fen: '9/1(kp)p2mp2/Tt3n3/2(fp)1(ss)4/a5r2/5(ca)3/1(NP)7/3(KR)2j2/4M4 b - advanced p w', line: ['g2f1'], kind: 'mate' },
   {
@@ -1498,6 +1698,7 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'E94gG2qN', ply: 135 },
   },
+  { id: 'b9ee44a0', fen: '2m1kc3/1pp3f2/1(An)2r2A1/2p1(rJ)(ny)t1N/1R6M/4s(fjY)S2/4a3P/9/8F w - advanced p w', line: ['e6c8='], kind: 'mate' },
   { id: 'ba64689c', fen: '9/2M6/mk7/7(fr)1/2P3(sf)2/4P4/9/5(CPF)2(KS)/1(YP)7 w - advanced p w', line: ['c8b7='], kind: 'mate' },
   { id: 'ba73847c', fen: '2f6/9/(pr)8/5mp2/6f2/2(PY)4n1/2(PT)1n4/4M3(KC)/(RP)5(RF)2 w - advanced p w', line: ['e2e3x'], kind: 'material' },
   {
@@ -1516,6 +1717,12 @@ export const PUZZLES: readonly Puzzle[] = [
   },
   { id: 'c07cbe7b', fen: 'r2mrt3/4jklcj/p1pfnfnnp/9/9/9/2NSS1(PJ)N1/K2A1(JG)1L1/R(Tg)1YMR3 b NY2F3PCA2s2yp2a advanced p w', line: ['b1d1='], kind: 'mate' },
   {
+    id: 'c085dd6c',
+    fen: 'p(rp)m6/2sc(yfp)1n2/sn2j1(fj)Lp/9/6(aa)2/2(SG)4(YJ)1/1(PK)2(RN)(PPF)1FN/3(NT)J2(CY)1/1P4M2 w Ak advanced p w',
+    line: ['c4c8='],
+    kind: 'mate',
+  },
+  {
     id: 'c14668e0',
     fen: 'G8/3(yf)(km)(ya)3/3(Nr)(ppn)(pf)3/9/5s3/3Y5/4SA3/2F(YJg)5/MJ(Rl)3R1L b K2jt advanced p w',
     line: ['c1b1='],
@@ -1527,11 +1734,23 @@ export const PUZZLES: readonly Puzzle[] = [
   { id: 'c5b0ad28', fen: '3m4(yt)/3(kf)5/3(pr)4(nr)/2y4p1/9/3J3j1/(SRN)8/6(CPS)1(AAR)/3M5 b - advanced p w', line: ['d7d4x'], kind: 'material' },
   { id: 'c5e46ef6', fen: '7m1/1r3(jsG)1(cy)k/3p4(sft)/1(fp)7/5p3/2(SPN)6/1(NY)7/(NR)2M1n3/2(YR)6 w - advanced p w', line: ['f8h8='], kind: 'mate' },
   {
+    id: 'c61b4130',
+    fen: '1r1s2g2/(yr)2(pa)1m(ys)jc/f1(Aj)1(pG)n1nf/3p5/9/3S5/3YF(PN)(PJ)SP/3R2T1A/2P2M1Y1 b 2NKak advanced p w',
+    line: ['c7e7x'],
+    kind: 'material',
+  },
+  {
     id: 'c9162a3d',
     fen: 'ryms1j1y1/pjsf1kf1p/1n6p/2t3Y2/4R4/6N2/1(SP)l4(CPP)(KP)/1(NR)1M2YA1/F4N3 w - advanced p w',
     line: ['d2c3x'],
     kind: 'material',
     source: { game: 'Gn6dmCZr', ply: 100 },
+  },
+  {
+    id: 'cab87f8f',
+    fen: '1n1m5/a(fky)ct1f(prn)2/N2(pN)1psp1/2s6/1n1r5/N5(PP)2/2P(Rj)(PK)1F1(FJ)/1J2A(CS)2L/4M1T1R b GS2YAgjya advanced p w',
+    line: ['d3e2='],
+    kind: 'mate',
   },
   {
     id: 'ccd16c39',
@@ -1547,6 +1766,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: '7sDVzzDC', ply: 134 },
   },
+  {
+    id: 'cf100313',
+    fen: 'f1r1m(tk)2y/p(pnc)jr(jG)2(an)1/1p1s1(sf)p2/6l1L/9/9/1(PK)1(RF)(PN)S(FS)PP/T2(JR)4(CN)/5MJ1Y b Y2Agya advanced p w',
+    line: ['f7e8x'],
+    kind: 'material',
+  },
   { id: 'cfa8127a', fen: '1t2m2yy/3akjcaj/1(pl)1nL1fn(psg)/9/9/5A3/S1SPN1F1F/2GJAC3/1R1RYMY1T b J2N3PKsn2r2p advanced p w', line: ['f8e7x'], kind: 'material' },
   {
     id: 'cfb23393',
@@ -1554,6 +1779,12 @@ export const PUZZLES: readonly Puzzle[] = [
     line: ['f3e4x'],
     kind: 'material',
     source: { game: 'M2Tzzqbd', ply: 120 },
+  },
+  {
+    id: 'd0643bc2',
+    fen: 't2(yf)2(ym)r1/a1r1(pp)1c1n/s2(pj)1As2/4p2(lf)1/2N1(JAg)(PS)1C1/5S2N/P1(YK)F2(PJa)2/4PM3/1(RL)2F1R1T b GYj advanced p w',
+    line: ['e5e2='],
+    kind: 'mate',
   },
   {
     id: 'd0cb2b8e',
@@ -1583,6 +1814,7 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
     source: { game: 'kBTsdoiH', ply: 82 },
   },
+  { id: 'd5e3a070', fen: 'p3f4/1(kA)3p(pm)1f/s8/5(st)3/1(PF)2n1(jG)1(pP)/4(NC)1y2/R2M2n2/9/9 b Y advanced p w', line: ['f6g5x'], kind: 'material' },
   {
     id: 'd72d6c9c',
     fen: '2(pk)3A2/p(yr)7/1(nG)r(pnJ)1c(py)2/m8/9/(ng)8/3PL(PS)3/4S2(PCK)1/4(PYA)MFF1 b J3N2RYTl2j2s2f2a advanced p w',
@@ -1602,6 +1834,12 @@ export const PUZZLES: readonly Puzzle[] = [
     line: ['h8i7='],
     kind: 'mate',
     source: { game: 'PKNBJk3f', ply: 141 },
+  },
+  {
+    id: 'dbb3f69e',
+    fen: '1r2my2r/p(ps)1c(yfp)4/sn4f1p/9/9/4n4/1(PK)SRR(PPF)(YAl)(FS)N/2N1(JN)2C1/1PT2M2Y w GLJAg2jn2ak advanced p w',
+    line: ['f3g3x'],
+    kind: 'material',
   },
   { id: 'dd694a2c', fen: '4M4/3K2(PA)1(jT)/9/3N5/3m5/9/9/(pa)8/1k7 b - advanced p w', line: ['d5d6x'], kind: 'material' },
   { id: 'e1f941cc', fen: '9/2c1(apt)1p2/1(sfj)4(ypj)(pr)1/4S4/2(PS)6/1(ar)1m5/5Y2(FTJ)/4M4/4(PC)1(PJ)2 w - advanced p w', line: ['e1d1'], kind: 'mate' },
@@ -1639,8 +1877,21 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'rw6NquL3', ply: 72 },
   },
+  { id: 'ea84eaf8', fen: '9/4(Lr)4/6(AG)2/p1s6/3(kR)N1n1(Kp)/1(sm)y1y1(NFl)2/9/1TP6/5MP2 b - advanced p w', line: ['g4g1='], kind: 'mate' },
   { id: 'eae59112', fen: '6N1M/8A/9/6(Pm)2/9/9/9/9/9 b - advanced p w', line: ['g6i8='], kind: 'mate' },
   { id: 'f1b6481b', fen: '1G1ym1y2/3c1(jt)k2/f1(sl)(nj)1n1fs/9/9/9/1S1PNFPNJ/1(KL)2C1J1A/T2MP2Y1 w N2RYFPAnr4p2a advanced p w', line: ['b9d9='], kind: 'mate' },
+  {
+    id: 'f3e041c4',
+    fen: '1r1sm4/(yrt)2(paj)1(gCJ)(ys)jc/fn(pl)1pn1nf/1F1p5/9/9/3(YS)(FL)(PN)(PJ)S(PA)/3R2T2/2P2M1Y1 b G2NAKak advanced p w',
+    line: ['d8f8x'],
+    kind: 'material',
+  },
+  {
+    id: 'f61b5d75',
+    fen: '2(ps)m(yka)y1tg/1(cjf)pa2r1(frp)/1s1(nCL)3lp/9/5(SP)N1n/R6(PF)J/1S1N(PN)P2F/(JY)2K5/3RMT3 b GYAj advanced p w',
+    line: ['e9d7x'],
+    kind: 'material',
+  },
   {
     id: 'f7dad539',
     fen: '4m4/3y(ff)y3/2(rs)(pna)(pnn)(ppc)3/l8/9/9/5(ra)3/g1JM5/4J3G b L2S3N2R2Y2F4PC2AKT2jskt advanced p w',
@@ -1656,12 +1907,25 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'ix8bWdJc', ply: 59 },
   },
   {
+    id: 'fbf75925',
+    fen: 'y3rm2n/g2(atn)1(yG)(rc)1(pp)/1f1p(sj)1s1(fl)/2p1(Yn)4/9/9/PP(NJ)(PTN)(PFR)2(NR)1/A4F2C/2(SM)6 b LJSYKjak advanced p w',
+    line: ['g8f8x'],
+    kind: 'material',
+  },
+  {
+    id: 'fd9176ed',
+    fen: '3r2(ym)2/3c1(fk)(fj)(ps)1/2pn(pya)2sp/2t2n3/4(rJS)4/9/(FYF)(YK)PR1(NG)S(PN)(PA)/3R4A/T2PM4 b LJNCgja advanced p w',
+    line: ['e7e5x'],
+    kind: 'material',
+  },
+  {
     id: '04c6ae54',
     fen: '9/4cm3/4f4/6(lrS)2/1(nN)4s2/4(SFJ)4/1(PY)1P3(YL)1/4P4/3(TM)5 w - advanced p w',
     line: ['e4e7=', 'f8f9', 'e7e8x'],
     kind: 'mate',
     source: { game: 'dMgXMNwE', ply: 156 },
   },
+  { id: '1097b777', fen: '9/1p7/1(jG)(ppm)A5/3s5/2(lP)3T2/4r1n2/6(Jc)1P/6M2/2s1a2(Kp)1 b - advanced p w', line: ['g4f3', 'g2g1', 'g3g5='], kind: 'mate' },
   {
     id: '12a0214a',
     fen: '1c7/(pJ)1f6/t(fNm)6(pp)/2Y2(ya)3/2(KPG)(kFS)3gj/7n1/8p/9/P6(AM)1 w JNRFTa advanced p w',
@@ -1699,6 +1963,12 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'T6YrEGkj', ply: 46 },
   },
   {
+    id: '2dcb65f4',
+    fen: '5(Jr)fAN/2t2(fm)3/6(sC)2/K1(Yp)5A/4(pr)k2p/4jy3/5a3/F1Pj3PP/1M1Pn(Fa)3 b - advanced p w',
+    line: ['d2c2=', 'b1a1', 'c2a2='],
+    kind: 'mate',
+  },
+  {
     id: '320044e0',
     fen: '9/(kpj)(cy)1(app)5/(pat)(nfr)6(nf)/2A5m/5(FN)3/2F6/2(PRG)4S1/5(APS)1K1/3(TPJ)1M(YP)2 w - advanced p w',
     line: ['c3f6', 'i6h5', 'f6g6'],
@@ -1725,12 +1995,19 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'L7ayTcty', ply: 23 },
   },
   {
+    id: '5240ee47',
+    fen: '1f5t1/2mc2s2/1(nj)2(GS)(Ny)(Np)Np/k4y1J1/9/R2(PJ)3P1/1sn1(PS)(TgL)2F/7(AM)1/3(RY)Y4 w - advanced p w',
+    line: ['f3b7=', 'c8c9', 'e7d8='],
+    kind: 'mate',
+  },
+  {
     id: '5ea34973',
     fen: '1m(pfr)6/1p3(yf)3/1(Cj)(pnG)sn(pl)3/9/9/1a7/4(rg)4/2(KN)T5/1(PPR)(PM)P5 w L2JSNR2Y2F2Ajcak advanced p w',
     line: ['A*a7', 'J*b8', 'c7b8='],
     kind: 'mate',
     source: { game: 'b8ooEDYR', ply: 52 },
   },
+  { id: '5fb69c2a', fen: '1m1(pp)AfP2/4f4/NL7/3Y4P/(krG)8/P4MK2/3(PgJ)1R3/3j5/6n2 w - advanced p w', line: ['a7a8', 'b9c9', 'a5c7'], kind: 'mate' },
   {
     id: '6497a008',
     fen: 'pyprfpk1t/nyna1s2c/rjsmlg1pa/6(Pf)2/9/3F1K3/1Y1SM1PJC/(NF)1(RA)(LG)2J(NA)N/P2YTPR2 b - advanced p w',
@@ -1745,12 +2022,26 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
     source: { game: 'PKNBJk3f', ply: 166 },
   },
+  { id: '6a640df3', fen: 'N8/2f2m2y/2f5l/4M(pcn)1np/1s2k4/2(PP)rS4/Y2N2(Rj)2/4(PFs)P3/6T2 b - advanced p w', line: ['f6e5=', 'e6f5', 'f6h6='], kind: 'mate' },
+  {
+    id: '6a6765c5',
+    fen: '2t2f2l/r(rA)1p(py)3g/2f1(sm)1p(pjC)1/3(ysk)5/5(Nnj)S2/2(aR)6/P2(KnF)2R(PY)1/1P(AJ)1M4/2P(TF)5 b GYa advanced p w',
+    line: ['f5f2', 'e2e3', 'A*e5'],
+    kind: 'mate',
+  },
   {
     id: '6aa7e00e',
     fen: '2(pn)2(rs)3/4m4/3(fr)f4/2n6/P2sA4/1j7/(nj)(FN)7/2(JR)6/1M1F3(PS)1 b lyc advanced p w',
     line: ['a3b3=', 'b1c1', 'b3c2='],
     kind: 'mate',
     source: { game: 'nYpbrDtj', ply: 95 },
+  },
+  {
+    id: '6b5aa890',
+    fen: '5rmY1/5r2p/P1(Na)1(Rn)4/1(fJ)1(Np)2T(fy)(Np)/6nR1/1F5(sl)1/aP1Pg4/9/8M b - advanced p w',
+    line: ['e3i3', 'i1h1', 'i3h2'],
+    kind: 'mate',
+    quiet: [['e3e2', 'e3g3', 'e3h3', 'e3f2', 'h4h3']],
   },
   {
     id: '6e7058a0',
@@ -1794,6 +2085,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
   },
   {
+    id: '98d410dd',
+    fen: '(yc)m1frjpk1/2(tf)2p1y1/1Y6p/3s5/1N4S2/(JN)3(snJ)1(SP)2/3(PF)(aF)1(PG)2/2PK5/4Ma3 w YA advanced p w',
+    line: ['e4b7=', 'c8b8', 'A*c7'],
+    kind: 'mate',
+  },
+  {
     id: 'a2676c64',
     fen: '1p1m2n2/pa2f1jpp/nt(Tc)2(ys)1r1/9/2(Lj)N1(Ry)3/5(Sa)3/FP(Js)3A(PF)1/PK2(Ng)(Jn)Y1P/1(CM)7 b - advanced p w',
     line: ['e2b2=', 'b1b2=', 'c5c3='],
@@ -1828,6 +2125,19 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'fatHWRST', ply: 74 },
   },
   {
+    id: 'b36120ec',
+    fen: '9/4(Lr)4/4(Gn)1A2/p1s1N4/3(kRy)4(Kp)/1(sm)(PY)1y1(NFl)2/g8/2P6/T4MP2 b - advanced p w',
+    line: ['b4c4=', 'f1f2', 'g4g1='],
+    kind: 'mate',
+    quiet: [['a3e3', 'b4d2']],
+  },
+  {
+    id: 'b5fcfef2',
+    fen: 'r1t5r/s(fj)1y(ya)mck1/1f1(nl)1npp1/9/9/5(Nag)S1N/(FR)(PC)(NT)(PL)1S(PF)1P/1A1Y3K1/2J3M(YR)1 b JAjs advanced p w',
+    line: ['f4g3=', 'J*g2', 'g3g2='],
+    kind: 'mate',
+  },
+  {
     id: 'bc50eadf',
     fen: '2(py)1m4/2l(fsg)c(jj)3/4pn2G/4(ra)2J1/1(RL)Y3(KJ)2/1YP6/5(AR)3/3N2P2/4(PT)MF2 w - advanced p w',
     line: ['i7i9', 'f8f9', 'i9f9='],
@@ -1845,6 +2155,13 @@ export const PUZZLES: readonly Puzzle[] = [
     id: 'c39879a7',
     fen: '(yj)r3m3/5(js)1(cy)k/1(pfr)1p4(sft)/F5n2/5p3/2(SPN)n5/1P7/(NRG)1(YN)2(Pl)3/2(YRJ)M5 b - advanced p w',
     line: ['d4d2', 'c1d2x', 'f2d2='],
+    kind: 'mate',
+  },
+  { id: 'd4f57398', fen: '1f6S/2(pp)6/3f1k3/3G1Y2P/m8/2C3P1(NK)/1S7/1N1M1R1FR/2n6 w - advanced p w', line: ['b2a3', 'a5b5', 'b3c4='], kind: 'mate' },
+  {
+    id: 'd5c7c1a6',
+    fen: '2(ps)m(yk)y1tg/1(cjf)pa2r1(frp)/1s1(nCL)3lp/9/5(SP)N1n/R6(PF)J/1S1N(PN)P2F/J2K5/1Y1(RM)1T3 w GYAja advanced p w',
+    line: ['Y*f7', 'J*e8', 'f7e8='],
     kind: 'mate',
   },
   {
@@ -1869,6 +2186,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
   },
   {
+    id: 'dbd90848',
+    fen: '9/1p2f(nN)2a/(ft)1(pr)(pS)(yn)pm2/7(aF)1/1n2(jy)(Ns)3/2s2(TYg)2S/P(PJ)1R2PK1/1F1(AY)2M2/9 b - advanced p w',
+    line: ['f5h3=', 'g2g1', 'f4f1'],
+    kind: 'mate',
+  },
+  {
     id: 'de8e5aa8',
     fen: '3f1f3/4(ppc)m3/2(tL)sy(sYA)y2/5(nG)3/9/2n6/5(PS)3/3(FS)2(PCK)2/4(PT)M1F1 w 2J3N2RYgl2jnr2ak advanced p w',
     line: ['f7f9=', 'f8g9', 'J*h9'],
@@ -1883,11 +2206,24 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: '2eK2ofhW', ply: 83 },
   },
   {
+    id: 'dec0c3b8',
+    fen: '5s2(rm)/kt(pa)1(aL)1(pjC)p1/1(fg)3n(pM)1(nfY)/2c3(yG)2/7n1/3(RN)r4/1P5(lY)1/2(PPJ)1F2j1/3A5 w As advanced p w',
+    line: ['A*g6', 'i9i8', 'g7h8='],
+    kind: 'mate',
+  },
+  {
     id: 'eb7c58ad',
     fen: '3g(pna)mp2/5(psj)f2/(syy)3(pt)(fr)2N/9/9/9/(PKY)3(CRN)1Y1(SJ)/3F3(PF)1/4M4 b GLJSNR2P2ATlj2nrcak advanced p+ w',
     line: ['d9d2=', 'e1f1', 'A*f3'],
     kind: 'mate',
     source: { game: 'rbGWwxUG', ply: 34 },
+  },
+  { id: 'ec90616f', fen: '9/2ms5/1Aa6/P2J5/3(jJ)K4/9/9/3M5/4n4 w - advanced p w', line: ['d6c7=', 'c8d9', 'c7d8='], kind: 'mate' },
+  {
+    id: 'eed24684',
+    fen: '1rt1y3p/1yc1f(nY)3/1(rN)(sm)p2p2/p3(agM)2(kS)f/2l1(Yn)4/4(Psj)1P2/1F4N(FS)(PP)/1(NJC)2J2T1/2(Ra)3(RK)2 w G advanced p w',
+    line: ['G*b7', 'c7a5', 'b7a6='],
+    kind: 'mate',
   },
   {
     id: 'ef14803e',
@@ -1896,7 +2232,14 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'Gn6dmCZr', ply: 198 },
   },
+  { id: 'eff7b152', fen: '9/(rm)f7/1s(yJ)6/p2(pnM)5/1(kG)1a5/3(lF)2P2/5c3/4(Fj)4/4n2p1 w - advanced p w', line: ['b5a6=', 'a8a9', 'a6a8='], kind: 'mate' },
   { id: 'f14734a2', fen: 'N3F4/9/9/3(pjM)5/9/9/P8/8p/m1c6 w - advanced p w', line: ['d6a3=', 'a1b1', 'a3c1='], kind: 'mate' },
+  {
+    id: 'f3d59645',
+    fen: 'p(rp)m6/3c(yfp)1n2/sns1j1(fj)Lp/9/6(aa)2/2(SG)4Y1/1(PK)2(RN)(PPF)1FN/3(NT)J2(CY)1/1P4M2 w JAk advanced p w',
+    line: ['c4c7=', 'K*c8', 'c7c8='],
+    kind: 'mate',
+  },
   {
     id: '0d2b4c43',
     fen: '8(rp)/3(ap)5/3p3T1/9/9/9/(al)4m3/2(pr)3F2/5M1(RC)1 b - advanced p w',
@@ -1945,6 +2288,12 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: '4QMVnW9e', ply: 45 },
   },
   {
+    id: '30a66a7e',
+    fen: 'f3j3(gpN)/c1(ppM)4l1/ms2(kY)3p/3RA(yP)rf1/1(Sa)7/5P3/3t5/3a5/2K2F3 w - advanced p w',
+    line: ['c8a8=', 'a7b6', 'a8b7=', 'b6a5', 'b7b5x'],
+    kind: 'mate',
+  },
+  {
     id: '32c412ca',
     fen: '1(yt)5(rr)1/k1m6/4s2pn/1p4a2/9/1y7/4(PPg)1P1(NKJ)/5n2F/(YC)2M3(TJ)1 b - advanced p w',
     line: ['e3d3', 'd1c1', 'b4a3', 'c1b1', 'd3b3'],
@@ -1964,11 +2313,29 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'nYpbrDtj', ply: 91 },
   },
   {
+    id: '52a0e250',
+    fen: '1rt1y3p/1yc1f(nY)3/1(rNm)sp2p2/p3(agM)2(kS)f/2l1(Yn)4/4(Psj)1P2/1(FC)4N(FS)(PP)/1(NJ)2J2T1/2(Ra)3(RK)2 w G advanced p w',
+    line: ['b3b2=', 'b7c7=', 'G*b7', 'c7a5', 'b7a6='],
+    kind: 'mate',
+  },
+  {
+    id: '53df003a',
+    fen: '1m1(pp)(Af)1P2/4f4/N8/3Y4P/(krG)8/P3LMK2/3(PgJ)5/2j6/5Rn2 w - advanced p w',
+    line: ['e4f5', 'd9d7', 'f5d7=', 'b9c9', 'a5c7'],
+    kind: 'mate',
+  },
+  {
     id: '658fb100',
     fen: '9/2y6/1pm6/1p2(nJ)4/3(pjM)s4/9/1FP2(ng)P2/9/3(ay)5 w SNRt advanced p+ w',
     line: ['d5b7=', 'c7d8', 'N*e7', 'd8d9', 'e6c8x'],
     kind: 'mate',
     source: { game: 'WT58zvXV', ply: 130 },
+  },
+  {
+    id: '6d32bbc7',
+    fen: '7(ts)1/1(fn)mc5/5(Ny)2p/(kR)j1S1(yN)pJ1/5(NG)3/2s(PJ)3P1/2P1P(TgL)2F/2nS2MA1/3(RY)Y4 w - advanced p w',
+    line: ['d6d7', 'c8c9', 'f6d8=', 'c9b9', 'f5d7='],
+    kind: 'mate',
   },
   {
     id: '7878e442',
@@ -2005,10 +2372,23 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
   },
   {
+    id: 'ab204e53',
+    fen: '2t3m1r/k1(paG)1a1(pjC)pj/1f2nspfn/2c3y1n/9/3R1r1S1/1P1(Ng)1y(FS)(lY)1/2(PP)A3R1/4(YM)4 w LJAs advanced p w',
+    line: ['c8d9', 'e8e9', 'd9e9x', 'S*f9', 'e9f9='],
+    kind: 'mate',
+  },
+  {
     id: 'ad9b2f7b',
     fen: '9/(kpj)(cyr)1(app)5/(pat)(nf)6(nf)/2A5m/5(FN)3/2F6/2(PRG)6/5(APS)1(KS)1/3(TPJ)1M(YP)2 w - advanced p w',
     line: ['c3f6', 'i6h5', 'f6g6', 'h5i4', 'g6g4'],
     kind: 'mate',
+  },
+  {
+    id: 'b26e2117',
+    fen: '4yr3/3(at)4(ppm)/y2J(Rn)(Yr)3/1fp3(Cn)(sf)1/P2(pg)N3N/5FRS1/1PN(PT)5/4M4/2l6 b a advanced p w',
+    line: ['g6g4=', 'e2e1', 'A*g4', 'e1e2', 'd5d3='],
+    kind: 'mate',
+    quiet: [['f7f4='], ['d5d3x', 'd5d3=', 'd5f3']],
   },
   {
     id: 'b7d1f2eb',
@@ -2016,6 +2396,13 @@ export const PUZZLES: readonly Puzzle[] = [
     line: ['e8f7=', 'i7i6', 'f7h7', 'i6i5', 'i1i3'],
     kind: 'mate',
     source: { game: 'M2Tzzqbd', ply: 166 },
+  },
+  {
+    id: 'd00b1a02',
+    fen: '2p6/2r1rj(cfm)2/pk1yss2(py)/4t4/1(JR)2(an)1j1g/1C3n3/G6MY/3PnF1(SP)1/1P3A2Y b - advanced p w',
+    line: ['i5i3=', 'h3g2', 'i3h2=', 'g2f1=', 'f4f2='],
+    kind: 'mate',
+    quiet: [[], ['f4f2=']],
   },
   {
     id: 'd3e8d88e',

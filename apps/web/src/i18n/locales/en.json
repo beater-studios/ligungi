@@ -1143,6 +1143,11 @@
     "myPosition": "Go to my position",
     "seeMine": "See my position"
   },
+  "devConsole": {
+    "title": "Careful here!",
+    "warning": "This window is for developers. If someone told you to paste or change something here, it is probably a scam: it can give them access to your account.",
+    "contribute": "Want to help build ligungi? The code is open, and contributions are welcome on GitHub:"
+  },
   "puzzleRanking": {
     "title": "Puzzles",
     "tabHint": "Top 10",
@@ -1733,6 +1738,7 @@
     "loginToRate": "Sign in to get a puzzle rating and keep your progress on your account.",
     "ratingChange": "Puzzle rating: {rating} ({change})",
     "alreadyTried": "You had tried this puzzle before: only the first try counts for the rating.",
+    "untimed": "This one does not count for the rating: the time it took could not be confirmed.",
     "details": "Puzzle #{id} · rating {rating} · {plays, plural, one {# try} other {# tries}}",
     "train": "Train",
     "ratingSummary": "{games, plural, one {# puzzle · {rate}% solved} other {# puzzles · {rate}% solved}}",
@@ -1941,6 +1947,9 @@
     "closed": "Closed",
     "noReports": "No reports here.",
     "noLog": "No actions logged.",
+    "noFastSolvers": "Nobody solved puzzles unusually fast in the last 30 days.",
+    "fastSolvers": "Solved puzzles unusually fast in the last 30 days. A hint, not proof: easy puzzles go fast for a strong player.",
+    "fastRun": "{solved} puzzles solved in {seconds} s",
     "reportedBy": "Reported by {reporter} on {date}",
     "game": "See the game",
     "blurs": "Left the page during their own turn in this game: {name} {target, plural, one {# time} other {# times}}, the opponent {opponent, plural, one {# time} other {# times}}. A hint, not proof: a second screen or a notification count too.",

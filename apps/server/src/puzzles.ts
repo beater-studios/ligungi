@@ -14,6 +14,7 @@ import {
   type PuzzleRunKind,
   type PuzzleRunsView,
   type DailyPuzzle,
+  type FastSolver,
   type PuzzleAttemptResult,
   type PuzzleDashboard,
   type PuzzleRankingRow,
@@ -21,10 +22,12 @@ import {
   type PuzzleRatingView,
   type PuzzleView,
 } from '@ligungi/protocol';
-import { puzzleInfo, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
+import { puzzleInfo, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { Db } from './db.ts';
+import { HttpError } from './http.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
+import { solvesPuzzle, type PuzzleEntry } from './puzzleJudge.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, updateRating, type Rating } from './glicko.ts';
 
 /** How sure the rating of a puzzle nobody tried yet is: less than a new player's, since its start comes from its length. */
@@ -45,14 +48,26 @@ const RUN_CURVES: Readonly<Record<PuzzleRunKind | 'racer', { readonly start: num
 };
 const RUN_POOL = 6;
 
-const PUZZLE_BY_ID: ReadonlyMap<string, { readonly puzzle: Puzzle; readonly info: PuzzleInfo }> = new Map(
-  PUZZLES.map((puzzle) => [puzzle.id, { puzzle, info: puzzleInfo(puzzle) }]),
-);
+/**
+ * The least time a person needs to solve a puzzle from the moment it opens: the first move, then each of the others,
+ * which the page only takes after the opponent's reply. Faster than this, the try is left out of the ratings.
+ */
+const FIRST_MOVE_MS = 800;
+const NEXT_MOVE_MS = 600;
+/**
+ * When puzzles were opened is kept in memory only. For this long after a restart, a puzzle with no opening time is taken
+ * as opened before it, so nobody loses the puzzle they had on the board.
+ */
+const RESTART_GRACE_MS = 30 * 60_000;
+/** Solving this many puzzles within this time is shown to the moderators. */
+const BURST = { solved: 10, withinMs: 60_000 } as const;
+
+const PUZZLE_BY_ID: ReadonlyMap<string, PuzzleEntry> = new Map(PUZZLES.map((puzzle) => [puzzle.id, { puzzle, info: puzzleInfo(puzzle) }]));
 
 export const isPuzzle = (id: string): boolean => PUZZLE_BY_ID.has(id);
 
 /** A puzzle and what it is, by id. */
-export const puzzleEntry = (id: string): { readonly puzzle: Puzzle; readonly info: PuzzleInfo } | undefined => PUZZLE_BY_ID.get(id);
+export const puzzleEntry = (id: string): PuzzleEntry | undefined => PUZZLE_BY_ID.get(id);
 
 /** No run can solve more puzzles than there are. */
 export const PUZZLE_COUNT = PUZZLES.length;
@@ -107,11 +122,15 @@ export class PuzzleStore {
   readonly #db: Db;
   readonly #now: () => number;
   readonly #random: () => number;
+  readonly #startedAt: number;
+  /** By player, when they first opened each puzzle they have not tried yet. */
+  readonly #opened = new Map<string, Map<string, number>>();
 
   constructor(db: Db, now: () => number, random: () => number = Math.random) {
     this.#db = db;
     this.#now = now;
     this.#random = random;
+    this.#startedAt = now();
   }
 
   rating(userId: string): StoredRating {
@@ -135,15 +154,46 @@ export class PuzzleStore {
     return row ? { win: row.win === 1 } : null;
   }
 
+  #open(userId: string, id: string): void {
+    const opened = this.#opened.get(userId) ?? new Map<string, number>();
+    this.#opened.set(userId, opened);
+    if (!opened.has(id)) opened.set(id, this.#now());
+  }
+
+  #close(userId: string, id: string): void {
+    const opened = this.#opened.get(userId);
+    opened?.delete(id);
+    if (opened?.size === 0) this.#opened.delete(userId);
+  }
+
+  /** Whether the player had the puzzle open for as long as solving it takes. */
+  #timed(userId: string, id: string, moves: number): boolean {
+    const now = this.#now();
+    const opened = this.#opened.get(userId)?.get(id) ?? (now - this.#startedAt < RESTART_GRACE_MS ? this.#startedAt : null);
+    return opened !== null && now - opened >= FIRST_MOVE_MS + (moves - 1) * NEXT_MOVE_MS;
+  }
+
   view(id: string, userId: string | null): PuzzleView {
     const stats = this.#puzzleRating(id);
-    return { id, rating: Math.round(stats.rating), plays: stats.games, attempt: userId ? this.#attempt(userId, id) : null };
+    const attempt = userId ? this.#attempt(userId, id) : null;
+    if (userId && !attempt) this.#open(userId, id);
+    return { id, rating: Math.round(stats.rating), plays: stats.games, attempt };
   }
 
   /** Records a try. The first one moves both ratings; later ones change nothing and say so. */
-  attempt(userId: string, id: string, win: boolean): PuzzleAttemptResult {
+  attempt(userId: string, id: string, moves: readonly string[] | null): PuzzleAttemptResult {
+    const win = moves !== null;
     const before = this.rating(userId);
-    if (this.#attempt(userId, id)) return { win, rating: ratingView(before), change: 0, counted: false, invite: null };
+    const uncounted = { win, rating: ratingView(before), change: 0, counted: false, invite: null };
+    if (this.#attempt(userId, id)) return { ...uncounted, timed: true };
+    const entry = PUZZLE_BY_ID.get(id)!;
+    if (moves && !solvesPuzzle(entry, moves)) throw new HttpError('invalidPuzzle');
+    const timed = !moves || this.#timed(userId, id, moves.length);
+    this.#close(userId, id);
+    if (!timed) {
+      this.importSolved(userId, [id]);
+      return { ...uncounted, timed: false };
+    }
     const puzzle = this.#puzzleRating(id);
     const player = updateRating(before, puzzle, win ? 1 : 0);
     const puzzleAfter = updateRating(puzzle, before, win ? 0 : 1);
@@ -172,7 +222,7 @@ export class PuzzleStore {
       this.#db.exec('rollback');
       throw error;
     }
-    return { win, rating: ratingView(after), change, counted: true, invite: win ? this.#invitePlace(userId) : null };
+    return { win, rating: ratingView(after), change, counted: true, timed: true, invite: win ? this.#invitePlace(userId) : null };
   }
 
   /** Whether the player is on the puzzle ranking; `null` until they answer. */
@@ -226,6 +276,29 @@ export class PuzzleStore {
     return place !== null && place <= PUZZLE_RANKING_TOP ? place : null;
   }
 
+  /**
+   * Players who solved `BURST.solved` puzzles within `BURST.withinMs` in the last days, each with their fastest run. A
+   * hint for the moderators, never proof: easy puzzles go fast for a strong player.
+   */
+  fastSolvers(): FastSolver[] {
+    const rows = this.#db
+      .prepare(
+        `select users.id, users.username, runs.created_at as at, min(runs.took) as took
+         from (select user_id, created_at, created_at - lag(created_at, ?) over (partition by user_id order by created_at) as took
+               from puzzle_attempts where win = 1 and rating is not null and created_at >= ?) runs
+           join users on users.id = runs.user_id
+         where runs.took <= ? and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})
+         group by users.id order by took`,
+      )
+      .all(BURST.solved - 1, this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, BURST.withinMs) as unknown as Array<{
+      id: string;
+      username: string;
+      at: number;
+      took: number;
+    }>;
+    return rows.map(({ id, username, at, took }) => ({ user: { id, name: username }, solved: BURST.solved, seconds: Math.round(took / 1000), at }));
+  }
+
   ranking(viewerId: string | null): PuzzleRankingView {
     const contenders = this.#contenders(viewerId);
     const established = contenders.filter((one) => !one.provisional);
@@ -261,7 +334,7 @@ export class PuzzleStore {
     };
   }
 
-  /** Puzzles solved without an account, brought to it on signing in: kept as solved, without touching any rating. */
+  /** Puzzles whose solution cannot be vouched for (solved without an account, or too fast): kept as solved, without touching any rating. */
   importSolved(userId: string, ids: readonly string[]): void {
     const insert = this.#db.prepare(
       'insert or ignore into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, null, null, ?)',

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { longestDefense, solvesMate } from '@ligungi/bot';
-import { applyMove, legalMoves, moveToString, parseFen, parseMove, type Position } from '@ligungi/engine';
 import {
   PUZZLE_RUN_RECENT_MS,
   RACE_COUNTDOWN_MS,
@@ -22,6 +20,7 @@ import {
 import type { Db } from './db.ts';
 import type { Player } from './games.ts';
 import { randomId } from './ids.ts';
+import { judgeMove, startPuzzle, type PuzzleProgress } from './puzzleJudge.ts';
 import { isPuzzle, puzzleEntry } from './puzzles.ts';
 
 /** A private race nobody starts is dropped after this long, and a finished one is kept this long for its results. */
@@ -40,11 +39,7 @@ interface Racer {
   readonly player: Player;
   readonly guest: number | null;
   index: number;
-  position: Position | null;
-  /** Moves played in the current puzzle, the opponent's replies included. */
-  played: number;
-  /** Still on the stored solution line (a mate can leave it for another mating move). */
-  onLine: boolean;
+  progress: PuzzleProgress | null;
   score: number;
   combo: number;
   skipUsed: boolean;
@@ -150,9 +145,7 @@ export class Racers {
       player,
       guest: player.userId ? null : 1000 + Math.floor(this.#options.random() * 9000),
       index: 0,
-      position: null,
-      played: 0,
-      onLine: true,
+      progress: null,
       score: 0,
       combo: 0,
       skipUsed: false,
@@ -252,16 +245,14 @@ export class Racers {
     if (this.#now() > race.endsAt + LATE_MS) return null;
     const racer = race.racers.find((candidate) => samePlayer(candidate.player, player));
     if (!racer || racer.index !== puzzle || racer.index >= race.puzzles.length) return null;
-    if (!racer.position) racer.position = parseFen(puzzleEntry(race.puzzles[racer.index]!)!.puzzle.fen);
+    racer.progress ??= startPuzzle(puzzleEntry(race.puzzles[racer.index]!)!);
     return { race, racer };
   }
 
   #next(race: Race, racer: Racer): void {
     racer.index++;
-    racer.played = 0;
-    racer.onLine = true;
     const entry = racer.index < race.puzzles.length ? puzzleEntry(race.puzzles[racer.index]!) : undefined;
-    racer.position = entry ? parseFen(entry.puzzle.fen) : null;
+    racer.progress = entry ? startPuzzle(entry) : null;
   }
 
   #score(race: Race, racer: Racer, points: number): void {
@@ -274,36 +265,15 @@ export class Racers {
     const live = this.#live(raceId, player, puzzle);
     if (!live) return null;
     const { race, racer } = live;
-    const position = racer.position!;
-    const move = legalMoves(position).find((candidate) => moveToString(candidate) === text);
-    if (!move) return null;
-    const { puzzle: stored, info } = puzzleEntry(race.puzzles[racer.index]!)!;
-    const left = info.moves - Math.floor(racer.played / 2);
-    const after = applyMove(position, move);
-    let reply: string | null = null;
-    let right = false;
-    if (racer.onLine && stored.line[racer.played] === text) {
-      right = true;
-      reply = stored.line[racer.played + 1] ?? null;
-    } else if (info.kind === 'mate' && ((racer.onLine && stored.quiet?.[racer.played / 2]?.includes(text) === true) || solvesMate(position, after, left))) {
-      right = true;
-      racer.onLine = false;
-      const defense = left > 1 ? longestDefense(after, left - 1) : null;
-      reply = defense ? moveToString(defense) : null;
-    }
-    if (!right) {
-      racer.combo = 0;
-      this.#next(race, racer);
-    } else {
+    const judged = judgeMove(puzzleEntry(race.puzzles[racer.index]!)!, racer.progress!, text);
+    if (!judged) return null;
+    const { right, next } = judged;
+    if (right) {
       racer.combo++;
       this.#score(race, racer, 1 + racerBonus(racer.combo));
-      const answer = reply ? parseMove(reply) : undefined;
-      if (left === 1 || !answer) this.#next(race, racer);
-      else {
-        racer.position = applyMove(after, answer);
-        racer.played += 2;
-      }
-    }
+    } else racer.combo = 0;
+    if (next) racer.progress = next;
+    else this.#next(race, racer);
     this.#options.onChange(race.id);
     return right;
   }

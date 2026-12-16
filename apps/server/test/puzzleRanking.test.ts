@@ -5,7 +5,7 @@ import { PUZZLES } from '@ligungi/content/puzzles';
 import { DAY_MS, type PuzzleAttemptResult, type PuzzleRankingView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
-import { signup, useServer, type Client } from './helpers.ts';
+import { signup, solvePuzzle, useServer, type Client } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 
@@ -22,7 +22,10 @@ const setup = async () => {
     clock.now += 60_000;
     const c = client();
     await signup(c, name);
-    for (let i = 0; i < wins + losses; i++) await c.request('POST', `/api/puzzles/${PUZZLES[i]!.id}/attempt`, { win: i < wins });
+    for (const [i, puzzle] of PUZZLES.slice(0, wins + losses).entries()) {
+      if (i < wins) await solvePuzzle(c, clock, puzzle);
+      else await c.request('POST', `/api/puzzles/${puzzle.id}/attempt`, { win: false });
+    }
     server.app.db.prepare('update puzzle_ratings set rating = ?, deviation = 80 where user_id = (select id from users where username = ?)').run(rating, name);
     return c;
   };
@@ -59,11 +62,10 @@ describe('the puzzle ranking', () => {
   });
 
   it('asks once, after a solved puzzle, whoever would be in the top 10', async () => {
-    const { player } = await setup();
+    const { clock, player } = await setup();
     const ging = await player('Ging', 1700, 2);
-    const solve = async (c: Client, index: number, win = true) =>
-      (await c.request<PuzzleAttemptResult>('POST', `/api/puzzles/${PUZZLES[index]!.id}/attempt`, { win })).data.invite;
-    expect(await solve(ging, 10, false)).toBeNull();
+    const solve = async (c: Client, index: number) => (await solvePuzzle(c, clock, PUZZLES[index]!)).invite;
+    expect((await ging.request<PuzzleAttemptResult>('POST', `/api/puzzles/${PUZZLES[10]!.id}/attempt`, { win: false })).data.invite).toBeNull();
     expect(await solve(ging, 11)).toBe(1);
     // Trying it again counts for nothing, and asks nothing.
     expect(await solve(ging, 11)).toBeNull();
@@ -101,7 +103,7 @@ describe('the puzzle ranking', () => {
       bySolved: [],
       you: { joined: true, place: null, provisional: false, solved: 0, solvedPlace: null },
     });
-    await ging.request('POST', `/api/puzzles/${PUZZLES[15]!.id}/attempt`, { win: true });
+    await solvePuzzle(ging, clock, PUZZLES[15]!);
     expect((await ranking(ging)).you).toMatchObject({ place: 1, solved: 1 });
   });
 });

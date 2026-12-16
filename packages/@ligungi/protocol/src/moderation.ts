@@ -68,6 +68,14 @@ export interface ModLogEntry {
   readonly createdAt: number;
 }
 
+/** A player who solved many puzzles in a very short time, with their fastest run. A hint, never proof. */
+export interface FastSolver {
+  readonly user: UserRef;
+  readonly solved: number;
+  readonly seconds: number;
+  readonly at: number;
+}
+
 /** What a moderator sees about a player. */
 export interface ModUserView {
   readonly user: UserRef;

@@ -6,14 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { type ExplorerView, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleRunsView, type PuzzleView } from '@ligungi/protocol';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import { signup, useServer, type TestServer } from './helpers.ts';
+import { signup, solvePuzzle, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 let server: TestServer | undefined;
 
 describe('puzzles', () => {
   it('rates the first try of each puzzle, picks the next one and the daily one, and keeps a dashboard', async () => {
-    server = await startServer();
+    const clock = { now: Date.now() };
+    server = await startServer({ now: () => clock.now });
     const a = client();
     const [first, second] = PUZZLES;
     expect((await a.request('POST', `/api/puzzles/${first!.id}/attempt`, { win: true })).status).toBe(401);
@@ -24,7 +25,7 @@ describe('puzzles', () => {
     await signup(a, 'Knuckle');
     expect((await a.request<PuzzleView>('GET', `/api/puzzles/${first!.id}`)).data).toMatchObject({ id: first!.id, plays: 0, attempt: null });
 
-    const won = (await a.request<PuzzleAttemptResult>('POST', `/api/puzzles/${first!.id}/attempt`, { win: true })).data;
+    const won = await solvePuzzle(a, clock, first!);
     expect(won).toMatchObject({ win: true, counted: true, rating: { games: 1 } });
     expect(won.change).toBeGreaterThan(0);
     // Only the first try counts.

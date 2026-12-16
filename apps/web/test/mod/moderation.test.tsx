@@ -139,6 +139,22 @@ describe('the moderation page', () => {
     expect(lines[1]!.querySelector('a[href="/game0001"]')).not.toBeNull();
   });
 
+  it('lists who solved many puzzles in a very short time, as a hint', async () => {
+    let solvers = [{ user: { id: 'u2', name: 'bob' }, solved: 10, seconds: 27, at: Date.UTC(2026, 11, 3) }];
+    server
+      .get('/api/mod/reports', [])
+      .get('/api/mod/log', [])
+      .get('/api/mod/puzzles', () => solvers);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Puzzles'));
+    expect(find('.ligungi-mod-log a[href="/@/bob"]').closest('li')!.textContent).toContain('10 puzzles solved in 27 s');
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('A hint, not proof');
+    solvers = [];
+    await click(button('Log'));
+    await click(button('Puzzles'));
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toBe('Nobody solved puzzles unusually fast in the last 30 days.');
+  });
+
   it('says so when the log is empty or the reports cannot be loaded', async () => {
     server.get('/api/mod/reports', failure(500, 'internal', 'Something went wrong')).get('/api/mod/log', []);
     await openSite('/mod', { account: MOD, moderator: true });

@@ -38,6 +38,8 @@ export const createLimits = (now: () => number) => ({
   activityLimiter: new RateLimiter(30, 60_000, now),
   /** Races created or joined per session: enough to play race after race, too few to fill the server with them. */
   raceLimiter: new RateLimiter(30, 60_000, now),
+  /** Puzzle tries per player and minute: checking a mate off the stored line searches for it. */
+  puzzleLimiter: new RateLimiter(40, 60_000, now),
   /** Views of a call's rooms per session: the page asks every few seconds what the call has going on, so this allows more. */
   activityRoomsLimiter: new RateLimiter(120, 60_000, now),
   /** Joining and pausing an Arena per session: a player toggles it a few times at most. */

@@ -55,8 +55,8 @@ export const usePuzzleEntries = (): PuzzleEntries | null => {
 export type SolveStage = 'solving' | 'checking' | 'answering' | 'wrong' | 'done';
 
 export interface SolveEvents {
-  /** A move on the solution (or another mate); `finished` when it ends the puzzle. */
-  readonly onCorrect: (finished: boolean) => void;
+  /** A move on the solution (or another mate); `finished` when it ends the puzzle. `moves`: the solver's so far, without the replies. */
+  readonly onCorrect: (finished: boolean, moves: readonly string[]) => void;
   /** A wrong move, left on the board; `notCheck` when a mate puzzle got a move that does not attack the Marshal. */
   readonly onWrong: (notCheck: boolean) => void;
 }
@@ -73,6 +73,7 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
   const [entry, setEntry] = useState<PuzzleEntry | null>(null);
   const [stage, setStage] = useState<SolveStage>('solving');
   const onLine = useRef(true);
+  const solution = useRef<string[]>([]);
   const worker = useRef<Worker | null>(null);
   const request = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,6 +99,7 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
   const begin = (next: PuzzleEntry) => {
     cancel();
     onLine.current = true;
+    solution.current = [];
     setEntry(next);
     local.reset(next.start);
     setStage('solving');
@@ -119,15 +121,16 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
   const yourTurn = entry !== null && stage === 'solving' && local.ply === null && position.turn === entry.info.color && !replay.game.outcome;
   const moves = useMemo(() => (yourTurn ? legalMoves(position) : []), [yourTurn, position]);
 
-  /** `from`: the position after the solver's move, which the reply is played from. */
-  const answer = (reply: string | null, last: boolean, from: Position) => {
+  /** After the right move `text`. `from`: the position it leads to, which the reply is played from. */
+  const answer = (text: string, reply: string | null, last: boolean, from: Position) => {
+    solution.current.push(text);
     if (last || reply === null) {
       setStage('done');
-      latest.current.onCorrect(true);
+      latest.current.onCorrect(true, solution.current);
       return;
     }
     setStage('answering');
-    latest.current.onCorrect(false);
+    latest.current.onCorrect(false, solution.current);
     timer.current = setTimeout(() => {
       const move = parseMove(reply);
       if (move) {
@@ -153,7 +156,7 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
     moveSound('training', before, move, 'self');
     local.play(move);
     const after = applyMove(before, move);
-    if (onLine.current && puzzle.line[played] === text) return answer(puzzle.line[played + 1] ?? null, left === 1, after);
+    if (onLine.current && puzzle.line[played] === text) return answer(text, puzzle.line[played + 1] ?? null, left === 1, after);
     if (info.kind === 'material') return wrong(false);
     const quiet = onLine.current && puzzle.quiet?.[played / 2]?.includes(text) === true;
     setStage('checking');
@@ -164,7 +167,7 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
       if (request.current !== ticket) return;
       if (!event.data.ok) return wrong(!event.data.check);
       onLine.current = false;
-      answer(event.data.defense, left === 1, after);
+      answer(text, event.data.defense, left === 1, after);
     };
     worker.current?.addEventListener('message', listener);
     worker.current?.postMessage({ id: ticket, fen: toFen(before), move: text, moves: left, quiet });

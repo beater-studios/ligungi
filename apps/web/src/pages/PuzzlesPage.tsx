@@ -92,17 +92,17 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reported = useRef(false);
   const solver = usePuzzleSolver({
-    onCorrect: (finished) => {
+    onCorrect: (finished, moves) => {
       if (!finished) return setMessage(t.puzzles.correct);
       setMessage(failed ? t.puzzles.solvedAfterFail : t.puzzles.solved);
       playSound('victory');
-      report(true);
+      report(moves);
     },
     onWrong: (notCheck) => {
       setMessage(notCheck ? t.puzzles.notCheck : t.puzzles.wrong);
       setFailed(true);
       playSound('error');
-      report(false);
+      report(null);
       timer.current = setTimeout(solver.retry, WRONG_DELAY_MS);
     },
   });
@@ -162,15 +162,18 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     if (current) begin(current);
   }, [current?.puzzle.id]);
 
-  /** The first try: a win only when solved cleanly. Signed in, it goes to the rating; without an account, to the browser. */
-  const report = (win: boolean) => {
+  /**
+   * The first try: won, with the moves that solved it, or lost (`null`). Signed in, it goes to the rating, once the server
+   * has checked the moves; without an account, to the browser.
+   */
+  const report = (moves: readonly string[] | null) => {
     if (reported.current || !current) return;
     reported.current = true;
-    if (win) markSolved(current.puzzle.id);
+    if (moves) markSolved(current.puzzle.id);
     if (user) {
       const puzzleId = current.puzzle.id;
       api
-        .post<PuzzleAttemptResult>(`/api/puzzles/${puzzleId}/attempt`, { win })
+        .post<PuzzleAttemptResult>(`/api/puzzles/${puzzleId}/attempt`, moves ? { win: true, moves } : { win: false })
         .then((answer) => {
           setResult(answer);
           // The try moved the puzzle's rating and count too.
@@ -205,7 +208,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const reveal = () => {
     if (timer.current) clearTimeout(timer.current);
     solver.stop();
-    report(false);
+    report(null);
     setFailed(true);
     local.reset(
       start,
@@ -285,7 +288,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
                   {t.puzzles.ratingChange(signed(result.change), result.rating.rating)}
                 </p>
               ) : (
-                <p class="ligungi-drill__intro">{t.puzzles.alreadyTried}</p>
+                <p class="ligungi-drill__intro">{result.timed ? t.puzzles.alreadyTried : t.puzzles.untimed}</p>
               ))}
             {finished && result && result.invite !== null && <RankingInvite place={result.invite} />}
             {finished && puzzle.source && <SourceGame source={puzzle.source} />}

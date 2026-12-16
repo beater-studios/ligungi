@@ -3,7 +3,8 @@
 
 import type { AddressInfo } from 'node:net';
 import { legalMoves, moveToString, parseFen, type Position } from '@ligungi/engine';
-import type { ChallengeView, ClientMessage, GameView, ServerMessage } from '@ligungi/protocol';
+import type { Puzzle } from '@ligungi/content';
+import type { ChallengeView, ClientMessage, GameView, PuzzleAttemptResult, ServerMessage } from '@ligungi/protocol';
 import { Game, initialPosition, parseMove } from '@ligungi/engine';
 import { afterEach, expect } from 'vitest';
 import { WebSocket } from 'ws';
@@ -198,3 +199,15 @@ export const play = async (mover: Client, other: Client, view: GameView): Promis
 /** Grants the moderator role, as the server command does. */
 export const makeModerator = (server: TestServer, name: string) =>
   moderatorCommand(new Moderation(server.app.db, Date.now), new Users(server.app.db, Date.now), ['moderator', 'add', name]);
+
+/** The solver's moves of a puzzle's stored line, without the opponent's replies. */
+export const solutionOf = (puzzle: Puzzle): string[] => puzzle.line.filter((_, index) => index % 2 === 0);
+
+export const openPuzzle = (c: Client, puzzle: Puzzle) => c.request('GET', `/api/puzzles/${puzzle.id}`);
+
+/** Opens a puzzle and solves it after `ms`, as the page does. */
+export const solvePuzzle = async (c: Client, clock: { now: number }, puzzle: Puzzle, ms = 10_000): Promise<PuzzleAttemptResult> => {
+  await openPuzzle(c, puzzle);
+  clock.now += ms;
+  return (await c.request<PuzzleAttemptResult>('POST', `/api/puzzles/${puzzle.id}/attempt`, { win: true, moves: solutionOf(puzzle) })).data;
+};

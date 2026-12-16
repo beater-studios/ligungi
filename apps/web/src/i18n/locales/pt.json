@@ -1143,6 +1143,11 @@
     "myPosition": "Ir para a minha posição",
     "seeMine": "Ver minha posição"
   },
+  "devConsole": {
+    "title": "Cuidado aqui!",
+    "warning": "Esta janela é para desenvolvedores. Se alguém pediu para você colar ou mudar algo aqui, provavelmente é um golpe: isso pode dar a essa pessoa acesso à sua conta.",
+    "contribute": "Quer ajudar a construir o ligungi? O código é aberto, e contribuições são bem-vindas no GitHub:"
+  },
   "puzzleRanking": {
     "title": "Puzzles",
     "tabHint": "Top 10",
@@ -1733,6 +1738,7 @@
     "loginToRate": "Entre para ter um rating de puzzle e guardar o progresso na sua conta.",
     "ratingChange": "Rating de puzzle: {rating} ({change})",
     "alreadyTried": "Você já tinha tentado este puzzle: só a primeira tentativa conta para o rating.",
+    "untimed": "Este não conta para o rating: o tempo de solução não pôde ser confirmado.",
     "details": "Puzzle #{id} · rating {rating} · {plays, plural, =0 {# tentativas} one {# tentativa} other {# tentativas}}",
     "train": "Treinar",
     "ratingSummary": "{games, plural, =0 {# puzzles · {rate}% de acerto} one {# puzzle · {rate}% de acerto} other {# puzzles · {rate}% de acerto}}",
@@ -1941,6 +1947,9 @@
     "closed": "Fechadas",
     "noReports": "Nenhuma denúncia aqui.",
     "noLog": "Nenhuma ação registrada.",
+    "noFastSolvers": "Ninguém resolveu puzzles rápido demais nos últimos 30 dias.",
+    "fastSolvers": "Resolveram puzzles rápido demais nos últimos 30 dias. É um sinal, não uma prova: puzzles fáceis saem rápido para quem joga bem.",
+    "fastRun": "{solved} puzzles resolvidos em {seconds} s",
     "reportedBy": "Denunciado por {reporter} em {date}",
     "game": "Ver a partida",
     "blurs": "Saiu da página na própria vez nesta partida: {name} {target, plural, one {# vez} other {# vezes}}, o adversário {opponent, plural, one {# vez} other {# vezes}}. Um indício, não prova: uma segunda tela ou uma notificação também contam.",

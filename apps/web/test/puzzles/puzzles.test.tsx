@@ -66,6 +66,7 @@ describe('a puzzle', () => {
         rating: { rating: 1512, provisional: false, games: 20 },
         change: 12,
         counted: true,
+        timed: true,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -76,7 +77,7 @@ describe('a puzzle', () => {
     expect(find('.ligungi-drill .ligungi-game-info__setup').textContent).toBe(ENGLISH.modes[info.mode]);
     expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskMate(info.color, 1));
     await playOnBoard(MATE_IN_1.line[0]!);
-    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true });
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true, moves: [MATE_IN_1.line[0]] });
     expect(pageText()).toContain('Solved!');
     expect(pageText()).toContain('Puzzle rating: 1512 (+12)');
   });
@@ -94,6 +95,7 @@ describe('a puzzle', () => {
         rating: { rating: 1712, provisional: false, games: 20 },
         change: 12,
         counted: true,
+        timed: true,
         invite: 3,
       } satisfies PuzzleAttemptResult);
     const button = (label: string) => findAll<HTMLButtonElement>('.ligungi-puzzle__invite button').find((b) => b.textContent === label);
@@ -110,12 +112,37 @@ describe('a puzzle', () => {
     server
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
       .post('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: false })
-      .post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1712, provisional: false, games: 20 }, change: 12, counted: true, invite: 3 });
+      .post('/api/puzzles/:id/attempt', {
+        win: true,
+        rating: { rating: 1712, provisional: false, games: 20 },
+        change: 12,
+        counted: true,
+        timed: true,
+        invite: 3,
+      });
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
     await playOnBoard(MATE_IN_1.line[0]!);
     await click(button('No, thanks'));
     expect(document.querySelector('.ligungi-puzzle__invite')).toBeNull();
+  });
+
+  it('says when a solved puzzle is left out of the rating because its time could not be confirmed', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: true,
+        rating: { rating: 1500, provisional: false, games: 20 },
+        change: 0,
+        counted: false,
+        timed: false,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain(ENGLISH.puzzles.untimed);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.alreadyTried);
   });
 
   it('answers each move of a longer mate with the defense, until the mate', async () => {
@@ -126,6 +153,7 @@ describe('a puzzle', () => {
         rating: { rating: 1510, provisional: false, games: 20 },
         change: 10,
         counted: true,
+        timed: true,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_2.id}`, { account: ALICE });
@@ -136,6 +164,7 @@ describe('a puzzle', () => {
     expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(2);
     await playOnBoard(MATE_IN_2.line[2]!);
     expect(pageText()).toContain('Solved!');
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_2.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true, moves: [MATE_IN_2.line[0], MATE_IN_2.line[2]] });
   });
 
   it('refuses, with the mate checker, a move that does not attack the Marshal, and counts the try as lost', async () => {
@@ -146,6 +175,7 @@ describe('a puzzle', () => {
         rating: { rating: 1490, provisional: false, games: 20 },
         change: -10,
         counted: true,
+        timed: true,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -159,7 +189,10 @@ describe('a puzzle', () => {
     await click(findAll('button').find((button) => button.textContent === 'Start over'));
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain('Solved!');
-    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ win: false }, { win: true }]);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([
+      { win: false },
+      { win: true, moves: [MATE_IN_1.line[0]] },
+    ]);
   });
 
   it('takes a quiet move the puzzle lists, answers it with the defense and goes on to the mate', async () => {
@@ -192,6 +225,7 @@ describe('a puzzle', () => {
         rating: { rating: 1490, provisional: false, games: 20 },
         change: -10,
         counted: true,
+        timed: true,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${sourced.id}`, { account: ALICE });
@@ -214,6 +248,7 @@ describe('a puzzle', () => {
         rating: { rating: 1490, provisional: false, games: 20 },
         change: -10,
         counted: true,
+        timed: true,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATERIAL.id}`, { account: ALICE });

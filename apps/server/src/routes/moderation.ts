@@ -39,6 +39,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     moderation,
     notice,
     publishGame,
+    puzzles,
     refreshChats,
     reportLimiter,
     sessions,
@@ -164,6 +165,10 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       moderation.log('closeReport', moderator.name, report.target, text, report.gameId);
       if (report.status === 'open') notice(report.reporter.id, 'reportClosed', { subject: report.target.name });
       sendJson(ctx.res, 200, { ok: true });
+    })
+    .add('GET', '/api/mod/puzzles', (ctx) => {
+      requireModerator(ctx);
+      sendJson(ctx.res, 200, puzzles.fastSolvers());
     })
     .add('GET', '/api/mod/log', (ctx) => {
       requireModerator(ctx);

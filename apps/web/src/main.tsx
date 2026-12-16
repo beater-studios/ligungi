@@ -8,6 +8,7 @@ import '@ligungi/board/gungiground.css';
 import './styles/ligungi.scss';
 import { render } from 'preact';
 import { App } from './app.tsx';
+import { showConsoleNotice } from './consoleNotice.ts';
 import { watchIncoming } from './game/challenges.ts';
 import { watchConnection } from './core/connection.ts';
 import { inActivity, startActivity } from './discord/activity.ts';
@@ -52,6 +53,7 @@ Promise.all([inActivity ? signedOut() : loadSession().catch(signedOut), loadLang
     if (import.meta.env.PROD && !inActivity) watchPush();
     socket.connect();
     render(<App />, root);
+    if (import.meta.env.PROD) showConsoleNotice();
   });
 if (inActivity) {
   void startActivity()

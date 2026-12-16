@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-15
+
 ### Added
 
 - Chat between the two players of a game, when both have an account and are 18 or older. Only they read it: spectators do not. An account less than 7 days old answers with ready-made phrases ("Good luck", "I'm new here", "Good game", "Thanks"), which each player reads in their own language, and writes freely after that. Messages hold up to 140 characters, addresses in them are not links, and the chat stays open for 10 minutes after the game. Messages that arrive while the chat is off screen, as on a phone, are counted beside the opponent's name, with a tap to reach them. You can mute the chat in a game, or turn it off under Account > Privacy.
@@ -763,7 +765,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/beater-studios/ligungi/compare/v0.20.2...v0.21.0
 [0.20.2]: https://github.com/beater-studios/ligungi/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/beater-studios/ligungi/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/beater-studios/ligungi/compare/v0.19.0...v0.20.0

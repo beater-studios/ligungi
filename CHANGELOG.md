@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-16
+
 ### Added
 
 - Komugi rests while an Arena is played, for everyone and on every page, so nobody gets help from it: from 10 minutes before the start no new game begins against it, and from the start until the last game ends it neither plays nor evaluates positions. So does the computer from a set-up position. A game against them when the Arena starts pauses and goes on afterwards.
@@ -810,7 +812,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.22.2...HEAD
+[0.22.2]: https://github.com/beater-studios/ligungi/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/beater-studios/ligungi/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/beater-studios/ligungi/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/beater-studios/ligungi/compare/v0.20.2...v0.21.0

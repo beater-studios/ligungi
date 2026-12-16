@@ -105,6 +105,17 @@ export class Users {
     return true;
   }
 
+  /** Whether the account passed the age check: at signup or, for accounts from before this was recorded, when they first used the chat. */
+  ageChecked(userId: string): boolean {
+    const row = this.#db.prepare('select age_checked from users where id = ?').get(userId) as { age_checked: number } | undefined;
+    return row?.age_checked === 1;
+  }
+
+  /** Only that the check was passed is stored, never the date of birth. */
+  setAgeChecked(userId: string): void {
+    this.#db.prepare('update users set age_checked = 1 where id = ?').run(userId);
+  }
+
   updatePasswordHash(userId: string, passwordHash: string): void {
     this.#db.prepare('update users set password_hash = ? where id = ?').run(passwordHash, userId);
   }
@@ -153,6 +164,8 @@ export class Users {
       this.#db.prepare('delete from recovery_codes where user_id = ?').run(userId);
       // Reports go with the account, made or received; the moderation log keeps its entries as the record of what was done.
       this.#db.prepare('delete from reports where reporter_id = ? or target_id = ?').run(userId, userId);
+      this.#db.prepare('delete from chat_lines where user_id = ?').run(userId);
+      this.#db.prepare('delete from chat_mutes where user_id = ?').run(userId);
       this.#db.prepare('delete from two_factor where user_id = ?').run(userId);
       this.#db.prepare('delete from puzzle_attempts where user_id = ?').run(userId);
       this.#db.prepare('delete from puzzle_ratings where user_id = ?').run(userId);

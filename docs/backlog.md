@@ -49,8 +49,8 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 |---|---|---|---|---|
 | Private messages, with a setting for who can message me | Players can only reach each other through a challenge today; moderation tools and reports now exist, and the account page already has who can challenge and who can follow | M | Medium | lichess |
 | User blogs | Community content | M | Low | lichess |
-| Chat in games, on TV and a site chat room | Social core of lichess. Moderation tools and reports now exist | M | Medium | lichess, lidraughts, libaduk, lishogi |
-| Kid mode: hides chat, messages and external links | Safer for young players. Back from the roadmap on 2026-12-05: it matters only once chat or private messages exist, and both are still here in the backlog, so it goes back to the roadmap with whichever of them goes first | S | Low | lichess |
+| Spectator chat, chat on TV and a site chat room | Social core of lichess, but much more to moderate than a chat between two players, so only after that one (in the changelog since 2026-12-15) has been in use for a while | M | Low | lichess, lidraughts, libaduk, lishogi |
+| Kid mode: hides chat, messages and external links | Safer for young players. Back from the roadmap on 2026-12-05: it matters only once chat or private messages exist. The chat between players, built on 2026-12-15, has a setting of its own that turns it off, so this stays here until private messages go to the roadmap | S | Low | lichess |
 | Teams, forum and blog | Community spaces | L | Low | lichess, lidraughts, lishogi |
 
 ## Tools

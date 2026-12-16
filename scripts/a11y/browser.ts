@@ -247,6 +247,8 @@ try {
   const settings = { mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false };
   const { seekId } = json<{ seekId: string }>(await api(first, 'POST', '/api/seeks', settings), 'seek');
   const { gameId } = json<{ gameId: string }>(await api(second, 'POST', `/api/seeks/${seekId}/accept`), 'accept');
+  // The chat with messages and, where it is off screen, their count beside the opponent's name.
+  json(await api(second, 'POST', `/api/games/${gameId}/chat`, { phrase: 'goodLuck' }), 'chat');
   const challenge = json<{ id: string }>(await api(first, 'POST', '/api/challenges', { ...settings, mode: 'beginner', timeControl: null }), 'challenge');
   await api(first, 'POST', `/api/users/${bert}/follow`);
   const arena = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/arena'), 'arena').current;

@@ -6,6 +6,9 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- Chat between the two players of a game, when both have an account. Only they read it: spectators do not. An account less than 7 days old answers with ready-made phrases ("Good luck", "I'm new here", "Good game", "Thanks"), which each player reads in their own language, and writes freely after that. Messages hold up to 140 characters, addresses in them are not links, and the chat stays open for 10 minutes after the game. Messages that arrive while the chat is off screen, as on a phone, are counted beside the opponent's name, with a tap to reach them. You can mute the chat in a game, or turn it off under Account > Privacy.
+- Accounts from before this version give their date of birth once, before they read or write in the chat, which is for players 16 or older. The date is only checked, never stored. For a younger player the chat is turned off in the account.
+- Reporting your opponent from a game sends its chat along, the only case where the moderators read it. They can take away a player's chat alone, for a while or for good, without suspending the account. Messages are deleted after 30 days, or when a report that holds them longer is closed.
 - 83 puzzles at the Advanced level, from games Komugi played against itself: 48 mates, from mate in 1 to mate in 3, and 35 that win material.
 
 ## [0.20.2] - 2026-12-14

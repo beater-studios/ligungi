@@ -1,32 +1,30 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { type ChallengePolicy, type FollowPolicy } from '@ligungi/protocol';
+import type { AccountSettings } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
-import { OptionCards } from '../../components/ui.tsx';
+import { OptionCards, SettingRow, Toggle } from '../../components/ui.tsx';
 import { useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 
-type PrivacyChoices = { readonly challengePolicy: ChallengePolicy; readonly followPolicy: FollowPolicy };
-
 export const PrivacySettings = () => {
   const t = useT();
-  const [choices, setChoices] = useState<PrivacyChoices | null>(null);
+  const [choices, setChoices] = useState<AccountSettings | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     api
-      .get<PrivacyChoices>('/api/account/settings')
+      .get<AccountSettings>('/api/account/settings')
       .then(setChoices)
       .catch((err: Error) => setMessage({ ok: false, text: err.message }));
   }, []);
 
-  const change = async (patch: Partial<PrivacyChoices>) => {
+  const change = async (patch: Partial<AccountSettings>) => {
     const previous = choices;
     setChoices((current) => current && { ...current, ...patch });
     setMessage(null);
     try {
-      setChoices(await api.post<PrivacyChoices>('/api/account/settings', patch));
+      setChoices(await api.post<AccountSettings>('/api/account/settings', patch));
       setMessage({ ok: true, text: t.account.challengesSaved });
     } catch (err) {
       setChoices(previous);
@@ -61,6 +59,9 @@ export const PrivacySettings = () => {
             onChange={(followPolicy) => void change({ followPolicy })}
             help={t.account.followText}
           />
+          <SettingRow title={t.account.chatTitle} help={t.account.chatText} htmlFor="acc-chat">
+            <Toggle id="acc-chat" checked={choices.chat} label={t.account.chatTitle} onChange={(chat) => void change({ chat })} />
+          </SettingRow>
         </>
       )}
       {message && (

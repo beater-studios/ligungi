@@ -52,12 +52,15 @@ export const GameInfo = ({
   notice,
   premove,
   spectators = 0,
+  chat = false,
 }: {
   view: GameView;
   notice: string | null;
   premove: Move | null;
   /** People watching besides the players; the line is left out at 0. */
   spectators?: number;
+  /** The viewer has a chat with their opponent here, which a report takes along. */
+  chat?: boolean;
 }) => {
   const t = useT();
   const { user, moderator } = useStore(session);
@@ -110,7 +113,7 @@ export const GameInfo = ({
         <ExportGame gameId={view.id} />
         {user && <BookmarkPanel gameId={view.id} />}
         {canVoid && <VoidGame gameId={view.id} />}
-        {user && rival && <ReportButton username={rival.name} gameId={view.id} iconOnly />}
+        {user && rival && <ReportButton username={rival.name} gameId={view.id} chat={chat} iconOnly />}
       </div>
     </section>
   );

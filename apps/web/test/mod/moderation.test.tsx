@@ -25,6 +25,7 @@ const report = (overrides: Partial<ReportView> = {}): ReportView => ({
   chapterId: null,
   chapterPath: null,
   reason: 'cheating',
+  chat: null,
   details: 'Too many perfect moves.',
   createdAt: Date.UTC(2026, 11, 1),
   status: 'open',
@@ -82,6 +83,24 @@ describe('the moderation page', () => {
     expect(server.callsTo('/api/mod/reports/rep00001/close', 'POST')[0]?.body).toEqual({ resolution: 'Warned the player.' });
     // The list comes again from the server, without the closed report.
     expect(findAll('.ligungi-report')).toHaveLength(2);
+  });
+
+  it('shows the chat a report brings along', async () => {
+    const at = Date.UTC(2026, 11, 1);
+    server.get('/api/mod/reports', [
+      report({
+        gameId: 'game0001',
+        chat: [
+          { author: 'bob', text: 'You are <b>bad</b>', phrase: null, at },
+          { author: 'alice', text: null, phrase: 'thanks', at },
+        ],
+      }),
+      report({ id: 'rep00002', gameId: 'game0002' }),
+    ]);
+    await openSite('/mod', { account: MOD, moderator: true });
+    const chats = findAll('.ligungi-report__chat');
+    expect(chats).toHaveLength(1);
+    expect([...chats[0]!.querySelectorAll('p')].map((line) => line.textContent)).toEqual(['bob You are <b>bad</b>', 'alice Thanks']);
   });
 
   it('keeps the report open and says why when closing it fails', async () => {
@@ -157,6 +176,7 @@ describe("a moderator's card on a profile", () => {
     user: BOB,
     moderator: false,
     suspension: null,
+    chatSuspension: null,
     openReports: 2,
     log: [],
     ...overrides,
@@ -216,6 +236,36 @@ describe("a moderator's card on a profile", () => {
     await type(find<HTMLInputElement>('#mod-reason'), 'Appeal accepted.');
     await submit(find('.ligungi-mod-panel__form'));
     expect(server.callsTo('/api/mod/users/bob/unsuspend', 'POST')[0]?.body).toEqual({ reason: 'Appeal accepted.' });
+  });
+
+  it('takes away only the chat, and gives it back', async () => {
+    let view = standing();
+    profileWith(view);
+    server
+      .get('/api/mod/users/:name', () => view)
+      .post('/api/mod/users/:name/suspend-chat', () => {
+        view = standing({ chatSuspension: { until: Date.UTC(2027, 0, 4), reason: 'insults' } });
+        return { ok: true };
+      })
+      .post('/api/mod/users/:name/unsuspend-chat', () => {
+        view = standing();
+        return { ok: true };
+      });
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(button('Turn chat back on')).toBeUndefined();
+    await click(button('Turn off chat'));
+    expect(find('.ligungi-mod-panel__form').textContent).toContain('They can still play');
+    await type(find<HTMLInputElement>('#mod-reason'), 'insults');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/suspend-chat', 'POST')[0]?.body).toEqual({ days: 7, reason: 'insults' });
+    expect(find('.ligungi-mod-panel').textContent).toContain('Not suspended.');
+    expect(find('.ligungi-mod-panel').textContent).toMatch(/Chat turned off until .*2027\. Reason: insults\./);
+
+    await click(button('Turn chat back on'));
+    await type(find<HTMLInputElement>('#mod-reason'), 'Talked it over.');
+    await submit(find('.ligungi-mod-panel__form'));
+    expect(server.callsTo('/api/mod/users/bob/unsuspend-chat', 'POST')[0]?.body).toEqual({ reason: 'Talked it over.' });
+    expect(find('.ligungi-mod-panel').textContent).not.toContain('Chat turned off');
   });
 
   it('closes the form when the same action is picked again, starting the next one empty', async () => {

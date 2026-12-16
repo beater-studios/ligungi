@@ -41,9 +41,12 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     case 'profileCleared':
     case 'gameVoided':
     case 'suspensionLifted':
+    case 'chatRestored':
     case 'arenaSoon':
     case 'arenaStarted':
       return n[notice.kind];
+    case 'chatSuspended':
+      return subject ? n.chatSuspended(Number(subject)) : n.chatSuspendedForever;
     case 'seasonChampion':
       return n.seasonChampion(seasonLabel(getT(), subject));
     case 'scheduledJoined':
@@ -65,7 +68,11 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
 
 /** The player or study a notice names, shown in bold. */
 export const noticeName = (notice: NoticeView): string | null =>
-  notice.kind === 'follow' || (notice.kind.startsWith('scheduled') && notice.kind !== 'scheduledNoShow') ? notice.actor : notice.subject;
+  notice.kind === 'follow' || (notice.kind.startsWith('scheduled') && notice.kind !== 'scheduledNoShow')
+    ? notice.actor
+    : notice.kind === 'chatSuspended'
+      ? null
+      : notice.subject;
 
 /** The page a notice is about, when there is one to open. */
 export const noticePath = (notice: NoticeView): string | null => {

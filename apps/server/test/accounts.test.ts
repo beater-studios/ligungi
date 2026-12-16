@@ -189,7 +189,7 @@ describe('sessions and data export', () => {
       ratings: Record<string, unknown>;
     };
     expect(data.account.username).toBe('Knuckle');
-    expect(data.settings).toEqual({ challengePolicy: 'everyone', followPolicy: 'everyone' });
+    expect(data.settings).toEqual({ challengePolicy: 'everyone', followPolicy: 'everyone', chat: true });
     expect(data.following).toEqual(['Shoot']);
     expect(data.followers).toEqual(['Shoot']);
     expect(data.notices).toEqual([expect.objectContaining({ kind: 'follow', player: 'Shoot', read: false })]);

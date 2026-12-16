@@ -56,7 +56,7 @@ Não. É um projeto de fãs, sem afiliação oficial.
 
 ## Onde converso com outros jogadores?
 
-No nosso [servidor do Discord](discord), também em discord.ligungi.org: encontre adversários, compartilhe partidas, converse sobre estratégia e tire dúvidas das regras. Tem canais em português, inglês e espanhol.
+Com o adversário, no chat de uma partida entre duas contas (uma conta com menos de 7 dias usa frases prontas, e você pode desligar o chat na página [Conta](/account/privacy)). Com todo mundo, no nosso [servidor do Discord](discord), também em discord.ligungi.org: encontre adversários, compartilhe partidas, converse sobre estratégia e tire dúvidas das regras. Tem canais em português, inglês e espanhol.
 
 ## Encontrei um erro. Como aviso?
 

@@ -202,7 +202,18 @@
     "ratedBlocked": "You missed a rated scheduled game recently, so rated games are closed to you for a while.",
     "ratedScheduleNotAllowed": "Rated scheduled games are for accounts at least 7 days old that showed up for at least 80% of 3 or more scheduled games.",
     "discordPostUnavailable": "This server does not post games on Discord.",
-    "discordPostTooSoon": "You posted a game on Discord less than 10 minutes ago. Untick Post on Discord, or try again in a few minutes."
+    "discordPostTooSoon": "You posted a game on Discord less than 10 minutes ago. Untick Post on Discord, or try again in a few minutes.",
+    "chatUnavailable": "Only the two players, both with an account, talk in a game's chat.",
+    "invalidChatMessage": "A message has 1 to 140 characters.",
+    "chatClosed": "The chat of this game is closed.",
+    "chatOff": "Your chat is off.",
+    "chatOpponentOff": "Your opponent does not use the chat.",
+    "chatPhrasesOnly": "Accounts under 7 days old use only the ready-made phrases.",
+    "chatSuspended": "The moderators turned off your chat.",
+    "chatNotSuspended": "This account's chat is not suspended.",
+    "ageCheckRequired": "Enter your date of birth to use the chat.",
+    "tooYoungForChat": "You need to be 16 or older to use the chat, so it is now off in your account. If the date was wrong, you can turn it on again on the Account page.",
+    "invalidChatSetting": "Invalid chat option."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -378,7 +389,7 @@
       "profileHint": "Country, bio and links",
       "settingsHint": "Display and play",
       "privacy": "Privacy",
-      "privacyHint": "Who can challenge and follow",
+      "privacyHint": "Challenges, followers and chat",
       "security": "Security",
       "securityHint": "Password, two-step, sessions",
       "data": "Data and account",
@@ -500,7 +511,9 @@
     "recoveryFile": "ligungi recovery codes for {name}. Each code works once.",
     "recoveryNew": "Make new codes",
     "recoveryNewText": "Your current recovery codes stop working. Confirm with a code from the app.",
-    "challengesSaved": "Preference saved."
+    "challengesSaved": "Preference saved.",
+    "chatTitle": "Chat",
+    "chatText": "Talk with your opponent during a game and for 10 minutes after it, when both of you have an account. Turned off, you see no messages and your opponents see that you do not use the chat."
   },
   "common": {
     "playComputer": "Play the computer",
@@ -824,6 +837,31 @@
       "status": "Blind draft: both build their army",
       "notice": "Blind draft: both players build their army at the same time, and both appear once both confirm."
     }
+  },
+  "chat": {
+    "title": "Chat",
+    "empty": "Only you and your opponent read this chat. Be kind.",
+    "placeholder": "Write a message",
+    "send": "Send",
+    "unread": "{n, plural, one {# new message: go to the chat} other {# new messages: go to the chat}}",
+    "phrasesLabel": "Ready-made phrases",
+    "phrases": {
+      "goodLuck": "Good luck",
+      "newHere": "I'm new here",
+      "goodGame": "Good game",
+      "thanks": "Thanks"
+    },
+    "phrasesOnly": "You can write your own messages from {date}. Until then, use the phrases: your opponent reads them in their language.",
+    "mute": "Mute",
+    "muteHelp": "Hides this chat. Your opponent is not told.",
+    "muted": "You muted this chat. Your opponent was not told.",
+    "unmute": "Show the chat",
+    "closed": "This chat is closed.",
+    "opponentOff": "Your opponent does not use the chat.",
+    "suspendedUntil": "The moderators turned off your chat until {date}.",
+    "suspendedForever": "The moderators turned off your chat for good.",
+    "ageText": "The chat is for players 16 or older. Enter your date of birth once, before you use it.",
+    "ageConfirm": "Confirm"
   },
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
@@ -1714,7 +1752,8 @@
       "behavior": "Behavior",
       "content": "Offensive content",
       "other": "Other"
-    }
+    },
+    "chat": "The chat of this game goes to the moderators with the report."
   },
   "study": {
     "listedFrom": "This study is public and already shows on your profile. It joins the list of studies on {date}, when your account is 7 days old.",
@@ -1883,6 +1922,13 @@
     "voidGame": "Void game",
     "voidHelp": "For games won by cheating: the loser gets the points back, the winner loses those gained and the game leaves the statistics.",
     "voided": "Game voided by the moderators: its rating points were given back.",
+    "chat": "Chat of the game",
+    "chatEmpty": "The messages were deleted.",
+    "suspendChat": "Turn off chat",
+    "suspendChatHelp": "They can still play and read the chat, but not write in it. They see the reason there.",
+    "unsuspendChat": "Turn chat back on",
+    "chatSuspendedUntil": "Chat turned off until {date}.",
+    "chatSuspendedForever": "Chat turned off for good.",
     "actions": {
       "grant": "Became a moderator",
       "revoke": "No longer a moderator",
@@ -1895,7 +1941,9 @@
       "hideStudy": "Study hidden",
       "unhideStudy": "Study shown again",
       "clearDrawings": "Study drawings cleared",
-      "deleteStudy": "Study deleted"
+      "deleteStudy": "Study deleted",
+      "suspendChat": "Chat turned off",
+      "unsuspendChat": "Chat turned back on"
     }
   },
   "editor": {
@@ -2277,7 +2325,10 @@
     "scheduledMissed": "{name} didn't show up for your scheduled game. It doesn't count against you.",
     "scheduledNoShowWarning": "You missed a scheduled game. Another no-show within 30 days blocks scheduled games for 24 hours.",
     "scheduledNoShowDay": "You missed a scheduled game, so scheduled games are closed to you for 24 hours. If it was rated, so are rated games.",
-    "scheduledNoShowWeek": "You missed a scheduled game, so scheduled games are closed to you for 7 days. If it was rated, so are rated games."
+    "scheduledNoShowWeek": "You missed a scheduled game, so scheduled games are closed to you for 7 days. If it was rated, so are rated games.",
+    "chatSuspended": "{days, plural, one {The moderators turned off your chat for # day. You can still play.} other {The moderators turned off your chat for # days. You can still play.}}",
+    "chatSuspendedForever": "The moderators turned off your chat for good. You can still play.",
+    "chatRestored": "Your chat is back on."
   },
   "notify": {
     "challenge": "{name} challenged you",

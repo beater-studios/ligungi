@@ -28,8 +28,23 @@ const reasonOf = (value: unknown): string => {
 
 /** Reports, and what moderators do: reports, the log, sanctions, voided games and studies. */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
-  const { closeSessionSockets, closeUserSockets, discord, findUser, games, lobby, moderation, notice, publishGame, reportLimiter, sessions, studies, users } =
-    deps;
+  const {
+    chats,
+    closeSessionSockets,
+    closeUserSockets,
+    discord,
+    findUser,
+    games,
+    lobby,
+    moderation,
+    notice,
+    publishGame,
+    refreshChats,
+    reportLimiter,
+    sessions,
+    studies,
+    users,
+  } = deps;
 
   /** The signed-in moderator, with their name for the log. */
   const requireModerator = (ctx: Context): { id: string; name: string } => {
@@ -66,7 +81,10 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const game = typeof gameId === 'string' && games.get(gameId) ? gameId : null;
       // A game in progress keeps its page leave counts in memory until its next move: the report reads them saved.
       if (game) games.save(game);
-      const result = moderation.report(userId, target.id, reason as ReportReason, text, game, study?.id ?? null, chapter);
+      // The chat goes along only between the two players of the game: nobody else could read it to report it.
+      const room = game && !study ? games.get(game) : undefined;
+      const chat = Boolean(room && chats.colorOf(room, userId) && chats.colorOf(room, target.id) && chats.hasLines(room.id));
+      const result = moderation.report(userId, target.id, reason as ReportReason, text, game, study?.id ?? null, chapter, chat);
       if (result === 'alreadyReported') throw new HttpError('alreadyReported');
       sendJson(ctx.res, 200, { ok: true });
       // The moderators hear of it on Discord at once, with a link to what was reported.
@@ -79,7 +97,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
             : `${origin}/@/${target.name}`;
         const reporter = users.findById(userId)?.name ?? '?';
         const lines = [
-          `**New report** · ${REPORT_LABELS[reason as ReportReason]}${study ? ` · study "${discordText(study.title)}"` : ''}`,
+          `**New report** · ${REPORT_LABELS[reason as ReportReason]}${study ? ` · study "${discordText(study.title)}"` : ''}${chat ? ' · with the chat of the game' : ''}`,
           `${discordText(target.name)}, reported by ${discordText(reporter)}`,
           ...(text ? [`> ${discordText(text).replace(/\n/g, '\n> ')}`] : []),
           `<${where}> · <${origin}/mod>`,
@@ -141,6 +159,8 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const { resolution } = (await ctx.body()) as { resolution?: unknown };
       const text = reasonOf(resolution);
       moderation.closeReport(report.id, moderator.name, text);
+      // Old messages kept only for this report go now.
+      chats.sweep();
       moderation.log('closeReport', moderator.name, report.target, text, report.gameId);
       if (report.status === 'open') notice(report.reporter.id, 'reportClosed', { subject: report.target.name });
       sendJson(ctx.res, 200, { ok: true });
@@ -156,6 +176,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
         user: { id: user.id, name: user.name },
         moderator: moderation.isModerator(user.id),
         suspension: moderation.suspension(user.id),
+        chatSuspension: moderation.chatSuspension(user.id),
         openReports: moderation.openReportsAbout(user.id),
         log: moderation.entries(user.id, 50),
       };
@@ -185,6 +206,30 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       moderation.unsuspend(target.id);
       moderation.log('unsuspend', moderator.name, { id: target.id, name: target.name }, text);
       notice(target.id, 'suspensionLifted');
+      sendJson(ctx.res, 200, { ok: true });
+    })
+    .add('POST', '/api/mod/users/:name/suspend-chat', async (ctx) => {
+      const moderator = requireModerator(ctx);
+      const target = sanctionable(ctx.params.name!);
+      const { days, reason } = (await ctx.body()) as { days?: unknown; reason?: unknown };
+      if (!SUSPENSION_DAYS.includes(days as number | null)) throw new HttpError('invalidSuspension');
+      const text = reasonOf(reason);
+      moderation.suspendChat(target.id, days as number | null, text);
+      moderation.log('suspendChat', moderator.name, { id: target.id, name: target.name }, `${days === null ? '∞' : `${String(days)}d`} · ${text}`);
+      notice(target.id, 'chatSuspended', days === null ? {} : { subject: String(days) });
+      refreshChats(target.id);
+      sendJson(ctx.res, 200, { ok: true });
+    })
+    .add('POST', '/api/mod/users/:name/unsuspend-chat', async (ctx) => {
+      const moderator = requireModerator(ctx);
+      const target = findUser(ctx.params.name!);
+      if (!moderation.chatSuspension(target.id)) throw new HttpError('chatNotSuspended');
+      const { reason } = (await ctx.body()) as { reason?: unknown };
+      const text = reasonOf(reason);
+      moderation.unsuspendChat(target.id);
+      moderation.log('unsuspendChat', moderator.name, { id: target.id, name: target.name }, text);
+      notice(target.id, 'chatRestored');
+      refreshChats(target.id);
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('POST', '/api/mod/users/:name/rename', async (ctx) => {

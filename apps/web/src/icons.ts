@@ -22,6 +22,8 @@ export const icons = {
   Tornado: '\ue05a',
   AnalogTv: '',
   Back: '',
+  BubbleSpeech: '\ue041',
+  PaperAirplane: '\ue019',
   Book: '',
   Cancel: '',
   ChasingArrows: '',

@@ -132,6 +132,9 @@ export const SCHEMA = {
   'auth.suspended': text<[until: string, reason: string]>('until', 'reason'),
   'auth.suspendedForever': text<[reason: string]>('reason'),
 
+  'chat.phrasesOnly': text<[date: string]>('date'),
+  'chat.unread': text<[n: number]>('n'),
+  'chat.suspendedUntil': text<[date: string]>('date'),
   'game.heading': text<[white: string, black: string]>('white', 'black'),
   'game.giveTime': text<[seconds: number]>('seconds'),
   'game.periodsLeft': text<[n: number]>('n'),
@@ -266,6 +269,7 @@ export const SCHEMA = {
   'mod.closedBy': text<[moderator: string, date: string]>('moderator', 'date'),
   'mod.suspendedUntil': text<[date: string]>('date'),
   'mod.reasonLabel': text<[reason: string]>('reason'),
+  'mod.chatSuspendedUntil': text<[date: string]>('date'),
   'mod.openReports': text<[n: number]>('n'),
   'mod.days': text<[n: number]>('n'),
 
@@ -292,6 +296,7 @@ export const SCHEMA = {
 
   'notices.follow': text<[name: string]>('name'),
   'notices.reportClosed': text<[name: string]>('name'),
+  'notices.chatSuspended': text<[days: number]>('days'),
   'notices.renamed': text<[name: string]>('name'),
   'notices.studyHidden': text<[title: string]>('title'),
   'notices.studyRestored': text<[title: string]>('title'),

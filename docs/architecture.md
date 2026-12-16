@@ -58,13 +58,14 @@ Game results say little about a single position, and a few thousand games are no
 | File | Responsibility |
 |---|---|
 | `app.ts` | Wires everything: `createDeps` builds the services and the helpers several areas share (presence, lobby, notices, sockets), and `createApp` keeps the security checks (same origin, JSON writes, CSP, the WebSocket origin), the session, the WebSocket upgrade and the router. |
-| `routes/` | The HTTP routes by area (`auth`, `account`, `discord`, `discordActivity`, `moderation`, `studies`, `community`, `play`, `push`, `training`), each a `register<Area>Routes(router, deps)`, with the helpers only that area uses; `guards.ts` has `requireUser`. The router takes the first route that matches, so a path's literal routes stay in the same module before its `:id` route. |
+| `routes/` | The HTTP routes by area (`auth`, `account`, `discord`, `discordActivity`, `moderation`, `studies`, `community`, `play`, `chat`, `push`, `training`), each a `register<Area>Routes(router, deps)`, with the helpers only that area uses; `guards.ts` has `requireUser`. The router takes the first route that matches, so a path's literal routes stay in the same module before its `:id` route. |
 | `limits.ts` | Every rate limit: what it counts, per which key (IP, session, user or username) and over which window. |
 | `ws.ts` | What a WebSocket does once accepted: topic subscriptions, game commands, race moves, and the presence and lobby updates when it closes. |
 | `player-lists.ts` | The players page, the ranking and the leaderboards as their routes send them, with the site-wide counts cached for a minute. |
 | `feed.ts`, `account-export.ts` | A profile's recent activity and the feed of followed players; the account data export (LGPD access right). |
 | `room.ts` | `GameRoom`: one ongoing game. Validates moves and handles the clock, abort, draw, rematch, victory claims and deadlines. |
 | `games.ts` | Keeps the rooms, persists to SQLite on every change, updates ratings at the end, reloads ongoing games on restart, and keeps the bookmarks. |
+| `chat.ts` | `Chats`: the chat between the two players of a game, what each may do in it and its deletion after 30 days. See [Game chat](#game-chat). |
 | `game-history.ts` | `GameHistory` (`games.history`): the finished games as stored, for the history lists, counts, search, crosstables, records, rating trends and insights. A game still in memory is read from its room. |
 | `game-export.ts` | Plain-text export of one game in the spirit of PGN (`GET /api/games/:id/export`). |
 | `lobby.ts` | Seeks (with automatic pairing of compatible seeks) and challenge links. |
@@ -93,6 +94,16 @@ Game results say little about a single position, and a few thousand games are no
 9. What a player should learn while away is kept in the `notices` table (`notices.ts`): a new follower, told once per follower, and the moderation decisions about them or about a report they sent, without the moderator or the reason. The latest 50 per player are kept. The `notices` message carries the latest 20 to every socket of the player, on connecting and after each change, and the bell in the header lists them with the challenges and the games waiting for a move; closing the bell marks them as read.
 
 Sending the full view on every change is simpler than sending diffs and solves reconnection for free: on reconnect, the client subscribes again and receives the current state.
+
+### Game chat
+
+The two players of a game talk in it when both have an account (`chat.ts`, `routes/chat.ts`, `GameChat.tsx`). Messages are written over HTTP, so they go through the same origin and JSON checks as every write, get their own rate limit and answer with an error code the card shows in place, and are read over the WebSocket the page already follows the game with.
+
+- **Who reads**: `Chats.colorOf` is the only way in, by account and never by session. Spectators get no `chat` or `chatLine` message, and `GameView`, which they do get, says nothing of it. A moderator reads a chat only with an open report by one of its players on the other, up to the moment of the report (`reports.chat`).
+- **Who writes** is one value, `ChatAccess`, worked out on the server for each player: writing freely, only ready-made phrases (an account under 7 days old), or a reason not to. The page shows it and the route refuses by it, so they cannot disagree. Phrases travel as keys and each reader sees them in their language.
+- **Age**: `users.age_checked` says the account passed the age check, at signup or, for accounts from before that column, before they use the chat: until then they receive no messages. The date is never stored, nor that a player was too young: a refusal only turns the chat off in the account, which the opponent sees, and turning it on again asks again.
+- **New messages**: the opponent's messages since the last one on screen are counted beside their name (`RoundPlayer.messages`), which is in sight on a phone, where the chat is far below the board. The last message seen per game stays in the browser (`chatSeen.ts`), so a correspondence game opened days later knows what is new.
+- **How long**: the server sweeps messages older than 30 days every 6 hours and when a report is closed, except those an open report holds.
 
 ### Security
 

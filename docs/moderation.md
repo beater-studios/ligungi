@@ -20,6 +20,8 @@ Moderators get a Moderation link in the account menu (the `/mod` page), a modera
 
 Any signed-in player can report another from their profile or from a game against them, with a reason (cheating, offensive name or profile, behavior, other) and up to 500 characters. A study is reported from its page, for offensive content or another reason; the report names its author and links the study at the chapter and move the reporter was on, since each drawing belongs to a move. One open report per reporter and player at a time (a report about a study counts apart), and at most 10 reports per hour. Open reports are listed on `/mod`; a moderator closes one with a note on how it was resolved. When `DISCORD_REPORTS_CHANNEL_ID` is set, the bot also posts each new report in that Discord channel, with its links, so the moderators hear of it at once; the player's text is shown as typed, without formatting, mentions or link previews.
 
+When one player of a game reports the other from it, the report brings the chat of that game, up to the moment of the report. It is the only way a moderator reads a chat: a report by a spectator brings none, the Discord message only says there is one, and once the report is closed the chat is gone from it. An open report also keeps the messages past their 30 days, so close it once it is resolved.
+
 ### Fair play signals
 
 Cheating is judged by people, from the game and the report. For a report about a rated game, the report also shows how often the reported player and their opponent left the page (another tab or window) during their own turn in it, as lichess's "blurs". It is a hint, never proof: a second screen, a call or a notification also take the focus away, and an engine on another device leaves no trace. Players never see these counts.
@@ -32,6 +34,7 @@ Every action asks for a reason and goes to the moderation log with the moderator
 
 - **Suspend**, for 1, 3, 7 or 30 days or for good. The account's sessions end and its sockets close, its seeks and open challenges are canceled, and its games in progress are lost by abandonment (or aborted before both players have moved). Signing in is refused with the end of the suspension and the reason. A temporary suspension ends by itself; a permanent one (a ban) also leaves the player out of the leaderboards until a moderator lifts it.
 - **Lift a suspension**, at any time.
+- **Turn off a player's chat**, for the same lengths, when the problem is only what they write. They keep playing and reading the chat of their games, where they see until when and why, and the bell tells them. It ends by itself, or a moderator turns the chat back on.
 - **Rename** an offensive username. The new name replaces the old one everywhere it is stored, game histories included, so the old name does not stay visible.
 - **Clear a profile**: deletes the bio and the linked profiles that offend or point to inappropriate content. The country stays. Links can only name a player on a fixed list of sites, so a profile never points to an arbitrary address, but the page there can still be inappropriate.
 - **Hide a study** that offends: it leaves the list and opens only for its author, who sees that the moderation hid it, and for the moderators. It can be shown again.

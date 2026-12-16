@@ -21,8 +21,10 @@ import { playSound, playTurnSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
+import { GameChat, openChat } from './game/GameChat.tsx';
 import { GameInfo } from './game/GameInfo.tsx';
 import { DraftQueue, draftPlan, queueWithDone } from './game/DraftQueue.tsx';
+import { useGameChat } from './game/useGameChat.ts';
 import { useGameSocket } from './game/useGameSocket.ts';
 
 /**
@@ -49,6 +51,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
   const { view, receivedAt, error, spectators } = useGameSocket(id, setNotice);
+  const { chat, setChat, addLine, unread, markSeen } = useGameChat(id, view?.you ?? null);
 
   useEffect(() => {
     setPly(null);
@@ -299,6 +302,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       online: p.online,
       first: view.firstPlayer === color,
       berserk: view.berserk[color],
+      ...(opponent === color && unread > 0 ? { messages: { count: unread, open: openChat } } : {}),
     };
   };
 
@@ -358,7 +362,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const queuePanel = plan ? (
     <DraftQueue plan={plan} withDone={queueWithDone(plan, planMoves)} onChange={sendQueue} {...(blindBuilding ? { blind: { opponentReady } } : {})} />
   ) : null;
-  const info = <GameInfo view={view} notice={notice} premove={premove} spectators={spectators} />;
+  const info = <GameInfo view={view} notice={notice} premove={premove} spectators={spectators} chat={chat !== null} />;
   // Between two accounts, their record so far, from the viewer's side when they play; reloaded when the game ends.
   const [whiteUser, blackUser] = [view.players.white.user, view.players.black.user];
   const crosstable =
@@ -369,6 +373,17 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     <>
       {tv}
       {info}
+      {chat && you && (
+        <GameChat
+          key={view.id}
+          chat={chat}
+          you={you}
+          names={{ white: view.players.white.name, black: view.players.black.name }}
+          onChat={setChat}
+          onLine={addLine}
+          onSeen={markSeen}
+        />
+      )}
       {crosstable}
     </>
   );

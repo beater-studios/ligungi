@@ -1,0 +1,155 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The chat between the two players of a game (pages/game/GameChat.tsx): a card under the game's ===== */
+.ligungi-chat {
+  .round__side & {
+    margin-bottom: $block-gap;
+  }
+
+  &__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 0.6rem;
+
+    h2 {
+      margin: 0;
+      color: $c-font-clear;
+      font-size: 1.05rem;
+      font-weight: 600;
+
+      &::before {
+        margin-inline-end: 0.45em;
+        color: $c-font-dim;
+        vertical-align: middle;
+      }
+    }
+
+    .button {
+      padding: 0.3rem 0.6rem;
+      font-size: 0.8rem;
+    }
+  }
+
+  // The messages scroll edge to edge, with the padding inside.
+  & &__body {
+    padding: 0;
+  }
+
+  &__log {
+    min-height: 5rem;
+    max-height: 14rem;
+    padding: 0.6rem 1.1rem;
+    overflow-y: auto;
+    font-size: 0.92rem;
+    line-height: 1.4;
+
+    p + p {
+      margin-top: 0.3rem;
+    }
+
+    p {
+      overflow-wrap: anywhere;
+      user-select: text;
+    }
+
+    strong {
+      margin-inline-end: 0.25em;
+      color: $c-font-dim;
+      font-weight: 600;
+    }
+
+    .is-mine strong {
+      color: $c-font-clear;
+    }
+  }
+
+  & &__empty,
+  &__note {
+    color: $c-font-dim;
+    font-size: 0.9rem;
+  }
+
+  .form3 &__note {
+    margin-bottom: 0.75rem;
+  }
+
+  &__unmute {
+    align-self: flex-start;
+  }
+
+  &__phrases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+
+    .button {
+      padding: 0.3rem 0.6rem;
+      font-size: 0.8rem;
+      text-transform: none;
+    }
+  }
+
+  &__form {
+    display: flex;
+    gap: 0.4rem;
+
+    .form-control {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0.45rem 0.7rem;
+    }
+
+    .button {
+      flex: none;
+      padding: 0.45rem 0.8rem;
+    }
+  }
+}
+
+// Messages the opponent wrote while the chat was off screen, beside their name (RoundLayout's UserBox): on a phone the
+// chat is far below the board. The zen mode asked for no distractions, and it hides the chat itself.
+.ligungi-ruser__messages {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 2.75rem;
+  min-height: 1.75rem;
+  // Clear of the opponent's clock, wider than the room the row leaves it by the button that gives time.
+  margin-inline-end: 1.75rem;
+  padding: 0.15rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: $c-primary;
+  color: $c-over;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.1);
+  }
+
+  .ligungi-zen & {
+    display: none;
+  }
+}
+
+// The conversation attached to a report (pages/ModPage.tsx).
+.ligungi-report__chat {
+  max-height: 16rem;
+  padding: 0.6rem 0.9rem;
+  overflow-y: auto;
+  border-radius: 6px;
+  background: $c-bg-zebra;
+
+  p {
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    color: $c-font-clear;
+  }
+}

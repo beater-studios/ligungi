@@ -8,6 +8,7 @@ import {
   ERROR_MESSAGES,
   SHORT_LINKS,
   TV_RECENT_MOVES,
+  type ChatLine,
   type LobbyView,
   type NoticeKind,
   type NoticeView,
@@ -22,6 +23,7 @@ import { Racers } from './racer.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerArenaRoutes } from './routes/arena.ts';
+import { registerChatRoutes } from './routes/chat.ts';
 import { registerScheduledRoutes } from './routes/scheduled.ts';
 import { ScheduledGames } from './scheduled.ts';
 import { MatchmakingPosts } from './matchmaking.ts';
@@ -35,6 +37,7 @@ import { registerPlayRoutes } from './routes/play.ts';
 import { registerTrainingRoutes } from './routes/training.ts';
 import { registerPushRoutes } from './routes/push.ts';
 import { ChallengeStore } from './challenges.ts';
+import { Chats } from './chat.ts';
 import type { ServerConfig } from './config.ts';
 import { openDatabase, type Db } from './db.ts';
 import { DiscordLinks } from './discord.ts';
@@ -136,6 +139,7 @@ const createDeps = (config: ServerConfig) => {
   const moderation = new Moderation(db, config.now);
   const users = new Users(db, config.now);
   const notices = new Notices(db, config.now);
+  const chats = new Chats(db, users, moderation, config.now);
   const hub = new Hub();
   const {
     authLimiter,
@@ -153,6 +157,7 @@ const createDeps = (config: ServerConfig) => {
     lobbyLimiter,
     socialLimiter,
     pushLimiter,
+    chatLimiter,
   } = createLimits(config.now);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
@@ -237,6 +242,32 @@ const createDeps = (config: ServerConfig) => {
     }
   };
 
+  /** Sends a player the game's chat as they may see it now, on every page where they have the game open. */
+  const sendChat = (room: GameRoom, color: Color): void => {
+    for (const client of hub.subscribers(`game:${room.id}`)) {
+      if (chats.colorOf(room, client.player.userId) === color) hub.send(client, { t: 'chat', chat: chats.view(room, color) });
+    }
+  };
+  const publishChat = (room: GameRoom): void => {
+    sendChat(room, 'white');
+    sendChat(room, 'black');
+  };
+  /** A new message, to the two players only, and only to one who reads the chat (`Chats.reads`). */
+  const publishChatLine = (room: GameRoom, line: ChatLine): void => {
+    for (const client of hub.subscribers(`game:${room.id}`)) {
+      const color = chats.colorOf(room, client.player.userId);
+      if (color && chats.reads(room, color)) hub.send(client, { t: 'chatLine', game: room.id, line });
+    }
+  };
+  /** After something about a player changed what they or their opponents may do in the chat of the games they have open. */
+  const refreshChats = (userId: string): void => {
+    const topics = new Set(hub.clients().flatMap((client) => [...client.topics].filter((topic) => topic.startsWith('game:'))));
+    for (const topic of topics) {
+      const room = games.get(topic.slice('game:'.length));
+      if (room && chats.colorOf(room, userId)) publishChat(room);
+    }
+  };
+
   const discord = new DiscordLinks(db, users, { config: config.discord, fetch: config.fetch, now: config.now });
 
   const games = new Games(db, users, {
@@ -245,7 +276,11 @@ const createDeps = (config: ServerConfig) => {
     claimAfterMs: config.claimAfterMs,
     broadcast: publishGame,
     ratingsChanged: (userIds) => discord.ratingsChanged(userIds),
-    finished: (room) => arenas.gameFinished(room),
+    finished: (room) => {
+      arenas.gameFinished(room);
+      // The chat now says when it closes.
+      publishChat(room);
+    },
   });
   // Games restored on a restart had their turn told before it; only a move from now on tells it again.
   for (const room of games.ongoing()) {
@@ -600,6 +635,11 @@ const createDeps = (config: ServerConfig) => {
     moderation,
     users,
     notices,
+    chats,
+    chatLimiter,
+    sendChat,
+    publishChatLine,
+    refreshChats,
     hub,
     authLimiter,
     loginFailures,
@@ -681,6 +721,7 @@ export const createApp = (config: ServerConfig): App => {
   registerAuthRoutes(router, deps);
   registerAccountRoutes(router, deps);
   registerArenaRoutes(router, deps);
+  registerChatRoutes(router, deps);
   registerScheduledRoutes(router, deps);
   registerDiscordActivityRoutes(router, deps);
   registerDiscordRoutes(router, deps);
@@ -831,6 +872,7 @@ export const createApp = (config: ServerConfig): App => {
   const sweepAccounts = () => {
     sessions.sweep();
     twoFactor.sweep();
+    deps.chats.sweep();
   };
   sweepAccounts();
   const sessionSweep = setInterval(sweepAccounts, SESSION_SWEEP_MS);

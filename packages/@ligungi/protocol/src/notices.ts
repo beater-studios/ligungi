@@ -7,7 +7,8 @@ export type FollowPolicy = (typeof FOLLOW_POLICIES)[number];
 
 /**
  * What the bell tells a player besides challenges and games: a new follower, and what moderation decided about
- * them (`renamed`, `profileCleared`, `gameVoided`, the study ones, `suspensionLifted`) or about a report they sent
+ * them (`renamed`, `profileCleared`, `gameVoided`, the study ones, `suspensionLifted`, `chatSuspended`
+ * with the number of days, or none for good, as `subject`, and `chatRestored`) or about a report they sent
  * (`reportClosed`), and the weekly Arena: `arenaSoon` (it starts in a few minutes, for those who joined), `arenaStarted`
  * (it started, for those who joined but do not have its page open, since only players on the page are paired) and
  * `arenaResult` (their place, with `subject` as `place/players` or `place/players/trophy`), and `seasonChampion` (they won
@@ -27,6 +28,8 @@ export const NOTICE_KINDS = [
   'studyDeleted',
   'studyDrawingsCleared',
   'suspensionLifted',
+  'chatSuspended',
+  'chatRestored',
   'arenaSoon',
   'arenaStarted',
   'arenaResult',

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ModAction, ModLogEntry, ReportReason, ReportView } from '@ligungi/protocol';
+import { CHAT_LINES_MAX, toChatPhrase, type ModAction, type ModLogEntry, type ReportChatLine, type ReportReason, type ReportView } from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import { randomId } from './ids.ts';
 import type { Users } from './users.ts';
@@ -33,6 +33,7 @@ interface ReportRow {
   chapter_path: string | null;
   reason: ReportReason;
   details: string;
+  chat: number;
   created_at: number;
   status: 'open' | 'closed';
   resolution: string | null;
@@ -50,7 +51,7 @@ interface LogRow {
   created_at: number;
 }
 
-const toReport = (row: ReportRow): ReportView => ({
+const toReport = (row: ReportRow, chat: readonly ReportChatLine[] | null): ReportView => ({
   id: row.id,
   reporter: { id: row.reporter_id, name: row.reporter_name },
   target: { id: row.target_id, name: row.target_name },
@@ -60,6 +61,7 @@ const toReport = (row: ReportRow): ReportView => ({
   chapterId: row.chapter_id,
   chapterPath: row.chapter_path,
   reason: row.reason,
+  chat,
   details: row.details,
   createdAt: row.created_at,
   status: row.status,
@@ -132,6 +134,37 @@ export class Moderation {
     this.#db.prepare('update users set suspended_until = null, suspension_reason = null where id = ?').run(userId);
   }
 
+  /** The chat taken away from a player, in force now, or `null`: the account itself goes on as usual. */
+  chatSuspension(userId: string): Suspension | null {
+    const row = this.#db.prepare('select chat_suspended_until, chat_suspension_reason from users where id = ?').get(userId) as
+      { chat_suspended_until: number | null; chat_suspension_reason: string | null } | undefined;
+    if (!row || row.chat_suspended_until === null || row.chat_suspended_until <= this.#now()) return null;
+    return { until: row.chat_suspended_until >= PERMANENT_SUSPENSION ? null : row.chat_suspended_until, reason: row.chat_suspension_reason ?? '' };
+  }
+
+  /** `days` null takes the chat away for good. */
+  suspendChat(userId: string, days: number | null, reason: string): void {
+    const until = days === null ? PERMANENT_SUSPENSION : this.#now() + days * 86_400_000;
+    this.#db.prepare('update users set chat_suspended_until = ?, chat_suspension_reason = ? where id = ?').run(until, reason, userId);
+  }
+
+  unsuspendChat(userId: string): void {
+    this.#db.prepare('update users set chat_suspended_until = null, chat_suspension_reason = null where id = ?').run(userId);
+  }
+
+  /** The chat a report holds, only while it is open and only what was written before it. */
+  #chatOf(row: ReportRow): readonly ReportChatLine[] | null {
+    if (row.chat !== 1 || row.status !== 'open') return null;
+    const lines = this.#db
+      .prepare(
+        `select users.username as author, chat_lines.text, chat_lines.phrase, chat_lines.created_at as at
+         from chat_lines join users on users.id = chat_lines.user_id
+         where chat_lines.game_id = ? and chat_lines.created_at <= ? order by chat_lines.id desc limit ?`,
+      )
+      .all(row.game_id, row.created_at, CHAT_LINES_MAX) as Array<{ author: string; text: string | null; phrase: string | null; at: number }>;
+    return lines.reverse().map(({ author, text, phrase, at }) => ({ author, text, phrase: toChatPhrase(phrase), at }));
+  }
+
   /**
    * A player reports another, or a study by another. One open report per reporter and target at a time, counting a
    * report about a study apart, so a study can be reported while a report about its author is still open.
@@ -144,6 +177,7 @@ export class Moderation {
     gameId: string | null,
     studyId: string | null = null,
     chapter: { readonly id: string; readonly path: string } | null = null,
+    chat = false,
   ): string | 'alreadyReported' {
     // One open report per reporter for the same player, study and chapter: another chapter of the same study is a new one.
     const open = this.#db
@@ -153,21 +187,21 @@ export class Moderation {
     const id = randomId(10);
     this.#db
       .prepare(
-        'insert into reports (id, reporter_id, target_id, game_id, study_id, chapter_id, chapter_path, reason, details, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'insert into reports (id, reporter_id, target_id, game_id, study_id, chapter_id, chapter_path, reason, details, created_at, chat) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(id, reporterId, targetId, gameId, studyId, chapter?.id ?? null, chapter?.path ?? null, reason, details, this.#now());
+      .run(id, reporterId, targetId, gameId, studyId, chapter?.id ?? null, chapter?.path ?? null, reason, details, this.#now(), chat ? 1 : 0);
     return id;
   }
 
   reports(status: 'open' | 'closed', limit = 100): ReportView[] {
     const order = status === 'open' ? 'reports.created_at' : 'reports.closed_at desc';
     const rows = this.#db.prepare(`${REPORT_SELECT} where reports.status = ? order by ${order} limit ?`).all(status, limit) as unknown as ReportRow[];
-    return rows.map(toReport);
+    return rows.map((row) => toReport(row, this.#chatOf(row)));
   }
 
   reportById(id: string): ReportView | undefined {
     const row = this.#db.prepare(`${REPORT_SELECT} where reports.id = ?`).get(id) as ReportRow | undefined;
-    return row && toReport(row);
+    return row && toReport(row, this.#chatOf(row));
   }
 
   openReportsAbout(targetId: string): number {
@@ -180,10 +214,10 @@ export class Moderation {
       .run(resolution, moderatorName, this.#now(), id);
   }
 
-  /** The reports a user made, for the data export. */
+  /** The reports a user made, for the data export: without the chats, which hold another player's words. */
   reportsBy(userId: string): ReportView[] {
     const rows = this.#db.prepare(`${REPORT_SELECT} where reports.reporter_id = ? order by reports.created_at`).all(userId) as unknown as ReportRow[];
-    return rows.map(toReport);
+    return rows.map((row) => toReport(row, null));
   }
 
   log(action: ModAction, moderatorName: string, target: { id: string; name: string } | null, details: string | null, gameId: string | null = null): void {

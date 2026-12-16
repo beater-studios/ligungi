@@ -31,6 +31,8 @@ export interface RoundPlayer {
   readonly first?: boolean;
   /** Went berserk in an Arena game. */
   readonly berserk?: boolean;
+  /** Chat messages from this player the viewer has not seen, because the chat is off screen, and how to get to them. */
+  readonly messages?: { readonly count: number; readonly open: () => void };
   /** Small text under the name, such as who made a computer opponent. */
   readonly byline?: string;
 }
@@ -227,6 +229,18 @@ export const UserBox = ({ player, color, position, myTurn = false }: { player: R
           )}
         </span>
       </span>
+      {player.messages && (
+        <button
+          type="button"
+          class="ligungi-ruser__messages"
+          data-icon={icons.BubbleSpeech}
+          title={t.chat.unread(player.messages.count)}
+          aria-label={t.chat.unread(player.messages.count)}
+          onClick={player.messages.open}
+        >
+          {player.messages.count}
+        </button>
+      )}
     </div>
   );
 };

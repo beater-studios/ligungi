@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { ChatSuspension, ReportChatLine } from './chat.ts';
 import type { UserRef } from './users.ts';
 
 /** Why a player reports another. `content` is for what they wrote or drew, such as a study. */
@@ -27,6 +28,11 @@ export interface ReportView {
   readonly chapterId: string | null;
   readonly chapterPath: string | null;
   readonly reason: ReportReason;
+  /**
+   * The game's chat up to the report, when one of its players reported the other; `null` without one and once the
+   * report is closed.
+   */
+  readonly chat: readonly ReportChatLine[] | null;
   readonly details: string;
   readonly createdAt: number;
   readonly status: 'open' | 'closed';
@@ -47,7 +53,9 @@ export type ModAction =
   | 'hideStudy'
   | 'unhideStudy'
   | 'clearDrawings'
-  | 'deleteStudy';
+  | 'deleteStudy'
+  | 'suspendChat'
+  | 'unsuspendChat';
 
 /** One line of the moderation log. Names are kept as they were when the action was taken. */
 export interface ModLogEntry {
@@ -66,6 +74,8 @@ export interface ModUserView {
   readonly moderator: boolean;
   /** The current suspension, if any; `until` is `null` for a permanent one. */
   readonly suspension: { readonly until: number | null; readonly reason: string } | null;
+  /** The chat a moderator took away, if it still is. */
+  readonly chatSuspension: ChatSuspension | null;
   readonly openReports: number;
   readonly log: readonly ModLogEntry[];
 }

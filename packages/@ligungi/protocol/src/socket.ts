@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ArenaView } from './arena.ts';
+import type { ChatLine, ChatView } from './chat.ts';
 import type { ErrorCode } from './errors.ts';
 import type { GameSummary, GameView, TvGame } from './games.ts';
 import type { ChallengeView, LobbyView } from './lobby.ts';
@@ -41,6 +42,12 @@ export type ServerMessage =
    * `game:<id>` and when it changes, at most every `SPECTATORS_PUBLISH_MS`.
    */
   | { readonly t: 'spectators'; readonly game: string; readonly count: number }
+  /**
+   * The game's chat, only to its two players and only between two accounts: on subscribing to `game:<id>` and whenever
+   * what the player may do in it changes; then each new message on its own.
+   */
+  | { readonly t: 'chat'; readonly chat: ChatView }
+  | { readonly t: 'chatLine'; readonly game: string; readonly line: ChatLine }
   | { readonly t: 'race'; readonly race: RaceView }
   /** An Arena's standings and games, on subscribing to `arena:<id>` and after every change. */
   | { readonly t: 'arena'; readonly arena: ArenaView }

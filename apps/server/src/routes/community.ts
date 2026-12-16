@@ -25,7 +25,7 @@ const SEARCH_LIMIT = 10;
 
 /** Players: profiles, stats, games, the feed, follows, blocks, the players page, the ranking and the leaderboards. */
 export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => {
-  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, rankingView, searchLimiter, socialLimiter, users } = deps;
+  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, rankingView, refreshChats, searchLimiter, socialLimiter, users } = deps;
 
   /** The game each signed-in player is playing at the board right now, by user id. */
   const playingByUser = () => {
@@ -157,6 +157,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       if (!users.social.hasBlocked(userId, target.id) && users.social.blockCount(userId) >= MAX_BLOCKS) throw new HttpError('tooManyBlocks');
       users.social.block(userId, target.id);
       lobby.cancelBetween(userId, target.id);
+      refreshChats(userId);
       sendJson(ctx.res, 200, { blocked: true, followed: false, canFollow: false, canChallenge: false, ...users.social.followCounts(target.id) });
     })
     .add('DELETE', '/api/users/:name/block', (ctx) => {
@@ -164,6 +165,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       if (!socialLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const target = findUser(ctx.params.name!);
       users.social.unblock(userId, target.id);
+      refreshChats(userId);
       sendJson(ctx.res, 200, {
         blocked: false,
         followed: false,

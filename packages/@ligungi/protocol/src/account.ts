@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { GameSummary } from './games.ts';
+import type { ChallengePolicy } from './lobby.ts';
+import type { FollowPolicy } from './notices.ts';
 import type { PuzzleRatingView } from './puzzles.ts';
 import type { UserRef } from './users.ts';
 
@@ -24,6 +26,14 @@ export const ageOn = (birthDate: string, today: string): number | null => {
   const [thisYear, thisMonth, thisDay] = [Number(now[1]), Number(now[2]), Number(now[3])];
   return thisYear - year - (thisMonth < month || (thisMonth === month && thisDay < day) ? 1 : 0);
 };
+
+/** The account's settings kept on the server, under Privacy on the account page. */
+export interface AccountSettings {
+  readonly challengePolicy: ChallengePolicy;
+  readonly followPolicy: FollowPolicy;
+  /** Whether the player uses the chat of their games. */
+  readonly chat: boolean;
+}
 
 /** A signed-in session listed on the account page; `id` is a public handle, not the session secret. */
 export interface SessionView {

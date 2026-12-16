@@ -32,6 +32,16 @@ export class Social {
     this.#db.prepare('update users set follow_policy = ? where id = ?').run(policy, userId);
   }
 
+  /** Whether the player uses the chat of their games (on unless they turned it off). */
+  chatEnabled(userId: string): boolean {
+    const row = this.#db.prepare('select chat_enabled from users where id = ?').get(userId) as { chat_enabled: number } | undefined;
+    return row?.chat_enabled === 1;
+  }
+
+  setChatEnabled(userId: string, enabled: boolean): void {
+    this.#db.prepare('update users set chat_enabled = ? where id = ?').run(enabled ? 1 : 0, userId);
+  }
+
   /** Whether `fromId` may challenge `toId` from the profile, by `toId`'s policy. */
   canChallenge(fromId: string, toId: string): boolean {
     if (fromId === toId || this.isBlocked(fromId, toId)) return false;

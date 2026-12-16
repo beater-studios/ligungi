@@ -57,6 +57,16 @@ const ReportCard = ({ report, onClosed }: { report: ReportView; onClosed: () => 
           </>
         )}
       </p>
+      {report.chat && (
+        <div class="ligungi-report__chat" role="group" aria-label={t.mod.chat} tabIndex={0}>
+          {report.chat.length === 0 && <p>{t.mod.chatEmpty}</p>}
+          {report.chat.map((line, index) => (
+            <p key={index}>
+              <strong>{line.author}</strong> <span dir="auto">{line.phrase ? t.chat.phrases[line.phrase] : line.text}</span>
+            </p>
+          ))}
+        </div>
+      )}
       {report.blurs && <p class="ligungi-report__meta">{t.mod.blurs(report.target.name, report.blurs.target, report.blurs.opponent)}</p>}
       {report.status === 'closed' ? (
         <p class="ligungi-report__resolution">

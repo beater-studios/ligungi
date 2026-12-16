@@ -10,7 +10,16 @@ import { navigate } from '../core/router.ts';
 import { ModLog } from './ModLog.tsx';
 import { Field, Select, SubmitButton } from '../components/ui.tsx';
 
-type Action = 'suspend' | 'unsuspend' | 'rename' | 'clearProfile';
+type Action = 'suspend' | 'unsuspend' | 'suspendChat' | 'unsuspendChat' | 'rename' | 'clearProfile';
+
+const ROUTES: Readonly<Record<Action, string>> = {
+  suspend: 'suspend',
+  unsuspend: 'unsuspend',
+  suspendChat: 'suspend-chat',
+  unsuspendChat: 'unsuspend-chat',
+  rename: 'rename',
+  clearProfile: 'clear-profile',
+};
 
 /**
  * A moderator's card on a player's profile: their standing, the actions on them and their moderation history.
@@ -51,8 +60,7 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
         navigate(`/@/${user.name}`);
         return;
       }
-      const route = action === 'clearProfile' ? 'clear-profile' : action;
-      await api.post(`${path}/${route}`, action === 'suspend' ? { days, reason } : { reason });
+      await api.post(`${path}/${ROUTES[action]}`, action === 'suspend' || action === 'suspendChat' ? { days, reason } : { reason });
       if (action === 'clearProfile') onProfileCleared?.();
       start(null);
       setMessage({ ok: true, text: t.mod.done });
@@ -65,7 +73,7 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
   };
 
   if (!view) return message ? <p class="error">{message.text}</p> : null;
-  const { suspension } = view;
+  const { suspension, chatSuspension } = view;
 
   return (
     <section class="ligungi-card ligungi-mod-panel">
@@ -82,6 +90,12 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
                 : t.mod.suspendedUntil(formatDate(t, suspension.until))}
             {suspension && ` ${t.mod.reasonLabel(asSentence(suspension.reason))}`} {t.mod.openReports(view.openReports)}
           </p>
+          {chatSuspension && (
+            <p class="ligungi-mod-panel__status">
+              {chatSuspension.until === null ? t.mod.chatSuspendedForever : t.mod.chatSuspendedUntil(formatDate(t, chatSuspension.until))}{' '}
+              {t.mod.reasonLabel(asSentence(chatSuspension.reason))}
+            </p>
+          )}
           <div class="ligungi-mod-panel__actions">
             <button
               type="button"
@@ -101,6 +115,22 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
             )}
             <button
               type="button"
+              class={`button button-empty${action === 'suspendChat' ? ' active' : ''}`}
+              onClick={() => start(action === 'suspendChat' ? null : 'suspendChat')}
+            >
+              {t.mod.suspendChat}
+            </button>
+            {chatSuspension && (
+              <button
+                type="button"
+                class={`button button-empty${action === 'unsuspendChat' ? ' active' : ''}`}
+                onClick={() => start(action === 'unsuspendChat' ? null : 'unsuspendChat')}
+              >
+                {t.mod.unsuspendChat}
+              </button>
+            )}
+            <button
+              type="button"
               class={`button button-empty${action === 'rename' ? ' active' : ''}`}
               onClick={() => start(action === 'rename' ? null : 'rename')}
             >
@@ -116,9 +146,9 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
           </div>
           {action && (
             <form class="form3 ligungi-mod-panel__form" onSubmit={submit}>
-              {action === 'suspend' && (
+              {(action === 'suspend' || action === 'suspendChat') && (
                 <>
-                  <p class="ligungi-notice">{t.mod.suspendHelp}</p>
+                  <p class="ligungi-notice">{action === 'suspend' ? t.mod.suspendHelp : t.mod.suspendChatHelp}</p>
                   <Field label={t.mod.duration} htmlFor="mod-days">
                     <Select
                       id="mod-days"
@@ -156,9 +186,7 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
                   onInput={(e) => setReason((e.target as HTMLInputElement).value)}
                 />
               </Field>
-              <SubmitButton disabled={busy}>
-                {{ suspend: t.mod.suspend, unsuspend: t.mod.unsuspend, rename: t.mod.rename, clearProfile: t.mod.clearProfile }[action]}
-              </SubmitButton>
+              <SubmitButton disabled={busy}>{t.mod[action]}</SubmitButton>
             </form>
           )}
         </>

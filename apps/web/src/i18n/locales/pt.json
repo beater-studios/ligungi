@@ -202,7 +202,18 @@
     "ratedBlocked": "Você faltou a uma partida agendada ranqueada há pouco tempo, então as partidas ranqueadas estão fechadas para você por um tempo.",
     "ratedScheduleNotAllowed": "Partidas agendadas ranqueadas são para contas com pelo menos 7 dias que compareceram a pelo menos 80% de 3 ou mais partidas agendadas.",
     "discordPostUnavailable": "Este servidor não posta partidas no Discord.",
-    "discordPostTooSoon": "Você postou uma partida no Discord há menos de 10 minutos. Desmarque Avisar no Discord ou tente de novo daqui a pouco."
+    "discordPostTooSoon": "Você postou uma partida no Discord há menos de 10 minutos. Desmarque Avisar no Discord ou tente de novo daqui a pouco.",
+    "chatUnavailable": "Só os dois jogadores, ambos com conta, conversam no chat da partida.",
+    "invalidChatMessage": "A mensagem tem de 1 a 140 caracteres.",
+    "chatClosed": "O chat desta partida está fechado.",
+    "chatOff": "Seu chat está desligado.",
+    "chatOpponentOff": "Seu adversário não usa o chat.",
+    "chatPhrasesOnly": "Contas com menos de 7 dias usam só as frases prontas.",
+    "chatSuspended": "A moderação desligou o seu chat.",
+    "chatNotSuspended": "O chat desta conta não está suspenso.",
+    "ageCheckRequired": "Informe a sua data de nascimento para usar o chat.",
+    "tooYoungForChat": "É preciso ter 16 anos ou mais para usar o chat, então ele foi desligado na sua conta. Se a data estava errada, você pode ligá-lo de novo na página Conta.",
+    "invalidChatSetting": "Opção de chat inválida."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -378,7 +389,7 @@
       "profileHint": "País, bio e links",
       "settingsHint": "Aparência e jogo",
       "privacy": "Privacidade",
-      "privacyHint": "Quem pode desafiar e seguir",
+      "privacyHint": "Desafios, seguidores e chat",
       "security": "Segurança",
       "securityHint": "Senha, duas etapas, sessões",
       "data": "Dados e conta",
@@ -500,7 +511,9 @@
     "recoveryDone": "Já guardei os códigos",
     "recoveryFile": "Códigos de recuperação do ligungi para {name}. Cada código funciona uma vez.",
     "recoveryNew": "Gerar novos códigos",
-    "recoveryNewText": "Os códigos de recuperação atuais param de funcionar. Confirme com um código do app."
+    "recoveryNewText": "Os códigos de recuperação atuais param de funcionar. Confirme com um código do app.",
+    "chatTitle": "Chat",
+    "chatText": "Converse com o adversário durante a partida e por 10 minutos depois dela, quando os dois têm conta. Desligado, você não vê mensagens e seus adversários veem que você não usa o chat."
   },
   "common": {
     "playComputer": "Jogar contra o computador",
@@ -824,6 +837,31 @@
       "status": "Montagem às cegas: os dois montam o exército",
       "notice": "Montagem às cegas: os dois montam o exército ao mesmo tempo, e tudo aparece quando os dois confirmarem."
     }
+  },
+  "chat": {
+    "title": "Chat",
+    "empty": "Só você e seu adversário leem este chat. Seja gentil.",
+    "placeholder": "Escreva uma mensagem",
+    "send": "Enviar",
+    "unread": "{n, plural, one {# mensagem nova: ir para o chat} other {# mensagens novas: ir para o chat}}",
+    "phrasesLabel": "Frases prontas",
+    "phrases": {
+      "goodLuck": "Boa sorte",
+      "newHere": "Cheguei agora por aqui",
+      "goodGame": "Boa partida",
+      "thanks": "Valeu"
+    },
+    "phrasesOnly": "Você poderá escrever suas próprias mensagens a partir de {date}. Até lá, use as frases: seu adversário as lê no idioma dele.",
+    "mute": "Silenciar",
+    "muteHelp": "Esconde este chat. Seu adversário não fica sabendo.",
+    "muted": "Você silenciou este chat. Seu adversário não ficou sabendo.",
+    "unmute": "Mostrar o chat",
+    "closed": "Este chat está fechado.",
+    "opponentOff": "Seu adversário não usa o chat.",
+    "suspendedUntil": "A moderação desligou o seu chat até {date}.",
+    "suspendedForever": "A moderação desligou o seu chat de forma permanente.",
+    "ageText": "O chat é para jogadores com 16 anos ou mais. Informe a sua data de nascimento uma vez, antes de usar o chat.",
+    "ageConfirm": "Confirmar"
   },
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",
@@ -1714,7 +1752,8 @@
       "behavior": "Comportamento",
       "content": "Conteúdo ofensivo",
       "other": "Outro"
-    }
+    },
+    "chat": "O chat desta partida vai para a moderação com a denúncia."
   },
   "study": {
     "listedFrom": "Este estudo é público e já aparece no seu perfil. Ele entra na lista de estudos em {date}, quando sua conta completar 7 dias.",
@@ -1883,6 +1922,13 @@
     "voidGame": "Anular partida",
     "voidHelp": "Para partidas ganhas com trapaça: o perdedor recebe de volta os pontos, o vencedor perde os que ganhou e a partida sai das estatísticas.",
     "voided": "Partida anulada pela moderação: os pontos de rating dela foram devolvidos.",
+    "chat": "Chat da partida",
+    "chatEmpty": "As mensagens foram apagadas.",
+    "suspendChat": "Desligar o chat",
+    "suspendChatHelp": "A pessoa continua jogando e lendo o chat, mas não escreve nele. Ela vê o motivo ali.",
+    "unsuspendChat": "Religar o chat",
+    "chatSuspendedUntil": "Chat desligado até {date}.",
+    "chatSuspendedForever": "Chat desligado de forma permanente.",
     "actions": {
       "grant": "Virou moderador",
       "revoke": "Deixou de ser moderador",
@@ -1895,7 +1941,9 @@
       "hideStudy": "Estudo ocultado",
       "unhideStudy": "Estudo mostrado de novo",
       "clearDrawings": "Desenhos do estudo apagados",
-      "deleteStudy": "Estudo apagado"
+      "deleteStudy": "Estudo apagado",
+      "suspendChat": "Chat desligado",
+      "unsuspendChat": "Chat religado"
     }
   },
   "editor": {
@@ -2277,7 +2325,10 @@
     "scheduledMissed": "{name} não compareceu à sua partida agendada. Isso não conta contra você.",
     "scheduledNoShowWarning": "Você faltou a uma partida agendada. Outra falta em 30 dias bloqueia as partidas agendadas por 24 horas.",
     "scheduledNoShowDay": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 24 horas. Se ela era ranqueada, as ranqueadas também.",
-    "scheduledNoShowWeek": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 7 dias. Se ela era ranqueada, as ranqueadas também."
+    "scheduledNoShowWeek": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 7 dias. Se ela era ranqueada, as ranqueadas também.",
+    "chatSuspended": "{days, plural, one {A moderação desligou o seu chat por # dia. Você pode continuar jogando.} other {A moderação desligou o seu chat por # dias. Você pode continuar jogando.}}",
+    "chatSuspendedForever": "A moderação desligou o seu chat de forma permanente. Você pode continuar jogando.",
+    "chatRestored": "Seu chat foi religado."
   },
   "notify": {
     "challenge": "{name} desafiou você",

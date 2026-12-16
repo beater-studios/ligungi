@@ -147,6 +147,17 @@ export const ERROR_MESSAGES = {
   ratedScheduleNotAllowed: 'Partidas agendadas ranqueadas são para contas com 7 dias ou mais e comparecimento de 80% depois de 3 partidas agendadas.',
   discordPostUnavailable: 'Este servidor não posta partidas no Discord.',
   discordPostTooSoon: 'Você postou uma partida no Discord há menos de 10 minutos.',
+  chatUnavailable: 'Só os dois jogadores, com conta, conversam no chat da partida.',
+  invalidChatMessage: 'A mensagem precisa ter de 1 a 140 caracteres.',
+  chatClosed: 'O chat desta partida está fechado.',
+  chatOff: 'O chat está desligado.',
+  chatOpponentOff: 'Seu adversário não usa o chat.',
+  chatPhrasesOnly: 'Contas com menos de 7 dias usam só as frases prontas.',
+  chatSuspended: 'A moderação tirou o seu chat.',
+  chatNotSuspended: 'O chat desta conta não está suspenso.',
+  ageCheckRequired: 'Informe a sua data de nascimento para usar o chat.',
+  tooYoungForChat: 'É preciso ter 16 anos ou mais para usar o chat.',
+  invalidChatSetting: 'Opção de chat inválida.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

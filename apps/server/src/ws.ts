@@ -19,6 +19,7 @@ const MAX_TOPICS_PER_CLIENT = 32;
 export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   const {
     arenas,
+    chats,
     games,
     hub,
     lobby,
@@ -109,6 +110,8 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           updatePresence(room);
           hub.send(client, { t: 'game', game: room.view(client.player.sessionId, client.player.userId) });
           hub.send(client, { t: 'spectators', game: room.id, count: spectatorCount(room) });
+          const color = chats.colorOf(room, client.player.userId);
+          if (color) hub.send(client, { t: 'chat', chat: chats.view(room, color) });
         } else if (kind === 'race' && id) {
           const race = racers.view(id, client.player);
           if (!race) return error('raceNotFound');

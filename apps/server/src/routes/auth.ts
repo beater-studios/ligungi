@@ -56,6 +56,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       if (age < MIN_ACCOUNT_AGE) throw new HttpError('tooYoungForAccount');
       const user = users.create(username, await hashPassword(password));
       if (!user) throw new HttpError('usernameTaken');
+      users.setAgeChecked(user.id);
       rotateSession(ctx, user.id);
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })

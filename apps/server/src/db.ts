@@ -511,6 +511,29 @@ const MIGRATIONS = [
   `
   alter table games add column last_move_at integer;
   `,
+  `
+  create table chat_lines (
+    id integer primary key autoincrement,
+    game_id text not null,
+    user_id text not null references users(id) on delete cascade,
+    text text,
+    phrase text,
+    created_at integer not null
+  );
+  create index chat_lines_game on chat_lines(game_id, id);
+  create index chat_lines_user on chat_lines(user_id);
+  create index chat_lines_created on chat_lines(created_at);
+  create table chat_mutes (
+    game_id text not null,
+    user_id text not null references users(id) on delete cascade,
+    primary key (game_id, user_id)
+  );
+  alter table users add column chat_enabled integer not null default 1;
+  alter table users add column chat_suspended_until integer;
+  alter table users add column chat_suspension_reason text;
+  alter table users add column age_checked integer not null default 0;
+  alter table reports add column chat integer not null default 0;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

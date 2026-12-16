@@ -22,6 +22,8 @@ const NOTICE_LOOK: Record<NoticeView['kind'], { readonly icon: string; readonly 
   profileCleared: { icon: icons.Agent, tone: 'mod' },
   gameVoided: { icon: icons.Agent, tone: 'mod' },
   suspensionLifted: { icon: icons.Agent, tone: 'mod' },
+  chatSuspended: { icon: icons.Agent, tone: 'mod' },
+  chatRestored: { icon: icons.Agent, tone: 'mod' },
   studyHidden: { icon: icons.StudyBoard, tone: 'study' },
   studyRestored: { icon: icons.StudyBoard, tone: 'study' },
   studyDeleted: { icon: icons.StudyBoard, tone: 'study' },

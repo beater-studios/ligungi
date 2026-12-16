@@ -22,12 +22,15 @@ export const ReportButton = ({
   gameId,
   studyId,
   chapter,
+  chat = false,
   iconOnly = false,
 }: {
   username: string;
   gameId?: string;
   studyId?: string;
   chapter?: { readonly id: string; readonly name: string; readonly path: string };
+  /** The report takes along the chat of the game, so the form says it. */
+  chat?: boolean;
   /** Only the flag, with the label as its tooltip and accessible name (a game's card, where the row is narrow). */
   iconOnly?: boolean;
 }) => {
@@ -107,6 +110,7 @@ export const ReportButton = ({
                   onInput={(e) => setDetails((e.target as HTMLTextAreaElement).value)}
                 />
               </Field>
+              {chat && <p class="ligungi-report-form__chapter">{t.report.chat}</p>}
               {error && <p class="error">{error}</p>}
               <SubmitButton disabled={busy}>{t.report.send}</SubmitButton>
             </form>

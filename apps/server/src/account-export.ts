@@ -13,6 +13,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
   const {
     arenas,
     challengeStore,
+    chats,
     config,
     discord,
     games,
@@ -36,7 +37,11 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     about: 'Personal data held by ligungi for this account (LGPD access right). Display preferences live only in your browser.',
     exportedAt: iso(config.now()),
     account: { id: user.id, username: user.name, createdAt: iso(user.createdAt) },
-    settings: { challengePolicy: users.social.challengePolicy(userId), followPolicy: users.social.followPolicy(userId) },
+    settings: {
+      challengePolicy: users.social.challengePolicy(userId),
+      followPolicy: users.social.followPolicy(userId),
+      chat: users.social.chatEnabled(userId),
+    },
     profile: users.details(userId),
     puzzles: (() => {
       const { rating, history } = puzzles.dashboard(userId);
@@ -57,10 +62,14 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     })),
     lessons: users.training.lessonProgress(userId),
     practice: users.training.practiceProgress(userId),
+    // The player's own messages, never the opponent's. Whether the account passed the age check, never the date of birth.
+    ageChecked: users.ageChecked(userId),
+    chat: chats.exportFor(userId).map(({ at, ...line }) => ({ ...line, date: iso(at) })),
     // What moderation holds about the account: the suspension in force, the reports it made and the actions taken on
     // it (without naming the moderator).
     moderation: {
       suspension: moderation.suspension(userId),
+      chatSuspension: moderation.chatSuspension(userId),
       reportsMade: moderation.reportsBy(userId).map((report) => ({
         createdAt: iso(report.createdAt),
         player: report.target.name,

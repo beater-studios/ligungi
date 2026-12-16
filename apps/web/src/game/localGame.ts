@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { type Move, type Position } from '@ligungi/engine';
+import { moveToString, type Move, type Position } from '@ligungi/engine';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { replayFrom } from './replay.ts';
 
@@ -22,6 +22,23 @@ export const useLocalGame = (initial: Position) => {
     [ply],
   );
 
+  /** Plays a line from the position shown: steps through the moves the game already has, then branches off. */
+  const playLine = useCallback(
+    (line: readonly Move[]) => {
+      // The moves replayed, not the ones given: an address may end in moves that cannot be played.
+      const { moves } = replay;
+      const from = ply ?? moves.length;
+      const known = line.findIndex((move, index) => {
+        const next = moves[from + index];
+        return !next || moveToString(next) !== moveToString(move);
+      });
+      if (known < 0) return setPly(from + line.length === moves.length ? null : from + line.length);
+      setState({ start: state.start, moves: [...moves.slice(0, from), ...line] });
+      setPly(null);
+    },
+    [ply, state.start, replay],
+  );
+
   const undo = useCallback((count = 1) => {
     setState((current) => ({ start: current.start, moves: current.moves.slice(0, Math.max(0, current.moves.length - count)) }));
     setPly(null);
@@ -35,5 +52,5 @@ export const useLocalGame = (initial: Position) => {
   const position = ply === null ? replay.game.position : replay.positions[ply]!;
   const lastMove = ply === null ? (replay.moves[replay.moves.length - 1] ?? null) : ply > 0 ? replay.moves[ply - 1]! : null;
 
-  return { replay, ply, setPly, play, undo, reset, position, lastMove, start: state.start };
+  return { replay, ply, setPly, play, playLine, undo, reset, position, lastMove, start: state.start };
 };

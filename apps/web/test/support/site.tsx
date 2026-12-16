@@ -64,6 +64,14 @@ class FakeWorker {
       if (move) this.#reply([{ id, move }]);
       return;
     }
+    // The analysis board's mate search: its real code, without loading the worker's script.
+    if (this.#url.includes('mateSearch.worker')) {
+      void Promise.all([import('../../src/pages/analysis/mateSearch.ts'), import('@ligungi/engine')]).then(([{ findMate }, { moveToString, parseFen }]) => {
+        const mate = findMate(parseFen(data as string));
+        this.#reply([mate && { moves: mate.moves, line: mate.line.map(moveToString) }]);
+      });
+      return;
+    }
     if (!this.#url.includes('mate.worker')) return;
     void loadMateWorker().then((handler) => {
       const replies: unknown[] = [];

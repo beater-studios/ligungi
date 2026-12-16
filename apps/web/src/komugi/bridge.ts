@@ -285,6 +285,36 @@ export const komugiReplyMapper = (position: KomugiPosition, legal: readonly Move
 
 export const komugiReplyToLigungi = (position: KomugiPosition, reply: KomugiReply): KomugiReplyMoves => komugiReplyMapper(position)(reply);
 
+/**
+ * The line Komugi expects from here (its `pv`, in SAN) as ligungi moves, at most `max` of them. A 終 placement whose
+ * `done` waits for the side's next turn plays it there. The line is cut at the first move ligungi cannot follow.
+ */
+export const komugiLineToLigungi = (position: KomugiPosition, sans: readonly string[], max = 4): readonly Move[] => {
+  const line: Move[] = [];
+  const owed: Record<Color, boolean> = { white: false, black: false };
+  let at: Position = position;
+  const play = (move: Move) => {
+    at = applyMove(at, move);
+    line.push(move);
+  };
+  try {
+    for (const san of sans) {
+      while (owed[at.turn]) {
+        const side = at.turn;
+        owed[side] = false;
+        const done = pendingDone(at, side);
+        if (done) play(done);
+      }
+      if (line.length >= max || !komugiPlays(at)) break;
+      const side = at.turn;
+      const { moves, doneNextTurn } = komugiReplyMapper(at)({ san });
+      for (const move of moves) play(move);
+      owed[side] = doneNextTurn;
+    }
+  } catch {}
+  return line.slice(0, max);
+};
+
 /** The `done` owed after a reply with `doneNextTurn`, if it is legal now; null when the draft ended meanwhile. */
 export const pendingDone = (position: Position, side: Color): Move | null =>
   position.phase === 'draft' && position.turn === side && !position.draftDone[side]

@@ -162,6 +162,10 @@ export const SCHEMA = {
   'analysis.importErrors.illegal': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.ambiguous': text<[line: number, text: string]>('line', 'text'),
   'analysis.importErrors.afterEnd': text<[line: number, text: string]>('line', 'text'),
+  'analysis.evaluation.score': text<[percent: number]>('percent'),
+  'analysis.evaluation.chances': text<[white: number, draw: number, black: number]>('white', 'draw', 'black'),
+  'analysis.evaluation.mate': text<[side: Color, moves: number]>('side', 'moves'),
+  'analysis.evaluation.play': text<[move: string]>('move'),
   'analysis.fromGame': rich<[link: ComponentChildren]>({}, 'link'),
 
   'crosstable.draws': text<[n: number]>('n'),

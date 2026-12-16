@@ -4,7 +4,7 @@
 import { applyMove, initialPosition, legalMoves, toFen, type Position } from '@ligungi/engine';
 import type { GameSummary } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
-import { isRatedGameInProgress } from '../../src/game/fairPlay.ts';
+import { evaluationBlocked, isRatedGameInProgress } from '../../src/game/fairPlay.ts';
 
 const summary = (position: Position, over: Partial<GameSummary> = {}): GameSummary => ({
   id: 'g1',
@@ -44,5 +44,16 @@ describe('fair play', () => {
     expect(isRatedGameInProgress(live, [summary(live, { status: 'ended' })])).toBe(false);
     expect(isRatedGameInProgress(start, [summary(live)])).toBe(false);
     expect(isRatedGameInProgress(live, [])).toBe(false);
+  });
+
+  it('judges no line while a rated live game goes on, and not the lines through a rated correspondence one', () => {
+    const next = applyMove(live, legalMoves(live)[0]!);
+    expect(evaluationBlocked([start], [summary(live)])).toBe('live');
+    const days = summary(live, { daysPerMove: 3, timeControl: null });
+    expect(evaluationBlocked([start, live], [days])).toBe('correspondence');
+    expect(evaluationBlocked([start, live, next], [days])).toBe('correspondence');
+    expect(evaluationBlocked([start], [days])).toBeNull();
+    expect(evaluationBlocked([start, live], [summary(live, { rated: false }), summary(live, { status: 'ended' })])).toBeNull();
+    expect(evaluationBlocked([start], [days, summary(start)])).toBe('live');
   });
 });

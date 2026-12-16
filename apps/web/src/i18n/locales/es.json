@@ -936,6 +936,30 @@
     "retry": "Reintentar"
   },
   "analysis": {
+    "moveList": "Jugadas",
+    "evaluation": {
+      "title": "Evaluación de Komugi",
+      "toggle": "Evaluar con Komugi",
+      "intro": "Actívala para ver quién está mejor y las mejores jugadas de Komugi. Funciona en tu navegador y descarga unos 20 MB la primera vez.",
+      "score": "{percent}% blancas",
+      "scoreHelp": "Puntuación esperada de las blancas: la victoria vale 1 y las tablas, la mitad. Es la opinión de Komugi, y puede equivocarse.",
+      "chances": "ganan {white}% · tablas {draw}% · pierden {black}%",
+      "mate": "{side, select, white {Las blancas dan mate en {moves}} other {Las negras dan mate en {moves}}}",
+      "deeper": "Analizar más a fondo",
+      "play": "Jugar {move}",
+      "failed": "Komugi no pudo evaluar esta posición.",
+      "unavailable": {
+        "format": "Komugi solo evalúa el modo Avanzado, con el draft del reglamento y las blancas empezando.",
+        "position": "Komugi no puede evaluar esta posición.",
+        "missing": "La red de Komugi no está instalada en este servidor.",
+        "unreachable": "No se pudo comprobar si este servidor tiene Komugi: no respondió.",
+        "live": "Tienes una partida puntuada en curso, así que la evaluación está desactivada hasta que termine.",
+        "correspondence": "Esta línea pasa por una de tus partidas puntuadas por correspondencia, así que no se evalúa hasta que termine esa partida.",
+        "unsupported": "Este navegador no puede ejecutar Komugi.",
+        "insecure": "Komugi necesita que el sitio se abra por una conexión segura, en una dirección que empiece por https://.",
+        "simd": "Este dispositivo no puede ejecutar Komugi: su procesador, o este navegador, no tiene las instrucciones con las que calcula (WebAssembly SIMD)."
+      }
+    },
     "importTitle": "Importar partida",
     "importHelp": "Pega una partida exportada de ligungi o escribe las jugadas, una o más por línea, en la notación del libro (4-7-2 侍) o en la de máquina. La partida se abre en el análisis y no cuenta para el rating.",
     "importText": "Partida",

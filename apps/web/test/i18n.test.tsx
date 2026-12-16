@@ -203,8 +203,8 @@ describe('long pages', () => {
         new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
       );
     };
-    expect(date('en')).toBe('Last updated: December 15, 2026.');
-    expect(date('pt')).toBe('Última atualização: 15 de dezembro de 2026.');
-    expect(date('es')).toBe('Última actualización: 15 de diciembre de 2026.');
+    expect(date('en')).toBe('Last updated: December 16, 2026.');
+    expect(date('pt')).toBe('Última atualização: 16 de dezembro de 2026.');
+    expect(date('es')).toBe('Última actualización: 16 de diciembre de 2026.');
   });
 });

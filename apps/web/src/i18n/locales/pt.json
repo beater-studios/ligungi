@@ -936,6 +936,30 @@
     "retry": "Tentar de novo"
   },
   "analysis": {
+    "moveList": "Lances",
+    "evaluation": {
+      "title": "Avaliação do Komugi",
+      "toggle": "Avaliar com o Komugi",
+      "intro": "Ligue para ver quem está melhor e os melhores lances do Komugi. Ele roda no seu navegador e baixa cerca de 20 MB na primeira vez.",
+      "score": "{percent}% Branco",
+      "scoreHelp": "Pontuação esperada do Branco: a vitória vale 1 e o empate, metade. É a opinião do Komugi, e ele pode errar.",
+      "chances": "vence {white}% · empata {draw}% · perde {black}%",
+      "mate": "{side, select, white {Branco dá mate em {moves}} other {Preto dá mate em {moves}}}",
+      "deeper": "Analisar mais fundo",
+      "play": "Jogar {move}",
+      "failed": "O Komugi não conseguiu avaliar esta posição.",
+      "unavailable": {
+        "format": "O Komugi avalia só o Avançado, com o draft do livro de regras e o Branco começando.",
+        "position": "O Komugi não consegue avaliar esta posição.",
+        "missing": "A rede do Komugi não está instalada neste servidor.",
+        "unreachable": "Não deu para conferir se este servidor tem o Komugi: ele não respondeu.",
+        "live": "Você tem uma partida ranqueada em andamento, então a avaliação fica desligada até ela terminar.",
+        "correspondence": "Esta linha passa por uma das suas partidas ranqueadas por correspondência, então não é avaliada até essa partida terminar.",
+        "unsupported": "Este navegador não consegue rodar o Komugi.",
+        "insecure": "O Komugi precisa que o site seja aberto por uma conexão segura, num endereço que começa com https://.",
+        "simd": "Este aparelho não consegue rodar o Komugi: o processador, ou este navegador, não tem as instruções que ele usa nos cálculos (WebAssembly SIMD)."
+      }
+    },
     "importTitle": "Importar partida",
     "importHelp": "Cole uma partida exportada do ligungi ou escreva os lances, um ou mais por linha, na notação do livro (4-7-2 侍) ou na de máquina. A partida abre na análise e não conta para o rating.",
     "importText": "Partida",

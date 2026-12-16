@@ -41,6 +41,8 @@ import { navigate, useLocation } from '../core/router.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { useDrawing } from '../game/drawing.ts';
+import { EvaluationGauge, EvaluationPanel, bestMoveShapes } from './analysis/EvaluationPanel.tsx';
+import { useEvaluation } from './analysis/useEvaluation.ts';
 
 export const AnalysisPage = () => {
   const t = useT();
@@ -125,7 +127,15 @@ export const AnalysisPage = () => {
   const doneAvailable = position.phase === 'draft' && legal.some((m) => m.kind === 'done');
   const { replay } = local;
   const current = local.ply ?? replay.moves.length;
-  const drawing = useDrawing(position);
+  const before = useMemo(() => replay.moves.slice(0, current), [replay, current]);
+  const through = useMemo(() => replay.positions.slice(0, current + 1), [replay, current]);
+  // From a puzzle or a practice position, the evaluation waits to be asked for even when the player keeps it on: it would
+  // give the answer away.
+  const quiet = new URLSearchParams(search).get('evaluation') === 'off' ? search : null;
+  const evaluation = useEvaluation({ position, start: local.start, moves: before, positions: through, over: outcome !== null, quiet });
+  const gauge = evaluation.on && evaluation.unavailable === null;
+  const best = useMemo(() => bestMoveShapes(evaluation), [evaluation.evaluation, evaluation.mate]);
+  const drawing = useDrawing(position, best);
   // Spoken moves: the move that leads to the position shown, each time it changes (a new position says nothing).
   const shownMove = current > 0 ? replay.moves[current - 1] : undefined;
   const firstShown = useRef(true);
@@ -164,9 +174,14 @@ export const AnalysisPage = () => {
   }, [current, replay.moves.length]);
 
   useEffect(() => {
-    const active = tree.current?.querySelector('move.active') as HTMLElement | null;
-    if (active && tree.current) tree.current.scrollTop = active.offsetTop - tree.current.clientHeight / 2;
-  }, [current]);
+    // The column scrolls, not the list in it. Its place is measured on screen: the list's own offsets start elsewhere.
+    const column = tree.current?.parentElement;
+    const active = column?.querySelector('move.active');
+    if (!column) return;
+    if (!active) column.scrollTop = 0;
+    else column.scrollTop += active.getBoundingClientRect().top - column.getBoundingClientRect().top - column.clientHeight / 2;
+    // The evaluation above the list leaves it more or less room.
+  }, [current, evaluation.on, evaluation.mate !== null, evaluation.evaluation !== null]);
 
   const loadFen = (event: Event) => {
     event.preventDefault();
@@ -198,7 +213,7 @@ export const AnalysisPage = () => {
   const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, null);
 
   return (
-    <main class={`analyse variant-crazyhouse${tap.strip ? ' ligungi-has-strip' : ''}`}>
+    <main class={`analyse variant-crazyhouse${tap.strip ? ' ligungi-has-strip' : ''}${gauge ? ' gauge-on' : ''}`}>
       <div class="analyse__side">
         <SideCard class="ligungi-analysis__meta">
           <SideHead icon={icons.Microscope} title={t.analysis.title} setup={t.modes[local.start.mode]} />
@@ -237,11 +252,13 @@ export const AnalysisPage = () => {
           />
         )}
       </div>
+      {gauge && <EvaluationGauge evaluation={evaluation} turn={position.turn} outcome={outcome} orientation={orientation} />}
       {tap.strip && <TowerStrip position={position} square={inspected} />}
       <div class="pocket is2d pocket-top" ref={topHand} aria-hidden={hidden} />
       <div class="pocket is2d pocket-bottom" ref={bottomHand} aria-hidden={hidden} />
       <div class="analyse__tools">
-        <div class="analyse__moves areplay">
+        <EvaluationPanel evaluation={evaluation} position={position} onPlay={local.playLine} />
+        <div class="analyse__moves areplay" role="group" aria-label={t.analysis.moveList} tabIndex={0}>
           <div class="tview2 tview2-column" ref={tree}>
             {rows.length ? rows : <p class="ligungi-empty">{t.analysis.empty}</p>}
           </div>

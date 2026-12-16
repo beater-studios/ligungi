@@ -936,6 +936,30 @@
     "retry": "Try again"
   },
   "analysis": {
+    "moveList": "Moves",
+    "evaluation": {
+      "title": "Komugi's evaluation",
+      "toggle": "Evaluate with Komugi",
+      "intro": "Turn it on to see who is ahead and Komugi's best moves. It runs in your browser and downloads about 20 MB the first time.",
+      "score": "{percent}% White",
+      "scoreHelp": "White's expected score: a win counts as 1 and a draw as half. It is Komugi's opinion, and it can be wrong.",
+      "chances": "wins {white}% · draws {draw}% · loses {black}%",
+      "mate": "{side, select, white {White mates in {moves}} other {Black mates in {moves}}}",
+      "deeper": "Look deeper",
+      "play": "Play {move}",
+      "failed": "Komugi could not evaluate this position.",
+      "unavailable": {
+        "format": "Komugi evaluates only Advanced, with the rulebook draft and White moving first.",
+        "position": "Komugi cannot evaluate this position.",
+        "missing": "Komugi's network is not installed on this server.",
+        "unreachable": "Could not check whether this server has Komugi: it did not answer.",
+        "live": "You have a rated game in progress, so the evaluation is off until it ends.",
+        "correspondence": "This line goes through one of your rated correspondence games, so it is not evaluated until that game ends.",
+        "unsupported": "This browser cannot run Komugi.",
+        "insecure": "Komugi needs the site opened over a secure connection, at an address starting with https://.",
+        "simd": "This device cannot run Komugi: its processor, or this browser, lacks the instructions Komugi computes with (WebAssembly SIMD)."
+      }
+    },
     "importTitle": "Import a game",
     "importHelp": "Paste a game exported from ligungi or type the moves, one or more per line, in rulebook notation (4-7-2 侍) or machine notation. The game opens in the analysis and does not count for rating.",
     "importText": "Game",

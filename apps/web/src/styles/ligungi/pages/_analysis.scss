@@ -45,3 +45,93 @@
     text-align: center;
   }
 }
+
+// lila's own gray for the move numbers is too faint to read.
+.analyse__moves .tview2-column index {
+  color: $c-font-dim;
+}
+
+// The move shown is white on blue: lila lets the box behind show through, which washes the blue out.
+.analyse__moves .tview2 move.active {
+  background: hsl(209 79% 40%);
+}
+
+// Komugi's evaluation, above the move list: lila's computer panel, with words instead of its "pearl".
+.ligungi-eval {
+  flex: 0 0 auto;
+
+  .ceval {
+    min-height: 48px;
+    align-items: center;
+
+    // lila leaves the switch to its mobile menu on phones; here it stays.
+    .cmn-toggle {
+      display: flex;
+    }
+  }
+
+  &__head {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    padding: 0.35em 0;
+  }
+
+  &__score {
+    font-size: 1.15em;
+
+    &--name {
+      font-weight: normal;
+    }
+  }
+
+  &__info {
+    font-size: 0.8em;
+    color: $c-font-dim;
+  }
+
+  &__deeper {
+    padding: 0.4em 0.8em;
+    margin-inline-end: 4px;
+  }
+
+  &__note {
+    margin: 0;
+    padding: 0.5em 0.9em;
+    font-size: 0.85em;
+    color: $c-font-dim;
+    background: $c-bg-box;
+    border-top: 1px solid $c-border;
+  }
+
+  .pv_box {
+    border-bottom: 1px solid $c-border;
+
+    .pv strong {
+      width: 44px;
+    }
+
+    // Two rows whatever the line holds, so the move list below does not jump as the line changes.
+    .pv.ligungi-eval__line {
+      min-height: 4em;
+      align-content: flex-start;
+    }
+  }
+
+  // WCAG asks for targets of 24 by 24 pixels.
+  &__move {
+    min-height: 24px;
+    padding: 0 0.35em;
+    border: 0;
+    background: none;
+    color: $c-font;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: $c-link-hover;
+    }
+  }
+}

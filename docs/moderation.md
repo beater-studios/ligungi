@@ -40,7 +40,7 @@ Moderators: do not close the report, do not copy the chat anywhere, Discord incl
 
 Cheating is judged by people, from the game and the report. For a report about a rated game, the report also shows how often the reported player and their opponent left the page (another tab or window) during their own turn in it, as lichess's "blurs". It is a hint, never proof: a second screen, a call or a notification also take the focus away, and an engine on another device leaves no trace. Players never see these counts.
 
-Two checks on the site make the easy ways harder, without proving anything either: the computer does not play from a position that is where one of the player's rated games in progress stands (`/computer?fen=`), and the board ignores presses made by a script on the page rather than by the player (`trustedInput`), such as a browser extension clicking it. Typed moves and the screen reader mode do not use the board, and assistive technology makes trusted presses, so neither is affected.
+Three checks on the site make the easy ways harder, without proving anything either: the computer does not play from a position that is where one of the player's rated games in progress stands (`/computer?fen=`), Komugi's evaluation on the analysis board is off while the player has a rated live game and on the lines of their rated correspondence games, and the board ignores presses made by a script on the page rather than by the player (`trustedInput`), such as a browser extension clicking it. Typed moves and the screen reader mode do not use the board, and assistive technology makes trusted presses, so neither is affected.
 
 ## Actions
 

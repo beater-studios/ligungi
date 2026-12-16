@@ -350,7 +350,7 @@ export const StudyPage = ({ id }: { id: string }) => {
       <div class="pocket is2d pocket-top" ref={topHand} aria-hidden={screenReader ? 'true' : undefined} />
       <div class="pocket is2d pocket-bottom" ref={bottomHand} aria-hidden={screenReader ? 'true' : undefined} />
       <div class="analyse__tools">
-        <div class="analyse__moves areplay">
+        <div class="analyse__moves areplay" role="group" aria-label={t.analysis.moveList} tabIndex={0}>
           {start && tree && <StudyMoves start={start} root={tree} current={path} onSelect={setPath} empty={editable ? t.study.emptyAuthor : t.study.empty} />}
         </div>
         {/* The draft's "done", as on the analysis board: without it a chapter that starts in the draft never reaches the play phase. */}

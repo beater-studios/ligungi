@@ -8,6 +8,7 @@
 
 import { KomugiClient, loadModel, resolveLevel, resolveModelCard } from '@komugi-ai/engine';
 import type {
+  KomugiClientOptions,
   KomugiFailureCode as EngineFailureCode,
   KomugiOrtAssets,
   KomugiWorkerFactory,
@@ -221,6 +222,69 @@ const failed = (code: KomugiFailureCode, message: string, stage?: 'init') => ({ 
 const CANCELLED = failed('cancelled', 'Replaced by another search, or stopped');
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** A load of the model and the client that runs it. `stop` ends it early, as `cancelled`. */
+export interface KomugiLoad {
+  readonly client: Promise<KomugiClient | KomugiFailure>;
+  readonly stop: () => void;
+}
+
+/**
+ * Downloads the model, checks it and makes the client that runs it, for the opponent and for the analysis. `onReady`
+ * hears the client, or why there is none, in the same step that settles the load; never after `stop`.
+ */
+export const loadClient = (
+  { assets, createWorker, load, modelTimeoutMs = MODEL_TIMEOUT_MS, onLoad }: KomugiPlayerOptions,
+  onReady: (ready: KomugiClient | KomugiFailure) => void,
+  clientOptions: Pick<KomugiClientOptions, 'ponder' | 'onProgress'> = {},
+): KomugiLoad => {
+  const abort = new AbortController();
+  let late = false;
+  // Ends the load early: at the deadline, or when the page goes away (a download that ignores the abort would
+  // otherwise leave the load, and any turn waiting on it, pending for good).
+  let end: (failure: KomugiFailure) => void = () => {};
+  const ended = new Promise<KomugiFailure>((resolve) => (end = resolve));
+  const settle = <T extends KomugiClient | KomugiFailure>(ready: T): T => {
+    onReady(ready);
+    return ready;
+  };
+  const timer = setTimeout(() => {
+    late = true;
+    abort.abort();
+    // Kept as the failure at once, so Try again starts the load over.
+    end(settle({ code: 'model-fetch', message: `The model did not load within ${Math.round(modelTimeoutMs / 1000)} s` }));
+  }, modelTimeoutMs);
+  const stop = () => {
+    clearTimeout(timer);
+    late = true;
+    abort.abort();
+    end(CANCELLED.failure);
+  };
+  const fetchModel = (url: string): Promise<Response> => fetch(url, { ...komugiRequest(url), signal: abort.signal });
+  onLoad?.({ stage: 'model', loaded: 0, total: null });
+  const onProgress = (loaded: number, total: number | null) => {
+    if (!late) onLoad?.({ stage: 'model', loaded, total });
+  };
+  const loaded = loadModel({ manifestUrl: assets.cardUrl }, { fetch: fetchModel, onProgress, ...load }).then((result): KomugiClient | KomugiFailure => {
+    clearTimeout(timer);
+    // Too late (the deadline has passed) or no longer wanted: the result is not used.
+    if (late) {
+      if (result.status === 'ok') result.model.release?.();
+      return CANCELLED.failure;
+    }
+    // The loader's own start (no crypto.subtle to verify the model) keeps its stage: Try again looks for the files again.
+    if (result.status === 'failed') {
+      const { code, message, stage } = result.failure;
+      return settle({ code, message, ...(stage === 'init' ? { stage } : {}) });
+    }
+    const client = settle(
+      new KomugiClient({ createWorker, model: result.model, ortAssets: assets.ortAssets, initTimeoutMs: INIT_TIMEOUT_MS, ...clientOptions }),
+    );
+    onLoad?.({ stage: 'engine' });
+    return client;
+  });
+  return { client: Promise.race([loaded, ended]), stop };
+};
+
 /**
  * The Komugi opponent of one page. One search runs at a time: asking again for the search under way (the
  * page does when its effect runs again) shares it, asking for another one stops it. The model loads once;
@@ -393,58 +457,15 @@ export class KomugiPlayer {
   #load(): Promise<KomugiClient | KomugiFailure> {
     if (this.#disposed) return Promise.resolve(CANCELLED.failure);
     if (this.#client) return this.#client;
-    const { assets, createWorker, load, modelTimeoutMs = MODEL_TIMEOUT_MS } = this.#options;
-    const abort = new AbortController();
-    let late = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // Ends the load early: at the deadline, or when the page goes away (a download that ignores the abort would
-    // otherwise leave the load, and any turn waiting on it, pending for good).
-    let end: (failure: KomugiFailure) => void = () => {};
-    const ended = new Promise<KomugiFailure>((resolve) => (end = resolve));
-    const stop = () => {
-      clearTimeout(timer);
-      late = true;
-      abort.abort();
-      end(CANCELLED.failure);
-    };
-    this.#stopLoad = stop;
-    // A load that ends (or times out) after Try again started another must not drop the newer load's stop.
-    const settled = () => {
-      if (this.#stopLoad === stop) this.#stopLoad = null;
-    };
-    timer = setTimeout(() => {
-      late = true;
-      settled();
-      abort.abort();
-      // Kept as the failure at once, so Try again starts the load over.
-      end((this.#ready = { code: 'model-fetch', message: `The model did not load within ${Math.round(modelTimeoutMs / 1000)} s` }));
-    }, modelTimeoutMs);
-    const fetchModel = (url: string): Promise<Response> => fetch(url, { ...komugiRequest(url), signal: abort.signal });
-    const { onLoad } = this.#options;
-    onLoad?.({ stage: 'model', loaded: 0, total: null });
-    const onProgress = (loaded: number, total: number | null) => {
-      if (!late && !this.#disposed) onLoad?.({ stage: 'model', loaded, total });
-    };
-    const loaded = loadModel({ manifestUrl: assets.cardUrl }, { fetch: fetchModel, onProgress, ...load }).then((result): KomugiClient | KomugiFailure => {
-      clearTimeout(timer);
-      settled();
-      // Too late (the deadline has passed) or no longer wanted: the result is not used.
-      if (late || this.#disposed) {
-        if (result.status === 'ok') result.model.release?.();
-        return CANCELLED.failure;
-      }
+    const load = loadClient(this.#options, (ready) => {
       // Kept in the same step that makes it, so a dispose() from then on releases the engine.
-      // The loader's own start (no crypto.subtle to verify the model) keeps its stage: Try again looks for the files again.
-      if (result.status === 'failed') {
-        const { code, message, stage } = result.failure;
-        return (this.#ready = { code, message, ...(stage === 'init' ? { stage } : {}) });
-      }
-      const client = (this.#ready = new KomugiClient({ createWorker, model: result.model, ortAssets: assets.ortAssets, initTimeoutMs: INIT_TIMEOUT_MS }));
-      if (this.#hidden) void client.setPonder({ hidden: true }).catch(() => null);
-      onLoad?.({ stage: 'engine' });
-      return client;
+      this.#ready = ready;
+      if (ready instanceof KomugiClient && this.#hidden) void ready.setPonder({ hidden: true }).catch(() => null);
+      // A load that ends (or times out) after Try again started another must not drop the newer load's stop.
+      if (this.#stopLoad === load.stop) this.#stopLoad = null;
     });
-    return (this.#client = Promise.race([loaded, ended]));
+    this.#stopLoad = load.stop;
+    return (this.#client = load.client);
   }
 
   #run(key: string, search: KomugiSearchInput, level: LevelName): Promise<Search> {

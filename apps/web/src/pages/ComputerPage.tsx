@@ -55,6 +55,7 @@ import {
   type KomugiLoadState,
   type KomugiUnsupported,
 } from '../komugi/client.ts';
+import { createKomugiWorker } from '../komugi/worker.ts';
 import { api } from '../core/api.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
@@ -81,8 +82,6 @@ const startFrom = (search: string): Position | null => {
     return null;
   }
 };
-
-const createKomugiWorker = () => new Worker(new URL('../komugi/engine.worker.ts', import.meta.url), { type: 'module' });
 
 /** A turn's moves, or why the opponent made none. */
 type TurnResult = { readonly moves: readonly Move[]; readonly failure: KomugiFailure | null };

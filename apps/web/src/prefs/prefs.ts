@@ -91,6 +91,8 @@ export interface Prefs {
   readonly spokenMoves: SpokenMoves;
   readonly spokenStyle: SpeechStyle;
   readonly spokenPlaces: readonly SpeechPlace[];
+  /** The analysis board shows Komugi's evaluation. */
+  readonly evaluation: boolean;
   /** Browser notifications while the site is in the background; the browser's own permission is asked when turned on. */
   readonly notifications: boolean;
 }
@@ -165,6 +167,7 @@ const DEFAULTS: Prefs = {
   spokenMoves: 'off',
   spokenStyle: 'short',
   spokenPlaces: ['online', 'computer', 'watching', 'training'],
+  evaluation: false,
   notifications: false,
 };
 
@@ -217,6 +220,7 @@ const load = (): Prefs => {
       zenKey: stored.zenKey !== false,
       // It started as a switch that showed the stack.
       towerContents: oneOf(TOWER_CONTENTS, stored.towerContents, stored.towerContents === true ? 'stack' : DEFAULTS.towerContents),
+      evaluation: stored.evaluation === true,
       notifications: stored.notifications === true,
       towerTap: oneOf(TOWER_TAPS, stored.towerTap, DEFAULTS.towerTap),
       confirmMove: oneOf(CONFIRM_MOVES, stored.confirmMove, DEFAULTS.confirmMove),

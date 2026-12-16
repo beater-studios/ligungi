@@ -175,7 +175,7 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
       ply={local.ply}
       onPly={local.setPly}
       onFlip={() => setFlipped((f) => !f)}
-      analysisHref={`/analysis?fen=${encodeURIComponent(toFen(position))}`}
+      analysisHref={`/analysis?fen=${encodeURIComponent(toFen(position))}&evaluation=off`}
       myTurn={myTurn}
       status={status}
       gameKey={practice.id}

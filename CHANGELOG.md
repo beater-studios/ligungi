@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-16
+
 ### Added
 
 - Analysis: Komugi's evaluation of the position, off until you turn it on. It shows White's expected score, with the chances of a win, a draw and a loss, in a bar beside the board and above the moves, the line it expects and its best moves, which you can play from there, and draws the best one on the board. A forced mate in up to three moves is proven and shown instead. It runs in your browser (about 20 MB the first time), for Advanced games with the rulebook draft. Your choice is remembered, but from a puzzle or a practice position it waits for you to turn it on, so it doesn't give the answer away. It is off while you have a rated live game, and on the lines of your rated correspondence games.
@@ -784,7 +786,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/beater-studios/ligungi/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/beater-studios/ligungi/compare/v0.20.2...v0.21.0
 [0.20.2]: https://github.com/beater-studios/ligungi/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/beater-studios/ligungi/compare/v0.20.0...v0.20.1

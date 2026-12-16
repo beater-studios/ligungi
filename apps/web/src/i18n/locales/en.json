@@ -873,6 +873,7 @@
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
     "normalGame": "Game from the start",
     "gameInProgress": "This is where one of your rated games in progress stands, so the computer cannot play it now. Try it once that game is over.",
+    "liveInProgress": "You have a rated game in progress, so the computer does not play from set-up positions until it ends.",
     "title": "Play against the computer",
     "level": "Level",
     "intro": "No account and no queue: the computer plays in your browser.",

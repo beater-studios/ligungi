@@ -9,6 +9,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Komugi rests while an Arena is played, for everyone and on every page, so nobody gets help from it: from 10 minutes before the start no new game begins against it, and from the start until the last game ends it neither plays nor evaluates positions. So does the computer from a set-up position. A game against them when the Arena starts pauses and goes on afterwards.
 - A game against the computer is kept in the browser until it is over, so closing the page no longer loses it: the computer page offers to go on with it.
 
+### Fixed
+
+- While you have a rated game with a clock in progress, the computer plays from no set-up position, as the analysis already gave no evaluation. It refused only the exact position of the game.
+
 ## [0.22.1] - 2026-12-16
 
 ### Added

@@ -60,7 +60,7 @@ import { createKomugiWorker } from '../komugi/worker.ts';
 import { api } from '../core/api.ts';
 import { useStore } from '../core/store.ts';
 import { engineRest, restTime } from '../game/engineRest.ts';
-import { isRatedGameInProgress } from '../game/fairPlay.ts';
+import { evaluationBlocked, type EvaluationBlock } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
 import { playSound, playTurnSound } from '../sound.ts';
@@ -94,9 +94,9 @@ export const ComputerPage = () => {
   const { search } = useLocation();
   const custom = useMemo(() => startFrom(search), [search]);
   const [opponent, setOpponent] = useState<Opponent>('builtin');
-  // A set-up position that is where one of the player's rated games in progress stands: the computer would play the
-  // game for them. Unknown (null) until the server says which games are in progress.
-  const [inProgress, setInProgress] = useState<boolean | null>(custom ? null : false);
+  // From a set-up position the computer could play one of the player's rated games for them: the same rule as the
+  // analysis. Unknown (null) until the server says which games are in progress.
+  const [inProgress, setInProgress] = useState<EvaluationBlock | false | null>(custom ? null : false);
   const rest = useStore(engineRest);
   const engineOff = rest?.stage === 'on';
   useEffect(() => {
@@ -105,7 +105,7 @@ export const ComputerPage = () => {
     let live = true;
     api
       .get<Me>('/api/me')
-      .then((me) => live && setInProgress(isRatedGameInProgress(custom, me.playing)))
+      .then((me) => live && setInProgress(evaluationBlocked([custom], me.playing) ?? false))
       .catch(() => live && setInProgress(false));
     return () => {
       live = false;
@@ -472,7 +472,7 @@ export const ComputerPage = () => {
               </p>
               {(inProgress || rest) && (
                 <p class="ligungi-notice" role="alert">
-                  {inProgress ? t.computer.gameInProgress : t.computer.rest.position}
+                  {inProgress === 'live' ? t.computer.liveInProgress : inProgress ? t.computer.gameInProgress : t.computer.rest.position}
                 </p>
               )}
             </div>

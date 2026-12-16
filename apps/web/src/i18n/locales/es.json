@@ -873,6 +873,7 @@
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",
     "normalGame": "Partida desde el principio",
     "gameInProgress": "Esta es la posición de una de tus partidas con rating en curso, así que la computadora no puede jugarla ahora. Inténtalo cuando esa partida termine.",
+    "liveInProgress": "Tienes una partida puntuada en curso, así que la computadora no juega desde posiciones preparadas hasta que termine.",
     "title": "Jugar contra la computadora",
     "level": "Nivel",
     "intro": "Sin cuenta y sin cola: la computadora juega en tu navegador.",

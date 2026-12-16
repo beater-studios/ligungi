@@ -213,7 +213,8 @@
     "chatNotSuspended": "O chat desta conta não está suspenso.",
     "ageCheckRequired": "Informe a sua data de nascimento para usar o chat.",
     "tooYoungForChat": "É preciso ter 18 anos ou mais para usar o chat, então ele foi desligado na sua conta. Se a data estava errada, você pode ligá-lo de novo na página Conta.",
-    "invalidChatSetting": "Opção de chat inválida."
+    "invalidChatSetting": "Opção de chat inválida.",
+    "invalidPuzzleRanking": "Opção do ranking de puzzles inválida."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -513,7 +514,9 @@
     "recoveryNew": "Gerar novos códigos",
     "recoveryNewText": "Os códigos de recuperação atuais param de funcionar. Confirme com um código do app.",
     "chatTitle": "Chat",
-    "chatText": "Converse com o adversário durante a partida e por 10 minutos depois dela, quando os dois têm conta e 18 anos ou mais. Desligado, você não vê mensagens e seus adversários veem que você não usa o chat."
+    "chatText": "Converse com o adversário durante a partida e por 10 minutos depois dela, quando os dois têm conta e 18 anos ou mais. Desligado, você não vê mensagens e seus adversários veem que você não usa o chat.",
+    "puzzleRankingTitle": "Ranking de puzzles",
+    "puzzleRankingText": "Mostrar meu nome no ranking de puzzles quando eu estiver no top 10, com rating, puzzles resolvidos e acerto. Desligado, só você vê a sua posição."
   },
   "common": {
     "playComputer": "Jogar contra o computador",
@@ -1139,6 +1142,31 @@
     "next": "Próxima",
     "myPosition": "Ir para a minha posição",
     "seeMine": "Ver minha posição"
+  },
+  "puzzleRanking": {
+    "title": "Puzzles",
+    "tabHint": "Top 10",
+    "rule": "Os 10 melhores ratings de puzzles e os 10 jogadores que mais resolveram nos últimos 30 dias, entre quem escolheu participar. É preciso ter rating firmado e ter tentado um puzzle nos últimos 30 dias. Só a primeira tentativa em cada puzzle conta, e os puzzles resolvidos sem conta ficam de fora.",
+    "byRating": "Melhores ratings",
+    "bySolved": "Mais resolvidos em 30 dias",
+    "solved": "Resolvidos",
+    "accuracy": "Acerto",
+    "detail": "{solved} resolvidos · {accuracy}% de acerto",
+    "empty": "Ninguém por aqui ainda. Comece você.",
+    "yours": "Sua posição",
+    "yourRating": "{joined, select, true {Você está em #{place} por rating, com {rating}.} other {Você estaria em #{place} por rating, com {rating}.}}",
+    "yourSolved": "{joined, select, true {Você está em #{place} por puzzles resolvidos em 30 dias, com {solved}.} other {Você estaria em #{place} por puzzles resolvidos em 30 dias, com {solved}.}}",
+    "provisional": "Seu rating de puzzles ({rating}?) ainda é provisório. Resolva mais alguns para ter uma posição.",
+    "away": "Tente um puzzle para recuperar a sua posição: o último foi há mais de 30 dias.",
+    "onlyYou": "Só você vê a sua posição. Quem está no top 10 aparece nas tabelas com nome, rating, puzzles resolvidos e acerto.",
+    "join": "Participar do ranking",
+    "leave": "Sair do ranking",
+    "login": "<login>Entre</login> para ver a sua posição.",
+    "invite": "Você estaria em #{place} no ranking de puzzles. Quer participar? Todos veriam seu nome, rating, puzzles resolvidos e acerto.",
+    "decline": "Prefiro não",
+    "joinedNow": "Você está no ranking de puzzles.",
+    "see": "Ver o ranking",
+    "link": "Ranking"
   },
   "ranks": {
     "kyu": "{level} kyu",
@@ -2746,7 +2774,9 @@
       "lesson": "{stage}: lição interativa de Gungi · ligungi",
       "practice": "{position} · prática de Gungi · ligungi",
       "ranking": "Ranking de Gungi, modo {mode} · ligungi",
-      "rankingDescription": "Os melhores jogadores de Gungi no modo {mode} do ligungi, pelo rating Glicko-2, com suas partidas, vitórias, empates e derrotas."
+      "rankingDescription": "Os melhores jogadores de Gungi no modo {mode} do ligungi, pelo rating Glicko-2, com suas partidas, vitórias, empates e derrotas.",
+      "puzzleRanking": "Ranking de puzzles de Gungi · ligungi",
+      "puzzleRankingDescription": "Os melhores ratings de puzzles de Gungi no ligungi e quem mais resolveu puzzles nos últimos 30 dias."
     },
     "titles": {
       "settings": "Configurações · ligungi",

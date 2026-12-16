@@ -542,6 +542,10 @@ const MIGRATIONS = [
     until_at integer not null
   );
   `,
+  // Whether the player is on the puzzle ranking; null until they answer, so they are asked only once.
+  `
+  alter table users add column puzzle_ranking integer;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

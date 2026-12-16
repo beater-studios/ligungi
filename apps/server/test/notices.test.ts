@@ -33,15 +33,21 @@ describe('follow policy', () => {
     const killua = await signup('Killua');
     const settings = '/api/account/settings';
 
-    expect((await gon.request('GET', settings)).data).toEqual({ challengePolicy: 'everyone', followPolicy: 'everyone', chat: true });
+    expect((await gon.request('GET', settings)).data).toEqual({ challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: false });
     expect((await gon.request('POST', settings, { followPolicy: 'friends' })).data).toMatchObject({ code: 'invalidFollowPolicy' });
     expect((await gon.request('POST', settings, {})).status).toBe(400);
-    expect((await gon.request('POST', settings, { followPolicy: 'nobody' })).data).toEqual({ challengePolicy: 'everyone', followPolicy: 'nobody', chat: true });
+    expect((await gon.request('POST', settings, { followPolicy: 'nobody' })).data).toEqual({
+      challengePolicy: 'everyone',
+      followPolicy: 'nobody',
+      chat: true,
+      puzzleRanking: false,
+    });
     // The challenge policy alone still saves, as before.
     expect((await gon.request('POST', settings, { challengePolicy: 'nobody' })).data).toEqual({
       challengePolicy: 'nobody',
       followPolicy: 'nobody',
       chat: true,
+      puzzleRanking: false,
     });
 
     expect((await killua.request<UserProfile>('GET', '/api/users/Gon')).data.canFollow).toBe(false);
@@ -62,7 +68,7 @@ describe('follow policy', () => {
     expect((await killua.request('POST', '/api/users/Gon/follow')).status).toBe(403);
 
     const exported = (await gon.request<{ settings: unknown }>('GET', '/api/account/export')).data;
-    expect(exported.settings).toEqual({ challengePolicy: 'nobody', followPolicy: 'nobody', chat: true });
+    expect(exported.settings).toEqual({ challengePolicy: 'nobody', followPolicy: 'nobody', chat: true, puzzleRanking: false });
   });
 });
 

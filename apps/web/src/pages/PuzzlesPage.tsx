@@ -9,6 +9,7 @@ import { api } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
 import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../components/SideCard.tsx';
+import { RankingInvite } from '../puzzles/RankingInvite.tsx';
 import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
@@ -286,6 +287,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
               ) : (
                 <p class="ligungi-drill__intro">{t.puzzles.alreadyTried}</p>
               ))}
+            {finished && result && result.invite !== null && <RankingInvite place={result.invite} />}
             {finished && puzzle.source && <SourceGame source={puzzle.source} />}
           </SideTask>
           <SideBlock>
@@ -315,6 +317,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
             links={[
               daily ? { href: '/puzzles', label: t.puzzles.title } : { href: '/puzzles/daily', label: t.puzzles.daily },
               ...(user ? [{ href: '/puzzles/dashboard', label: t.puzzles.dashboard }] : []),
+              { href: '/ranking/puzzles', label: t.puzzleRanking.link },
               { href: '/streak', label: t.puzzleRuns.streak },
               { href: '/storm', label: t.puzzleRuns.storm },
               { href: '/racer', label: t.racer.title },

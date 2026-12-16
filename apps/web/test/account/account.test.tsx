@@ -195,10 +195,12 @@ describe('privacy', () => {
   it('saves who may challenge and follow, and goes back when the server refuses', async () => {
     let fail = false;
     server
-      .get('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true })
+      .get('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: false })
       .get('/api/account/blocks', [])
       .post('/api/account/settings', (call) =>
-        fail ? failure(500, 'internal', 'Server error') : { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, ...(call.body as object) },
+        fail
+          ? failure(500, 'internal', 'Server error')
+          : { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: false, ...(call.body as object) },
       );
     await openSite('/account/privacy', { account: ALICE });
     const option = (name: string, label: string) =>
@@ -220,7 +222,7 @@ describe('privacy', () => {
 
   it('lists the blocked players and unblocks one', async () => {
     server
-      .get('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true })
+      .get('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: false })
       .get('/api/account/blocks', ['carol'])
       .delete('/api/users/:name/block', { ok: true });
     await openSite('/account/privacy', { account: ALICE });

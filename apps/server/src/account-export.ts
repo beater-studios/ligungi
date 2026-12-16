@@ -41,6 +41,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       challengePolicy: users.social.challengePolicy(userId),
       followPolicy: users.social.followPolicy(userId),
       chat: users.social.chatEnabled(userId),
+      puzzleRanking: puzzles.onRanking(userId),
     },
     profile: users.details(userId),
     puzzles: (() => {

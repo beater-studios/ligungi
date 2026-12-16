@@ -4,7 +4,11 @@
 import type { Mode } from '@ligungi/engine';
 import {
   type ActivityEvent,
+  DAY_MS,
+  PUZZLE_RANKING_DAYS,
+  PUZZLE_RANKING_TOP,
   PUZZLE_RUN_KINDS,
+  toCountry,
   PUZZLE_RUN_RECENT_MS,
   type PuzzleRun,
   type PuzzleRunKind,
@@ -12,12 +16,15 @@ import {
   type DailyPuzzle,
   type PuzzleAttemptResult,
   type PuzzleDashboard,
+  type PuzzleRankingRow,
+  type PuzzleRankingView,
   type PuzzleRatingView,
   type PuzzleView,
 } from '@ligungi/protocol';
 import { puzzleInfo, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { Db } from './db.ts';
+import { PERMANENT_SUSPENSION } from './moderation.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, updateRating, type Rating } from './glicko.ts';
 
 /** How sure the rating of a puzzle nobody tried yet is: less than a new player's, since its start comes from its length. */
@@ -49,6 +56,30 @@ export const puzzleEntry = (id: string): { readonly puzzle: Puzzle; readonly inf
 
 /** No run can solve more puzzles than there are. */
 export const PUZZLE_COUNT = PUZZLES.length;
+
+interface ContenderRow {
+  id: string;
+  username: string;
+  country: string | null;
+  joined: number | null;
+  rating: number;
+  deviation: number;
+  solved: number;
+  tries: number;
+  recent_solved: number;
+  recent_tries: number;
+}
+
+/** A player as the puzzle ranking weighs them: over every counted try, and over the recent ones. */
+interface Contender {
+  readonly id: string;
+  readonly joined: boolean;
+  readonly player: Pick<PuzzleRankingRow, 'user' | 'country'>;
+  readonly rating: number;
+  readonly provisional: boolean;
+  readonly all: { readonly solved: number; readonly tries: number };
+  readonly recent: { readonly solved: number; readonly tries: number };
+}
 
 interface StoredRating extends Rating {
   readonly games: number;
@@ -112,7 +143,7 @@ export class PuzzleStore {
   /** Records a try. The first one moves both ratings; later ones change nothing and say so. */
   attempt(userId: string, id: string, win: boolean): PuzzleAttemptResult {
     const before = this.rating(userId);
-    if (this.#attempt(userId, id)) return { win, rating: ratingView(before), change: 0, counted: false };
+    if (this.#attempt(userId, id)) return { win, rating: ratingView(before), change: 0, counted: false, invite: null };
     const puzzle = this.#puzzleRating(id);
     const player = updateRating(before, puzzle, win ? 1 : 0);
     const puzzleAfter = updateRating(puzzle, before, win ? 0 : 1);
@@ -141,7 +172,93 @@ export class PuzzleStore {
       this.#db.exec('rollback');
       throw error;
     }
-    return { win, rating: ratingView(after), change, counted: true };
+    return { win, rating: ratingView(after), change, counted: true, invite: win ? this.#invitePlace(userId) : null };
+  }
+
+  /** Whether the player is on the puzzle ranking; `null` until they answer. */
+  #rankingChoice(userId: string): boolean | null {
+    const row = this.#db.prepare('select puzzle_ranking from users where id = ?').get(userId) as { puzzle_ranking: number | null } | undefined;
+    return row?.puzzle_ranking == null ? null : row.puzzle_ranking === 1;
+  }
+
+  onRanking(userId: string): boolean {
+    return this.#rankingChoice(userId) === true;
+  }
+
+  setOnRanking(userId: string, on: boolean): void {
+    this.#db.prepare('update users set puzzle_ranking = ? where id = ?').run(on ? 1 : 0, userId);
+  }
+
+  /**
+   * The players on the ranking who tried a puzzle lately, with the viewer among them whatever they chose, to know the
+   * place they have or would take. Banned players are left out, and so are the puzzles solved without an account.
+   */
+  #contenders(viewerId: string | null): Contender[] {
+    const rows = this.#db
+      .prepare(
+        `select users.id, users.username, users.country, users.puzzle_ranking = 1 as joined, puzzle_ratings.rating, puzzle_ratings.deviation,
+           sum(tries.win) as solved, count(*) as tries,
+           sum(tries.win and tries.created_at >= ?1) as recent_solved, sum(tries.created_at >= ?1) as recent_tries
+         from users
+           join puzzle_ratings on puzzle_ratings.user_id = users.id
+           join puzzle_attempts tries on tries.user_id = users.id and tries.rating is not null
+         where (users.puzzle_ranking = 1 or users.id = ?2)
+           and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})
+         group by users.id having recent_tries > 0
+         order by users.username_key`,
+      )
+      .all(this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, viewerId) as unknown as ContenderRow[];
+    return rows.map((row) => ({
+      id: row.id,
+      joined: row.joined === 1,
+      player: { user: { id: row.id, name: row.username }, country: toCountry(row.country) },
+      rating: Math.round(row.rating),
+      provisional: row.deviation > PROVISIONAL_DEVIATION,
+      all: { solved: row.solved, tries: row.tries },
+      recent: { solved: row.recent_solved, tries: row.recent_tries },
+    }));
+  }
+
+  /** The place the player would take on the ranking, when it is worth asking them to join. */
+  #invitePlace(userId: string): number | null {
+    if (this.#rankingChoice(userId) !== null) return null;
+    const place = this.ranking(userId).you?.place ?? null;
+    return place !== null && place <= PUZZLE_RANKING_TOP ? place : null;
+  }
+
+  ranking(viewerId: string | null): PuzzleRankingView {
+    const contenders = this.#contenders(viewerId);
+    const established = contenders.filter((one) => !one.provisional);
+    const solvers = contenders.filter((one) => one.recent.solved > 0);
+    const others = (list: readonly Contender[]) => list.filter((one) => one.joined && one.id !== viewerId);
+    const you = contenders.find((one) => one.id === viewerId);
+    const placeOf = (list: readonly Contender[], figure: (one: Contender) => number): number | null =>
+      you && list.includes(you) ? 1 + others(list).filter((one) => figure(one) > figure(you)).length : null;
+    const table = <T>(list: readonly Contender[], figure: (one: Contender) => number, row: (one: Contender, rank: number) => T): T[] => {
+      const joined = list.filter((one) => one.joined).sort((a, b) => figure(b) - figure(a) || b.all.solved - a.all.solved);
+      return joined.slice(0, PUZZLE_RANKING_TOP).map((one) => row(one, 1 + joined.filter((other) => figure(other) > figure(one)).length));
+    };
+    const stored = viewerId === null ? null : this.ratingView(viewerId);
+    return {
+      byRating: table(
+        established,
+        (one) => one.rating,
+        (one, rank) => ({ rank, ...one.player, rating: one.rating, ...one.all }),
+      ),
+      bySolved: table(
+        solvers,
+        (one) => one.recent.solved,
+        (one, rank) => ({ rank, ...one.player, ...one.recent }),
+      ),
+      you: stored && {
+        joined: this.onRanking(viewerId!),
+        rating: stored.rating,
+        provisional: stored.provisional,
+        place: placeOf(established, (one) => one.rating),
+        solved: you?.recent.solved ?? 0,
+        solvedPlace: placeOf(solvers, (one) => one.recent.solved),
+      },
+    };
   }
 
   /** Puzzles solved without an account, brought to it on signing in: kept as solved, without touching any rating. */

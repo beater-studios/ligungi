@@ -213,7 +213,8 @@
     "chatNotSuspended": "This account's chat is not suspended.",
     "ageCheckRequired": "Enter your date of birth to use the chat.",
     "tooYoungForChat": "You need to be 18 or older to use the chat, so it is now off in your account. If the date was wrong, you can turn it on again on the Account page.",
-    "invalidChatSetting": "Invalid chat option."
+    "invalidChatSetting": "Invalid chat option.",
+    "invalidPuzzleRanking": "Invalid puzzle ranking option."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -513,7 +514,9 @@
     "recoveryNewText": "Your current recovery codes stop working. Confirm with a code from the app.",
     "challengesSaved": "Preference saved.",
     "chatTitle": "Chat",
-    "chatText": "Talk with your opponent during a game and for 10 minutes after it, when both of you have an account and are 18 or older. Turned off, you see no messages and your opponents see that you do not use the chat."
+    "chatText": "Talk with your opponent during a game and for 10 minutes after it, when both of you have an account and are 18 or older. Turned off, you see no messages and your opponents see that you do not use the chat.",
+    "puzzleRankingTitle": "Puzzle ranking",
+    "puzzleRankingText": "Show me on the puzzle ranking when I am in the top 10: name, rating, solved puzzles and accuracy. Turned off, only you see your place."
   },
   "common": {
     "playComputer": "Play the computer",
@@ -1139,6 +1142,31 @@
     "next": "Next",
     "myPosition": "Go to my position",
     "seeMine": "See my position"
+  },
+  "puzzleRanking": {
+    "title": "Puzzles",
+    "tabHint": "Top 10",
+    "rule": "The 10 best puzzle ratings and the 10 players who solved the most in the last 30 days, among those who chose to be here. It takes an established rating and a puzzle tried in the last 30 days. Only the first try at each puzzle counts, and puzzles solved without an account stay out.",
+    "byRating": "Best ratings",
+    "bySolved": "Most solved in 30 days",
+    "solved": "Solved",
+    "accuracy": "Accuracy",
+    "detail": "{solved} solved · {accuracy}% right",
+    "empty": "Nobody is here yet. Be the first.",
+    "yours": "Your place",
+    "yourRating": "{joined, select, true {You are #{place} by rating, with {rating}.} other {You would be #{place} by rating, with {rating}.}}",
+    "yourSolved": "{joined, select, true {You are #{place} by puzzles solved in 30 days, with {solved}.} other {You would be #{place} by puzzles solved in 30 days, with {solved}.}}",
+    "provisional": "Your puzzle rating ({rating}?) is still provisional. Solve some more to get a place.",
+    "away": "Try a puzzle to get your place back: your last one was more than 30 days ago.",
+    "onlyYou": "Only you see your place. Those in the top 10 show on the tables with their name, rating, solved puzzles and accuracy.",
+    "join": "Join the ranking",
+    "leave": "Leave the ranking",
+    "login": "<login>Sign in</login> to see your place.",
+    "invite": "You would be #{place} on the puzzle ranking. Want to be on it? Everyone would see your name, rating, solved puzzles and accuracy.",
+    "decline": "No, thanks",
+    "joinedNow": "You are on the puzzle ranking.",
+    "see": "See the ranking",
+    "link": "Ranking"
   },
   "ranks": {
     "kyu": "{level} kyu",
@@ -2746,7 +2774,9 @@
       "lesson": "{stage}: an interactive Gungi lesson · ligungi",
       "practice": "{position} · Gungi practice · ligungi",
       "ranking": "Gungi leaderboard, {mode} mode · ligungi",
-      "rankingDescription": "The best Gungi players in the {mode} mode on ligungi, by Glicko-2 rating, with their games, wins, draws and losses."
+      "rankingDescription": "The best Gungi players in the {mode} mode on ligungi, by Glicko-2 rating, with their games, wins, draws and losses.",
+      "puzzleRanking": "Gungi puzzle leaderboard · ligungi",
+      "puzzleRankingDescription": "The best Gungi puzzle ratings on ligungi and the players who solved the most puzzles in the last 30 days."
     },
     "titles": {
       "settings": "Settings · ligungi",

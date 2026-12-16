@@ -452,3 +452,43 @@
     }
   }
 }
+
+// The puzzle ranking: the viewer's place, then its two tables, one under the other.
+.ligungi-puzzle-ranking {
+  flex: 999 1 36rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+
+  .ligungi-ranking-page__table {
+    flex: none;
+  }
+
+  .ligungi-ranking-page__head h2 {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+
+  &__yours {
+    padding: 1rem 1.25rem;
+
+    h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.1rem;
+    }
+
+    p {
+      margin: 0 0 0.5rem;
+    }
+  }
+
+  &__note {
+    color: $c-font-dim;
+    font-size: 0.85em;
+  }
+}

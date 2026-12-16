@@ -91,6 +91,12 @@ const SUBPAGES: readonly Page[] = [
     slug: `ranking/${mode}`,
     text: (t) => ({ title: t.seo.subpages.ranking(t.modes[mode]), description: t.seo.subpages.rankingDescription(t.modes[mode]) }),
   })),
+  {
+    path: '/ranking/puzzles',
+    key: 'ranking',
+    slug: 'ranking/puzzles',
+    text: (t) => ({ title: t.seo.subpages.puzzleRanking, description: t.seo.subpages.puzzleRankingDescription }),
+  },
 ];
 
 /**

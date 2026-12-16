@@ -10,12 +10,13 @@ import type {
   InsightsView,
   PlayerArenas,
   PlayersView,
+  PuzzleRankingView,
   RankingRow,
   RankingView,
   StudyList,
 } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { find, findAll, openSite, pageText, resetSite, server } from '../support/site.tsx';
+import { click, find, findAll, openSite, pageText, resetSite, server } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, perMode, user, userProfile } from '../support/fixtures.ts';
 
 beforeEach(resetSite);
@@ -53,6 +54,52 @@ describe('the ranking', () => {
     expect(text.indexOf('bob')).toBeLessThan(text.indexOf('carol'));
     expect(text).toContain('1820');
     expect(findAll('a[href="/@/carol"]').length).toBeGreaterThan(0);
+  });
+});
+
+describe('the puzzle ranking', () => {
+  const tally = (rank: number, user: typeof ALICE, solved: number, tries: number) => ({ rank, user, country: null, solved, tries });
+  const view = (you: PuzzleRankingView['you']): PuzzleRankingView => ({
+    byRating: [
+      { ...tally(1, BOB, 90, 100), rating: 1890 },
+      { ...tally(2, CAROL, 30, 60), rating: 1600 },
+    ],
+    bySolved: [tally(1, CAROL, 20, 40)],
+    you,
+  });
+
+  it('shows both tables, and lets the viewer join after seeing their own place', async () => {
+    const you = { joined: false, rating: 1700, provisional: false, place: 2, solved: 5, solvedPlace: 2 };
+    let joined = false;
+    server.get('/api/ranking/puzzles', () => view({ ...you, joined }));
+    server.post('/api/account/settings', (call) => {
+      joined = (call.body as { puzzleRanking: boolean }).puzzleRanking;
+      return { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: joined };
+    });
+    await openSite('/ranking/puzzles', { account: ALICE });
+    const rows = findAll('.ligungi-ranking-row:not(.ligungi-ranking-row--head)');
+    expect(rows.map((row) => row.querySelector('.user-link')!.textContent?.trim())).toEqual(['bob', 'carol', 'carol']);
+    expect(rows.map((row) => row.querySelector('.ligungi-ranking-row__rating')!.textContent)).toEqual(['1890', '1600', '20']);
+    expect(rows[0]!.querySelector('.ligungi-ranking-row__record')!.textContent).toBe('90%');
+    expect(find('a.ligungi-ranking-mode.active').getAttribute('href')).toBe('/ranking/puzzles');
+    const yours = () => find('.ligungi-puzzle-ranking__yours');
+    expect(yours().textContent).toContain('You would be #2 by rating, with 1700.');
+    await click(yours().querySelector('button'));
+    expect(server.callsTo('/api/account/settings', 'POST')[0]?.body).toEqual({ puzzleRanking: true });
+    expect(yours().textContent).toContain('You are #2 by rating, with 1700.');
+    expect(yours().querySelector('button')!.textContent).toBe('Leave the ranking');
+  });
+
+  it('says why there is no place yet, and asks a visitor to sign in', async () => {
+    server.get('/api/ranking/puzzles', view({ joined: false, rating: 1480, provisional: true, place: null, solved: 0, solvedPlace: null }));
+    await openSite('/ranking/puzzles', { account: ALICE });
+    expect(find('.ligungi-puzzle-ranking__yours').textContent).toContain('Your puzzle rating (1480?) is still provisional.');
+    await resetSite();
+    server.get('/api/ranking/puzzles', { byRating: [], bySolved: [], you: null });
+    await openSite('/ranking/puzzles');
+    expect(document.querySelector('.ligungi-puzzle-ranking__yours')).toBeNull();
+    expect(pageText()).toContain('Sign in to see your place.');
+    expect(pageText()).toContain('Nobody is here yet. Be the first.');
   });
 });
 

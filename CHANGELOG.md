@@ -7,9 +7,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - Analysis: Komugi's evaluation of the position, off until you turn it on. It shows White's expected score, with the chances of a win, a draw and a loss, in a bar beside the board and above the moves, the line it expects and its best moves, which you can play from there, and draws the best one on the board. A forced mate in up to three moves is proven and shown instead. It runs in your browser (about 20 MB the first time), for Advanced games with the rulebook draft. Your choice is remembered, but from a puzzle or a practice position it waits for you to turn it on, so it doesn't give the answer away. It is off while you have a rated live game, and on the lines of your rated correspondence games.
+- Puzzle ranking, beside the leaderboards of the modes: the 10 best puzzle ratings and the 10 players who solved the most in the last 30 days. Only players who choose to be on it show there. Whoever would be in the top 10 is asked once, after solving a puzzle, and it can be changed on the page or under Account > Privacy. Everyone sees their own place, in private. Only the first try at each puzzle counts, and puzzles solved without an account stay out.
 
 ### Fixed
 
+- Country flags show again beside names (missing since 0.11.0).
 - Analysis: the move list scrolls to the move shown, can be scrolled from the keyboard (in studies too), and its numbers are easier to read.
 
 ## [0.21.0] - 2026-12-15

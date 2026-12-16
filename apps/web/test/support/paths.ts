@@ -30,6 +30,7 @@ export const PATHS: readonly string[] = [
   '/tv',
   '/players',
   '/ranking',
+  '/ranking/puzzles',
   '/settings',
   '/account',
   '/login',

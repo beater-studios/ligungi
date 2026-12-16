@@ -160,4 +160,5 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   ageCheckRequired: 403,
   tooYoungForChat: 403,
   invalidChatSetting: 400,
+  invalidPuzzleRanking: 400,
 };

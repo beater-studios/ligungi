@@ -66,6 +66,7 @@ describe('a puzzle', () => {
         rating: { rating: 1512, provisional: false, games: 20 },
         change: 12,
         counted: true,
+        invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
@@ -80,6 +81,43 @@ describe('a puzzle', () => {
     expect(pageText()).toContain('Puzzle rating: 1512 (+12)');
   });
 
+  it('asks whoever would be in the top 10 whether they want to be on the ranking, after the solution', async () => {
+    const answers: unknown[] = [];
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post(
+        '/api/account/settings',
+        (call) => (answers.push(call.body), { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, ...(call.body as object) }),
+      )
+      .post('/api/puzzles/:id/attempt', {
+        win: true,
+        rating: { rating: 1712, provisional: false, games: 20 },
+        change: 12,
+        counted: true,
+        invite: 3,
+      } satisfies PuzzleAttemptResult);
+    const button = (label: string) => findAll<HTMLButtonElement>('.ligungi-puzzle__invite button').find((b) => b.textContent === label);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(document.querySelector('.ligungi-puzzle__invite')).toBeNull();
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(find('.ligungi-puzzle__invite').textContent).toContain('You would be #3 on the puzzle ranking.');
+    await click(button('Join the ranking'));
+    expect(answers).toEqual([{ puzzleRanking: true }]);
+    expect(find('.ligungi-puzzle__invite a').getAttribute('href')).toBe('/ranking/puzzles');
+
+    await resetSite();
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/account/settings', { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: false })
+      .post('/api/puzzles/:id/attempt', { win: true, rating: { rating: 1712, provisional: false, games: 20 }, change: 12, counted: true, invite: 3 });
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await click(button('No, thanks'));
+    expect(document.querySelector('.ligungi-puzzle__invite')).toBeNull();
+  });
+
   it('answers each move of a longer mate with the defense, until the mate', async () => {
     server
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
@@ -88,6 +126,7 @@ describe('a puzzle', () => {
         rating: { rating: 1510, provisional: false, games: 20 },
         change: 10,
         counted: true,
+        invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_2.id}`, { account: ALICE });
     await settle(10);
@@ -107,6 +146,7 @@ describe('a puzzle', () => {
         rating: { rating: 1490, provisional: false, games: 20 },
         change: -10,
         counted: true,
+        invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
@@ -152,6 +192,7 @@ describe('a puzzle', () => {
         rating: { rating: 1490, provisional: false, games: 20 },
         change: -10,
         counted: true,
+        invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${sourced.id}`, { account: ALICE });
     await settle(10);
@@ -173,6 +214,7 @@ describe('a puzzle', () => {
         rating: { rating: 1490, provisional: false, games: 20 },
         change: -10,
         counted: true,
+        invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATERIAL.id}`, { account: ALICE });
     await settle(10);

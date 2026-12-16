@@ -27,6 +27,7 @@ import { SheetPage } from './pages/SheetPage.tsx';
 import { LessonsPage } from './pages/LessonsPage.tsx';
 import { PracticePage } from './pages/PracticePage.tsx';
 import { PuzzleDashboardPage } from './pages/PuzzleDashboardPage.tsx';
+import { PuzzleRankingPage } from './pages/PuzzleRankingPage.tsx';
 import { PuzzleRunPage } from './pages/PuzzleRunPage.tsx';
 import { RacePage } from './pages/RacePage.tsx';
 import { RacerPage } from './pages/RacerPage.tsx';
@@ -130,6 +131,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: new RegExp(`^/(${INFO_KINDS.join('|')})$`), render: ([kind]) => (isInfoKind(kind!) ? <InfoPage kind={kind} /> : <NotFound />) },
   { pattern: /^\/players$/, render: () => <PlayersPage /> },
   { pattern: /^\/ranking$/, render: () => <RankingPage /> },
+  { pattern: /^\/ranking\/puzzles$/, render: () => <PuzzleRankingPage /> },
   { pattern: new RegExp(`^/ranking/(${MODES.join('|')})$`), render: ([mode]) => <RankingPage mode={mode as Mode} /> },
   { pattern: /^\/login$/, render: () => <AuthPage signup={false} /> },
   { pattern: /^\/signup$/, render: () => <AuthPage signup /> },

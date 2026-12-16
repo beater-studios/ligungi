@@ -21,6 +21,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     lobby,
     notices,
     posts,
+    puzzles,
     refreshChats,
     rotateSession,
     sendNotices,
@@ -32,6 +33,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     challengePolicy: users.social.challengePolicy(userId),
     followPolicy: users.social.followPolicy(userId),
     chat: users.social.chatEnabled(userId),
+    puzzleRanking: puzzles.onRanking(userId),
   });
 
   router
@@ -108,19 +110,21 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/account/settings', (ctx) => sendJson(ctx.res, 200, settingsOf(requireUser(ctx))))
     .add('POST', '/api/account/settings', async (ctx) => {
       const userId = requireUser(ctx);
-      const { challengePolicy, followPolicy, chat } = (await ctx.body()) as { challengePolicy?: unknown; followPolicy?: unknown; chat?: unknown };
+      const { challengePolicy, followPolicy, chat, puzzleRanking } = (await ctx.body()) as Record<string, unknown>;
       const challenge = CHALLENGE_POLICIES.find((value) => value === challengePolicy);
       const follow = FOLLOW_POLICIES.find((value) => value === followPolicy);
       if (challengePolicy !== undefined && !challenge) throw new HttpError('invalidChallengePolicy');
       if (followPolicy !== undefined && !follow) throw new HttpError('invalidFollowPolicy');
       if (chat !== undefined && typeof chat !== 'boolean') throw new HttpError('invalidChatSetting');
-      if (!challenge && !follow && chat === undefined) throw new HttpError('invalidChallengePolicy');
+      if (puzzleRanking !== undefined && typeof puzzleRanking !== 'boolean') throw new HttpError('invalidPuzzleRanking');
+      if (!challenge && !follow && chat === undefined && puzzleRanking === undefined) throw new HttpError('invalidChallengePolicy');
       if (challenge) users.social.setChallengePolicy(userId, challenge);
       if (follow) users.social.setFollowPolicy(userId, follow);
       if (chat !== undefined) {
         users.social.setChatEnabled(userId, chat);
         refreshChats(userId);
       }
+      if (puzzleRanking !== undefined) puzzles.setOnRanking(userId, puzzleRanking);
       sendJson(ctx.res, 200, settingsOf(userId));
     })
     .add('POST', '/api/notices/read', (ctx) => {

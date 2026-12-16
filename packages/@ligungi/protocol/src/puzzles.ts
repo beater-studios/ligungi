@@ -3,6 +3,8 @@
 
 import type { Color } from '@ligungi/engine';
 import type { PuzzleInfo, PuzzleTheme } from '@ligungi/content';
+import type { Country } from './profile.ts';
+import type { UserRef } from './users.ts';
 
 /** Puzzle results a player saves in one request (results earned without an account, sent when signing in). */
 export const PUZZLE_BATCH = 200;
@@ -40,6 +42,51 @@ export interface PuzzleAttemptResult {
   readonly change: number;
   /** False when the puzzle had been tried before: only the first try counts. */
   readonly counted: boolean;
+  /**
+   * The place the player would take on the puzzle ranking, when they have not said yet whether they want to be on it and
+   * it would be among the first `PUZZLE_RANKING_TOP`; `null` otherwise.
+   */
+  readonly invite: number | null;
+}
+
+/** How many players each table of the puzzle ranking shows. Everyone else sees only their own place. */
+export const PUZZLE_RANKING_TOP = 10;
+/** A player leaves the ranking after this many days without trying a puzzle; the second table counts the same days. */
+export const PUZZLE_RANKING_DAYS = 30;
+
+/** Counted tries only: puzzles solved without an account are the browser's word, and stay out. */
+interface PuzzleTally {
+  readonly solved: number;
+  readonly tries: number;
+}
+
+export interface PuzzleRankingRow extends PuzzleTally {
+  /** Players with the same figure share their place. */
+  readonly rank: number;
+  readonly user: UserRef;
+  readonly country: Country | null;
+}
+
+/** The viewer's own standing, which nobody else is sent. */
+export interface PuzzleStanding {
+  /** Whether they chose to be on the ranking. */
+  readonly joined: boolean;
+  readonly rating: number;
+  readonly provisional: boolean;
+  /** Their place by rating, or the one they would take; `null` while provisional or away for `PUZZLE_RANKING_DAYS`. */
+  readonly place: number | null;
+  /** Solved in the last `PUZZLE_RANKING_DAYS`, and their place by it; `null` with none. */
+  readonly solved: number;
+  readonly solvedPlace: number | null;
+}
+
+/** `GET /api/ranking/puzzles`: only players who chose to be on it. */
+export interface PuzzleRankingView {
+  readonly byRating: readonly (PuzzleRankingRow & { readonly rating: number })[];
+  /** Solved in the last `PUZZLE_RANKING_DAYS`. */
+  readonly bySolved: readonly PuzzleRankingRow[];
+  /** `null` without an account. */
+  readonly you: PuzzleStanding | null;
 }
 
 export interface PuzzleHistoryEntry {

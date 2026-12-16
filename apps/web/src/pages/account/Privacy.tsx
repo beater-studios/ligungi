@@ -62,6 +62,14 @@ export const PrivacySettings = () => {
           <SettingRow title={t.account.chatTitle} help={t.account.chatText} htmlFor="acc-chat">
             <Toggle id="acc-chat" checked={choices.chat} label={t.account.chatTitle} onChange={(chat) => void change({ chat })} />
           </SettingRow>
+          <SettingRow title={t.account.puzzleRankingTitle} help={t.account.puzzleRankingText} htmlFor="acc-puzzle-ranking">
+            <Toggle
+              id="acc-puzzle-ranking"
+              checked={choices.puzzleRanking}
+              label={t.account.puzzleRankingTitle}
+              onChange={(puzzleRanking) => void change({ puzzleRanking })}
+            />
+          </SettingRow>
         </>
       )}
       {message && (

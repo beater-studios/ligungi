@@ -213,7 +213,8 @@
     "chatNotSuspended": "El chat de esta cuenta no está suspendido.",
     "ageCheckRequired": "Indica tu fecha de nacimiento para usar el chat.",
     "tooYoungForChat": "Necesitas tener 18 años o más para usar el chat, así que se ha desactivado en tu cuenta. Si la fecha era incorrecta, puedes volver a activarlo en la página Cuenta.",
-    "invalidChatSetting": "Opción de chat no válida."
+    "invalidChatSetting": "Opción de chat no válida.",
+    "invalidPuzzleRanking": "Opción de la clasificación de puzzles no válida."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -513,7 +514,9 @@
     "recoveryNewText": "Tus códigos de recuperación actuales dejan de funcionar. Confirma con un código de la app.",
     "challengesSaved": "Preferencia guardada.",
     "chatTitle": "Chat",
-    "chatText": "Habla con tu rival durante la partida y hasta 10 minutos después, cuando los dos tenéis cuenta y 18 años o más. Desactivado, no ves mensajes y tus rivales ven que no usas el chat."
+    "chatText": "Habla con tu rival durante la partida y hasta 10 minutos después, cuando los dos tenéis cuenta y 18 años o más. Desactivado, no ves mensajes y tus rivales ven que no usas el chat.",
+    "puzzleRankingTitle": "Clasificación de puzzles",
+    "puzzleRankingText": "Mostrar mi nombre en la clasificación de puzzles cuando esté en el top 10, con rating, puzzles resueltos y acierto. Desactivado, solo tú ves tu posición."
   },
   "common": {
     "playComputer": "Jugar contra la computadora",
@@ -1139,6 +1142,31 @@
     "next": "Siguiente",
     "myPosition": "Ir a mi posición",
     "seeMine": "Ver mi posición"
+  },
+  "puzzleRanking": {
+    "title": "Puzzles",
+    "tabHint": "Top 10",
+    "rule": "Los 10 mejores ratings de puzzles y los 10 jugadores que más resolvieron en los últimos 30 días, entre quienes eligieron participar. Hace falta un rating establecido y haber intentado un puzzle en los últimos 30 días. Solo cuenta el primer intento de cada puzzle, y los resueltos sin cuenta quedan fuera.",
+    "byRating": "Mejores ratings",
+    "bySolved": "Más resueltos en 30 días",
+    "solved": "Resueltos",
+    "accuracy": "Acierto",
+    "detail": "{solved} resueltos · {accuracy}% de acierto",
+    "empty": "Todavía no hay nadie aquí. Empieza tú.",
+    "yours": "Tu posición",
+    "yourRating": "{joined, select, true {Estás en el puesto #{place} por rating, con {rating}.} other {Estarías en el puesto #{place} por rating, con {rating}.}}",
+    "yourSolved": "{joined, select, true {Estás en el puesto #{place} por puzzles resueltos en 30 días, con {solved}.} other {Estarías en el puesto #{place} por puzzles resueltos en 30 días, con {solved}.}}",
+    "provisional": "Tu rating de puzzles ({rating}?) todavía es provisional. Resuelve algunos más para tener una posición.",
+    "away": "Intenta un puzzle para recuperar tu posición: el último fue hace más de 30 días.",
+    "onlyYou": "Solo tú ves tu posición. Quienes están en el top 10 aparecen en las tablas con su nombre, rating, puzzles resueltos y acierto.",
+    "join": "Participar en la clasificación",
+    "leave": "Salir de la clasificación",
+    "login": "<login>Inicia sesión</login> para ver tu posición.",
+    "invite": "Estarías en el puesto #{place} de la clasificación de puzzles. ¿Quieres participar? Todos verían tu nombre, rating, puzzles resueltos y acierto.",
+    "decline": "No, gracias",
+    "joinedNow": "Estás en la clasificación de puzzles.",
+    "see": "Ver la clasificación",
+    "link": "Clasificación"
   },
   "ranks": {
     "kyu": "{level} kyu",
@@ -2746,7 +2774,9 @@
       "lesson": "{stage}: lección interactiva de Gungi · ligungi",
       "practice": "{position} · práctica de Gungi · ligungi",
       "ranking": "Clasificación de Gungi, modo {mode} · ligungi",
-      "rankingDescription": "Los mejores jugadores de Gungi en el modo {mode} de ligungi, por rating Glicko-2, con sus partidas, victorias, tablas y derrotas."
+      "rankingDescription": "Los mejores jugadores de Gungi en el modo {mode} de ligungi, por rating Glicko-2, con sus partidas, victorias, tablas y derrotas.",
+      "puzzleRanking": "Clasificación de puzzles de Gungi · ligungi",
+      "puzzleRankingDescription": "Los mejores ratings de puzzles de Gungi en ligungi y quiénes resolvieron más puzzles en los últimos 30 días."
     },
     "titles": {
       "settings": "Configuración · ligungi",

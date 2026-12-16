@@ -33,6 +33,8 @@ export interface AccountSettings {
   readonly followPolicy: FollowPolicy;
   /** Whether the player uses the chat of their games. */
   readonly chat: boolean;
+  /** Whether the player chose to be on the puzzle ranking. */
+  readonly puzzleRanking: boolean;
 }
 
 /** A signed-in session listed on the account page; `id` is a public handle, not the session secret. */

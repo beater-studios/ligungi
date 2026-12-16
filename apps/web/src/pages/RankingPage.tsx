@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { MODES, type Mode } from '@ligungi/engine';
-import { RANKING_QUERY_MAX, type ModeStanding, type RankingRow, type RankingView } from '@ligungi/protocol';
+import type { Mode } from '@ligungi/engine';
+import { RANKING_QUERY_MAX, type RankingRow, type RankingView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { RatingTrend } from '../players/RatingTrend.tsx';
@@ -13,6 +13,7 @@ import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { CommunityNav } from '../players/CommunityNav.tsx';
 import { RankName } from '../players/Rank.tsx';
+import { RankingTabs } from './ranking/RankingTabs.tsx';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -24,26 +25,6 @@ const pageList = (current: number, last: number): Array<number | null> => {
     else if (pages[pages.length - 1] !== null) pages.push(null);
   }
   return pages;
-};
-
-const standingText = (you: ModeStanding, provisional: string): string => (you.rank !== null ? `#${you.rank}` : you.provisional ? provisional : '');
-
-const ModeLink = ({ mode, active, players, you }: { mode: Mode; active: boolean; players: number; you: ModeStanding | null }) => {
-  const t = useT();
-  return (
-    <a class={`ligungi-ranking-mode${active ? ' active' : ''}`} href={`/ranking/${mode}`} aria-current={active ? 'page' : undefined}>
-      <span class="ligungi-ranking-mode__name">{t.modes[mode]}</span>
-      <span class="ligungi-ranking-mode__count">{t.ranking.inRanking(players)}</span>
-      {you && (
-        <span class="ligungi-ranking-mode__you">
-          <span>
-            {t.ranking.you}: <strong>{`${you.rating}${you.provisional ? '?' : ''}`}</strong>
-          </span>
-          <span class={you.rank !== null ? 'ligungi-ranking-mode__rank' : 'ligungi-ranking-mode__provisional'}>{standingText(you, t.ranking.provisional)}</span>
-        </span>
-      )}
-    </a>
-  );
 };
 
 const Row = ({ row, me }: { row: RankingRow; me: boolean }) => {
@@ -158,12 +139,7 @@ export const RankingPage = ({ mode }: { mode?: Mode }) => {
       {!view && !error && <p class="ligungi-notice">{t.common.loading}</p>}
       {view && shown && (
         <div class="ligungi-ranking-page__body">
-          <nav class="ligungi-card ligungi-ranking-page__modes" aria-label={t.ranking.modes}>
-            {MODES.map((m) => (
-              <ModeLink key={m} mode={m} active={m === shown} players={view.modes[m].players} you={view.modes[m].you} />
-            ))}
-            <p class="ligungi-ranking-page__rule">{t.ranking.rule}</p>
-          </nav>
+          <RankingTabs active={shown} modes={view.modes} rule={t.ranking.rule} />
 
           <section class={`ligungi-card ligungi-ranking-page__table${loading ? ' is-loading' : ''}`} aria-busy={loading}>
             <header class="ligungi-ranking-page__head">

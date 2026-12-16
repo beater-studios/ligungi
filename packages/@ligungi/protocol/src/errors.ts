@@ -158,6 +158,7 @@ export const ERROR_MESSAGES = {
   ageCheckRequired: 'Informe a sua data de nascimento para usar o chat.',
   tooYoungForChat: 'É preciso ter 18 anos ou mais para usar o chat.',
   invalidChatSetting: 'Opção de chat inválida.',
+  invalidPuzzleRanking: 'Opção do ranking de puzzles inválida.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

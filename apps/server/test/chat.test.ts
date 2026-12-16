@@ -185,7 +185,7 @@ describe('game chat', () => {
     const { gon, killua, id } = await setup();
     const settings = (chat: unknown) => gon.request<{ chat: boolean }>('POST', '/api/account/settings', { chat });
     expect(await code(settings('no'))).toBe('invalidChatSetting');
-    expect((await settings(false)).data).toEqual({ challengePolicy: 'everyone', followPolicy: 'everyone', chat: false });
+    expect((await settings(false)).data).toEqual({ challengePolicy: 'everyone', followPolicy: 'everyone', chat: false, puzzleRanking: false });
     await chatOf(killua, (chat) => chat.access === 'opponentOff');
     await chatOf(gon, (chat) => chat.access === 'off');
     expect(await code(say(killua, id, { text: 'Hello' }))).toBe('chatOpponentOff');

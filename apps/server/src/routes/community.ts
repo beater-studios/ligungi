@@ -25,7 +25,7 @@ const SEARCH_LIMIT = 10;
 
 /** Players: profiles, stats, games, the feed, follows, blocks, the players page, the ranking and the leaderboards. */
 export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => {
-  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, rankingView, refreshChats, searchLimiter, socialLimiter, users } = deps;
+  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, puzzles, rankingView, refreshChats, searchLimiter, socialLimiter, users } = deps;
 
   /** The game each signed-in player is playing at the board right now, by user id. */
   const playingByUser = () => {
@@ -189,6 +189,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('GET', '/api/players', (ctx) => sendJson(ctx.res, 200, playersView(ctx.session.userId, ctx.session.id)))
     .add('GET', '/api/ranking', (ctx) => sendJson(ctx.res, 200, rankingView(null, ctx.url.searchParams, ctx.session.userId)))
+    .add('GET', '/api/ranking/puzzles', (ctx) => sendJson(ctx.res, 200, puzzles.ranking(ctx.session.userId)))
     .add('GET', '/api/ranking/:mode', (ctx) => {
       const mode = ctx.params.mode as Mode;
       if (!MODES.includes(mode)) throw new HttpError('invalidMode');

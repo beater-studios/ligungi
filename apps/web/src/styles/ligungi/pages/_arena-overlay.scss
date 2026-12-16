@@ -1,0 +1,681 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The weekly Arena for streaming software (pages/ArenaOverlayPage.tsx) ===== */
+// A picture of 1280 by 720 that fills the source at any size: every length is in its pixels. Its colors are its own, as
+// in the podium image, since a stream looks the same whatever theme the browser it runs in prefers.
+@function u($pixels) {
+  @return calc(#{$pixels} * var(--u));
+}
+
+$ao-bg: #161512;
+$ao-box: #262421;
+$ao-line: #35322e;
+$ao-text: #c9c4bd;
+$ao-clear: #e8e6e3;
+$ao-dim: #a8a39c;
+$ao-gold: #f3cd5b;
+$ao-green: #b5d37a;
+
+.ligungi-arena-overlay {
+  --u: min(100vw / 1280, 100vh / 720);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  background: $ao-bg;
+
+  .stage {
+    position: relative;
+    width: u(1280);
+    height: u(720);
+    overflow: hidden;
+    color: $ao-text;
+    font-size: u(16);
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+
+  p,
+  h2,
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  h2 {
+    color: $ao-dim;
+    font-family: inherit;
+    font-size: u(15);
+    font-weight: 600;
+  }
+
+  b,
+  strong {
+    color: $ao-clear;
+    font-weight: 700;
+  }
+
+  .ligungi-emblem {
+    width: u(30);
+    height: u(30);
+    border-radius: 22%;
+  }
+
+  .ligungi-flag {
+    width: u(22);
+    height: auto;
+    border-radius: u(2);
+  }
+
+  .stage > header {
+    display: flex;
+    align-items: center;
+    gap: u(14);
+    height: u(56);
+    padding: 0 u(32);
+    background: #211f1c;
+    color: $ao-dim;
+    font-size: u(19);
+
+    > img {
+      width: u(38);
+      height: u(38);
+    }
+
+    > b {
+      font-size: u(22);
+    }
+
+    i {
+      color: $ao-dim;
+      font-style: normal;
+      font-weight: 400;
+    }
+
+    .title {
+      margin-left: u(16);
+      color: $ao-gold;
+      font-weight: 700;
+    }
+
+    .when {
+      margin-left: auto;
+
+      b {
+        margin-left: u(6);
+        font-size: u(24);
+      }
+    }
+  }
+
+  .stage > footer {
+    position: absolute;
+    inset: auto 0 0;
+    height: u(30);
+    color: $ao-dim;
+    font-size: u(16);
+    line-height: u(28);
+    text-align: center;
+
+    b {
+      color: $ao-gold;
+    }
+  }
+
+  .screen {
+    position: absolute;
+    inset: u(70) u(32) u(38);
+  }
+
+  .box {
+    padding: u(12) u(14);
+    border-radius: u(6);
+    background: $ao-box;
+
+    > h2 {
+      margin-bottom: u(6);
+    }
+  }
+
+  .more {
+    margin-top: u(6);
+    color: $ao-dim;
+    font-size: u(14);
+    text-align: center;
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: u(7);
+    min-width: 0;
+    white-space: nowrap;
+
+    // A name may have 20 wide letters: it gives way, not what is beside it.
+    > b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    > :not(b) {
+      flex: none;
+    }
+  }
+
+  .rating {
+    color: $ao-dim;
+    font-size: 0.82em;
+  }
+
+  .rank-name::before {
+    content: ' · ';
+  }
+
+  .place {
+    flex: none;
+    width: u(22);
+    color: $ao-dim;
+  }
+
+  .lead {
+    color: $ao-text;
+    font-size: u(34);
+  }
+
+  .before {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: u(50);
+    padding: 0 u(48);
+
+    .joined {
+      width: u(370);
+    }
+
+    .countdown {
+      color: $ao-dim;
+      font-size: u(22);
+      text-align: center;
+
+      strong {
+        display: block;
+        font-size: u(170);
+        line-height: 1.15;
+      }
+
+      .good {
+        color: $ao-green;
+        font-size: u(26);
+      }
+    }
+  }
+
+  .joined li {
+    padding: u(9) 0;
+    border-top: 1px solid $ao-line;
+    font-size: u(19);
+  }
+
+  .before-many {
+    display: flex;
+    flex-direction: column;
+    gap: u(14);
+
+    .countdown {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: u(40);
+      color: $ao-dim;
+      font-size: u(19);
+
+      .lead {
+        font-size: u(30);
+      }
+
+      strong {
+        font-size: u(92);
+        line-height: 1.1;
+      }
+    }
+
+    .joined {
+      flex: 1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: u(22);
+
+      li {
+        padding: u(8) 0;
+        font-size: u(18);
+      }
+
+      .rating {
+        margin-left: auto;
+      }
+    }
+  }
+
+  .canceled {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: u(14);
+    color: $ao-dim;
+    font-size: u(24);
+    text-align: center;
+
+    .lead {
+      color: $ao-clear;
+      font-size: u(50);
+      font-weight: 700;
+    }
+
+    .box {
+      margin-top: u(20);
+      padding: u(24) u(60);
+    }
+
+    strong {
+      color: $ao-gold;
+      font-size: u(38);
+
+      // The date starts with a small letter in some languages.
+      &::first-letter {
+        text-transform: uppercase;
+      }
+    }
+  }
+
+  .game {
+    display: grid;
+    grid-template-columns: u(612) u(310) u(262);
+    gap: u(16);
+
+    .gg-wrap,
+    .gg-main {
+      display: block;
+    }
+
+    .gg-board {
+      box-shadow: inset 0 0 0 2px var(--gg-board-edge);
+    }
+  }
+
+  .sides,
+  .aside {
+    display: flex;
+    flex-direction: column;
+    gap: u(10);
+    min-height: 0;
+  }
+
+  .player {
+    padding: u(9) u(14) u(6);
+    border-left: u(4) solid transparent;
+    border-radius: u(6);
+    background: $ao-box;
+
+    &.to-move {
+      border-color: #629924;
+      background: #2d3222;
+
+      .clock {
+        color: #fff;
+      }
+    }
+
+    .who,
+    .state {
+      display: flex;
+      align-items: center;
+      gap: u(10);
+    }
+
+    .who > div {
+      min-width: 0;
+    }
+
+    .state {
+      justify-content: space-between;
+      min-height: u(44);
+
+      > div {
+        display: grid;
+        margin-left: auto;
+        color: $ao-dim;
+        font-size: u(15);
+        text-align: right;
+      }
+
+      .rating {
+        font-size: inherit;
+      }
+    }
+
+    .name {
+      font-size: u(20);
+      line-height: 1.2;
+    }
+
+    .emblem {
+      position: relative;
+      flex: none;
+      width: u(42);
+      height: u(42);
+
+      .ligungi-emblem {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    .side {
+      position: absolute;
+      right: u(-5);
+      bottom: u(-3);
+      width: u(14);
+      height: u(14);
+      border: u(2) solid $ao-box;
+      border-radius: 50%;
+      background: #f6f1e7;
+
+      &.black {
+        border-color: $ao-dim;
+        background: #111;
+      }
+    }
+
+    .ligungi-title {
+      color: $ao-gold;
+      font-size: u(14);
+      line-height: 1.1;
+    }
+  }
+
+  .clock {
+    color: $ao-dim;
+    font-size: u(38);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .hand {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: u(6);
+    min-height: 0;
+    padding: u(6);
+    border-radius: u(6);
+    background: #1e1c19;
+
+    .gg-hand-piece {
+      width: u(38);
+      height: u(38);
+    }
+
+    .gg-count {
+      min-width: u(18);
+      font-size: u(12);
+      line-height: u(18);
+    }
+  }
+
+  .moves,
+  .result {
+    min-height: u(84);
+    padding: u(8) u(12);
+    border-radius: u(6);
+    background: $ao-box;
+  }
+
+  .moves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: u(2) u(8);
+    font-size: u(15);
+    white-space: nowrap;
+
+    span {
+      margin-right: u(8);
+      color: $ao-dim;
+      font-size: u(13);
+    }
+
+    .current {
+      color: #fff;
+      font-weight: 700;
+    }
+  }
+
+  .result {
+    display: grid;
+    place-items: center;
+    color: $ao-gold;
+    font-size: u(19);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .aside-standings {
+    flex: 1;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: u(8);
+      padding: u(4) 0;
+
+      > strong {
+        margin-left: auto;
+        color: $ao-gold;
+        font-size: u(18);
+      }
+    }
+
+    // Alone in its column, the list has room to breathe.
+    &:only-child li {
+      padding: u(9) 0;
+      font-size: u(17);
+    }
+  }
+
+  .small-game {
+    button {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: u(4);
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .clock {
+      color: $ao-text;
+      font-size: u(15);
+    }
+  }
+
+  .small-player,
+  .score {
+    display: flex;
+    justify-content: space-between;
+    gap: u(10);
+    white-space: nowrap;
+
+    > b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .table {
+    li {
+      display: grid;
+      grid-template-columns: u(28) minmax(0, 1fr) auto u(140) u(44);
+      align-items: center;
+      gap: u(12);
+      padding: u(10) 0;
+      border-top: 1px solid $ao-line;
+      font-size: u(20);
+
+      > strong {
+        color: $ao-gold;
+        font-size: u(25);
+        text-align: right;
+      }
+    }
+
+    .state {
+      color: $ao-dim;
+      font-size: u(15);
+      text-align: right;
+    }
+  }
+
+  .sheet {
+    display: flex;
+    gap: u(8);
+
+    .double {
+      color: #f0883e;
+      font-weight: 700;
+    }
+  }
+
+  .between {
+    display: grid;
+    grid-template-columns: 1fr u(400);
+    gap: u(20);
+  }
+
+  .beside {
+    display: flex;
+    flex-direction: column;
+    gap: u(12);
+    color: $ao-dim;
+
+    .gg-mini {
+      margin-top: u(6);
+    }
+  }
+
+  .score {
+    font-size: u(19);
+
+    span {
+      color: $ao-gold;
+      font-weight: 700;
+    }
+  }
+
+  .next {
+    margin-top: auto;
+    padding: u(12) u(14);
+    border-radius: u(6);
+    background: #2d3222;
+
+    h2 {
+      color: $ao-green;
+      font-size: u(20);
+    }
+
+    // Nothing to show above it yet.
+    &:only-child {
+      margin-top: 0;
+    }
+  }
+
+  .final {
+    display: grid;
+    grid-template-columns: u(560) 1fr;
+    gap: u(24);
+
+    .table li {
+      grid-template-columns: u(24) minmax(0, 1fr) auto u(80) u(34);
+      font-size: u(17);
+    }
+
+    .sheet {
+      gap: u(6);
+    }
+  }
+
+  .podium {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: $ao-dim;
+    font-size: u(17);
+
+    &-1 {
+      --step: #f3cd5b;
+      --rise: 200;
+    }
+
+    &-2 {
+      --step: #c9ced4;
+      --rise: 150;
+    }
+
+    &-3 {
+      --step: #e3a46c;
+      --rise: 100;
+    }
+
+    > svg:first-child:not(.ligungi-emblem) {
+      width: u(110);
+      height: u(110);
+    }
+
+    .ligungi-emblem {
+      width: u(68);
+      height: u(68);
+      margin-bottom: u(8);
+    }
+
+    .name {
+      justify-content: center;
+      max-width: 94%;
+      font-size: u(21);
+    }
+
+    > strong {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: calc(var(--rise) * var(--u));
+      margin-top: u(10);
+      border-top: u(6) solid var(--step);
+      background: $ao-box;
+      color: var(--step);
+      font-size: u(56);
+    }
+  }
+}

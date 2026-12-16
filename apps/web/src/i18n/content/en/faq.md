@@ -38,6 +38,10 @@ Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 3 hours in the Adv
 
 Yes. In OBS or other streaming software, add a browser source with the address ligungi.org/@/your-name/overlay, with your username. It shows only the board, the hands, the players and the clocks of the game you are playing, over a transparent background, and moves on to each new game by itself. Make the source wide (16:9) to have the players beside the board, or narrow to have them above and below it, and add ?coords=0 to the address to hide the coordinates. It shows what spectators see, never your draft plan.
 
+## Can I stream the weekly Arena?
+
+Yes, anyone may. Add a browser source of 1280 by 720 (or any 16:9 size) with the address ligungi.org/arena/overlay?lang=en. It shows the countdown, the game of the moment with a second one beside it, the standings between games and the podium, each coming by itself. Click the small game (Interact, in OBS) to bring it to the big board, or add &game= and the game's code to the address to keep one on screen. If you comment on the games, set a delay of about 5 minutes in your streaming software, so nobody playing gets help from you.
+
 ## Why can I not make a move that puts my Marshal in danger?
 
 By the rulebook, whoever lets their Marshal be captured loses. Instead of allowing the move and waiting for the capture, the site simply does not offer it. If you have no move that keeps your Marshal safe, the game ends in mate, even if it is not under attack at that moment.

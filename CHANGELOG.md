@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- A page to stream the weekly Arena: add ligungi.org/arena/overlay to OBS as a browser source and it shows the countdown and who joined, the game of the moment with a second one beside it, the standings between games and the podium, changing by itself. Clicking the small game brings it to the big board. The FAQ explains how to use it.
+
 ### Changed
 
 - Komugi's evaluation, and the computer from a set-up position, are now off during your casual games against other people too, as they were during rated ones: help is against the rules in both. With a clock, they come back once the game ends; in correspondence and games without a clock, only the positions at or near your game are refused.

@@ -5,6 +5,7 @@ import type { ComponentType, VNode } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { useT } from './i18n/index.ts';
 import { AnalysisPage } from './pages/AnalysisPage.tsx';
+import { ArenaOverlayPage } from './pages/ArenaOverlayPage.tsx';
 import { ArenaPage } from './pages/ArenaPage.tsx';
 import { SeasonPage } from './pages/SeasonPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
@@ -80,8 +81,10 @@ const DevDesignPage = () => {
   return Page ? <Page /> : <main class="ligungi-page" />;
 };
 
-/** The streaming overlay: a page with nothing around it, for streaming software. */
-export const OVERLAY_PATH = /^\/@\/([A-Za-z0-9_-]+)\/overlay$/;
+/** The streaming overlays, a player's and the weekly Arena's: pages with nothing around them, for streaming software. */
+const PLAYER_OVERLAY = /^\/@\/([A-Za-z0-9_-]+)\/overlay$/;
+const ARENA_OVERLAY = /^\/arena(?:\/[A-Za-z0-9]{8})?\/overlay$/;
+export const isOverlay = (path: string): boolean => PLAYER_OVERLAY.test(path) || ARENA_OVERLAY.test(path);
 
 export const ROUTES: Route<VNode>[] = [
   ...Object.entries(SHORT_LINKS).map(([path, to]): Route<VNode> => ({ pattern: new RegExp(`^${path}$`), render: () => <ShortLink to={to} /> })),
@@ -139,7 +142,9 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/signup$/, render: () => <AuthPage signup /> },
   { pattern: /^\/@\/([A-Za-z0-9_-]+)$/, render: ([name]) => <ProfilePage name={name!} /> },
   { pattern: /^\/@\/([A-Za-z0-9_-]+)\/insights$/, render: ([name]) => <InsightsPage name={name!} /> },
-  { pattern: OVERLAY_PATH, render: ([name]) => <OverlayPage name={name!} /> },
+  { pattern: PLAYER_OVERLAY, render: ([name]) => <OverlayPage name={name!} /> },
+  { pattern: /^\/arena\/overlay$/, render: () => <ArenaOverlayPage /> },
+  { pattern: /^\/arena\/([A-Za-z0-9]{8})\/overlay$/, render: ([id]) => <ArenaOverlayPage key={id} id={id!} /> },
   { pattern: /^\/challenge\/([A-Za-z0-9]+)$/, render: ([id]) => <ChallengePage id={id!} /> },
   { pattern: /^\/scheduled\/([A-Za-z0-9]{8})$/, render: ([id]) => <ScheduledPage key={id} id={id!} /> },
   { pattern: /^\/([A-Za-z0-9]{8})$/, render: ([id]) => <GamePage id={id!} /> },

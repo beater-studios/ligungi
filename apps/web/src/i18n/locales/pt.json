@@ -2833,6 +2833,28 @@
   "overlay": {
     "title": "Overlay de transmissão de {name}"
   },
+  "arenaOverlay": {
+    "title": "Arena semanal na transmissão",
+    "joined": "Inscritos ({count})",
+    "more": "{n, plural, one {e mais #} other {e mais #}}",
+    "hours": "{n, plural, one {# hora} other {# horas}}",
+    "atLeast": "mínimo de {min} jogadores",
+    "waitingTitle": "Esperando jogadores",
+    "ofPlayers": "{count} de {min}",
+    "missing": "{n, plural, one {Falta 1 jogador para começar na hora} other {Faltam # jogadores para começar na hora}}",
+    "cancelsIn": "Cancelada em {time} se não entrar gente suficiente",
+    "canceledTitle": "Esta Arena foi cancelada",
+    "canceledWhy": "Ela precisa de pelo menos {min} jogadores, e {count, plural, =0 {ninguém se inscreveu} one {# se inscreveu} other {# se inscreveram}}.",
+    "joinOrWatch": "Participe ou assista em",
+    "joinNext": "Participe da próxima em",
+    "alsoPlaying": "Também em jogo",
+    "show": "Mostrar esta partida: {white} x {black}",
+    "placePoints": "{place}º · {points, plural, one {# pt} other {# pts}}",
+    "lastGame": "Última partida",
+    "nextPairings": "Próximas partidas em breve",
+    "keepOpen": "Já se inscreveu? Deixe {address} aberto para receber partidas.",
+    "points": "{n, plural, one {# ponto} other {# pontos}}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, o jogo de tabuleiro de HUNTER×HUNTER",
     "pages": {

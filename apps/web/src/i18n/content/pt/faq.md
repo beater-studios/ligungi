@@ -38,6 +38,10 @@ Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília),
 
 Sim. No OBS ou em outro programa de transmissão, adicione uma fonte de navegador com o endereço ligungi.org/@/seu-nome/overlay, com o seu nome de usuário. Ela mostra só o tabuleiro, as mãos, os jogadores e os relógios da partida que você está jogando, com fundo transparente, e passa sozinha para cada partida nova. Deixe a fonte larga (16:9) para ter os jogadores ao lado do tabuleiro, ou estreita para tê-los acima e abaixo dele, e acrescente ?coords=0 ao endereço para esconder as coordenadas. Ela mostra o que os espectadores veem, nunca o seu plano de draft.
 
+## Posso transmitir a Arena semanal?
+
+Pode, qualquer pessoa pode. Adicione uma fonte de navegador de 1280 por 720 (ou outro tamanho 16:9) com o endereço ligungi.org/arena/overlay?lang=pt. Ela mostra a contagem regressiva, a partida do momento com outra ao lado, a classificação entre as partidas e o pódio, cada tela na sua hora. Clique na partida pequena (Interagir, no OBS) para levá-la ao tabuleiro grande, ou acrescente &game= e o código da partida ao endereço para manter uma na tela. Se você comentar as partidas, configure um atraso de uns 5 minutos no programa de transmissão, para ninguém que está jogando receber ajuda.
+
 ## Por que não consigo fazer um lance que deixa meu Marechal em perigo?
 
 Pelo livro, quem deixa o Marechal ser capturado perde. Em vez de permitir o lance e esperar a captura, o site simplesmente não oferece esse lance. Se você não tem nenhum lance que deixe o Marechal a salvo, a partida acaba em mate, mesmo que ele não esteja sendo atacado naquele momento.

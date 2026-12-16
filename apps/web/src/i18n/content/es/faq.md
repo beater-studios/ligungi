@@ -38,6 +38,10 @@ Sí: la [Arena semanal](/arena), cada sábado a las 18:00 UTC, 3 horas en el mod
 
 Sí. En OBS u otro programa de transmisión, añade una fuente de navegador con la dirección ligungi.org/@/tu-nombre/overlay, con tu nombre de usuario. Muestra solo el tablero, las manos, los jugadores y los relojes de la partida que estás jugando, con fondo transparente, y pasa sola a cada partida nueva. Deja la fuente ancha (16:9) para tener a los jugadores al lado del tablero, o estrecha para tenerlos arriba y abajo, y añade ?coords=0 a la dirección para ocultar las coordenadas. Muestra lo que ven los espectadores, nunca tu plan de draft.
 
+## ¿Puedo transmitir la Arena semanal?
+
+Sí, cualquiera puede. Añade una fuente de navegador de 1280 por 720 (u otro tamaño 16:9) con la dirección ligungi.org/arena/overlay?lang=es. Muestra la cuenta atrás, la partida del momento con otra al lado, la clasificación entre partidas y el podio, cada pantalla a su hora. Haz clic en la partida pequeña (Interactuar, en OBS) para llevarla al tablero grande, o añade &game= y el código de la partida a la dirección para mantener una en pantalla. Si comentas las partidas, configura un retraso de unos 5 minutos en tu programa de transmisión, para que nadie que esté jugando reciba ayuda.
+
 ## ¿Por qué no puedo hacer una jugada que pone en peligro a mi Mariscal?
 
 Según el libro, quien deja capturar a su Mariscal pierde. En lugar de permitir la jugada y esperar la captura, el sitio simplemente no la ofrece. Si no tienes ninguna jugada que deje a salvo a tu Mariscal, la partida termina en mate, aunque no esté atacado en ese momento.

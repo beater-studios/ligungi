@@ -11,7 +11,7 @@ import { ConnectionToast } from './layout/ConnectionToast.tsx';
 import { matchRoute, navigate, useLocation } from './core/router.ts';
 import { applyHead } from './seo.ts';
 import { socket } from './core/socket.ts';
-import { NotFound, OVERLAY_PATH, ROUTES } from './routes.tsx';
+import { isOverlay, NotFound, ROUTES } from './routes.tsx';
 import { Header } from './layout/Header.tsx';
 import { SiteFooter } from './layout/SiteFooter.tsx';
 import { TourHost } from './tour/TourHost.tsx';
@@ -29,7 +29,7 @@ export const App = () => {
     () =>
       socket.on((message) => {
         // A streaming overlay stays on its page, even in a browser where the player is signed in.
-        if (message.t !== 'redirect' || OVERLAY_PATH.test(window.location.pathname)) return;
+        if (message.t !== 'redirect' || isOverlay(window.location.pathname)) return;
         navigate(message.path);
         const { gameStarted, gameStartedBody } = getT().notify;
         notify({ title: gameStarted, body: gameStartedBody, tag: `start:${message.path}`, path: message.path });
@@ -37,7 +37,7 @@ export const App = () => {
     [],
   );
   // Streaming software shows the page as it is: no header, footer, cookie banner or connection notice.
-  if (OVERLAY_PATH.test(path)) return <div id="main-wrap">{content}</div>;
+  if (isOverlay(path)) return <div id="main-wrap">{content}</div>;
   return (
     <>
       <Header />

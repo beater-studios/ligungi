@@ -3,6 +3,8 @@
 
 import type { Mode } from '@ligungi/engine';
 import type { GameSummary } from './games.ts';
+import type { PlayerLook } from './looks.ts';
+import type { Country } from './profile.ts';
 import type { TimeControl } from './time.ts';
 import type { UserRef } from './users.ts';
 
@@ -237,6 +239,13 @@ export interface ArenaSummary {
   readonly players: number;
   readonly joined: number;
   readonly winner: UserRef | null;
+}
+
+/** `GET /api/arena/:id/players`: how each player of an Arena shows beside their name, for the streaming overlay. */
+export interface ArenaPlayerLook {
+  readonly user: UserRef;
+  readonly look: PlayerLook;
+  readonly country: Country | null;
 }
 
 /** `GET /api/arena`: the Arena running or the next one, and the latest finished or canceled ones. */

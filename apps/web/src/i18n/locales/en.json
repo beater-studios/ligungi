@@ -2833,6 +2833,28 @@
   "overlay": {
     "title": "Stream overlay of {name}"
   },
+  "arenaOverlay": {
+    "title": "Weekly Arena on stream",
+    "joined": "Joined ({count})",
+    "more": "{n, plural, one {and # more} other {and # more}}",
+    "hours": "{n, plural, one {# hour} other {# hours}}",
+    "atLeast": "at least {min} players",
+    "waitingTitle": "Waiting for players",
+    "ofPlayers": "{count} of {min}",
+    "missing": "{n, plural, one {One more player and it starts right away} other {# more players and it starts right away}}",
+    "cancelsIn": "Canceled in {time} if not enough players join",
+    "canceledTitle": "This Arena was canceled",
+    "canceledWhy": "It needs at least {min} players, and {count, plural, =0 {nobody joined} one {# joined} other {# joined}}.",
+    "joinOrWatch": "Join or watch at",
+    "joinNext": "Join the next one at",
+    "alsoPlaying": "Also playing",
+    "show": "Show this game: {white} vs. {black}",
+    "placePoints": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} · {points, plural, one {# pt} other {# pts}}",
+    "lastGame": "Last game",
+    "nextPairings": "Next pairings soon",
+    "keepOpen": "Joined? Keep {address} open to be paired.",
+    "points": "{n, plural, one {# point} other {# points}}"
+  },
   "seo": {
     "imageAlt": "ligungi: Gungi online, the HUNTER×HUNTER board game",
     "pages": {

@@ -34,6 +34,11 @@ export const registerArenaRoutes = (router: Router, deps: AppDeps): void => {
       if (!arena) throw new HttpError('arenaNotFound');
       sendJson(ctx.res, 200, arena);
     })
+    .add('GET', '/api/arena/:id/players', (ctx) => {
+      const players = arenas.looks(ctx.params.id!);
+      if (!players) throw new HttpError('arenaNotFound');
+      sendJson(ctx.res, 200, players);
+    })
     .add('POST', '/api/arena/:id/join', (ctx) => act(ctx, 'join'))
     .add('POST', '/api/arena/:id/pause', (ctx) => act(ctx, 'pause'))
     .add('GET', '/api/users/:name/arenas', (ctx) => sendJson(ctx.res, 200, arenas.playerArenas(findUser(ctx.params.name!).id)));

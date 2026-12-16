@@ -6,6 +6,7 @@ import {
   ARENA,
   defaultEmblem,
   type AccountLook,
+  type ArenaPlayerLook,
   type ArenaView,
   type GameView,
   type NoticeView,
@@ -219,6 +220,13 @@ describe('weekly arena', () => {
       expect((await c.request('POST', `/api/arena/${id}/join`)).status).toBe(200);
       players.push(c);
     }
+    // How they show beside their names, for the streaming overlay.
+    await players[0]!.request('POST', '/api/account/profile', { bio: '', country: 'br', links: {} });
+    const looks = (await client().request<ArenaPlayerLook[]>('GET', `/api/arena/${id}/players`)).data;
+    expect(looks.map((p) => p.user.name).sort()).toEqual(names);
+    expect(looks.find((p) => p.user.name === 'ana')).toMatchObject({ country: 'br', look: { title: null } });
+    expect((await client().request('GET', '/api/arena/nothere1/players')).status).toBe(404);
+
     // Not yet: the Arena starts at its time.
     arenas.tick();
     expect(arenas.view(id, null)!.status).toBe('created');

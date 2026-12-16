@@ -17,8 +17,10 @@ import {
   nextArenaStart,
   seasonCounted,
   seasonRange,
+  toCountry,
   type ArenaList,
   type ArenaPairingWait,
+  type ArenaPlayerLook,
   type ArenaSheetEntry,
   type ArenaStanding,
   type ArenaStatus,
@@ -485,6 +487,18 @@ export class Arenas {
   viewer(arenaId: string): ((viewerId: string | null) => ArenaView) | null {
     const row = this.#row(arenaId);
     return row ? this.#view(row) : null;
+  }
+
+  /** How the players of an Arena show beside their names. */
+  looks(arenaId: string): ArenaPlayerLook[] | null {
+    if (!this.#row(arenaId)) return null;
+    const rows = this.#db
+      .prepare(
+        `select users.id, users.username, users.country from arena_players join users on users.id = arena_players.user_id
+         where arena_id = ? and ${NOT_BANNED}`,
+      )
+      .all(arenaId) as Array<{ id: string; username: string; country: string | null }>;
+    return rows.map((row) => ({ user: { id: row.id, name: row.username }, look: this.#users.looks.look(row.id), country: toCountry(row.country) }));
   }
 
   /** The Arena running, else the next one, and the latest finished or canceled ones. */

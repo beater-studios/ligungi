@@ -48,6 +48,7 @@ export const PATHS: readonly string[] = [
   '/accessibility',
   '/arena',
   '/arena/abcd1234',
+  '/arena/overlay',
   '/arena/season',
   '/arena/season/S0',
   '/scheduled/abcd1234',

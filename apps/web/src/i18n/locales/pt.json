@@ -212,7 +212,7 @@
     "chatSuspended": "A moderação desligou o seu chat.",
     "chatNotSuspended": "O chat desta conta não está suspenso.",
     "ageCheckRequired": "Informe a sua data de nascimento para usar o chat.",
-    "tooYoungForChat": "É preciso ter 16 anos ou mais para usar o chat, então ele foi desligado na sua conta. Se a data estava errada, você pode ligá-lo de novo na página Conta.",
+    "tooYoungForChat": "É preciso ter 18 anos ou mais para usar o chat, então ele foi desligado na sua conta. Se a data estava errada, você pode ligá-lo de novo na página Conta.",
     "invalidChatSetting": "Opção de chat inválida."
   },
   "genericError": "Algo deu errado. Tente de novo.",
@@ -513,7 +513,7 @@
     "recoveryNew": "Gerar novos códigos",
     "recoveryNewText": "Os códigos de recuperação atuais param de funcionar. Confirme com um código do app.",
     "chatTitle": "Chat",
-    "chatText": "Converse com o adversário durante a partida e por 10 minutos depois dela, quando os dois têm conta. Desligado, você não vê mensagens e seus adversários veem que você não usa o chat."
+    "chatText": "Converse com o adversário durante a partida e por 10 minutos depois dela, quando os dois têm conta e 18 anos ou mais. Desligado, você não vê mensagens e seus adversários veem que você não usa o chat."
   },
   "common": {
     "playComputer": "Jogar contra o computador",
@@ -738,7 +738,7 @@
     "passwordHelp": "Pelo menos 8 caracteres.",
     "usernameHelp": "De 3 a 20 caracteres: letras, números, _ ou -.",
     "birthDate": "Data de nascimento",
-    "birthDateHelp": "Só para conferir que você tem 16 anos ou mais. Ela não é guardada.",
+    "birthDateHelp": "Só para conferir a sua idade: a conta é a partir de 16 anos, o chat a partir de 18. A data não é guardada.",
     "tabs": "Entrar ou criar conta",
     "pitchTitle": "Jogue de graça, com ou sem conta",
     "pitchIntro": "Sem conta você joga partidas casuais. Com uma conta:",
@@ -860,7 +860,7 @@
     "opponentOff": "Seu adversário não usa o chat.",
     "suspendedUntil": "A moderação desligou o seu chat até {date}.",
     "suspendedForever": "A moderação desligou o seu chat de forma permanente.",
-    "ageText": "O chat é para jogadores com 16 anos ou mais. Informe a sua data de nascimento uma vez, antes de usar o chat.",
+    "ageText": "O chat é para jogadores com 18 anos ou mais. Informe a sua data de nascimento uma vez, antes de usar o chat.",
     "ageConfirm": "Confirmar"
   },
   "computer": {
@@ -2326,8 +2326,8 @@
     "scheduledNoShowWarning": "Você faltou a uma partida agendada. Outra falta em 30 dias bloqueia as partidas agendadas por 24 horas.",
     "scheduledNoShowDay": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 24 horas. Se ela era ranqueada, as ranqueadas também.",
     "scheduledNoShowWeek": "Você faltou a uma partida agendada, então as partidas agendadas estão fechadas para você por 7 dias. Se ela era ranqueada, as ranqueadas também.",
-    "chatSuspended": "{days, plural, one {A moderação desligou o seu chat por # dia. Você pode continuar jogando.} other {A moderação desligou o seu chat por # dias. Você pode continuar jogando.}}",
-    "chatSuspendedForever": "A moderação desligou o seu chat de forma permanente. Você pode continuar jogando.",
+    "chatSuspended": "{days, plural, one {A moderação desligou o seu chat por # dia. Você pode continuar jogando. Para contestar, use a página de contato.} other {A moderação desligou o seu chat por # dias. Você pode continuar jogando. Para contestar, use a página de contato.}}",
+    "chatSuspendedForever": "A moderação desligou o seu chat de forma permanente. Você pode continuar jogando. Para contestar, use a página de contato.",
     "chatRestored": "Seu chat foi religado."
   },
   "notify": {

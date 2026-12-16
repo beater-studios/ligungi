@@ -35,6 +35,11 @@ const chatOf = async (c: Client, match: (chat: ChatView) => boolean = () => true
 const lineOf = async (c: Client): Promise<ChatLine> => (await c.waitFor((m): m is Extract<ServerMessage, { t: 'chatLine' }> => m.t === 'chatLine')).line;
 const say = (c: Client, id: string, body: object) => c.request<ChatLine & { code?: string }>('POST', `/api/games/${id}/chat`, body);
 const code = async (response: Promise<{ data: unknown }>) => ((await response).data as { code?: string }).code;
+/** The date `years` before today, `days` later. */
+const yearsAgo = (years: number, days = 0) => {
+  const today = new Date();
+  return new Date(Date.UTC(today.getUTCFullYear() - years, today.getUTCMonth(), today.getUTCDate() + days)).toISOString().slice(0, 10);
+};
 const query = (server: TestServer, sql: string, ...args: (string | number)[]) => server.app.db.prepare(sql).all(...args);
 
 describe('game chat', () => {
@@ -119,11 +124,11 @@ describe('game chat', () => {
     expect((await chatOf(gon, (chat) => chat.access === 'free')).lines.map((line) => line.text)).toEqual(['Hello']);
   });
 
-  it('turns the chat off for a player under 16, who can turn it on and answer again', async () => {
+  it('turns the chat off for a player under 18, who can turn it on and answer again', async () => {
     const { server, gon, killua, id } = await setup();
     server.app.db.prepare("update users set age_checked = 0 where username = 'Gon'").run();
     const confirm = (birthDate: string) => gon.request('POST', '/api/account/age', { birthDate });
-    expect(await code(confirm(`${new Date().getUTCFullYear() - 10}-01-01`))).toBe('tooYoungForChat');
+    expect(await code(confirm(yearsAgo(18, 1)))).toBe('tooYoungForChat');
     expect((await chatOf(gon, (chat) => chat.access === 'off')).lines).toEqual([]);
     await chatOf(killua, (chat) => chat.access === 'opponentOff');
     expect(await code(say(gon, id, { text: 'Hello' }))).toBe('chatOff');
@@ -131,6 +136,18 @@ describe('game chat', () => {
     expect(await code(say(gon, id, { text: 'Hello' }))).toBe('ageCheckRequired');
     expect((await confirm('1991-02-03')).status).toBe(200);
     expect((await say(gon, id, { text: 'Hello' })).status).toBe(200);
+  });
+
+  it('is off from signup for an account of a player aged 16 or 17, and on from the day they turn 18', async () => {
+    const { server } = await setup();
+    const join = async (username: string, birthDate: string) => {
+      const c = client();
+      expect((await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate })).status).toBe(200);
+      const { chat } = (await c.request<{ chat: boolean }>('GET', '/api/account/settings')).data;
+      return [chat, query(server, 'select age_checked from users where username = ?', username)[0]];
+    };
+    expect(await join('Alluka', yearsAgo(18, 1))).toEqual([false, { age_checked: 0 }]);
+    expect(await join('Illumi', yearsAgo(18))).toEqual([true, { age_checked: 1 }]);
   });
 
   it('stays open for 10 minutes after the game, then only reads', async () => {

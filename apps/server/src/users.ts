@@ -105,7 +105,7 @@ export class Users {
     return true;
   }
 
-  /** Whether the account passed the age check: at signup or, for accounts from before this was recorded, when they first used the chat. */
+  /** Whether the player showed they are old enough for the chat (`CHAT_MIN_AGE`), at signup or later. */
   ageChecked(userId: string): boolean {
     const row = this.#db.prepare('select age_checked from users where id = ?').get(userId) as { age_checked: number } | undefined;
     return row?.age_checked === 1;

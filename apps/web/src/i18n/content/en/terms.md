@@ -18,9 +18,10 @@ It is not allowed to:
 - manipulate ratings, for example with multiple accounts or arranged games;
 - harass, insult or threaten other players, in the chat or anywhere else on the site;
 - use the chat for advertising, scams, sexual content or to share someone's personal data;
+- do anything that violates the rights of children or adolescents, such as grooming them, asking for or sharing sexual content involving them, or getting them to talk elsewhere for that purpose;
 - attack, overload or try to bypass the site's protections.
 
-Any player with an account can report another from their profile, from a game or from a study. The moderators look into reports and may change an offensive username, hide or delete an offensive study, void games won by cheating (giving the rating points back to the opponent), take away a player's chat and suspend accounts for a while or for good; games in progress of a suspended account count as losses. A suspended player sees, when trying to sign in, until when and why, and can contest it through the contact page.
+Any player with an account can report another from their profile, from a game or from a study. The moderators look into reports and may change an offensive username, hide or delete an offensive study, void games won by cheating (giving the rating points back to the opponent), take away a player's chat and suspend accounts for a while or for good; games in progress of a suspended account count as losses. A suspended player sees until when and why when trying to sign in, and one who lost the chat sees it in the chat. Any of these decisions can be contested through the contact page, and we answer within 15 days.
 
 ## Games, profile and studies
 
@@ -30,7 +31,7 @@ A study stays its author's. By making a study public from December 14, 2026 on, 
 
 ## Chat
 
-The two players of a game can talk in its chat when both have an account. Only they read it: spectators do not, and the moderators read it only when one of the two reports the other, with the report. The chat is for players 16 or older, and an account less than 7 days old uses only ready-made phrases. You can mute the chat of a game or turn the chat off on the Account page.
+The two players of a game can talk in its chat when both have an account. Only they read it: spectators do not, and the moderators read it only when one of the two reports the other, with the report. The chat is only for players 18 or older, and an account less than 7 days old uses only ready-made phrases. You can mute the chat of a game or turn the chat off on the Account page.
 
 ## Code and trademarks
 

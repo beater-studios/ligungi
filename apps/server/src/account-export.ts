@@ -62,7 +62,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     })),
     lessons: users.training.lessonProgress(userId),
     practice: users.training.practiceProgress(userId),
-    // The player's own messages, never the opponent's. Whether the account passed the age check, never the date of birth.
+    // The player's own messages, never the opponent's. Whether the account passed the age check of the chat, never the date of birth.
     ageChecked: users.ageChecked(userId),
     chat: chats.exportFor(userId).map(({ at, ...line }) => ({ ...line, date: iso(at) })),
     // What moderation holds about the account: the suspension in force, the reports it made and the actions taken on

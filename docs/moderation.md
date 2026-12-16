@@ -22,6 +22,20 @@ Any signed-in player can report another from their profile or from a game agains
 
 When one player of a game reports the other from it, the report brings the chat of that game, up to the moment of the report. It is the only way a moderator reads a chat: a report by a spectator brings none, the Discord message only says there is one, and once the report is closed the chat is gone from it. An open report also keeps the messages past their 30 days, so close it once it is resolved.
 
+### Signs of a crime against a child
+
+A chat that shows signs of abuse, exploitation, grooming or kidnapping of a child is set apart before anything else, the suspension included, by whoever runs the server:
+
+```sh
+npm run --silent cli -w @ligungi/server -- chat hold <game> [days]
+npm run --silent cli -w @ligungi/server -- chat show|redact|release <game>
+npm run --silent cli -w @ligungi/server -- chat list
+```
+
+`hold` copies the messages, the two accounts (with their sessions and Discord link) and the reports about the game into a record of its own, kept for 184 days unless told otherwise, and takes the messages out of the game: the players see a closed chat and the report shows none. Deleting an account or the sweep of old messages does not touch the record. It prints the record, which is sensitive, so send the output straight to a program that encrypts it, and never paste it anywhere. `show` prints it again, `redact` removes what the players wrote and keeps the rest, for when the authorities have the report, and `release` deletes it. Nothing on the site says that a chat is held, and the moderation log does not either, since it goes into the player's data download. A page already open keeps showing the messages until it is reloaded.
+
+Moderators: do not close the report, do not copy the chat anywhere, Discord included, and tell the maintainer at once in private. If you suspend the account, give a neutral reason, since the player reads it.
+
 ### Fair play signals
 
 Cheating is judged by people, from the game and the report. For a report about a rated game, the report also shows how often the reported player and their opponent left the page (another tab or window) during their own turn in it, as lichess's "blurs". It is a hint, never proof: a second screen, a call or a notification also take the focus away, and an engine on another device leaves no trace. Players never see these counts.
@@ -34,7 +48,7 @@ Every action asks for a reason and goes to the moderation log with the moderator
 
 - **Suspend**, for 1, 3, 7 or 30 days or for good. The account's sessions end and its sockets close, its seeks and open challenges are canceled, and its games in progress are lost by abandonment (or aborted before both players have moved). Signing in is refused with the end of the suspension and the reason. A temporary suspension ends by itself; a permanent one (a ban) also leaves the player out of the leaderboards until a moderator lifts it.
 - **Lift a suspension**, at any time.
-- **Turn off a player's chat**, for the same lengths, when the problem is only what they write. They keep playing and reading the chat of their games, where they see until when and why, and the bell tells them. It ends by itself, or a moderator turns the chat back on.
+- **Turn off a player's chat**, for the same lengths, when the problem is only what they write. They keep playing and reading the chat of their games, where they see until when and why, and the bell tells them. It ends by itself, or a moderator turns the chat back on. Like a suspension, it can be contested through the contact page, and the terms promise an answer within 15 days.
 - **Rename** an offensive username. The new name replaces the old one everywhere it is stored, game histories included, so the old name does not stay visible.
 - **Clear a profile**: deletes the bio and the linked profiles that offend or point to inappropriate content. The country stays. Links can only name a player on a fixed list of sites, so a profile never points to an arbitrary address, but the page there can still be inappropriate.
 - **Hide a study** that offends: it leaves the list and opens only for its author, who sees that the moderation hid it, and for the moderators. It can be shown again.

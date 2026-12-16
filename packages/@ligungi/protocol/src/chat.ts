@@ -7,6 +7,11 @@ import { DAY_MS } from './time.ts';
 
 /** A chat message holds up to this many characters. */
 export const CHAT_TEXT_MAX = 140;
+/**
+ * The youngest player the chat is for, above `MIN_ACCOUNT_AGE`: Brazil's ECA Digital (Lei 15.211/2025, art. 21) has games
+ * limit messages to and from minors to what a parent agreed to, and the site has no parental consent.
+ */
+export const CHAT_MIN_AGE = 18;
 /** An account younger than this reads the chat and answers with the ready-made phrases only. */
 export const CHAT_ACCOUNT_AGE_MS = 7 * DAY_MS;
 /** The chat stays open for this long after the game ends. */
@@ -33,8 +38,7 @@ export interface ChatLine {
  * What the viewer may do in the chat: write (`free`), use only the ready-made phrases (`phrases`), only read, because
  * the game ended a while ago or one player blocked the other (`closed`), a moderator took their chat away (`suspended`)
  * or the opponent does not use the chat (`opponentOff`), or not even read, because the viewer turned the chat off in
- * their account (`off`) or in this game (`muted`), or still has to pass the age check, on an account from before it was
- * recorded (`age`).
+ * their account (`off`) or in this game (`muted`), or still has to show they are `CHAT_MIN_AGE` or older (`age`).
  */
 export type ChatAccess = 'free' | 'phrases' | 'closed' | 'off' | 'muted' | 'suspended' | 'opponentOff' | 'age';
 

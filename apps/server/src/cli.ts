@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { ChatHolds, chatCommand } from './chatHold.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db.ts';
 import { DiscordLinks } from './discord.ts';
@@ -38,7 +39,10 @@ if (args[0] === 'discord') {
     }
   }
 } else {
-  const result = moderatorCommand(new Moderation(db, config.now), new Users(db, config.now), args);
+  // The app may be writing to the same database.
+  db.exec('pragma busy_timeout = 5000');
+  const users = new Users(db, config.now);
+  const result = args[0] === 'chat' ? chatCommand(new ChatHolds(db, users, config.now), args) : moderatorCommand(new Moderation(db, config.now), users, args);
   console.log(result.output);
   process.exitCode = result.code;
 }

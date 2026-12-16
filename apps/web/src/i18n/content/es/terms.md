@@ -18,9 +18,10 @@ No está permitido:
 - manipular la puntuación, por ejemplo con cuentas múltiples o partidas arregladas;
 - acosar, insultar o amenazar a otros jugadores, en el chat o en cualquier otra parte del sitio;
 - usar el chat para publicidad, estafas, contenido sexual o para difundir datos personales de alguien;
+- cometer cualquier acto que vulnere los derechos de niños y adolescentes, como captarlos, pedir o compartir contenido sexual que los involucre, o atraerlos para hablar en otro lugar con ese fin;
 - atacar, sobrecargar o intentar saltarse las protecciones del sitio.
 
-Cualquier jugador con cuenta puede denunciar a otro desde su perfil, desde una partida o desde un estudio. La moderación revisa las denuncias y puede cambiar un nombre de usuario ofensivo, ocultar o borrar un estudio ofensivo, anular partidas ganadas con trampa (devolviendo los puntos de rating al rival), quitar el chat a un jugador y suspender cuentas por un tiempo o de forma permanente; las partidas en curso de una cuenta suspendida cuentan como derrota. Quien es suspendido ve, al intentar entrar, hasta cuándo y el motivo, y puede impugnarlo desde la página de contacto.
+Cualquier jugador con cuenta puede denunciar a otro desde su perfil, desde una partida o desde un estudio. La moderación revisa las denuncias y puede cambiar un nombre de usuario ofensivo, ocultar o borrar un estudio ofensivo, anular partidas ganadas con trampa (devolviendo los puntos de rating al rival), quitar el chat a un jugador y suspender cuentas por un tiempo o de forma permanente; las partidas en curso de una cuenta suspendida cuentan como derrota. Quien es suspendido ve hasta cuándo y el motivo al intentar entrar, y quien pierde el chat lo ve en el propio chat. Cualquiera de estas decisiones puede impugnarse desde la página de contacto, y respondemos en un plazo de 15 días.
 
 ## Partidas, perfil y estudios
 
@@ -30,7 +31,7 @@ Un estudio sigue siendo de su autor. Al hacer público un estudio a partir del 1
 
 ## Chat
 
-Los dos jugadores de una partida pueden hablar en su chat cuando ambos tienen cuenta. Solo ellos lo leen: los espectadores no, y la moderación solo lo lee cuando uno de los dos denuncia al otro, junto con la denuncia. El chat es para jugadores de 16 años o más, y una cuenta de menos de 7 días solo usa frases preparadas. Puedes silenciar el chat de una partida o desactivar el chat en la página Cuenta.
+Los dos jugadores de una partida pueden hablar en su chat cuando ambos tienen cuenta. Solo ellos lo leen: los espectadores no, y la moderación solo lo lee cuando uno de los dos denuncia al otro, junto con la denuncia. El chat es solo para jugadores de 18 años o más, y una cuenta de menos de 7 días solo usa frases preparadas. Puedes silenciar el chat de una partida o desactivar el chat en la página Cuenta.
 
 ## Código y marcas
 

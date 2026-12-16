@@ -156,7 +156,7 @@ export const ERROR_MESSAGES = {
   chatSuspended: 'A moderação tirou o seu chat.',
   chatNotSuspended: 'O chat desta conta não está suspenso.',
   ageCheckRequired: 'Informe a sua data de nascimento para usar o chat.',
-  tooYoungForChat: 'É preciso ter 16 anos ou mais para usar o chat.',
+  tooYoungForChat: 'É preciso ter 18 anos ou mais para usar o chat.',
   invalidChatSetting: 'Opção de chat inválida.',
 } as const;
 

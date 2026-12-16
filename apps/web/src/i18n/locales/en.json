@@ -212,7 +212,7 @@
     "chatSuspended": "The moderators turned off your chat.",
     "chatNotSuspended": "This account's chat is not suspended.",
     "ageCheckRequired": "Enter your date of birth to use the chat.",
-    "tooYoungForChat": "You need to be 16 or older to use the chat, so it is now off in your account. If the date was wrong, you can turn it on again on the Account page.",
+    "tooYoungForChat": "You need to be 18 or older to use the chat, so it is now off in your account. If the date was wrong, you can turn it on again on the Account page.",
     "invalidChatSetting": "Invalid chat option."
   },
   "genericError": "Something went wrong. Try again.",
@@ -513,7 +513,7 @@
     "recoveryNewText": "Your current recovery codes stop working. Confirm with a code from the app.",
     "challengesSaved": "Preference saved.",
     "chatTitle": "Chat",
-    "chatText": "Talk with your opponent during a game and for 10 minutes after it, when both of you have an account. Turned off, you see no messages and your opponents see that you do not use the chat."
+    "chatText": "Talk with your opponent during a game and for 10 minutes after it, when both of you have an account and are 18 or older. Turned off, you see no messages and your opponents see that you do not use the chat."
   },
   "common": {
     "playComputer": "Play the computer",
@@ -738,7 +738,7 @@
     "passwordHelp": "At least 8 characters.",
     "usernameHelp": "3 to 20 characters: letters, numbers, _ or -.",
     "birthDate": "Date of birth",
-    "birthDateHelp": "Only to check that you are 16 or older. It is not kept.",
+    "birthDateHelp": "Only to check your age: accounts are for players 16 or older, the chat for 18 or older. It is not kept.",
     "tabs": "Sign in or sign up",
     "pitchTitle": "Play for free, with or without an account",
     "pitchIntro": "Without an account you play casual games. With one:",
@@ -860,7 +860,7 @@
     "opponentOff": "Your opponent does not use the chat.",
     "suspendedUntil": "The moderators turned off your chat until {date}.",
     "suspendedForever": "The moderators turned off your chat for good.",
-    "ageText": "The chat is for players 16 or older. Enter your date of birth once, before you use it.",
+    "ageText": "The chat is for players 18 or older. Enter your date of birth once, before you use it.",
     "ageConfirm": "Confirm"
   },
   "computer": {
@@ -2326,8 +2326,8 @@
     "scheduledNoShowWarning": "You missed a scheduled game. Another no-show within 30 days blocks scheduled games for 24 hours.",
     "scheduledNoShowDay": "You missed a scheduled game, so scheduled games are closed to you for 24 hours. If it was rated, so are rated games.",
     "scheduledNoShowWeek": "You missed a scheduled game, so scheduled games are closed to you for 7 days. If it was rated, so are rated games.",
-    "chatSuspended": "{days, plural, one {The moderators turned off your chat for # day. You can still play.} other {The moderators turned off your chat for # days. You can still play.}}",
-    "chatSuspendedForever": "The moderators turned off your chat for good. You can still play.",
+    "chatSuspended": "{days, plural, one {The moderators turned off your chat for # day. You can still play. To contest it, use the contact page.} other {The moderators turned off your chat for # days. You can still play. To contest it, use the contact page.}}",
+    "chatSuspendedForever": "The moderators turned off your chat for good. You can still play. To contest it, use the contact page.",
     "chatRestored": "Your chat is back on."
   },
   "notify": {

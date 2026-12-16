@@ -68,7 +68,7 @@ export class Chats {
     const opponentId = room.seats[opposite(color)].userId!;
     if (!this.#users.social.chatEnabled(userId)) return 'off';
     if (this.#isMuted(room.id, userId)) return 'muted';
-    if (this.#closesIn(room) === 0 || this.#users.social.isBlocked(userId, opponentId)) return 'closed';
+    if (this.#closesIn(room) === 0 || this.#isHeld(room.id) || this.#users.social.isBlocked(userId, opponentId)) return 'closed';
     if (this.#moderation.chatSuspension(userId)) return 'suspended';
     if (!this.#users.social.chatEnabled(opponentId)) return 'opponentOff';
     if (!this.#users.ageChecked(userId)) return 'age';
@@ -124,6 +124,11 @@ export class Chats {
     return Boolean(this.#db.prepare('select 1 from chat_mutes where game_id = ? and user_id = ?').get(gameId, userId));
   }
 
+  /** Set apart for the authorities (`ChatHolds`): to the players it looks like any closed chat without messages. */
+  #isHeld(gameId: string): boolean {
+    return Boolean(this.#db.prepare('select 1 from chat_holds where game_id = ?').get(gameId));
+  }
+
   mute(gameId: string, userId: string, muted: boolean): void {
     this.#db
       .prepare(muted ? 'insert or ignore into chat_mutes (game_id, user_id) values (?, ?)' : 'delete from chat_mutes where game_id = ? and user_id = ?')
@@ -141,8 +146,12 @@ export class Chats {
     return rows.map((row) => ({ gameId: row.game_id, text: row.text, phrase: row.phrase, at: row.created_at }));
   }
 
-  /** Deletes the messages past their time, except those an open report holds, and the mutes of games that are over without any left. */
+  /**
+   * Deletes the messages past their time, except those an open report holds, the mutes of games that are over without any
+   * left, and the chats set apart whose time is up.
+   */
   sweep(): void {
+    this.#db.prepare('delete from chat_holds where until_at <= ?').run(this.#now());
     this.#db
       .prepare(
         `delete from chat_lines where created_at <= ? and not exists (

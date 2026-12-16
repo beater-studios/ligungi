@@ -123,7 +123,7 @@ describe('the game chat', () => {
     expect(find('#chat-text')).toBeTruthy();
   });
 
-  it.each(['before', 'after'])('tells a player under 16 that the chat is now off, when the socket says so %s the answer', async (order) => {
+  it.each(['before', 'after'])('tells a player under 18 that the chat is now off, when the socket says so %s the answer', async (order) => {
     const off = () => server.push({ t: 'chat', chat: chat({ access: 'off' }) });
     server.post('/api/account/age', () => {
       if (order === 'before') off();
@@ -163,7 +163,7 @@ describe('the game chat', () => {
       await settle();
     };
     await show(chat({ access: 'suspended', suspension: { until: Date.UTC(2026, 11, 20, 12), reason: 'insults' } }));
-    expect(note()).toMatch(/^The moderators turned off your chat until .*2026\. Reason: insults\.$/);
+    expect(note()).toMatch(/^The moderators turned off your chat until .*2026\. Reason: insults\. To contest it, use the contact page\.$/);
     await show(chat({ access: 'suspended', suspension: { until: null, reason: 'insults' } }));
     expect(note()).toContain('for good');
     await show(chat({ access: 'closed', lines: [line(1)] }));

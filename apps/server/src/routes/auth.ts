@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { ageOn, MIN_ACCOUNT_AGE, type Me, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
+import { ageOn, CHAT_MIN_AGE, MIN_ACCOUNT_AGE, type Me, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
 import { hashPassword, needsRehash, verifyPassword, type Session } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { requirePassword, requireUser } from './guards.ts';
@@ -50,13 +50,14 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       if (typeof password !== 'string' || password.length < 8 || password.length > 200) {
         throw new HttpError('invalidPassword');
       }
-      // The date only decides whether the account may exist; it is never stored.
+      // The date only decides whether the account may exist and use the chat; it is never stored.
       const age = typeof birthDate === 'string' ? ageOn(birthDate, new Date().toISOString().slice(0, 10)) : null;
       if (age === null) throw new HttpError('invalidBirthDate');
       if (age < MIN_ACCOUNT_AGE) throw new HttpError('tooYoungForAccount');
       const user = users.create(username, await hashPassword(password));
       if (!user) throw new HttpError('usernameTaken');
-      users.setAgeChecked(user.id);
+      if (age >= CHAT_MIN_AGE) users.setAgeChecked(user.id);
+      else users.social.setChatEnabled(user.id, false);
       rotateSession(ctx, user.id);
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })

@@ -11,8 +11,8 @@ import { asSentence, formatDate, useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 
 /**
- * Accounts from before passing the age check was recorded pass it here, before they use the chat. The date is only
- * checked, never stored; too young, the server turns the chat off in the account.
+ * Accounts that did not pass the age check of the chat at signup, such as those from before it existed, pass it here. The
+ * date is only checked, never stored; too young, the server turns the chat off in the account.
  */
 const AgeCheck = ({ onTooYoung }: { readonly onTooYoung: (message: string) => void }) => {
   const t = useT();
@@ -186,7 +186,7 @@ export const GameChat = ({
         : access === 'opponentOff'
           ? t.chat.opponentOff
           : access === 'suspended'
-            ? `${suspension?.until ? t.chat.suspendedUntil(formatDate(t, suspension.until)) : t.chat.suspendedForever} ${t.mod.reasonLabel(asSentence(suspension?.reason ?? ''))}`
+            ? `${suspension?.until ? t.chat.suspendedUntil(formatDate(t, suspension.until)) : t.chat.suspendedForever} ${t.mod.reasonLabel(asSentence(suspension?.reason ?? ''))} ${t.auth.contest}`
             : access === 'phrases' && chat.freeAt !== null
               ? t.chat.phrasesOnly(formatDate(t, chat.freeAt))
               : null;

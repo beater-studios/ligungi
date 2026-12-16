@@ -66,6 +66,7 @@ Game results say little about a single position, and a few thousand games are no
 | `room.ts` | `GameRoom`: one ongoing game. Validates moves and handles the clock, abort, draw, rematch, victory claims and deadlines. |
 | `games.ts` | Keeps the rooms, persists to SQLite on every change, updates ratings at the end, reloads ongoing games on restart, and keeps the bookmarks. |
 | `chat.ts` | `Chats`: the chat between the two players of a game, what each may do in it and its deletion after 30 days. See [Game chat](#game-chat). |
+| `chatHold.ts` | `ChatHolds`: the copy of a chat with signs of a crime against a child, kept for the authorities, and the server command that makes it (see [moderation.md](moderation.md#signs-of-a-crime-against-a-child)). |
 | `game-history.ts` | `GameHistory` (`games.history`): the finished games as stored, for the history lists, counts, search, crosstables, records, rating trends and insights. A game still in memory is read from its room. |
 | `game-export.ts` | Plain-text export of one game in the spirit of PGN (`GET /api/games/:id/export`). |
 | `lobby.ts` | Seeks (with automatic pairing of compatible seeks) and challenge links. |
@@ -101,9 +102,9 @@ The two players of a game talk in it when both have an account (`chat.ts`, `rout
 
 - **Who reads**: `Chats.colorOf` is the only way in, by account and never by session. Spectators get no `chat` or `chatLine` message, and `GameView`, which they do get, says nothing of it. A moderator reads a chat only with an open report by one of its players on the other, up to the moment of the report (`reports.chat`).
 - **Who writes** is one value, `ChatAccess`, worked out on the server for each player: writing freely, only ready-made phrases (an account under 7 days old), or a reason not to. The page shows it and the route refuses by it, so they cannot disagree. Phrases travel as keys and each reader sees them in their language.
-- **Age**: `users.age_checked` says the account passed the age check, at signup or, for accounts from before that column, before they use the chat: until then they receive no messages. The date is never stored, nor that a player was too young: a refusal only turns the chat off in the account, which the opponent sees, and turning it on again asks again.
+- **Age**: the chat is for players 18 or older (`CHAT_MIN_AGE`), above the 16 of an account, since Brazil's ECA Digital asks for parental consent before minors exchange messages in a game. `users.age_checked` says the account passed that check, at signup or, for accounts from before that column, before they use the chat: until then they receive no messages. The date is never stored, nor that a player was too young: that only turns the chat off in the account, which the opponent sees, and turning it on again asks again.
 - **New messages**: the opponent's messages since the last one on screen are counted beside their name (`RoundPlayer.messages`), which is in sight on a phone, where the chat is far below the board. The last message seen per game stays in the browser (`chatSeen.ts`), so a correspondence game opened days later knows what is new.
-- **How long**: the server sweeps messages older than 30 days every 6 hours and when a report is closed, except those an open report holds.
+- **How long**: the server sweeps messages older than 30 days every 6 hours and when a report is closed, except those an open report holds. A chat set apart for the authorities (`chat_holds`) is a separate copy, out of reach of the players, the moderators and the deletion of an account, until its own time is up.
 
 ### Security
 

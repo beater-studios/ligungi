@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ageOn, CHAT_REFUSALS, MIN_ACCOUNT_AGE, parseChatText, toChatPhrase } from '@ligungi/protocol';
+import { ageOn, CHAT_MIN_AGE, CHAT_REFUSALS, parseChatText, toChatPhrase } from '@ligungi/protocol';
 import type { AppDeps } from '../app.ts';
 import { HttpError, sendJson, type Context, type Router } from '../http.ts';
 import { requireUser } from './guards.ts';
 
-/** The chat between the two players of a game, and the age check that accounts from before it was recorded pass to use the chat. */
+/** The chat between the two players of a game, and the age check that accounts which did not pass it at signup take to use the chat. */
 export const registerChatRoutes = (router: Router, deps: AppDeps): void => {
   const { authLimiter, chatLimiter, chats, games, publishChatLine, refreshChats, sendChat, users } = deps;
 
@@ -49,7 +49,7 @@ export const registerChatRoutes = (router: Router, deps: AppDeps): void => {
       // As at signup, the date only decides the answer; it is never stored.
       const age = typeof birthDate === 'string' ? ageOn(birthDate, new Date().toISOString().slice(0, 10)) : null;
       if (age === null) throw new HttpError('invalidBirthDate');
-      if (age < MIN_ACCOUNT_AGE) {
+      if (age < CHAT_MIN_AGE) {
         // Only the setting changes: nothing says why, and turning the chat on again asks for the date again.
         users.social.setChatEnabled(userId, false);
         refreshChats(userId);

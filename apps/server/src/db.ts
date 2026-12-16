@@ -534,6 +534,14 @@ const MIGRATIONS = [
   alter table users add column age_checked integer not null default 0;
   alter table reports add column chat integer not null default 0;
   `,
+  `
+  create table chat_holds (
+    game_id text primary key,
+    record text not null,
+    created_at integer not null,
+    until_at integer not null
+  );
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

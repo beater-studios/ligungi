@@ -4,6 +4,15 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- Komugi's evaluation, and the computer from a set-up position, are now off during your casual games against other people too, as they were during rated ones: help is against the rules in both. With a clock, they come back once the game ends; in correspondence and games without a clock, only the positions at or near your game are refused.
+
+### Fixed
+
+- While you have a correspondence game in progress, neither Komugi's evaluation nor the computer works from a position set up a few moves away from it. Only the game's exact position, and the lines through it, were refused.
+- A correspondence game whose draft has just begun no longer turns the evaluation off for every other draft.
+
 ## [0.22.2] - 2026-12-16
 
 ### Added

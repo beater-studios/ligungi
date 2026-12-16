@@ -241,25 +241,25 @@ describe("Komugi's evaluation on the analysis board", () => {
     expect(komugi.asked).toHaveLength(2);
   });
 
-  it('is off during a rated live game, and on the lines of a rated correspondence one', async () => {
-    const live = gameSummary({ rated: true, status: 'started', mode: 'advanced', fen: toFen(initialPosition('beginner')), daysPerMove: null });
+  it('is off during a game with a clock, rated or casual, and on the lines of a correspondence one', async () => {
+    const live = gameSummary({ rated: false, status: 'started', mode: 'advanced', fen: toFen(initialPosition('beginner')), daysPerMove: null });
     await open(4, { playing: [live] });
-    expect(pageText()).toContain('You have a rated game in progress, so the evaluation is off until it ends.');
+    expect(pageText()).toContain('You have a game in progress against another player, so the evaluation is off until it ends.');
     expect(komugi.asked).toHaveLength(0);
     expect(board.shapes).toEqual([]);
 
     await resetSite();
-    const days = gameSummary({ rated: true, status: 'started', mode: 'advanced', fen: toFen(after(3)), daysPerMove: 3 });
-    await open(4, { playing: [days] });
+    const days = gameSummary({ rated: true, status: 'started', mode: 'advanced', fen: toFen(after(4)), timeControl: null, daysPerMove: 3 });
+    await open(5, { playing: [days] });
     // One move past where the game stands is still that game.
-    expect(pageText()).toContain('This line goes through one of your rated correspondence games');
+    expect(pageText()).toContain('This line goes through one of your games in progress, or close to where it stands');
     expect(komugi.asked).toHaveLength(0);
     for (let i = 0; i < 2; i++) await click(find('.analyse-controls button[title="Previous"]'));
     await wait();
-    expect(toFen(asked().input.position)).toBe(toFen(after(2)));
+    expect(toFen(asked().input.position)).toBe(toFen(after(3)));
 
     await resetSite();
-    await open(4, { playing: [{ ...live, rated: false }] });
+    await open(4, { playing: [{ ...live, status: 'ended' }] });
     expect(komugi.asked.length).toBeGreaterThan(1);
   });
 

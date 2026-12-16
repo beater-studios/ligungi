@@ -872,8 +872,8 @@
   "computer": {
     "fromPosition": "La partida empieza desde la posición de abajo ({mode}, juegan las {turn, select, white {blancas} other {negras}}).",
     "normalGame": "Partida desde el principio",
-    "gameInProgress": "Esta es la posición de una de tus partidas con rating en curso, así que la computadora no puede jugarla ahora. Inténtalo cuando esa partida termine.",
-    "liveInProgress": "Tienes una partida puntuada en curso, así que la computadora no juega desde posiciones preparadas hasta que termine.",
+    "gameInProgress": "Esta es la posición de una de tus partidas en curso, o está cerca de ella, así que la computadora no puede jugarla ahora. Inténtalo cuando esa partida termine.",
+    "liveInProgress": "Tienes una partida en curso contra otra persona, así que la computadora no juega desde posiciones preparadas hasta que termine.",
     "title": "Jugar contra la computadora",
     "level": "Nivel",
     "intro": "Sin cuenta y sin cola: la computadora juega en tu navegador.",
@@ -976,8 +976,8 @@
         "position": "Komugi no puede evaluar esta posición.",
         "missing": "La red de Komugi no está instalada en este servidor.",
         "unreachable": "No se pudo comprobar si este servidor tiene Komugi: no respondió.",
-        "live": "Tienes una partida puntuada en curso, así que la evaluación está desactivada hasta que termine.",
-        "correspondence": "Esta línea pasa por una de tus partidas puntuadas por correspondencia, así que no se evalúa hasta que termine esa partida.",
+        "live": "Tienes una partida en curso contra otra persona, así que la evaluación está desactivada hasta que termine.",
+        "near": "Esta línea pasa por una de tus partidas en curso, o cerca de donde está, así que no se evalúa hasta que termine esa partida.",
         "unsupported": "Este navegador no puede ejecutar Komugi.",
         "insecure": "Komugi necesita que el sitio se abra por una conexión segura, en una dirección que empiece por https://.",
         "simd": "Este dispositivo no puede ejecutar Komugi: su procesador, o este navegador, no tiene las instrucciones con las que calcula (WebAssembly SIMD)."

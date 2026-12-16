@@ -207,11 +207,24 @@ describe('a game against the computer', () => {
     expect(text.trimEnd().endsWith('1-0')).toBe(true);
   });
 
-  it('refuses any set-up position during a live rated game, and the position of a correspondence one', async () => {
+  it('refuses any set-up position during a game with a clock, and the position of a correspondence one', async () => {
     const playing = (daysPerMove: number | null, fen: string) =>
       server.get(
         '/api/me',
-        me(ALICE, { playing: [gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, rated: true, daysPerMove, fen })] }),
+        me(ALICE, {
+          playing: [
+            gameSummary({
+              id: 'live0001',
+              status: 'started',
+              outcome: null,
+              endedAt: null,
+              rated: false,
+              ...(daysPerMove && { timeControl: null }),
+              daysPerMove,
+              fen,
+            }),
+          ],
+        }),
       );
     const start = () => find<HTMLButtonElement>('.ligungi-computer__form button[type="submit"]');
     // Another position than the game's: a move away from it helps as much.
@@ -226,7 +239,7 @@ describe('a game against the computer', () => {
     await resetSite();
     playing(7, toFen(MATE));
     await openSite(`/computer?fen=${encodeURIComponent(toFen(MATE))}`);
-    expect(find('.ligungi-computer__custom [role="alert"]').textContent).toContain('one of your rated games in progress');
+    expect(find('.ligungi-computer__custom [role="alert"]').textContent).toContain('one of your games in progress');
     expect(find<HTMLButtonElement>('.ligungi-computer__form button[type="submit"]').disabled).toBe(true);
     // Nor does Enter start it.
     await submit(find('.ligungi-computer__form'));

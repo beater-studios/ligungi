@@ -872,8 +872,8 @@
   "computer": {
     "fromPosition": "The game starts from the position below ({mode}, {turn, select, white {White} other {Black}} to move).",
     "normalGame": "Game from the start",
-    "gameInProgress": "This is where one of your rated games in progress stands, so the computer cannot play it now. Try it once that game is over.",
-    "liveInProgress": "You have a rated game in progress, so the computer does not play from set-up positions until it ends.",
+    "gameInProgress": "This is where one of your games in progress stands, or close to it, so the computer cannot play it now. Try it once that game is over.",
+    "liveInProgress": "You have a game in progress against another player, so the computer does not play from set-up positions until it ends.",
     "title": "Play against the computer",
     "level": "Level",
     "intro": "No account and no queue: the computer plays in your browser.",
@@ -976,8 +976,8 @@
         "position": "Komugi cannot evaluate this position.",
         "missing": "Komugi's network is not installed on this server.",
         "unreachable": "Could not check whether this server has Komugi: it did not answer.",
-        "live": "You have a rated game in progress, so the evaluation is off until it ends.",
-        "correspondence": "This line goes through one of your rated correspondence games, so it is not evaluated until that game ends.",
+        "live": "You have a game in progress against another player, so the evaluation is off until it ends.",
+        "near": "This line goes through one of your games in progress, or close to where it stands, so it is not evaluated until that game ends.",
         "unsupported": "This browser cannot run Komugi.",
         "insecure": "Komugi needs the site opened over a secure connection, at an address starting with https://.",
         "simd": "This device cannot run Komugi: its processor, or this browser, lacks the instructions Komugi computes with (WebAssembly SIMD)."

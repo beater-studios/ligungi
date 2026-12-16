@@ -872,8 +872,8 @@
   "computer": {
     "fromPosition": "A partida começa da posição abaixo ({mode}, vez do {turn, select, white {Branco} other {Preto}}).",
     "normalGame": "Partida desde o início",
-    "gameInProgress": "Esta é a posição de uma das suas partidas ranqueadas em andamento, então o computador não pode jogá-la agora. Tente quando essa partida terminar.",
-    "liveInProgress": "Você tem uma partida ranqueada em andamento, então o computador não joga a partir de posições montadas até ela terminar.",
+    "gameInProgress": "Esta é a posição de uma das suas partidas em andamento, ou está perto dela, então o computador não pode jogá-la agora. Tente quando essa partida terminar.",
+    "liveInProgress": "Você tem uma partida em andamento contra outra pessoa, então o computador não joga a partir de posições montadas até ela terminar.",
     "title": "Jogar contra o computador",
     "level": "Nível",
     "intro": "Sem conta e sem fila: o computador joga no seu navegador.",
@@ -976,8 +976,8 @@
         "position": "O Komugi não consegue avaliar esta posição.",
         "missing": "A rede do Komugi não está instalada neste servidor.",
         "unreachable": "Não deu para conferir se este servidor tem o Komugi: ele não respondeu.",
-        "live": "Você tem uma partida ranqueada em andamento, então a avaliação fica desligada até ela terminar.",
-        "correspondence": "Esta linha passa por uma das suas partidas ranqueadas por correspondência, então não é avaliada até essa partida terminar.",
+        "live": "Você tem uma partida em andamento contra outra pessoa, então a avaliação fica desligada até ela terminar.",
+        "near": "Esta linha passa por uma das suas partidas em andamento, ou perto de onde ela está, então não é avaliada até essa partida terminar.",
         "unsupported": "Este navegador não consegue rodar o Komugi.",
         "insecure": "O Komugi precisa que o site seja aberto por uma conexão segura, num endereço que começa com https://.",
         "simd": "Este aparelho não consegue rodar o Komugi: o processador, ou este navegador, não tem as instruções que ele usa nos cálculos (WebAssembly SIMD)."

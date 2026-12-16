@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { useStore } from '../../core/store.ts';
 import { engineRest } from '../../game/engineRest.ts';
-import { evaluationBlocked } from '../../game/fairPlay.ts';
+import { evaluationBlocked, type EvaluationBlock } from '../../game/fairPlay.ts';
 import { KomugiAnalyst, type KomugiEvaluation } from '../../komugi/analyst.ts';
 import { komugiCanStart, komugiPlays } from '../../komugi/bridge.ts';
 import {
@@ -36,7 +36,7 @@ const MATE_MS = 15_000;
 const KEPT = 300;
 
 /** Why there is no evaluation here: the kind of game, the position, the browser, the server, or fair play. */
-export type EvaluationUnavailable = 'format' | 'position' | 'missing' | 'unreachable' | 'arena' | 'live' | 'correspondence' | KomugiUnsupported;
+export type EvaluationUnavailable = 'format' | 'position' | 'missing' | 'unreachable' | 'arena' | EvaluationBlock | KomugiUnsupported;
 
 interface Judged {
   readonly evaluation: KomugiEvaluation;

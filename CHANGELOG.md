@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-16
+
 ### Added
 
 - A page to stream the weekly Arena: add ligungi.org/arena/overlay to OBS as a browser source and it shows the countdown and who joined, the game of the moment with a second one beside it, the standings between games and the podium, changing by itself. Clicking the small game brings it to the big board. The FAQ explains how to use it.
@@ -825,7 +827,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.22.2...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/beater-studios/ligungi/compare/v0.22.2...v0.23.0
 [0.22.2]: https://github.com/beater-studios/ligungi/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/beater-studios/ligungi/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/beater-studios/ligungi/compare/v0.21.0...v0.22.0

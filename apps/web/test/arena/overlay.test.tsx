@@ -199,6 +199,18 @@ describe('the Arena overlay', () => {
     expect(pageText()).toContain('Pairings are closed');
   });
 
+  it('asks for the emblems again when the Arena ends, since the gold color leaves the last champion', async () => {
+    const standings = people(4).map((s) => ({ ...s, games: 3 }));
+    await open(running({ standings }));
+    const emblem = { symbol: 'bell', color: 'charcoal', pattern: 'plain', frame: 'gold' } as const;
+    server.get('/api/arena/:id/players', [{ user: ALICE, look: { emblem, title: null }, country: null }] satisfies ArenaPlayerLook[]);
+    const asked = server.callsTo('/api/arena/arena001/players').length;
+    push(running({ standings, status: 'finished', finishedAt: Date.now() }));
+    await settle();
+    expect(server.callsTo('/api/arena/arena001/players')).toHaveLength(asked + 1);
+    expect(findAll('.podium .ligungi-emblem')).toHaveLength(1);
+  });
+
   it('ends with the podium, the trophies won and the next date', async () => {
     const standings = people(4).map((s) => ({
       ...s,

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ArenaList, ArenaPlayerLook, ArenaStanding } from '@ligungi/protocol';
+import type { ArenaList, ArenaPlayerLook, ArenaView } from '@ligungi/protocol';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 
@@ -77,10 +77,14 @@ export const useOverlayArena = (id: string | null): { readonly arena: string | n
   return { ...found, check };
 };
 
-/** The emblem, title and country of the Arena's players, by user id, asked again when someone new joins. */
-export const usePlayerLooks = (arena: string | null, standings: readonly ArenaStanding[]): ReadonlyMap<string, ArenaPlayerLook> => {
+/**
+ * The emblem, title and country of the Arena's players, by user id, asked again when someone new joins and when the
+ * Arena ends, as the gold color leaves the last champion at that moment.
+ */
+export const usePlayerLooks = (view: ArenaView | null): ReadonlyMap<string, ArenaPlayerLook> => {
   const [looks, setLooks] = useState<ReadonlyMap<string, ArenaPlayerLook>>(new Map());
-  const players = standings
+  const arena = view?.id;
+  const players = view?.standings
     .map((s) => s.user.id)
     .sort()
     .join(' ');
@@ -94,6 +98,6 @@ export const usePlayerLooks = (arena: string | null, standings: readonly ArenaSt
     return () => {
       live = false;
     };
-  }, [arena, players]);
+  }, [arena, players, view?.status]);
   return looks;
 };

@@ -499,7 +499,7 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
   const { view } = useArena(arena);
   const next = view && upcoming !== null && upcoming > view.startsAt ? upcoming : null;
   const now = useNow();
-  const looks = usePlayerLooks(arena, view?.standings ?? []);
+  const looks = usePlayerLooks(view);
   const [followed, setFollowed] = useState<Followed>(NO_GAME);
   const games = view?.status === 'started' ? view.games.map((game) => game.id) : [];
 

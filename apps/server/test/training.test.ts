@@ -3,7 +3,7 @@
 
 import { applyMove, initialPosition, parseMove, toFen } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
-import { type ExplorerView, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleRunsView, type PuzzleView } from '@ligungi/protocol';
+import { type ExplorerView, type PlayerPuzzle, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleRunsView, type PuzzleView } from '@ligungi/protocol';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import { signup, solvePuzzle, useServer, type TestServer } from './helpers.ts';
@@ -196,5 +196,39 @@ describe('practice', () => {
     await a.request('POST', '/api/practice/progress', { results: { [id]: 15 } });
     expect((await a.request('POST', '/api/practice/progress', { results: { [id]: 9 } })).data).toEqual({ [id]: 9 });
     expect((await a.request<{ practice: Record<string, number> }>('GET', '/api/account/export')).data.practice).toEqual({ [id]: 9 });
+  });
+});
+
+describe("the puzzles from a player's games", () => {
+  it('are listed by their latest game, with the side and what the viewer solved, never the game', async () => {
+    const clock = { now: Date.UTC(2026, 11, 1) };
+    const { app } = await startServer({ now: () => clock.now });
+    const [black, white] = [client(), client()];
+    await signup(black, 'Wing');
+    await signup(white, 'Zushi');
+    const idOf = (name: string) => (app.db.prepare('select id from users where username = ?').get(name) as { id: string }).id;
+    const games = [...new Set(PUZZLES.flatMap((puzzle) => puzzle.source?.game ?? []))].slice(0, 2);
+    const insert = app.db.prepare(
+      `insert into games (id, mode, rated, first_player, white_session, white_user, white_name, black_session, black_user, black_name, moves, status, created_at, ended_at, updated_at)
+       values (?, 'advanced', 0, 'white', 'a', ?, 'Zushi', 'b', ?, 'Wing', '', 'ended', ?, ?, ?)`,
+    );
+    games.forEach((game, i) => insert.run(game, idOf('Zushi'), idOf('Wing'), i, i, i));
+    const expected = [...games].reverse().flatMap((game) => PUZZLES.filter((puzzle) => puzzle.source?.game === game));
+    const list = async (c: typeof black, name: string) => (await c.request<PlayerPuzzle[]>('GET', `/api/users/${name}/puzzles`)).data;
+
+    await solvePuzzle(black, clock, expected[0]!);
+    const mine = await list(black, 'Wing');
+    expect(mine.map(({ id }) => id)).toEqual(expected.map(({ id }) => id));
+    expect(mine.map(({ ownSide }) => ownSide)).toEqual(expected.map((puzzle) => puzzleInfo(puzzle).color === 'black'));
+    expect(mine.filter(({ solved }) => solved).map(({ id }) => id)).toEqual([expected[0]!.id]);
+    const theirs = await list(client(), 'Zushi');
+    expect(theirs.map(({ ownSide }) => ownSide)).toEqual(mine.map(({ ownSide }) => !ownSide));
+    expect(theirs.some(({ solved }) => solved)).toBe(false);
+    for (const game of games) expect(JSON.stringify(mine)).not.toContain(game);
+
+    const other = client();
+    await signup(other, 'Biscuit');
+    expect(await list(other, 'Biscuit')).toEqual([]);
+    expect((await other.request('GET', '/api/users/nobody/puzzles')).status).toBe(404);
   });
 });

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Color } from '@ligungi/engine';
+import type { Color, Mode } from '@ligungi/engine';
 import type { PuzzleInfo, PuzzleTheme } from '@ligungi/content';
 import type { Country } from './profile.ts';
 import type { UserRef } from './users.ts';
@@ -49,6 +49,20 @@ export interface PuzzleAttemptResult {
    * it would be among the first `PUZZLE_RANKING_TOP`; `null` otherwise.
    */
   readonly invite: number | null;
+}
+
+/** A puzzle made from one of a player's games, as their profile lists it. It never says which game: the game goes on with the solution. */
+export interface PlayerPuzzle {
+  readonly id: string;
+  readonly mode: Mode;
+  readonly color: Color;
+  readonly kind: PuzzleInfo['kind'];
+  readonly moves: number;
+  readonly rating: number;
+  /** Solved from the side the player had in the game, not from their opponent's. */
+  readonly ownSide: boolean;
+  /** Whether the viewer solved it; `false` without an account. */
+  readonly solved: boolean;
 }
 
 /** How many players each table of the puzzle ranking shows. Everyone else sees only their own place. */

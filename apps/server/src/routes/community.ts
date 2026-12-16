@@ -96,6 +96,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       if (a.id === b.id) throw new HttpError('invalidFilter');
       sendJson(ctx.res, 200, games.history.crosstable(a, b));
     })
+    .add('GET', '/api/users/:name/puzzles', (ctx) => sendJson(ctx.res, 200, puzzles.fromGamesOf(findUser(ctx.params.name!).id, ctx.session.userId)))
     .add('GET', '/api/users/:name/activity', (ctx) => {
       const user = findUser(ctx.params.name!);
       const mine = ctx.session.userId === user.id;

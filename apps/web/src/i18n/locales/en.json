@@ -1003,6 +1003,11 @@
     "lossShort": "L"
   },
   "profile": {
+    "puzzlesTitle": "Puzzles from games",
+    "puzzlesText": "Positions from this player's games that became puzzles. Solve one to see the game it came from.",
+    "puzzlesSolved": "{solved} of {total} solved",
+    "puzzlesOtherSide": "From the opponent's side",
+    "puzzlesAll": "Show all {n}",
     "studiesTitle": "Studies",
     "allStudies": "See every study",
     "edit": "Edit profile",

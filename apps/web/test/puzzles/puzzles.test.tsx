@@ -73,6 +73,8 @@ describe('a puzzle', () => {
     await settle(10);
     // The mode comes with the task from the start: it decides how high towers go and whether the Marshal stacks.
     const info = puzzleInfo(MATE_IN_1);
+    const analysis = new URL(find<HTMLAnchorElement>('a.fbt.analysis').href).searchParams;
+    expect([analysis.get('fen'), analysis.get('color')]).toEqual([MATE_IN_1.fen, info.color]);
     // The heading names the mode, which changes how high towers go and whether the Marshal stacks, and the task follows.
     expect(find('.ligungi-drill .ligungi-game-info__setup').textContent).toBe(ENGLISH.modes[info.mode]);
     expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskMate(info.color, 1));

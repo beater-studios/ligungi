@@ -464,7 +464,11 @@ export const StudyPage = ({ id }: { id: string }) => {
         {study && position && (
           <div class="ligungi-study__under box">
             <div class="ligungi-study__actions">
-              <a class="button button-empty text" data-icon={icons.Microscope} href={`/analysis?fen=${encodeURIComponent(toFen(position))}`}>
+              <a
+                class="button button-empty text"
+                data-icon={icons.Microscope}
+                href={`/analysis?fen=${encodeURIComponent(toFen(position))}&color=${orientation}`}
+              >
                 {t.study.openInAnalysis}
               </a>
               {user && !editable && (

@@ -26,6 +26,7 @@ import { Crosstable } from '../game/Crosstable.tsx';
 import { ProfileAbout } from '../players/ProfileAbout.tsx';
 import { ActivityTimeline } from '../players/ActivityFeed.tsx';
 import { ProfileArenas } from '../players/ProfileArenas.tsx';
+import { ProfilePuzzles } from '../players/ProfilePuzzles.tsx';
 import { ProfileStudies } from '../players/ProfileStudies.tsx';
 import { RatingHistory } from '../players/RatingHistory.tsx';
 import { ReportButton } from '../mod/ReportButton.tsx';
@@ -543,6 +544,8 @@ export const ProfilePage = ({ name }: { name: string }) => {
         <ProfileAchievements profile={profile} own={isMe} />
 
         <ProfileArenas name={profile.user.name} own={isMe} />
+
+        <ProfilePuzzles name={profile.user.name} />
 
         <ProfileScheduled name={profile.user.name} />
 

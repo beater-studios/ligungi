@@ -69,6 +69,7 @@ interface RoundLayoutProps {
   readonly ply: number | null;
   readonly onPly: (ply: number | null) => void;
   readonly onFlip: () => void;
+  /** The analysis of what is on the board, with at least one parameter: the side shown is added, so the board does not turn. */
   readonly analysisHref?: string;
   readonly status?: ComponentChildren;
   readonly controls?: ComponentChildren;
@@ -463,7 +464,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
           onFlip={props.onFlip}
           status={props.status}
           draw={drawing.touch ? { on: drawing.drawMode, toggle: () => drawing.setDrawMode(!drawing.drawMode) } : null}
-          {...(props.analysisHref ? { analysisHref: props.analysisHref } : {})}
+          {...(props.analysisHref ? { analysisHref: `${props.analysisHref}&color=${props.orientation}` } : {})}
         />
         <div class="rcontrols">{props.controls}</div>
       </div>

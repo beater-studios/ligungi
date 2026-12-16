@@ -11,12 +11,14 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Puzzles solved with an account are checked by the server, which plays your moves and times the try: one solved faster than anyone could does not count for the rating. Moderators see who solves many in a very short time.
 - Emblems: every player has a picture beside their name on their profile, in games, challenges, scheduled games and on the players page. It starts from their name, and Account > Profile changes its symbol (animals, nature, masks and objects), color, background and frame.
 - Achievements and titles: ten achievements for rated games and Arenas, such as winning after a betrayal, giving mate with the Ninja, beating someone 200 points above you, reaching 1 dan or winning an Arena. Each gives a title to show beside your name and unlocks a symbol, a color or a frame; the Gold color belongs to the champion of the latest Arena only. They show on profiles, a notice tells you when you earn one, and what you did before this version counts.
+- Profiles list the puzzles made from the player's games, with the ones you solved marked. Which game each one comes from shows once it is solved, as before.
 - The browser's console warns against pasting code there, a common way to steal accounts, and points whoever wants to contribute to the repository.
 
 ### Fixed
 
 - Country flags show again beside names (missing since 0.11.0).
 - Places on the leaderboards, profiles and players page have enough contrast in the dark theme.
+- Analysis opens with the board on the side you were looking at, from puzzles, practice, games against the computer, studies and games. It always started from White's side unless the game was your own.
 - Analysis: the move list scrolls to the move shown, can be scrolled from the keyboard (in studies too), and its numbers are easier to read.
 
 ## [0.21.0] - 2026-12-15

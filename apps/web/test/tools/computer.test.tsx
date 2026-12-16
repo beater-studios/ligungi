@@ -72,7 +72,7 @@ describe('a game against the computer', () => {
     // Taking back on the player's turn undoes the computer's move and the player's.
     await click(find('button[title="Take back"]'));
     expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(0);
-    expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toBe('/analysis?mode=beginner&first=white&moves=');
+    expect(find<HTMLAnchorElement>('a.fbt.analysis').getAttribute('href')).toBe('/analysis?mode=beginner&first=white&moves=&color=white');
   });
 
   it("runs only the player's clock when the game has one, with the increment after each move", async () => {

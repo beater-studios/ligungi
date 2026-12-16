@@ -1003,6 +1003,11 @@
     "lossShort": "D"
   },
   "profile": {
+    "puzzlesTitle": "Puzzles das partidas",
+    "puzzlesText": "Posições das partidas deste jogador que viraram puzzles. Resolva um para ver de qual partida ele veio.",
+    "puzzlesSolved": "{solved} de {total} resolvidos",
+    "puzzlesOtherSide": "Do lado do adversário",
+    "puzzlesAll": "Mostrar todos os {n}",
     "studiesTitle": "Estudos",
     "allStudies": "Ver todos os estudos",
     "edit": "Editar perfil",

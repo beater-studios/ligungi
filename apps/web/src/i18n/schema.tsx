@@ -180,6 +180,8 @@ export const SCHEMA = {
   'crosstable.winsLabel': text<[n: number]>('n'),
   'crosstable.recentOf': text<[name: string]>('name'),
 
+  'profile.puzzlesSolved': text<[solved: number, total: number]>('solved', 'total'),
+  'profile.puzzlesAll': text<[n: number]>('n'),
   'profile.memberSince': text<[date: string]>('date'),
   'profile.followers': text<[n: number]>('n'),
   'profile.lengthUpTo': text<[n: number]>('n'),

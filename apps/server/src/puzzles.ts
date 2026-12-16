@@ -15,6 +15,7 @@ import {
   type PuzzleRunsView,
   type DailyPuzzle,
   type FastSolver,
+  type PlayerPuzzle,
   type PuzzleAttemptResult,
   type PuzzleDashboard,
   type PuzzleRankingRow,
@@ -63,6 +64,13 @@ const RESTART_GRACE_MS = 30 * 60_000;
 const BURST = { solved: 10, withinMs: 60_000 } as const;
 
 const PUZZLE_BY_ID: ReadonlyMap<string, PuzzleEntry> = new Map(PUZZLES.map((puzzle) => [puzzle.id, { puzzle, info: puzzleInfo(puzzle) }]));
+
+/** The puzzles that come from a game on ligungi, by game. */
+const PUZZLES_BY_GAME = new Map<string, PuzzleEntry[]>();
+for (const entry of PUZZLE_BY_ID.values()) {
+  const game = entry.puzzle.source?.game;
+  if (game) PUZZLES_BY_GAME.set(game, [...(PUZZLES_BY_GAME.get(game) ?? []), entry]);
+}
 
 export const isPuzzle = (id: string): boolean => PUZZLE_BY_ID.has(id);
 
@@ -178,6 +186,29 @@ export class PuzzleStore {
     const attempt = userId ? this.#attempt(userId, id) : null;
     if (userId && !attempt) this.#open(userId, id);
     return { id, rating: Math.round(stats.rating), plays: stats.games, attempt };
+  }
+
+  /** The puzzles made from a player's games, the ones of their latest games first. */
+  fromGamesOf(userId: string, viewerId: string | null): PlayerPuzzle[] {
+    const games = this.#db
+      .prepare(
+        `select id, white_user from games where (white_user = ?1 or black_user = ?1) and id in (select value from json_each(?2))
+         order by ended_at desc, id`,
+      )
+      .all(userId, JSON.stringify([...PUZZLES_BY_GAME.keys()])) as Array<{ id: string; white_user: string | null }>;
+    const solved = new Set(viewerId && games.length > 0 ? this.solved(viewerId) : []);
+    return games.flatMap((game) =>
+      PUZZLES_BY_GAME.get(game.id)!.map(({ puzzle: { id }, info }) => ({
+        id,
+        mode: info.mode,
+        color: info.color,
+        kind: info.kind,
+        moves: info.moves,
+        rating: Math.round(this.#puzzleRating(id).rating),
+        ownSide: info.color === (game.white_user === userId ? 'white' : 'black'),
+        solved: solved.has(id),
+      })),
+    );
   }
 
   /** Records a try. The first one moves both ratings; later ones change nothing and say so. */

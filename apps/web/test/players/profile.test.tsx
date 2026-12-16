@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { BookmarkedGame, ModeStats, PlayerArenas, StudyList } from '@ligungi/protocol';
+import type { BookmarkedGame, ModeStats, PlayerArenas, PlayerPuzzle, StudyList } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, perMode, userProfile } from '../support/fixtures.ts';
@@ -211,5 +211,46 @@ describe('who is playing', () => {
     expect(badge.textContent).toBe('Correspondence');
     expect(badge.classList.contains('is-correspondence')).toBe(true);
     expect(find('.ligungi-live-strip__text').textContent).toContain('bob to move');
+  });
+});
+
+describe("the puzzles from a player's games", () => {
+  const puzzle = (n: number, overrides: Partial<PlayerPuzzle> = {}): PlayerPuzzle => ({
+    id: `0000000${n}`,
+    mode: 'advanced',
+    color: 'black',
+    kind: 'mate',
+    moves: 2,
+    rating: 1400 + n,
+    ownSide: true,
+    solved: false,
+    ...overrides,
+  });
+
+  it('show what each asks and which the viewer solved, the first ones until asked for all', async () => {
+    const list = [puzzle(0, { solved: true }), puzzle(1, { kind: 'material', ownSide: false }), ...[2, 3, 4, 5, 6, 7].map((n) => puzzle(n))];
+    server.get('/api/users/:name', userProfile()).get('/api/users/:name/puzzles', list);
+    await openSite('/@/bob', { account: ALICE });
+    const links = () => findAll('a[href^="/puzzles/0000000"]');
+    expect(links()).toHaveLength(6);
+    expect(links()[0]!.textContent).toContain('Black to play and mate in 2');
+    expect(links()[0]!.textContent).toContain('Solved');
+    expect(links()[1]!.textContent).toContain('Black to play and win material');
+    expect(links()[1]!.textContent).toContain("From the opponent's side");
+    expect(links()[1]!.textContent).not.toContain('Solved');
+    expect(pageText()).toContain('1 of 8 solved');
+    await click(findAll('button').find((button) => button.textContent === 'Show all 8'));
+    expect(links()).toHaveLength(8);
+  });
+
+  it('are not mentioned when there are none, and count what the browser solved without an account', async () => {
+    server.get('/api/users/:name', userProfile()).get('/api/users/:name/puzzles', []);
+    await openSite('/@/bob', { account: ALICE });
+    expect(pageText()).not.toContain('Puzzles from games');
+    await resetSite();
+    localStorage.setItem('ligungi.puzzlesSolved', JSON.stringify(['00000001']));
+    server.get('/api/users/:name', userProfile()).get('/api/users/:name/puzzles', [puzzle(0), puzzle(1)]);
+    await openSite('/@/bob');
+    expect(pageText()).toContain('1 of 2 solved');
   });
 });

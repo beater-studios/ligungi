@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  COLORS,
   AFTER_DRAFT,
   MODES,
   positionOptionsOf,
@@ -72,6 +73,9 @@ export const AnalysisPage = () => {
     const gameId = params.get('game');
     const fen = params.get('fen');
     const queryMode = params.get('mode') as Mode | null;
+    // The side shown on the board that led here, which may not be the player's own (they had turned it).
+    const side = COLORS.find((color) => color === params.get('color'));
+    if (side) setOrientation(side);
     // The Tools menu opens the import dialog through ?import.
     if (params.has('import')) setImporting(true);
     if (gameId) {
@@ -82,7 +86,7 @@ export const AnalysisPage = () => {
           local.reset(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
           setMode(game.mode);
           setSource(gameId);
-          if (game.you) setOrientation(game.you);
+          if (!side && game.you) setOrientation(game.you);
         })
         .catch((err: Error) => setError(err.message));
     } else if (fen) {

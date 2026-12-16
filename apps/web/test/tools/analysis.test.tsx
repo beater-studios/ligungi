@@ -97,6 +97,16 @@ describe('the analysis board', () => {
     expect(board.orientation).toBe('black');
   });
 
+  it('keeps the side of the board that led to it, also over the one the player had', async () => {
+    const fen = encodeURIComponent(toFen(initialPosition('beginner')));
+    await openSite(`/analysis?fen=${fen}&color=black`);
+    expect(board.orientation).toBe('black');
+    await resetSite();
+    server.get('/api/games/:id', gameView({ id: 'game0001', status: 'ended', outcome: { winner: 'black', reason: 'resign' }, you: 'black' }));
+    await openSite('/analysis?game=game0001&color=white', { account: ALICE });
+    expect(board.orientation).toBe('white');
+  });
+
   it('says why a game or a position from the address could not open', async () => {
     server.get('/api/games/:id', failure(404, 'gameNotFound', 'Game not found'));
     await openSite('/analysis?game=nogame01');

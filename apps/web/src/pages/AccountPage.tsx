@@ -1,18 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useState } from 'preact/hooks';
+import type { AccountLook, PlayerLook } from '@ligungi/protocol';
+import { useEffect, useState } from 'preact/hooks';
+import { api } from '../core/api.ts';
 import { useT } from '../i18n/index.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { SettingsShell, type SettingsSection } from '../prefs/SettingsShell.tsx';
 import { DeleteForm } from './account/DeleteForm.tsx';
 import { DiscordLink } from './account/DiscordLink.tsx';
+import { LookForm } from './account/LookForm.tsx';
 import { BlockedPlayers, PrivacySettings } from './account/Privacy.tsx';
 import { ProfileForm } from './account/ProfileForm.tsx';
 import { PasswordForm, Sessions, TwoFactorSettings } from './account/Security.tsx';
 
 export type AccountSection = Exclude<SettingsSection, 'settings'>;
+
+const NO_LOOK: PlayerLook = { emblem: null, title: null };
 
 /** The account's sections, one page each: profile, privacy, security, and the data and deletion of the account. */
 export const AccountPage = ({ section }: { section: AccountSection }) => {
@@ -21,6 +26,14 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
   const { user, loaded } = useStore(session);
   // Bumped to reload the list of devices after two-step setup signs the others out.
   const [sessionsVersion, setSessionsVersion] = useState(0);
+  const [look, setLook] = useState<AccountLook | null>(null);
+  useEffect(() => {
+    if (section !== 'profile' || !user) return;
+    api
+      .get<AccountLook>('/api/account/look')
+      .then(setLook)
+      .catch(() => {});
+  }, [section, user?.id]);
   const title = { profile: m.profile, privacy: m.privacy, security: m.security, data: m.data }[section];
   const aside =
     section === 'profile' && user ? (
@@ -38,7 +51,8 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
         </section>
       ) : section === 'profile' ? (
         <>
-          <ProfileForm />
+          {user && look && <LookForm name={user.name} saved={look} onSaved={setLook} />}
+          <ProfileForm look={look ?? NO_LOOK} />
           <DiscordLink />
         </>
       ) : section === 'privacy' ? (

@@ -161,4 +161,6 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   tooYoungForChat: 403,
   invalidChatSetting: 400,
   invalidPuzzleRanking: 400,
+  invalidEmblem: 400,
+  lookLocked: 403,
 };

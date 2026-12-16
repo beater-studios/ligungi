@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { toFen, type Color, type Move, type Position } from '@ligungi/engine';
-import { byoyomiState, type TimeControl } from '@ligungi/protocol';
+import { byoyomiState, type PlayerLook, type TimeControl } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatClock, useT } from '../i18n/index.ts';
@@ -12,6 +12,8 @@ import { prefs, updatePrefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
 import { playCountdown, playSound, speak } from '../sound.ts';
 import { BeginnerHint } from './BeginnerHint.tsx';
+import { PlayerEmblem } from '../emblems/Emblem.tsx';
+import { PlayerTitle } from '../players/Avatar.tsx';
 import { RankName } from '../players/Rank.tsx';
 import { BlindPanel, type BlindCommands } from '../blind/BlindPanel.tsx';
 import { BoardView, type BoardProps } from '../components/BoardView.tsx';
@@ -35,6 +37,8 @@ export interface RoundPlayer {
   readonly messages?: { readonly count: number; readonly open: () => void };
   /** Small text under the name, such as who made a computer opponent. */
   readonly byline?: string;
+  /** Their emblem and title; none without an account. */
+  readonly look?: PlayerLook | null;
 }
 
 export interface RoundClock {
@@ -176,20 +180,27 @@ export const ClockBox = ({ color, position, clock, turn }: { color: Color; posit
   );
 };
 
-/** A player row: initial, name, rating and first-player mark, with the turn or presence below; the clock shares the row. */
+/** A player row: emblem (or initial) with the color they play, name, rating and first-player mark, with the turn or presence below; the clock shares the row. */
 export const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPlayer; color: Color; position: 'top' | 'bottom'; myTurn?: boolean }) => {
   const t = useT();
   const presence = player.online === undefined ? null : player.online ? t.common.online : t.common.offline;
   return (
     <div class={`ruser-${position} ruser ligungi-ruser${myTurn ? ' ligungi-my-turn' : ''}`}>
-      <span
-        class={`ligungi-avatar ligungi-avatar--small ligungi-ruser__color--${color}${player.online ? ' ligungi-avatar--online' : ''}`}
-        role="img"
-        aria-label={t.colors[color]}
-        title={t.colors[color]}
-      >
-        {player.name.slice(0, 1).toUpperCase()}
-      </span>
+      {player.look ? (
+        <span class="ligungi-emblem-box" role="img" aria-label={t.colors[color]} title={t.colors[color]}>
+          <PlayerEmblem name={player.name} look={player.look} size={32} />
+          <i class={`ligungi-emblem-box__side ligungi-emblem-box__side--${color}`} />
+        </span>
+      ) : (
+        <span
+          class={`ligungi-avatar ligungi-avatar--small ligungi-ruser__color--${color}${player.online ? ' ligungi-avatar--online' : ''}`}
+          role="img"
+          aria-label={t.colors[color]}
+          title={t.colors[color]}
+        >
+          {player.name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
       <span class="ligungi-ruser__body">
         <span class="ligungi-ruser__name">
           {player.href ? (
@@ -216,6 +227,7 @@ export const UserBox = ({ player, color, position, myTurn = false }: { player: R
         </span>
         <span class="ligungi-ruser__line">
           <RankName rating={player.rating} provisional={player.provisional} class="ligungi-ruser__status ligungi-ruser__rank" />
+          <PlayerTitle look={player.look} />
           {player.byline && <span class="ligungi-ruser__status">{player.byline}</span>}
           {player.berserk && (
             <span class="ligungi-berserk-tag" data-icon={icons.Swords} title={t.arena.berserkTitle}>

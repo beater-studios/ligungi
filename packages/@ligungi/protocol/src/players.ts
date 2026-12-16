@@ -4,6 +4,7 @@
 import type { Color, Mode } from '@ligungi/engine';
 import type { GameCounts, GameSummary } from './games.ts';
 import type { Country, ProfileDetails } from './profile.ts';
+import type { AchievementView, PlayerLook } from './looks.ts';
 import type { UserRef } from './users.ts';
 
 export interface RatingView {
@@ -67,6 +68,8 @@ export interface UserProfile {
   /** Whether the viewer may start following this user (signed in, not themselves, allowed by them). */
   readonly canFollow: boolean;
   readonly details: ProfileDetails;
+  readonly look: PlayerLook;
+  readonly achievements: readonly AchievementView[];
   readonly playing: readonly GameSummary[];
   readonly recent: readonly GameSummary[];
 }
@@ -122,6 +125,7 @@ export interface ModeStanding {
 export interface OnlinePlayer {
   readonly user: UserRef;
   readonly country: Country | null;
+  readonly look: PlayerLook;
   /** Standing in each mode the player has rated games in. */
   readonly ratings: Readonly<Partial<Record<Mode, ModeStanding>>>;
   /** The game the player is in right now, if any. */

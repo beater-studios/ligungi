@@ -362,6 +362,7 @@ export class Lobby {
       user: player.userId ? { id: player.userId, name: player.name } : null,
       rating: stored ? Math.round(stored.rating) : null,
       provisional: stored ? stored.deviation > PROVISIONAL_DEVIATION : false,
+      look: player.userId ? this.#users.looks.look(player.userId) : null,
     };
   }
 

@@ -300,6 +300,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       provisional: p.provisional,
       ratingDiff: p.ratingDiff,
       online: p.online,
+      look: p.look,
       first: view.firstPlayer === color,
       berserk: view.berserk[color],
       ...(opponent === color && unread > 0 ? { messages: { count: unread, open: openChat } } : {}),

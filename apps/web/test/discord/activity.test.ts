@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ActivityHallView } from '@ligungi/protocol';
 import type { RoomSettings } from '../../src/discord/activity.ts';
+import { NO_LOOK } from '../support/fixtures.ts';
 
 /**
  * The site as a Discord Activity, with Discord's side played by a stand-in for its Embedded App SDK: it records the
@@ -197,7 +198,7 @@ describe('the Discord Activity', () => {
             partialBetrayal: false,
             randomFirst: false,
           },
-          challenger: { name: 'bob', user: { id: 'id-bob', name: 'bob' }, rating: 1600, provisional: false },
+          challenger: { name: 'bob', user: { id: 'id-bob', name: 'bob' }, rating: 1600, provisional: false, look: NO_LOOK },
           mine: false,
         },
       ],

@@ -8,6 +8,7 @@ import {
   PROFILE_SITES,
   profileLinkName,
   type Country,
+  type PlayerLook,
   type ProfileDetails,
   type ProfileSite,
 } from '@ligungi/protocol';
@@ -15,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
+import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
 import { Flag } from '../../players/Flag.tsx';
 import { SiteIcon } from '../../players/ProfileAbout.tsx';
 import { Field, SaveBar, Select } from '../../components/ui.tsx';
@@ -27,17 +29,30 @@ type LinkDrafts = Record<ProfileSite, string>;
 const drafts = (details: ProfileDetails): LinkDrafts => Object.fromEntries(PROFILE_SITES.map((site) => [site, details.links[site] ?? ''])) as LinkDrafts;
 
 /** What the profile's card will show, redrawn as the player types. Decoration: the form says the same in words. */
-const Preview = ({ name, bio, country, sites }: { name: string; bio: string; country: Country | null; sites: readonly ProfileSite[] }) => {
+const Preview = ({
+  name,
+  look,
+  bio,
+  country,
+  sites,
+}: {
+  name: string;
+  look: PlayerLook;
+  bio: string;
+  country: Country | null;
+  sites: readonly ProfileSite[];
+}) => {
   const t = useT();
   return (
     <div class="ligungi-profile-form__preview" aria-hidden="true">
       <p class="ligungi-profile-form__preview-title">{t.account.previewTitle}</p>
       <div class="ligungi-card">
         <div class="ligungi-profile-form__preview-who">
-          <span class="ligungi-avatar ligungi-avatar--large">{name.charAt(0).toUpperCase()}</span>
+          <Avatar name={name} look={look} size="large" />
           <strong>
             {name} <Flag country={country} />
           </strong>
+          <PlayerTitle look={look} />
           {country && <span>{countryName(t, country)}</span>}
         </div>
         <div class="ligungi-profile-form__preview-about">
@@ -62,7 +77,7 @@ const Preview = ({ name, bio, country, sites }: { name: string; bio: string; cou
  * another is added from a list; each link is only the name on that site, typed after the fixed part of its address,
  * so a profile can only point to the listed sites.
  */
-export const ProfileForm = () => {
+export const ProfileForm = ({ look }: { readonly look: PlayerLook }) => {
   const t = useT();
   const { user } = useStore(session);
   const [saved, setSaved] = useState<ProfileDetails | null>(null);
@@ -249,7 +264,7 @@ export const ProfileForm = () => {
         />
       </div>
 
-      {user && <Preview name={user.name} bio={bio} country={country} sites={shown.filter((site) => links[site].trim() && !invalid(site))} />}
+      {user && <Preview name={user.name} look={look} bio={bio} country={country} sites={shown.filter((site) => links[site].trim() && !invalid(site))} />}
     </form>
   );
 };

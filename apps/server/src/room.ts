@@ -27,6 +27,7 @@ import {
   type GameStatus,
   type GameSummary,
   type GameView,
+  type PlayerLook,
   type PlayerView,
   type TimeControl,
 } from '@ligungi/protocol';
@@ -82,6 +83,7 @@ export interface RoomHooks {
   readonly claimAfterMs: number;
   /** How long a game without a clock or days per move waits for a move before an absent guest's game is aborted. */
   readonly abandonAfterMs?: number;
+  readonly look: (userId: string) => PlayerLook;
   /** Something visible changed: broadcast and persist. */
   readonly onChange: (room: GameRoom) => void;
   /** The game just ended (not aborted): update ratings before the final broadcast. */
@@ -701,6 +703,7 @@ export class GameRoom {
       provisional: seat.provisional,
       ratingDiff: seat.ratingDiff,
       online: this.#absentSince[color] === null,
+      look: seat.userId ? this.#hooks.look(seat.userId) : null,
     };
   }
 

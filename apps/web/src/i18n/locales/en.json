@@ -214,7 +214,9 @@
     "ageCheckRequired": "Enter your date of birth to use the chat.",
     "tooYoungForChat": "You need to be 18 or older to use the chat, so it is now off in your account. If the date was wrong, you can turn it on again on the Account page.",
     "invalidChatSetting": "Invalid chat option.",
-    "invalidPuzzleRanking": "Invalid puzzle ranking option."
+    "invalidPuzzleRanking": "Invalid puzzle ranking option.",
+    "invalidEmblem": "Invalid emblem or title.",
+    "lookLocked": "That item is not unlocked yet."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -387,7 +389,7 @@
   "account": {
     "menu": {
       "profile": "Profile",
-      "profileHint": "Country, bio and links",
+      "profileHint": "Emblem, bio and links",
       "settingsHint": "Display and play",
       "privacy": "Privacy",
       "privacyHint": "Challenges, followers and chat",
@@ -2360,6 +2362,148 @@
     },
     "sheetLink": "Print the quick reference"
   },
+  "emblem": {
+    "title": "Emblem and title",
+    "intro": "Your emblem stands beside your name on your profile, in your games and on the players page.",
+    "symbol": "Symbol",
+    "color": "Color",
+    "pattern": "Background",
+    "frame": "Frame",
+    "locked": "{name}. Locked: {how}",
+    "titleLabel": "Title beside your name",
+    "noTitle": "None",
+    "titleHelp": "Each achievement gives a title.",
+    "shuffle": "Shuffle",
+    "reset": "Back to the first one",
+    "save": "Save emblem and title",
+    "saved": "Emblem and title saved.",
+    "seeAchievements": "See the achievements and what each one unlocks",
+    "symbols": {
+      "fox": "Fox",
+      "tiger": "Tiger",
+      "owl": "Owl",
+      "rabbit": "Rabbit",
+      "cat": "Cat",
+      "crane": "Crane",
+      "carp": "Carp",
+      "turtle": "Turtle",
+      "butterfly": "Butterfly",
+      "dragonfly": "Dragonfly",
+      "wave": "Wave",
+      "moon": "Moon",
+      "mountain": "Mountain",
+      "bamboo": "Bamboo",
+      "pine": "Pine",
+      "blossom": "Cherry blossom",
+      "ginkgo": "Ginkgo leaf",
+      "snow": "Snowflake",
+      "kitsune": "Kitsune mask",
+      "oni": "Oni mask",
+      "tengu": "Tengu mask",
+      "noh": "Noh mask",
+      "fan": "Fan",
+      "lantern": "Lantern",
+      "bell": "Bell",
+      "umbrella": "Umbrella",
+      "kettle": "Kettle",
+      "daruma": "Daruma",
+      "beetle": "Beetle",
+      "flame": "Flame",
+      "dragon": "Dragon",
+      "phoenix": "Phoenix"
+    },
+    "colors": {
+      "indigo": "Indigo",
+      "carmine": "Carmine",
+      "moss": "Moss",
+      "plum": "Plum",
+      "charcoal": "Charcoal",
+      "teal": "Teal",
+      "sand": "Sand",
+      "rose": "Rose",
+      "sky": "Sky",
+      "saffron": "Saffron",
+      "gold": "Gold",
+      "night": "Night"
+    },
+    "patterns": {
+      "plain": "Plain",
+      "waves": "Waves",
+      "stars": "Stars",
+      "scales": "Scales",
+      "checks": "Checks",
+      "rings": "Rings"
+    },
+    "frames": {
+      "plain": "Plain",
+      "double": "Double",
+      "braided": "Braided",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold"
+    }
+  },
+  "achievements": {
+    "title": "Achievements",
+    "count": "{earned} of {total}",
+    "intro": "Each one gives a title and unlocks something for your emblem. Only rated games count.",
+    "choose": "Choose your emblem and title",
+    "reward": "Unlocks: {reward}",
+    "locked": "Not earned yet",
+    "game": "See the game",
+    "list": {
+      "arenaChampion": {
+        "title": "Arena Champion",
+        "how": "Win an Arena.",
+        "reward": "the gold frame, and the Gold color until the next Arena"
+      },
+      "arenaSecond": {
+        "title": "Arena Runner-up",
+        "how": "Finish an Arena in second place, with 8 players or more.",
+        "reward": "the silver frame"
+      },
+      "arenaThird": {
+        "title": "Arena Podium",
+        "how": "Finish an Arena in third place, with 8 players or more.",
+        "reward": "the bronze frame"
+      },
+      "seasonChampion": {
+        "title": "Season Champion",
+        "how": "Finish an Arena season in first place.",
+        "reward": "the Phoenix symbol"
+      },
+      "unstoppable": {
+        "title": "Unstoppable",
+        "how": "Win 5 games in a row in the same Arena.",
+        "reward": "the Flame symbol"
+      },
+      "dragon": {
+        "title": "Dragon",
+        "how": "Reach 1 dan in any mode.",
+        "reward": "the Dragon symbol"
+      },
+      "giantSlayer": {
+        "title": "Giant Slayer",
+        "how": "Beat someone rated 200 points or more above you, both with established ratings.",
+        "reward": "the Beetle symbol"
+      },
+      "traitor": {
+        "title": "Traitor",
+        "how": "Win a game in which you used betrayal.",
+        "reward": "the braided frame"
+      },
+      "shadow": {
+        "title": "Shadow",
+        "how": "Give mate with the Ninja.",
+        "reward": "the Night color"
+      },
+      "steady": {
+        "title": "Steady",
+        "how": "Establish your rating in any mode.",
+        "reward": "the double frame"
+      }
+    }
+  },
   "notices": {
     "unread": "Unread",
     "title": "Notices",
@@ -2378,6 +2522,7 @@
     "arenaResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena.",
     "arenaTrophy": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena and won a trophy.",
     "seasonChampion": "You're the champion of {season}! The season trophy is on your profile.",
+    "achievement": "You earned the {title} achievement. Its title and what it unlocked are on your account page.",
     "scheduledJoined": "{name} signed up for your scheduled game.",
     "scheduledLeft": "{name} left your scheduled game. It is open again.",
     "scheduledCanceled": "{name} cancelled the scheduled game you signed up for.",

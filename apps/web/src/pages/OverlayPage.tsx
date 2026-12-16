@@ -48,6 +48,7 @@ const OverlayGame = ({ id, name, coordinates }: { id: string; name: string; coor
       rating: p.rating,
       provisional: p.provisional,
       ratingDiff: p.ratingDiff,
+      look: p.look,
       first: view.firstPlayer === color,
       berserk: view.berserk[color],
     };

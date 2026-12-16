@@ -11,6 +11,7 @@ import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
 import { ruleTags, speedText, useT } from '../i18n/index.ts';
+import { Avatar } from '../players/Avatar.tsx';
 import { RankTag } from '../players/Rank.tsx';
 import { attendanceText, icsFile, icsHref } from '../scheduled/scheduled.ts';
 
@@ -20,9 +21,7 @@ const Seat = ({ player }: { player: ScheduledPlayer | null }) => {
   const attendance = attendanceText(t, player);
   return (
     <li class="ligungi-scheduled__seat">
-      <span class="ligungi-avatar" aria-hidden="true">
-        {player.name.slice(0, 1).toUpperCase()}
-      </span>
+      <Avatar name={player.name} look={player.look} />
       <span class="ligungi-scheduled__who">
         <span class="ligungi-scheduled__name">
           <a href={`/@/${player.name}`}>{player.name}</a>

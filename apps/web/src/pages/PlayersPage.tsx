@@ -6,6 +6,7 @@ import { RATING_BAND, type OnlinePlayer, type PlayersView } from '@ligungi/proto
 import { useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { CreateGame } from '../game/CreateGame.tsx';
+import { PlayerEmblem } from '../emblems/Emblem.tsx';
 import { Flag } from '../players/Flag.tsx';
 import { RatingChart } from '../players/RatingChart.tsx';
 import { Checkbox, Select } from '../components/ui.tsx';
@@ -38,6 +39,7 @@ const OnlineRow = ({ player, mode, me, onChallenge }: { player: OnlinePlayer; mo
   return (
     <li class={`ligungi-online-row${player.playing ? ' ligungi-online-row--playing' : ''}`}>
       <span class="ligungi-online-row__player">
+        <PlayerEmblem name={player.user.name} look={player.look} size={26} />
         <a class="user-link online" href={`/@/${player.user.name}`}>
           <i class="line" />
           {player.user.name}

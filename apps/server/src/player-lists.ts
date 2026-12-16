@@ -136,6 +136,7 @@ export const createPlayerLists = ({
       .map((user) => ({
         user: { id: user.id, name: user.name },
         country: user.country,
+        look: users.looks.look(user.id),
         ratings: Object.fromEntries(
           (ratings.get(user.id) ?? []).map((entry) => [
             entry.mode,

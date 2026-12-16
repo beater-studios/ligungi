@@ -12,7 +12,9 @@ import {
   type AfterDraft,
   type Color,
   type Mode,
+  type Move,
   type Outcome,
+  type Position,
   type Role,
 } from '@ligungi/engine';
 import {
@@ -137,6 +139,26 @@ export interface GameExport {
 export const rowOutcome = (row: GameRow): Outcome | null => {
   if (row.status !== 'ended' || !row.reason) return null;
   return row.winner ? ({ winner: row.winner, reason: row.reason } as Outcome) : ({ winner: null, reason: row.reason } as Outcome);
+};
+
+/** A stored game move by move. Its moves were checked when they were played, so they are only applied, which is far faster. */
+export const replayRow = (row: GameRow): { readonly moves: Move[]; readonly positions: Position[] } => {
+  const positions = [
+    initialPosition(row.mode, row.first_player, {
+      freeDraft: row.free_draft === 1,
+      doneWithLast: row.done_with_last === 1,
+      fullDraft: row.full_draft === 1,
+      afterDraft: row.after_draft,
+      partialBetrayal: row.partial_betrayal === 1,
+    }),
+  ];
+  const moves = (row.moves ? row.moves.split(' ') : []).map((text) => {
+    const move = parseMove(text);
+    if (!move) throw new Error(`cannot read move ${text} of game ${row.id}`);
+    positions.push(applyMove(positions[positions.length - 1]!, move));
+    return move;
+  });
+  return { moves, positions };
 };
 
 export const seatFrom = (row: GameRow, color: Color): Seat => ({
@@ -624,6 +646,16 @@ export class GameHistory {
     return result;
   }
 
+  /** A player's finished rated games against another account, oldest first, the voided ones left out. */
+  ratedGames(userId: string): GameRow[] {
+    return this.#db
+      .prepare(
+        `select * from games where status = 'ended' and rated = 1 and voided = 0 and (white_user = ?1 or black_user = ?1)
+         and white_user is not null and black_user is not null order by ended_at`,
+      )
+      .all(userId) as unknown as GameRow[];
+  }
+
   /**
    * The summary of a game not held in memory (a finished one) straight from its row. Its moves were checked when they
    * were played, so they are applied as stored: rebuilding the room would generate the legal moves again at every ply,
@@ -632,19 +664,8 @@ export class GameHistory {
   summaryOf(row: GameRow): GameSummary {
     const cached = this.#room(row.id);
     if (cached) return cached.summary();
-    const moves = row.moves ? row.moves.split(' ') : [];
-    let position = initialPosition(row.mode, row.first_player, {
-      freeDraft: row.free_draft === 1,
-      doneWithLast: row.done_with_last === 1,
-      fullDraft: row.full_draft === 1,
-      afterDraft: row.after_draft,
-      partialBetrayal: row.partial_betrayal === 1,
-    });
-    for (const text of moves) {
-      const move = parseMove(text);
-      if (!move) throw new Error(`cannot read move ${text} of game ${row.id}`);
-      position = applyMove(position, move);
-    }
+    const { moves, positions } = replayRow(row);
+    const position = positions[positions.length - 1]!;
     const player = (color: Color) => {
       const seat = seatFrom(row, color);
       return {

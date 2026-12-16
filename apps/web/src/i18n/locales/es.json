@@ -214,7 +214,9 @@
     "ageCheckRequired": "Indica tu fecha de nacimiento para usar el chat.",
     "tooYoungForChat": "Necesitas tener 18 años o más para usar el chat, así que se ha desactivado en tu cuenta. Si la fecha era incorrecta, puedes volver a activarlo en la página Cuenta.",
     "invalidChatSetting": "Opción de chat no válida.",
-    "invalidPuzzleRanking": "Opción de la clasificación de puzzles no válida."
+    "invalidPuzzleRanking": "Opción de la clasificación de puzzles no válida.",
+    "invalidEmblem": "Emblema o título no válido.",
+    "lookLocked": "Ese elemento aún no está desbloqueado."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -387,7 +389,7 @@
   "account": {
     "menu": {
       "profile": "Perfil",
-      "profileHint": "País, bio y enlaces",
+      "profileHint": "Emblema, bio y enlaces",
       "settingsHint": "Apariencia y juego",
       "privacy": "Privacidad",
       "privacyHint": "Desafíos, seguidores y chat",
@@ -2360,6 +2362,148 @@
     },
     "sheetLink": "Imprimir la guía rápida"
   },
+  "emblem": {
+    "title": "Emblema y título",
+    "intro": "Tu emblema aparece junto a tu nombre en tu perfil, en las partidas y en la página de jugadores.",
+    "symbol": "Símbolo",
+    "color": "Color",
+    "pattern": "Fondo",
+    "frame": "Marco",
+    "locked": "{name}. Bloqueado: {how}",
+    "titleLabel": "Título junto a tu nombre",
+    "noTitle": "Ninguno",
+    "titleHelp": "Cada logro da un título.",
+    "shuffle": "Al azar",
+    "reset": "Volver al inicial",
+    "save": "Guardar emblema y título",
+    "saved": "Emblema y título guardados.",
+    "seeAchievements": "Ver los logros y lo que desbloquea cada uno",
+    "symbols": {
+      "fox": "Zorro",
+      "tiger": "Tigre",
+      "owl": "Búho",
+      "rabbit": "Conejo",
+      "cat": "Gato",
+      "crane": "Grulla",
+      "carp": "Carpa",
+      "turtle": "Tortuga",
+      "butterfly": "Mariposa",
+      "dragonfly": "Libélula",
+      "wave": "Ola",
+      "moon": "Luna",
+      "mountain": "Montaña",
+      "bamboo": "Bambú",
+      "pine": "Pino",
+      "blossom": "Flor de cerezo",
+      "ginkgo": "Hoja de ginkgo",
+      "snow": "Copo de nieve",
+      "kitsune": "Máscara de kitsune",
+      "oni": "Máscara de oni",
+      "tengu": "Máscara de tengu",
+      "noh": "Máscara noh",
+      "fan": "Abanico",
+      "lantern": "Farol",
+      "bell": "Cascabel",
+      "umbrella": "Paraguas",
+      "kettle": "Tetera",
+      "daruma": "Daruma",
+      "beetle": "Escarabajo",
+      "flame": "Llama",
+      "dragon": "Dragón",
+      "phoenix": "Fénix"
+    },
+    "colors": {
+      "indigo": "Índigo",
+      "carmine": "Carmín",
+      "moss": "Musgo",
+      "plum": "Ciruela",
+      "charcoal": "Carbón",
+      "teal": "Petróleo",
+      "sand": "Arena",
+      "rose": "Rosa",
+      "sky": "Cielo",
+      "saffron": "Azafrán",
+      "gold": "Oro",
+      "night": "Noche"
+    },
+    "patterns": {
+      "plain": "Liso",
+      "waves": "Olas",
+      "stars": "Estrellas",
+      "scales": "Escamas",
+      "checks": "Cuadros",
+      "rings": "Anillos"
+    },
+    "frames": {
+      "plain": "Simple",
+      "double": "Doble",
+      "braided": "Trenzado",
+      "bronze": "Bronce",
+      "silver": "Plata",
+      "gold": "Oro"
+    }
+  },
+  "achievements": {
+    "title": "Logros",
+    "count": "{earned} de {total}",
+    "intro": "Cada uno da un título y desbloquea algo para tu emblema. Solo cuentan las partidas puntuadas.",
+    "choose": "Elegir emblema y título",
+    "reward": "Desbloquea: {reward}",
+    "locked": "Aún sin conseguir",
+    "game": "Ver la partida",
+    "list": {
+      "arenaChampion": {
+        "title": "Campeón de la Arena",
+        "how": "Gana una Arena.",
+        "reward": "el marco de oro, y el color Oro hasta la próxima Arena"
+      },
+      "arenaSecond": {
+        "title": "Subcampeón de la Arena",
+        "how": "Termina una Arena en segundo lugar, con 8 jugadores o más.",
+        "reward": "el marco de plata"
+      },
+      "arenaThird": {
+        "title": "Podio de la Arena",
+        "how": "Termina una Arena en tercer lugar, con 8 jugadores o más.",
+        "reward": "el marco de bronce"
+      },
+      "seasonChampion": {
+        "title": "Campeón de la temporada",
+        "how": "Termina una temporada de la Arena en primer lugar.",
+        "reward": "el símbolo Fénix"
+      },
+      "unstoppable": {
+        "title": "Imparable",
+        "how": "Gana 5 partidas seguidas en la misma Arena.",
+        "reward": "el símbolo Llama"
+      },
+      "dragon": {
+        "title": "Dragón",
+        "how": "Llega a 1 dan en cualquier modo.",
+        "reward": "el símbolo Dragón"
+      },
+      "giantSlayer": {
+        "title": "Matagigantes",
+        "how": "Vence a alguien con 200 puntos de rating o más por encima de ti, ambos con rating establecido.",
+        "reward": "el símbolo Escarabajo"
+      },
+      "traitor": {
+        "title": "Traidor",
+        "how": "Gana una partida en la que usaste la traición.",
+        "reward": "el marco trenzado"
+      },
+      "shadow": {
+        "title": "Sombra",
+        "how": "Da el mate con el Ninja.",
+        "reward": "el color Noche"
+      },
+      "steady": {
+        "title": "Firme",
+        "how": "Establece tu rating en cualquier modo.",
+        "reward": "el marco doble"
+      }
+    }
+  },
   "notices": {
     "unread": "No leído",
     "title": "Avisos",
@@ -2378,6 +2522,7 @@
     "arenaResult": "Terminaste en el puesto {place}.º de {players} en la Arena semanal.",
     "arenaTrophy": "Terminaste en el puesto {place}.º de {players} en la Arena semanal y ganaste un trofeo.",
     "seasonChampion": "¡Eres el campeón de la temporada: {season}! El trofeo está en tu perfil.",
+    "achievement": "Ganaste el logro {title}. El título y lo que desbloqueó están en la página de tu cuenta.",
     "scheduledJoined": "{name} se inscribió en tu partida programada.",
     "scheduledLeft": "{name} dejó tu partida programada. Vuelve a estar abierta.",
     "scheduledCanceled": "{name} canceló la partida programada en la que te inscribiste.",

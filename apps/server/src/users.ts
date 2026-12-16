@@ -13,6 +13,7 @@ import {
   type UserRef,
 } from '@ligungi/protocol';
 import type { Db } from './db.ts';
+import { Looks } from './looks.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, type Rating } from './glicko.ts';
 import { randomId } from './ids.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
@@ -57,6 +58,8 @@ export class Users {
   readonly social: Social;
   readonly rankings: Rankings;
   readonly training: Training;
+  /** Their emblems, titles and achievements. */
+  readonly looks: Looks;
 
   constructor(db: Db, now: () => number) {
     this.#db = db;
@@ -64,6 +67,7 @@ export class Users {
     this.social = new Social(db, now);
     this.rankings = new Rankings(db, now);
     this.training = new Training(db, now);
+    this.looks = new Looks(db);
   }
 
   create(username: string, passwordHash: string): UserRecord | undefined {
@@ -102,6 +106,8 @@ export class Users {
       this.#db.exec('rollback');
       throw error;
     }
+    // The emblem of a player who chose none comes from their name.
+    this.looks.refresh(userId);
     return true;
   }
 
@@ -185,6 +191,7 @@ export class Users {
       this.#db.prepare('update arena_pairings set black_user = null where black_user = ?').run(userId);
       this.#db.prepare('delete from users where id = ?').run(userId);
       this.#db.exec('commit');
+      this.looks.refresh();
     } catch (error) {
       this.#db.exec('rollback');
       throw error;

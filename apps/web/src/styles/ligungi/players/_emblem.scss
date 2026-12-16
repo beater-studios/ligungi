@@ -1,0 +1,229 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== Player emblems, titles and achievements (emblems/Emblem.tsx, players/Avatar.tsx, players/ProfileAchievements.tsx) ===== */
+// The symbol's color comes as the text color and the background's as `--emblem-ground`.
+.ligungi-emblem {
+  display: block;
+  flex: none;
+
+  .f,
+  .b {
+    stroke: none;
+  }
+
+  .f,
+  .pf {
+    fill: currentColor;
+  }
+
+  .b {
+    fill: var(--emblem-ground);
+  }
+
+  .fs,
+  .bs,
+  .ps {
+    fill: none;
+  }
+
+  .fs,
+  .bs {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fs,
+  .ps {
+    stroke: currentColor;
+  }
+
+  .bs {
+    stroke: var(--emblem-ground);
+  }
+
+  .ps {
+    stroke-width: 1.1;
+    opacity: 0.24;
+  }
+
+  .pf {
+    opacity: 0.13;
+  }
+}
+
+.ligungi-emblem-box {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+
+  &.ligungi-avatar--online::after {
+    content: '';
+    position: absolute;
+    right: -4%;
+    bottom: -4%;
+    width: 20%;
+    height: 20%;
+    border-radius: 50%;
+    background: $c-good;
+    box-shadow: 0 0 0 3px $c-bg-box;
+  }
+
+  // In a game, the color the player has, as a small disc over the corner.
+  &__side {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid $c-bg-zebra;
+    border-radius: 50%;
+
+    &--white {
+      background: #f3eee6;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+
+    &--black {
+      background: #232323;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+  }
+}
+
+// Titles and leaderboard places, readable on every box of both themes.
+:root {
+  --ligungi-gold-text: hsl(40 75% 60%);
+}
+
+html.light {
+  --ligungi-gold-text: hsl(34 90% 26%);
+}
+
+.ligungi-title {
+  color: var(--ligungi-gold-text);
+  white-space: nowrap;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+// A long title moves to a line of its own instead of breaking in two.
+.ligungi-ruser__line {
+  flex-wrap: wrap;
+  row-gap: 0;
+
+  .ligungi-title {
+    font-size: 0.8em;
+  }
+
+  .ligungi-ruser__status {
+    white-space: nowrap;
+  }
+}
+
+.ligungi-online-row__player .ligungi-emblem {
+  align-self: center;
+}
+
+.ligungi-achievements {
+  padding: 1.1rem 1.25rem;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+
+    span {
+      color: $c-font-dim;
+    }
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem 1.5rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    > span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.35;
+    }
+
+    strong {
+      color: $c-font-clear;
+    }
+
+    small {
+      color: $c-font-dim;
+    }
+  }
+
+  .is-locked .ligungi-emblem {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+}
+
+/* ===== The emblem and title form (pages/account/LookForm.tsx) ===== */
+.ligungi-look {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+    margin-block: 0.75rem 1.25rem;
+  }
+
+  &__who {
+    flex: 1 1 16rem;
+    min-width: 0;
+
+    strong {
+      display: block;
+      color: $c-font-clear;
+      font-size: 1.35rem;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin: 0.35rem 0 0.75rem;
+      color: $c-font-dim;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__title {
+    max-width: 22rem;
+  }
+}

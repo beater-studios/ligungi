@@ -167,6 +167,57 @@ export const OptionCards = <T,>({ name, legend, value, options, onChange, help, 
   </fieldset>
 );
 
+export interface SwatchOption<T> {
+  readonly value: T;
+  /** Read aloud and shown on hover; a locked one also says how to unlock it. */
+  readonly label: string;
+  readonly swatch: ComponentChildren;
+  readonly locked?: boolean;
+}
+
+interface SwatchesProps<T> {
+  /** Shared `name` of the inputs, also the prefix of their ids (`${name}-${value}`). */
+  readonly name: string;
+  readonly legend: ComponentChildren;
+  readonly value: T;
+  readonly options: readonly SwatchOption<T>[];
+  readonly onChange: (value: T) => void;
+}
+
+/** One choice among many small pictures: native radio inputs, with a padlock over the ones that cannot be picked yet. */
+export const Swatches = <T,>({ name, legend, value, options, onChange }: SwatchesProps<T>) => (
+  <fieldset class="ligungi-swatches">
+    <legend class="ligungi-choice__legend">{legend}</legend>
+    <div class="ligungi-swatches__options">
+      {options.map((option) => {
+        const id = `${name}-${String(option.value)}`;
+        const checked = option.value === value;
+        return (
+          <label key={id} for={id} class={`ligungi-swatches__option${checked ? ' is-checked' : ''}${option.locked ? ' is-locked' : ''}`} title={option.label}>
+            <input
+              class="ligungi-choice__input"
+              type="radio"
+              id={id}
+              name={name}
+              checked={checked}
+              disabled={option.locked}
+              aria-label={option.label}
+              onChange={() => onChange(option.value)}
+            />
+            {option.swatch}
+            {option.locked && (
+              <svg class="ligungi-swatches__lock" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                <circle cx="9" cy="9" r="9" />
+                <path d="M5.5 8h7v5h-7zM7 8V6.2a2 2 0 0 1 4 0V8" />
+              </svg>
+            )}
+          </label>
+        );
+      })}
+    </div>
+  </fieldset>
+);
+
 interface SliderProps<T> {
   readonly id: string;
   readonly label: ComponentChildren;

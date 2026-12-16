@@ -29,6 +29,7 @@ const reasonOf = (value: unknown): string => {
 /** Reports, and what moderators do: reports, the log, sanctions, voided games and studies. */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
   const {
+    achievements,
     chats,
     closeSessionSockets,
     closeUserSockets,
@@ -270,6 +271,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const room = games.voidGame(ctx.params.id!);
       if (room === 'gameNotFound') throw new HttpError('gameNotFound');
       if (room === 'gameNotVoidable') throw new HttpError('gameNotVoidable');
+      achievements.gameVoided(room);
       moderation.log('void', moderator.name, null, text, room.id);
       for (const seat of Object.values(room.seats)) if (seat.userId) notice(seat.userId, 'gameVoided', { ref: room.id });
       publishGame(room);

@@ -71,7 +71,7 @@ describe('the streaming overlay', () => {
     await settle();
     expect(server.sent('sub')).toContainEqual({ t: 'sub', topic: 'game:live0002' });
     expect(find('.ruser-bottom').textContent).toContain('bob');
-    expect(find('.ruser-bottom .ligungi-ruser__color--white')).not.toBeNull();
+    expect(find('.ruser-bottom .ligungi-emblem-box__side--white')).not.toBeNull();
   });
 
   it('shows or hides the coordinates as its address says', async () => {

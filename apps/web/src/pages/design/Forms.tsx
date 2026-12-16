@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useState } from 'preact/hooks';
+import { EmblemPicture } from '../../emblems/Emblem.tsx';
 import { SiteIcon } from '../../players/ProfileAbout.tsx';
 import { QrCode } from '../../components/QrCode.tsx';
 import {
@@ -17,6 +18,7 @@ import {
   SettingRow,
   Slider,
   SubmitButton,
+  Swatches,
   Toggle,
 } from '../../components/ui.tsx';
 import { Example, Section } from './parts.tsx';
@@ -30,6 +32,7 @@ export const FormsSection = () => {
   const [checked, setChecked] = useState(true);
   const [choice, setChoice] = useState<'white' | 'random' | 'black'>('random');
   const [level, setLevel] = useState(2);
+  const [swatch, setSwatch] = useState<'fox' | 'owl' | 'dragon'>('fox');
   const [dirty, setDirty] = useState(true);
   return (
     <Section id="forms" title="Forms" note="components/ui.tsx">
@@ -70,6 +73,18 @@ export const FormsSection = () => {
         </Field>
         <Checkbox id="ds-check" checked={checked} onChange={setChecked} label="Checkbox" help="Optional help, aligned with the label." />
         <Checkbox id="ds-check-off" checked={false} onChange={() => {}} label="Disabled checkbox" disabled />
+        <Swatches
+          name="ds-swatch"
+          legend="Swatches: one choice among many small pictures, some locked"
+          value={swatch}
+          options={(['fox', 'owl', 'dragon'] as const).map((symbol) => ({
+            value: symbol,
+            label: symbol,
+            swatch: <EmblemPicture emblem={{ symbol, color: 'indigo', pattern: 'plain', frame: 'plain' }} size={44} />,
+            locked: symbol === 'dragon',
+          }))}
+          onChange={setSwatch}
+        />
         <Field label="RadioGroup">
           <RadioGroup
             name="ds-color"

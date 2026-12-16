@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { opposite, type Color } from '@ligungi/engine';
-import { NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
+import { ACHIEVEMENTS, NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { seasonLabel } from '../arena/arena.ts';
 import { formatClock, getT, playerName, settingsText, type Messages } from '../i18n/index.ts';
 import { notify } from '../notify.ts';
@@ -19,6 +19,11 @@ export const turns = createStore<readonly GameSummary[]>([]);
 
 /** What the server recorded for the signed-in user while they were away or looking elsewhere: followers and moderation. */
 export const notices = createStore<readonly NoticeView[]>([]);
+
+const achievementTitle = (t: Messages, subject: string): string => {
+  const id = ACHIEVEMENTS.find((value) => value === subject);
+  return id ? t.achievements.list[id].title : '';
+};
 
 export const noticeText = (t: Messages, notice: NoticeView): string => {
   const n = t.notices;
@@ -49,6 +54,8 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
       return subject ? n.chatSuspended(Number(subject)) : n.chatSuspendedForever;
     case 'seasonChampion':
       return n.seasonChampion(seasonLabel(getT(), subject));
+    case 'achievement':
+      return n.achievement(achievementTitle(t, subject));
     case 'scheduledJoined':
     case 'scheduledLeft':
     case 'scheduledCanceled':
@@ -66,19 +73,21 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
   }
 };
 
-/** The player or study a notice names, shown in bold. */
-export const noticeName = (notice: NoticeView): string | null =>
+/** The player, study or achievement a notice names, shown in bold. */
+export const noticeName = (t: Messages, notice: NoticeView): string | null =>
   notice.kind === 'follow' || (notice.kind.startsWith('scheduled') && notice.kind !== 'scheduledNoShow')
     ? notice.actor
     : notice.kind === 'chatSuspended'
       ? null
-      : notice.subject;
+      : notice.kind === 'achievement'
+        ? achievementTitle(t, notice.subject ?? '')
+        : notice.subject;
 
 /** The page a notice is about, when there is one to open. */
 export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'follow') return notice.actor ? `/@/${notice.actor}` : null;
   if (notice.kind === 'renamed') return notice.subject ? `/@/${notice.subject}` : null;
-  if (notice.kind === 'profileCleared') return '/account';
+  if (notice.kind === 'profileCleared' || notice.kind === 'achievement') return '/account';
   if (notice.kind === 'gameVoided') return notice.ref ? `/${notice.ref}` : null;
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
     return notice.ref ? `/study/${notice.ref}` : null;

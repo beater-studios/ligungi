@@ -5,7 +5,7 @@
 import { TIME_PRESETS, type DiscordLinkView, type LobbyView, type ScheduledGameView, type SeekView } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit } from '../support/site.tsx';
-import { ALICE, BOB } from '../support/fixtures.ts';
+import { ALICE, BOB, NO_LOOK } from '../support/fixtures.ts';
 
 beforeEach(async () => {
   await resetSite();
@@ -115,7 +115,7 @@ describe('joining a game posted on Discord', () => {
       partialBetrayal: false,
       randomFirst: false,
     },
-    player: { name: 'bob', user: BOB, rating: 1600, provisional: false },
+    player: { name: 'bob', user: BOB, rating: 1600, provisional: false, look: NO_LOOK },
     mine: false,
     createdAt: 0,
     ...overrides,

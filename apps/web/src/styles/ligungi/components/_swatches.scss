@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== Swatches (components/ui.tsx): one choice among many small pictures ===== */
+.ligungi-swatches {
+  margin: 0 0 1.1rem;
+  padding: 0;
+  border: 0;
+
+  &__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  &__option {
+    position: relative;
+    display: inline-flex;
+    padding: 3px;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $c-border;
+    }
+
+    &.is-checked {
+      border-color: $c-primary;
+    }
+
+    &:focus-within {
+      outline: 2px solid $c-primary;
+      outline-offset: 2px;
+    }
+
+    &.is-locked {
+      border-color: transparent;
+      cursor: not-allowed;
+
+      > svg:not(.ligungi-swatches__lock) {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  &__lock {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+
+    circle {
+      fill: $c-bg-box;
+    }
+
+    path {
+      fill: none;
+      stroke: $c-font;
+      stroke-linejoin: round;
+      stroke-width: 1.5;
+    }
+  }
+}

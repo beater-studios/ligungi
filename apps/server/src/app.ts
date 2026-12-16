@@ -16,6 +16,7 @@ import {
 } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
 import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
+import { Achievements } from './achievements.ts';
 import { arenaMessage } from './arena-announce.ts';
 import { Arenas } from './arenas.ts';
 import { ActivityHalls } from './discordActivity.ts';
@@ -279,6 +280,7 @@ const createDeps = (config: ServerConfig) => {
     ratingsChanged: (userIds) => discord.ratingsChanged(userIds),
     finished: (room) => {
       arenas.gameFinished(room);
+      achievements.gameFinished(room);
       // The chat now says when it closes.
       publishChat(room);
     },
@@ -330,9 +332,16 @@ const createDeps = (config: ServerConfig) => {
     announce: (event) => {
       const origin = discord.siteOrigin ?? 'https://ligungi.org';
       void discord.postArena(arenaMessage(event, origin, discord.arenaRoleId, (userId) => discord.linkedDiscordId(userId)));
+      if (event.kind === 'finished' || event.kind === 'season') achievements.trophiesGiven();
       if (event.kind === 'finished' && event.champion) void discord.passArenaChampion(event.previousChampion, event.champion.id);
     },
   });
+
+  const achievements: Achievements = new Achievements(db, games, users, {
+    now: config.now,
+    earned: (userId, id, game) => notice(userId, 'achievement', { subject: id, ...(game ? { ref: game } : {}) }),
+  });
+  achievements.catchUp();
 
   const tv = new Tv(games, config.now);
   const puzzles = new PuzzleStore(db, config.now);
@@ -637,6 +646,7 @@ const createDeps = (config: ServerConfig) => {
     users,
     notices,
     chats,
+    achievements,
     chatLimiter,
     sendChat,
     publishChatLine,

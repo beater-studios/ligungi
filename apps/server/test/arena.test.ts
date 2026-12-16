@@ -2,8 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { ARENA, type ArenaView, type GameView, type NoticeView, type PlayerArenas, type ServerMessage } from '@ligungi/protocol';
+import {
+  ARENA,
+  defaultEmblem,
+  type AccountLook,
+  type ArenaView,
+  type GameView,
+  type NoticeView,
+  type PlayerArenas,
+  type ServerMessage,
+  type UserProfile,
+} from '@ligungi/protocol';
 import { pairCandidates, pairingWaits, rankArena, type RankingEntry } from '../src/arenas.ts';
+import { Looks } from '../src/looks.ts';
 import { arenaMessage } from '../src/arena-announce.ts';
 import { firstMove, signup, useServer, type Client } from './helpers.ts';
 
@@ -271,6 +282,20 @@ describe('weekly arena', () => {
     await players[0]!.waitFor(
       (m) => m.t === 'notices' && m.notices.some((n: NoticeView) => n.kind === 'arenaResult' && n.subject === '1/4/arenaChampion' && n.ref === id),
     );
+    // The trophy is an achievement too, and the champion wears the gold until the next Arena.
+    const look = (await players[0]!.request<AccountLook>('GET', '/api/account/look')).data;
+    expect(look).toMatchObject({ champion: true, achievements: [{ id: 'arenaChampion', at: clock, game: null }] });
+    const gold = { symbol: 'tiger', color: 'gold', pattern: 'plain', frame: 'gold' };
+    expect((await players[1]!.request('POST', '/api/account/look', { emblem: gold, title: null })).data).toMatchObject({ code: 'lookLocked' });
+    expect((await players[0]!.request('POST', '/api/account/look', { emblem: gold, title: 'arenaChampion' })).status).toBe(200);
+    const shown = async () => (await client().request<UserProfile>('GET', '/api/users/ana')).data.look;
+    expect(await shown()).toEqual({ emblem: gold, title: 'arenaChampion' });
+    server.app.db.exec(
+      "insert into arenas select 'later', status, mode, clock_initial, clock_increment, duration, min_players, starts_at, started_at, finished_at + 1, season, announced, reminded, created_at from arenas",
+    );
+    // The frame stays; the color goes back to the one of the player's first emblem.
+    const anaId = finished.standings[0]!.user.id;
+    expect(new Looks(server.app.db).look(anaId)).toMatchObject({ emblem: { color: defaultEmblem('ana').color, frame: 'gold' }, title: 'arenaChampion' });
     // A rematch is not offered in an Arena game.
     const anaGame = [...games].find(([, pair]) => pair.includes(players[0]!))![0].split(':')[1]!;
     players[0]!.send({ t: 'rematch', game: anaGame, action: 'offer' });

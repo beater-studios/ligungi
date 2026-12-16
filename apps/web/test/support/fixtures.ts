@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Mode } from '@ligungi/engine';
-import type { GameSummary, GameView, Me, PlayerView, TvGame, UserProfile, UserRef } from '@ligungi/protocol';
+import type { GameSummary, GameView, Me, PlayerLook, PlayerView, TvGame, UserProfile, UserRef } from '@ligungi/protocol';
 
 /** Example data with the shapes of `@ligungi/protocol`, to be adjusted per test with spread overrides. */
 
@@ -19,6 +19,9 @@ export const me = (account: UserRef | null, overrides: Partial<Me> = {}): Me => 
   ...overrides,
 });
 
+/** A player who chose no emblem nor title. */
+export const NO_LOOK: PlayerLook = { emblem: null, title: null };
+
 export const player = (account: UserRef | null, overrides: Partial<PlayerView> = {}): PlayerView => ({
   name: account?.name ?? 'Anonymous',
   user: account,
@@ -26,6 +29,7 @@ export const player = (account: UserRef | null, overrides: Partial<PlayerView> =
   provisional: false,
   ratingDiff: null,
   online: true,
+  look: account ? NO_LOOK : null,
   ...overrides,
 });
 
@@ -125,6 +129,8 @@ export const userProfile = (account: UserRef = BOB, overrides: Partial<UserProfi
   canChallenge: true,
   canFollow: true,
   details: { bio: '', country: null, links: {} },
+  look: NO_LOOK,
+  achievements: [],
   playing: [],
   recent: [],
   ...overrides,

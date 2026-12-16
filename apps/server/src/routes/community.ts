@@ -60,6 +60,8 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
         canChallenge: ctx.session.userId ? users.social.canChallenge(ctx.session.userId, user.id) : false,
         canFollow: ctx.session.userId ? users.social.canFollow(ctx.session.userId, user.id) : false,
         details: users.details(user.id),
+        look: users.looks.look(user.id),
+        achievements: users.looks.achievements(user.id),
         playing: games
           .ongoing()
           .filter((room) => room.colorOf('', user.id))

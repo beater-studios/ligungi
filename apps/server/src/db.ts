@@ -546,6 +546,20 @@ const MIGRATIONS = [
   `
   alter table users add column puzzle_ranking integer;
   `,
+  // New accounts have nothing to catch up on; the ones already here get what they earned before, once.
+  `
+  alter table users add column emblem text;
+  alter table users add column title text;
+  alter table users add column achievements_checked integer not null default 1;
+  update users set achievements_checked = 0;
+  create table achievements (
+    user_id text not null references users(id) on delete cascade,
+    achievement text not null,
+    game_id text,
+    earned_at integer not null,
+    primary key (user_id, achievement)
+  );
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

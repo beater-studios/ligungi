@@ -214,7 +214,9 @@
     "ageCheckRequired": "Informe a sua data de nascimento para usar o chat.",
     "tooYoungForChat": "É preciso ter 18 anos ou mais para usar o chat, então ele foi desligado na sua conta. Se a data estava errada, você pode ligá-lo de novo na página Conta.",
     "invalidChatSetting": "Opção de chat inválida.",
-    "invalidPuzzleRanking": "Opção do ranking de puzzles inválida."
+    "invalidPuzzleRanking": "Opção do ranking de puzzles inválida.",
+    "invalidEmblem": "Emblema ou título inválido.",
+    "lookLocked": "Esse item ainda não foi desbloqueado."
   },
   "genericError": "Algo deu errado. Tente de novo.",
   "offline": "Sem conexão. Tentando reconectar...",
@@ -387,7 +389,7 @@
   "account": {
     "menu": {
       "profile": "Perfil",
-      "profileHint": "País, bio e links",
+      "profileHint": "Emblema, bio e links",
       "settingsHint": "Aparência e jogo",
       "privacy": "Privacidade",
       "privacyHint": "Desafios, seguidores e chat",
@@ -2360,6 +2362,148 @@
     },
     "sheetLink": "Imprimir o guia rápido"
   },
+  "emblem": {
+    "title": "Emblema e título",
+    "intro": "Seu emblema aparece ao lado do seu nome no perfil, nas partidas e na página de jogadores.",
+    "symbol": "Símbolo",
+    "color": "Cor",
+    "pattern": "Fundo",
+    "frame": "Moldura",
+    "locked": "{name}. Bloqueado: {how}",
+    "titleLabel": "Título ao lado do nome",
+    "noTitle": "Nenhum",
+    "titleHelp": "Cada conquista dá um título.",
+    "shuffle": "Sortear",
+    "reset": "Voltar ao inicial",
+    "save": "Salvar emblema e título",
+    "saved": "Emblema e título salvos.",
+    "seeAchievements": "Ver as conquistas e o que cada uma desbloqueia",
+    "symbols": {
+      "fox": "Raposa",
+      "tiger": "Tigre",
+      "owl": "Coruja",
+      "rabbit": "Coelho",
+      "cat": "Gato",
+      "crane": "Garça",
+      "carp": "Carpa",
+      "turtle": "Tartaruga",
+      "butterfly": "Borboleta",
+      "dragonfly": "Libélula",
+      "wave": "Onda",
+      "moon": "Lua",
+      "mountain": "Montanha",
+      "bamboo": "Bambu",
+      "pine": "Pinheiro",
+      "blossom": "Flor de cerejeira",
+      "ginkgo": "Folha de ginkgo",
+      "snow": "Floco de neve",
+      "kitsune": "Máscara de kitsune",
+      "oni": "Máscara de oni",
+      "tengu": "Máscara de tengu",
+      "noh": "Máscara nô",
+      "fan": "Leque",
+      "lantern": "Lanterna",
+      "bell": "Guizo",
+      "umbrella": "Guarda-chuva",
+      "kettle": "Chaleira",
+      "daruma": "Daruma",
+      "beetle": "Besouro",
+      "flame": "Chama",
+      "dragon": "Dragão",
+      "phoenix": "Fênix"
+    },
+    "colors": {
+      "indigo": "Índigo",
+      "carmine": "Carmim",
+      "moss": "Musgo",
+      "plum": "Ameixa",
+      "charcoal": "Carvão",
+      "teal": "Petróleo",
+      "sand": "Areia",
+      "rose": "Rosa",
+      "sky": "Céu",
+      "saffron": "Açafrão",
+      "gold": "Ouro",
+      "night": "Noite"
+    },
+    "patterns": {
+      "plain": "Liso",
+      "waves": "Ondas",
+      "stars": "Estrelas",
+      "scales": "Escamas",
+      "checks": "Xadrez",
+      "rings": "Anéis"
+    },
+    "frames": {
+      "plain": "Simples",
+      "double": "Dupla",
+      "braided": "Trançada",
+      "bronze": "Bronze",
+      "silver": "Prata",
+      "gold": "Ouro"
+    }
+  },
+  "achievements": {
+    "title": "Conquistas",
+    "count": "{earned} de {total}",
+    "intro": "Cada uma dá um título e desbloqueia algo para o seu emblema. Só partidas ranqueadas contam.",
+    "choose": "Escolher emblema e título",
+    "reward": "Desbloqueia: {reward}",
+    "locked": "Ainda não conquistada",
+    "game": "Ver a partida",
+    "list": {
+      "arenaChampion": {
+        "title": "Campeão da Arena",
+        "how": "Vença uma Arena.",
+        "reward": "a moldura de ouro, e a cor Ouro até a próxima Arena"
+      },
+      "arenaSecond": {
+        "title": "Vice da Arena",
+        "how": "Termine uma Arena em segundo lugar, com 8 jogadores ou mais.",
+        "reward": "a moldura de prata"
+      },
+      "arenaThird": {
+        "title": "Pódio da Arena",
+        "how": "Termine uma Arena em terceiro lugar, com 8 jogadores ou mais.",
+        "reward": "a moldura de bronze"
+      },
+      "seasonChampion": {
+        "title": "Campeão da Temporada",
+        "how": "Termine uma temporada da Arena em primeiro lugar.",
+        "reward": "o símbolo Fênix"
+      },
+      "unstoppable": {
+        "title": "Imparável",
+        "how": "Vença 5 partidas seguidas na mesma Arena.",
+        "reward": "o símbolo Chama"
+      },
+      "dragon": {
+        "title": "Dragão",
+        "how": "Chegue a 1 dan em qualquer modo.",
+        "reward": "o símbolo Dragão"
+      },
+      "giantSlayer": {
+        "title": "Mata-gigantes",
+        "how": "Vença alguém com 200 pontos de rating ou mais acima de você, os dois com rating firmado.",
+        "reward": "o símbolo Besouro"
+      },
+      "traitor": {
+        "title": "Traidor",
+        "how": "Vença uma partida em que você usou a traição.",
+        "reward": "a moldura trançada"
+      },
+      "shadow": {
+        "title": "Sombra",
+        "how": "Dê o mate com o Ninja.",
+        "reward": "a cor Noite"
+      },
+      "steady": {
+        "title": "Firme",
+        "how": "Firme o seu rating em qualquer modo.",
+        "reward": "a moldura dupla"
+      }
+    }
+  },
   "notices": {
     "unread": "Não lido",
     "title": "Avisos",
@@ -2378,6 +2522,7 @@
     "arenaResult": "Você terminou em {place}º de {players} na Arena semanal.",
     "arenaTrophy": "Você terminou em {place}º de {players} na Arena semanal e ganhou um troféu.",
     "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil.",
+    "achievement": "Você ganhou a conquista {title}. O título e o que ela desbloqueou estão na página da conta.",
     "scheduledJoined": "{name} se inscreveu na sua partida agendada.",
     "scheduledLeft": "{name} saiu da sua partida agendada. Ela está aberta de novo.",
     "scheduledCanceled": "{name} cancelou a partida agendada em que você se inscreveu.",

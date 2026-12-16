@@ -236,6 +236,7 @@ export class ScheduledGames {
       user: { id: userId, name },
       rating: Math.round(stored.rating),
       provisional: stored.deviation > PROVISIONAL_DEVIATION,
+      look: this.#users.looks.look(userId),
       attendance: attendance.total >= SCHEDULE.attendanceShownFrom ? attendance : null,
       here,
     };

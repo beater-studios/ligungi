@@ -7,6 +7,7 @@ import { api } from '../core/api.ts';
 import { inActivity } from '../discord/activity.ts';
 import { playerName, ruleTags, speedText, useT } from '../i18n/index.ts';
 import { navigate } from '../core/router.ts';
+import { Avatar, PlayerTitle } from '../players/Avatar.tsx';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
@@ -93,9 +94,7 @@ export const ChallengePage = ({ id }: { id: string }) => {
           <h1>{inActivity ? t.discordActivity.waitingTitle : t.challenge.linkTitle}</h1>
         ) : (
           <div class="ligungi-challenge__who">
-            <span class="ligungi-avatar ligungi-avatar--large" aria-hidden="true">
-              {playerName(t, person).slice(0, 1).toUpperCase()}
-            </span>
+            <Avatar name={playerName(t, person)} look={person.look} size="large" />
             <div>
               <h1>
                 {challenge.mine
@@ -104,6 +103,7 @@ export const ChallengePage = ({ id }: { id: string }) => {
                     ? t.challenge.challengesOther(personLink(playerName(t, person)), destination.name)
                     : t.challenge.challengesYou(personLink(playerName(t, person)))}
               </h1>
+              <PlayerTitle look={person.look} />
               {person.rating !== null && <p>{t.challenge.rating(person.rating, t.modes[settings.mode])}</p>}
             </div>
           </div>

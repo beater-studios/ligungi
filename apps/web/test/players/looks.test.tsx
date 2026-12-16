@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { ACHIEVEMENTS, defaultEmblem, EMBLEM_PARTS, unlockedBy, UNLOCKS, type AccountLook, type Emblem, type NoticeView } from '@ligungi/protocol';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { COLORS } from '../../src/emblems/drawings.ts';
+import { EmblemPicture } from '../../src/emblems/Emblem.tsx';
+import { noticeName, noticePath, noticeText } from '../../src/game/challenges.ts';
+import { ENGLISH } from '../../src/i18n/index.ts';
+import { ACHIEVEMENT_PICTURES } from '../../src/players/ProfileAchievements.tsx';
+import { ALICE, BOB, gameView, NO_LOOK, player, userProfile } from '../support/fixtures.ts';
+import { failure } from '../support/server.ts';
+import { click, find, findAll, openSite, pageText, resetSite, server, submit } from '../support/site.tsx';
+
+beforeEach(resetSite);
+
+const AT = Date.UTC(2026, 11, 12);
+const DRAGON: Emblem = { symbol: 'dragon', color: 'night', pattern: 'waves', frame: 'gold' };
+
+const contrast = (a: string, b: string): number => {
+  const light = [a, b].map((hex) => {
+    const [r, g, blue] = [1, 3, 5].map((i) => {
+      const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue;
+  }) as [number, number];
+  return (Math.max(...light) + 0.05) / (Math.min(...light) + 0.05);
+};
+
+describe('an emblem', () => {
+  it('draws every part, with the symbol well apart from its background', () => {
+    const root = document.createElement('div');
+    for (const [part, values] of Object.entries(EMBLEM_PARTS))
+      for (const value of values) {
+        act(() => render(<EmblemPicture emblem={{ ...defaultEmblem('gon'), [part]: value }} size={64} />, root));
+        expect(root.querySelector('g')!.children.length, `${part} ${value}`).toBeGreaterThan(0);
+        expect(root.innerHTML).not.toMatch(/undefined|NaN/);
+      }
+    for (const { ground, symbol } of Object.values(COLORS)) expect(contrast(ground, symbol)).toBeGreaterThan(6);
+  });
+
+  it('leaves the background pattern out when small', () => {
+    const root = document.createElement('div');
+    act(() => render(<EmblemPicture emblem={DRAGON} size={26} />, root));
+    expect(root.querySelector('pattern')).toBeNull();
+    act(() => render(<EmblemPicture emblem={DRAGON} size={64} />, root));
+    expect(root.querySelector('pattern')).not.toBeNull();
+  });
+});
+
+describe('the picture of an achievement', () => {
+  it('is its own, and shows what it unlocks', () => {
+    expect(new Set(Object.values(ACHIEVEMENT_PICTURES).map(({ symbol, color }) => `${symbol} ${color}`)).size).toBe(ACHIEVEMENTS.length);
+    for (const id of ACHIEVEMENTS) expect(ACHIEVEMENT_PICTURES[id]).toMatchObject(UNLOCKS[id]);
+  });
+});
+
+describe('the look of a player', () => {
+  it('shows in a game: the emblem with the color they play, and the title; a guest keeps the initial', async () => {
+    server.get('/api/games/:id', gameView({ you: null, players: { white: player(BOB, { look: { emblem: DRAGON, title: 'shadow' } }), black: player(null) } }));
+    await openSite('/abcd1234', { account: ALICE });
+    expect(find('.ruser-bottom .ligungi-emblem-box').getAttribute('aria-label')).toBe('White');
+    expect(find('.ruser-bottom .ligungi-title').textContent).toBe('Shadow');
+    expect(find('.ruser-top .ligungi-avatar').getAttribute('aria-label')).toBe('Black');
+    expect(document.querySelector('.ruser-top .ligungi-title')).toBeNull();
+  });
+
+  it('shows on the profile with what they earned, and nothing about the rest', async () => {
+    server.get('/api/users/:name', userProfile(BOB, { look: { emblem: DRAGON, title: 'dragon' }, achievements: [{ id: 'dragon', at: AT, game: 'game0001' }] }));
+    await openSite('/@/bob', { account: ALICE });
+    expect(find('.ligungi-profile__identity .ligungi-title').textContent).toBe('Dragon');
+    const items = findAll('.ligungi-achievements li');
+    expect(items).toHaveLength(1);
+    expect(items[0]!.textContent).toContain('Reach 1 dan in any mode.');
+    expect(items[0]!.querySelector('a')!.getAttribute('href')).toBe('/game0001');
+  });
+
+  it('has no achievements card for someone without any, and lists them all on one\u2019s own profile', async () => {
+    server.get('/api/users/:name', (_, { name = '' }) => userProfile(name === 'alice' ? ALICE : BOB));
+    await openSite('/@/bob', { account: ALICE });
+    expect(document.querySelector('.ligungi-achievements')).toBeNull();
+    await resetSite();
+    server.get('/api/users/:name', userProfile(ALICE, { achievements: [{ id: 'steady', at: AT, game: null }] }));
+    await openSite('/@/alice', { account: ALICE });
+    const items = findAll('.ligungi-achievements li');
+    expect(items).toHaveLength(10);
+    expect(items[0]!.textContent).toContain('Steady');
+    expect(items.filter((item) => item.classList.contains('is-locked'))).toHaveLength(9);
+    expect(items[1]!.textContent).toContain('Not earned yet');
+    expect(find('.ligungi-achievements').textContent).toContain('1 of 10');
+  });
+
+  it('is told in the bell when an achievement comes', () => {
+    const notice: NoticeView = { id: 1, kind: 'achievement', actor: null, subject: 'giantSlayer', ref: 'game0001', createdAt: AT, read: false };
+    expect(noticeText(ENGLISH, notice)).toContain('You earned the Giant Slayer achievement.');
+    expect(noticeName(ENGLISH, notice)).toBe('Giant Slayer');
+    expect(noticePath(notice)).toBe('/account');
+  });
+});
+
+describe('choosing a look', () => {
+  const account: AccountLook = { ...NO_LOOK, achievements: [{ id: 'dragon', at: AT, game: null }], champion: false };
+  const input = (id: string) => find<HTMLInputElement>(`#emblem-${id}`);
+  const open = async (look: AccountLook = account) => {
+    server
+      .get('/api/account/profile', { bio: '', country: null, links: {} })
+      .get('/api/account/discord', failure(404, 'notFound'))
+      .get('/api/account/look', look);
+    await openSite('/account', { account: ALICE });
+  };
+
+  it('starts from the emblem of the name, with the parts not earned locked and saying how to get them', async () => {
+    await open();
+    const first = defaultEmblem('alice');
+    expect(input(`symbol-${first.symbol}`).checked).toBe(true);
+    expect(input('symbol-dragon').disabled).toBe(false);
+    expect(input('symbol-phoenix').disabled).toBe(true);
+    expect(input('symbol-phoenix').getAttribute('aria-label')).toBe('Phoenix. Locked: Finish an Arena season in first place.');
+    expect(input('color-gold').disabled).toBe(true);
+    const locked = findAll<HTMLInputElement>('.ligungi-swatches input').filter((one) => one.disabled);
+    const rewards = Object.entries(EMBLEM_PARTS).flatMap(([part, values]) => values.filter((value) => unlockedBy(part as 'symbol', value as 'fox') !== null));
+    expect(locked).toHaveLength(rewards.length - 1);
+  });
+
+  it('saves the emblem and the title, and goes back to the first one', async () => {
+    const saved: unknown[] = [];
+    server.post('/api/account/look', (call) => (saved.push(call.body), { ...account, ...(call.body as object) }));
+    await open();
+    await click(input('symbol-dragon'));
+    const title = find<HTMLSelectElement>('#acc-title');
+    await act(async () => {
+      title.selectedIndex = 1;
+      title.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(find('.ligungi-look__who .ligungi-title').textContent).toBe('Dragon');
+    await submit(find('.ligungi-look'));
+    const first = defaultEmblem('alice');
+    expect(saved[0]).toEqual({ emblem: { ...first, symbol: 'dragon' }, title: 'dragon' });
+    expect(pageText()).toContain('Emblem and title saved.');
+
+    await click(findAll('button').find((one) => one.textContent === 'Back to the first one'));
+    await submit(find('.ligungi-look'));
+    expect(saved[1]).toEqual({ emblem: null, title: 'dragon' });
+  });
+
+  it('shows the server refusing, and discards what was not saved', async () => {
+    server.post('/api/account/look', failure(403, 'lookLocked'));
+    await open();
+    await click(input('symbol-dragon'));
+    await submit(find('.ligungi-look'));
+    expect(find('.ligungi-look .error').textContent).toBe('That item is not unlocked yet.');
+    await click([...find('.ligungi-look').querySelectorAll('button')].find((one) => one.textContent === 'Discard'));
+    expect(input(`symbol-${defaultEmblem('alice').symbol}`).checked).toBe(true);
+  });
+
+  it('shuffles only among what the player may wear', async () => {
+    await open();
+    const shuffle = findAll('button').find((one) => one.textContent === 'Shuffle');
+    for (let i = 0; i < 12; i++) {
+      await click(shuffle);
+      for (const one of findAll<HTMLInputElement>('.ligungi-swatches input')) if (one.checked) expect(one.disabled).toBe(false);
+    }
+  });
+});

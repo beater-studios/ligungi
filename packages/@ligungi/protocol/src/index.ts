@@ -3,6 +3,7 @@
 
 export * from './time.ts';
 export * from './users.ts';
+export * from './looks.ts';
 export * from './games.ts';
 export * from './lobby.ts';
 export * from './players.ts';

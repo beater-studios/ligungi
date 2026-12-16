@@ -44,6 +44,8 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       puzzleRanking: puzzles.onRanking(userId),
     },
     profile: users.details(userId),
+    look: users.looks.look(userId),
+    achievements: users.looks.achievements(userId).map(({ id, at, game }) => ({ achievement: id, date: iso(at), game })),
     puzzles: (() => {
       const { rating, history } = puzzles.dashboard(userId);
       const { best } = puzzles.runs(userId);

@@ -17,7 +17,7 @@ import type {
 } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server } from '../support/site.tsx';
-import { ALICE, BOB, gameSummary, perMode, user, userProfile } from '../support/fixtures.ts';
+import { ALICE, BOB, gameSummary, perMode, user, userProfile, NO_LOOK } from '../support/fixtures.ts';
 
 beforeEach(resetSite);
 
@@ -110,12 +110,13 @@ describe('the players page', () => {
         {
           user: BOB,
           country: 'br',
+          look: { emblem: null, title: 'shadow' },
           ratings: { advanced: { rating: 1620, provisional: false, games: 30, rank: 4 } },
           playing: null,
           followed: false,
           canChallenge: true,
         },
-        { user: CAROL, country: null, ratings: {}, playing: 'live0001', followed: true, canChallenge: false },
+        { user: CAROL, country: null, look: NO_LOOK, ratings: {}, playing: 'live0001', followed: true, canChallenge: false },
       ],
       counts: { online: 5, signedIn: 2, free: 1, playing: 2, gamesLastDay: 12, gamesTotal: 340, players: 57 },
       distribution: perMode([]),

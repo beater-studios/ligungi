@@ -328,6 +328,7 @@ export class Games {
       now: this.#options.now,
       abortAfterMs: this.#options.abortAfterMs,
       claimAfterMs: this.#options.claimAfterMs,
+      look: (userId: string) => this.#users.looks.look(userId),
       ...(this.#options.abandonAfterMs === undefined ? {} : { abandonAfterMs: this.#options.abandonAfterMs }),
       onChange: (room: GameRoom) => {
         this.#persist(room);

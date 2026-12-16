@@ -5,6 +5,7 @@ import { ActivityHubView } from '../../discord/Hub.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
+import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
 import { Example, Section } from './parts.tsx';
 
 export const PageBlocksSection = () => (
@@ -13,14 +14,12 @@ export const PageBlocksSection = () => (
     title="Page blocks"
     note="The redesigned pages (profile first) are built from these: a ligungi-page main, ligungi-card boxes, segmented tabs and chips."
   >
-    <Example label="Card with avatar (.ligungi-card, .ligungi-avatar)">
+    <Example label="Card (.ligungi-card) with emblems, a title and the initial of a player without an account (players/Avatar.tsx)">
       <div class="ligungi-card ligungi-ds__row" style={{ padding: '1rem' }}>
-        <span class="ligungi-avatar" aria-hidden="true">
-          K
-        </span>
-        <span class="ligungi-avatar ligungi-avatar--online" aria-hidden="true">
-          M
-        </span>
+        <Avatar name="Killua" look={{ emblem: null, title: null }} online />
+        <Avatar name="Gon" look={{ emblem: { symbol: 'dragon', color: 'carmine', pattern: 'waves', frame: 'gold' }, title: 'dragon' }} />
+        <PlayerTitle look={{ emblem: null, title: 'dragon' }} />
+        <Avatar name="Anonymous" look={null} />
         <span>A box on the page background, with the shadow and corners of every card.</span>
       </div>
     </Example>
@@ -264,7 +263,7 @@ export const PageBlocksSection = () => (
                 partialBetrayal: false,
                 randomFirst: false,
               },
-              challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false },
+              challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false, look: { emblem: null, title: null } },
               mine: false,
             },
             {
@@ -283,7 +282,7 @@ export const PageBlocksSection = () => (
                 partialBetrayal: false,
                 randomFirst: false,
               },
-              challenger: { name: '', user: null, rating: null, provisional: false },
+              challenger: { name: '', user: null, rating: null, provisional: false, look: null },
               mine: true,
             },
           ],

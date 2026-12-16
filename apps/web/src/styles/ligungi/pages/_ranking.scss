@@ -73,7 +73,7 @@
   }
 
   &__rank {
-    color: $c-brag;
+    color: var(--ligungi-gold-text);
   }
 
   &__provisional {
@@ -166,7 +166,7 @@
   }
 
   &--me &__rank {
-    color: $c-brag;
+    color: var(--ligungi-gold-text);
     font-weight: 700;
   }
 
@@ -433,7 +433,7 @@
     cursor: pointer;
 
     &__rank {
-      color: $c-brag;
+      color: var(--ligungi-gold-text);
       font-size: 1.25em;
       font-weight: 700;
     }

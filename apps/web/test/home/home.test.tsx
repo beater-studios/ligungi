@@ -6,7 +6,7 @@ import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, type GameSettings, type 
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
-import { ALICE, BOB, gameSummary, me, player, tvGame } from '../support/fixtures.ts';
+import { ALICE, BOB, gameSummary, me, player, tvGame, NO_LOOK } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { navigate } from '../../src/core/router.ts';
 
@@ -31,7 +31,7 @@ const settings = (overrides: Partial<GameSettings> = {}): GameSettings => ({
 const seek = (id: string, overrides: Partial<SeekView> = {}): SeekView => ({
   id,
   settings: settings(),
-  player: { name: 'bob', user: BOB, rating: 1600, provisional: false },
+  player: { name: 'bob', user: BOB, rating: 1600, provisional: false, look: NO_LOOK },
   mine: false,
   createdAt: Date.UTC(2026, 11, 5),
   ...overrides,
@@ -103,7 +103,7 @@ describe('the home page', () => {
 
     const mine = seek('seek0005', {
       mine: true,
-      player: { name: 'alice', user: ALICE, rating: 1500, provisional: false },
+      player: { name: 'alice', user: ALICE, rating: 1500, provisional: false, look: NO_LOOK },
       settings: settings({ mode: 'beginner', timeControl: TIME_PRESETS[0]! }),
     });
     server.push({ t: 'lobby', lobby: lobby([mine]) });

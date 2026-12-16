@@ -12,7 +12,8 @@ export type FollowPolicy = (typeof FOLLOW_POLICIES)[number];
  * (`reportClosed`), and the weekly Arena: `arenaSoon` (it starts in a few minutes, for those who joined), `arenaStarted`
  * (it started, for those who joined but do not have its page open, since only players on the page are paired) and
  * `arenaResult` (their place, with `subject` as `place/players` or `place/players/trophy`), and `seasonChampion` (they won
- * the season named in `subject`). Scheduled games, with `ref` as the scheduled game: `scheduledJoined` and `scheduledLeft`
+ * the season named in `subject`). `achievement`: they earned the achievement named in `subject`, in the game in `ref` if
+ * it was one. Scheduled games, with `ref` as the scheduled game: `scheduledJoined` and `scheduledLeft`
  * (an opponent signed up or left, as `actor`), `scheduledCanceled` (its creator withdrew it), `scheduledSoon` (it starts
  * within the hour or the next minutes, `subject` as `hour` or `soon`), `scheduledMissed` (the opponent did not show up)
  * and `scheduledNoShow` (the player did not, `subject` as `warning`, `day` or `week`, the block it brought).
@@ -34,6 +35,7 @@ export const NOTICE_KINDS = [
   'arenaStarted',
   'arenaResult',
   'seasonChampion',
+  'achievement',
   'scheduledJoined',
   'scheduledLeft',
   'scheduledCanceled',

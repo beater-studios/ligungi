@@ -2,7 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { CHALLENGE_POLICIES, FOLLOW_POLICIES, isErrorCode, parseProfileDetails, type AccountSettings, type SessionView } from '@ligungi/protocol';
+import {
+  ACHIEVEMENTS,
+  CHALLENGE_POLICIES,
+  FOLLOW_POLICIES,
+  isErrorCode,
+  parseEmblem,
+  parseProfileDetails,
+  type AccountSettings,
+  type SessionView,
+} from '@ligungi/protocol';
 import { hashPassword, sessionHandle } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { accountExport } from '../account-export.ts';
@@ -126,6 +135,18 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       }
       if (puzzleRanking !== undefined) puzzles.setOnRanking(userId, puzzleRanking);
       sendJson(ctx.res, 200, settingsOf(userId));
+    })
+    .add('GET', '/api/account/look', (ctx) => sendJson(ctx.res, 200, users.looks.account(requireUser(ctx))))
+    .add('POST', '/api/account/look', async (ctx) => {
+      const userId = requireUser(ctx);
+      const body = (await ctx.body()) as { emblem?: unknown; title?: unknown };
+      const emblem = body.emblem === null ? null : parseEmblem(body.emblem);
+      if (isErrorCode(emblem)) throw new HttpError(emblem);
+      const title = body.title === null ? null : ACHIEVEMENTS.find((id) => id === body.title);
+      if (title === undefined) throw new HttpError('invalidEmblem');
+      const refused = users.looks.save(userId, emblem, title);
+      if (refused) throw new HttpError(refused);
+      sendJson(ctx.res, 200, users.looks.account(userId));
     })
     .add('POST', '/api/notices/read', (ctx) => {
       const userId = requireUser(ctx);

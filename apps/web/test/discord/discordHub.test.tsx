@@ -7,6 +7,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { ActivityHubView } from '../../src/discord/Hub.tsx';
+import { NO_LOOK } from '../support/fixtures.ts';
 
 const settings = {
   mode: 'beginner',
@@ -25,8 +26,18 @@ const settings = {
 
 const hall: ActivityHallView = {
   rooms: [
-    { challengeId: 'theirs', settings, challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false }, mine: false },
-    { challengeId: 'mine', settings: { ...settings, color: 'random' }, challenger: { name: '', user: null, rating: null, provisional: false }, mine: true },
+    {
+      challengeId: 'theirs',
+      settings,
+      challenger: { name: 'Ana', user: { id: 'ana', name: 'Ana' }, rating: 1512, provisional: false, look: NO_LOOK },
+      mine: false,
+    },
+    {
+      challengeId: 'mine',
+      settings: { ...settings, color: 'random' },
+      challenger: { name: '', user: null, rating: null, provisional: false, look: null },
+      mine: true,
+    },
   ],
   games: [],
   race: null,

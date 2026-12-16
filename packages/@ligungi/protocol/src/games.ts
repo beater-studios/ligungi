@@ -3,6 +3,7 @@
 
 import { MODES, type AfterDraft, type Color, type Mode, type Outcome } from '@ligungi/engine';
 import type { TimeControl } from './time.ts';
+import type { PlayerLook } from './looks.ts';
 import type { UserRef } from './users.ts';
 
 export interface PlayerView {
@@ -12,6 +13,8 @@ export interface PlayerView {
   readonly provisional: boolean;
   readonly ratingDiff: number | null;
   readonly online: boolean;
+  /** Their emblem and title; `null` without an account. */
+  readonly look: PlayerLook | null;
 }
 
 export interface ClockView {

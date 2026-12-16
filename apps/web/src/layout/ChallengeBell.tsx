@@ -32,6 +32,7 @@ const NOTICE_LOOK: Record<NoticeView['kind'], { readonly icon: string; readonly 
   arenaStarted: { icon: icons.Trophy, tone: 'arena' },
   arenaResult: { icon: icons.Trophy, tone: 'arena' },
   seasonChampion: { icon: icons.Trophy, tone: 'arena' },
+  achievement: { icon: icons.Trophy, tone: 'arena' },
   scheduledJoined: { icon: icons.Clock, tone: 'scheduled' },
   scheduledLeft: { icon: icons.Clock, tone: 'scheduled' },
   scheduledCanceled: { icon: icons.Clock, tone: 'scheduled' },
@@ -137,7 +138,7 @@ const Notice = ({ notice }: { notice: NoticeView }) => {
       <span class="ligungi-bell__body">
         <span>
           {!notice.read && <span class="ligungi-sr-only">{t.notices.unread}: </span>}
-          {withName(noticeText(t, notice), noticeName(notice))}
+          {withName(noticeText(t, notice), noticeName(t, notice))}
         </span>
         <small>{timeAgo(t, notice.createdAt)}</small>
       </span>

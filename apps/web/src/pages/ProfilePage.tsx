@@ -18,6 +18,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { CreateGame } from '../game/CreateGame.tsx';
 import { Flag } from '../players/Flag.tsx';
+import { Avatar, PlayerTitle } from '../players/Avatar.tsx';
+import { ProfileAchievements } from '../players/ProfileAchievements.tsx';
 import { RankName } from '../players/Rank.tsx';
 import { ModPanel } from '../mod/ModPanel.tsx';
 import { Crosstable } from '../game/Crosstable.tsx';
@@ -356,12 +358,11 @@ export const ProfilePage = ({ name }: { name: string }) => {
       <div class="ligungi-profile__side">
         <section class="ligungi-card ligungi-profile__hero">
           <div class="ligungi-profile__block ligungi-profile__identity">
-            <span class={`ligungi-avatar ligungi-avatar--large${profile.online ? ' ligungi-avatar--online' : ''}`} aria-hidden="true">
-              {profile.user.name.charAt(0).toUpperCase()}
-            </span>
+            <Avatar name={profile.user.name} look={profile.look} size="large" online={profile.online} />
             <h1>
               {profile.user.name} <Flag country={profile.details.country} />
             </h1>
+            <PlayerTitle look={profile.look} />
             <p class="ligungi-profile__since">
               {profile.details.country && <>{countryName(t, profile.details.country)} · </>}
               <span class={profile.online ? 'ligungi-profile__online' : ''}>{profile.online ? t.common.online : t.common.offline}</span> ·{' '}
@@ -538,6 +539,8 @@ export const ProfilePage = ({ name }: { name: string }) => {
             </p>
           </section>
         )}
+
+        <ProfileAchievements profile={profile} own={isMe} />
 
         <ProfileArenas name={profile.user.name} own={isMe} />
 

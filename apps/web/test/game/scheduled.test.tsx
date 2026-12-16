@@ -5,7 +5,7 @@
 import { SCHEDULE, type NoticeView, type ScheduledGameView, type ScheduledList, type ScheduledPlayer } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } from '../support/site.tsx';
-import { ALICE, BOB } from '../support/fixtures.ts';
+import { ALICE, BOB, NO_LOOK } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { noticeName, noticePath, noticeText } from '../../src/game/challenges.ts';
 import { getT } from '../../src/i18n/index.ts';
@@ -20,6 +20,7 @@ const seat = (name: string, overrides: Partial<ScheduledPlayer> = {}): Scheduled
   user: { id: `id-${name}`, name },
   rating: 1600,
   provisional: false,
+  look: NO_LOOK,
   attendance: null,
   here: false,
   ...overrides,
@@ -229,7 +230,7 @@ describe('scheduled game notices', () => {
     expect(noticeText(t, notice('scheduledSoon', { subject: 'hour' }))).toBe('Your scheduled game against bob starts in an hour.');
     expect(noticeText(t, notice('scheduledSoon', { subject: 'soon' }))).toContain('starts in 10 minutes');
     expect(noticeText(t, notice('scheduledMissed'))).toContain("didn't show up");
-    expect(noticeName(notice('scheduledLeft'))).toBe('bob');
+    expect(noticeName(getT(), notice('scheduledLeft'))).toBe('bob');
     expect(noticePath(notice('scheduledCanceled'))).toBe('/scheduled/sched001');
   });
 

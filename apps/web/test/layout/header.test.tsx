@@ -6,7 +6,7 @@ import type { ChallengeView, GameSettings, NoticeView, UserSearchResult } from '
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, settle, type } from '../support/site.tsx';
-import { ALICE, BOB, gameSummary, player, user } from '../support/fixtures.ts';
+import { ALICE, BOB, gameSummary, player, user, NO_LOOK } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { watchIncoming } from '../../src/game/challenges.ts';
 import { prefs, updatePrefs } from '../../src/prefs/prefs.ts';
@@ -186,8 +186,8 @@ describe('the notification bell', () => {
   const challenge = (id: string, overrides: Partial<ChallengeView> = {}): ChallengeView => ({
     id,
     settings,
-    challenger: { name: 'bob', user: BOB, rating: 1600, provisional: false },
-    destination: { name: 'alice', user: ALICE, rating: 1500, provisional: false },
+    challenger: { name: 'bob', user: BOB, rating: 1600, provisional: false, look: NO_LOOK },
+    destination: { name: 'alice', user: ALICE, rating: 1500, provisional: false, look: NO_LOOK },
     mine: false,
     status: 'open',
     gameId: null,

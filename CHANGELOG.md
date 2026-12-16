@@ -4,12 +4,15 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-16
+
 ### Added
 
 - A page with every achievement, in the Community menu: how to get each one, what it unlocks and how many players have it, with yours marked. Profiles link to it.
 
 ### Changed
 
+- The Shadow achievement names the piece with its kanji too, as the Ninja (忍) is also known as the Spy.
 - Profiles show achievements and Arenas before the list of games, unless you follow a link to some of the games. The games in progress past the first ones are behind a button, and on your own profile the achievements still to earn are folded.
 
 ### Fixed
@@ -798,7 +801,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/beater-studios/ligungi/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/beater-studios/ligungi/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/beater-studios/ligungi/compare/v0.20.2...v0.21.0
 [0.20.2]: https://github.com/beater-studios/ligungi/compare/v0.20.1...v0.20.2

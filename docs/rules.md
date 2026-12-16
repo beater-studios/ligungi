@@ -33,7 +33,7 @@ The fandom wiki page (Hunterpedia) only describes what appears in the manga (cha
 | 侍 | samurai | Samurai / Warrior | Samurai | 2 | `samurai` |
 | 槍 | yari | Spear / Lancer | Lanceiro | 3 | `lancer` |
 | 馬 | kiba | Knight / Rider | Cavaleiro | 2 | `rider` |
-| 忍 | shinobi | Spy | Ninja | 2 | `spy` |
+| 忍 | shinobi | Spy / Ninja | Ninja | 2 | `spy` |
 | 砦 | toride | Fortress | Fortaleza | 2 | `fortress` |
 | 兵 | hyō | Pawn / Soldier | Soldado | 4 | `soldier` |
 | 砲 | ōzutsu | Cannon | Canhão | 1 | `cannon` |

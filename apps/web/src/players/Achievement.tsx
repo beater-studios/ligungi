@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AchievementId, AchievementView, Emblem } from '@ligungi/protocol';
+import { withJapanese } from '../components/Japanese.tsx';
 import { EmblemPicture } from '../emblems/Emblem.tsx';
 import { formatDate, useT } from '../i18n/index.ts';
 
@@ -41,7 +42,7 @@ export const Achievement = ({ id, entry, reward = false, dimmed = false, players
       <EmblemPicture emblem={ACHIEVEMENT_PICTURES[id]} size={56} />
       <span>
         <strong>{item.title}</strong>
-        <span>{item.how}</span>
+        <span>{withJapanese(item.how)}</span>
         {reward && <small>{words.reward(item.reward)}</small>}
         {players !== undefined && <small>{words.players(players)}</small>}
         {entry && (

@@ -124,7 +124,7 @@ describe('the achievements page', () => {
     const items = findAll('.ligungi-achievements li');
     expect(items).toHaveLength(10);
     const of = (title: string) => items.find((item) => item.querySelector('strong')!.textContent === title)!.textContent;
-    expect(of('Shadow')).toContain('Give mate with the Ninja.');
+    expect(of('Shadow')).toContain('Give mate with the Ninja (忍).');
     expect(of('Shadow')).toContain('Unlocks: the Night color');
     expect(of('Shadow')).toContain('1 player has it.');
     expect(of('Steady')).toContain('12 players have it.');

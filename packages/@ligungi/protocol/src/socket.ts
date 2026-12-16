@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ArenaView } from './arena.ts';
+import type { ArenaView, EngineRest } from './arena.ts';
 import type { ChatLine, ChatView } from './chat.ts';
 import type { ErrorCode } from './errors.ts';
 import type { GameSummary, GameView, TvGame } from './games.ts';
@@ -65,6 +65,8 @@ export type ServerMessage =
   | { readonly t: 'turns'; readonly games: readonly GameSummary[] }
   /** The user's latest notices (followers, moderation), on connecting and after every change. */
   | { readonly t: 'notices'; readonly notices: readonly NoticeView[] }
+  /** Whether the engines rest for an Arena, on connecting and after every change; `null` when they do not. */
+  | { readonly t: 'engineRest'; readonly rest: EngineRest | null }
   | { readonly t: 'redirect'; readonly path: string }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'pong' };

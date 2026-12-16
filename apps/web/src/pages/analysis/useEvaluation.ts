@@ -6,6 +6,7 @@ import type { GameSummary, Me } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { useStore } from '../../core/store.ts';
+import { engineRest } from '../../game/engineRest.ts';
 import { evaluationBlocked } from '../../game/fairPlay.ts';
 import { KomugiAnalyst, type KomugiEvaluation } from '../../komugi/analyst.ts';
 import { komugiCanStart, komugiPlays } from '../../komugi/bridge.ts';
@@ -35,7 +36,7 @@ const MATE_MS = 15_000;
 const KEPT = 300;
 
 /** Why there is no evaluation here: the kind of game, the position, the browser, the server, or fair play. */
-export type EvaluationUnavailable = 'format' | 'position' | 'missing' | 'unreachable' | 'live' | 'correspondence' | KomugiUnsupported;
+export type EvaluationUnavailable = 'format' | 'position' | 'missing' | 'unreachable' | 'arena' | 'live' | 'correspondence' | KomugiUnsupported;
 
 interface Judged {
   readonly evaluation: KomugiEvaluation;
@@ -73,11 +74,13 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
   const analyst = useRef<KomugiAnalyst | null>(null);
   const kept = useRef(new Map<string, Judged>());
 
+  const rest = useStore(engineRest);
+  const resting = rest?.stage === 'on';
   const format = komugiPlays(start);
   const judges = useMemo(() => !over && komugiCanStart(position), [position, over]);
 
   useEffect(() => {
-    if (!on || !format) return;
+    if (!on || !format || resting) return;
     const unsupported = komugiUnsupported();
     if (unsupported) return setAssets(unsupported);
     let live = true;
@@ -86,7 +89,7 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
     return () => {
       live = false;
     };
-  }, [on, format, lookup]);
+  }, [on, format, lookup, resting]);
 
   useEffect(() => {
     if (!on || !format) return;
@@ -111,7 +114,7 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
 
   const files = typeof assets === 'object' ? assets : null;
   useEffect(() => {
-    if (!on || !files) return;
+    if (!on || !files || resting) return;
     const made = new KomugiAnalyst({ assets: files, createWorker: createKomugiWorker, onLoad: setLoading });
     analyst.current = made;
     return () => {
@@ -119,14 +122,16 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
       analyst.current = null;
       setLoading(null);
     };
-  }, [on, files]);
+  }, [on, files, resting]);
 
   const blocked = useMemo(() => (playing ? evaluationBlocked(positions, playing) : null), [positions, playing]);
   const unavailable: EvaluationUnavailable | null = !format
     ? 'format'
     : !on
       ? null
-      : (blocked ?? (typeof assets === 'string' ? assets : !over && !judges ? 'position' : null));
+      : resting
+        ? 'arena'
+        : (blocked ?? (typeof assets === 'string' ? assets : !over && !judges ? 'position' : null));
   const active = on && judges && playing !== null && files !== null && unavailable === null;
 
   // The mate search reads every reply, so it runs apart from the page and Komugi, and ends with the position.
@@ -187,6 +192,8 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
       updatePrefs({ evaluation: value });
     },
     unavailable,
+    /** The Arena it is about to rest for; `null` when there is none, or once it rests. */
+    restsSoon: on && rest?.stage === 'soon' ? rest : null,
     /** Asks the server again whether it has Komugi's files. */
     lookAgain: () => setLookup((n) => n + 1),
     /** How far Komugi got in getting ready, until it is. */

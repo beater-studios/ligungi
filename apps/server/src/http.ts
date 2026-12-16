@@ -53,6 +53,9 @@ export const intParam = (params: URLSearchParams, name: string, min: number, max
   Math.min(max, Math.max(min, Math.trunc(Number(params.get(name))) || fallback));
 
 /** `decodeURIComponent` that returns null on malformed input instead of throwing. */
+/** Whether a path names one of Komugi's files, its network or its runtime, however it is encoded. */
+export const isEngineFile = (pathname: string): boolean => normalize(safeDecode(pathname) ?? '').startsWith('/komugi/');
+
 export const safeDecode = (value: string): string | null => {
   try {
     return decodeURIComponent(value);

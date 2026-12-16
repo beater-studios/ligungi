@@ -904,7 +904,21 @@
     },
     "komugiBy": "por chessai",
     "komugiDownload": "Komugi roda no seu navegador. A primeira partida baixa a rede neural e o ambiente de execução, cerca de 20 MB.",
+    "rest": {
+      "position": "Durante a Arena, o computador não joga a partir de posições montadas. Tente de novo quando ela terminar, ou jogue uma partida normal.",
+      "paused": "Partida pausada: há uma Arena em andamento",
+      "pausedHelp": "O computador descansa durante a Arena. Esta partida fica guardada no seu navegador e continua quando a Arena terminar.",
+      "soon": "A Arena começa às {time}. Se esta partida não terminar até lá, ela pausa e continua quando a Arena terminar.",
+      "arena": "Ver a Arena"
+    },
+    "kept": {
+      "title": "Partida inacabada.",
+      "game": "{opponent} · {mode} · {moves, plural, one {# lance} other {# lances}}",
+      "goOn": "Continuar",
+      "discard": "Descartar"
+    },
     "komugiUnavailable": {
+      "arena": "O Komugi descansa durante a Arena: volta quando a última partida terminar.",
       "mode": "Komugi só joga o Avançado, com o draft do livro de regras e as brancas começando.",
       "freeDraft": "Komugi só joga com o draft do livro de regras, sem a opção acima.",
       "missing": "A rede neural não está instalada neste servidor, então só os níveis integrados podem jogar.",
@@ -954,7 +968,9 @@
       "deeper": "Analisar mais fundo",
       "play": "Jogar {move}",
       "failed": "O Komugi não conseguiu avaliar esta posição.",
+      "restsSoon": "O Komugi descansa durante a Arena, que começa às {time}: a avaliação para nessa hora.",
       "unavailable": {
+        "arena": "O Komugi descansa durante a Arena: a avaliação volta quando a última partida terminar.",
         "format": "O Komugi avalia só o Avançado, com o draft do livro de regras e o Branco começando.",
         "position": "O Komugi não consegue avaliar esta posição.",
         "missing": "A rede do Komugi não está instalada neste servidor.",
@@ -3032,7 +3048,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Como funciona",
-    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação. Se alguém com pontuação mais próxima estiver terminando uma partida, você pode esperar alguns segundos por essa pessoa, e não joga duas vezes seguidas contra o mesmo adversário enquanto outros ainda estão jogando.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nEmpate em pontos é decidido pelas partidas entre os empatados (se todos se enfrentaram), depois por mais vitórias, depois pelos pontos que os adversários fizeram na Arena e por fim por quem chegou antes à pontuação.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que ainda estiverem em andamento no fim contam: a classificação final sai quando elas terminam.",
+    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação. Se alguém com pontuação mais próxima estiver terminando uma partida, você pode esperar alguns segundos por essa pessoa, e não joga duas vezes seguidas contra o mesmo adversário enquanto outros ainda estão jogando.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nEmpate em pontos é decidido pelas partidas entre os empatados (se todos se enfrentaram), depois por mais vitórias, depois pelos pontos que os adversários fizeram na Arena e por fim por quem chegou antes à pontuação.\nO Komugi e o computador em posições montadas ficam desligados para todos: 10 minutos antes do início já não dá para começar partidas, e eles voltam quando a última partida termina.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que ainda estiverem em andamento no fim contam: a classificação final sai quando elas terminam.",
     "timezone": "Horários no seu fuso ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Classificação",

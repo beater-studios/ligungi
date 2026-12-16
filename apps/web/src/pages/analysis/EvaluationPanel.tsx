@@ -7,6 +7,7 @@ import { SideProgress } from '../../components/SideCard.tsx';
 import { Toggle } from '../../components/ui.tsx';
 import { useMoveText } from '../../game/notation.ts';
 import { useT } from '../../i18n/index.ts';
+import { restTime } from '../../game/engineRest.ts';
 import { icons } from '../../icons.ts';
 import { BEST_MOVES, whiteScore, type Chances, type JudgedMove } from '../../komugi/analyst.ts';
 import type { Evaluation } from './useEvaluation.ts';
@@ -105,7 +106,7 @@ export const EvaluationPanel = ({
 }) => {
   const t = useT();
   const words = t.analysis.evaluation;
-  const { on, unavailable, loading, evaluation, mate, progress, computing, deeper, failure } = state;
+  const { on, unavailable, restsSoon, loading, evaluation, mate, progress, computing, deeper, failure } = state;
   const format = unavailable === 'format';
   const share = evaluation && shares(evaluation.chances);
   const score = evaluation ? percent(whiteScore(evaluation.chances)) : null;
@@ -121,7 +122,7 @@ export const EvaluationPanel = ({
               t.computer.komugiDownloadingPercent(Math.min(100, Math.floor((loading.loaded / loading.total) * 10) * 10))
             : t.computer.komugiDownloading
         : on
-          ? null
+          ? restsSoon && words.restsSoon(restTime(t, restsSoon))
           : words.intro;
   const download = !failure && !unavailable && loading?.stage === 'model' && loading.total ? { loaded: loading.loaded, total: loading.total } : null;
   // The best line starts with one of the best moves: it is shown once, whole, in that move's place.
@@ -164,6 +165,7 @@ export const EvaluationPanel = ({
       {note && (
         <div class="ligungi-eval__note" role={failure ? 'alert' : 'status'}>
           {download ? <SideProgress text={note} value={download.loaded} total={download.total} /> : note}{' '}
+          {unavailable === 'arena' && <a href="/arena">{t.computer.rest.arena}</a>}
           {failure && (
             <button type="button" class="ligungi-link-button" onClick={state.retry}>
               {t.computer.retry}

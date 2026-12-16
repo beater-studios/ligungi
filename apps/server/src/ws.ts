@@ -78,6 +78,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
       }
       publishLobby();
     });
+    hub.send(client, { t: 'engineRest', rest: arenas.engineRest() });
     if (player.userId) {
       sendIncoming(player.userId);
       sendTurns(player.userId);

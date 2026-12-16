@@ -904,7 +904,21 @@
     },
     "komugiBy": "por chessai",
     "komugiDownload": "Komugi funciona en tu navegador. Su primera partida descarga su red y su entorno de ejecución, unos 20 MB.",
+    "rest": {
+      "position": "Durante la Arena, la computadora no juega desde posiciones preparadas. Inténtalo cuando termine, o juega una partida normal.",
+      "paused": "Partida en pausa: hay una Arena en curso",
+      "pausedHelp": "La computadora descansa durante la Arena. Esta partida se guarda en tu navegador y sigue cuando la Arena termine.",
+      "soon": "La Arena empieza a las {time}. Si esta partida no ha terminado para entonces, se pausa y sigue cuando la Arena termine.",
+      "arena": "Ver la Arena"
+    },
+    "kept": {
+      "title": "Partida sin terminar.",
+      "game": "{opponent} · {mode} · {moves, plural, one {# jugada} other {# jugadas}}",
+      "goOn": "Continuar",
+      "discard": "Descartar"
+    },
     "komugiUnavailable": {
+      "arena": "Komugi descansa durante la Arena: vuelve cuando termine la última partida.",
       "mode": "Komugi solo juega Avanzado, con el draft del reglamento y las blancas empezando.",
       "freeDraft": "Komugi solo juega con el draft del reglamento, sin la opción de arriba.",
       "missing": "La red de Komugi no está instalada en este servidor, así que solo pueden jugar los niveles integrados.",
@@ -954,7 +968,9 @@
       "deeper": "Analizar más a fondo",
       "play": "Jugar {move}",
       "failed": "Komugi no pudo evaluar esta posición.",
+      "restsSoon": "Komugi descansa durante la Arena, que empieza a las {time}: la evaluación se detiene a esa hora.",
       "unavailable": {
+        "arena": "Komugi descansa durante la Arena: la evaluación vuelve cuando termine la última partida.",
         "format": "Komugi solo evalúa el modo Avanzado, con el draft del reglamento y las blancas empezando.",
         "position": "Komugi no puede evaluar esta posición.",
         "missing": "La red de Komugi no está instalada en este servidor.",
@@ -3032,7 +3048,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Cómo funciona",
-    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación. Si alguien con una puntuación más cercana está terminando una partida, puedes esperar unos segundos por esa persona, y no juegas dos veces seguidas contra el mismo rival mientras otros siguen jugando.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas, siempre que la partida dure al menos 7 jugadas después del draft.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos empates en puntos se deciden por las partidas entre los empatados (si todos se enfrentaron), luego por más victorias, luego por los puntos que hicieron sus rivales en la Arena y al final por quién llegó antes a la puntuación.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que sigan en curso al final cuentan: la clasificación final sale cuando terminan.",
+    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación. Si alguien con una puntuación más cercana está terminando una partida, puedes esperar unos segundos por esa persona, y no juegas dos veces seguidas contra el mismo rival mientras otros siguen jugando.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas, siempre que la partida dure al menos 7 jugadas después del draft.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos empates en puntos se deciden por las partidas entre los empatados (si todos se enfrentaron), luego por más victorias, luego por los puntos que hicieron sus rivales en la Arena y al final por quién llegó antes a la puntuación.\nKomugi y la computadora desde posiciones preparadas están apagados para todos: 10 minutos antes del inicio ya no se pueden empezar partidas, y vuelven cuando termina la última partida.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que sigan en curso al final cuentan: la clasificación final sale cuando terminan.",
     "timezone": "Horarios en tu zona horaria ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Clasificación",

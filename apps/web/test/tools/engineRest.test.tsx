@@ -1,0 +1,203 @@
+// @vitest-environment jsdom
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { applyMove, initialPosition, legalMoves, moveToString, parseFen, toFen, type Mode, type Move, type Position } from '@ligungi/engine';
+import type { EngineRest } from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
+
+/** Komugi as the test plays it: its first legal move, and the players the page made. */
+const komugi = vi.hoisted(() => ({ made: 0, disposed: 0, turns: 0, resets: 0, answer: true }));
+vi.mock('../../src/komugi/client.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  komugiUnsupported: () => null,
+  findKomugiAssets: () => Promise.resolve({ ortAssets: {}, cardUrl: '' }),
+  KomugiPlayer: class {
+    constructor() {
+      komugi.made++;
+    }
+    turn = ({ position }: { position: Position }) => {
+      komugi.turns++;
+      return komugi.answer ? Promise.resolve({ ok: true, moves: [legalMoves(position)[0] as Move] }) : new Promise(() => undefined);
+    };
+    dispose = () => void komugi.disposed++;
+    setHidden = () => undefined;
+    prepare = () => undefined;
+    reset = () => void komugi.resets++;
+    endGame = () => undefined;
+    retry = () => undefined;
+  },
+}));
+
+const { playOnBoard } = await import('../support/board.ts');
+const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
+const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+
+const STARTS_AT = Date.UTC(2026, 11, 19, 18);
+const SOON: EngineRest = { stage: 'soon', arena: 'arena001', startsAt: STARTS_AT };
+const ON: EngineRest = { ...SOON, stage: 'on' };
+
+const tell = async (rest: EngineRest | null) => {
+  await act(async () => server.push({ t: 'engineRest', rest }));
+  await settle();
+};
+const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
+const choose = (name: string, label: string) =>
+  click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
+const think = async () => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 520));
+  });
+  await settle();
+};
+const played = () => findAll('.rmoves z7yx:not(.empty)').length;
+const first = (position: Position) => moveToString(legalMoves(position)[0]!);
+/** The first legal move after `plies` first legal moves: both sides always play it here. */
+const nth = (mode: Mode, plies: number): string => {
+  let position = initialPosition(mode);
+  for (let i = 0; i < plies; i++) position = applyMove(position, legalMoves(position)[0]!);
+  return first(position);
+};
+const SETUP = toFen(initialPosition('beginner'));
+
+beforeEach(async () => {
+  Object.assign(komugi, { made: 0, disposed: 0, turns: 0, resets: 0, answer: true });
+  await resetSite();
+});
+
+/** A game against Komugi, after the player's first move. */
+const startKomugi = async () => {
+  await openSite('/computer');
+  await settle(10);
+  await choose('ai-mode', 'Advanced');
+  await choose('ai-opponent', 'Komugi');
+  await click(button('Start'));
+  await playOnBoard(first(initialPosition('advanced')));
+};
+
+describe('the computer during an Arena', () => {
+  it('offers no new game against Komugi from 10 minutes before, and a normal one all along', async () => {
+    await openSite('/computer');
+    await settle(10);
+    await choose('ai-mode', 'Advanced');
+    const option = () => find<HTMLInputElement>('#ai-opponent-komugi');
+    expect(option().disabled).toBe(false);
+    await tell(SOON);
+    expect(option().disabled).toBe(true);
+    expect(pageText()).toContain('Komugi rests during the Arena');
+    await tell(ON);
+    computer.answer = ({ fen }) => first(parseFen(fen));
+    await click(button('Start'));
+    await playOnBoard(first(initialPosition('advanced')));
+    await think();
+    expect(played()).toBe(2);
+    expect(pageText()).not.toContain('Game paused');
+  });
+
+  it('warns a game against Komugi, pauses it when the Arena starts and goes on once it is over', async () => {
+    await startKomugi();
+    await think();
+    expect(played()).toBe(2);
+    await tell(SOON);
+    expect(find('.suggestion').textContent).toContain('If this game is not over by then, it pauses');
+    expect(find('.suggestion a').getAttribute('href')).toBe('/arena/arena001');
+    // Still played until then.
+    komugi.answer = false;
+    await playOnBoard(nth('advanced', 2));
+    expect(komugi.turns).toBe(2);
+    await tell(ON);
+    expect(komugi.disposed).toBe(1);
+    expect(pageText()).toContain('Game paused: an Arena is being played');
+    expect(find<HTMLButtonElement>('button[title="Take back"]').disabled).toBe(true);
+    await think();
+    expect(played()).toBe(3);
+
+    komugi.answer = true;
+    await tell(null);
+    await settle(10);
+    await think();
+    expect(komugi.made).toBe(2);
+    expect(played()).toBe(4);
+    expect(pageText()).not.toContain('Game paused');
+  });
+
+  it('does not play from a set-up position, nor go on with such a game', async () => {
+    computer.answer = ({ fen }) => first(parseFen(fen));
+    await openSite(`/computer?fen=${encodeURIComponent(SETUP)}`);
+    await settle(10);
+    await click(button('Start'));
+    await playOnBoard(first(initialPosition('beginner')));
+    await think();
+    expect(played()).toBe(2);
+    await tell(ON);
+    expect(pageText()).toContain('Game paused');
+    await click(button('New game'));
+    expect(button('Start')!.disabled).toBe(true);
+    expect(button('Go on')!.disabled).toBe(true);
+    expect(pageText()).toContain('The computer does not play from set-up positions during the Arena.');
+    await tell(null);
+    expect(button('Start')!.disabled).toBe(false);
+    await click(button('Go on'));
+    expect(played()).toBe(2);
+  });
+
+  it('gives no evaluation while one is played', async () => {
+    updatePrefs({ evaluation: true });
+    await openSite('/analysis?mode=advanced&first=white&moves=');
+    await settle(10);
+    await tell(SOON);
+    expect(pageText()).not.toContain('the evaluation comes back once');
+    await tell(ON);
+    expect(find('.ligungi-eval__note').textContent).toContain('Komugi rests during the Arena: the evaluation comes back once the last game is over.');
+    await tell(null);
+    expect(document.querySelector('.ligungi-eval__note')?.textContent ?? '').not.toContain('Arena');
+  });
+});
+
+describe('an unfinished game against the computer', () => {
+  it('is kept when the page closes, goes on where it was, and can be discarded', async () => {
+    computer.answer = ({ fen }) => first(parseFen(fen));
+    await openSite('/computer');
+    await choose('ai-level', 'Careful');
+    await click(button('Start'));
+    await playOnBoard(first(initialPosition('beginner')));
+    await think();
+    await openSite('/about');
+    await openSite('/computer');
+    expect(find('.ligungi-computer__kept').textContent).toContain('Computer · level 3 · Beginner · 2 moves');
+    await click(button('Go on'));
+    expect(played()).toBe(2);
+    expect(find('.ligungi-game-info__setup').textContent).toContain('level 3');
+    await click(button('New game'));
+    await click(button('Discard'));
+    expect(document.querySelector('.ligungi-computer__kept')).toBeNull();
+    await openSite('/about');
+    await openSite('/computer');
+    expect(document.querySelector('.ligungi-computer__kept')).toBeNull();
+  });
+
+  it('starts Komugi afresh when a game against it goes on without leaving the page', async () => {
+    await startKomugi();
+    await think();
+    expect(komugi.resets).toBe(1);
+    await click(button('New game'));
+    await click(button('Go on'));
+    expect(komugi.resets).toBe(2);
+    await playOnBoard(nth('advanced', 2));
+    await think();
+    expect(played()).toBe(4);
+    expect(komugi.made).toBe(1);
+  });
+
+  it('is ignored when what the browser kept cannot be read', async () => {
+    for (const bad of ['{', '{}', JSON.stringify({ fen: 'nonsense', mode: 'beginner' }), JSON.stringify({ fen: null, mode: 'beginner', moves: ['zz'] })]) {
+      localStorage.setItem('ligungi.computerGame', bad);
+      await openSite('/about');
+      await openSite('/computer');
+      expect(document.querySelector('.ligungi-computer__kept')).toBeNull();
+    }
+  });
+});

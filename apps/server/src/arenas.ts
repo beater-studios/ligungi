@@ -25,6 +25,7 @@ import {
   type ArenaSummary,
   type ArenaTiebreak,
   type ArenaView,
+  type EngineRest,
   type ErrorCode,
   type NoticeKind,
   type PlayerArenas,
@@ -145,6 +146,8 @@ export interface ArenasOptions {
   /** Tells a player's devices, when no page of the site is open (it expires after `ttlSeconds`). */
   readonly push: (userId: string, payload: PushPayload, ttlSeconds: number) => void;
   readonly announce: (event: ArenaEvent) => void;
+  /** The engines start or stop resting for an Arena. */
+  readonly engineRestChanged: (rest: EngineRest | null) => void;
 }
 
 export interface PairingCandidate {
@@ -315,6 +318,8 @@ export class Arenas {
   readonly #games: Games;
   readonly #users: Users;
   readonly #options: ArenasOptions;
+  /** What `engineRest` last said, to tell a change. */
+  #rest: EngineRest | null = null;
   /** Per Arena, the free players the last pairing round kept waiting, and why, for their page to show. */
   readonly #waits = new Map<string, Map<string, ArenaPairingWait>>();
   /** Per Arena, when each player was last seen on its page (or their game's), by the pairing rounds. */
@@ -362,6 +367,20 @@ export class Arenas {
       // The games still running at the end count: the final standings wait for them, up to the overtime.
       else if (!this.#stillPlaying(row) || now >= this.#endsAt(row) + ARENA.overtimeMinutes * MINUTE) this.#finish(row, now);
     }
+    const rest = this.engineRest();
+    if (JSON.stringify(rest) === JSON.stringify(this.#rest)) return;
+    this.#rest = rest;
+    this.#options.engineRestChanged(rest);
+  }
+
+  /** Whether the engines rest for an Arena now. One that waits for players past its time has not started: still `soon`. */
+  engineRest(): EngineRest | null {
+    const row = this.#db
+      .prepare(
+        `select id, status, starts_at from arenas where status = 'started' or (status = 'created' and starts_at <= ?) order by status desc, starts_at limit 1`,
+      )
+      .get(this.#options.now() + ARENA.engineRestMinutes * MINUTE) as { id: string; status: string; starts_at: number } | undefined;
+    return row ? { stage: row.status === 'started' ? 'on' : 'soon', arena: row.id, startsAt: row.starts_at } : null;
   }
 
   join(arenaId: string, userId: string): ErrorCode | null {

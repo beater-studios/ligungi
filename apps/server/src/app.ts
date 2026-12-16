@@ -45,7 +45,7 @@ import { DiscordLinks } from './discord.ts';
 import { DraftExplorer } from './explorer.ts';
 import { Games, type Player } from './games.ts';
 import { randomId } from './ids.ts';
-import { HttpError, Router, clientIp, readJson, sendError, sendText, serveStatic, type Context } from './http.ts';
+import { clientIp, type Context, HttpError, isEngineFile, readJson, Router, sendError, sendText, serveStatic } from './http.ts';
 import { Hub } from './hub.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
@@ -328,6 +328,9 @@ const createDeps = (config: ServerConfig) => {
     notice: (userId, kind, details) => notice(userId, kind, details),
     push: (userId, payload, ttlSeconds) => {
       if (!connected(userId)) void push.send(userId, payload, { ttlSeconds, urgency: 'high', topic: `arena-${payload.path.split('/').pop()}` });
+    },
+    engineRestChanged: (rest) => {
+      for (const client of hub.clients()) hub.send(client, { t: 'engineRest', rest });
     },
     announce: (event) => {
       const origin = discord.siteOrigin ?? 'https://ligungi.org';
@@ -796,6 +799,11 @@ export const createApp = (config: ServerConfig): App => {
       res.setHeader('content-security-policy', ENGINE_WORKER_PATH.test(url.pathname) ? engineCsp : embedded ? activityCsp : csp);
       // For browsers too old for frame-ancestors; the Activity's page is the one that Discord frames.
       if (!embedded) res.setHeader('x-frame-options', 'DENY');
+      // Best effort: the engine runs in the browser, which may already have its files.
+      if (isEngineFile(url.pathname) && deps.arenas.engineRest()?.stage === 'on') {
+        res.writeHead(503, { 'cache-control': 'no-store', 'retry-after': '600' }).end();
+        return;
+      }
       const signedIn = () => Boolean(sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId);
       if (
         (req.method === 'GET' || req.method === 'HEAD') &&

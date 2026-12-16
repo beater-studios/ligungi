@@ -29,6 +29,22 @@
   }
 }
 
+.ligungi-computer__kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border: $border;
+  border-radius: 6px;
+  background: $c-bg-zebra;
+
+  p {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+}
+
 .ligungi-computer__custom {
   display: flex;
   flex-wrap: wrap;

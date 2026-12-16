@@ -22,8 +22,8 @@ export const OPPONENTS: readonly Opponent[] = ['builtin', 'komugi'];
  */
 export type KomugiModelState = 'loading' | 'missing' | 'unreachable' | 'installed' | KomugiUnsupported;
 
-/** Why Komugi cannot be picked: not Advanced, the free draft, its network not (yet) known to be available, or the browser. */
-export type KomugiUnavailable = 'mode' | 'freeDraft' | 'missing' | 'unreachable' | 'loading' | KomugiUnsupported;
+/** Why Komugi cannot be picked: not Advanced, the free draft, an Arena it rests for, its network not (yet) known to be available, or the browser. */
+export type KomugiUnavailable = 'mode' | 'freeDraft' | 'arena' | 'missing' | 'unreachable' | 'loading' | KomugiUnsupported;
 
 export interface ComputerChoices {
   readonly opponent: Opponent;
@@ -35,6 +35,8 @@ export interface ComputerContext {
   /** The position from `?fen=`, when the game starts from one. */
   readonly custom: Position | null;
   readonly model: KomugiModelState;
+  /** The engines rest for an Arena, or are about to. */
+  readonly resting: boolean;
 }
 
 export interface ComputerForm {
@@ -57,9 +59,11 @@ export const computerForm = (choices: ComputerChoices, context: ComputerContext)
       ? 'mode'
       : context.custom === null && choices.freeDraft
         ? 'freeDraft'
-        : context.model === 'installed'
-          ? null
-          : context.model;
+        : context.resting
+          ? 'arena'
+          : context.model === 'installed'
+            ? null
+            : context.model;
   return {
     komugiShown,
     komugiUnavailable,

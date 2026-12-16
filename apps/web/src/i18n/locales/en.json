@@ -904,7 +904,21 @@
     },
     "komugiBy": "by chessai",
     "komugiDownload": "Komugi runs in your browser. Its first game downloads its network and runtime, about 20 MB.",
+    "rest": {
+      "position": "The computer does not play from set-up positions during the Arena. Try again once it is over, or play a normal game.",
+      "paused": "Game paused: an Arena is being played",
+      "pausedHelp": "The computer rests during the Arena. This game is kept in your browser and goes on once the Arena is over.",
+      "soon": "The Arena starts at {time}. If this game is not over by then, it pauses and goes on once the Arena is over.",
+      "arena": "See the Arena"
+    },
+    "kept": {
+      "title": "Unfinished game.",
+      "game": "{opponent} · {mode} · {moves, plural, one {# move} other {# moves}}",
+      "goOn": "Go on",
+      "discard": "Discard"
+    },
     "komugiUnavailable": {
+      "arena": "Komugi rests during the Arena: it comes back once the last game is over.",
       "mode": "Komugi plays only Advanced, with the rulebook draft and White moving first.",
       "freeDraft": "Komugi plays only the rulebook draft, without the option above.",
       "missing": "Komugi's network is not installed on this server, so only the built-in levels can play.",
@@ -954,7 +968,9 @@
       "deeper": "Look deeper",
       "play": "Play {move}",
       "failed": "Komugi could not evaluate this position.",
+      "restsSoon": "Komugi rests during the Arena, which starts at {time}: the evaluation stops then.",
       "unavailable": {
+        "arena": "Komugi rests during the Arena: the evaluation comes back once the last game is over.",
         "format": "Komugi evaluates only Advanced, with the rulebook draft and White moving first.",
         "position": "Komugi cannot evaluate this position.",
         "missing": "Komugi's network is not installed on this server.",
@@ -3032,7 +3048,7 @@
     "minutes": "{n} minutes",
     "seasonZero": "Season 0",
     "howTitle": "How it works",
-    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings. If someone closer in score is finishing a game, you may wait a few seconds for them, and you don't play the same opponent twice in a row while others are still playing.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nTies on points go to the games between the tied players (if they all met), then more wins, then the points their opponents scored in the Arena, then who got there first.\nPairings close 15 minutes before the end. Games still running at the end still count: the final standings come once they are over.",
+    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings. If someone closer in score is finishing a game, you may wait a few seconds for them, and you don't play the same opponent twice in a row while others are still playing.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nTies on points go to the games between the tied players (if they all met), then more wins, then the points their opponents scored in the Arena, then who got there first.\nKomugi and the computer from set-up positions are off for everyone from 10 minutes before the start, when no new game begins, until the last game ends.\nPairings close 15 minutes before the end. Games still running at the end still count: the final standings come once they are over.",
     "timezone": "Times in your time zone ({zone}).",
     "playersTitle": "Players ({count})",
     "standings": "Standings",

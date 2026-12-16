@@ -43,6 +43,7 @@ import {
   type KomugiModelState,
   type Opponent,
 } from './computer/computerOptions.ts';
+import { forgetSavedGame, readSavedGame, saveGame, type SavedGame } from './computer/savedGame.ts';
 import { icons } from '../icons.ts';
 import { colorChoiceOptions, outcomeText, timeControlText, useT } from '../i18n/index.ts';
 import {
@@ -57,6 +58,8 @@ import {
 } from '../komugi/client.ts';
 import { createKomugiWorker } from '../komugi/worker.ts';
 import { api } from '../core/api.ts';
+import { useStore } from '../core/store.ts';
+import { engineRest, restTime } from '../game/engineRest.ts';
 import { isRatedGameInProgress } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
@@ -94,6 +97,8 @@ export const ComputerPage = () => {
   // A set-up position that is where one of the player's rated games in progress stands: the computer would play the
   // game for them. Unknown (null) until the server says which games are in progress.
   const [inProgress, setInProgress] = useState<boolean | null>(custom ? null : false);
+  const rest = useStore(engineRest);
+  const engineOff = rest?.stage === 'on';
   useEffect(() => {
     if (!custom) return setInProgress(false);
     setInProgress(null);
@@ -118,6 +123,8 @@ export const ComputerPage = () => {
   /** Bumped by Check again, to look for Komugi's files once more after the lookup failed. */
   const [lookup, setLookup] = useState(0);
   const [me, setMe] = useState<Color | null>(null);
+  /** The set-up position the game being played started from. */
+  const [setup, setSetup] = useState<Position | null>(null);
   // The player's clock, when the game has one: the time left at `since` (performance.now()) while it runs, else null.
   const [timing, setTiming] = useState<{ tc: TimeControl; left: number; since: number | null } | null>(null);
   const [flagged, setFlagged] = useState(false);
@@ -158,6 +165,8 @@ export const ComputerPage = () => {
     // Checked here, not while rendering: the prerender has no browser to check.
     const unsupported = komugiUnsupported();
     if (unsupported) return setAssets(unsupported);
+    // The server does not hand out the files during an Arena: they are looked for once it is over.
+    if (engineOff) return;
     setAssets('loading');
     void findKomugiAssets(location.href).then((found) => {
       if (live) setAssets(found);
@@ -165,17 +174,28 @@ export const ComputerPage = () => {
     return () => {
       live = false;
     };
-  }, [lookup]);
+  }, [lookup, engineOff]);
 
   const modelState: KomugiModelState = typeof assets === 'object' ? 'installed' : assets;
-  const form = computerForm({ opponent, mode, freeDraft }, { custom, model: modelState });
+  const form = computerForm({ opponent, mode, freeDraft }, { custom, model: modelState, resting: rest !== null });
 
   const { replay } = local;
   const position = replay.game.position;
   // The replay only knows the moves; running out of time ends the game on top of them.
   const outcome: Outcome | null = replay.game.outcome ?? (flagged && me ? { winner: opposite(me), reason: 'timeout' } : null);
   const botColor = me ? opposite(me) : null;
-  const botTurn = Boolean(me && !outcome && local.ply === null && position.turn === botColor);
+  // What could help in an Arena stops while one is played; the game waits on the board.
+  const restricted = rival === 'komugi' || setup !== null;
+  const paused = Boolean(me && !outcome && restricted && engineOff);
+  useEffect(() => {
+    if (!paused) return;
+    komugi.current?.dispose();
+    komugi.current = null;
+    komugiAssets.current = null;
+    setFailure(null);
+  }, [paused]);
+  const filesKnown = assets !== 'loading';
+  const botTurn = Boolean(me && !outcome && !paused && local.ply === null && position.turn === botColor);
   // The computer's reply makes it the player's turn unless it ended the game, which only the replayed game knows.
   const turnSoundOwed = useRef(false);
   useEffect(() => {
@@ -207,6 +227,11 @@ export const ComputerPage = () => {
 
   useEffect(() => {
     if (!botTurn || failure) return;
+    // After an Arena, or in a game taken up again, Komugi starts anew once its files are found.
+    if (rival === 'komugi' && !komugi.current) {
+      if (!filesKnown) return;
+      if (typeof assets === 'object') komugiFor(assets);
+    }
     const id = ++request.current;
     const started = performance.now();
     setThinking(true);
@@ -247,7 +272,7 @@ export const ComputerPage = () => {
       request.current++;
       setThinking(false);
     };
-  }, [botTurn, replay, failure, attempt]);
+  }, [botTurn, replay, failure, attempt, filesKnown]);
 
   /** The Komugi player for these files: the current one while its files are the same, else a new one. */
   const komugiFor = (found: KomugiAssets): KomugiPlayer => {
@@ -296,7 +321,7 @@ export const ComputerPage = () => {
 
   // Only the player's clock runs, on their turn in the game (looking back through the moves does not stop it), and their
   // move adds the increment. The computer keeps the time it always takes, Komugi included.
-  const clockRuns = Boolean(me && timing && !outcome && position.turn === me);
+  const clockRuns = Boolean(me && timing && !outcome && !paused && position.turn === me);
   useEffect(() => {
     setTiming((current) => {
       if (!current) return current;
@@ -304,7 +329,7 @@ export const ComputerPage = () => {
       if (clockRuns && current.since === null) return { ...current, since: now };
       if (clockRuns || current.since === null) return current;
       const left = current.left - (now - current.since);
-      return { ...current, left: outcome ? left : left + current.tc.increment * 1000, since: null };
+      return { ...current, left: outcome || paused ? left : left + current.tc.increment * 1000, since: null };
     });
   }, [clockRuns]);
   useEffect(() => {
@@ -313,12 +338,55 @@ export const ComputerPage = () => {
     return () => clearTimeout(id);
   }, [timing]);
 
-  const myTurn = Boolean(me && !outcome && local.ply === null && position.turn === me);
+  const myTurn = Boolean(me && !outcome && !paused && local.ply === null && position.turn === me);
   const moves = useMemo(() => (myTurn ? legalMoves(position) : []), [myTurn, replay]);
 
+  useEffect(() => {
+    if (!me) return;
+    if (outcome) return forgetSavedGame();
+    if (replay.moves.length === 0) return;
+    saveGame({
+      fen: setup && toFen(setup),
+      mode: local.start.mode,
+      freeDraft: local.start.freeDraft,
+      moves: replay.moves.map(moveToString),
+      me,
+      rival,
+      level,
+      strength,
+      clock: timing && { preset: TIME_PRESETS.indexOf(timing.tc), left: timing.left },
+    });
+  }, [me, replay, Boolean(outcome), timing]);
+
+  const [kept, setKept] = useState<SavedGame | null>(null);
+  useEffect(() => setKept(me ? null : readSavedGame()), [me]);
+  const keptRests = rest !== null && kept !== null && (kept.rival === 'komugi' || kept.fen !== null);
+
+  /** Takes up the game the browser kept where it was left. */
+  const goOn = (game: SavedGame) => {
+    const from = game.fen ? parseFen(game.fen) : null;
+    setSetup(from);
+    setMe(game.me);
+    setFlipped(false);
+    setRival(game.rival);
+    setLevel(game.level);
+    setStrength(game.strength);
+    setFailure(null);
+    setFlagged(false);
+    const tc = game.clock ? TIME_PRESETS[game.clock.preset] : undefined;
+    setTiming(tc && game.clock ? { tc, left: game.clock.left, since: null } : null);
+    // Komugi may still hold the last game played on this page.
+    komugi.current?.reset();
+    local.reset(
+      from ?? initialPosition(game.mode, 'white', { freeDraft: game.freeDraft }),
+      game.moves.map((text) => parseMove(text)!),
+    );
+  };
+
   const start = () => {
-    if (inProgress !== false) return;
+    if (inProgress !== false || (custom && rest)) return;
     const color = pick(colorChoice);
+    setSetup(custom);
     setMe(color);
     setFlipped(false);
     setRival(form.opponent);
@@ -374,6 +442,25 @@ export const ComputerPage = () => {
             <h1>{t.computer.title}</h1>
             <p>{t.computer.intro}</p>
           </header>
+          {kept && (
+            <div class="ligungi-computer__kept">
+              <p>
+                <strong>{t.computer.kept.title}</strong>{' '}
+                {t.computer.kept.game(
+                  kept.rival === 'komugi' ? t.computer.komugiBot(t.computer.strengths[kept.strength]) : t.computer.bot(kept.level),
+                  t.modes[kept.mode],
+                  kept.moves.length,
+                )}
+              </p>
+              {keptRests && <p class="ligungi-notice">{kept.rival === 'komugi' ? t.computer.komugiUnavailable.arena : t.computer.rest.position}</p>}
+              <button type="button" class="button" disabled={keptRests} onClick={() => goOn(kept)}>
+                {t.computer.kept.goOn}
+              </button>
+              <button type="button" class="button button-empty" onClick={() => (forgetSavedGame(), setKept(null))}>
+                {t.computer.kept.discard}
+              </button>
+            </div>
+          )}
           {/* The format first, then the opponents that play it. */}
           {custom ? (
             <div class="ligungi-computer__custom">
@@ -383,9 +470,9 @@ export const ComputerPage = () => {
               <p>
                 {t.computer.fromPosition(t.modes[custom.mode], custom.turn)} <a href="/computer">{t.computer.normalGame}</a>
               </p>
-              {inProgress && (
+              {(inProgress || rest) && (
                 <p class="ligungi-notice" role="alert">
-                  {t.computer.gameInProgress}
+                  {inProgress ? t.computer.gameInProgress : t.computer.rest.position}
                 </p>
               )}
             </div>
@@ -466,7 +553,7 @@ export const ComputerPage = () => {
             onChange={setColorChoice}
             help={custom ? undefined : t.common.whiteStarts}
           />
-          <SubmitButton disabled={inProgress !== false}>{t.computer.start}</SubmitButton>
+          <SubmitButton disabled={inProgress !== false || (custom !== null && rest !== null)}>{t.computer.start}</SubmitButton>
         </form>
       </main>
     );
@@ -477,11 +564,15 @@ export const ComputerPage = () => {
   // Back to the player's last move, however many moves the computer's reply was (a placement and done are two).
   const takeback = takebackCount(replay.positions, replay.moves.length, me);
   const botName = rival === 'komugi' ? t.computer.komugiBot(t.computer.strengths[strength]) : t.computer.bot(level);
-  const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
+  const status = outcome
+    ? outcomeText(t, outcome)
+    : paused
+      ? t.computer.rest.paused
+      : t.turnStatus(position.phase === 'draft', position.turn, myTurn ? 'you' : thinking ? 'thinking' : null);
   const doneAvailable = myTurn && position.phase === 'draft' && moves.some((m) => m.kind === 'done');
   const playedMoves = encodeURIComponent(replay.moves.map(moveToString).join(','));
   // A game from a set-up position replays from it, not from the mode's start.
-  const analysisLink = custom
+  const analysisLink = setup
     ? `/analysis?fen=${encodeURIComponent(toFen(local.start))}&moves=${playedMoves}`
     : `/analysis?mode=${local.start.mode}&first=${local.start.firstPlayer}${local.start.freeDraft ? '&free=1' : ''}&moves=${playedMoves}`;
   // The record names the players as the export of an online game does, in English like its tags: it is shared as is.
@@ -563,7 +654,7 @@ export const ComputerPage = () => {
               class="fbt ligungi-ctl"
               title={t.common.takeback}
               data-icon={icons.Back}
-              disabled={thinking || takeback === 0}
+              disabled={paused || thinking || takeback === 0}
               onClick={() => {
                 // After a failed turn no bot turn is under way, so no cleanup moves this on: a lookup of Try again drops its answer.
                 request.current++;
@@ -576,6 +667,13 @@ export const ComputerPage = () => {
               <span>{t.game.ctlTakeback}</span>
             </button>
           </div>
+          {restricted && rest && !outcome && (
+            <div class="suggestion" role="status">
+              <p>
+                {paused ? t.computer.rest.pausedHelp : t.computer.rest.soon(restTime(t, rest))} <a href={`/arena/${rest.arena}`}>{t.computer.rest.arena}</a>
+              </p>
+            </div>
+          )}
           {/* With the round's buttons, which the zen mode keeps, since the game waits for the player. */}
           {failure && (
             <div class="suggestion" role="alert">

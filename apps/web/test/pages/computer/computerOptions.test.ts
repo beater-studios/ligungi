@@ -31,7 +31,7 @@ const fromFen = (position: Position): Position => parseFen(toFen(position));
 
 describe('computer form', () => {
   it('offers Komugi for Advanced with the rulebook draft, and keeps that format', () => {
-    const form = computerForm(komugi('advanced'), { custom: null, model: 'installed' });
+    const form = computerForm(komugi('advanced'), { custom: null, model: 'installed', resting: false });
     expect(form).toEqual({ komugiShown: true, komugiUnavailable: null, opponent: 'komugi', mode: 'advanced', freeDraft: false });
     const start = computerStart(form, null);
     expect(komugiPlays(start)).toBe(true);
@@ -40,27 +40,27 @@ describe('computer form', () => {
 
   it('greys Komugi out in every other mode, without changing the mode the player chose', () => {
     for (const mode of MODES.filter((m) => m !== 'advanced')) {
-      const form = computerForm(komugi(mode), { custom: null, model: 'installed' });
+      const form = computerForm(komugi(mode), { custom: null, model: 'installed', resting: false });
       expect(form).toEqual({ komugiShown: true, komugiUnavailable: 'mode', opponent: 'builtin', mode, freeDraft: false });
       expect(computerStart(form, null).mode).toBe(mode);
     }
   });
 
   it('greys Komugi out for Advanced with the free draft, and keeps the free draft', () => {
-    const form = computerForm(komugi('advanced', true), { custom: null, model: 'installed' });
+    const form = computerForm(komugi('advanced', true), { custom: null, model: 'installed', resting: false });
     expect(form).toEqual({ komugiShown: true, komugiUnavailable: 'freeDraft', opponent: 'builtin', mode: 'advanced', freeDraft: true });
     expect(computerStart(form, null).freeDraft).toBe(true);
   });
 
   it('keeps every mode and the free draft for the built-in levels', () => {
-    const form = computerForm({ opponent: 'builtin', mode: 'intermediate', freeDraft: true }, { custom: null, model: 'installed' });
+    const form = computerForm({ opponent: 'builtin', mode: 'intermediate', freeDraft: true }, { custom: null, model: 'installed', resting: false });
     expect(form).toMatchObject({ opponent: 'builtin', mode: 'intermediate', freeDraft: true });
     expect(computerStart(form, null)).toEqual(initialPosition('intermediate', 'white', { freeDraft: true }));
   });
 
   it('greys Komugi out while its model is missing, unknown (the lookup failed) or still being looked up', () => {
     for (const model of ['missing', 'unreachable', 'loading'] as const) {
-      const form = computerForm(komugi('advanced'), { custom: null, model });
+      const form = computerForm(komugi('advanced'), { custom: null, model, resting: false });
       expect(form).toEqual({ komugiShown: true, komugiUnavailable: model, opponent: 'builtin', mode: 'advanced', freeDraft: false });
     }
   });
@@ -72,13 +72,13 @@ describe('computer form', () => {
       fromFen(initialPosition('advanced', 'white', { freeDraft: true })),
     ]) {
       expect(komugiPlays(custom)).toBe(false);
-      const form = computerForm(komugi('beginner'), { custom, model: 'installed' });
+      const form = computerForm(komugi('beginner'), { custom, model: 'installed', resting: false });
       expect(form).toMatchObject({ komugiShown: false, opponent: 'builtin' });
       expect(computerStart(form, custom)).toBe(custom);
     }
     const advanced = parseFen('4m4/9/9/9/9/9/9/9/4M4 w 2P advanced p w');
     // The ?fen= position sets the format, whatever the mode buttons (hidden then) last held.
-    expect(computerForm(komugi('beginner'), { custom: advanced, model: 'installed' })).toMatchObject({
+    expect(computerForm(komugi('beginner'), { custom: advanced, model: 'installed', resting: false })).toMatchObject({
       komugiShown: true,
       komugiUnavailable: null,
       opponent: 'komugi',
@@ -87,7 +87,10 @@ describe('computer form', () => {
 
   it('hides Komugi for a ?fen= draft where a side would have only done to play', () => {
     for (const fen of ['4m4/9/9/9/9/9/9/9/4M4 w - advanced dwb w', '4m4/9/9/9/9/9/9/9/4M4 w - advanced db w', '4m4/9/9/9/9/9/9/9/4M4 b - advanced dw w']) {
-      expect(computerForm(komugi('advanced'), { custom: parseFen(fen), model: 'installed' }), fen).toMatchObject({ komugiShown: false, opponent: 'builtin' });
+      expect(computerForm(komugi('advanced'), { custom: parseFen(fen), model: 'installed', resting: false }), fen).toMatchObject({
+        komugiShown: false,
+        opponent: 'builtin',
+      });
     }
   });
 });

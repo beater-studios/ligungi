@@ -302,6 +302,70 @@ describe('weekly arena', () => {
     await players[0]!.waitFor((m) => m.t === 'error' && m.code === 'rematchUnavailable');
   });
 
+  it('rests the engines for everyone from 10 minutes before it until the last game ends', async () => {
+    let clock = Date.UTC(2026, 11, 5, 17, 0);
+    const { app } = await start({ now: () => clock });
+    const { arenas } = app;
+    const startsAt = clock + 60 * 60_000;
+    const id = arenas.create(startsAt);
+    const visitor = client();
+    await visitor.connect();
+    const rest = async () => ((await visitor.waitFor((m) => m.t === 'engineRest')) as Extract<ServerMessage, { t: 'engineRest' }>).rest;
+    expect(await rest()).toBeNull();
+    const players: Client[] = [];
+    for (const name of ['er1', 'er2', 'er3', 'er4']) {
+      const c = client();
+      await signup(c, name);
+      await c.connect();
+      c.send({ t: 'sub', topic: `arena:${id}` });
+      await c.waitFor((m) => m.t === 'arena');
+      players.push(c);
+    }
+    clock = startsAt - 10 * 60_000 - 1;
+    arenas.tick();
+    expect(arenas.engineRest()).toBeNull();
+    clock += 1;
+    arenas.tick();
+    expect(await rest()).toEqual({ stage: 'soon', arena: id, startsAt });
+    // Too few players yet: it waits, so it has not started.
+    clock = startsAt + 60_000;
+    arenas.tick();
+    expect(arenas.engineRest()?.stage).toBe('soon');
+    for (const c of players) await c.request('POST', `/api/arena/${id}/join`);
+    const redirects = players.map((c) => c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect').then((m) => m.path.slice(1)));
+    arenas.tick();
+    expect(await rest()).toEqual({ stage: 'on', arena: id, startsAt });
+    // Someone who opens the site now is told too.
+    const late = client();
+    await late.connect();
+    expect(await late.waitFor((m) => m.t === 'engineRest')).toMatchObject({ rest: { stage: 'on' } });
+
+    const gameOf = await Promise.all(redirects);
+    clock = arenas.view(id, null)!.endsAt!;
+    arenas.tick();
+    // Past its end, with games still running.
+    expect(arenas.engineRest()?.stage).toBe('on');
+    for (const game of new Set(gameOf))
+      await win(
+        players.filter((_, i) => gameOf[i] === game),
+        game,
+        1,
+      );
+    arenas.tick();
+    expect(await rest()).toBeNull();
+  });
+
+  it('gives the engines back when it is canceled', async () => {
+    let clock = Date.UTC(2026, 11, 5, 18, 0);
+    const { app } = await start({ now: () => clock });
+    app.arenas.create(clock);
+    app.arenas.tick();
+    expect(app.arenas.engineRest()?.stage).toBe('soon');
+    clock += ARENA.startGraceMinutes * 60_000;
+    app.arenas.tick();
+    expect(app.arenas.engineRest()).toBeNull();
+  });
+
   it('counts the games still running at the end, and gives the final standings once they are over', async () => {
     let clock = Date.UTC(2026, 11, 5, 18, 0);
     const server = await start({ now: () => clock });

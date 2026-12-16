@@ -43,11 +43,24 @@ export const ARENA = {
   /** When the joined players are reminded in the bell, and when the Discord channel hears of it. */
   reminderMinutes: 10,
   announceMinutes: 60,
+  /** From this long before the start, no new game starts against an engine that could help in the Arena (see `EngineRest`). */
+  engineRestMinutes: 10,
   /** A berserk win needs this many moves of the play phase for its extra point, as on lichess. */
   berserkMinMoves: 7,
   /** The first weekly Arena, announced ahead: none is scheduled before it. */
   firstStart: Date.UTC(2026, 11, 5, 18, 0),
 } as const;
+
+/**
+ * While an Arena is played, the engines that could help in it are off for everyone, signed in or not: Komugi, against the
+ * player or in the analysis, and the computer from a set-up position. `soon`, in the last minutes before it: no new game
+ * against them, though the ones being played go on. `on`, from the start until the last game ends: they stop.
+ */
+export interface EngineRest {
+  readonly stage: 'soon' | 'on';
+  readonly arena: string;
+  readonly startsAt: number;
+}
 
 export const ARENA_STATUSES = ['created', 'started', 'finished', 'canceled'] as const;
 export type ArenaStatus = (typeof ARENA_STATUSES)[number];

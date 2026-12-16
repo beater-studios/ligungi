@@ -98,6 +98,11 @@
   }
 
   &__note {
+    a {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+
     margin: 0;
     padding: 0.5em 0.9em;
     font-size: 0.85em;

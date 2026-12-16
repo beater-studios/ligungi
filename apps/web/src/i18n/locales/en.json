@@ -1004,6 +1004,7 @@
     "lossShort": "L"
   },
   "profile": {
+    "allPlaying": "Show all {n} games in progress",
     "puzzlesTitle": "Puzzles from games",
     "puzzlesText": "Positions from this player's games that became puzzles. Solve one to see the game it came from.",
     "puzzlesSolved": "{solved} of {total} solved",
@@ -2464,7 +2465,11 @@
     "intro": "Each one gives a title and unlocks something for your emblem. Only rated games count.",
     "choose": "Choose your emblem and title",
     "reward": "Unlocks: {reward}",
-    "locked": "Not earned yet",
+    "players": "{n, plural, =0 {Nobody has it yet: be the first.} one {# player has it.} other {# players have it.}}",
+    "yours": "Yours since {date}",
+    "seeAll": "See all",
+    "signIn": "<login>Sign in</login> to earn them.",
+    "toEarn": "Still to earn",
     "game": "See the game",
     "list": {
       "arenaChampion": {
@@ -2869,6 +2874,10 @@
       "players": {
         "title": "Gungi players online · ligungi",
         "description": "Who is playing Gungi on ligungi right now, the best of each mode and the rating distribution."
+      },
+      "achievements": {
+        "title": "Gungi achievements and titles · ligungi",
+        "description": "The achievements of rated Gungi games and Arenas on ligungi: how to get each one, the title and emblem parts it gives and how many players have it."
       },
       "ranking": {
         "title": "Gungi leaderboard · ligungi",

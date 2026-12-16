@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { AchievementId, AchievementView, Emblem } from '@ligungi/protocol';
+import { EmblemPicture } from '../emblems/Emblem.tsx';
+import { formatDate, useT } from '../i18n/index.ts';
+
+/** Each achievement's own picture, the same for everyone, with what it unlocks in it. */
+export const ACHIEVEMENT_PICTURES: Readonly<Record<AchievementId, Emblem>> = {
+  arenaChampion: { symbol: 'tiger', color: 'gold', pattern: 'plain', frame: 'gold' },
+  arenaSecond: { symbol: 'wave', color: 'teal', pattern: 'waves', frame: 'silver' },
+  arenaThird: { symbol: 'owl', color: 'moss', pattern: 'stars', frame: 'bronze' },
+  seasonChampion: { symbol: 'phoenix', color: 'carmine', pattern: 'waves', frame: 'plain' },
+  unstoppable: { symbol: 'flame', color: 'saffron', pattern: 'plain', frame: 'plain' },
+  dragon: { symbol: 'dragon', color: 'indigo', pattern: 'waves', frame: 'plain' },
+  giantSlayer: { symbol: 'beetle', color: 'moss', pattern: 'plain', frame: 'plain' },
+  traitor: { symbol: 'fox', color: 'plum', pattern: 'scales', frame: 'braided' },
+  shadow: { symbol: 'moon', color: 'night', pattern: 'plain', frame: 'plain' },
+  steady: { symbol: 'bamboo', color: 'sand', pattern: 'plain', frame: 'double' },
+};
+
+interface AchievementProps {
+  readonly id: AchievementId;
+  /** When and where the player earned it; `null` when they have not, or nobody in particular is meant. */
+  readonly entry: AchievementView | null;
+  /** Says what it unlocks for the emblem. */
+  readonly reward?: boolean;
+  /** In gray, for the ones the player still has to earn. */
+  readonly dimmed?: boolean;
+  /** How many players have it, where that is told. */
+  readonly players?: number;
+}
+
+/** One achievement in a list: its picture, what it is for and what is known about it. */
+export const Achievement = ({ id, entry, reward = false, dimmed = false, players }: AchievementProps) => {
+  const t = useT();
+  const words = t.achievements;
+  const item = words.list[id];
+  return (
+    <li class={dimmed ? 'is-locked' : undefined}>
+      <EmblemPicture emblem={ACHIEVEMENT_PICTURES[id]} size={56} />
+      <span>
+        <strong>{item.title}</strong>
+        <span>{item.how}</span>
+        {reward && <small>{words.reward(item.reward)}</small>}
+        {players !== undefined && <small>{words.players(players)}</small>}
+        {entry && (
+          <small>
+            {players !== undefined ? <span class="ligungi-tag">{words.yours(formatDate(t, entry.at))}</span> : formatDate(t, entry.at)}
+            {entry.game && (
+              <>
+                {' · '}
+                <a href={`/${entry.game}`}>{words.game}</a>
+              </>
+            )}
+          </small>
+        )}
+      </span>
+    </li>
+  );
+};

@@ -17,6 +17,7 @@ import {
   type PlayerLook,
 } from '@ligungi/protocol';
 import type { Db } from './db.ts';
+import { PERMANENT_SUSPENSION } from './moderation.ts';
 
 const readEmblem = (stored: string | null): Emblem | null => {
   if (stored === null) return null;
@@ -47,6 +48,18 @@ export class Looks {
       const row = rows.find((candidate) => candidate.achievement === id);
       return row ? [{ id, at: row.earned_at, game: row.game_id }] : [];
     });
+  }
+
+  /** How many players have each achievement, the banned ones left out, as on the leaderboards. */
+  holders(): Record<AchievementId, number> {
+    const rows = this.#db
+      .prepare(
+        `select achievement, count(*) as players from achievements join users on users.id = achievements.user_id
+         where users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION} group by achievement`,
+      )
+      .all() as Array<{ achievement: string; players: number }>;
+    const players = new Map(rows.map((row) => [row.achievement, row.players]));
+    return Object.fromEntries(ACHIEVEMENTS.map((id) => [id, players.get(id) ?? 0])) as Record<AchievementId, number>;
   }
 
   /** Whether the player won the latest Arena. */

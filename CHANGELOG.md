@@ -4,6 +4,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- A page with every achievement, in the Community menu: how to get each one, what it unlocks and how many players have it, with yours marked. Profiles link to it.
+
+### Changed
+
+- Profiles show achievements and Arenas before the list of games, unless you follow a link to some of the games. The games in progress past the first ones are behind a button, and on your own profile the achievements still to earn are folded.
+
+### Fixed
+
+- The activity list of a profile scrolls from the keyboard, and two labels have enough contrast: the season in progress in the dark theme, and the count on folded options in the light one.
+
 ## [0.22.0] - 2026-12-16
 
 ### Added

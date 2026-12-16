@@ -118,7 +118,7 @@ export const LookForm = ({ name, saved, onSaved }: { readonly name: string; read
           </Field>
         </div>
         <p>
-          <a href={`/@/${name}`}>{words.seeAchievements}</a>
+          <a href="/achievements">{words.seeAchievements}</a>
         </p>
       </section>
       <SaveBar

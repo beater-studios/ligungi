@@ -2,7 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ACHIEVEMENTS, defaultEmblem, EMBLEM_PARTS, unlockedBy, UNLOCKS, type AccountLook, type Emblem, type NoticeView } from '@ligungi/protocol';
+import {
+  ACHIEVEMENTS,
+  defaultEmblem,
+  EMBLEM_PARTS,
+  unlockedBy,
+  UNLOCKS,
+  type AccountLook,
+  type AchievementsView,
+  type Emblem,
+  type NoticeView,
+} from '@ligungi/protocol';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -10,14 +20,14 @@ import { COLORS } from '../../src/emblems/drawings.ts';
 import { EmblemPicture } from '../../src/emblems/Emblem.tsx';
 import { noticeName, noticePath, noticeText } from '../../src/game/challenges.ts';
 import { ENGLISH } from '../../src/i18n/index.ts';
-import { ACHIEVEMENT_PICTURES } from '../../src/players/ProfileAchievements.tsx';
+import { ACHIEVEMENT_PICTURES } from '../../src/players/Achievement.tsx';
 import { ALICE, BOB, gameView, NO_LOOK, player, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit } from '../support/site.tsx';
 
 beforeEach(resetSite);
 
-const AT = Date.UTC(2026, 11, 12);
+const AT = Date.UTC(2026, 11, 12, 12);
 const DRAGON: Emblem = { symbol: 'dragon', color: 'night', pattern: 'waves', frame: 'gold' };
 
 const contrast = (a: string, b: string): number => {
@@ -89,8 +99,11 @@ describe('the look of a player', () => {
     const items = findAll('.ligungi-achievements li');
     expect(items).toHaveLength(10);
     expect(items[0]!.textContent).toContain('Steady');
-    expect(items.filter((item) => item.classList.contains('is-locked'))).toHaveLength(9);
-    expect(items[1]!.textContent).toContain('Not earned yet');
+    // The others are folded, so the card stays short.
+    const folded = find<HTMLDetailsElement>('.ligungi-achievements details');
+    expect(folded.open).toBe(false);
+    expect(folded.querySelectorAll('li.is-locked')).toHaveLength(9);
+    expect(folded.querySelector('summary')!.textContent).toBe('Still to earn9');
     expect(find('.ligungi-achievements').textContent).toContain('1 of 10');
   });
 
@@ -99,6 +112,36 @@ describe('the look of a player', () => {
     expect(noticeText(ENGLISH, notice)).toContain('You earned the Giant Slayer achievement.');
     expect(noticeName(ENGLISH, notice)).toBe('Giant Slayer');
     expect(noticePath(notice)).toBe('/account');
+  });
+});
+
+describe('the achievements page', () => {
+  const players = Object.fromEntries(ACHIEVEMENTS.map((id) => [id, id === 'shadow' ? 1 : id === 'steady' ? 12 : 0])) as AchievementsView['players'];
+
+  it('tells anyone how to get each one and how many have it', async () => {
+    server.get('/api/achievements', { players, yours: null } satisfies AchievementsView);
+    await openSite('/achievements');
+    const items = findAll('.ligungi-achievements li');
+    expect(items).toHaveLength(10);
+    const of = (title: string) => items.find((item) => item.querySelector('strong')!.textContent === title)!.textContent;
+    expect(of('Shadow')).toContain('Give mate with the Ninja.');
+    expect(of('Shadow')).toContain('Unlocks: the Night color');
+    expect(of('Shadow')).toContain('1 player has it.');
+    expect(of('Steady')).toContain('12 players have it.');
+    expect(of('Dragon')).toContain('Nobody has it yet: be the first.');
+    expect(find('.ligungi-achievements p a').getAttribute('href')).toBe('/login');
+  });
+
+  it('marks the ones of the viewer, and still lists them all when the numbers do not come', async () => {
+    server.get('/api/achievements', { players, yours: [{ id: 'shadow', at: AT, game: 'game0001' }] } satisfies AchievementsView);
+    await openSite('/achievements', { account: ALICE });
+    expect(find('.ligungi-achievements').textContent).toContain('1 of 10');
+    expect(findAll('.ligungi-achievements .ligungi-tag').map((tag) => tag.textContent)).toEqual(['Yours since Dec 12, 2026']);
+    await resetSite();
+    server.get('/api/achievements', failure(500, 'internal'));
+    await openSite('/achievements');
+    expect(findAll('.ligungi-achievements li')).toHaveLength(10);
+    expect(pageText()).not.toContain('Nobody has it yet');
   });
 });
 

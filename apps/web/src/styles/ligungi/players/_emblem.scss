@@ -138,11 +138,22 @@ html.light {
     span {
       color: $c-font-dim;
     }
+
+    // In the middle of text, a link is told by more than its color (WCAG 1.4.1).
+    a {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
   }
 
+  h1,
   h2 {
     margin: 0;
     font-size: 1.3rem;
+  }
+
+  h1 {
+    font-size: 1.9rem;
   }
 
   p {
@@ -177,6 +188,10 @@ html.light {
     small {
       color: $c-font-dim;
     }
+  }
+
+  .ligungi-disclosure {
+    margin-top: 1rem;
   }
 
   .is-locked .ligungi-emblem {

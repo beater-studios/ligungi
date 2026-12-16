@@ -181,6 +181,7 @@ export const SCHEMA = {
   'crosstable.recentOf': text<[name: string]>('name'),
 
   'profile.puzzlesSolved': text<[solved: number, total: number]>('solved', 'total'),
+  'profile.allPlaying': text<[n: number]>('n'),
   'profile.puzzlesAll': text<[n: number]>('n'),
   'profile.memberSince': text<[date: string]>('date'),
   'profile.followers': text<[n: number]>('n'),
@@ -354,6 +355,9 @@ export const SCHEMA = {
   'arena.profileEmptyYou': text<[date: string]>('date'),
   'notices.achievement': text<[title: string]>('title'),
   'emblem.locked': text<[name: string, how: string]>('name', 'how'),
+  'achievements.players': text<[n: number]>('n'),
+  'achievements.yours': text<[date: string]>('date'),
+  'achievements.signIn': rich<[]>({ login: internal('/login') }),
   'achievements.count': text<[earned: number, total: number]>('earned', 'total'),
   'achievements.reward': text<[reward: string]>('reward'),
   'notices.seasonChampion': text<[season: string]>('season'),

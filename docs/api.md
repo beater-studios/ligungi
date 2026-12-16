@@ -52,6 +52,7 @@ Rate limits (all in `apps/server/src/limits.ts`) answer `429 tooManyAttempts`. B
 | `GET /api/account/sessions` | The account's signed-in sessions (`SessionView`), most recently active first: a public handle (never the session secret), whether it is the current one, sign-in and last-use times (to the day) and the browser's user agent. |
 | `DELETE /api/account/sessions` | Signs out every other session of the account and closes their sockets. Returns `{ revoked }`. |
 | `DELETE /api/account/sessions/:id` | Signs out one other session by its handle (`sessionNotFound` for an unknown handle or the current session). |
+| `GET /api/achievements` | How many players have each achievement (`AchievementsView`: `players`, banned ones left out) and the viewer's own (`yours`, `null` without an account). |
 | `GET /api/account/look` | The player's emblem and title and what they may choose from (`AccountLook`): `{ emblem, title, achievements, champion }`. `emblem` is `null` until they pick one (the site draws the one their name gives), and `champion` says whether they won the latest Arena, which the gold color needs. |
 | `POST /api/account/look` `{ emblem, title }` | Saves both. `emblem`: `{ symbol, color, pattern, frame }` (`EMBLEM_PARTS`) or `null` for the first one. `title`: the id of an achievement (`ACHIEVEMENTS`) or `null`. `invalidEmblem` for an unknown value, `403 lookLocked` for a part or a title the player has not earned. Returns the same as the `GET`. |
 | `GET /api/account/profile` | The player's own `ProfileDetails`: `{ bio, country, links }`. |

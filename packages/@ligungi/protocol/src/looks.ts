@@ -117,6 +117,12 @@ export interface AchievementView {
   readonly game: string | null;
 }
 
+/** `GET /api/achievements`: how many players have each one, and the viewer's own (`null` without an account). */
+export interface AchievementsView {
+  readonly players: Readonly<Record<AchievementId, number>>;
+  readonly yours: readonly AchievementView[] | null;
+}
+
 /** `GET /api/account/look`: the player's look and what they may choose from. */
 export interface AccountLook extends PlayerLook {
   readonly achievements: readonly AchievementView[];

@@ -14,7 +14,7 @@ import {
   type ResultFilter,
   type UserProfile,
 } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { CreateGame } from '../game/CreateGame.tsx';
 import { Flag } from '../players/Flag.tsx';
@@ -35,10 +35,13 @@ import { countryName, formatDate, playerName, speedText, useT } from '../i18n/in
 import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
+import { useMediaQuery } from '../core/useMediaQuery.ts';
 import { useStore } from '../core/store.ts';
 import { ProfileScheduled } from '../scheduled/ScheduledRow.tsx';
 
 const PAGE = 20;
+/** Ongoing games shown before the button for all of them: a player may have many by correspondence. */
+const PLAYING_SHOWN = 2;
 
 type GameResult = 'win' | 'loss' | 'draw' | 'aborted';
 
@@ -239,10 +242,17 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const [busy, setBusy] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [challenging, setChallenging] = useState(false);
+  const [allPlaying, setAllPlaying] = useState(false);
+  // In one column the side comes whole before the rest, so the achievements move up beside who the player is.
+  const oneColumn = useMediaQuery('(max-width: 979.9px)');
+  // What the player has won comes before the long list of games, unless the link that led here asked for some of them.
+  // Decided once per profile: filtering must not move the list being filtered.
+  const gamesFirst = useMemo(() => filterKey !== '' || /[?&](view|bookmarks)=/.test(search), [name]);
 
   useEffect(() => {
     setProfile(null);
     setError(null);
+    setAllPlaying(false);
     api
       .get<UserProfile>(`/api/users/${encodeURIComponent(name)}`)
       .then(setProfile)
@@ -354,6 +364,85 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const played = MODES.some((mode) => profile.ratings[mode].games > 0);
   const view: 'games' | 'history' = played && new URLSearchParams(search).get('view') === 'history' ? 'history' : 'games';
 
+  // Games at the board first, as they can be watched now.
+  const playing = [...profile.playing].sort((a, b) => Number(a.daysPerMove !== null) - Number(b.daysPerMove !== null));
+  const shownPlaying = allPlaying || playing.length <= PLAYING_SHOWN + 1 ? playing : playing.slice(0, PLAYING_SHOWN);
+  const achievements = <ProfileAchievements profile={profile} own={isMe} />;
+  const gamesSection = (
+    <>
+      {played && (
+        <nav class="ligungi-card ligungi-profile__tabs" aria-label={t.profile.sectionsLabel}>
+          <a href={hrefFor(profile.user.name, filters)} class={view === 'games' ? 'active' : ''} aria-current={view === 'games' ? 'page' : undefined}>
+            {t.profile.gamesTitle} <strong>{profile.counts.games}</strong>
+          </a>
+          <a href={`/@/${profile.user.name}?view=history`} class={view === 'history' ? 'active' : ''} aria-current={view === 'history' ? 'page' : undefined}>
+            {t.profile.historyTitle}
+          </a>
+        </nav>
+      )}
+
+      {view === 'history' ? (
+        <RatingHistory profile={profile} titleHidden />
+      ) : (
+        <section class="ligungi-card ligungi-profile__games">
+          <div class="ligungi-profile__games-head">
+            <h2 class={played ? 'ligungi-sr-only' : undefined}>{t.profile.gamesTitle}</h2>
+            <nav class="ligungi-segmented" aria-label={t.profile.result}>
+              {tab(t.profile.tabAll, counts?.games, {})}
+              {tab(t.profile.tabRated, counts?.rated, { rated: true })}
+              {tab(t.profile.tabWins, counts?.wins, { result: 'win' })}
+              {tab(t.profile.tabLosses, counts?.losses, { result: 'loss' })}
+              {tab(t.profile.tabDraws, counts?.draws, { result: 'draw' })}
+              {isMe && (
+                <a class={showBookmarks ? 'active' : ''} href={`/@/${profile.user.name}?bookmarks=1`}>
+                  <span aria-hidden="true">★</span> {t.profile.tabBookmarks} {showBookmarks && bookmarks && <strong>{bookmarks.length}</strong>}
+                </a>
+              )}
+            </nav>
+          </div>
+          {showBookmarks ? (
+            bookmarks === null ? (
+              <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>
+            ) : bookmarks.length === 0 ? (
+              <p class="ligungi-notice ligungi-profile__empty">{t.profile.noBookmarks}</p>
+            ) : (
+              <ul class="ligungi-game-list">
+                {bookmarks.map((bookmark) => (
+                  <GameRow key={bookmark.game.id} game={bookmark.game} userId={profile.user.id} note={bookmark.note} />
+                ))}
+              </ul>
+            )
+          ) : (
+            <>
+              <FilterForm name={profile.user.name} filters={filters} />
+              {games === null && <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>}
+              {games?.length === 0 && <p class="ligungi-notice ligungi-profile__empty">{filterKey ? t.profile.noMatch : t.profile.noGames}</p>}
+              {games && games.length > 0 && (
+                <ul class="ligungi-game-list">
+                  {games.map((game) => (
+                    <GameRow key={game.id} game={game} userId={profile.user.id} />
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {!showBookmarks && more && games && games.length > 0 && (
+            <div class="ligungi-profile__more">
+              <button type="button" class="button button-empty" onClick={loadMore}>
+                {t.profile.loadMore}
+              </button>
+            </div>
+          )}
+          <p class="ligungi-profile__games-foot">
+            <a class="text" href={`/games?player=${encodeURIComponent(profile.user.name)}`} data-icon={icons.Search}>
+              {t.gameSearch.linkFromProfile}
+            </a>
+          </p>
+        </section>
+      )}
+    </>
+  );
+
   return (
     <main class="ligungi-page ligungi-profile">
       <div class="ligungi-profile__side">
@@ -434,6 +523,8 @@ export const ProfilePage = ({ name }: { name: string }) => {
           )}
         </section>
 
+        {oneColumn && achievements}
+
         <ProfileAbout details={profile.details} />
 
         {!isMe && me && <Crosstable a={me.name} b={profile.user.name} allHref={hrefFor(me.name, { vs: profile.user.name })} />}
@@ -455,7 +546,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
           <ModPanel name={profile.user.name} onProfileCleared={() => setProfile({ ...profile, details: { ...profile.details, bio: '', links: {} } })} />
         )}
 
-        {profile.playing.map((game) => (
+        {shownPlaying.map((game) => (
           <section key={game.id} class="ligungi-card ligungi-live-strip">
             <span class={game.daysPerMove === null ? 'ligungi-live-badge' : 'ligungi-live-badge is-correspondence'}>
               {game.daysPerMove === null ? t.profile.live : t.profile.correspondence}
@@ -469,81 +560,16 @@ export const ProfilePage = ({ name }: { name: string }) => {
             </a>
           </section>
         ))}
-
-        {played && (
-          <nav class="ligungi-card ligungi-profile__tabs" aria-label={t.profile.sectionsLabel}>
-            <a href={hrefFor(profile.user.name, filters)} class={view === 'games' ? 'active' : ''} aria-current={view === 'games' ? 'page' : undefined}>
-              {t.profile.gamesTitle} <strong>{profile.counts.games}</strong>
-            </a>
-            <a href={`/@/${profile.user.name}?view=history`} class={view === 'history' ? 'active' : ''} aria-current={view === 'history' ? 'page' : undefined}>
-              {t.profile.historyTitle}
-            </a>
-          </nav>
+        {shownPlaying.length < playing.length && (
+          <button type="button" class="button button-empty ligungi-profile__all-playing" onClick={() => setAllPlaying(true)}>
+            {t.profile.allPlaying(playing.length)}
+          </button>
         )}
 
-        {view === 'history' ? (
-          <RatingHistory profile={profile} titleHidden />
-        ) : (
-          <section class="ligungi-card ligungi-profile__games">
-            <div class="ligungi-profile__games-head">
-              <h2 class={played ? 'ligungi-sr-only' : undefined}>{t.profile.gamesTitle}</h2>
-              <nav class="ligungi-segmented" aria-label={t.profile.result}>
-                {tab(t.profile.tabAll, counts?.games, {})}
-                {tab(t.profile.tabRated, counts?.rated, { rated: true })}
-                {tab(t.profile.tabWins, counts?.wins, { result: 'win' })}
-                {tab(t.profile.tabLosses, counts?.losses, { result: 'loss' })}
-                {tab(t.profile.tabDraws, counts?.draws, { result: 'draw' })}
-                {isMe && (
-                  <a class={showBookmarks ? 'active' : ''} href={`/@/${profile.user.name}?bookmarks=1`}>
-                    <span aria-hidden="true">★</span> {t.profile.tabBookmarks} {showBookmarks && bookmarks && <strong>{bookmarks.length}</strong>}
-                  </a>
-                )}
-              </nav>
-            </div>
-            {showBookmarks ? (
-              bookmarks === null ? (
-                <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>
-              ) : bookmarks.length === 0 ? (
-                <p class="ligungi-notice ligungi-profile__empty">{t.profile.noBookmarks}</p>
-              ) : (
-                <ul class="ligungi-game-list">
-                  {bookmarks.map((bookmark) => (
-                    <GameRow key={bookmark.game.id} game={bookmark.game} userId={profile.user.id} note={bookmark.note} />
-                  ))}
-                </ul>
-              )
-            ) : (
-              <>
-                <FilterForm name={profile.user.name} filters={filters} />
-                {games === null && <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>}
-                {games?.length === 0 && <p class="ligungi-notice ligungi-profile__empty">{filterKey ? t.profile.noMatch : t.profile.noGames}</p>}
-                {games && games.length > 0 && (
-                  <ul class="ligungi-game-list">
-                    {games.map((game) => (
-                      <GameRow key={game.id} game={game} userId={profile.user.id} />
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-            {!showBookmarks && more && games && games.length > 0 && (
-              <div class="ligungi-profile__more">
-                <button type="button" class="button button-empty" onClick={loadMore}>
-                  {t.profile.loadMore}
-                </button>
-              </div>
-            )}
-            <p class="ligungi-profile__games-foot">
-              <a class="text" href={`/games?player=${encodeURIComponent(profile.user.name)}`} data-icon={icons.Search}>
-                {t.gameSearch.linkFromProfile}
-              </a>
-            </p>
-          </section>
-        )}
-
-        <ProfileAchievements profile={profile} own={isMe} />
-
+        {gamesFirst && gamesSection}
+        {!oneColumn && achievements}
         <ProfileArenas name={profile.user.name} own={isMe} />
+        {!gamesFirst && gamesSection}
 
         <ProfilePuzzles name={profile.user.name} />
 

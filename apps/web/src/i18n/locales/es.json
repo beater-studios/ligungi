@@ -1004,6 +1004,7 @@
     "lossShort": "D"
   },
   "profile": {
+    "allPlaying": "Mostrar las {n} partidas en curso",
     "puzzlesTitle": "Puzzles de las partidas",
     "puzzlesText": "Posiciones de las partidas de este jugador que se convirtieron en puzzles. Resuelve uno para ver de qué partida viene.",
     "puzzlesSolved": "{solved} de {total} resueltos",
@@ -2464,7 +2465,11 @@
     "intro": "Cada uno da un título y desbloquea algo para tu emblema. Solo cuentan las partidas puntuadas.",
     "choose": "Elegir emblema y título",
     "reward": "Desbloquea: {reward}",
-    "locked": "Aún sin conseguir",
+    "players": "{n, plural, =0 {Nadie lo tiene todavía: sé la primera persona.} one {# jugador lo tiene.} other {# jugadores lo tienen.}}",
+    "yours": "Tuyo desde {date}",
+    "seeAll": "Ver todos",
+    "signIn": "<login>Entra</login> para ganar los tuyos.",
+    "toEarn": "Por conseguir",
     "game": "Ver la partida",
     "list": {
       "arenaChampion": {
@@ -2869,6 +2874,10 @@
       "players": {
         "title": "Jugadores de Gungi en línea · ligungi",
         "description": "Quién juega Gungi ahora en ligungi, los mejores de cada modo y la distribución de puntuación."
+      },
+      "achievements": {
+        "title": "Logros y títulos de Gungi · ligungi",
+        "description": "Los logros de las partidas puntuadas y las Arenas de Gungi en ligungi: cómo conseguir cada uno, el título y las partes del emblema que da y cuántos jugadores lo tienen."
       },
       "ranking": {
         "title": "Clasificación de Gungi · ligungi",

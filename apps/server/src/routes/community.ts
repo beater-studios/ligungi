@@ -12,6 +12,7 @@ import {
   parseGameFilters,
   type FriendView,
   type Leaderboard,
+  type AchievementsView,
   type UserProfile,
   type UserRef,
   type UserSearchResult,
@@ -43,6 +44,11 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       const online = onlineUsers(ctx.session.userId);
       const results: UserSearchResult[] = users.search(query, SEARCH_LIMIT).map((user) => ({ user, online: online.has(user.id) }));
       sendJson(ctx.res, 200, results);
+    })
+    .add('GET', '/api/achievements', (ctx) => {
+      const userId = ctx.session.userId;
+      const view: AchievementsView = { players: users.looks.holders(), yours: userId ? users.looks.achievements(userId) : null };
+      sendJson(ctx.res, 200, view);
     })
     .add('GET', '/api/users/:name', (ctx) => {
       const user = findUser(ctx.params.name!);

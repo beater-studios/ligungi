@@ -97,6 +97,7 @@ export const Header = () => {
             <div role="group">
               <a href="/players">{t.nav.playerList}</a>
               <a href="/ranking">{t.nav.players}</a>
+              <a href="/achievements">{t.achievements.title}</a>
               <a href="/friends">{t.nav.friends}</a>
               <a href={LINKS.discord} target="_blank" rel="noopener noreferrer">
                 {t.nav.discord}

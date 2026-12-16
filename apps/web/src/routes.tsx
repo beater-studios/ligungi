@@ -39,6 +39,7 @@ import { SettingsPage } from './pages/SettingsPage.tsx';
 import { StudiesPage } from './pages/StudiesPage.tsx';
 import { StudyPage } from './pages/StudyPage.tsx';
 import { AccountPage } from './pages/AccountPage.tsx';
+import { AchievementsPage } from './pages/AchievementsPage.tsx';
 import { ModPage } from './pages/ModPage.tsx';
 import { EditorPage } from './pages/EditorPage.tsx';
 import { ExplorerPage } from './pages/ExplorerPage.tsx';
@@ -130,6 +131,7 @@ export const ROUTES: Route<VNode>[] = [
   ...(import.meta.env.DEV ? [{ pattern: /^\/design$/, render: () => <DevDesignPage /> }] : []),
   { pattern: new RegExp(`^/(${INFO_KINDS.join('|')})$`), render: ([kind]) => (isInfoKind(kind!) ? <InfoPage kind={kind} /> : <NotFound />) },
   { pattern: /^\/players$/, render: () => <PlayersPage /> },
+  { pattern: /^\/achievements$/, render: () => <AchievementsPage /> },
   { pattern: /^\/ranking$/, render: () => <RankingPage /> },
   { pattern: /^\/ranking\/puzzles$/, render: () => <PuzzleRankingPage /> },
   { pattern: new RegExp(`^/ranking/(${MODES.join('|')})$`), render: ([mode]) => <RankingPage mode={mode as Mode} /> },

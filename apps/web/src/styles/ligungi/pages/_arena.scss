@@ -754,7 +754,12 @@ $c-arena-berserk: #e0691f;
 
 .ligungi-season__live {
   background: color-mix(in srgb, #{$c-good} 18%, transparent);
-  color: $c-good;
+  // Lighter than the green of plain text: its own tint sits behind it.
+  color: hsl(88 60% 60%);
+
+  html.light & {
+    color: $c-good;
+  }
 }
 
 .ligungi-season__nav {

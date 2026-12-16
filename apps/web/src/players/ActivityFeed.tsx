@@ -100,7 +100,7 @@ export const ActivityTimeline = ({ name }: { name: string }) => {
       {!view && !error && <p class="ligungi-notice">{t.common.loading}</p>}
       {view && days.size === 0 && <p class="ligungi-notice">{t.activity.empty}</p>}
       {view && days.size > 0 && (
-        <ol class="ligungi-activity__days">
+        <ol class="ligungi-activity__days" tabIndex={0} aria-label={t.activity.title}>
           {[...days].map(([key, events]) => (
             <li key={key} class="ligungi-activity__day">
               <h3>{formatDate(t, events[0]!.at)}</h3>

@@ -51,6 +51,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/arena', 'arena'],
     ['/players', 'players'],
     ['/ranking', 'ranking'],
+    ['/achievements', 'achievements'],
     ['/about', 'about'],
     ['/faq', 'faq'],
     ['/contact', 'contact'],

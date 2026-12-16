@@ -287,6 +287,7 @@ The site works like lichess: rated and casual games with Glicko-2 ratings, live 
 - [Studies](${en('/study')}): chapters of moves with variations, comments and drawings, shared by players
 - [Players](${en('/players')}): who is online, site counts, the best of each mode and the rating distribution
 - [Leaderboard](${en('/ranking')}): best players of each mode
+- [Achievements](${en('/achievements')}): what can be earned in rated games and Arenas, how, and how many players have each
 - [Gungi TV](${en('/tv')}): games being played now
 
 ## About

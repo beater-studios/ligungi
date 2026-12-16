@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { BookmarkedGame, ModeStats, PlayerArenas, PlayerPuzzle, StudyList } from '@ligungi/protocol';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, perMode, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
@@ -252,5 +252,56 @@ describe("the puzzles from a player's games", () => {
     server.get('/api/users/:name', userProfile()).get('/api/users/:name/puzzles', [puzzle(0), puzzle(1)]);
     await openSite('/@/bob');
     expect(pageText()).toContain('1 of 2 solved');
+  });
+});
+
+describe('the order of a profile', () => {
+  const before = (first: string, second: string) => Boolean(find(first).compareDocumentPosition(find(second)) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const withDragon = userProfile(BOB, { achievements: [{ id: 'dragon', at: Date.UTC(2026, 11, 12), game: null }] });
+
+  it('puts what the player won before their games, also while filtering them', async () => {
+    server.get('/api/users/:name', withDragon).get('/api/users/:name/games', [gameSummary()]);
+    await openSite('/@/bob', { account: ALICE });
+    expect(before('.ligungi-achievements', '.ligungi-profile__games')).toBe(true);
+    await click(findAll('.ligungi-profile__games .ligungi-chip').find((chip) => chip.textContent === 'Advanced'));
+    expect(window.location.search).toBe('?mode=advanced');
+    expect(before('.ligungi-achievements', '.ligungi-profile__games')).toBe(true);
+  });
+
+  it('puts the games first when the link asked for some of them', async () => {
+    server.get('/api/users/:name', withDragon).get('/api/users/:name/games', [gameSummary()]);
+    await openSite('/@/bob?vs=alice', { account: ALICE });
+    expect(before('.ligungi-profile__games', '.ligungi-achievements')).toBe(true);
+    // Anything else in the address asks for no games.
+    await resetSite();
+    server.get('/api/users/:name', withDragon).get('/api/users/:name/games', [gameSummary()]);
+    await openSite('/@/bob?lang=en', { account: ALICE });
+    expect(before('.ligungi-achievements', '.ligungi-profile__games')).toBe(true);
+  });
+
+  it('moves the achievements up beside who the player is in one column', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 979'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    server.get('/api/users/:name', withDragon);
+    await openSite('/@/bob', { account: ALICE });
+    vi.unstubAllGlobals();
+    expect(findAll('.ligungi-achievements')).toHaveLength(1);
+    expect(before('.ligungi-achievements', '.ligungi-profile__ratings')).toBe(true);
+    expect(find('.ligungi-achievements a[href="/achievements"]').textContent).toBe('See all');
+  });
+
+  it('keeps many games in progress behind a button, the ones at the board first', async () => {
+    const going = (id: string, daysPerMove: number | null) => gameSummary({ id, status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove });
+    const playing = [going('corr0001', 7), going('corr0002', 7), going('corr0003', 7), going('live0001', null)];
+    server.get('/api/users/:name', userProfile(BOB, { playing }));
+    await openSite('/@/bob', { account: ALICE });
+    const shown = () => findAll('.ligungi-live-strip a').map((link) => link.getAttribute('href'));
+    expect(shown()).toEqual(['/live0001', '/corr0001']);
+    await click(button('Show all 4 games in progress'));
+    expect(shown()).toEqual(['/live0001', '/corr0001', '/corr0002', '/corr0003']);
   });
 });

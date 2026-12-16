@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { REPORT_DETAILS_MAX, REPORT_REASONS, SUSPENSION_DAYS, type ModUserView, type ReportReason, type StudyRoot } from '@ligungi/protocol';
+import { REPORT_DETAILS_MAX, REPORT_REASONS, SUSPENSION_DAYS, type ModPuzzles, type ModUserView, type ReportReason, type StudyRoot } from '@ligungi/protocol';
 import { HttpError, sendJson, type Router, type Context } from '../http.ts';
 import { requireUser } from './guards.ts';
 import { USERNAME_PATTERN } from '../users.ts';
@@ -169,7 +169,8 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     })
     .add('GET', '/api/mod/puzzles', (ctx) => {
       requireModerator(ctx);
-      sendJson(ctx.res, 200, puzzles.fastSolvers());
+      const view: ModPuzzles = { fast: puzzles.fastSolvers(), disliked: puzzles.disliked() };
+      sendJson(ctx.res, 200, view);
     })
     .add('GET', '/api/mod/log', (ctx) => {
       requireModerator(ctx);

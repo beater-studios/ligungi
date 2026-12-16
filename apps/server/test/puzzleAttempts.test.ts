@@ -4,7 +4,7 @@
 import { longestDefense, mateSolutions } from '@ligungi/bot';
 import { applyMove, legalMoves, moveToString, parseFen, parseMove } from '@ligungi/engine';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import type { FastSolver, PuzzleAttemptResult } from '@ligungi/protocol';
+import type { ModPuzzles, PuzzleAttemptResult, PuzzleView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { puzzleEntry } from '../src/puzzles.ts';
 import { solvesPuzzle } from '../src/puzzleJudge.ts';
@@ -100,6 +100,50 @@ describe('a try at a puzzle', () => {
     expect((await player.request('POST', `/api/puzzles/${PUZZLES[0]!.id}/attempt`, { win: true, moves })).data).toMatchObject({ counted: true });
   });
 
+  it('can be followed by a vote, which only its player and, as a count, the moderators see', async () => {
+    const { clock, server, player } = await setup();
+    const [first, second] = PUZZLES;
+    const [other, mod] = [client(), client()];
+    await signup(other, 'Youpi');
+    await signup(mod, 'Netero');
+    makeModerator(server, 'Netero');
+    const vote = (c: typeof player, id: string, value: unknown) => c.request<{ code?: string }>('POST', `/api/puzzles/${id}/vote`, { vote: value });
+    const seen = async (c: typeof player) => (await c.request<PuzzleView>('GET', `/api/puzzles/${first!.id}`)).data.vote;
+    const disliked = async () => (await mod.request<ModPuzzles>('GET', '/api/mod/puzzles')).data.disliked;
+
+    expect((await vote(player, first!.id, 'up')).data.code).toBe('puzzleNotTried');
+    for (const c of [player, other]) for (const puzzle of [first!, second!]) await solvePuzzle(c, clock, puzzle);
+    expect(await seen(player)).toBeNull();
+    expect((await vote(player, first!.id, 'down')).data).toEqual({ vote: 'down' });
+    expect(await seen(player)).toBe('down');
+    expect(await seen(other)).toBeNull();
+    expect(await seen(client())).toBeNull();
+    await vote(other, first!.id, 'up');
+    for (const c of [player, other]) await vote(c, second!.id, 'down');
+    expect(await disliked()).toEqual([
+      { id: second!.id, up: 0, down: 2 },
+      { id: first!.id, up: 1, down: 1 },
+    ]);
+
+    // Changed to the other, and taken back.
+    await vote(player, first!.id, 'up');
+    await vote(other, second!.id, null);
+    expect(await disliked()).toEqual([{ id: second!.id, up: 0, down: 1 }]);
+    expect((await vote(player, first!.id, 'sideways')).data.code).toBe('invalidPuzzle');
+    expect((await vote(player, 'ffffffff', 'up')).status).toBe(404);
+    expect((await vote(client(), first!.id, 'up')).status).toBe(401);
+
+    const copy = (await player.request<{ puzzles: { votes: Array<{ puzzle: string; vote: string }> } }>('GET', '/api/account/export')).data;
+    expect(copy.puzzles.votes.map(({ puzzle, vote: value }) => [puzzle, value]).sort()).toEqual(
+      [
+        [first!.id, 'up'],
+        [second!.id, 'down'],
+      ].sort(),
+    );
+    await player.request('POST', '/api/account/delete', { password: 'segredo123' });
+    expect(await disliked()).toEqual([]);
+  });
+
   it('is limited per minute', async () => {
     const { attempt } = await setup();
     for (let i = 0; i < 40; i++) await attempt(MATE_IN_2.id, { win: true });
@@ -117,8 +161,8 @@ describe('a try at a puzzle', () => {
     for (const puzzle of PUZZLES.slice(0, 10)) await solvePuzzle(player, clock, puzzle, 3000);
     const until = clock.now;
     clock.now += HOUR_MS;
-    const { data } = await mod.request<FastSolver[]>('GET', '/api/mod/puzzles');
-    expect(data).toEqual([{ user: { id: expect.any(String), name: 'Meruem' }, solved: 10, seconds: 27, at: until }]);
+    const { data } = await mod.request<ModPuzzles>('GET', '/api/mod/puzzles');
+    expect(data.fast).toEqual([{ user: { id: expect.any(String), name: 'Meruem' }, solved: 10, seconds: 27, at: until }]);
     expect((await player.request('GET', '/api/mod/puzzles')).status).toBe(403);
   });
 });

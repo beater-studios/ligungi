@@ -560,6 +560,16 @@ const MIGRATIONS = [
     primary key (user_id, achievement)
   );
   `,
+  `
+  create table puzzle_votes (
+    user_id text not null references users(id) on delete cascade,
+    puzzle_id text not null,
+    liked integer not null,
+    voted_at integer not null,
+    primary key (user_id, puzzle_id)
+  );
+  create index puzzle_votes_puzzle on puzzle_votes(puzzle_id);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

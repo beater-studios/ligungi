@@ -140,19 +140,25 @@ describe('the moderation page', () => {
   });
 
   it('lists who solved many puzzles in a very short time, as a hint', async () => {
+    let disliked = [{ id: 'abcdef01', up: 1, down: 3 }];
     let solvers = [{ user: { id: 'u2', name: 'bob' }, solved: 10, seconds: 27, at: Date.UTC(2026, 11, 3) }];
     server
       .get('/api/mod/reports', [])
       .get('/api/mod/log', [])
-      .get('/api/mod/puzzles', () => solvers);
+      .get('/api/mod/puzzles', () => ({ fast: solvers, disliked }));
     await openSite('/mod', { account: MOD, moderator: true });
     await click(button('Puzzles'));
     expect(find('.ligungi-mod-log a[href="/@/bob"]').closest('li')!.textContent).toContain('10 puzzles solved in 27 s');
     expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('A hint, not proof');
+    expect(find('.ligungi-mod-log a[href="/puzzles/abcdef01"]').closest('li')!.textContent).toContain('3 players did not like it, 1 did');
     solvers = [];
+    disliked = [];
     await click(button('Log'));
     await click(button('Puzzles'));
-    expect(find('.ligungi-mod .ligungi-notice').textContent).toBe('Nobody solved puzzles unusually fast in the last 30 days.');
+    expect(findAll('.ligungi-mod .ligungi-notice').map((notice) => notice.textContent)).toEqual([
+      'Nobody solved puzzles unusually fast in the last 30 days.',
+      'Nobody disliked a puzzle yet.',
+    ]);
   });
 
   it('says so when the log is empty or the reports cannot be loaded', async () => {

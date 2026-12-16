@@ -9,6 +9,7 @@ import { api } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
 import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../components/SideCard.tsx';
+import { PuzzleVoteButtons } from '../puzzles/PuzzleVoteButtons.tsx';
 import { RankingInvite } from '../puzzles/RankingInvite.tsx';
 import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
@@ -129,6 +130,15 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const current = entries?.find((entry) => entry.puzzle.id === currentId) ?? null;
   const filtered = useMemo(
     () => (entries ?? []).filter((entry) => (!filter.theme || entry.info.themes.includes(filter.theme)) && (!filter.mode || entry.info.mode === filter.mode)),
+    [entries, filter.theme, filter.mode],
+  );
+
+  // Only the themes with puzzles in the mode picked, and the one picked, so the list never hides its own choice.
+  const themes = useMemo(
+    () =>
+      PUZZLE_THEMES.filter(
+        (theme) => theme === filter.theme || entries?.some(({ info }) => info.themes.includes(theme) && (!filter.mode || info.mode === filter.mode)),
+      ),
     [entries, filter.theme, filter.mode],
   );
 
@@ -292,6 +302,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
               ))}
             {finished && result && result.invite !== null && <RankingInvite place={result.invite} />}
             {finished && puzzle.source && <SourceGame source={puzzle.source} />}
+            {finished && user && view?.id === puzzle.id && view.attempt && <PuzzleVoteButtons key={puzzle.id} id={puzzle.id} saved={view.vote} />}
           </SideTask>
           <SideBlock>
             {!daily && (
@@ -300,7 +311,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
                   <Select
                     id="puzzle-theme"
                     value={filter.theme}
-                    options={[{ value: null, label: t.puzzles.all }, ...PUZZLE_THEMES.map((value) => ({ value, label: t.puzzles.themes[value] }))]}
+                    options={[{ value: null, label: t.puzzles.all }, ...themes.map((value) => ({ value, label: t.puzzles.themes[value] }))]}
                     onChange={(theme) => changeFilter({ ...filter, theme })}
                   />
                 </Field>

@@ -12,6 +12,7 @@ import {
   EXPLORER_MODES,
   PUZZLE_BATCH,
   PUZZLE_RUN_KINDS,
+  PUZZLE_VOTES,
 } from '@ligungi/protocol';
 import { PUZZLE_THEMES } from '@ligungi/content';
 import { HttpError, sendJson, type Router } from '../http.ts';
@@ -139,5 +140,15 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       if (typeof win !== 'boolean') throw new HttpError('invalidPuzzle');
       if (win && !(Array.isArray(moves) && moves.length > 0 && moves.every((move) => typeof move === 'string'))) throw new HttpError('invalidPuzzle');
       sendJson(ctx.res, 200, puzzles.attempt(userId, ctx.params.id!, win ? (moves as string[]) : null));
+    })
+    .add('POST', '/api/puzzles/:id/vote', async (ctx) => {
+      const userId = requireUser(ctx);
+      if (!isPuzzle(ctx.params.id!)) throw new HttpError('puzzleNotFound');
+      if (!puzzleLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
+      const body = (await ctx.body()) as { vote?: unknown };
+      const vote = body.vote === null ? null : PUZZLE_VOTES.find((value) => value === body.vote);
+      if (vote === undefined) throw new HttpError('invalidPuzzle');
+      puzzles.setVote(userId, ctx.params.id!, vote);
+      sendJson(ctx.res, 200, { vote });
     });
 };

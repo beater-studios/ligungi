@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { REPORT_DETAILS_MAX, type FastSolver, type ModLogEntry, type ReportView } from '@ligungi/protocol';
+import { REPORT_DETAILS_MAX, type ModLogEntry, type ModPuzzles, type ReportView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { ModLog } from '../mod/ModLog.tsx';
@@ -92,35 +92,50 @@ const ReportCard = ({ report, onClosed }: { report: ReportView; onClosed: () => 
   );
 };
 
-/** Players who solved many puzzles in a very short time, to look at: nothing happens to them on its own. */
-const FastSolvers = ({ solvers }: { solvers: readonly FastSolver[] }) => {
+/** Players who solved many puzzles in a very short time, and puzzles players did not like: to look at, nothing happens on its own. */
+const PuzzlesReview = ({ view }: { view: ModPuzzles }) => {
   const t = useT();
   return (
-    <section class="ligungi-card ligungi-mod__log">
-      <p class="ligungi-notice">{solvers.length === 0 ? t.mod.noFastSolvers : t.mod.fastSolvers}</p>
-      <ol class="ligungi-mod-log">
-        {solvers.map(({ user, solved, seconds, at }) => (
-          <li key={user.id}>
-            <span class="ligungi-mod-log__head">
-              <a href={`/@/${user.name}`}>{user.name}</a>
-            </span>
-            <span class="ligungi-mod-log__details">{t.mod.fastRun(solved, seconds)}</span>
-            <small>{formatDate(t, at)}</small>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <>
+      <section class="ligungi-card ligungi-mod__log">
+        <p class="ligungi-notice">{view.fast.length === 0 ? t.mod.noFastSolvers : t.mod.fastSolvers}</p>
+        <ol class="ligungi-mod-log">
+          {view.fast.map(({ user, solved, seconds, at }) => (
+            <li key={user.id}>
+              <span class="ligungi-mod-log__head">
+                <a href={`/@/${user.name}`}>{user.name}</a>
+              </span>
+              <span class="ligungi-mod-log__details">{t.mod.fastRun(solved, seconds)}</span>
+              <small>{formatDate(t, at)}</small>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section class="ligungi-card ligungi-mod__log">
+        <p class="ligungi-notice">{view.disliked.length === 0 ? t.mod.noDislikedPuzzles : t.mod.dislikedPuzzles}</p>
+        <ol class="ligungi-mod-log">
+          {view.disliked.map(({ id, up, down }) => (
+            <li key={id}>
+              <span class="ligungi-mod-log__head">
+                <a href={`/puzzles/${id}`}>#{id}</a>
+              </span>
+              <span class="ligungi-mod-log__details">{t.mod.puzzleOpinion(down, up)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
   );
 };
 
-/** The moderators' page: reports to handle (open or closed), players who solve puzzles too fast and the log of every moderation action. */
+/** The moderators' page: reports to handle (open or closed), what puzzles may need a look at and the log of every moderation action. */
 export const ModPage = () => {
   const t = useT();
   const { loaded, moderator } = useStore(session);
   const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'log'>('open');
   const [reports, setReports] = useState<ReportView[] | null>(null);
   const [log, setLog] = useState<ModLogEntry[] | null>(null);
-  const [solvers, setSolvers] = useState<FastSolver[] | null>(null);
+  const [puzzles, setPuzzles] = useState<ModPuzzles | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = () => {
@@ -132,8 +147,8 @@ export const ModPage = () => {
         .catch((err: Error) => setError(err.message));
     } else if (tab === 'puzzles') {
       api
-        .get<FastSolver[]>('/api/mod/puzzles')
-        .then(setSolvers)
+        .get<ModPuzzles>('/api/mod/puzzles')
+        .then(setPuzzles)
         .catch((err: Error) => setError(err.message));
     } else {
       setReports(null);
@@ -182,7 +197,7 @@ export const ModPage = () => {
           </section>
         )
       ) : tab === 'puzzles' ? (
-        solvers && <FastSolvers solvers={solvers} />
+        puzzles && <PuzzlesReview view={puzzles} />
       ) : reports === null ? null : reports.length === 0 ? (
         <p class="ligungi-card ligungi-mod__empty">{t.mod.noReports}</p>
       ) : (

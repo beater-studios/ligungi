@@ -53,6 +53,7 @@ export const icons = {
   Reload: '',
   Swords: '',
   Trophy: '',
+  ThumbsUp: '\ue046',
   User: '',
   X: '',
 } as const;

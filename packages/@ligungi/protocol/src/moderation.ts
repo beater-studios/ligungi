@@ -76,6 +76,20 @@ export interface FastSolver {
   readonly at: number;
 }
 
+/** How many players liked a puzzle and how many did not. */
+export interface PuzzleOpinion {
+  readonly id: string;
+  readonly up: number;
+  readonly down: number;
+}
+
+/** `GET /api/mod/puzzles`: what may need a look. */
+export interface ModPuzzles {
+  readonly fast: readonly FastSolver[];
+  /** The puzzles someone did not like, the least liked first. */
+  readonly disliked: readonly PuzzleOpinion[];
+}
+
 /** What a moderator sees about a player. */
 export interface ModUserView {
   readonly user: UserRef;

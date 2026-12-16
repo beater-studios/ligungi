@@ -20,7 +20,9 @@ import {
   type PuzzleDashboard,
   type PuzzleRankingRow,
   type PuzzleRankingView,
+  type PuzzleOpinion,
   type PuzzleRatingView,
+  type PuzzleVote,
   type PuzzleView,
 } from '@ligungi/protocol';
 import { puzzleInfo, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
@@ -60,6 +62,8 @@ const NEXT_MOVE_MS = 600;
  * as opened before it, so nobody loses the puzzle they had on the board.
  */
 const RESTART_GRACE_MS = 30 * 60_000;
+/** How many of the least liked puzzles the moderators see. */
+const DISLIKED_SHOWN = 30;
 /** Solving this many puzzles within this time is shown to the moderators. */
 const BURST = { solved: 10, withinMs: 60_000 } as const;
 
@@ -162,6 +166,45 @@ export class PuzzleStore {
     return row ? { win: row.win === 1 } : null;
   }
 
+  #vote(userId: string, id: string): PuzzleVote | null {
+    const row = this.#db.prepare('select liked from puzzle_votes where user_id = ? and puzzle_id = ?').get(userId, id) as { liked: number } | undefined;
+    return row ? (row.liked === 1 ? 'up' : 'down') : null;
+  }
+
+  /** Keeps what the player thought of a puzzle they tried, or takes it back with `null`. */
+  setVote(userId: string, id: string, vote: PuzzleVote | null): void {
+    if (!this.#attempt(userId, id)) throw new HttpError('puzzleNotTried');
+    if (vote === null) this.#db.prepare('delete from puzzle_votes where user_id = ? and puzzle_id = ?').run(userId, id);
+    else
+      this.#db
+        .prepare(
+          `insert into puzzle_votes (user_id, puzzle_id, liked, voted_at) values (?, ?, ?, ?)
+           on conflict (user_id, puzzle_id) do update set liked = excluded.liked, voted_at = excluded.voted_at`,
+        )
+        .run(userId, id, vote === 'up' ? 1 : 0, this.#now());
+  }
+
+  /** Every vote of a player, for their data copy. */
+  votes(userId: string): Array<{ puzzle: string; vote: PuzzleVote; at: number }> {
+    const rows = this.#db.prepare('select puzzle_id, liked, voted_at from puzzle_votes where user_id = ? order by voted_at').all(userId) as Array<{
+      puzzle_id: string;
+      liked: number;
+      voted_at: number;
+    }>;
+    return rows.map((row) => ({ puzzle: row.puzzle_id, vote: row.liked === 1 ? 'up' : 'down', at: row.voted_at }));
+  }
+
+  /** The puzzles someone did not like, the least liked first. Nothing is hidden on its own: a moderator looks at them. */
+  disliked(): PuzzleOpinion[] {
+    const rows = this.#db
+      .prepare(
+        `select puzzle_id as id, sum(liked) as up, sum(1 - liked) as down from puzzle_votes
+         group by puzzle_id having down > 0 order by up - down, down desc, puzzle_id limit ?`,
+      )
+      .all(DISLIKED_SHOWN) as unknown as PuzzleOpinion[];
+    return rows.filter(({ id }) => isPuzzle(id)).map(({ id, up, down }) => ({ id, up, down }));
+  }
+
   #open(userId: string, id: string): void {
     const opened = this.#opened.get(userId) ?? new Map<string, number>();
     this.#opened.set(userId, opened);
@@ -185,7 +228,7 @@ export class PuzzleStore {
     const stats = this.#puzzleRating(id);
     const attempt = userId ? this.#attempt(userId, id) : null;
     if (userId && !attempt) this.#open(userId, id);
-    return { id, rating: Math.round(stats.rating), plays: stats.games, attempt };
+    return { id, rating: Math.round(stats.rating), plays: stats.games, attempt, vote: userId ? this.#vote(userId, id) : null };
   }
 
   /** The puzzles made from a player's games, the ones of their latest games first. */

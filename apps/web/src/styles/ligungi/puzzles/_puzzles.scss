@@ -30,6 +30,46 @@
     }
   }
 
+  // Whether the player liked the puzzle, once it is over.
+  &__vote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+
+    span {
+      flex: 1 1 auto;
+      color: $c-font-dim;
+    }
+
+    p {
+      flex: 1 1 100%;
+      margin: 0;
+    }
+
+    .button {
+      min-width: 2.75rem;
+      padding: 0.4rem 0.6rem;
+
+      &::before {
+        display: inline-block;
+      }
+    }
+
+    .button.button-empty[aria-pressed='true'] {
+      border-color: $c-primary;
+      background: color-mix(in srgb, #{$c-primary} 18%, transparent);
+      color: $c-primary;
+      box-shadow: inset 0 0 0 1px $c-primary;
+    }
+
+    // The icon font has only the thumb up.
+    .button.is-down::before {
+      transform: rotate(180deg);
+    }
+  }
+
   &__links {
     display: flex;
     flex-wrap: wrap;

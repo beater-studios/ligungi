@@ -16,7 +16,13 @@ export interface PuzzleView {
   readonly plays: number;
   /** The viewer's first try, which is the one that counts; `null` when they never tried it or are not signed in. */
   readonly attempt: { readonly win: boolean } | null;
+  /** What the viewer thought of it; `null` without a vote. How others voted is never sent. */
+  readonly vote: PuzzleVote | null;
 }
+
+/** A player's opinion of a puzzle they tried. */
+export const PUZZLE_VOTES = ['up', 'down'] as const;
+export type PuzzleVote = (typeof PUZZLE_VOTES)[number];
 
 /** The puzzle of the day, with enough to show it on the home page without loading every puzzle. */
 export interface DailyPuzzle {

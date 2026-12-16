@@ -4,7 +4,7 @@
 
 import { longestDefense, mateSolutions } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove } from '@ligungi/engine';
-import { puzzleInfo } from '@ligungi/content';
+import { PUZZLE_THEMES, puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { DailyPuzzle, PuzzleAttemptResult, PuzzleDashboard, PuzzleRunsView, PuzzleView } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
@@ -40,7 +40,7 @@ const quietMove = (puzzle: (typeof PUZZLES)[number]) => {
   return moveToString(move);
 };
 
-const view = (id: string, rating = 1500): PuzzleView => ({ id, rating, plays: 12, attempt: null });
+const view = (id: string, rating = 1500): PuzzleView => ({ id, rating, plays: 12, attempt: null, vote: null });
 
 /** Waits for the computer's reply in a longer puzzle (it waits a moment before answering). */
 const waitForReply = async () => {
@@ -145,6 +145,48 @@ describe('a puzzle', () => {
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain(ENGLISH.puzzles.untimed);
     expect(pageText()).not.toContain(ENGLISH.puzzles.alreadyTried);
+  });
+
+  it('asks whether the player liked it once it is over, and the same answer again takes it back', async () => {
+    let tried = false;
+    const votes: unknown[] = [];
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => ({ ...view(id), attempt: tried ? { win: true } : null }))
+      .post('/api/puzzles/:id/vote', (call) => (votes.push(call.body), call.body))
+      .post('/api/puzzles/:id/attempt', () => {
+        tried = true;
+        return { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, invite: null };
+      });
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(document.querySelector('.ligungi-puzzle__vote')).toBeNull();
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(10);
+    const down = () => find<HTMLButtonElement>('.ligungi-puzzle__vote button[aria-label="I did not like it"]');
+    expect(down().getAttribute('aria-pressed')).toBe('false');
+    await click(down());
+    expect(down().getAttribute('aria-pressed')).toBe('true');
+    expect(find('.ligungi-puzzle__vote').textContent).toContain('Thanks for your vote.');
+    await click(down());
+    expect(down().getAttribute('aria-pressed')).toBe('false');
+    expect(votes).toEqual([{ vote: 'down' }, { vote: null }]);
+  });
+
+  it('lists only the themes with puzzles in the mode picked', async () => {
+    const themes = () => [...find('#puzzle-theme').querySelectorAll('option')].slice(1).map((option) => option.textContent);
+    const inMode = (mode?: string) =>
+      PUZZLE_THEMES.filter((theme) => PUZZLES.some((puzzle) => puzzleInfo(puzzle).themes.includes(theme) && (!mode || puzzleInfo(puzzle).mode === mode)));
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite(`/puzzles/${MATE_IN_1.id}`);
+    await settle(10);
+    expect(themes()).toEqual(inMode().map((theme) => ENGLISH.puzzles.themes[theme]));
+    expect(inMode().length).toBeLessThan(PUZZLE_THEMES.length);
+    await resetSite();
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite(`/puzzles/${MATE_IN_1.id}?mode=intro&theme=betrayal`);
+    await settle(10);
+    // The one in the address stays, so the list shows what is picked.
+    expect(themes()).toEqual([...inMode('intro'), 'betrayal' as const].map((theme) => ENGLISH.puzzles.themes[theme]));
   });
 
   it('answers each move of a longer mate with the defense, until the mate', async () => {

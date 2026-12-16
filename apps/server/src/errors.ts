@@ -48,6 +48,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   invalidExplorerQuery: 400,
   invalidPracticeProgress: 400,
   invalidPuzzle: 400,
+  puzzleNotTried: 409,
   invalidBookmarkNote: 400,
   invalidStudy: 400,
   invalidChapter: 400,

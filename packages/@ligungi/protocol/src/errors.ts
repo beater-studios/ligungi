@@ -46,6 +46,7 @@ export const ERROR_MESSAGES = {
   invalidExplorerQuery: 'Consulta inválida no explorador de draft.',
   invalidPracticeProgress: 'Progresso de prática inválido.',
   invalidPuzzle: 'Puzzle inválido.',
+  puzzleNotTried: 'Tente o puzzle antes de avaliá-lo.',
   invalidBookmarkNote: 'A nota pode ter até 1000 caracteres.',
   invalidStudy: 'Estudo inválido: confira o título, a descrição e a visibilidade.',
   invalidChapter: 'Capítulo inválido.',

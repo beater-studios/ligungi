@@ -32,7 +32,7 @@ document.addEventListener('click', (event) => {
   // A link to a part of the page already shown (a table of contents): the browser scrolls there and moves the focus.
   if (url.hash && url.pathname === window.location.pathname && url.search === window.location.search) return;
   event.preventDefault();
-  navigate(url.pathname + url.search);
+  navigate(url.pathname + url.search + url.hash);
 });
 
 export interface Route<P> {

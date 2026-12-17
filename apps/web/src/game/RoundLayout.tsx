@@ -23,6 +23,7 @@ import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { withJapanese } from '../components/Japanese.tsx';
 import { useDrawing } from './drawing.ts';
+import { HolidayCheer } from '../holiday/Cheer.tsx';
 
 export interface RoundPlayer {
   readonly name: string;
@@ -97,6 +98,8 @@ interface RoundLayoutProps {
    * instead of reading the change as moves taken back. The start position by default.
    */
   readonly gameKey?: string;
+  /** The player won this game: during the holidays, a win that happens here is celebrated. */
+  readonly won?: boolean;
 }
 
 const LOW_TIME = 20_000;
@@ -463,6 +466,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
               onInspect={setInspected}
             />
           )}
+          <HolidayCheer key={props.gameKey} won={props.won ?? false} />
         </div>
         {tap.strip && shown && <TowerStrip position={shown} square={inspected} />}
         <div class="pocket is2d pocket-top" ref={topHand} aria-hidden={screenReader ? 'true' : undefined} />

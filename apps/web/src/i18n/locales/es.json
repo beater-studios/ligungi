@@ -2560,7 +2560,7 @@
     "bellHelp": "Una campanita suena junto con el sonido de cada jugada.",
     "bellMuted": "Tus sonidos están apagados en las Preferencias, así que la campanita solo suena aquí.",
     "decor": "Luces y nieve",
-    "decorHelp": "Los adornos del sitio. Nada cae encima de una partida.",
+    "decorHelp": "Los adornos del sitio, y nieve o fuegos artificiales sobre el tablero cuando ganas. Nada cae encima de una partida en curso.",
     "backToMine": "Volver al mío",
     "play": "Jugar así",
     "over": "Sin fiestas por ahora",
@@ -2590,7 +2590,12 @@
     "backToPuzzles": "Los 12 puzzles de Navidad",
     "achievements": "Navidad y Año Nuevo de 2026",
     "achievementsNote": "Solo entre el 20 de diciembre y el 7 de enero.",
-    "cardProgress": "{n} de {total} regalos abiertos"
+    "cardProgress": "{n} de {total} regalos abiertos",
+    "yearStartsIn": "2027 empieza en {left}",
+    "raceStarts": "A las 0:00 UTC ({time} para ti), empieza a valer el primer mate del año en una puntuada. Da un símbolo que nadie más tendrá.",
+    "yearStarted": "¡Feliz 2027!",
+    "raceOn": "El primer mate del año en una puntuada ya está en juego.",
+    "seePrize": "Ver el premio"
   },
   "achievements": {
     "title": "Logros",

@@ -8,12 +8,13 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { countdown, useArena, useNow } from '../arena/arena.ts';
 import { followGames, gameAfter, NO_GAME, pageOf, useOverlayArena, usePlayerLooks, type Followed } from '../arena/overlay.ts';
 import { Trophy } from '../arena/Trophy.tsx';
-import logo from '../assets/logo.svg';
 import { BoardView } from '../components/BoardView.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { useLocation } from '../core/router.ts';
 import { PlayerEmblem } from '../emblems/Emblem.tsx';
 import { useMoveText } from '../game/notation.ts';
+import { useLogo } from '../holiday/logo.ts';
+import { HolidaySky } from '../holiday/Sky.tsx';
 import { replayGame } from '../game/replay.ts';
 import { formatClock, outcomeText, playerName, speedText, useT, type Messages } from '../i18n/index.ts';
 import { PlayerTitle } from '../players/Avatar.tsx';
@@ -442,6 +443,7 @@ const Final = ({ view, looks }: { view: ArenaView; looks: Looks }) => {
 const Header = ({ view, now }: { view: ArenaView; now: number }) => {
   const t = useT();
   const a = t.arena;
+  const logo = useLogo();
   const left = view.endsAt === null ? null : view.endsAt - now;
   return (
     <header>
@@ -543,6 +545,7 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
   return (
     <main class="ligungi-arena-overlay">
       <h1 class="ligungi-sr-only">{t.arenaOverlay.title}</h1>
+      <HolidaySky />
       {view && view.id === arena && (
         <div class="stage gg-palette">
           <Header view={view} now={now} />

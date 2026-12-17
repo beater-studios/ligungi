@@ -6,6 +6,7 @@ import type { ArenaList, ArenaPlayerLook, ArenaStanding, ArenaSummary, ArenaView
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { followGames, gameAfter, NEXT_GAME_MS, NO_GAME, overlayArena, pageOf, RESULT_MS } from '../../src/arena/overlay.ts';
+import { holiday } from '../../src/holiday/holiday.ts';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { failure } from '../support/server.ts';
 import { ALICE, BOB, gameSummary, gameView, player, user } from '../support/fixtures.ts';
@@ -227,5 +228,18 @@ describe('the Arena overlay', () => {
     // Whoever joined and did not play is left out.
     expect(findAll('.table li')).toHaveLength(3);
     expect(find('footer').textContent).toContain('December 26');
+  });
+});
+
+describe('during the holidays', () => {
+  it('has the sky behind it and the logo of the New Year', async () => {
+    const logo = () => find<HTMLImageElement>('.stage > header > img').src;
+    await act(() => holiday.set('newYear'));
+    await open(arena());
+    expect(find('.ligungi-arena-overlay .ligungi-sky').className).toContain('ligungi-sky--newYear');
+    const festive = logo();
+    await act(() => holiday.set(null));
+    expect(document.querySelector('.ligungi-arena-overlay .ligungi-sky')).toBeNull();
+    expect(logo()).not.toBe(festive);
   });
 });

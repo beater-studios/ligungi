@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { PUZZLES } from '@ligungi/content/puzzles';
-import { GIFT_GOALS, HOLIDAY_GIFTS, puzzleOpensAt, type HolidayGift, type HolidaysView, type ServerMessage } from '@ligungi/protocol';
+import { GIFT_GOALS, HOLIDAY_GIFTS, HOLIDAYS, puzzleOpensAt, type GameView, type HolidayGift, type HolidaysView, type ServerMessage } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALICE } from './support/fixtures.ts';
+import { ALICE, BOB, gameView } from './support/fixtures.ts';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from './support/site.tsx';
 import { socket } from '../src/core/socket.ts';
 import { holiday, holidayOn, offeredBoards, startHolidays, type Holiday } from '../src/holiday/holiday.ts';
+import { CHEER_MS } from '../src/holiday/Cheer.tsx';
 import { HOLIDAY_CARD_KEY } from '../src/holiday/HolidayCard.tsx';
 import { prefs, updatePrefs } from '../src/prefs/prefs.ts';
 import { playSound } from '../src/sound.ts';
@@ -268,5 +269,101 @@ describe('the holidays on the rest of the site', () => {
     expect(pageText()).toContain('You are using a holiday board or pieces.');
     await click(usual.find((radio) => radio.value === 'on' && radio.id === `pref-boardTheme-${prefs.get().boardTheme}`));
     expect(prefs.get()).toMatchObject({ holidayBoard: null, holidayPieces: 'frost' });
+  });
+});
+
+describe('a win during the holidays', () => {
+  const cheer = () => document.querySelector('.ligungi-cheer');
+  const game = (over: Partial<GameView> = {}) => gameView({ mode: 'beginner', moves: ['d1d2', 'f9f8'], ...over });
+  const ended = (winner: 'white' | 'black') => game({ status: 'ended', outcome: { winner, reason: 'resign' } });
+  const update = async (view: GameView) => {
+    server.push({ t: 'game', game: view });
+    await settle();
+  };
+  const play = async (end: GameView) => {
+    server.get('/api/games/:id', game());
+    await openSite('/abcd1234', { account: ALICE });
+    expect(cheer()).toBeNull();
+    await update(end);
+  };
+
+  it('is celebrated over the board for a moment', async () => {
+    await celebrate('christmas');
+    await play(ended('white'));
+    expect(cheer()!.className).toContain('ligungi-cheer--christmas');
+    expect(cheer()!.getAttribute('aria-hidden')).toBe('true');
+    await vi.waitFor(() => expect(cheer()).toBeNull(), { timeout: CHEER_MS + 1000 });
+  });
+
+  it('is not celebrated when lost, without the decorations, outside the holidays or when opened already won', async () => {
+    const quiet = async (now: Holiday | null, end: GameView, holidayDecor = true) => {
+      await resetSite();
+      updatePrefs({ holidayDecor });
+      await celebrate(now);
+      await play(end);
+      expect(cheer()).toBeNull();
+    };
+    await quiet('newYear', ended('black'));
+    await quiet('newYear', ended('white'), false);
+    await quiet(null, ended('white'));
+
+    await resetSite();
+    updatePrefs({ holidayDecor: true });
+    await celebrate('newYear');
+    server.get('/api/games/:id', ended('white'));
+    await openSite('/abcd1234', { account: ALICE });
+    expect(cheer()).toBeNull();
+  });
+});
+
+describe('the turn of the year', () => {
+  const strip = () => document.querySelector('.ligungi-new-year');
+  const at = async (time: number, now: Holiday | null = 'newYear') => {
+    vi.useFakeTimers({ now: time, toFake: ['Date', 'setInterval', 'clearInterval'] });
+    await celebrate(now);
+    await openSite('/');
+  };
+
+  it('counts down on the home page on the last day, to the second the first mate of the year counts', async () => {
+    await at(HOLIDAYS.newYear - 2 * 3_600_000);
+    expect(strip()!.textContent).toContain('2027 starts in 2:00:00');
+    expect(strip()!.querySelector('a')!.getAttribute('href')).toBe('/holidays#holiday-first-mate');
+    await act(() => void vi.advanceTimersByTime(1000));
+    expect(strip()!.textContent).toContain('1:59:59');
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    server.get('/api/holidays', VIEW);
+    await click(strip()!.querySelector('a'));
+    await settle();
+    expect(window.location.pathname + window.location.hash).toBe('/holidays#holiday-first-mate');
+    expect(scrolled.mock.contexts).toEqual([find('#holiday-first-mate')]);
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
+  it('is not there before that day, after the first or without the holidays', async () => {
+    for (const [time, now] of [
+      [HOLIDAYS.newYear - 25 * 3_600_000, 'newYear'],
+      [HOLIDAYS.newYear + 25 * 3_600_000, 'newYear'],
+      [HOLIDAYS.newYear - 3_600_000, null],
+    ] as const) {
+      await at(time, now);
+      expect(strip()).toBeNull();
+      await resetSite();
+    }
+  });
+
+  it('says on the first day whether somebody gave the first mate', async () => {
+    for (const [firstMate, words] of [
+      [{ player: null, pending: false }, 'counts from now on'],
+      [{ player: null, pending: true }, 'is being reviewed'],
+      [{ player: BOB, pending: false }, 'It went to bob.'],
+    ] as const) {
+      server.get('/api/holidays', { ...VIEW, firstMate });
+      await at(HOLIDAYS.newYear + 3_600_000);
+      await settle();
+      expect(strip()!.textContent).toContain('Happy 2027!');
+      expect(strip()!.textContent).toContain(words);
+      await resetSite();
+    }
   });
 });

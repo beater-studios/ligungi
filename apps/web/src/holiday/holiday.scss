@@ -381,6 +381,188 @@ body:has(:is(main.round, main.analyse)) .ligungi-sky {
   }
 }
 
+/* ===== A win (Cheer.tsx) ===== */
+// Over the board only, so the result, the clocks and the buttons stay clear.
+.ligungi-cheer {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  border-radius: $box-radius-size;
+  pointer-events: none;
+  container-type: size;
+
+  i {
+    position: absolute;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+body:is(.ligungi-zen, .ligungi-discord) .ligungi-cheer {
+  display: none;
+}
+
+// Thrown up from both lower corners, then falling.
+.ligungi-cheer--christmas i {
+  --side: 1;
+
+  bottom: -8cqh;
+  left: -4cqw;
+  width: calc(3cqw + var(--s) * 5cqw);
+  aspect-ratio: 1;
+  background: url('./art/flake.svg') center / contain no-repeat;
+  opacity: 0;
+  animation: ligungi-throw 2.3s calc(var(--s) * 0.35s) linear both;
+
+  &:nth-child(even) {
+    --side: -1;
+
+    right: -4cqw;
+    left: auto;
+  }
+}
+
+@keyframes ligungi-throw {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+
+  38% {
+    transform: translate(calc(var(--side) * (8cqw + var(--x) * 62cqw)), calc(-35cqh - var(--y) * 70cqh)) rotate(140deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(calc(var(--side) * (12cqw + var(--x) * 74cqw)), 10cqh) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+// The fireworks are light, and a board may be too: a night falls on it while they last.
+.ligungi-cheer--newYear {
+  background: rgba(12, 14, 34, 0.55);
+  animation: ligungi-night 2.7s ease-in-out both;
+
+  i {
+    top: calc(4% + var(--y) * 48%);
+    left: calc(2% + var(--x) * 62%);
+    width: calc(26cqw + var(--s) * 16cqw);
+    aspect-ratio: 1;
+    background: url('./art/burst-gold.svg') center / contain no-repeat;
+    opacity: 0;
+    animation: ligungi-cheer-burst 1.15s calc(0.12s + var(--i) * 0.2s) ease-out both;
+
+    &:nth-child(3n + 2) {
+      background-image: url('./art/burst-red.svg');
+    }
+
+    &:nth-child(3n) {
+      background-image: url('./art/burst-blue.svg');
+    }
+  }
+}
+
+@keyframes ligungi-night {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes ligungi-cheer-burst {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+
+  15%,
+  55% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* ===== The weekly Arena on a stream (ArenaOverlayPage.tsx) ===== */
+// Always dark and in the pixels of its 1280 by 720 picture (`--u`), whatever the window.
+.ligungi-decor .ligungi-arena-overlay {
+  .ligungi-sky {
+    display: block;
+  }
+
+  // Nothing moves behind a game.
+  &:has(.screen.game) .ligungi-sky {
+    display: none;
+  }
+
+  .stage > header {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      height: calc(22 * var(--u));
+      background: left top / auto 100% repeat-x;
+      pointer-events: none;
+    }
+  }
+}
+
+.ligungi-decor--christmas .ligungi-arena-overlay {
+  .ligungi-sky i {
+    background-image: url('./art/snow-far.svg');
+
+    &:nth-child(2) {
+      background-image: url('./art/snow-near.svg');
+    }
+  }
+
+  .stage > header {
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: calc(1 * var(--u));
+      left: calc(43 * var(--u));
+      width: calc(32 * var(--u));
+      height: calc(16 * var(--u));
+      background: url('./art/hat.svg') center / contain no-repeat;
+    }
+
+    &::after {
+      top: calc(100% - 5 * var(--u));
+      background-image: url('./art/lights.svg');
+    }
+  }
+}
+
+.ligungi-decor--newYear .ligungi-arena-overlay .stage > header::after {
+  top: calc(100% - 8 * var(--u));
+  background-image: url('./art/rope.svg');
+}
+
 /* ===== The holiday's card, page and menu entry ===== */
 .ligungi-home__holiday {
   position: relative;

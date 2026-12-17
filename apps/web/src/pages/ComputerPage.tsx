@@ -642,6 +642,7 @@ export const ComputerPage = () => {
       myTurn={myTurn}
       status={status}
       result={outcome ? outcomeText(t, outcome) : null}
+      won={me !== null && outcome?.winner === me}
       controls={
         <>
           <div class="ricons">

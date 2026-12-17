@@ -2560,7 +2560,7 @@
     "bellHelp": "Um sininho toca junto com o som de cada lance.",
     "bellMuted": "Seus sons estão desligados nas Preferências, então o sininho só toca aqui.",
     "decor": "Luzes e neve",
-    "decorHelp": "Os enfeites do site. Nada cai em cima de uma partida.",
+    "decorHelp": "Os enfeites do site, e neve ou fogos sobre o tabuleiro quando você vence. Nada cai em cima de uma partida em andamento.",
     "backToMine": "Voltar ao meu",
     "play": "Jogar assim",
     "over": "Sem festas por agora",
@@ -2590,7 +2590,12 @@
     "backToPuzzles": "Os 12 puzzles de Natal",
     "achievements": "Natal e Ano-Novo de 2026",
     "achievementsNote": "Só entre 20 de dezembro e 7 de janeiro.",
-    "cardProgress": "{n} de {total} presentes abertos"
+    "cardProgress": "{n} de {total} presentes abertos",
+    "yearStartsIn": "2027 começa em {left}",
+    "raceStarts": "À 0:00 UTC ({time} para você), começa a valer o primeiro mate do ano numa ranqueada. Ele dá um símbolo que mais ninguém terá.",
+    "yearStarted": "Feliz 2027!",
+    "raceOn": "O primeiro mate do ano numa ranqueada já está valendo.",
+    "seePrize": "Ver o prêmio"
   },
   "achievements": {
     "title": "Conquistas",

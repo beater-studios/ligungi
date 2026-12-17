@@ -105,6 +105,8 @@ export const SCHEMA = {
   'holiday.puzzleOpens': text<[date: string]>('date'),
   'holiday.firstMateText': text<[moves: number, games: number]>('moves', 'games'),
   'holiday.firstMateWon': rich<[name: string]>({ b: (children) => <b>{children}</b> }, 'name'),
+  'holiday.yearStartsIn': text<[left: string]>('left'),
+  'holiday.raceStarts': text<[time: string]>('time'),
   'holiday.cardProgress': text<[n: number, total: number]>('n', 'total'),
   'mod.holidays.line': text<[winner: string, loser: string, moves: number]>('winner', 'loser', 'moves'),
   'mod.holidays.confirmed': text<[winner: string]>('winner'),

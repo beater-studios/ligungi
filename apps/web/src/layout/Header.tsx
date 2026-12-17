@@ -3,10 +3,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useT } from '../i18n/index.ts';
-import logoUrl from '../assets/logo.svg';
-import mochiUrl from '../holiday/art/mochi.svg';
-import { holiday } from '../holiday/holiday.ts';
-import { prefs } from '../prefs/prefs.ts';
+import { useLogo } from '../holiday/logo.ts';
 import { icons } from '../icons.ts';
 import { LINKS } from '../i18n/content/shared.tsx';
 import { ActivitySwitch } from '../discord/Hub.tsx';
@@ -23,9 +20,7 @@ export const Header = () => {
   const t = useT();
   const { user } = useStore(session);
   const status = useStore(socket.status);
-  const { holidayDecor } = useStore(prefs);
-  // Two rice cakes and an orange, the Japanese New Year's decoration: a tower of discs, as the logo is.
-  const logo = useStore(holiday) === 'newYear' && holidayDecor ? mochiUrl : logoUrl;
+  const logo = useLogo();
   const toggle = useRef<HTMLInputElement>(null);
   const { path } = useLocation();
   const [scrolled, setScrolled] = useState(false);

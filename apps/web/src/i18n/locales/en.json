@@ -2560,7 +2560,7 @@
     "bellHelp": "A little bell rings along with the sound of each move.",
     "bellMuted": "Your sounds are off in Preferences, so the bell only rings here.",
     "decor": "Lights and snow",
-    "decorHelp": "The decorations of the site. Nothing falls over a game.",
+    "decorHelp": "The decorations of the site, and snow or fireworks over the board when you win. Nothing falls over a game under way.",
     "backToMine": "Back to mine",
     "play": "Play with these",
     "over": "No holidays right now",
@@ -2590,7 +2590,12 @@
     "backToPuzzles": "The 12 Christmas puzzles",
     "achievements": "Christmas and New Year 2026",
     "achievementsNote": "Only between December 20 and January 7.",
-    "cardProgress": "{n} of {total} gifts open"
+    "cardProgress": "{n} of {total} gifts open",
+    "yearStartsIn": "2027 starts in {left}",
+    "raceStarts": "At 0:00 UTC ({time} for you), the first mate of the year in a rated game starts to count. It wins a symbol nobody else will have.",
+    "yearStarted": "Happy 2027!",
+    "raceOn": "The first mate of the year in a rated game counts from now on.",
+    "seePrize": "See the prize"
   },
   "achievements": {
     "title": "Achievements",

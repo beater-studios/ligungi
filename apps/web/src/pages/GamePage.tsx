@@ -430,6 +430,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       onFlip={() => setFlipped((f) => !f)}
       analysisHref={`/analysis?game=${view.id}`}
       gameKey={view.id}
+      won={view.status === 'ended' && you !== null && view.outcome?.winner === you}
       myTurn={myTurn}
       status={status}
       result={started ? null : outcomeText(t, view.outcome, view.status === 'aborted')}

@@ -2563,9 +2563,6 @@
     "decorHelp": "The decorations of the site, and snow or fireworks over the board when you win. Nothing falls over a game under way.",
     "backToMine": "Back to mine",
     "play": "Play with these",
-    "over": "No holidays right now",
-    "overText": "From December 20 to January 7, this is where the holiday boards and pieces are. Outside those dates, yours are in use.",
-    "overSettings": "See your preferences",
     "dress": "Dress up",
     "giftsTitle": "Gifts",
     "giftsIntro": "Eight small tasks, until January 7. What you open is yours for good; after that, nobody can get it.",
@@ -2596,6 +2593,21 @@
     "yearStarted": "Happy 2027!",
     "raceOn": "The first mate of the year in a rated game counts from now on.",
     "seePrize": "See the prize"
+  },
+  "events": {
+    "title": "Events",
+    "next": "Next event",
+    "on": "Happening now",
+    "paused": "Taking a short break. Come back in a while.",
+    "open": "Go to the event",
+    "list": {
+      "holidays": {
+        "name": "Holidays on ligungi",
+        "text": "Christmas and the New Year on the site, with boards and pieces to try, gifts to open and puzzles."
+      }
+    },
+    "dates": "{from} to {to}",
+    "see": "See the event"
   },
   "achievements": {
     "title": "Achievements",
@@ -3098,6 +3110,10 @@
       "achievements": {
         "title": "Gungi achievements and titles · ligungi",
         "description": "The achievements of rated Gungi games and Arenas on ligungi: how to get each one, the title and emblem parts it gives and how many players have it."
+      },
+      "events": {
+        "title": "Gungi events · ligungi",
+        "description": "The events of ligungi, the free site to play Gungi online: which one is on now, or how long until the next."
       },
       "ranking": {
         "title": "Gungi leaderboard · ligungi",

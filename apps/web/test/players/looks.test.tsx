@@ -7,6 +7,7 @@ import {
   ALL_ACHIEVEMENTS,
   defaultEmblem,
   EMBLEM_PARTS,
+  HOLIDAYS,
   unlockedBy,
   UNLOCKS,
   type AccountLook,
@@ -16,7 +17,7 @@ import {
 } from '@ligungi/protocol';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COLORS } from '../../src/emblems/drawings.ts';
 import { EmblemPicture } from '../../src/emblems/Emblem.tsx';
 import { noticeName, noticePath, noticeText } from '../../src/game/challenges.ts';
@@ -118,6 +119,16 @@ describe('the look of a player', () => {
 
 describe('the achievements page', () => {
   const players = Object.fromEntries(ALL_ACHIEVEMENTS.map((id) => [id, id === 'shadow' ? 1 : id === 'steady' ? 12 : 0])) as AchievementsView['players'];
+  beforeEach(() => void vi.useFakeTimers({ now: HOLIDAYS.from, toFake: ['Date'] }));
+  afterEach(() => void vi.useRealTimers());
+
+  it('keeps the ones of the holidays a surprise until they begin', async () => {
+    vi.setSystemTime(HOLIDAYS.from - 1);
+    server.get('/api/achievements', { players, yours: null } satisfies AchievementsView);
+    await openSite('/achievements');
+    expect(findAll('.ligungi-achievements li')).toHaveLength(ACHIEVEMENTS.length);
+    expect(pageText()).not.toContain('Christmas');
+  });
 
   it('tells anyone how to get each one and how many have it', async () => {
     server.get('/api/achievements', { players, yours: null } satisfies AchievementsView);

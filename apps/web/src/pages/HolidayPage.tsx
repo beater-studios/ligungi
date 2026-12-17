@@ -4,6 +4,8 @@
 import { useEffect } from 'preact/hooks';
 import { OptionCards, SettingRow, Toggle } from '../components/ui.tsx';
 import { useStore } from '../core/store.ts';
+import { EventCard } from '../events/EventCard.tsx';
+import { eventsAt } from '../events/events.ts';
 import { ringBell } from '../holiday/bell.ts';
 import { HOLIDAYS_END, offeredBoards, offeredPieces, type HolidayBoard, type HolidayPieces } from '../holiday/holiday.ts';
 import { FestiveEmblems, FirstMate, Gifts, PuzzleCalendar } from '../holiday/Gifts.tsx';
@@ -31,17 +33,14 @@ export const HolidayPage = () => {
   useEffect(() => {
     if (view && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [view !== null]);
-  if (!now)
+  if (!now) {
+    const event = eventsAt(new Date()).find(({ id }) => id === 'holidays')!;
     return (
-      <main class="ligungi-page">
-        <section class="ligungi-card ligungi-settings__card">
-          <h1>{h.over}</h1>
-          <p>
-            {h.overText} <a href="/settings">{h.overSettings}</a>
-          </p>
-        </section>
+      <main class="ligungi-page ligungi-events">
+        <EventCard event={event} heading="h1" />
       </main>
     );
+  }
   const palette = current.pieceShape === 'koma' ? current.komaPalette : current.discPalette;
   return (
     <main class="ligungi-page ligungi-holiday">

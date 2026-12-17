@@ -11,6 +11,9 @@ const HOLIDAYS: ReadonlyArray<{ readonly id: Holiday; readonly from: string; rea
   { id: 'newYear', from: '2026-12-27', to: '2027-01-07' },
 ];
 
+/** From the first day of the first one to the last of the last, as one event. */
+export const HOLIDAY_DATES = { from: HOLIDAYS[0]!.from, to: HOLIDAYS[HOLIDAYS.length - 1]!.to } as const;
+
 /** The last day of the holidays under way, shown to the player. */
 export const HOLIDAYS_END = new Date(2027, 0, 7);
 

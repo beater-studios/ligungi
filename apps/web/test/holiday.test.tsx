@@ -128,7 +128,7 @@ describe('the holiday screen', () => {
     // The holiday ends: nothing to put back.
     await celebrate(null);
     expect([root.contains('gg-theme-snow'), root.contains(`gg-theme-${boardTheme}`)]).toEqual([false, true]);
-    expect(pageText()).toContain('No holidays right now');
+    expect(pageText()).toContain('Holidays on ligungi');
 
     await celebrate('christmas');
     await click(findAll('button').find((button) => button.textContent === 'Back to mine'));

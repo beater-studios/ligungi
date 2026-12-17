@@ -1,0 +1,122 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The events of the site and their countdown (events/, pages/EventsPage.tsx) ===== */
+.ligungi-events {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 44rem;
+  margin: 0 auto;
+
+  > h1 {
+    margin: 0.6rem 0 0;
+  }
+}
+
+.ligungi-event {
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+
+  h1,
+  h2 {
+    margin: 0.4rem 0 0.2rem;
+    font-size: 1.9rem;
+  }
+
+  p {
+    margin: 0 auto 1.1rem;
+    max-width: 34rem;
+  }
+
+  &__state {
+    color: $c-font-dim;
+    font-weight: 600;
+
+    &.is-on {
+      color: $c-good;
+    }
+  }
+
+  &__dates {
+    color: $c-font-clear;
+  }
+
+  &__pictures {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+}
+
+.ligungi-countdown {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+
+  .ligungi-event & {
+    margin-bottom: 0;
+  }
+
+  > span {
+    flex: 1 1 0;
+    max-width: 7rem;
+    padding: 0.7rem 0.2rem;
+    border: 1px solid $c-border;
+    border-radius: 8px;
+    background: $c-bg-zebra;
+  }
+
+  b {
+    display: block;
+    color: $c-font-clear;
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+
+  small {
+    color: $c-font-dim;
+    font-size: 0.85rem;
+  }
+}
+
+.ligungi-countdown--small {
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.9rem;
+
+  > span {
+    padding: 0.45rem 0.1rem;
+  }
+
+  b {
+    font-size: 1.35rem;
+  }
+
+  small {
+    font-size: 0.75rem;
+  }
+}
+
+.ligungi-home__event {
+  padding: 1.1rem;
+  text-align: center;
+
+  h2 {
+    margin: 0.1rem 0 0;
+    color: $c-font-clear;
+    font-size: 1.15em;
+    font-weight: 500;
+  }
+
+  .button {
+    display: block;
+  }
+}
+
+// On a phone the cards of the side go between the others, as the holiday's does.
+@media (max-width: at-most($small)) {
+  .ligungi-home__event {
+    order: 4;
+  }
+}

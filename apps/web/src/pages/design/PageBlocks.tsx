@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ActivityHubView } from '../../discord/Hub.tsx';
+import { Countdown } from '../../events/EventCard.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
@@ -22,6 +23,9 @@ export const PageBlocksSection = () => (
         <Avatar name="Anonymous" look={null} />
         <span>A box on the page background, with the shadow and corners of every card.</span>
       </div>
+    </Example>
+    <Example label="Countdown to an event (events/EventCard.tsx)">
+      <Countdown ms={216_305_000} />
     </Example>
     <Example label="Tabs (.ligungi-segmented) and chips (.ligungi-chip)">
       <div style={{ display: 'grid', gap: '0.75rem' }}>

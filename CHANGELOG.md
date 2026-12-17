@@ -4,8 +4,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-18
+
 ### Added
 
+- Christmas and New Year on ligungi, from December 20 to January 7: lights and snow, then a straw rope and fireworks, over the whole site. A new screen, on the menu at the top and on the home page, has what is new to try: four boards and four sets of pieces to mix as you like, and a little bell that rings with each move, with a button to hear it first. Your own board and pieces come back by themselves when it ends, and the decorations can be turned off.
 - Eight gifts to open during the holidays (December 20 to January 7), with small tasks: games against other people, the puzzle of the day, the Arenas of December 26 and January 2. Each one gives a title and a symbol or a frame for your emblem, yours for good.
 - The 12 Christmas puzzles: one opens each day from December 25, from the easiest to the hardest, and solving them all gives the Candy cane frame.
 - A prize only one player will have, for the first mate of 2027 in a rated game.
@@ -13,14 +16,15 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - When you win a game during the holidays, snow or fireworks cross the board for a moment.
 - On December 31, the home page counts down to 2027, when the first mate of the year starts to count.
 - The page to stream the weekly Arena dresses up for the holidays too.
+- A page of events, in the Community menu: how long until the next one (also on the home page in the last week), which one is on now and, once it is over, when it comes back.
 - Invisible pieces, a harder memory training: in Preferences, "Pieces on the board" now offers shown, color only (the training as it was) and invisible, an empty board with only the last move marked. The hands always show their pieces, every possible move has the same mark, and a check is written beside the player's name instead of marking the Marshal. For your casual games, the computer and analysis.
-- Christmas and New Year on ligungi, from December 20 to January 7: lights and snow, then a straw rope and fireworks, over the whole site. A new screen, on the menu at the top and on the home page, has what is new to try: four boards and four sets of pieces to mix as you like, and a little bell that rings with each move, with a button to hear it first. Your own board and pieces come back by themselves when it ends, and the decorations can be turned off.
 - The common questions of the rules page start with how Gungi compares with chess, shogi and Go, with a table and a tip for players of each.
 
 ### Changed
 
 - Playing without internet works in a browser tab too, not only in the installed app: once you open the page to play against the computer, the lessons, the analysis board or the rules, the browser keeps them (about 1 MB, and nothing if your browser saves data), and the "no connection" page links to them.
 - Komugi plays and evaluates without internet if you already used it on that device. Offline too, it rests during the weekly Arena and keeps off the positions at or near your correspondence games and those without a clock.
+- The privacy policy says what we will note during the holidays: which of their puzzles you solve with your account.
 
 ### Fixed
 

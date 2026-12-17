@@ -14,6 +14,7 @@ import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
+import { NextEventCard } from '../events/EventCard.tsx';
 import { HolidayCard } from '../holiday/HolidayCard.tsx';
 import { NewYearStrip } from '../holiday/NewYearStrip.tsx';
 import { DiscordInvite } from './home/DiscordInvite.tsx';
@@ -241,6 +242,7 @@ export const HomePage = () => {
 
         <div class="ligungi-home__side">
           <NextArena />
+          <NextEventCard />
           <HolidayCard />
           <div class="ligungi-home__actions" data-tour="create">
             <button type="button" class="button ligungi-button-good" onClick={() => setCreate('lobby')}>

@@ -2563,9 +2563,6 @@
     "decorHelp": "Los adornos del sitio, y nieve o fuegos artificiales sobre el tablero cuando ganas. Nada cae encima de una partida en curso.",
     "backToMine": "Volver al mío",
     "play": "Jugar así",
-    "over": "Sin fiestas por ahora",
-    "overText": "Del 20 de diciembre al 7 de enero, aquí están los tableros y las piezas de fiestas. Fuera de esas fechas, se usan los tuyos.",
-    "overSettings": "Ver tus preferencias",
     "dress": "Aspecto",
     "giftsTitle": "Regalos",
     "giftsIntro": "Ocho tareas cortas, hasta el 7 de enero. Lo que abras es tuyo para siempre; después, nadie más podrá conseguirlo.",
@@ -2596,6 +2593,21 @@
     "yearStarted": "¡Feliz 2027!",
     "raceOn": "El primer mate del año en una puntuada ya está en juego.",
     "seePrize": "Ver el premio"
+  },
+  "events": {
+    "title": "Eventos",
+    "next": "Próximo evento",
+    "on": "Ahora mismo",
+    "paused": "En una pausa breve. Vuelve dentro de un rato.",
+    "open": "Ir al evento",
+    "list": {
+      "holidays": {
+        "name": "Fiestas en ligungi",
+        "text": "La Navidad y el Año Nuevo en el sitio, con tableros y piezas para probar, regalos para abrir y puzzles."
+      }
+    },
+    "dates": "{from} al {to}",
+    "see": "Ver el evento"
   },
   "achievements": {
     "title": "Logros",
@@ -3098,6 +3110,10 @@
       "achievements": {
         "title": "Logros y títulos de Gungi · ligungi",
         "description": "Los logros de las partidas puntuadas y las Arenas de Gungi en ligungi: cómo conseguir cada uno, el título y las partes del emblema que da y cuántos jugadores lo tienen."
+      },
+      "events": {
+        "title": "Eventos de Gungi · ligungi",
+        "description": "Los eventos de ligungi, el sitio gratuito para jugar al Gungi en línea: cuál está en marcha o cuánto falta para el próximo."
       },
       "ranking": {
         "title": "Clasificación de Gungi · ligungi",

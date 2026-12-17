@@ -1,3 +1,20 @@
+## ¿El Gungi se parece al ajedrez, al shogi o al go?
+
+Sobre todo al shogi, pero con torres y un ejército que montas tú. Del go tiene las piezas redondas, blancas y negras, y, en los modos Intermedio y Avanzado, un tablero que empieza vacío.
+
+|  | Gungi | Ajedrez | Shogi | Go |
+|---|---|---|---|---|
+| Tablero | 9x9 | 8x8 | 9x9 | 19x19, en los cruces |
+| Objetivo | Dar mate al Mariscal | Dar mate al rey | Dar mate al rey | Rodear más territorio |
+| Comienzo | Lo montas tú, o posición fija en los modos Introducción y Principiante | Posición fija | Posición fija | Tablero vacío |
+| Piezas capturadas | Salen del juego | Salen del juego | Van a la mano de quien capturó | Salen del tablero |
+| Colocar piezas durante la partida | Sí, las que quedaron en la mano | No | Sí, las que capturaste | Sí, así se juega |
+| Apilar | Torres de hasta 3 | No | No | No |
+
+- **Si juegas al ajedrez:** en lugar de mover, puedes colocar una pieza de la mano, y quedarte sin jugada segura es derrota, no tablas.
+- **Si juegas al shogi:** colocar piezas de la mano te resultará familiar, pero una pieza capturada nunca vuelve y ninguna pieza se promociona.
+- **Si juegas al go:** el draft, una pieza por turno en un tablero vacío, es la parte más parecida. Después, cada pieza se mueve a su manera y nada se captura rodeándolo.
+
 ## Mi pieza alcanza 3 casillas, pero hay otra pieza en el camino. ¿Pasa por encima?
 
 No. Las piezas se detienen en la primera pieza del camino. Solo el Cañón, el Arquero y el Mosquetero pasan por encima de piezas, y solo en su salto hacia delante, sobre torres que no sean más altas que el nivel en el que están. En sus otros movimientos se detienen como cualquier pieza. [Pruébalo en una lección](/lessons/jumpers/1).

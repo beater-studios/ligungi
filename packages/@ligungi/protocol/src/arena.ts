@@ -60,7 +60,8 @@ export const ARENA = {
  */
 export interface EngineRest {
   readonly stage: 'soon' | 'on';
-  readonly arena: string;
+  /** Null when the page works it out from the weekly schedule, without a connection. */
+  readonly arena: string | null;
   readonly startsAt: number;
 }
 

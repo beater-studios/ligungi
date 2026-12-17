@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { navigate } from './core/router.ts';
+import { navigate, onNavigate } from './core/router.ts';
 
 /**
  * The service worker (built by scripts/prerender.ts from scripts/sw.js) answers page loads that fail for lack of a
- * connection. In the installed app it also keeps the pages that need no server, so they open offline; in a browser
- * tab it only shows the "no connection" page. It cannot read the preferences nor tell how the site was opened, so the
- * app leaves the chosen language where the worker can find it and asks it to keep the offline pages when installed.
+ * connection. It also keeps the pages that need no server, so they open offline, when the page asks: always in the
+ * installed app, and in a browser tab once the visitor opens one of them, so a tab that never does stays light. It
+ * cannot read the preferences, so the app leaves the chosen language where the worker can find it.
  */
+/** The first part of the address of the pages that need no server. */
+export const OFFLINE_PAGES = ['computer', 'lessons', 'analysis', 'learn'] as const;
 const LANG_CACHE = 'ligungi-lang';
 const LANG_KEY = '/offline/lang';
 
@@ -17,8 +19,29 @@ export const isInstalledApp = (): boolean =>
   ['standalone', 'window-controls-overlay', 'minimal-ui', 'fullscreen'].some((mode) => window.matchMedia?.(`(display-mode: ${mode})`).matches) ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-const keepOffline = (): void => {
+const askToKeep = (): void => {
   void navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage({ t: 'keep-offline' })).catch(() => undefined);
+};
+
+let wanted = false;
+
+/**
+ * Asks the worker to keep the offline pages, and asks again when the connection returns and when a new version takes
+ * over: the one on its way out may no longer find its files on the server. A worker that has them does nothing.
+ */
+const keepOffline = (): void => {
+  if (wanted) return;
+  wanted = true;
+  navigator.serviceWorker.addEventListener('controllerchange', askToKeep);
+  window.addEventListener('online', askToKeep);
+  askToKeep();
+};
+
+const savesData = (): boolean => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
+/** In a browser tab, opening a page that works offline is what makes them worth keeping, unless the visitor saves data. */
+const keepIfUsed = (path: string): void => {
+  if (OFFLINE_PAGES.some((page) => path === `/${page}` || path.startsWith(`/${page}/`)) && !savesData()) keepOffline();
 };
 
 export const registerServiceWorker = (): void => {
@@ -28,6 +51,8 @@ export const registerServiceWorker = (): void => {
       .register('/sw.js')
       .then(() => {
         if (isInstalledApp()) keepOffline();
+        else keepIfUsed(window.location.pathname);
+        onNavigate(keepIfUsed);
       })
       .catch(() => undefined);
   };

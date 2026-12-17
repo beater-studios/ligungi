@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Me, UserRef } from '@ligungi/protocol';
+import { rememberPlaying } from '../game/playing.ts';
 import { api } from './api.ts';
 import { socket } from './socket.ts';
 import { createStore } from './store.ts';
@@ -12,6 +13,7 @@ export const session = createStore<{ loaded: boolean; user: UserRef | null; mode
 export const loadSession = async (): Promise<Me> => {
   const me = await api.get<Me>('/api/me');
   session.set({ loaded: true, user: me.user, moderator: me.moderator });
+  rememberPlaying(me.playing);
   return me;
 };
 
@@ -34,6 +36,7 @@ export const login = async (username: string, password: string, signup: boolean,
 
 export const logout = async (): Promise<void> => {
   await api.post('/api/logout');
+  rememberPlaying([]);
   session.set({ loaded: true, user: null, moderator: false });
   socket.reset();
 };

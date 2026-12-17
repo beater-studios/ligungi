@@ -6,7 +6,8 @@ import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
 
 /**
  * The Markdown of the long pages: `## ` and `### ` headings, paragraphs, `> ` notes (a paragraph set apart, such as who
- * a section is for), `- ` and `1. ` lists (one item per line), `**bold**`, links and three placeholders, `{email}` (the
+ * a section is for), `- ` and `1. ` lists (one item per line), tables (`| a | b |` lines, the second one `|---|---|`, with the
+ * first row and the first column as headers), `**bold**`, links and three placeholders, `{email}` (the
  * contact address), `{sources}` (a block with the rule sources) and `{assets}` (the press kit's images). A link goes to
  * a page of the site (`[how to play](/learn)`) or names an external address of `LINKS` (`[lila](lila)`), so the
  * addresses stay in code and a translation cannot add links of its own.
@@ -26,8 +27,16 @@ type Block =
   | { readonly kind: 'note'; readonly text: string }
   | { readonly kind: 'ul'; readonly items: readonly string[] }
   | { readonly kind: 'ol'; readonly items: readonly string[] }
+  | { readonly kind: 'table'; readonly head: readonly string[]; readonly rows: ReadonlyArray<readonly string[]> }
   | { readonly kind: 'sources' }
   | { readonly kind: 'assets' };
+
+const TABLE_RULE = /^\|(\s*:?-+:?\s*\|)+$/;
+const cells = (line: string): string[] =>
+  line
+    .slice(1, -1)
+    .split('|')
+    .map((cell) => cell.trim());
 
 const parse = (source: string): Block[] =>
   source
@@ -44,6 +53,8 @@ const parse = (source: string): Block[] =>
       if (lines.every((line) => line.startsWith('> '))) return { kind: 'note', text: lines.map((line) => line.slice(2)).join(' ') };
       if (lines.every((line) => line.startsWith('- '))) return { kind: 'ul', items: lines.map((line) => line.slice(2)) };
       if (lines.every((line) => /^\d+\. /.test(line))) return { kind: 'ol', items: lines.map((line) => line.replace(/^\d+\. /, '')) };
+      if (TABLE_RULE.test(lines[1] ?? '') && lines.every((line) => line.length > 1 && line.startsWith('|') && line.endsWith('|')))
+        return { kind: 'table', head: cells(lines[0]!), rows: lines.slice(2).map(cells) };
       return { kind: 'p', text: lines.join(' ') };
     });
 
@@ -102,6 +113,37 @@ export const Markdown = ({ source, sources, assets, listClass }: MarkdownProps) 
         );
       if (block.kind === 'sources') return <Fragment key={index}>{sources}</Fragment>;
       if (block.kind === 'assets') return <Fragment key={index}>{assets}</Fragment>;
+      if (block.kind === 'table')
+        return (
+          // Wider than a phone, it scrolls sideways on its own, which the keyboard must reach too.
+          <div key={index} class="ligungi-table" role="region" aria-label={block.head.filter(Boolean).join(', ')} tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  {block.head.map((cell, i) =>
+                    cell ? (
+                      <th key={i} scope="col">
+                        {inline(cell)}
+                      </th>
+                    ) : (
+                      <td key={i} />
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map(([first = '', ...rest], i) => (
+                  <tr key={i}>
+                    <th scope="row">{inline(first)}</th>
+                    {rest.map((cell, j) => (
+                      <td key={j}>{inline(cell)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
       const items = block.items.map((item, i) => <li key={i}>{inline(item)}</li>);
       return block.kind === 'ul' ? (
         <ul key={index} class={listClass}>

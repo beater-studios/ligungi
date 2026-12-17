@@ -1,3 +1,20 @@
+## O Gungi é parecido com xadrez, shogi ou go?
+
+Principalmente com o shogi, mas com torres e um exército que você mesmo monta. Do go ele tem as peças redondas, brancas e pretas, e, nos modos Intermediário e Avançado, o tabuleiro que começa vazio.
+
+|  | Gungi | Xadrez | Shogi | Go |
+|---|---|---|---|---|
+| Tabuleiro | 9x9 | 8x8 | 9x9 | 19x19, nos cruzamentos |
+| Objetivo | Dar mate no Marechal | Dar mate no rei | Dar mate no rei | Cercar mais território |
+| Começo | Você monta, ou posição fixa nos modos Introdução e Iniciante | Posição fixa | Posição fixa | Tabuleiro vazio |
+| Peças capturadas | Saem do jogo | Saem do jogo | Vão para a mão de quem capturou | Saem do tabuleiro |
+| Colocar peças durante a partida | Sim, as que ficaram na mão | Não | Sim, as que você capturou | Sim, é assim que se joga |
+| Empilhar | Torres de até 3 | Não | Não | Não |
+
+- **Se você joga xadrez:** em vez de mover, você pode colocar uma peça da mão, e ficar sem lance seguro é derrota, não empate.
+- **Se você joga shogi:** colocar peças da mão vai ser familiar, mas uma peça capturada nunca volta, e nenhuma peça é promovida.
+- **Se você joga go:** o draft, uma peça por vez num tabuleiro vazio, é a parte mais próxima. Depois dele, cada peça anda do seu jeito, e nada é capturado por cerco.
+
 ## Minha peça alcança 3 casas, mas há outra peça no caminho. Ela passa por cima?
 
 Não. As peças param na primeira peça do caminho. Só o Canhão, o Arqueiro e o Mosqueteiro passam por cima de peças, e só no salto para a frente, sobre torres que não sejam mais altas que o nível em que estão. Nos outros movimentos, eles param como qualquer peça. [Experimente numa lição](/lessons/jumpers/1).

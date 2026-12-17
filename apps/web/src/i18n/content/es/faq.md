@@ -4,7 +4,7 @@ Sí. El Gungi nació como un juego ficticio en el manga HUNTER×HUNTER, y en 202
 
 ## ¿Qué es el Gungi?
 
-Un juego de estrategia para dos jugadores. Se parece al shogi, pero las piezas pueden apilarse en torres de hasta tres, y la altura de la torre aumenta el alcance de la pieza de arriba. Mira [cómo jugar](/learn).
+Un juego de estrategia para dos jugadores. Se parece al shogi, pero las piezas pueden apilarse en torres de hasta tres, y la altura de la torre aumenta el alcance de la pieza de arriba. Mira [cómo jugar](/learn), donde las dudas frecuentes también lo comparan con el ajedrez, el shogi y el go.
 
 ## ¿Las reglas son de verdad las oficiales?
 
@@ -16,7 +16,11 @@ Es gratis y sin anuncios. Puedes jugar sin cuenta; con una juegas partidas puntu
 
 ## ¿Hay app?
 
-ligungi funciona en el navegador en cualquier dispositivo, y el propio navegador también puede instalarlo como app: en el móvil, usa Añadir a la pantalla de inicio (o Instalar app); en el ordenador, el icono de instalar en la barra de direcciones. En Windows también está en la [Microsoft Store](microsoftStore). La app abre el mismo sitio, con tu cuenta, tus ajustes y tus partidas, y, una vez instalada, la computadora, las lecciones, el tablero de análisis y las reglas funcionan también sin conexión.
+ligungi funciona en el navegador en cualquier dispositivo, y el propio navegador también puede instalarlo como app: en el móvil, usa Añadir a la pantalla de inicio (o Instalar app); en el ordenador, el icono de instalar en la barra de direcciones. En Windows también está en la [Microsoft Store](microsoftStore). La app abre el mismo sitio, con tu cuenta, tus ajustes y tus partidas.
+
+## ¿Se puede jugar sin internet?
+
+Contra la computadora, sí. Abre [Jugar contra la computadora](/computer), las [lecciones](/lessons), el [tablero de análisis](/analysis) o las [reglas](/learn) una vez con conexión, o instala el sitio como app, y tu navegador guarda los cuatro para cuando no tengas. Komugi también juega sin conexión si ya jugaste contra él en ese dispositivo. Las partidas contra otras personas necesitan conexión.
 
 ## ¿Se puede jugar con un lector de pantalla?
 

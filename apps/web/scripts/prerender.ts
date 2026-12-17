@@ -7,10 +7,10 @@
  *   (lessons/towers.html),
  * - pages/<lang>/<slug>.auto.html: the same page for the plain URL, whose language comes from the browser,
  * - pages/<lang>/shell.html: the head for every other route (profiles, games), with an empty body and noindex,
- * - offline/<lang>.html, offline/<lang>.app.html and sw.js: the "no connection" page (the installed app's version
- *   also links to the pages kept offline) and the service worker that shows it and, in the installed app, keeps the
- *   pages that work without a connection (OFFLINE_PAGES); the worker also shows the notifications sent with the site
- *   closed, in the texts of each language (pushTexts),
+ * - offline/<lang>.html, offline/<lang>.app.html and sw.js: the "no connection" page (the second one also links to the
+ *   pages kept offline, for a browser that has them) and the service worker that shows it and keeps the pages that work
+ *   without a connection (OFFLINE_PAGES); the worker also shows the notifications sent with the site closed, in the
+ *   texts of each language (pushTexts),
  * - sitemap.xml, robots.txt, llms.txt and llms-full.txt.
  * The server picks the file (apps/server/src/http.ts); the app takes over the markup when it starts.
  */
@@ -151,8 +151,8 @@ a { display: inline-block; margin-top: 1rem; padding: 0.6rem 1.4rem; border-radi
 `;
 const offlineStyle = `/assets/offline-${createHash('sha256').update(OFFLINE_CSS).digest('hex').slice(0, 12)}.css`;
 const logo = readFileSync(join(root, 'public', 'favicon.svg'), 'utf8').trim();
-/** `installed`: the installed app's version, which also links to the pages kept offline. */
-const offlinePage = (lang: Lang, installed: boolean): string => {
+/** `kept`: the version for a browser that has the offline pages, which also links to them. */
+const offlinePage = (lang: Lang, kept: boolean): string => {
   const t = app.offlineTexts(lang);
   const works = `
       <nav class="works" aria-label="${escapeHtml(t.offlineWorks)}">
@@ -175,7 +175,7 @@ ${t.links.map((link) => `          <li><a href="${link.href}">${escapeHtml(link.
       <div class="logo" aria-hidden="true">${logo}</div>
       <h1>${escapeHtml(t.pageTitle)}</h1>
       <p>${escapeHtml(t.pageText)}</p>
-      <a href="">${escapeHtml(t.retry)}</a>${installed ? works : ''}
+      <a href="">${escapeHtml(t.retry)}</a>${kept ? works : ''}
     </main>
   </body>
 </html>
@@ -195,7 +195,7 @@ for (const lang of app.LANGS) {
     writeFileSync(join(offlineDir, file), html);
   }
 }
-// Kept by the installed app so the offline pages run without a connection: the code, the styles and the fonts.
+// Kept with the offline pages so they run without a connection: the code, the styles and the fonts.
 // Sounds and flags are kept as they load. The cache name follows these files and the kept pages, so it changes with a deploy.
 const assets = readdirSync(join(dist, 'assets'))
   .filter((file) => /\.(js|css|woff2)$/.test(file))

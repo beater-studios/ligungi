@@ -35,6 +35,7 @@ vi.mock('../../src/komugi/client.ts', async (importOriginal) => ({
 const { playOnBoard } = await import('../support/board.ts');
 const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+const { offlineRest } = await import('../../src/game/engineRest.ts');
 
 const STARTS_AT = Date.UTC(2026, 11, 19, 18);
 const SOON: EngineRest = { stage: 'soon', arena: 'arena001', startsAt: STARTS_AT };
@@ -199,5 +200,25 @@ describe('an unfinished game against the computer', () => {
       await openSite('/computer');
       expect(document.querySelector('.ligungi-computer__kept')).toBeNull();
     }
+  });
+});
+
+describe('the rest without a connection', () => {
+  const HOUR = 3_600_000;
+  const UNTOLD = { rest: null, at: 0 };
+
+  it('follows the weekly schedule, from 10 minutes before the Arena until it can only be over', () => {
+    expect(offlineRest(STARTS_AT - 11 * 60_000, UNTOLD)).toBeNull();
+    expect(offlineRest(STARTS_AT - 9 * 60_000, UNTOLD)).toEqual({ stage: 'soon', arena: null, startsAt: STARTS_AT });
+    expect(offlineRest(STARTS_AT, UNTOLD)).toEqual({ stage: 'on', arena: null, startsAt: STARTS_AT });
+    expect(offlineRest(STARTS_AT + 3.9 * HOUR, UNTOLD)?.stage).toBe('on');
+    expect(offlineRest(STARTS_AT + 4 * HOUR, UNTOLD)).toBeNull();
+  });
+
+  it('goes by the last word of the server: the Arena it told of, or that it is over', () => {
+    expect(offlineRest(STARTS_AT + HOUR, { rest: SOON, at: STARTS_AT - 60_000 })).toEqual(ON);
+    expect(offlineRest(STARTS_AT + 3.5 * HOUR, { rest: null, at: STARTS_AT + 3.2 * HOUR })).toBeNull();
+    // Told before the Arena that nothing rests: that says nothing about the Arena itself.
+    expect(offlineRest(STARTS_AT + HOUR, { rest: null, at: STARTS_AT - HOUR })?.stage).toBe('on');
   });
 });

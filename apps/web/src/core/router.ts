@@ -19,6 +19,9 @@ export const navigate = (to: string, replace = false, scroll = true): void => {
 
 export const useLocation = () => useStore(location);
 
+/** Calls `listener` with the path at each navigation, for code outside the components. */
+export const onNavigate = (listener: (path: string) => void): (() => void) => location.subscribe(() => listener(location.get().path));
+
 /** Intercepts clicks on same-origin links so the app navigates without reloading. */
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

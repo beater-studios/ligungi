@@ -60,6 +60,7 @@ import { createKomugiWorker } from '../komugi/worker.ts';
 import { api } from '../core/api.ts';
 import { useStore } from '../core/store.ts';
 import { engineRest, restTime } from '../game/engineRest.ts';
+import { rememberedPlaying } from '../game/playing.ts';
 import { evaluationBlocked, type EvaluationBlock } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { useLocation } from '../core/router.ts';
@@ -106,7 +107,7 @@ export const ComputerPage = () => {
     api
       .get<Me>('/api/me')
       .then((me) => live && setInProgress(evaluationBlocked([custom], me.playing) ?? false))
-      .catch(() => live && setInProgress(false));
+      .catch(() => live && setInProgress(evaluationBlocked([custom], rememberedPlaying()) ?? false));
     return () => {
       live = false;
     };
@@ -670,7 +671,8 @@ export const ComputerPage = () => {
           {restricted && rest && !outcome && (
             <div class="suggestion" role="status">
               <p>
-                {paused ? t.computer.rest.pausedHelp : t.computer.rest.soon(restTime(t, rest))} <a href={`/arena/${rest.arena}`}>{t.computer.rest.arena}</a>
+                {paused ? t.computer.rest.pausedHelp : t.computer.rest.soon(restTime(t, rest))}{' '}
+                <a href={rest.arena ? `/arena/${rest.arena}` : '/arena'}>{t.computer.rest.arena}</a>
               </p>
             </div>
           )}

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { COLORS, parseFen, ROLES, type Position, type Tower } from '@ligungi/engine';
-import type { GameSummary } from '@ligungi/protocol';
+import type { GameInProgress } from './playing.ts';
 
 /** Why the computer may not judge a line for a player: a game with a clock in progress, or one without where the line goes through or near. */
 export type EvaluationBlock = 'live' | 'near';
@@ -40,7 +40,7 @@ const isNear = (position: Position, game: Position): boolean => {
   return squares <= Math.min(NEAR_MOVES * 2, occupied) && hands <= NEAR_MOVES * 2;
 };
 
-const standing = (game: GameSummary): Position | null => {
+const standing = (game: GameInProgress): Position | null => {
   try {
     const position = parseFen(game.fen);
     const pieces = position.board.reduce((sum, tower) => sum + tower.length, 0);
@@ -57,7 +57,7 @@ const standing = (game: GameSummary): Position | null => {
  * position. A correspondence game, or one without a clock, can last weeks, so only the lines that go through where it
  * stands now, or near it, are left out.
  */
-export const evaluationBlocked = (positions: readonly Position[], playing: readonly GameSummary[]): EvaluationBlock | null => {
+export const evaluationBlocked = (positions: readonly Position[], playing: readonly GameInProgress[]): EvaluationBlock | null => {
   const started = playing.filter((game) => game.status === 'started');
   if (started.some((game) => game.timeControl !== null)) return 'live';
   const games = started.map(standing).filter((game) => game !== null);

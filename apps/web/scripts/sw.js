@@ -3,9 +3,10 @@
 
 // Template of /sw.js: scripts/prerender.ts replaces the BUILD line and writes the result to dist/sw.js.
 // Online, every page load goes to the network as before. Without a connection, a page shows the "no connection" page
-// in the visitor's language. In the installed app (the page says so with a `keep-offline` message), the pages that
-// need no server (the computer, the lessons, the analysis board and the rules) are kept with the app's code, styles
-// and fonts, and open offline; there the "no connection" page also links to them. A browser tab keeps nothing else.
+// in the visitor's language. Once a page asks for it with a `keep-offline` message (the installed app always does, a
+// browser tab when one of them is opened), the pages that need no server (the computer, the lessons, the analysis board
+// and the rules) are kept with the app's code, styles and fonts, and open offline; then the "no connection" page also
+// links to them. Komugi's files are kept as they are downloaded, so it plays offline too.
 // It also shows the notifications the server sends with the site closed (Web Push), in the site's language.
 const BUILD = { cache: 'ligungi-offline-dev', langs: ['en'], style: null, assets: [], pages: [], push: {} };
 
@@ -29,7 +30,7 @@ const offlineSlug = (pathname) => {
 const isKept = async (cache) => Boolean(await cache.match(KEPT_KEY));
 
 /** Keeps the app's files and the offline pages in this version's cache, once. */
-const keepApp = async () => {
+const keepPages = async () => {
   const cache = await caches.open(BUILD.cache);
   if (await isKept(cache)) return;
   await cache.addAll([...BUILD.langs.map(appPageOf), ...STATIC, ...BUILD.assets]);
@@ -48,7 +49,16 @@ const keepApp = async () => {
   await cache.put(KEPT_KEY, new Response('1'));
 };
 
-/** Whether an earlier version kept the offline pages: the app is installed, so the new version keeps them too. */
+let keeping = null;
+/** `keepPages`, joined by whoever asks while it runs: a page asks again when a new version takes over. */
+const keepApp = () => {
+  keeping ??= keepPages().finally(() => {
+    keeping = null;
+  });
+  return keeping;
+};
+
+/** Whether an earlier version kept the offline pages: the new version keeps them too. */
 const keptBefore = async () => {
   for (const name of await caches.keys()) {
     if (name.startsWith('ligungi-offline-') && name !== BUILD.cache && (await isKept(await caches.open(name)))) return true;
@@ -96,8 +106,8 @@ const langFor = async (url) => {
 };
 
 /**
- * Hashed build files never change under the same name: the kept copy first, else the network. In the installed app,
- * files loaded later (sounds, flags) are kept too, so they also work offline.
+ * Hashed build files never change under the same name: the kept copy first, else the network. With the offline pages
+ * kept, files loaded later (sounds, flags) are kept too, so they also work offline.
  */
 const fromAssets = async (request) => {
   const cache = await caches.open(BUILD.cache);
@@ -108,11 +118,66 @@ const fromAssets = async (request) => {
   return response;
 };
 
+/** Komugi's files, apart from the site's version: they are large and change far less often. */
+const KOMUGI_CACHE = 'ligungi-komugi';
+/** Where Komugi's package keeps the networks it downloaded, each under its sha256. */
+const KOMUGI_NETWORKS = 'komugi-models-v1';
+const KOMUGI_RUNTIME = /^\/komugi\/ort-[^/]+\/([^/]+)$/;
+
+/** What a file of Komugi is, whatever its version, so a new one takes the place of the old. */
+const komugiPart = (pathname) => pathname.match(KOMUGI_RUNTIME)?.[1] ?? (pathname.endsWith('.card.json') ? 'card' : pathname);
+
+const keepKomugi = async (pathname, response) => {
+  const cache = await caches.open(KOMUGI_CACHE);
+  for (const { url } of await cache.keys()) {
+    const old = new URL(url).pathname;
+    if (old !== pathname && komugiPart(old) === komugiPart(pathname)) await cache.delete(old);
+  }
+  await cache.put(pathname, response);
+};
+
+/** Whether a file of Komugi is in this browser; its network is named after the start of its sha256. */
+const hasKomugi = async (pathname) => {
+  const hash = pathname.match(/-([0-9a-f]{8,})\.onnx$/)?.[1];
+  if (!hash) return Boolean(await caches.match(pathname, { cacheName: KOMUGI_CACHE }));
+  return (await (await caches.open(KOMUGI_NETWORKS)).keys()).some(({ url }) => url.includes(hash));
+};
+
+/**
+ * Komugi's files come from the server, which refuses them while an Arena is played, and from the kept copy only when the
+ * server cannot be reached. The runtime, 15 MB under a versioned name, is taken from the copy first. The page also asks
+ * with HEAD whether the network and the runtime are there: offline, they are if they were downloaded before.
+ */
+const fromKomugi = async (event, pathname) => {
+  const { request } = event;
+  const reads = request.method === 'GET';
+  const kept = () => caches.match(pathname, { cacheName: KOMUGI_CACHE });
+  if (reads && KOMUGI_RUNTIME.test(pathname)) {
+    const copy = await kept();
+    if (copy) return copy;
+  }
+  try {
+    const response = await fetch(request);
+    // Its package keeps the network itself.
+    if (reads && response.status === 200 && !pathname.endsWith('.onnx')) event.waitUntil(keepKomugi(pathname, response.clone()).catch(() => undefined));
+    return response;
+  } catch (error) {
+    if (!reads && (await hasKomugi(pathname))) return new Response(null);
+    const copy = reads && (await kept());
+    if (copy) return copy;
+    throw error;
+  }
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/komugi/') && (request.method === 'GET' || request.method === 'HEAD')) {
+    event.respondWith(fromKomugi(event, url.pathname));
+    return;
+  }
+  if (request.method !== 'GET') return;
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(fromAssets(request));
     return;

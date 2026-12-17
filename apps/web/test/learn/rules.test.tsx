@@ -20,7 +20,7 @@ describe('the rules page', () => {
     const questions = findAll<HTMLDetailsElement>('#questions details');
     expect(questions).toHaveLength(faqItems(pageSource('en', 'questions')!).length);
     expect(questions.every((question) => !question.open)).toBe(true);
-    expect(questions[0]!.querySelector('summary')?.textContent).toBe('My piece reaches 3 squares, but another piece is in the way. Can it pass over?');
+    expect(questions[0]!.querySelector('summary')?.textContent).toBe('Is Gungi like chess, shogi or Go?');
     expect(find('#questions a[href="/lessons/jumpers/1"]').textContent).toBe('Try it in a lesson');
   });
 

@@ -13,6 +13,7 @@ vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await i
 const { board, playOnBoard } = await import('../support/board.ts');
 const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle, submit } = await import('../support/site.tsx');
 const { ALICE, gameSummary, me } = await import('../support/fixtures.ts');
+const { failure } = await import('../support/server.ts');
 const { SITE_URL } = await import('../../src/source.ts');
 
 beforeEach(resetSite);
@@ -245,6 +246,12 @@ describe('a game against the computer', () => {
     await submit(find('.ligungi-computer__form'));
     expect(find('.ligungi-computer__form')).toBeDefined();
     expect(document.querySelector('.ligungi-game-info')).toBeNull();
+    await resetSite();
+    // Without a connection, the browser remembers where the correspondence game stands.
+    localStorage.setItem('ligungi.playing', JSON.stringify([toFen(MATE)]));
+    server.get('/api/me', failure(503, 'unavailable'));
+    await openSite(`/computer?fen=${encodeURIComponent(toFen(MATE))}`);
+    expect(start().disabled).toBe(true);
   });
 
   it('ignores a position from the address that a game cannot reach', async () => {

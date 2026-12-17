@@ -4,7 +4,7 @@ Yes. Gungi began as a fictional game in the HUNTER×HUNTER manga, and in 2022 Un
 
 ## What is Gungi?
 
-A two-player strategy game. It resembles shogi, but pieces can be stacked into towers of up to three, and the height of the tower extends the reach of the piece on top. See [how to play](/learn).
+A two-player strategy game. It resembles shogi, but pieces can be stacked into towers of up to three, and the height of the tower extends the reach of the piece on top. See [how to play](/learn), where the common questions also compare it with chess, shogi and Go.
 
 ## Are these really the official rules?
 
@@ -16,7 +16,11 @@ It is free, with no ads. You can play without an account; with one you play rate
 
 ## Is there an app?
 
-ligungi works in the browser on any device, and the browser can also install it as an app: on a phone, use Add to Home Screen (or Install app); on a computer, the install icon in the address bar. On Windows it is also in the [Microsoft Store](microsoftStore). The app opens the same site, with your account, settings and games, and once installed the computer, the lessons, the analysis board and the rules also work without a connection.
+ligungi works in the browser on any device, and the browser can also install it as an app: on a phone, use Add to Home Screen (or Install app); on a computer, the install icon in the address bar. On Windows it is also in the [Microsoft Store](microsoftStore). The app opens the same site, with your account, settings and games.
+
+## Can I play without internet?
+
+Against the computer, yes. Open [Play against the computer](/computer), the [lessons](/lessons), the [analysis board](/analysis) or the [rules](/learn) once with a connection, or install the site as an app, and your browser keeps all four for when you have none. Komugi plays offline too if you already played against it on that device. Games against other people need a connection.
 
 ## Can I play with a screen reader?
 

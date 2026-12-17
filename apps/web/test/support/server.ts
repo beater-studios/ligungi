@@ -82,6 +82,8 @@ export class FakeWebSocket {
       if (this.readyState !== FakeWebSocket.CONNECTING) return;
       this.readyState = FakeWebSocket.OPEN;
       this.onopen?.();
+      // The server says on connecting whether the engines rest; a test tells otherwise afterwards.
+      this.receive({ t: 'engineRest', rest: null });
     }, 0);
   }
 

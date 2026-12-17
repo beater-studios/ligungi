@@ -129,3 +129,81 @@ describe('service worker offline page', () => {
     expect(added).toEqual([['/offline/en.html', '/offline/pt.html', '/assets/offline-abc.css']]);
   });
 });
+
+describe('service worker and Komugi', () => {
+  const WASM = '/komugi/ort-1.2.0/ort.wasm';
+  const INDEX = '/komugi/models.json';
+
+  /** The worker with caches that work, and a server that answers until `down`. */
+  const load = () => {
+    const stored = new Map<string, Map<string, Response>>();
+    const keyOf = (request: string | { url: string }) => new URL(typeof request === 'string' ? request : request.url, 'https://ligungi.org').href;
+    const open = async (name: string) => {
+      const entries = stored.get(name) ?? new Map<string, Response>();
+      stored.set(name, entries);
+      return {
+        match: async (request: string) => entries.get(keyOf(request))?.clone(),
+        put: async (request: string, response: Response) => void entries.set(keyOf(request), response),
+        delete: async (request: string) => entries.delete(keyOf(request)),
+        keys: async () => [...entries.keys()].map((url) => ({ url })),
+      };
+    };
+    const server = { status: 200, down: false, calls: 0 };
+    const fake = async () => {
+      server.calls++;
+      if (server.down) throw new TypeError('Failed to fetch');
+      return new Response(`from the server ${server.calls}`, { status: server.status });
+    };
+    const listeners = new Map<string, Listener>();
+    const self = { location: new URL('https://ligungi.org/sw.js'), addEventListener: (type: string, listener: Listener) => listeners.set(type, listener) };
+    const match = async (request: string, { cacheName }: { cacheName: string }) => (await open(cacheName)).match(request);
+    runInNewContext(readFileSync(join(__dirname, '..', 'scripts', 'sw.js'), 'utf8'), { self, caches: { open, match }, URL, Response, fetch: fake });
+    const ask = async (path: string, method = 'GET'): Promise<Response> => {
+      const waiting: Promise<unknown>[] = [];
+      let answer: Promise<Response> | undefined;
+      listeners.get('fetch')!({
+        request: { url: `https://ligungi.org${path}`, method, mode: 'cors' },
+        respondWith: (promise: Promise<Response>) => void (answer = promise),
+        waitUntil: (promise: Promise<unknown>) => void waiting.push(promise),
+      });
+      const response = await answer!;
+      await Promise.all(waiting);
+      return response;
+    };
+    const kept = () => [...(stored.get('ligungi-komugi')?.keys() ?? [])].map((url) => new URL(url).pathname);
+    return { server, ask, kept, open };
+  };
+
+  it('keeps its files as they load and gives them when the server cannot be reached', async () => {
+    const { server, ask, kept, open } = load();
+    await ask(INDEX);
+    await ask(WASM);
+    await ask('/komugi/net-abcdef12.onnx');
+    expect(kept()).toEqual([INDEX, WASM]);
+    await (await open('komugi-models-v1')).put('/model/abcdef1234567890', new Response('net'));
+    server.down = true;
+    expect(await (await ask(INDEX)).text()).toBe('from the server 1');
+    expect((await ask(WASM, 'HEAD')).status).toBe(200);
+    expect((await ask('/komugi/net-abcdef12.onnx', 'HEAD')).status).toBe(200);
+    await expect(ask('/komugi/net-99999999.onnx', 'HEAD')).rejects.toThrow();
+    await expect(ask('/komugi/ort-1.2.0/other.mjs')).rejects.toThrow();
+  });
+
+  it("passes on the server's refusal during an Arena instead of the copy", async () => {
+    const { server, ask } = load();
+    await ask(INDEX);
+    server.status = 503;
+    expect((await ask(INDEX)).status).toBe(503);
+    server.status = 200;
+    expect(await (await ask(INDEX)).text()).toBe('from the server 3');
+  });
+
+  it('downloads the runtime once, and drops it for a newer one', async () => {
+    const { server, ask, kept } = load();
+    await ask(WASM);
+    await ask(WASM);
+    expect(server.calls).toBe(1);
+    await ask('/komugi/ort-1.3.0/ort.wasm');
+    expect(kept()).toEqual(['/komugi/ort-1.3.0/ort.wasm']);
+  });
+});

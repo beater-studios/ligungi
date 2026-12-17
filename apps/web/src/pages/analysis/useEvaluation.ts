@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { moveToString, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
-import type { GameSummary, Me } from '@ligungi/protocol';
+import type { Me } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { useStore } from '../../core/store.ts';
 import { engineRest } from '../../game/engineRest.ts';
 import { evaluationBlocked, type EvaluationBlock } from '../../game/fairPlay.ts';
+import { rememberedPlaying, rememberPlaying, type GameInProgress } from '../../game/playing.ts';
 import { KomugiAnalyst, type KomugiEvaluation } from '../../komugi/analyst.ts';
 import { komugiCanStart, komugiPlays } from '../../komugi/bridge.ts';
 import {
@@ -64,7 +65,7 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
   const key = useMemo(() => [toFen(start), ...moves.map(moveToString)].join(' '), [start, moves]);
   const [assets, setAssets] = useState<KomugiAssetsLookup | KomugiUnsupported | null>(null);
   const [lookup, setLookup] = useState(0);
-  const [playing, setPlaying] = useState<readonly GameSummary[] | null>(null);
+  const [playing, setPlaying] = useState<readonly GameInProgress[] | null>(null);
   const [loading, setLoading] = useState<KomugiLoadState | null>(null);
   const [judged, setJudged] = useState<{ readonly key: string; readonly value: Judged } | null>(null);
   const [mate, setMate] = useState<{ readonly key: string; readonly value: FoundMate } | null>(null);
@@ -97,9 +98,11 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
     const ask = () =>
       void api
         .get<Me>('/api/me')
-        .then((me) => live && setPlaying(me.playing))
-        // Offline, nothing says a game is being played, and a live one would be lost anyway.
-        .catch(() => live && setPlaying((known) => known ?? []));
+        .then((me) => {
+          rememberPlaying(me.playing);
+          if (live) setPlaying(me.playing);
+        })
+        .catch(() => live && setPlaying((known) => known ?? rememberedPlaying()));
     const seen = () => !document.hidden && ask();
     ask();
     const timer = setInterval(seen, PLAYING_MS);

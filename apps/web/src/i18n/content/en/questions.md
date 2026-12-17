@@ -1,3 +1,20 @@
+## Is Gungi like chess, shogi or Go?
+
+Mostly like shogi, with towers and an army you set up yourself. From Go it has the round black and white pieces and, in the Intermediate and Advanced modes, a board that starts empty.
+
+|  | Gungi | Chess | Shogi | Go |
+|---|---|---|---|---|
+| Board | 9x9 | 8x8 | 9x9 | 19x19, on the crossings |
+| Goal | Checkmate the Marshal | Checkmate the king | Checkmate the king | Surround more territory |
+| Start | Your own setup, or a fixed one in the Introductory and Beginner modes | Fixed setup | Fixed setup | Empty board |
+| Captured pieces | Leave the game | Leave the game | Go to the captor's hand | Leave the board |
+| Placing pieces during the game | Yes, the ones left in your hand | No | Yes, the ones you captured | Yes, it is how you play |
+| Stacking | Towers of up to 3 | No | No | No |
+
+- **If you play chess:** instead of moving, you can drop a piece from your hand, and having no safe move is a loss, not a draw.
+- **If you play shogi:** drops will feel familiar, but a captured piece never comes back and no piece promotes.
+- **If you play Go:** the draft, one piece at a time on an empty board, is the closest part. After it, every piece moves in its own way, and nothing is captured by surrounding.
+
 ## My piece reaches 3 squares, but another piece is in the way. Can it pass over?
 
 No. Pieces stop at the first piece in their way. Only the Cannon, the Archer and the Musketeer pass over pieces, and only on their jump forward, over towers no taller than the tier they stand on. Their other moves stop like any piece's. [Try it in a lesson](/lessons/jumpers/1).

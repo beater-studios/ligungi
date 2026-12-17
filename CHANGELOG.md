@@ -7,11 +7,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - Invisible pieces, a harder memory training: in Preferences, "Pieces on the board" now offers shown, color only (the training as it was) and invisible, an empty board with only the last move marked. The hands always show their pieces, every possible move has the same mark, and a check is written beside the player's name instead of marking the Marshal. For your casual games, the computer and analysis.
+- The common questions of the rules page start with how Gungi compares with chess, shogi and Go, with a table and a tip for players of each.
+
+### Changed
+
+- Playing without internet works in a browser tab too, not only in the installed app: once you open the page to play against the computer, the lessons, the analysis board or the rules, the browser keeps them (about 1 MB, and nothing if your browser saves data), and the "no connection" page links to them.
+- Komugi plays and evaluates without internet if you already used it on that device. Offline too, it rests during the weekly Arena and keeps off the positions at or near your correspondence games and those without a clock.
 
 ### Fixed
 
 - Memory training: dragging a piece on the board no longer shows what it is, and neither do the tooltip of a hovered square and the menu of a partial betrayal, unless peeking is allowed.
 - Zen mode on a phone: the button to leave no longer covers the opponent's clock. It sits under the game, or is only an icon with the phone on its side.
+- The installed app, opened for the first time just after an update of the site, did not keep its pages for offline use until opened again.
 
 ## [0.23.0] - 2026-12-16
 

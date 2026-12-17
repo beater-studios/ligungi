@@ -168,6 +168,14 @@ describe('long pages', () => {
     expect(faqItems('## Q1?\n\n### Detail\n\nA1.')).toEqual([{ q: 'Q1?', a: '### Detail\n\nA1.' }]);
   });
 
+  it('renders a table with headers for its rows and columns, reachable by keyboard', () => {
+    expect(html('|  | Gungi | Go |\n|---|---|---|\n| Board | 9x9 | [19x19](/learn) |')).toBe(
+      '<div class="ligungi-table" role="region" aria-label="Gungi, Go" tabindex="0"><table><thead><tr><td></td><th scope="col">Gungi</th><th scope="col">Go</th></tr></thead>' +
+        '<tbody><tr><th scope="row">Board</th><td>9x9</td><td><a href="/learn">19x19</a></td></tr></tbody></table></div>',
+    );
+    expect(html('| not a table')).toBe('<p>| not a table</p>');
+  });
+
   it('never links where the code does not', () => {
     expect(html('[bad](https://evil.example) and [worse](javascript:alert(1)) <script>x</script>')).toBe('<p>bad and worse) &lt;script>x&lt;/script></p>');
     expect(markdownProblems('[bad](https://evil.example) {name} **open')).toHaveLength(3);
@@ -203,8 +211,8 @@ describe('long pages', () => {
         new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
       );
     };
-    expect(date('en')).toBe('Last updated: December 16, 2026.');
-    expect(date('pt')).toBe('Última atualização: 16 de dezembro de 2026.');
-    expect(date('es')).toBe('Última actualización: 16 de diciembre de 2026.');
+    expect(date('en')).toBe('Last updated: December 17, 2026.');
+    expect(date('pt')).toBe('Última atualização: 17 de dezembro de 2026.');
+    expect(date('es')).toBe('Última actualización: 17 de diciembre de 2026.');
   });
 });

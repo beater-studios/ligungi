@@ -4,7 +4,7 @@ Sim. O Gungi nasceu como um jogo fictício no mangá HUNTER×HUNTER, e em 2022 a
 
 ## O que é Gungi?
 
-Um jogo de estratégia para dois jogadores. Lembra o shogi, mas as peças podem ser empilhadas em torres de até três, e a altura da torre aumenta o alcance da peça de cima. Veja [como jogar](/learn).
+Um jogo de estratégia para dois jogadores. Lembra o shogi, mas as peças podem ser empilhadas em torres de até três, e a altura da torre aumenta o alcance da peça de cima. Veja [como jogar](/learn), onde as dúvidas comuns também o comparam com xadrez, shogi e go.
 
 ## As regras são mesmo as oficiais?
 
@@ -16,7 +16,11 @@ Sim. Seguimos o livro de regras de 2022 e o FAQ oficial da Universal Music. As f
 
 ## Tem app?
 
-O ligungi funciona no navegador em qualquer aparelho, e o próprio navegador também consegue instalá-lo como app: no celular, use Adicionar à tela inicial (ou Instalar app); no computador, o ícone de instalar na barra de endereço. No Windows ele também está na [Microsoft Store](microsoftStore). O app abre o mesmo site, com a sua conta, as suas configurações e as suas partidas, e, depois de instalado, o computador, as lições, o tabuleiro de análise e as regras funcionam também sem conexão.
+O ligungi funciona no navegador em qualquer aparelho, e o próprio navegador também consegue instalá-lo como app: no celular, use Adicionar à tela inicial (ou Instalar app); no computador, o ícone de instalar na barra de endereço. No Windows ele também está na [Microsoft Store](microsoftStore). O app abre o mesmo site, com a sua conta, as suas configurações e as suas partidas.
+
+## Dá para jogar sem internet?
+
+Contra o computador, sim. Abra [Jogar contra o computador](/computer), as [lições](/lessons), o [tabuleiro de análise](/analysis) ou as [regras](/learn) uma vez com conexão, ou instale o site como app, e o seu navegador guarda os quatro para quando você estiver sem internet. O Komugi também joga offline se você já tiver jogado contra ele naquele aparelho. Partidas contra outras pessoas precisam de conexão.
 
 ## Dá para jogar com um leitor de tela?
 

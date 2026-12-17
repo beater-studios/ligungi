@@ -30,6 +30,9 @@ const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>
 
 const plainText = (node: VNode | string): string =>
   (typeof node === 'string' ? node : renderToString(node))
+    // Without its tags, a block would run into the next one, and a table's cells into each other.
+    .replace(/<\/t[hd]>(?=<t[hd])|<td\/>/g, ' | ')
+    .replace(/<\/(p|li|h3|tr)>/g, '$& ')
     .replace(/<[^>]+>/g, '')
     .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, ' ')
@@ -54,8 +57,7 @@ export const renderPage = (page: Page, lang: Lang, fixedLang: boolean): Rendered
   };
 };
 
-/** Pages that need no server, kept by the service worker in the installed app so they open without a connection. */
-export const OFFLINE_PAGES = ['computer', 'lessons', 'analysis', 'learn'] as const;
+export { OFFLINE_PAGES } from './offline.ts';
 
 /** The texts of the "no connection" page that the service worker shows when a page cannot load. */
 export const offlineTexts = (lang: Lang): OfflineTexts => {

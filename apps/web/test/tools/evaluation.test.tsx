@@ -46,6 +46,8 @@ const { findMate } = await import('../../src/pages/analysis/mateSearch.ts');
 const { board } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
 const { ALICE, gameSummary, me } = await import('../support/fixtures.ts');
+const { failure } = await import('../support/server.ts');
+const { rememberedPlaying, rememberPlaying } = await import('../../src/game/playing.ts');
 const { prefs, updatePrefs } = await import('../../src/prefs/prefs.ts');
 
 beforeEach(async () => {
@@ -261,6 +263,31 @@ describe("Komugi's evaluation on the analysis board", () => {
     await resetSite();
     await open(4, { playing: [{ ...live, status: 'ended' }] });
     expect(komugi.asked.length).toBeGreaterThan(1);
+  });
+
+  it('keeps off a correspondence game when the server cannot be reached, from what the browser remembers', async () => {
+    const days = gameSummary({ status: 'started', mode: 'advanced', fen: toFen(after(4)), timeControl: null, daysPerMove: 3 });
+    rememberPlaying([days]);
+    server.get('/api/me', failure(503, 'unavailable'));
+    updatePrefs({ evaluation: true });
+    await openSite(address(5));
+    await wait();
+    expect(pageText()).toContain('This line goes through one of your games in progress, or close to where it stands');
+    expect(komugi.asked).toHaveLength(0);
+    // Back online, the server's word replaces it.
+    rememberPlaying([]);
+    expect(rememberedPlaying()).toEqual([]);
+  });
+
+  it('remembers no game with a clock, none that ended and nothing it cannot read', () => {
+    const fen = toFen(after(4));
+    const days = { status: 'started', timeControl: null, fen } as const;
+    rememberPlaying([days, { ...days, status: 'ended' }, { ...days, timeControl: { initial: 600, increment: 5 } }]);
+    expect(rememberedPlaying()).toEqual([days]);
+    localStorage.setItem('ligungi.playing', '{"not":"a list"}');
+    expect(rememberedPlaying()).toEqual([]);
+    localStorage.setItem('ligungi.playing', 'not json');
+    expect(rememberedPlaying()).toEqual([]);
   });
 
   it('says why it cannot judge: the mode, the browser, or a server without it', async () => {

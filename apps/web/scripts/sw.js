@@ -105,17 +105,37 @@ const langFor = async (url) => {
   return offered(chosen && (await chosen.text())) ?? offered(url.searchParams.get('lang')) ?? browser.map(offered).find(Boolean) ?? 'en';
 };
 
+/** The part of a whole file that a `Range` header asks for, as the server would answer it. */
+const partOf = async (response, range) => {
+  const [, from, to] = range.match(/^bytes=(\d+)-(\d*)$/) ?? [];
+  if (from === undefined) return response;
+  const body = await response.arrayBuffer();
+  const start = Number(from);
+  const end = Math.min(to ? Number(to) : body.byteLength - 1, body.byteLength - 1);
+  if (start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${body.byteLength}` } });
+  const headers = new Headers(response.headers);
+  headers.set('content-range', `bytes ${start}-${end}/${body.byteLength}`);
+  headers.set('content-length', String(end - start + 1));
+  return new Response(body.slice(start, end + 1), { status: 206, headers });
+};
+
 /**
  * Hashed build files never change under the same name: the kept copy first, else the network. With the offline pages
- * kept, files loaded later (sounds, flags) are kept too, so they also work offline.
+ * kept, files loaded later (sounds, flags) are kept too, so they also work offline. Browsers ask for sounds by parts,
+ * and a cache takes only whole files: the worker asks for the whole one, keeps it and answers with the part.
  */
-const fromAssets = async (request) => {
+const fromAssets = async (event) => {
+  const { request } = event;
+  const range = request.headers.get('range');
   const cache = await caches.open(BUILD.cache);
-  const kept = await cache.match(request);
-  if (kept) return kept;
-  const response = await fetch(request);
-  if (response.ok && response.type === 'basic' && (await isKept(cache))) await cache.put(request, response.clone());
-  return response;
+  const kept = await cache.match(request.url);
+  if (kept) return range ? partOf(kept, range) : kept;
+  if (!(await isKept(cache))) return fetch(request);
+  const response = await fetch(range ? request.url : request);
+  if (response.status !== 200 || response.type !== 'basic') return response;
+  // A copy that cannot be kept (no room left) must not cost the page its file.
+  event.waitUntil(cache.put(request.url, response.clone()).catch(() => undefined));
+  return range ? partOf(response, range) : response;
 };
 
 /** Komugi's files, apart from the site's version: they are large and change far less often. */
@@ -179,7 +199,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (request.method !== 'GET') return;
   if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(fromAssets(request));
+    event.respondWith(fromAssets(event));
     return;
   }
   if (request.mode !== 'navigate') return;

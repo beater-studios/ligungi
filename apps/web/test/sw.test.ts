@@ -207,3 +207,75 @@ describe('service worker and Komugi', () => {
     expect(kept()).toEqual(['/komugi/ort-1.3.0/ort.wasm']);
   });
 });
+
+describe('service worker and the sounds', () => {
+  const SOUND = 'https://ligungi.org/assets/Move-abc.ogg';
+
+  /** The worker with the offline pages kept or not, and a server that answers parts with a 206, as Cloudflare does. */
+  const load = (kept: boolean, { full = false } = {}) => {
+    const entries = new Map<string, Response>(kept ? [['/offline/app/kept', new Response('1')]] : []);
+    const cache = {
+      match: async (url: string) => entries.get(url)?.clone(),
+      put: async (url: string, response: Response) => {
+        if (full) throw new Error('QuotaExceededError');
+        if (response.status === 206) throw new TypeError('Partial response (status code 206) is unsupported');
+        entries.set(url, response);
+      },
+    };
+    const asked: (string | null)[] = [];
+    const server = { down: false };
+    const fake = async (request: string | { headers: Headers }) => {
+      if (server.down) throw new TypeError('Failed to fetch');
+      const range = typeof request === 'string' ? null : request.headers.get('range');
+      asked.push(range);
+      const response = new Response('0123456789', { status: range ? 206 : 200, headers: { 'content-type': 'audio/ogg' } });
+      return Object.defineProperties(response, {
+        type: { value: 'basic' },
+        clone: { value: () => new Response('0123456789', { status: response.status, headers: response.headers }) },
+      });
+    };
+    const listeners = new Map<string, Listener>();
+    const self = { location: new URL('https://ligungi.org/sw.js'), addEventListener: (type: string, listener: Listener) => listeners.set(type, listener) };
+    const source = readFileSync(join(__dirname, '..', 'scripts', 'sw.js'), 'utf8').replace(
+      /^const BUILD = .*;$/m,
+      () => `const BUILD = ${JSON.stringify({ cache: 'test', langs: ['en'], assets: [], pages: [], push: TEXTS })};`,
+    );
+    runInNewContext(source, { self, caches: { open: async () => cache }, URL, Response, Headers, fetch: fake });
+    const ask = async (range?: string): Promise<Response> => {
+      const waiting: Promise<unknown>[] = [];
+      let answer: Promise<Response> | undefined;
+      listeners.get('fetch')!({
+        request: { url: SOUND, method: 'GET', mode: 'no-cors', headers: new Headers(range ? { range } : {}) },
+        respondWith: (promise: Promise<Response>) => void (answer = promise),
+        waitUntil: (promise: Promise<unknown>) => void waiting.push(promise),
+      });
+      const response = await answer!;
+      await Promise.all(waiting);
+      return response;
+    };
+    return { ask, asked, server };
+  };
+
+  it('keeps the whole sound and answers with the part asked for, also without a connection', async () => {
+    const { ask, asked, server } = load(true);
+    const first = await ask('bytes=0-');
+    expect([first.status, first.headers.get('content-range'), first.headers.get('content-type')]).toEqual([206, 'bytes 0-9/10', 'audio/ogg']);
+    expect(await first.text()).toBe('0123456789');
+    expect(asked).toEqual([null]);
+    server.down = true;
+    const part = await ask('bytes=4-6');
+    expect([part.status, part.headers.get('content-range'), await part.text()]).toEqual([206, 'bytes 4-6/10', '456']);
+    expect((await ask('bytes=10-')).status).toBe(416);
+    expect(await (await ask()).text()).toBe('0123456789');
+  });
+
+  it('leaves the request as it is in a tab that keeps nothing', async () => {
+    const { ask, asked } = load(false);
+    expect((await ask('bytes=0-')).status).toBe(206);
+    expect(asked).toEqual(['bytes=0-']);
+  });
+
+  it('still plays a sound it has no room to keep', async () => {
+    expect((await load(true, { full: true }).ask('bytes=0-')).status).toBe(206);
+  });
+});

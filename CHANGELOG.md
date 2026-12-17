@@ -18,6 +18,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Memory training: dragging a piece on the board no longer shows what it is, and neither do the tooltip of a hovered square and the menu of a partial betrayal, unless peeking is allowed.
 - Zen mode on a phone: the button to leave no longer covers the opponent's clock. It sits under the game, or is only an icon with the phone on its side.
+- Sounds play again in the installed app (the Microsoft Store one included), where none did.
 - The installed app, opened for the first time just after an update of the site, did not keep its pages for offline use until opened again.
 
 ## [0.23.0] - 2026-12-16

@@ -225,8 +225,10 @@ describe('a puzzle', () => {
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
     await playOnBoard(quietMove(MATE_IN_1));
-    await settle(10);
-    expect(pageText()).toContain('In mates, every move must attack the Marshal');
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(pageText()).toContain('In mates, every move must attack the Marshal');
+    });
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: false });
 
     // Starting over sends the new try too; the server decides whether it counts (only the first one does).

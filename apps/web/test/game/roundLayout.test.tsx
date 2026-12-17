@@ -262,3 +262,58 @@ describe('who starts a game', () => {
     expect(find('.ligungi-game-info').textContent).not.toContain('Black starts');
   });
 });
+
+describe('the memory training in a game', () => {
+  /** White stacked a Lancer on c7, checking the black Marshal. */
+  const CHECK = ['d3c4', 'J*c9', 'N*f2', 'Y*g7', 'N*c4', 'b8a8', 'P*a2', 'R*f8', 'c4c7='];
+  const checked = (overrides: Partial<GameView> = {}) => beginner({ rated: false, moves: CHECK, ...overrides });
+  const board = () => find('.main-board .gg-wrap');
+  const hover = async (square: string) => {
+    const target = findAll('.gg-sq').find((node) => node.dataset.square === square)!;
+    await act(() => {
+      const event = new MouseEvent('pointerover', { bubbles: true });
+      Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+      target.dispatchEvent(event);
+    });
+    await settle();
+  };
+  const tower = () => findAll('.gg-sq').find((node) => node.querySelector('.gg-height'))!.dataset.square!;
+
+  it('says the check beside the name on an invisible board, marks no square and keeps the height of a tower to itself', async () => {
+    updatePrefs({ pieceVisibility: 'invisible' });
+    await openGame(checked());
+    expect(board().classList.contains('gg-invisible-pieces')).toBe(true);
+    expect(document.querySelector('.gg-check')).toBeNull();
+    expect(find('.ruser-top .ligungi-in-check').textContent).toBe('In check');
+    expect(document.querySelector('.ruser-bottom .ligungi-in-check')).toBeNull();
+    expect(findAll('.gg-hand-piece').length).toBeGreaterThan(0);
+    await hover(tower());
+    expect(find('.ligungi-tower h2').textContent).toBe('Piece');
+    expect(find('.ligungi-tower').textContent).toContain('Hidden pieces');
+  });
+
+  it('leaves the check on the board when only the colors show', async () => {
+    updatePrefs({ pieceVisibility: 'color' });
+    await openGame(checked());
+    expect(board().classList.contains('gg-hidden-pieces')).toBe(true);
+    expect(document.querySelector('.gg-check')).not.toBeNull();
+    expect(document.querySelector('.ligungi-in-check')).toBeNull();
+    await hover(tower());
+    expect(find('.ligungi-tower h2').textContent).toBe('Tower of 2');
+  });
+
+  it('leaves a spectator at least the colors, as they did not follow the game from the start', async () => {
+    updatePrefs({ pieceVisibility: 'invisible' });
+    await openGame(checked({ you: null }));
+    expect(board().classList.contains('gg-hidden-pieces')).toBe(true);
+    expect(board().classList.contains('gg-invisible-pieces')).toBe(false);
+  });
+
+  it('never applies to a rated game', async () => {
+    updatePrefs({ pieceVisibility: 'invisible' });
+    await openGame(checked({ rated: true }));
+    expect(board().classList.contains('gg-hidden-pieces')).toBe(false);
+    expect(document.querySelector('.gg-check')).not.toBeNull();
+    expect(document.querySelector('.ligungi-in-check')).toBeNull();
+  });
+});

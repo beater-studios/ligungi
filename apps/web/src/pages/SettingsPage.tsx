@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { MoveListPreview } from '../prefs/MoveListPreview.tsx';
 import { PiecePreview } from '../prefs/PiecePreview.tsx';
-import { PIECE_STYLES, TOWER_CONTENTS } from '@ligungi/board';
+import { PIECE_STYLES, PIECE_VISIBILITIES, TOWER_CONTENTS } from '@ligungi/board';
 import { initialPosition, legalMoves, topOf } from '@ligungi/engine';
 import { customBoardStyle, DEFAULT_CUSTOM_BOARD, type BoardWarning } from '../prefs/boardColors.ts';
 import { customPieceStyle, DEFAULT_CUSTOM_PIECES, type PieceWarning } from '../prefs/pieceColors.ts';
@@ -458,8 +458,13 @@ export const SettingsPage = () => {
           </div>
           {toggle('hoverReach', s.hoverReach, s.hoverReachHelp)}
           {toggle('animation', s.animation, s.animationHelp)}
-          {toggle('hidePieces', s.hidePieces, s.hidePiecesHelp)}
-          {current.hidePieces && toggle('peekPieces', s.peekPieces, s.peekPiecesHelp)}
+          {choice(
+            'pieceVisibility',
+            s.pieceVisibility,
+            PIECE_VISIBILITIES.map((value) => [value, s.pieceVisibilities[value]]),
+            { help: s.pieceVisibilityHelp },
+          )}
+          {current.pieceVisibility !== 'shown' && toggle('peekPieces', s.peekPieces, s.peekPiecesHelp)}
         </Group>
 
         <Group id="prefs-record" title={s.groupRecord} help={s.groupRecordHelp} preview={<MoveListPreview />}>

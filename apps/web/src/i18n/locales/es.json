@@ -542,6 +542,7 @@
     "takeback": "Deshacer jugada",
     "startsGame": "Empieza la partida",
     "firstShort": "1.º",
+    "inCheck": "En jaque",
     "yourTurn": "Tu turno",
     "theirTurn": "Turno del rival"
   },
@@ -2218,8 +2219,13 @@
     "customWarnBlackInk": "El símbolo de las piezas negras tiene poco contraste con la cara.",
     "customWarnSidesAlike": "Las caras blancas y negras se parecen: solo el símbolo separa los lados.",
     "moveGuidesKoma": "Solo con la forma de disco: en la koma no hay espacio alrededor del símbolo.",
-    "hidePieces": "Ocultar las piezas en el tablero",
-    "hidePiecesHelp": "Entrenamiento de memoria: el tablero solo muestra el color de cada pieza, y la mano sigue mostrando las piezas. Vale en partidas casuales, contra el ordenador y en el análisis.",
+    "pieceVisibility": "Piezas en el tablero",
+    "pieceVisibilityHelp": "Entrenamiento de memoria. Solo el color: ves dónde están las piezas y de quién son, pero no cuáles son. Invisibles: el tablero parece vacío, solo con la última jugada marcada, y el jaque se avisa por escrito. La mano siempre muestra las piezas. Vale en tus partidas casuales, contra el ordenador y en el análisis; en los puzzles, la práctica, los estudios y las casuales que miras, como máximo se oculta qué pieza es.",
+    "pieceVisibilities": {
+      "shown": "Visibles",
+      "color": "Solo el color",
+      "invisible": "Invisibles"
+    },
     "peekPieces": "Permitir espiar",
     "peekPiecesHelp": "Al pasar el ratón por una casilla se ven la pieza de arriba y su alcance, y el panel de la torre vuelve a mostrar lo que contiene.",
     "moveGuides": "Indicadores de movimiento",

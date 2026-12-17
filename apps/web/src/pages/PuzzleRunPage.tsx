@@ -241,7 +241,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
 
   return (
     <RoundLayout
-      training
+      training="color"
       board={{
         position: local.position,
         movableColor: solver.yourTurn && !over ? solverColor : null,

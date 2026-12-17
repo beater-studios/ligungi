@@ -4,6 +4,15 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Invisible pieces, a harder memory training: in Preferences, "Pieces on the board" now offers shown, color only (the training as it was) and invisible, an empty board with only the last move marked. The hands always show their pieces, every possible move has the same mark, and a check is written beside the player's name instead of marking the Marshal. For your casual games, the computer and analysis.
+
+### Fixed
+
+- Memory training: dragging a piece on the board no longer shows what it is, and neither do the tooltip of a hovered square and the menu of a partial betrayal, unless peeking is allowed.
+- Zen mode on a phone: the button to leave no longer covers the opponent's clock. It sits under the game, or is only an icon with the phone on its side.
+
 ## [0.23.0] - 2026-12-16
 
 ### Added

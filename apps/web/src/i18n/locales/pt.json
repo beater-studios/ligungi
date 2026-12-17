@@ -542,6 +542,7 @@
     "takeback": "Voltar lance",
     "startsGame": "Começa a partida",
     "firstShort": "1º",
+    "inCheck": "Em xeque",
     "yourTurn": "Sua vez",
     "theirTurn": "Vez do adversário"
   },
@@ -2218,8 +2219,13 @@
     "customWarnBlackInk": "O símbolo das peças pretas tem pouco contraste com a face.",
     "customWarnSidesAlike": "As faces das peças brancas e pretas ficam parecidas: só o símbolo separa os lados.",
     "moveGuidesKoma": "Só no formato disco: na koma não há espaço em volta do símbolo.",
-    "hidePieces": "Ocultar as peças no tabuleiro",
-    "hidePiecesHelp": "Treino de memória: no tabuleiro só aparece a cor de cada peça, e a mão continua mostrando as peças. Vale em partidas casuais, contra o computador e na análise.",
+    "pieceVisibility": "Peças no tabuleiro",
+    "pieceVisibilityHelp": "Treino de memória. Só a cor: você vê onde estão as peças e de quem são, mas não quais são. Invisíveis: o tabuleiro parece vazio, só com o último lance marcado, e o xeque é avisado por escrito. A mão sempre mostra as peças. Vale nas suas partidas casuais, contra o computador e na análise; nos puzzles, na prática, nos estudos e nas casuais que você assiste, o máximo é esconder qual é a peça.",
+    "pieceVisibilities": {
+      "shown": "Visíveis",
+      "color": "Só a cor",
+      "invisible": "Invisíveis"
+    },
     "peekPieces": "Permitir espiar",
     "peekPiecesHelp": "Passar o mouse sobre uma casa mostra a peça do topo e o alcance dela, e o painel da torre volta a mostrar a composição.",
     "moveGuides": "Indicadores de movimento",

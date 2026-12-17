@@ -13,6 +13,7 @@ const { board, playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } = await import('../support/site.tsx');
 const { ALICE, gameView } = await import('../support/fixtures.ts');
 const { failure } = await import('../support/server.ts');
+const { updatePrefs } = await import('../../src/prefs/prefs.ts');
 
 beforeEach(resetSite);
 
@@ -73,6 +74,14 @@ describe('the analysis board', () => {
     expect(active()).toBe(1);
     await click(played()[0]);
     expect(active()).toBe(0);
+  });
+
+  it('says a check in words when the pieces are invisible', async () => {
+    const fen = encodeURIComponent('m8/4g4/9/9/9/9/9/9/4M4 w - advanced p w');
+    await openSite(`/analysis?fen=${fen}`);
+    expect(document.querySelector('.ligungi-in-check')).toBeNull();
+    await act(() => updatePrefs({ pieceVisibility: 'invisible' }));
+    expect(find('.ligungi-analysis__meta .ligungi-in-check').textContent).toBe('In check');
   });
 
   it('takes back the last move, and turns the board', async () => {

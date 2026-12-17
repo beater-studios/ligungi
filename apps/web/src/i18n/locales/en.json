@@ -542,6 +542,7 @@
     "takeback": "Take back",
     "startsGame": "Moves first",
     "firstShort": "1st",
+    "inCheck": "In check",
     "yourTurn": "Your turn",
     "theirTurn": "Opponent's turn"
   },
@@ -2218,8 +2219,13 @@
     "customWarnBlackInk": "The symbol of the black pieces has little contrast with the face.",
     "customWarnSidesAlike": "The white and black faces look alike: only the symbol tells the sides apart.",
     "moveGuidesKoma": "Disc shape only: the koma has no room around the symbol.",
-    "hidePieces": "Hide the pieces on the board",
-    "hidePiecesHelp": "Memory training: the board shows only the color of each piece, and the hands still show the pieces. Applies to casual games, the computer and analysis.",
+    "pieceVisibility": "Pieces on the board",
+    "pieceVisibilityHelp": "Memory training. Color only: you see where the pieces are and whose, but not which. Invisible: the board looks empty, with only the last move marked, and a check is said in words. The hands always show their pieces. Applies to your casual games, the computer and analysis; puzzles, practice, studies and casual games you watch hide no more than which piece it is.",
+    "pieceVisibilities": {
+      "shown": "Shown",
+      "color": "Color only",
+      "invisible": "Invisible"
+    },
     "peekPieces": "Allow peeking",
     "peekPiecesHelp": "Hovering a square shows its top piece and its reach, and the tower panel shows what it holds again.",
     "moveGuides": "Movement indicators",

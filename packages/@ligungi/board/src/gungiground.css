@@ -618,11 +618,21 @@
 }
 
 /*
- * Training: `gg-hidden-pieces` on an ancestor hides what the pieces on the board are (the hands stay readable, to pick
- * a piece to drop). With `gg-peek` as well, hovering a square shows its top piece.
+ * Training (`pieceVisibility`): `gg-hidden-pieces` hides what the pieces on the board are, also while one is dragged
+ * from it (the hands stay readable, to pick a piece to drop), and `gg-invisible-pieces` hides the pieces themselves.
+ * With `gg-peek` as well, hovering a square shows its top piece.
  */
-.gg-hidden-pieces .gg-board .gg-piece > span {
+.gg-hidden-pieces .gg-board .gg-piece > span,
+.gg-hidden-pieces:not(.gg-peek) .gg-ghost.gg-from-board .gg-piece > span {
   visibility: hidden;
+}
+
+.gg-invisible-pieces .gg-board .gg-tower {
+  visibility: hidden;
+}
+
+.gg-invisible-pieces.gg-peek .gg-board .gg-sq:hover .gg-tower {
+  visibility: visible;
 }
 
 .gg-hidden-pieces.gg-peek .gg-board .gg-sq:hover .gg-piece.gg-top > span {

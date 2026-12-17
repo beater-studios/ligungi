@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { PIECE_STYLES, TOWER_CONTENTS, type PieceStyle, type TowerContents } from '@ligungi/board';
+import { PIECE_STYLES, PIECE_VISIBILITIES, TOWER_CONTENTS, type PieceStyle, type PieceVisibility, type TowerContents } from '@ligungi/board';
 import { customBoardStyle, DEFAULT_CUSTOM_BOARD, isHexColor, type CustomBoard } from './boardColors.ts';
 import { customPieceStyle, DEFAULT_CUSTOM_PIECES, type CustomPieces } from './pieceColors.ts';
 import { isLang, LANGS, localeOf, matchLang, type Lang } from '../i18n/languages.ts';
@@ -52,8 +52,8 @@ export interface Prefs {
   readonly komaPalette: KomaPalette;
   /** Colors of the `custom` piece palette, shared by both shapes. */
   readonly customPieces: CustomPieces;
-  /** Training: the board shows only the color of each piece (casual games, the computer and analysis). */
-  readonly hidePieces: boolean;
+  /** Memory training: the board shows the pieces, only their color, or none of them (see `useHiddenPieces`). */
+  readonly pieceVisibility: PieceVisibility;
   /** With hidden pieces, hovering a square shows its top piece. */
   readonly peekPieces: boolean;
   /** Move list notation: the rulebook's (kanji), the same with piece names, or the machine notation. */
@@ -142,7 +142,7 @@ const DEFAULTS: Prefs = {
   discPalette: 'ivory',
   komaPalette: 'wood',
   customPieces: DEFAULT_CUSTOM_PIECES,
-  hidePieces: false,
+  pieceVisibility: 'shown',
   peekPieces: false,
   notation: 'named',
   sound: true,
@@ -208,7 +208,12 @@ const load = (): Prefs => {
       discPalette: oneOf(PIECE_PALETTES.disc, stored.discPalette, DEFAULTS.discPalette),
       komaPalette: oneOf(PIECE_PALETTES.koma, stored.komaPalette, DEFAULTS.komaPalette),
       customPieces: validCustomPieces(stored.customPieces),
-      hidePieces: stored.hidePieces === true,
+      // It started as a switch that left only the colors.
+      pieceVisibility: oneOf(
+        PIECE_VISIBILITIES,
+        stored.pieceVisibility,
+        (stored as Record<string, unknown>).hidePieces === true ? 'color' : DEFAULTS.pieceVisibility,
+      ),
       peekPieces: stored.peekPieces === true,
       soundSet: oneOf(SOUND_SETS, stored.soundSet, DEFAULTS.soundSet),
       // The spoken countdown used to be a switch of its own.

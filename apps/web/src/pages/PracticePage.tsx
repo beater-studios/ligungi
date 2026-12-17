@@ -156,7 +156,7 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
 
   return (
     <RoundLayout
-      training
+      training="color"
       board={{
         position: local.position,
         movableColor: myTurn ? player : null,

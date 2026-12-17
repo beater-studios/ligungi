@@ -4,21 +4,24 @@
 import { pieceName } from '@ligungi/board';
 import { ROLE_INFO, handSize, type Color, type Position, type Square } from '@ligungi/engine';
 import { usePieceNames, useT } from '../i18n/index.ts';
+import { useHiddenPieces, type Training } from '../prefs/pieceVisibility.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
 import { PieceGlyph } from './PieceGlyph.tsx';
 
 /** Fixed panel with the composition of the tower the user is looking at, top first. */
-export const TowerPanel = ({ position, square, training = false }: { position: Position; square: Square | null; training?: boolean }) => {
+export const TowerPanel = ({ position, square, training = false }: { position: Position; square: Square | null; training?: Training }) => {
   const t = useT();
   const pieceNames = usePieceNames();
-  const { pieceStyle, hidePieces, peekPieces } = useStore(prefs);
+  const { pieceStyle } = useStore(prefs);
+  const { visibility, secret: hidden } = useHiddenPieces(training);
   const tower = square === null ? [] : position.board[square]!;
-  // With the pieces hidden, the panel would give them away: only peeking (hovering) shows what a tower holds.
-  const hidden = training && hidePieces && !peekPieces;
+  // With the pieces hidden, the panel would give them away: only peeking (hovering) shows what a tower holds. On an
+  // invisible board, even the height would tell where the pieces are.
+  const height = hidden && visibility === 'invisible' ? 0 : tower.length;
   return (
     <section class="ligungi-tower gg-palette">
-      <h2>{tower.length > 1 ? t.panels.tower(tower.length) : t.panels.piece}</h2>
+      <h2>{height > 1 ? t.panels.tower(height) : t.panels.piece}</h2>
       {tower.length === 0 || hidden ? (
         <p class="ligungi-notice">{hidden ? t.panels.hiddenHint : t.panels.towerHint}</p>
       ) : (

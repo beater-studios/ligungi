@@ -392,7 +392,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   return (
     <RoundLayout
       heading={t.game.heading(playerName(t, view.players.white), playerName(t, view.players.black))}
-      training={!view.rated}
+      training={view.rated ? false : view.you ? true : 'color'}
       board={
         plan && you
           ? {

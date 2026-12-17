@@ -58,3 +58,22 @@ describe('typed moves and zen mode preferences', () => {
     expect((await loadPrefs()).prefs.get()).toMatchObject({ keyboardMove: false, zen: false });
   });
 });
+
+describe('the memory training preference', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('shows the pieces by default and keeps a saved choice', async () => {
+    expect((await loadPrefs()).prefs.get().pieceVisibility).toBe('shown');
+    localStorage.setItem(KEY, JSON.stringify({ pieceVisibility: 'invisible' }));
+    expect((await loadPrefs()).prefs.get().pieceVisibility).toBe('invisible');
+    localStorage.setItem(KEY, JSON.stringify({ pieceVisibility: 'gone' }));
+    expect((await loadPrefs()).prefs.get().pieceVisibility).toBe('shown');
+  });
+
+  it('turns the switch it used to be into color only, until another choice is saved', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ hidePieces: true, peekPieces: true }));
+    expect((await loadPrefs()).prefs.get()).toMatchObject({ pieceVisibility: 'color', peekPieces: true });
+    localStorage.setItem(KEY, JSON.stringify({ hidePieces: true, pieceVisibility: 'shown' }));
+    expect((await loadPrefs()).prefs.get().pieceVisibility).toBe('shown');
+  });
+});

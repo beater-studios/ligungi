@@ -285,7 +285,7 @@ export const RacePage = ({ id }: { id: string }) => {
 
   return (
     <RoundLayout
-      training
+      training="color"
       board={{
         position: local.position,
         movableColor: racing && solver.yourTurn ? solverColor : null,

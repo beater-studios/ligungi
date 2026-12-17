@@ -59,6 +59,28 @@ body:is(.ligungi-zen, .ligungi-overlay) {
   &:focus-visible {
     opacity: 1;
   }
+
+  // On a phone the top corner is the opponent's clock, so the button goes under the game.
+  @include mq-is-col1 {
+    position: static;
+    display: block;
+    width: fit-content;
+    margin: $block-gap auto;
+    opacity: 1;
+  }
+
+  // With the phone on its side the hands reach that corner, so only the icon stays; the words remain its name.
+  @media (max-height: 500px) and (orientation: landscape) {
+    top: 0.3rem;
+    inset-inline-end: 0.3rem;
+    padding: 0.5rem;
+    font-size: 0;
+
+    &::before {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+  }
 }
 
 // lila sizes the buttons over the move list for six (a sixth each); the zen mode button makes a seventh, so the buttons

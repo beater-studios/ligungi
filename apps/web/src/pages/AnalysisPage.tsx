@@ -37,6 +37,7 @@ import { useMoveText } from '../game/notation.ts';
 import { canDeclareWithPlacement, placementsFor } from '../game/doneNext.ts';
 import { icons } from '../icons.ts';
 import { useLocalGame } from '../game/localGame.ts';
+import { useWordedCheck } from '../prefs/pieceVisibility.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { useStore } from '../core/store.ts';
@@ -214,6 +215,7 @@ export const AnalysisPage = () => {
     }
   }
 
+  const checked = useWordedCheck(position, true);
   const status = outcome ? outcomeText(t, outcome) : t.turnStatus(position.phase === 'draft', position.turn, null);
 
   return (
@@ -227,6 +229,11 @@ export const AnalysisPage = () => {
             </SideBlock>
           )}
           <SideTask color={outcome ? null : position.turn} title={status} />
+          {checked && !outcome && (
+            <SideBlock>
+              <strong class="ligungi-in-check">{t.common.inCheck}</strong>
+            </SideBlock>
+          )}
           {error && (
             <SideBlock>
               <p class="ligungi-error">{error}</p>

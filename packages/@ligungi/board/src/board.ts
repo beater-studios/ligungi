@@ -53,6 +53,8 @@ const DEFAULTS: Config = {
   moveGuides: false,
   pieceStyle: 'kanji',
   towerContents: 'none',
+  pieceVisibility: 'shown',
+  peekPieces: false,
   labels: {},
   onMove: null,
   premoveMoves: [],
@@ -210,6 +212,11 @@ export class Board implements Api {
     for (const fn of this.#cleanup) fn();
     this.#root.replaceChildren();
     if (this.#config.handElements) for (const hand of Object.values(this.#hands)) hand.replaceChildren();
+  }
+
+  /** Nothing may tell what the pieces on the board are. */
+  get #secret(): boolean {
+    return this.#config.pieceVisibility !== 'shown' && !this.#config.peekPieces;
   }
 
   get #labels(): Labels {
@@ -407,7 +414,7 @@ export class Board implements Api {
       if (!piece) return;
       const size = this.#board.getBoundingClientRect().width / 9;
       const ghost = this.#root.ownerDocument.createElement('div');
-      ghost.className = 'gg-ghost';
+      ghost.className = `gg-ghost${drag.selection.kind === 'square' ? ' gg-from-board' : ''}`;
       ghost.style.width = ghost.style.height = `${size}px`;
       ghost.innerHTML = this.#pieceHtml(piece, true);
       this.#wrap.appendChild(ghost);
@@ -617,7 +624,7 @@ export class Board implements Api {
   #squareTitle(square: Square): string {
     const tower = this.#config.position.board[square]!;
     const top = topOf(tower);
-    if (!top) return '';
+    if (!top || this.#secret) return '';
     const labels = this.#labels;
     return `${pieceName(top.role, this.#config.pieceNames)} (${colorLabel(top.color, labels)})${tower.length > 1 ? `, ${labels.tower} ${tower.length}` : ''}`;
   }
@@ -646,11 +653,17 @@ export class Board implements Api {
     const marks = new Map<Square, string>();
     for (const shape of this.#config.shapes) if (shape.kind === 'square') marks.set(shape.square, brush(shape.color));
     const drawOrigin = this.#rightDrawing ? null : this.#drawStart;
+    const { pieceVisibility, peekPieces } = this.#config;
+    const invisible = pieceVisibility === 'invisible';
 
     this.#wrap.dataset.orientation = orientation;
     this.#wrap.classList.toggle('gg-has-coords', coordinates);
+    this.#wrap.classList.toggle('gg-hidden-pieces', pieceVisibility !== 'shown');
+    this.#wrap.classList.toggle('gg-invisible-pieces', invisible);
+    this.#wrap.classList.toggle('gg-peek', pieceVisibility !== 'shown' && peekPieces);
     for (const [square, node] of this.#squareEls) {
-      const occupied = position.board[square]!.length > 0;
+      // On an invisible board no mark may tell an occupied square from an empty one.
+      const occupied = !invisible && position.board[square]!.length > 0;
       const classes = ['gg-sq'];
       if (lastSquares.has(square)) classes.push('gg-last');
       if (premoveSquares.has(square)) classes.push('gg-premove');
@@ -661,7 +674,7 @@ export class Board implements Api {
         if (occupied && capturesDirectly(destMoves)) classes.push('gg-dest-capture');
         if (premoving) classes.push('gg-pre');
       }
-      if (marshal === square) classes.push('gg-check');
+      if (marshal === square && !invisible) classes.push('gg-check');
       if (dragging === square) classes.push('gg-drag-origin');
       if (targets.has(square)) classes.push('gg-target');
       if (drawOrigin === square) classes.push('gg-draw-origin');
@@ -776,7 +789,7 @@ export class Board implements Api {
       if (move.kind === 'done') return ['', ''];
       if (move.betray?.length) {
         if (betrayals < 2) return ['返', labels.betray];
-        const names = move.betray.map((level) => pieceName(tower[level]!.role, this.#config.pieceNames));
+        const names = move.betray.map((level) => (this.#secret ? `${labels.level} ${level + 1}` : pieceName(tower[level]!.role, this.#config.pieceNames)));
         return ['返', `${labels.betray}: ${names.join(' + ')}`];
       }
       if (move.kind === 'drop') return ['新', labels.drop];

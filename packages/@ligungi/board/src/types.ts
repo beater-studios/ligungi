@@ -10,6 +10,10 @@ import type { Labels, PieceNames } from './labels.ts';
 export const TOWER_CONTENTS = ['none', 'stack', 'corners'] as const;
 export type TowerContents = (typeof TOWER_CONTENTS)[number];
 
+/** What the board tells of the pieces on it: everything, only their color, or nothing (see `Config.pieceVisibility`). */
+export const PIECE_VISIBILITIES = ['shown', 'color', 'invisible'] as const;
+export type PieceVisibility = (typeof PIECE_VISIBILITIES)[number];
+
 export type Selection = { readonly kind: 'square'; readonly square: Square } | { readonly kind: 'hand'; readonly color: Color; readonly role: Role };
 
 /** A drawing over the board. `color` names a brush of the stylesheet (`green`, `red`, `blue` or `orange`). */
@@ -41,6 +45,13 @@ export interface Config {
    * under the top in the top right one.
    */
   towerContents: TowerContents;
+  /**
+   * Memory training: `color` shows only the color of the pieces on the board and the height of the towers, `invisible`
+   * shows an empty board with the last move. The hands always show their pieces, to pick one to drop.
+   */
+  pieceVisibility: PieceVisibility;
+  /** With hidden pieces, hovering a square shows its top piece. */
+  peekPieces: boolean;
   labels: Partial<Labels>;
   /** Called after the user picks a move. The board already shows the resulting position. */
   onMove: ((move: Move) => void) | null;

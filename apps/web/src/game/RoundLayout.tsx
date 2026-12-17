@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatClock, useT } from '../i18n/index.ts';
 import { useMoveText } from './notation.ts';
 import { icons } from '../icons.ts';
+import { useWordedCheck, type Training } from '../prefs/pieceVisibility.ts';
 import { prefs, updatePrefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
 import { playCountdown, playSound, speak } from '../sound.ts';
@@ -77,8 +78,8 @@ interface RoundLayoutProps {
   readonly under?: ComponentChildren;
   /** The user is to move: highlights their name and clock. */
   readonly myTurn?: boolean;
-  /** The hidden pieces training may apply (not in rated games). */
-  readonly training?: boolean;
+  /** The hidden pieces training may apply, and how far (not in rated games). */
+  readonly training?: Training;
   /** The result once the game is over, announced in the screen reader mode. */
   readonly result?: string | null;
   /** Something to announce in the screen reader mode, such as a draw offer. */
@@ -182,7 +183,20 @@ export const ClockBox = ({ color, position, clock, turn }: { color: Color; posit
 };
 
 /** A player row: emblem (or initial) with the color they play, name, rating and first-player mark, with the turn or presence below; the clock shares the row. */
-export const UserBox = ({ player, color, position, myTurn = false }: { player: RoundPlayer; color: Color; position: 'top' | 'bottom'; myTurn?: boolean }) => {
+export const UserBox = ({
+  player,
+  color,
+  position,
+  myTurn = false,
+  inCheck = false,
+}: {
+  player: RoundPlayer;
+  color: Color;
+  position: 'top' | 'bottom';
+  myTurn?: boolean;
+  /** Says that their Marshal is attacked, when the board cannot show it. */
+  inCheck?: boolean;
+}) => {
   const t = useT();
   const presence = player.online === undefined ? null : player.online ? t.common.online : t.common.offline;
   return (
@@ -227,6 +241,7 @@ export const UserBox = ({ player, color, position, myTurn = false }: { player: R
           )}
         </span>
         <span class="ligungi-ruser__line">
+          {inCheck && <strong class="ligungi-in-check">{t.common.inCheck}</strong>}
           <RankName rating={player.rating} provisional={player.provisional} class="ligungi-ruser__status ligungi-ruser__rank" />
           <PlayerTitle look={player.look} />
           {player.byline && <span class="ligungi-ruser__status">{player.byline}</span>}
@@ -238,7 +253,7 @@ export const UserBox = ({ player, color, position, myTurn = false }: { player: R
           {myTurn ? (
             <span class="ligungi-ruser__status ligungi-ruser__status--turn">{t.common.yourTurn}</span>
           ) : (
-            presence && <span class="ligungi-ruser__status">{presence}</span>
+            presence && !inCheck && <span class="ligungi-ruser__status">{presence}</span>
           )}
         </span>
       </span>
@@ -379,6 +394,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
   const { screenReader, keyboardMove, zen } = useStore(prefs);
   const shown = props.board.position;
   const tap = useTowerTap(props.training ?? false);
+  const checked = useWordedCheck(shown, props.training ?? false);
   const drawing = useDrawing(shown, props.board.shapes);
   const t = useT();
 
@@ -452,8 +468,8 @@ export const RoundLayout = (props: RoundLayoutProps) => {
         <div class="pocket is2d pocket-top" ref={topHand} aria-hidden={screenReader ? 'true' : undefined} />
         <div class="pocket is2d pocket-bottom" ref={bottomHand} aria-hidden={screenReader ? 'true' : undefined} />
         <div class="round__app__table" />
-        <UserBox player={props.players[top]} color={top} position="top" />
-        <UserBox player={props.players[bottom]} color={bottom} position="bottom" myTurn={props.myTurn ?? false} />
+        <UserBox player={props.players[top]} color={top} position="top" inCheck={checked === top} />
+        <UserBox player={props.players[bottom]} color={bottom} position="bottom" myTurn={props.myTurn ?? false} inCheck={checked === bottom} />
         {props.clocks?.[top] && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
         {props.clocks?.[bottom] && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
         <MoveTable

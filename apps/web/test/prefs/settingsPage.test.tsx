@@ -92,6 +92,17 @@ describe('the settings page', () => {
     expect(findAll('input[name="pref-opponentPieces"]')).toHaveLength(2);
   });
 
+  it('offers the memory training in three steps, with peeking only while something is hidden', async () => {
+    await openSite('/settings');
+    expect(document.querySelector('#pref-peekPieces')).toBeNull();
+    await choose('pieceVisibility', 'Invisible');
+    expect(prefs.get().pieceVisibility).toBe('invisible');
+    await click(find('#pref-peekPieces'));
+    expect(prefs.get().peekPieces).toBe(true);
+    await choose('pieceVisibility', 'Shown');
+    expect(document.querySelector('#pref-peekPieces')).toBeNull();
+  });
+
   it('turns the movement indicators off for koma pieces, which do not show them', async () => {
     await openSite('/settings');
     expect(find<HTMLInputElement>('#pref-moveGuides').disabled).toBe(false);

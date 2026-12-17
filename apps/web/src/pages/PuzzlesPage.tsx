@@ -240,7 +240,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
 
   return (
     <RoundLayout
-      training
+      training="color"
       board={{ position, movableColor: yourTurn ? solverColor : null, moves, lastMove: local.lastMove, onMove: solver.onMove }}
       orientation={flipped ? opposite(solverColor) : solverColor}
       players={players}

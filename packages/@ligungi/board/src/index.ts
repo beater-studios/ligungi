@@ -5,7 +5,7 @@ import { Board } from './board.ts';
 import type { Api, Config } from './types.ts';
 
 export type { Api, Config, Selection, Shape } from './types.ts';
-export { TOWER_CONTENTS, type TowerContents } from './types.ts';
+export { PIECE_VISIBILITIES, TOWER_CONTENTS, type PieceVisibility, type TowerContents } from './types.ts';
 export { guidesSvg } from './guides.ts';
 export { glyphClass, pieceGlyph, PIECE_STYLES, type PieceStyle } from './glyph.ts';
 export { PIECE_ICONS, TRACE_ICONS } from './icons.ts';

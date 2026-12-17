@@ -337,6 +337,56 @@ describe('Gungiground', () => {
     mount(build({ e1: 'M', e9: 'g', a9: 'm' }));
     expect(squareEl('e1').classList.contains('gg-check')).toBe(true);
   });
+
+  describe('hidden pieces', () => {
+    const wrap = () => root.querySelector('.gg-wrap')!;
+    const title = (name: string) => squareEl(name).getAttribute('title') ?? '';
+    const drag = (target: Element) => {
+      target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
+      window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 40, clientY: 40 }));
+      return root.querySelector('.gg-ghost')!;
+    };
+
+    it('names no piece of the board in its tooltips unless peeking is allowed', () => {
+      mount(build({ e1: 'M', e5: 'Pn', e9: 'm' }), { pieceVisibility: 'color' });
+      expect(wrap().classList.contains('gg-hidden-pieces')).toBe(true);
+      expect(wrap().classList.contains('gg-invisible-pieces')).toBe(false);
+      expect([title('e1'), title('e5'), title('e9')]).toEqual(['', '', '']);
+      api!.set({ peekPieces: true });
+      expect(wrap().classList.contains('gg-peek')).toBe(true);
+      expect(title('e1')).not.toBe('');
+      api!.set({ pieceVisibility: 'shown' });
+      expect(wrap().classList.contains('gg-hidden-pieces')).toBe(false);
+      expect(wrap().classList.contains('gg-peek')).toBe(false);
+    });
+
+    it('tells a piece dragged from the board, which stays hidden, from one dragged from the hand', () => {
+      mount(build({ e1: 'M', e5: 'P', e9: 'm' }, { hands: { white: { spy: 1 } } }), { pieceVisibility: 'color' });
+      expect(drag(squareEl('e5')).classList.contains('gg-from-board')).toBe(true);
+      api!.cancel();
+      const hand = root.querySelector('.gg-hand-bottom .gg-hand-piece[data-role="spy"]')!;
+      expect(hand.getAttribute('title')).toBe('Ninja');
+      expect(drag(hand).classList.contains('gg-from-board')).toBe(false);
+    });
+
+    it('marks every destination alike on an invisible board, and no attacked marshal', () => {
+      const position = build({ e5: 'P', e6: 'm', a1: 'M', a9: 'g' });
+      mount(position, { pieceVisibility: 'invisible' });
+      expect(wrap().classList.contains('gg-invisible-pieces')).toBe(true);
+      expect(squareEl('a1').classList.contains('gg-check')).toBe(false);
+      api!.set({ moves: [{ kind: 'move', from: sq('e5'), to: sq('e6'), action: 'capture' }] });
+      click('e5');
+      expect(squareEl('e6').className).toBe('gg-sq gg-dest');
+    });
+
+    it('tells betrayals apart by tier instead of naming the pieces', () => {
+      mount(build({ e5: 'PT', f6: 'pr' }, { hands: { white: { soldier: 1, rider: 1 } }, partialBetrayal: true }), { pieceVisibility: 'color' });
+      click('e5');
+      click('f6');
+      const labels = [...root.querySelectorAll('.gg-chooser button')].map((b) => b.textContent);
+      expect(labels).toEqual(expect.arrayContaining(['返Trair: nível 1', '返Trair: nível 2', '返Trair: nível 1 + nível 2']));
+    });
+  });
 });
 
 describe('movement guides', () => {

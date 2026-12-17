@@ -140,6 +140,11 @@
       font-weight: 700;
     }
   }
+
+  .ligungi-in-check {
+    font-size: 0.8em;
+    white-space: nowrap;
+  }
 }
 
 .ligungi-avatar--small {
@@ -178,4 +183,9 @@
 
 .round__side .ligungi-game-info {
   margin-bottom: $block-gap;
+}
+
+// The check said in words, when the pieces are invisible.
+.ligungi-in-check {
+  color: $c-bad;
 }

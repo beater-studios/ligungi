@@ -316,7 +316,7 @@ export const StudyPage = ({ id }: { id: string }) => {
         {position && (
           <div class="ligungi-panels box">
             <DraftPanel position={position} names={t.colors} />
-            <TowerPanel position={position} square={inspected} training />
+            <TowerPanel position={position} square={inspected} training="color" />
           </div>
         )}
       </div>
@@ -328,7 +328,7 @@ export const StudyPage = ({ id }: { id: string }) => {
         )}
         {hands && position && (
           <BoardView
-            training
+            training="color"
             position={position}
             orientation={orientation}
             movableColor={editable && !drawMode ? 'both' : null}

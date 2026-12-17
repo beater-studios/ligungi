@@ -21,7 +21,7 @@ import { isPuzzle, PUZZLE_COUNT } from '../puzzles.ts';
 
 /** Training: lessons, practice, the draft explorer, puzzles, puzzle runs and Puzzle Racer. */
 export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
-  const { activityCaller, config, explorer, puzzleLimiter, puzzles, raceLimiter, racers, users } = deps;
+  const { activityCaller, config, explorer, holidays, puzzleLimiter, puzzles, raceLimiter, racers, users } = deps;
   router
     .add('GET', '/api/lessons/progress', (ctx) => sendJson(ctx.res, 200, users.training.lessonProgress(requireUser(ctx))))
     .add('POST', '/api/lessons/progress', async (ctx) => {
@@ -139,7 +139,9 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       const { win, moves } = (await ctx.body()) as { win?: unknown; moves?: unknown };
       if (typeof win !== 'boolean') throw new HttpError('invalidPuzzle');
       if (win && !(Array.isArray(moves) && moves.length > 0 && moves.every((move) => typeof move === 'string'))) throw new HttpError('invalidPuzzle');
-      sendJson(ctx.res, 200, puzzles.attempt(userId, ctx.params.id!, win ? (moves as string[]) : null));
+      const result = puzzles.attempt(userId, ctx.params.id!, win ? (moves as string[]) : null);
+      if (win) holidays.puzzleSolved(userId, ctx.params.id!, moves as string[]);
+      sendJson(ctx.res, 200, result);
     })
     .add('POST', '/api/puzzles/:id/vote', async (ctx) => {
       const userId = requireUser(ctx);

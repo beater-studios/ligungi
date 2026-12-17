@@ -8,6 +8,7 @@ import {
   ERROR_MESSAGES,
   SHORT_LINKS,
   TV_RECENT_MOVES,
+  type AchievementId,
   type ChatLine,
   type LobbyView,
   type NoticeKind,
@@ -17,6 +18,7 @@ import {
 import { WebSocketServer } from 'ws';
 import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { Achievements } from './achievements.ts';
+import { Holidays } from './holidays.ts';
 import { arenaMessage } from './arena-announce.ts';
 import { Arenas } from './arenas.ts';
 import { ActivityHalls } from './discordActivity.ts';
@@ -281,6 +283,7 @@ const createDeps = (config: ServerConfig) => {
     finished: (room) => {
       arenas.gameFinished(room);
       achievements.gameFinished(room);
+      holidays.gameFinished([room.seats.white.userId, room.seats.black.userId]);
       // The chat now says when it closes.
       publishChat(room);
     },
@@ -336,18 +339,19 @@ const createDeps = (config: ServerConfig) => {
       const origin = discord.siteOrigin ?? 'https://ligungi.org';
       void discord.postArena(arenaMessage(event, origin, discord.arenaRoleId, (userId) => discord.linkedDiscordId(userId)));
       if (event.kind === 'finished' || event.kind === 'season') achievements.trophiesGiven();
+      if (event.kind === 'finished') holidays.arenaFinished();
       if (event.kind === 'finished' && event.champion) void discord.passArenaChampion(event.previousChampion, event.champion.id);
     },
   });
 
-  const achievements: Achievements = new Achievements(db, games, users, {
-    now: config.now,
-    earned: (userId, id, game) => notice(userId, 'achievement', { subject: id, ...(game ? { ref: game } : {}) }),
-  });
+  const earned = (userId: string, id: AchievementId, game: string | null): void =>
+    notice(userId, 'achievement', { subject: id, ...(game ? { ref: game } : {}) });
+  const achievements: Achievements = new Achievements(db, games, users, { now: config.now, earned });
   achievements.catchUp();
 
   const tv = new Tv(games, config.now);
   const puzzles = new PuzzleStore(db, config.now);
+  const holidays: Holidays = new Holidays(db, users, puzzles, { now: config.now, earned });
   const racers: Racers = new Racers(db, {
     now: config.now,
     random: Math.random,
@@ -650,6 +654,7 @@ const createDeps = (config: ServerConfig) => {
     notices,
     chats,
     achievements,
+    holidays,
     chatLimiter,
     sendChat,
     publishChatLine,

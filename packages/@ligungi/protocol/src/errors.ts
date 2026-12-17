@@ -160,6 +160,7 @@ export const ERROR_MESSAGES = {
   tooYoungForChat: 'É preciso ter 18 anos ou mais para usar o chat.',
   invalidChatSetting: 'Opção de chat inválida.',
   invalidPuzzleRanking: 'Opção do ranking de puzzles inválida.',
+  invalidHolidays: 'Diga se as festas estão ligadas ou desligadas.',
   invalidEmblem: 'Emblema ou título inválido.',
   lookLocked: 'Esse item ainda não foi desbloqueado.',
 } as const;

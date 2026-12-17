@@ -2,7 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { REPORT_DETAILS_MAX, REPORT_REASONS, SUSPENSION_DAYS, type ModPuzzles, type ModUserView, type ReportReason, type StudyRoot } from '@ligungi/protocol';
+import {
+  REPORT_DETAILS_MAX,
+  REPORT_REASONS,
+  SUSPENSION_DAYS,
+  type ModHolidays,
+  type ModPuzzles,
+  type ModUserView,
+  type ReportReason,
+  type StudyRoot,
+} from '@ligungi/protocol';
 import { HttpError, sendJson, type Router, type Context } from '../http.ts';
 import { requireUser } from './guards.ts';
 import { USERNAME_PATTERN } from '../users.ts';
@@ -36,6 +45,8 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     discord,
     findUser,
     games,
+    holidays,
+    hub,
     lobby,
     moderation,
     notice,
@@ -172,6 +183,31 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const view: ModPuzzles = { fast: puzzles.fastSolvers(), disliked: puzzles.disliked() };
       sendJson(ctx.res, 200, view);
     })
+    .add('GET', '/api/mod/holidays', (ctx) => {
+      requireModerator(ctx);
+      const view: ModHolidays = { on: holidays.on, firstMate: holidays.firstMate() };
+      sendJson(ctx.res, 200, view);
+    })
+    .add('POST', '/api/mod/holidays', async (ctx) => {
+      const moderator = requireModerator(ctx);
+      const { on } = (await ctx.body()) as { on?: unknown };
+      if (typeof on !== 'boolean') throw new HttpError('invalidHolidays');
+      if (on !== holidays.on) {
+        holidays.turn(on);
+        moderation.log(on ? 'holidaysOn' : 'holidaysOff', moderator.name, null, null);
+        for (const client of hub.clients()) hub.send(client, { t: 'holidays', on });
+      }
+      const view: ModHolidays = { on, firstMate: holidays.firstMate() };
+      sendJson(ctx.res, 200, view);
+    })
+    .add('POST', '/api/mod/holidays/first-mate', async (ctx) => {
+      const moderator = requireModerator(ctx);
+      const { game } = (await ctx.body()) as { game?: unknown };
+      // Another game may have come first since the page was loaded, or this one been voided.
+      if (typeof game !== 'string' || !holidays.confirmFirstMate(game)) throw new HttpError('gameNotFound');
+      moderation.log('firstMate', moderator.name, holidays.firstMate()!.winner, null, game);
+      sendJson(ctx.res, 200, holidays.firstMate());
+    })
     .add('GET', '/api/mod/log', (ctx) => {
       requireModerator(ctx);
       sendJson(ctx.res, 200, moderation.entries());
@@ -273,6 +309,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       if (room === 'gameNotFound') throw new HttpError('gameNotFound');
       if (room === 'gameNotVoidable') throw new HttpError('gameNotVoidable');
       achievements.gameVoided(room);
+      holidays.gameVoided([room.seats.white.userId, room.seats.black.userId]);
       moderation.log('void', moderator.name, null, text, room.id);
       for (const seat of Object.values(room.seats)) if (seat.userId) notice(seat.userId, 'gameVoided', { ref: room.id });
       publishGame(room);

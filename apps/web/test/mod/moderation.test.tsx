@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { initialPosition, toFen } from '@ligungi/engine';
-import type { ModeStats, ModLogEntry, ModUserView, PlayerArenas, ReportView, StudyChapter, StudyList, StudyView } from '@ligungi/protocol';
+import type { FirstMateReview, ModeStats, ModLogEntry, ModUserView, PlayerArenas, ReportView, StudyChapter, StudyList, StudyView } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameView, user, userProfile } from '../support/fixtures.ts';
@@ -159,6 +159,25 @@ describe('the moderation page', () => {
       'Nobody solved puzzles unusually fast in the last 30 days.',
       'Nobody disliked a puzzle yet.',
     ]);
+  });
+
+  it('gives the prize of the first mate of 2027 after a look at the game', async () => {
+    const review: FirstMateReview = { game: 'game0001', winner: ALICE, loser: BOB, at: Date.UTC(2027, 0, 1, 3), moves: 41, confirmed: false };
+    server
+      .get('/api/mod/reports', [])
+      .get('/api/mod/holidays', () => ({ on: true, firstMate: review }))
+      .post('/api/mod/holidays', (call) => ({ ...(call.body as { on: boolean }), firstMate: review }))
+      .post('/api/mod/holidays/first-mate', (call) => (expect(call.body).toEqual({ game: 'game0001' }), { ...review, confirmed: true }));
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Holidays'));
+    const toggle = () => find<HTMLInputElement>('#mod-holidays');
+    expect(toggle().checked).toBe(true);
+    await click(toggle());
+    expect(toggle().checked).toBe(false);
+    expect(find('.ligungi-mod a[href="/game0001"]').textContent).toBe('alice beat bob in 41 moves');
+    await click(button('Confirm the first mate'));
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toBe('Confirmed: alice has the prize.');
+    expect(button('Confirm the first mate')).toBeUndefined();
   });
 
   it('says so when the log is empty or the reports cannot be loaded', async () => {

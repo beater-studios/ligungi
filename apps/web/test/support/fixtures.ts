@@ -16,6 +16,7 @@ export const me = (account: UserRef | null, overrides: Partial<Me> = {}): Me => 
   playing: [],
   moderator: false,
   puzzleRating: null,
+  holidays: true,
   ...overrides,
 });
 

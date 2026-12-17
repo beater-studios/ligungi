@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  ACHIEVEMENTS,
+  ALL_ACHIEVEMENTS,
   defaultEmblem,
   EMBLEM_PARTS,
+  holidaysOpen,
   isErrorCode,
+  isSeasonal,
   mayWear,
   parseEmblem,
   type AccountLook,
@@ -32,10 +34,21 @@ const readEmblem = (stored: string | null): Emblem | null => {
  */
 export class Looks {
   readonly #db: Db;
+  readonly #now: () => number;
   readonly #cache = new Map<string, PlayerLook>();
+  /** Whether the looks in memory were read during the holidays, whose parts everyone may wear meanwhile. */
+  #holidays = false;
 
-  constructor(db: Db) {
+  constructor(db: Db, now: () => number) {
     this.#db = db;
+    this.#now = now;
+  }
+
+  #holidaysNow(): boolean {
+    const open = holidaysOpen(this.#now());
+    if (open !== this.#holidays) this.#cache.clear();
+    this.#holidays = open;
+    return open;
   }
 
   achievements(userId: string): AchievementView[] {
@@ -44,7 +57,7 @@ export class Looks {
       game_id: string | null;
       earned_at: number;
     }>;
-    return ACHIEVEMENTS.flatMap((id) => {
+    return ALL_ACHIEVEMENTS.flatMap((id) => {
       const row = rows.find((candidate) => candidate.achievement === id);
       return row ? [{ id, at: row.earned_at, game: row.game_id }] : [];
     });
@@ -59,7 +72,7 @@ export class Looks {
       )
       .all() as Array<{ achievement: string; players: number }>;
     const players = new Map(rows.map((row) => [row.achievement, row.players]));
-    return Object.fromEntries(ACHIEVEMENTS.map((id) => [id, players.get(id) ?? 0])) as Record<AchievementId, number>;
+    return Object.fromEntries(ALL_ACHIEVEMENTS.map((id) => [id, players.get(id) ?? 0])) as Record<AchievementId, number>;
   }
 
   /** Whether the player won the latest Arena. */
@@ -76,13 +89,15 @@ export class Looks {
 
   /**
    * What everyone sees. A part the player may no longer wear (the gold color after the next Arena, an achievement whose
-   * game was voided) gives way to the one of their first emblem, and comes back with the right to it.
+   * game was voided) gives way to the one of their first emblem, and comes back with the right to it. One of the
+   * holidays gives way to what the player wore before them, if that is still theirs to wear.
    */
   look(userId: string): PlayerLook {
+    const holidays = this.#holidaysNow();
     const cached = this.#cache.get(userId);
     if (cached) return cached;
-    const row = this.#db.prepare('select username, emblem, title from users where id = ?').get(userId) as
-      { username: string; emblem: string | null; title: string | null } | undefined;
+    const row = this.#db.prepare('select username, emblem, emblem_before, title from users where id = ?').get(userId) as
+      { username: string; emblem: string | null; emblem_before: string | null; title: string | null } | undefined;
     if (!row) return { emblem: null, title: null };
     const earned = new Set(this.achievements(userId).map(({ id }) => id));
     const stored = readEmblem(row.emblem);
@@ -90,7 +105,12 @@ export class Looks {
     if (stored) {
       const champion = this.#isChampion(userId);
       const first = defaultEmblem(row.username);
-      const worn = <P extends EmblemPart>(part: P): Emblem[P] => (mayWear(part, stored[part], earned, champion) ? stored[part] : first[part]);
+      const before = readEmblem(row.emblem_before);
+      const may = <P extends EmblemPart>(part: P, value: Emblem[P]): boolean => mayWear(part, value, earned, champion, holidays);
+      const worn = <P extends EmblemPart>(part: P): Emblem[P] => {
+        if (may(part, stored[part])) return stored[part];
+        return before && isSeasonal(part, stored[part]) && may(part, before[part]) ? before[part] : first[part];
+      };
       emblem = { symbol: worn('symbol'), color: worn('color'), pattern: worn('pattern'), frame: worn('frame') };
     }
     const look = { emblem, title: [...earned].find((id) => id === row.title) ?? null };
@@ -99,7 +119,7 @@ export class Looks {
   }
 
   account(userId: string): AccountLook {
-    return { ...this.look(userId), achievements: this.achievements(userId), champion: this.#isChampion(userId) };
+    return { ...this.look(userId), achievements: this.achievements(userId), champion: this.#isChampion(userId), holidays: this.#holidaysNow() };
   }
 
   /** Saves the player's choice; `null` goes back to the first emblem, or to no title. */
@@ -107,10 +127,15 @@ export class Looks {
     const earned = new Set(this.achievements(userId).map(({ id }) => id));
     const champion = this.#isChampion(userId);
     if (title !== null && !earned.has(title)) return 'lookLocked';
-    if (emblem && (Object.keys(EMBLEM_PARTS) as EmblemPart[]).some((part) => !mayWear(part, emblem[part], earned, champion))) return 'lookLocked';
+    if (emblem && (Object.keys(EMBLEM_PARTS) as EmblemPart[]).some((part) => !mayWear(part, emblem[part], earned, champion, this.#holidaysNow())))
+      return 'lookLocked';
+    const festive = (look: Emblem | null): boolean => look !== null && (Object.keys(EMBLEM_PARTS) as EmblemPart[]).some((part) => isSeasonal(part, look[part]));
+    const row = this.#db.prepare('select emblem, emblem_before from users where id = ?').get(userId) as { emblem: string | null; emblem_before: string | null };
+    // The emblem from before the holidays, kept while theirs are tried on, to go back to.
+    const before = festive(emblem) ? (festive(readEmblem(row.emblem)) ? row.emblem_before : row.emblem) : null;
     this.#db
-      .prepare('update users set emblem = ?, title = ? where id = ?')
-      .run(emblem && [emblem.symbol, emblem.color, emblem.pattern, emblem.frame].join('.'), title, userId);
+      .prepare('update users set emblem = ?, emblem_before = ?, title = ? where id = ?')
+      .run(emblem && [emblem.symbol, emblem.color, emblem.pattern, emblem.frame].join('.'), before, title, userId);
     this.#cache.delete(userId);
     return null;
   }
@@ -127,6 +152,12 @@ export class Looks {
   /** Takes back what was earned in a game, and one more achievement the game may have counted for. */
   revoke(userId: string, game: string, also: AchievementId | null): void {
     this.#db.prepare('delete from achievements where user_id = ? and (game_id = ? or achievement = ?)').run(userId, game, also);
+    this.#cache.delete(userId);
+  }
+
+  /** Takes one achievement back. */
+  take(userId: string, id: AchievementId): void {
+    this.#db.prepare('delete from achievements where user_id = ? and achievement = ?').run(userId, id);
     this.#cache.delete(userId);
   }
 

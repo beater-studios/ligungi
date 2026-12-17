@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { socket } from '../core/socket.ts';
 import { createStore } from '../core/store.ts';
 
 /** The site dresses up between two dates of the player's own calendar, both included, and goes back by itself. */
@@ -47,18 +48,26 @@ const preview = (): Holiday | 'off' | null => {
 
 /**
  * Follows the calendar from now on. The styles and drawings load only when there is a holiday, and the site changes once
- * they are in; without them (no connection) it stays as it is.
+ * they are in; without them (no connection) it stays as it is. `allowed`: the moderators' switch, which can also change
+ * while the page is open. A preview ignores it, to check a holiday that is off.
  */
-export const startHolidays = (styles: () => Promise<unknown> = () => import('./holiday.scss')): Promise<void> => {
+export const startHolidays = (allowed: boolean, styles: () => Promise<unknown> = () => import('./holiday.scss')): Promise<void> => {
   const shown = preview();
+  let on = allowed;
+  const current = () => (shown === 'off' ? null : (shown ?? (on ? holidayOn(new Date()) : null)));
   const update = async (): Promise<void> => {
-    const now = shown === 'off' ? null : (shown ?? holidayOn(new Date()));
-    if (now === holiday.get()) return;
+    if (current() === holiday.get()) return;
     try {
-      if (now) await styles();
-      holiday.set(now);
+      if (current()) await styles();
+      // Asked again: it may have been turned off while the styles loaded.
+      holiday.set(current());
     } catch {}
   };
+  socket.on((message) => {
+    if (message.t !== 'holidays') return;
+    on = message.on;
+    void update();
+  });
   // A page left open changes with the day too.
   setInterval(() => void update(), 60_000);
   return update();

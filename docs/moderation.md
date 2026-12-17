@@ -56,6 +56,10 @@ Every action asks for a reason and goes to the moderation log with the moderator
 - **Delete a study**, with all its chapters.
 - **Void a game** won by cheating (finished and rated only). Each player's rating change from that game is undone on their current rating: the loser gets the points back and the winner loses those gained. The game stays in the history, marked as voided, and leaves the win, draw and loss counts.
 
+### Holidays
+
+The "Holidays" tab turns the Christmas and New Year look of the site off and on for everyone at once, for a problem found after it starts. Players go on earning their gifts while it is off. It needs no reason and goes to the log. The same tab has the first mate of the year, to look at and confirm.
+
 ## Privacy
 
 Reports are deleted together with either account. The moderation log keeps its entries after an account is deleted, as the record of the decisions taken. A player's data download includes the reports they made and the actions taken on their account, without naming the moderator, and their own page leave counts in rated games (`pageLeaves`). Those counts go with the account: deleting it removes the player's counts and keeps the opponent's. The privacy policy says all this to the players.

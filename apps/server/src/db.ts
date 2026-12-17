@@ -570,6 +570,21 @@ const MIGRATIONS = [
   );
   create index puzzle_votes_puzzle on puzzle_votes(puzzle_id);
   `,
+  // The puzzles solved for the holidays, also by whoever had tried them before, which puzzle_attempts does not say.
+  `
+  alter table users add column emblem_before text;
+  create table holiday_puzzles (
+    user_id text not null references users(id) on delete cascade,
+    kind text not null,
+    puzzle_id text not null,
+    solved_at integer not null,
+    primary key (user_id, kind, puzzle_id)
+  );
+  create table site_settings (
+    key text primary key,
+    value text not null
+  );
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

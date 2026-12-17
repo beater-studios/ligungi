@@ -42,12 +42,18 @@ const longPage = /^\/(about|faq|contact|sites|terms|privacy|learn)$/.test(window
 
 // Without the server (offline) the page still opens, as signed out: the computer, the lessons and the analysis board
 // need no account, and lesson stars go to the browser until the account is back.
-const signedOut = () => {
+const signedOut = (): undefined => {
   if (!session.get().loaded) session.set({ loaded: true, user: null, moderator: false });
 };
 // Inside Discord the page opens at once, signed out, and its card says it is connecting: the sign-in waits for Discord's
 // handshake and, the first time, for the player to authorize the app. The session and the socket follow the sign-in.
-Promise.all([inActivity ? signedOut() : loadSession().catch(signedOut), loadLanguage(lang), longPage ? loadPages(lang) : undefined, startHolidays()])
+const opening = inActivity ? Promise.resolve(signedOut()) : loadSession().catch(signedOut);
+Promise.all([
+  // Without the server, nobody can say the holidays are off.
+  opening.then((me) => startHolidays(me?.holidays ?? true)),
+  loadLanguage(lang),
+  longPage ? loadPages(lang) : undefined,
+])
   .catch(() => undefined)
   .finally(() => {
     watchIncoming();

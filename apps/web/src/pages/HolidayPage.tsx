@@ -5,7 +5,10 @@ import { OptionCards, SettingRow, Toggle } from '../components/ui.tsx';
 import { useStore } from '../core/store.ts';
 import { ringBell } from '../holiday/bell.ts';
 import { HOLIDAYS_END, offeredBoards, offeredPieces, type HolidayBoard, type HolidayPieces } from '../holiday/holiday.ts';
+import { FestiveEmblems, FirstMate, Gifts, PuzzleCalendar } from '../holiday/Gifts.tsx';
 import { HOLIDAY_BOARD_FACES, HOLIDAY_PIECE_FACES, useHolidayLooks } from '../holiday/looks.ts';
+import { useHolidays } from '../holiday/useHolidays.ts';
+import { holidayName } from '../holiday/looks.ts';
 import { useT } from '../i18n/index.ts';
 import { boardFaces, paletteFaces, Swatch } from '../prefs/appearanceOptions.tsx';
 import { PiecePreview } from '../prefs/PiecePreview.tsx';
@@ -13,12 +16,16 @@ import { prefs, updatePrefs } from '../prefs/prefs.ts';
 
 const MINE = 'mine';
 
-/** Only what the holiday brings: a board, pieces, a bell and the decorations, each on its own and all undone at once. */
+/**
+ * Only what the holiday brings. First how the site looks and sounds (a board, pieces, a bell and the decorations, each on
+ * its own and all undone at once), then the gifts, the puzzles, the first mate of the year and the emblems.
+ */
 export const HolidayPage = () => {
   const t = useT();
   const h = t.holiday;
   const current = useStore(prefs);
   const { now, board, pieces } = useHolidayLooks();
+  const view = useHolidays(now !== null);
   if (!now)
     return (
       <main class="ligungi-page">
@@ -33,8 +40,33 @@ export const HolidayPage = () => {
   const palette = current.pieceShape === 'koma' ? current.komaPalette : current.discPalette;
   return (
     <main class="ligungi-page ligungi-holiday">
-      <section class="ligungi-card ligungi-settings__card ligungi-prefs-group ligungi-prefs-group--preview">
-        <h1>{h.titles[now]}</h1>
+      <h1>{holidayName(t, now)}</h1>
+      <nav class="ligungi-chips ligungi-prefs-index" aria-label={holidayName(t, now)}>
+        {(
+          [
+            ['holiday-dress', h.dress],
+            ...(view
+              ? ([
+                  ['holiday-gifts', h.giftsTitle],
+                  ['holiday-puzzles', h.puzzlesTitle],
+                  ['holiday-first-mate', h.firstMateTitle],
+                  ['holiday-emblem', h.emblemTitle],
+                ] as const)
+              : []),
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            class="ligungi-chip"
+            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <section id="holiday-dress" class="ligungi-card ligungi-settings__card ligungi-prefs-group ligungi-prefs-group--preview">
+        <h2>{h.titles[now]}</h2>
         <p class="ligungi-prefs-group__help">{h.intro(HOLIDAYS_END.toLocaleDateString(t.locale, { day: 'numeric', month: 'long' }))}</p>
         <div class="ligungi-prefs-group__body">
           <form class="ligungi-prefs-group__rows" onSubmit={(event) => event.preventDefault()}>
@@ -95,6 +127,14 @@ export const HolidayPage = () => {
           </a>
         </div>
       </section>
+      {view && (
+        <>
+          <Gifts view={view} />
+          <PuzzleCalendar view={view} />
+          <FirstMate view={view} />
+          <FestiveEmblems />
+        </>
+      )}
     </main>
   );
 };

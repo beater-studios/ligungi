@@ -5,9 +5,11 @@ import { useState } from 'preact/hooks';
 import { Swatch } from '../prefs/appearanceOptions.tsx';
 import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
+import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { holiday, offeredBoards, type Holiday } from './holiday.ts';
 import { HOLIDAY_BOARD_FACES } from './looks.ts';
+import { useHolidays } from './useHolidays.ts';
 
 export const HOLIDAY_CARD_KEY = 'ligungi.holidayCard';
 
@@ -23,8 +25,11 @@ const closedFor = (): string | null => {
 export const HolidayCard = () => {
   const t = useT();
   const now = useStore(holiday);
+  const { user } = useStore(session);
   const [closed, setClosed] = useState<string | null>(closedFor);
-  if (!now || closed === now) return null;
+  const shown = now !== null && closed !== now;
+  const view = useHolidays(shown && user !== null);
+  if (!shown) return null;
   const close = (which: Holiday) => {
     setClosed(which);
     try {
@@ -48,6 +53,7 @@ export const HolidayCard = () => {
           <Swatch key={board} faces={HOLIDAY_BOARD_FACES[board]} />
         ))}
       </p>
+      {user && view && <p>{t.holiday.cardProgress(view.gifts.filter((gift) => view.earned.includes(gift.id)).length, view.gifts.length)}</p>}
       <a class="button" href="/holidays">
         {t.holiday.try}
       </a>

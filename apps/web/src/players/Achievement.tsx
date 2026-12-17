@@ -18,6 +18,18 @@ export const ACHIEVEMENT_PICTURES: Readonly<Record<AchievementId, Emblem>> = {
   traitor: { symbol: 'fox', color: 'plum', pattern: 'scales', frame: 'braided' },
   shadow: { symbol: 'moon', color: 'night', pattern: 'plain', frame: 'plain' },
   steady: { symbol: 'bamboo', color: 'sand', pattern: 'plain', frame: 'double' },
+  openedGift: { symbol: 'gift', color: 'berry', pattern: 'plain', frame: 'plain' },
+  festiveSpirit: { symbol: 'tree', color: 'fir', pattern: 'plain', frame: 'lights' },
+  snowman: { symbol: 'snowman', color: 'midnight', pattern: 'plain', frame: 'plain' },
+  christmasArena: { symbol: 'deer', color: 'ginger', pattern: 'plain', frame: 'wreath' },
+  firstSun: { symbol: 'sunrise', color: 'dawn', pattern: 'plain', frame: 'plain' },
+  fireworks: { symbol: 'fireworks', color: 'midnight', pattern: 'plain', frame: 'plain' },
+  yearOfTheSheep: { symbol: 'sheep', color: 'fir', pattern: 'plain', frame: 'plain' },
+  allGifts: { symbol: 'mochi', color: 'vermilion', pattern: 'plain', frame: 'shimenawa' },
+  twelvePuzzles: { symbol: 'candle', color: 'midnight', pattern: 'plain', frame: 'candy' },
+  firstMate: { symbol: 'firstStar', color: 'midnight', pattern: 'plain', frame: 'plain' },
+  christmasChampion: { symbol: 'tree', color: 'berry', pattern: 'plain', frame: 'gold' },
+  newYearChampion: { symbol: 'kadomatsu', color: 'fir', pattern: 'plain', frame: 'gold' },
 };
 
 interface AchievementProps {

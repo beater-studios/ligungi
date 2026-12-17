@@ -18,6 +18,8 @@ import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleE
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
+import { holiday } from '../holiday/holiday.ts';
+import { useHolidays } from '../holiday/useHolidays.ts';
 import { useStore } from '../core/store.ts';
 
 const WRONG_DELAY_MS = 900;
@@ -108,6 +110,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     },
   });
   const local = solver.local;
+  const christmas = useHolidays(useStore(holiday) !== null)?.puzzles.some((puzzle) => puzzle.id !== null && puzzle.id === id) ?? false;
 
   useEffect(
     () => () => {
@@ -329,6 +332,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
           </SideBlock>
           <SideLinks
             links={[
+              ...(christmas ? [{ href: '/holidays', label: t.holiday.backToPuzzles }] : []),
               daily ? { href: '/puzzles', label: t.puzzles.title } : { href: '/puzzles/daily', label: t.puzzles.daily },
               ...(user ? [{ href: '/puzzles/dashboard', label: t.puzzles.dashboard }] : []),
               { href: '/ranking/puzzles', label: t.puzzleRanking.link },

@@ -184,6 +184,13 @@ export class PuzzleStore {
         .run(userId, id, vote === 'up' ? 1 : 0, this.#now());
   }
 
+  /** The puzzles a player solved for the holidays, for their data copy. */
+  holidaySolves(userId: string): Array<{ puzzle: string; kind: string; at: number }> {
+    return this.#db
+      .prepare('select puzzle_id as puzzle, kind, solved_at as at from holiday_puzzles where user_id = ? order by solved_at')
+      .all(userId) as unknown as Array<{ puzzle: string; kind: string; at: number }>;
+  }
+
   /** Every vote of a player, for their data copy. */
   votes(userId: string): Array<{ puzzle: string; vote: PuzzleVote; at: number }> {
     const rows = this.#db.prepare('select puzzle_id, liked, voted_at from puzzle_votes where user_id = ? order by voted_at').all(userId) as Array<{

@@ -7,7 +7,15 @@ import { join } from 'node:path';
 import { initialPosition, parseMove, type Color, type Move } from '@ligungi/engine';
 import { puzzlePositions } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import { defaultEmblem, type AccountLook, type AchievementsView, type AchievementView, type NoticeView, type UserProfile } from '@ligungi/protocol';
+import {
+  ALL_ACHIEVEMENTS,
+  defaultEmblem,
+  type AccountLook,
+  type AchievementsView,
+  type AchievementView,
+  type NoticeView,
+  type UserProfile,
+} from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { winningFeats } from '../src/achievements.ts';
 import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
@@ -75,7 +83,7 @@ describe('achievements and looks', () => {
     const server = await startServer();
     const [gon, hisoka] = await pair(server, ['Gon', 'Hisoka'], [1500, 1850]);
     const doubled = { symbol: 'fox', color: 'sand', pattern: 'rings', frame: 'double' };
-    expect(await look(gon)).toEqual({ emblem: null, title: null, achievements: [], champion: false });
+    expect(await look(gon)).toEqual({ emblem: null, title: null, achievements: [], champion: false, holidays: expect.any(Boolean) });
     expect((await gon.request('POST', '/api/account/look', { emblem: doubled, title: null })).data).toMatchObject({ code: 'lookLocked' });
 
     const casualGame = await beat(gon, hisoka, casual);
@@ -113,7 +121,7 @@ describe('achievements and looks', () => {
     const game = await beat(gon, hisoka);
     const all = async (c: Client) => (await c.request<AchievementsView>('GET', '/api/achievements')).data;
     expect(await all(client())).toMatchObject({ players: { steady: 2, giantSlayer: 1, dragon: 1, shadow: 0 }, yours: null });
-    expect(Object.keys((await all(client())).players)).toHaveLength(10);
+    expect(Object.keys((await all(client())).players)).toHaveLength(ALL_ACHIEVEMENTS.length);
     expect((await all(gon)).yours).toContainEqual({ id: 'giantSlayer', at: expect.any(Number), game });
     server.app.db.prepare("update users set suspended_until = ? where username = 'Hisoka'").run(PERMANENT_SUSPENSION);
     expect((await all(gon)).players).toMatchObject({ steady: 1, dragon: 0 });

@@ -50,7 +50,15 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       const { rating, history } = puzzles.dashboard(userId);
       const { best } = puzzles.runs(userId);
       const votes = puzzles.votes(userId).map(({ at, ...vote }) => ({ ...vote, date: iso(at) }));
-      return { rating, tries: history, solved: puzzles.solved(userId), runs: puzzles.allRuns(userId), best, votes };
+      return {
+        rating,
+        tries: history,
+        solved: puzzles.solved(userId),
+        runs: puzzles.allRuns(userId),
+        best,
+        votes,
+        holidays: puzzles.holidaySolves(userId).map(({ at, ...solve }) => ({ ...solve, date: iso(at) })),
+      };
     })(),
     racer: racers.allResults(userId).map(({ score, at }) => ({ score, at: iso(at) })),
     bookmarks: games.bookmarks(userId).map((bookmark) => ({ game: bookmark.game.id, note: bookmark.note, bookmarkedAt: iso(bookmark.bookmarkedAt) })),

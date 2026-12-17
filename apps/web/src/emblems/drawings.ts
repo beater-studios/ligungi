@@ -26,6 +26,10 @@ const at = (cx: number, cy: number, radius: number, degrees: number): string => 
   return `${(cx + radius * Math.sin(angle)).toFixed(2)} ${(cy - radius * Math.cos(angle)).toFixed(2)}`;
 };
 
+const points = (x: number, y: number, r: number): string => `M${Array.from({ length: 10 }, (_, i) => at(x, y, i % 2 ? r * 0.42 : r, i * 36)).join('L')}Z`;
+const star = (x: number, y: number, r: number): string => f(points(x, y, r));
+const starCut = (x: number, y: number, r: number): string => b(points(x, y, r));
+
 const fan = (): string => {
   const [cx, cy] = [50, 78];
   let shapes = '';
@@ -274,6 +278,105 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
     f('M45 22L36 27L46 28Z') +
     fs('M50 18Q48 10 52 6M54 19Q56 12 61 10', 2.4) +
     be(48, 23, 1.4),
+  tree:
+    f('M50 18L70 43H60L78 64H66L86 86H14L34 64H22L40 43H30Z') +
+    f('M44 86H56V95H44Z') +
+    star(50, 13, 10) +
+    bs('M37 54Q50 62 62 50M28 76Q50 86 72 70', 3) +
+    be(47, 40, 3) +
+    be(56, 68, 3) +
+    be(38, 69, 3),
+  cane: fs('M62 91V36A18 18 0 0 0 26 36V43', 14) + bs('M54 84L70 77M54 69L70 62M54 54L70 47M55 37L70 30M44 14L51 27M30 22L39 32', 5),
+  deer:
+    m(fs('M40 34Q28 26 27 8M30 22Q18 22 14 11M28 14Q36 13 38 6', 4.2) + f('M34 44L14 38Q16 52 34 53Z') + f('M50.2 33Q32 34 33 52Q35 66 39 76Q42 90 50.2 90Z')) +
+    m(be(42, 54, 3, 3.6)) +
+    be(50, 78, 8, 6.5) +
+    fe(50, 77.5, 5.2, 4.2),
+  gingerbread:
+    fe(50, 25, 17) +
+    f(
+      'M50 38C40 38 34 42 28 44Q14 46 14 55Q16 64 32 58L36 57Q35 68 28 79Q24 92 34 93Q43 92 50 76Q57 92 66 93Q76 92 72 79Q65 68 64 57L68 58Q84 64 86 55Q86 46 72 44C66 42 60 38 50 38Z',
+    ) +
+    m(be(44, 23, 2.4)) +
+    bs('M43 30Q50 36 57 30', 2.6) +
+    be(50, 49, 2.8) +
+    be(50, 60, 2.8) +
+    bs('M18 51q3 3 2 7M82 51q-3 3-2 7M28 84q4-2 8 1M72 84q-4-2-8 1', 2.6),
+  candle:
+    f('M41 40H59V80H41Z') +
+    f('M50 6C60 18 60 30 50 34C40 30 40 18 50 6Z') +
+    b('M50 18C54 24 54 29 50 31C46 29 46 24 50 18Z') +
+    fs('M50 34V41', 2.6) +
+    m(f('M50 92Q42 78 32 82Q28 72 20 79Q16 84 10 84Q16 90 19 94Q28 91 34 95Q42 96 50 92Z')) +
+    fe(50, 85, 5) +
+    bs('M44 46V58', 2.4),
+  mitten:
+    f('M34 12H64Q70 12 70 20V27H28V20Q28 12 34 12Z') +
+    f('M30 31H69V45Q76 38 85 43Q92 49 85 57L69 74V77Q69 93 50 93Q30 93 30 76Z') +
+    bs('M38 14V25M46 14V25M54 14V25M62 14V25', 2) +
+    bs('M50 46V72M39 52.5L61 65.5M61 52.5L39 65.5', 3),
+  mochi:
+    f('M10 78H90L84 92H16Z') +
+    fe(50, 66, 34, 13) +
+    fe(50, 44, 24, 10.5) +
+    bs('M18 72Q50 84 82 72M28 50Q50 60 72 50', 2.6) +
+    fe(50, 23, 12) +
+    m(f('M50 13C42 0 28 2 24 8C32 15 43 16 50 13Z')),
+  kadomatsu:
+    [
+      [30, 34, 12],
+      [50, 12, 13],
+      [70, 26, 12],
+    ]
+      .map(([x, y, w]) => f(`M${x! - w! / 2} ${y! + 14}L${x! + w! / 2} ${y}V74H${x! - w! / 2}Z`) + be(x!, y! + 10, w! / 2 - 2.4, 4))
+      .join('') +
+    f('M14 70Q22 52 32 66Q42 52 50 66Q58 52 68 66Q78 52 86 70V76H14Z') +
+    f('M20 78H80L76 95H24Z') +
+    bs('M20 84H80M22 89H78', 2.4),
+  kite:
+    f('M50 4L80 38L50 74L20 38Z') +
+    bs('M50 4V74M20 38H80', 2.4) +
+    be(50, 38, 11) +
+    fe(50, 38, 6.5) +
+    fs('M50 74Q62 80 50 86T50 97', 2.8) +
+    f('M50 79L60 74V84ZM50 88L40 84V94Z'),
+  ume: spin(5, fe(50, 27, 14)) + be(50, 50, 9) + spin(10, bs('M50 43V33', 1.6) + be(50, 31, 1.8)) + fe(50, 50, 4),
+  gift: f('M12 36H88V53H12Z') + f('M18 56H82V92H18Z') + b('M45 36H55V92H45Z') + m(fs('M50 34C40 10 18 14 26 27C31 35 42 34 50 34', 5)) + fe(50, 34, 5.5),
+  snowman:
+    fe(50, 70, 25, 22) +
+    fe(50, 35, 17) +
+    f('M34 22H66V17H59V3H41V17H34Z') +
+    m(be(44, 33, 2.4)) +
+    b('M50 37L63 41L50 42Z') +
+    bs('M35 50Q50 57 65 50', 4) +
+    be(50, 64, 2.6) +
+    be(50, 74, 2.6) +
+    m(fs('M27 62L11 50M16 54L11 59', 3.4)),
+  // Short rays over the horizon only: more would recall the Rising Sun flag.
+  sunrise: f('M18 66A32 32 0 0 1 82 66Z') + fs('M50 25V13M29 32L22 22M71 32L78 22', 4.6) + f('M4 72H96V78H4ZM14 82H86V87H14ZM30 91H70V95H30Z'),
+  fireworks: spin(12, fs('M50 38V14', 3.6) + fe(50, 8, 3)) + spin(12, `<g transform="rotate(15 50 50)">${fs('M50 40V27', 2.6)}</g>`) + fe(50, 50, 4.5),
+  sheep:
+    [
+      [50, 17, 13],
+      [33, 22, 12],
+      [67, 22, 12],
+      [21, 36, 11.5],
+      [79, 36, 11.5],
+      [20, 53, 11],
+      [80, 53, 11],
+      [27, 69, 11],
+      [73, 69, 11],
+      [50, 50, 31],
+    ]
+      .map(([x, y, r]) => fe(x!, y!, r!))
+      .join('') +
+    b('M50 31C66 31 73 40 71 52C69 70 62 92 50 92C38 92 31 70 29 52C27 40 34 31 50 31Z') +
+    f('M50 36C62 36 68 42 66 53C64 69 59 87 50 87C41 87 36 69 34 53C32 42 38 36 50 36Z') +
+    m(b('M33 45L8 46Q12 62 34 57Z') + f('M33 48L12 49.5Q16 58 34 54Z') + be(43, 56, 2.8, 3.4)) +
+    bs('M45 76L50 80L55 76M50 80V84', 2.6) +
+    m(fe(42, 35, 8)) +
+    fe(50, 32, 8),
+  firstStar: star(50, 54, 42) + starCut(50, 54, 29) + star(50, 54, 22) + m(star(15, 17, 9) + star(30, 8, 5)),
 };
 
 const waves = [0, 5, 10, 15, 20]
@@ -332,6 +435,14 @@ export const COLORS: Readonly<
   saffron: { ground: '#e8ab3a', symbol: '#3b2410' },
   gold: { ground: '#dfae3c', symbol: '#2f1d05', shine: ['#fff3b8', '#a8700f'] },
   night: { ground: '#191233', symbol: '#cdbcff', shine: ['#4a3590', '#0a0717'] },
+  fir: { ground: '#1f5a3a', symbol: '#fff3d6' },
+  berry: { ground: '#a1201a', symbol: '#fff5e8' },
+  frost: { ground: '#d7e8f5', symbol: '#1f4a73' },
+  midnight: { ground: '#1c2a52', symbol: '#ffe6a3' },
+  ginger: { ground: '#7e4718', symbol: '#fff3df' },
+  vermilion: { ground: '#9c2b1e', symbol: '#ffe9b8' },
+  rice: { ground: '#f6f0e2', symbol: '#96231a' },
+  dawn: { ground: '#2c4a75', symbol: '#ffd9a0' },
 };
 
 /** The face and the edge of each metal frame. */

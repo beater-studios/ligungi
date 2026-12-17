@@ -1,7 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { defaultEmblem, EMBLEM_PARTS, mayWear, unlockedBy, type AccountLook, type AchievementId, type Emblem, type EmblemPart } from '@ligungi/protocol';
+import {
+  ACHIEVEMENTS,
+  defaultEmblem,
+  EMBLEM_PARTS,
+  isSeasonal,
+  mayWear,
+  unlockedBy,
+  type AccountLook,
+  type AchievementId,
+  type Emblem,
+  type EmblemPart,
+} from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { Field, SaveBar, Select, Swatches } from '../../components/ui.tsx';
 import { api } from '../../core/api.ts';
@@ -33,14 +44,23 @@ export const LookForm = ({ name, saved, onSaved }: { readonly name: string; read
     setMessage(null);
   };
 
+  const may = <P extends EmblemPart>(part: P, value: Emblem[P]): boolean => mayWear(part, value, earned, saved.champion, saved.holidays);
+  /** Once the holidays are over their parts can no longer be had, so only those who earned one see it. */
+  const offered = <P extends EmblemPart>(part: P): readonly Emblem[P][] =>
+    EMBLEM_PARTS[part].filter((value) => {
+      const from = unlockedBy(part, value);
+      const festive = isSeasonal(part, value) || (from !== null && !(ACHIEVEMENTS as readonly AchievementId[]).includes(from));
+      return !festive || saved.holidays || may(part, value);
+    });
+
   const swatches = <P extends EmblemPart>(part: P, legend: string) => (
     <Swatches<Emblem[P]>
       name={`emblem-${part}`}
       legend={legend}
       value={emblem[part]}
-      options={EMBLEM_PARTS[part].map((value) => {
+      options={offered(part).map((value) => {
         const label = partName(t, part, value);
-        const locked = !mayWear(part, value, earned, saved.champion);
+        const locked = !may(part, value);
         // Each part is drawn on the emblem being built, with nothing else in the way of what changes.
         const drawn: Emblem =
           part === 'symbol' ? { ...emblem, pattern: 'plain', frame: 'plain', symbol: value as Emblem['symbol'] } : { ...emblem, [part]: value };
@@ -57,7 +77,7 @@ export const LookForm = ({ name, saved, onSaved }: { readonly name: string; read
 
   const shuffle = () => {
     const pick = <P extends EmblemPart>(part: P): Emblem[P] => {
-      const open = EMBLEM_PARTS[part].filter((value) => mayWear(part, value, earned, saved.champion));
+      const open = EMBLEM_PARTS[part].filter((value) => may(part, value));
       return open[Math.floor(Math.random() * open.length)]!;
     };
     change({ symbol: pick('symbol'), color: pick('color'), pattern: pick('pattern') });

@@ -6,6 +6,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
+- Eight gifts to open during the holidays (December 20 to January 7), with small tasks: games against other people, the puzzle of the day, the Arenas of December 26 and January 2. Each one gives a title and a symbol or a frame for your emblem, yours for good.
+- The 12 Christmas puzzles: one opens each day from December 25, from the easiest to the hardest, and solving them all gives the Candy cane frame.
+- A prize only one player will have, for the first mate of 2027 in a rated game.
+- Ten symbols, eight colors and a frame for the emblem, open to everyone during the holidays. After that, what you wore before comes back.
 - Invisible pieces, a harder memory training: in Preferences, "Pieces on the board" now offers shown, color only (the training as it was) and invisible, an empty board with only the last move marked. The hands always show their pieces, every possible move has the same mark, and a check is written beside the player's name instead of marking the Marshal. For your casual games, the computer and analysis.
 - Christmas and New Year on ligungi, from December 20 to January 7: lights and snow, then a straw rope and fireworks, over the whole site. A new screen, on the menu at the top and on the home page, has what is new to try: four boards and four sets of pieces to mix as you like, and a little bell that rings with each move, with a button to hear it first. Your own board and pieces come back by themselves when it ends, and the decorations can be turned off.
 - The common questions of the rules page start with how Gungi compares with chess, shogi and Go, with a table and a tip for players of each.

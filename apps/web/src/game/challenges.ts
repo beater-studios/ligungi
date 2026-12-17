@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { opposite, type Color } from '@ligungi/engine';
-import { ACHIEVEMENTS, NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
+import { ALL_ACHIEVEMENTS, NOTICE_KINDS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
 import { seasonLabel } from '../arena/arena.ts';
 import { formatClock, getT, playerName, settingsText, type Messages } from '../i18n/index.ts';
 import { notify } from '../notify.ts';
@@ -21,7 +21,7 @@ export const turns = createStore<readonly GameSummary[]>([]);
 export const notices = createStore<readonly NoticeView[]>([]);
 
 const achievementTitle = (t: Messages, subject: string): string => {
-  const id = ACHIEVEMENTS.find((value) => value === subject);
+  const id = ALL_ACHIEVEMENTS.find((value) => value === subject);
   return id ? t.achievements.list[id].title : '';
 };
 

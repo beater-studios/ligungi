@@ -217,7 +217,8 @@
     "invalidChatSetting": "Invalid chat option.",
     "invalidPuzzleRanking": "Invalid puzzle ranking option.",
     "invalidEmblem": "Invalid emblem or title.",
-    "lookLocked": "That item is not unlocked yet."
+    "lookLocked": "That item is not unlocked yet.",
+    "invalidHolidays": "Say whether the holidays are on or off."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -2040,7 +2041,20 @@
       "clearDrawings": "Study drawings cleared",
       "deleteStudy": "Study deleted",
       "suspendChat": "Chat turned off",
-      "unsuspendChat": "Chat turned back on"
+      "unsuspendChat": "Chat turned back on",
+      "firstMate": "First mate of 2027 confirmed",
+      "holidaysOn": "Holidays turned on",
+      "holidaysOff": "Holidays turned off"
+    },
+    "holidays": {
+      "tab": "Holidays",
+      "none": "No mate qualifies as the first of 2027 yet.",
+      "review": "The earliest mate that qualifies. Look at the game before confirming: if it was arranged, void it and the next one comes up.",
+      "line": "{winner} beat {loser} in {moves} moves",
+      "confirm": "Confirm the first mate",
+      "confirmed": "Confirmed: {winner} has the prize.",
+      "switch": "Holidays on the site",
+      "switchHelp": "Off, the lights, the holiday boards and pieces and their screen go away for everyone at once, also on open pages. Gifts go on being earned, so nobody loses any. Either way, it only shows from December 20 to January 7."
     }
   },
   "editor": {
@@ -2451,7 +2465,23 @@
       "beetle": "Beetle",
       "flame": "Flame",
       "dragon": "Dragon",
-      "phoenix": "Phoenix"
+      "phoenix": "Phoenix",
+      "tree": "Christmas tree",
+      "cane": "Candy cane",
+      "deer": "Reindeer",
+      "gingerbread": "Gingerbread",
+      "candle": "Candle",
+      "mitten": "Mitten",
+      "mochi": "Kagami mochi",
+      "kadomatsu": "Kadomatsu",
+      "kite": "Kite",
+      "ume": "Plum blossom",
+      "gift": "Gift",
+      "snowman": "Snowman",
+      "sunrise": "First sunrise",
+      "fireworks": "Fireworks",
+      "sheep": "Sheep",
+      "firstStar": "First star"
     },
     "colors": {
       "indigo": "Indigo",
@@ -2465,7 +2495,15 @@
       "sky": "Sky",
       "saffron": "Saffron",
       "gold": "Gold",
-      "night": "Night"
+      "night": "Night",
+      "fir": "Fir",
+      "berry": "Berry",
+      "frost": "Frost",
+      "midnight": "Midnight",
+      "ginger": "Ginger",
+      "vermilion": "Vermilion",
+      "rice": "Rice",
+      "dawn": "Dawn"
     },
     "patterns": {
       "plain": "Plain",
@@ -2481,7 +2519,12 @@
       "braided": "Braided",
       "bronze": "Bronze",
       "silver": "Silver",
-      "gold": "Gold"
+      "gold": "Gold",
+      "frosted": "Frosted",
+      "lights": "Lights",
+      "wreath": "Wreath",
+      "candy": "Candy cane",
+      "shimenawa": "Shimenawa"
     }
   },
   "holiday": {
@@ -2522,7 +2565,32 @@
     "play": "Play with these",
     "over": "No holidays right now",
     "overText": "From December 20 to January 7, this is where the holiday boards and pieces are. Outside those dates, yours are in use.",
-    "overSettings": "See your preferences"
+    "overSettings": "See your preferences",
+    "dress": "Dress up",
+    "giftsTitle": "Gifts",
+    "giftsIntro": "Eight small tasks, until January 7. What you open is yours for good; after that, nobody can get it.",
+    "giftsCount": "{n} of {total} open",
+    "giftOpen": "Open",
+    "giftProgress": "{done} of {goal}",
+    "gives": "Gives {reward}",
+    "gamesNote": "Games count between two accounts, rated or casual, with at least {moves} moves on the board (both sides, the draft left out) and at most {perDay} a day against the same person.",
+    "signIn": "<login>Sign in</login> to open yours.",
+    "puzzlesTitle": "The 12 Christmas puzzles",
+    "puzzlesIntro": "One opens each day from December 25 to January 5, from the easiest to the hardest. They all stay open until January 7.",
+    "puzzleDay": "Puzzle {n}",
+    "puzzleSolved": "solved",
+    "puzzleOpens": "opens on {date}",
+    "firstMateTitle": "The first mate of 2027",
+    "firstMateText": "Whoever gives the first mate of the year wins a symbol nobody else will have. It must be a rated game with a clock, started in 2027 (0:00 UTC), with at least {moves} moves on the board, between two accounts from before December 20 with {games} rated games or more.",
+    "firstMatePending": "A mate was given and is being reviewed.",
+    "firstMateWon": "It went to <b>{name}</b>.",
+    "emblemTitle": "For your emblem",
+    "emblemText": "Ten symbols, eight colors and a frame are open to everyone until January 7. After that, what you wore before comes back.",
+    "emblemLink": "Change the emblem",
+    "backToPuzzles": "The 12 Christmas puzzles",
+    "achievements": "Christmas and New Year 2026",
+    "achievementsNote": "Only between December 20 and January 7.",
+    "cardProgress": "{n} of {total} gifts open"
   },
   "achievements": {
     "title": "Achievements",
@@ -2586,6 +2654,66 @@
         "title": "Steady",
         "how": "Establish your rating in any mode.",
         "reward": "the double frame"
+      },
+      "openedGift": {
+        "title": "Opened Gift",
+        "how": "Solve the puzzle of the day on 3 days.",
+        "reward": "the Gift symbol"
+      },
+      "festiveSpirit": {
+        "title": "Festive Spirit",
+        "how": "Finish 3 games against other people.",
+        "reward": "the Lights frame"
+      },
+      "snowman": {
+        "title": "Snowman",
+        "how": "Win an Advanced game that ends with a tower of 3 of yours on the board.",
+        "reward": "the Snowman symbol"
+      },
+      "christmasArena": {
+        "title": "Christmas Arena",
+        "how": "Play 3 games in the Arena of December 26.",
+        "reward": "the Wreath frame"
+      },
+      "firstSun": {
+        "title": "First Sunrise",
+        "how": "Win a game in 2027, until January 7.",
+        "reward": "the First sunrise symbol"
+      },
+      "fireworks": {
+        "title": "Fireworks",
+        "how": "Play 3 games in the Arena of January 2.",
+        "reward": "the Fireworks symbol"
+      },
+      "yearOfTheSheep": {
+        "title": "Year of the Sheep",
+        "how": "Finish a game in 2027, until January 7.",
+        "reward": "the Sheep symbol"
+      },
+      "allGifts": {
+        "title": "Life of the Party 2026",
+        "how": "Open the other 7 gifts.",
+        "reward": "the Shimenawa frame"
+      },
+      "twelvePuzzles": {
+        "title": "Twelve Days",
+        "how": "Solve the 12 Christmas puzzles.",
+        "reward": "the Candy cane frame"
+      },
+      "firstMate": {
+        "title": "First Mate of 2027",
+        "how": "Give the first mate of the year in a rated game with a clock.",
+        "reward": "the First star symbol, which nobody else will have"
+      },
+      "christmasChampion": {
+        "title": "Christmas Champion",
+        "how": "Win the Arena of December 26.",
+        "reward": "the title"
+      },
+      "newYearChampion": {
+        "title": "New Year Champion",
+        "how": "Win the Arena of January 2.",
+        "reward": "the title"
       }
     }
   },

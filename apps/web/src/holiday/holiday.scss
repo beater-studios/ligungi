@@ -432,6 +432,9 @@ body:has(:is(main.round, main.analyse)) .ligungi-sky {
 }
 
 .ligungi-holiday {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
   max-width: 62rem;
   margin: 0 auto;
 
@@ -441,12 +444,145 @@ body:has(:is(main.round, main.analyse)) .ligungi-sky {
     overflow-wrap: anywhere;
   }
 
+  > h1 {
+    margin: 0.6rem 0 0;
+  }
+
+  // Five options do not fit in one row of a phone.
+  @media (max-width: at-most($small)) {
+    .ligungi-choice--row .ligungi-choice__options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
     justify-content: flex-end;
     margin-top: 1.2rem;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+
+    > span {
+      color: $c-font-dim;
+    }
+  }
+
+  &__prize {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+
+    > div > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__emblems {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}
+
+.ligungi-gifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem;
+    border: 1px solid $c-border;
+    border-radius: 8px;
+    background: $c-bg-zebra;
+
+    &.is-open {
+      border-color: $c-good;
+    }
+
+    > span {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+  }
+
+  strong {
+    color: $c-font-clear;
+  }
+
+  &__progress {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    margin-top: 0.3rem;
+
+    i {
+      flex: 1;
+      height: 7px;
+      border-radius: 4px;
+      background: linear-gradient($c-primary 0 0) left / calc(var(--done) * 100%) 100% no-repeat $c-border;
+    }
+  }
+}
+
+.ligungi-doors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+
+  @media (max-width: at-most($small)) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  li > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 4.6rem;
+    border: 1px dashed $c-border;
+    border-radius: 8px;
+    color: $c-font-dim;
+    text-align: center;
+  }
+
+  strong {
+    font-size: 1.6rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .is-open a {
+    border: 1px solid #e2bd5a;
+    background: #8e1b20;
+    color: #fff5e0;
+
+    &:hover {
+      background: #a52228;
+    }
+  }
+
+  .is-solved a {
+    border: 1px solid $c-good;
+    color: $c-good;
   }
 }
 

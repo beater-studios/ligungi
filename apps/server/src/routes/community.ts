@@ -26,7 +26,22 @@ const SEARCH_LIMIT = 10;
 
 /** Players: profiles, stats, games, the feed, follows, blocks, the players page, the ranking and the leaderboards. */
 export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => {
-  const { findUser, games, leaders, lobby, notice, onlineUsers, playersView, puzzles, rankingView, refreshChats, searchLimiter, socialLimiter, users } = deps;
+  const {
+    findUser,
+    games,
+    holidays,
+    leaders,
+    lobby,
+    notice,
+    onlineUsers,
+    playersView,
+    puzzles,
+    rankingView,
+    refreshChats,
+    searchLimiter,
+    socialLimiter,
+    users,
+  } = deps;
 
   /** The game each signed-in player is playing at the board right now, by user id. */
   const playingByUser = () => {
@@ -50,6 +65,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       const view: AchievementsView = { players: users.looks.holders(), yours: userId ? users.looks.achievements(userId) : null };
       sendJson(ctx.res, 200, view);
     })
+    .add('GET', '/api/holidays', (ctx) => sendJson(ctx.res, 200, holidays.view(ctx.session.userId)))
     .add('GET', '/api/users/:name', (ctx) => {
       const user = findUser(ctx.params.name!);
       const profile: UserProfile = {

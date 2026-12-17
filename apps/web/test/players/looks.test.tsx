@@ -4,6 +4,7 @@
 
 import {
   ACHIEVEMENTS,
+  ALL_ACHIEVEMENTS,
   defaultEmblem,
   EMBLEM_PARTS,
   unlockedBy,
@@ -64,8 +65,8 @@ describe('an emblem', () => {
 
 describe('the picture of an achievement', () => {
   it('is its own, and shows what it unlocks', () => {
-    expect(new Set(Object.values(ACHIEVEMENT_PICTURES).map(({ symbol, color }) => `${symbol} ${color}`)).size).toBe(ACHIEVEMENTS.length);
-    for (const id of ACHIEVEMENTS) expect(ACHIEVEMENT_PICTURES[id]).toMatchObject(UNLOCKS[id]);
+    expect(new Set(Object.values(ACHIEVEMENT_PICTURES).map(({ symbol, color }) => `${symbol} ${color}`)).size).toBe(ALL_ACHIEVEMENTS.length);
+    for (const id of ALL_ACHIEVEMENTS) expect(ACHIEVEMENT_PICTURES[id]).toMatchObject(UNLOCKS[id]);
   });
 });
 
@@ -116,13 +117,14 @@ describe('the look of a player', () => {
 });
 
 describe('the achievements page', () => {
-  const players = Object.fromEntries(ACHIEVEMENTS.map((id) => [id, id === 'shadow' ? 1 : id === 'steady' ? 12 : 0])) as AchievementsView['players'];
+  const players = Object.fromEntries(ALL_ACHIEVEMENTS.map((id) => [id, id === 'shadow' ? 1 : id === 'steady' ? 12 : 0])) as AchievementsView['players'];
 
   it('tells anyone how to get each one and how many have it', async () => {
     server.get('/api/achievements', { players, yours: null } satisfies AchievementsView);
     await openSite('/achievements');
     const items = findAll('.ligungi-achievements li');
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(ALL_ACHIEVEMENTS.length);
+    expect(pageText()).toContain('Only between December 20 and January 7.');
     const of = (title: string) => items.find((item) => item.querySelector('strong')!.textContent === title)!.textContent;
     expect(of('Shadow')).toContain('Give mate with the Ninja (忍).');
     expect(of('Shadow')).toContain('Unlocks: the Night color');
@@ -140,13 +142,13 @@ describe('the achievements page', () => {
     await resetSite();
     server.get('/api/achievements', failure(500, 'internal'));
     await openSite('/achievements');
-    expect(findAll('.ligungi-achievements li')).toHaveLength(10);
+    expect(findAll('.ligungi-achievements li')).toHaveLength(ALL_ACHIEVEMENTS.length);
     expect(pageText()).not.toContain('Nobody has it yet');
   });
 });
 
 describe('choosing a look', () => {
-  const account: AccountLook = { ...NO_LOOK, achievements: [{ id: 'dragon', at: AT, game: null }], champion: false };
+  const account: AccountLook = { ...NO_LOOK, achievements: [{ id: 'dragon', at: AT, game: null }], champion: false, holidays: false };
   const input = (id: string) => find<HTMLInputElement>(`#emblem-${id}`);
   const open = async (look: AccountLook = account) => {
     server
@@ -165,8 +167,25 @@ describe('choosing a look', () => {
     expect(input('symbol-phoenix').getAttribute('aria-label')).toBe('Phoenix. Locked: Finish an Arena season in first place.');
     expect(input('color-gold').disabled).toBe(true);
     const locked = findAll<HTMLInputElement>('.ligungi-swatches input').filter((one) => one.disabled);
-    const rewards = Object.entries(EMBLEM_PARTS).flatMap(([part, values]) => values.filter((value) => unlockedBy(part as 'symbol', value as 'fox') !== null));
+    const usual: readonly (string | null)[] = ACHIEVEMENTS;
+    const rewards = Object.entries(EMBLEM_PARTS).flatMap(([part, values]) =>
+      values.filter((value) => {
+        const from = unlockedBy(part as 'symbol', value as 'fox');
+        return from !== null && usual.includes(from);
+      }),
+    );
     expect(locked).toHaveLength(rewards.length - 1);
+  });
+
+  it('offers the parts of the holidays only during them, or to who earned one', async () => {
+    await open({ ...account, holidays: true });
+    expect([input('symbol-tree').disabled, input('symbol-gift').disabled]).toEqual([false, true]);
+    expect(input('symbol-gift').getAttribute('aria-label')).toBe('Gift. Locked: Solve the puzzle of the day on 3 days.');
+    await resetSite();
+    await open({ ...account, achievements: [{ id: 'openedGift', at: AT, game: null }] });
+    expect(document.querySelector('#emblem-symbol-tree')).toBeNull();
+    expect(document.querySelector('#emblem-symbol-snowman')).toBeNull();
+    expect(input('symbol-gift').disabled).toBe(false);
   });
 
   it('saves the emblem and the title, and goes back to the first one', async () => {

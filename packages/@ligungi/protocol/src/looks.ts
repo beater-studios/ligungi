@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ErrorCode } from './errors.ts';
+import { HOLIDAY_GIFTS, HOLIDAY_HONORS } from './holidays.ts';
 
 /** The symbols of a profile emblem, by group. None is a Gungi piece, so an emblem never looks like one of the game's. */
 export const EMBLEM_GROUPS = {
@@ -10,14 +11,53 @@ export const EMBLEM_GROUPS = {
   masks: ['kitsune', 'oni', 'tengu', 'noh'],
   objects: ['fan', 'lantern', 'bell', 'umbrella', 'kettle', 'daruma'],
   rewards: ['beetle', 'flame', 'dragon', 'phoenix'],
+  holidays: [
+    'tree',
+    'cane',
+    'deer',
+    'gingerbread',
+    'candle',
+    'mitten',
+    'mochi',
+    'kadomatsu',
+    'kite',
+    'ume',
+    'gift',
+    'snowman',
+    'sunrise',
+    'fireworks',
+    'sheep',
+    'firstStar',
+  ],
 } as const;
 export type EmblemGroup = keyof typeof EMBLEM_GROUPS;
 export type EmblemSymbol = (typeof EMBLEM_GROUPS)[EmblemGroup][number];
 
 export const EMBLEM_SYMBOLS: readonly EmblemSymbol[] = Object.values(EMBLEM_GROUPS).flat();
-export const EMBLEM_COLORS = ['indigo', 'carmine', 'moss', 'plum', 'charcoal', 'teal', 'sand', 'rose', 'sky', 'saffron', 'gold', 'night'] as const;
+export const EMBLEM_COLORS = [
+  'indigo',
+  'carmine',
+  'moss',
+  'plum',
+  'charcoal',
+  'teal',
+  'sand',
+  'rose',
+  'sky',
+  'saffron',
+  'gold',
+  'night',
+  'fir',
+  'berry',
+  'frost',
+  'midnight',
+  'ginger',
+  'vermilion',
+  'rice',
+  'dawn',
+] as const;
 export const EMBLEM_PATTERNS = ['plain', 'waves', 'stars', 'scales', 'checks', 'rings'] as const;
-export const EMBLEM_FRAMES = ['plain', 'double', 'braided', 'bronze', 'silver', 'gold'] as const;
+export const EMBLEM_FRAMES = ['plain', 'double', 'braided', 'bronze', 'silver', 'gold', 'frosted', 'lights', 'wreath', 'candy', 'shimenawa'] as const;
 
 export interface Emblem {
   readonly symbol: EmblemSymbol;
@@ -34,7 +74,16 @@ export const EMBLEM_PARTS: { readonly [P in EmblemPart]: readonly Emblem[P][] } 
   frame: EMBLEM_FRAMES,
 };
 
-/** Every achievement, in the order they are listed. Each one also gives a title, named after it. */
+/** Open to everyone, but only during the holidays. The first emblem a name gives never has one, so it stays the same. */
+export const SEASONAL: { readonly [P in EmblemPart]: readonly Emblem[P][] } = {
+  symbol: ['tree', 'cane', 'deer', 'gingerbread', 'candle', 'mitten', 'mochi', 'kadomatsu', 'kite', 'ume'],
+  color: ['fir', 'berry', 'frost', 'midnight', 'ginger', 'vermilion', 'rice', 'dawn'],
+  pattern: [],
+  frame: ['frosted'],
+};
+export const isSeasonal = <P extends EmblemPart>(part: P, value: Emblem[P]): boolean => SEASONAL[part].includes(value);
+
+/** The achievements that can be had at any time, in the order they are listed. Each one also gives a title, named after it. */
 export const ACHIEVEMENTS = [
   'arenaChampion',
   'arenaSecond',
@@ -47,7 +96,10 @@ export const ACHIEVEMENTS = [
   'shadow',
   'steady',
 ] as const;
-export type AchievementId = (typeof ACHIEVEMENTS)[number];
+/** The ones of the holidays, which can only be had during them. */
+export const HOLIDAY_ACHIEVEMENTS = [...HOLIDAY_GIFTS, ...HOLIDAY_HONORS] as const;
+export const ALL_ACHIEVEMENTS = [...ACHIEVEMENTS, ...HOLIDAY_ACHIEVEMENTS] as const;
+export type AchievementId = (typeof ALL_ACHIEVEMENTS)[number];
 
 /** `giantSlayer`: how far above the winner the loser's rating has to be, both established. */
 export const GIANT_RATING_GAP = 200;
@@ -66,14 +118,28 @@ export const UNLOCKS: Readonly<Record<AchievementId, Partial<Emblem>>> = {
   traitor: { frame: 'braided' },
   shadow: { color: 'night' },
   steady: { frame: 'double' },
+  openedGift: { symbol: 'gift' },
+  festiveSpirit: { frame: 'lights' },
+  snowman: { symbol: 'snowman' },
+  christmasArena: { frame: 'wreath' },
+  firstSun: { symbol: 'sunrise' },
+  fireworks: { symbol: 'fireworks' },
+  yearOfTheSheep: { symbol: 'sheep' },
+  allGifts: { frame: 'shimenawa' },
+  twelvePuzzles: { frame: 'candy' },
+  firstMate: { symbol: 'firstStar' },
+  // The gold frame and color come with the Arena itself.
+  christmasChampion: {},
+  newYearChampion: {},
 };
 
 /** The achievement an emblem part comes from, `null` for the ones open to everyone. */
 export const unlockedBy = <P extends EmblemPart>(part: P, value: Emblem[P]): AchievementId | null =>
-  ACHIEVEMENTS.find((id) => UNLOCKS[id][part] === value) ?? null;
+  ALL_ACHIEVEMENTS.find((id) => UNLOCKS[id][part] === value) ?? null;
 
-/** Whether a player with these achievements may wear the part; `champion`: they won the latest Arena. */
-export const mayWear = <P extends EmblemPart>(part: P, value: Emblem[P], earned: ReadonlySet<AchievementId>, champion: boolean): boolean => {
+/** Whether a player with these achievements may wear the part; `champion`: they won the latest Arena; `holidays`: these are the holidays. */
+export const mayWear = <P extends EmblemPart>(part: P, value: Emblem[P], earned: ReadonlySet<AchievementId>, champion: boolean, holidays = false): boolean => {
+  if (isSeasonal(part, value)) return holidays;
   const needed = unlockedBy(part, value);
   return needed === null || (part === 'color' && value === 'gold' ? champion : earned.has(needed));
 };
@@ -85,7 +151,7 @@ export const defaultEmblem = (name: string): Emblem => {
   hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
   let rest = (hash ^ (hash >>> 13)) >>> 0;
   const pick = <P extends EmblemPart>(part: P): Emblem[P] => {
-    const open = EMBLEM_PARTS[part].filter((value) => unlockedBy(part, value) === null);
+    const open = EMBLEM_PARTS[part].filter((value) => unlockedBy(part, value) === null && !isSeasonal(part, value));
     const value = open[rest % open.length]!;
     rest = Math.floor(rest / open.length);
     return value;
@@ -128,4 +194,6 @@ export interface AccountLook extends PlayerLook {
   readonly achievements: readonly AchievementView[];
   /** They won the latest Arena, so the gold color is theirs until the next one. */
   readonly champion: boolean;
+  /** These are the holidays: their parts are open to everyone. */
+  readonly holidays: boolean;
 }

@@ -21,6 +21,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     arenas,
     chats,
     games,
+    holidays,
     hub,
     lobby,
     lobbyView,
@@ -79,6 +80,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
       publishLobby();
     });
     hub.send(client, { t: 'engineRest', rest: arenas.engineRest() });
+    hub.send(client, { t: 'holidays', on: holidays.on });
     if (player.userId) {
       sendIncoming(player.userId);
       sendTurns(player.userId);

@@ -67,7 +67,7 @@ export class Users {
     this.social = new Social(db, now);
     this.rankings = new Rankings(db, now);
     this.training = new Training(db, now);
-    this.looks = new Looks(db);
+    this.looks = new Looks(db, now);
   }
 
   create(username: string, passwordHash: string): UserRecord | undefined {

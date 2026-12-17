@@ -303,7 +303,10 @@ describe('weekly arena', () => {
     );
     // The frame stays; the color goes back to the one of the player's first emblem.
     const anaId = finished.standings[0]!.user.id;
-    expect(new Looks(server.app.db).look(anaId)).toMatchObject({ emblem: { color: defaultEmblem('ana').color, frame: 'gold' }, title: 'arenaChampion' });
+    expect(new Looks(server.app.db, () => clock).look(anaId)).toMatchObject({
+      emblem: { color: defaultEmblem('ana').color, frame: 'gold' },
+      title: 'arenaChampion',
+    });
     // A rematch is not offered in an Arena game.
     const anaGame = [...games].find(([, pair]) => pair.includes(players[0]!))![0].split(':')[1]!;
     players[0]!.send({ t: 'rematch', game: anaGame, action: 'offer' });

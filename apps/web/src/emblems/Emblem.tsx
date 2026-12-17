@@ -4,11 +4,12 @@
 import { defaultEmblem, type Emblem as EmblemParts, type PlayerLook } from '@ligungi/protocol';
 import { useId } from 'preact/hooks';
 import { COLORS, DRAWINGS, METALS, PATTERNS } from './drawings.ts';
+import { FestiveFrame, isFestive } from './FestiveFrame.tsx';
 
 /** Below this size a background pattern is only noise. */
 const PATTERN_FROM = 32;
 
-const Ring = ({ inset, color, width, dashes, opacity }: { inset: number; color: string; width: number; dashes?: string; opacity?: number }) => (
+export const Ring = ({ inset, color, width, dashes, opacity }: { inset: number; color: string; width: number; dashes?: string; opacity?: number }) => (
   <rect
     x={inset}
     y={inset}
@@ -40,6 +41,7 @@ const Frame = ({ frame, ground, symbol }: { frame: EmblemParts['frame']; ground:
         <Ring inset={3.5} color={symbol} width={5} dashes="7 4" />
       </>
     );
+  if (isFestive(frame)) return <FestiveFrame frame={frame} />;
   const [face, edge] = METALS[frame];
   return (
     <>

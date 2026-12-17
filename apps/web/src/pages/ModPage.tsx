@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { REPORT_DETAILS_MAX, type ModLogEntry, type ModPuzzles, type ReportView } from '@ligungi/protocol';
+import { REPORT_DETAILS_MAX, type FirstMateReview, type ModHolidays, type ModLogEntry, type ModPuzzles, type ReportView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { ModLog } from '../mod/ModLog.tsx';
-import { Field, SubmitButton } from '../components/ui.tsx';
+import { Field, SettingRow, SubmitButton, Toggle } from '../components/ui.tsx';
 import { formatDate, useT } from '../i18n/index.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -128,11 +128,62 @@ const PuzzlesReview = ({ view }: { view: ModPuzzles }) => {
   );
 };
 
+/** Turns what the site shows for the holidays off and on for everyone, at once and without a deploy. */
+const HolidaySwitch = ({ on, onChanged }: { on: boolean; onChanged: (view: ModHolidays) => void }) => {
+  const h = useT().mod.holidays;
+  const [error, setError] = useState<string | null>(null);
+  const turn = (next: boolean) => {
+    setError(null);
+    api
+      .post<ModHolidays>('/api/mod/holidays', { on: next })
+      .then(onChanged)
+      .catch((err: Error) => setError(err.message));
+  };
+  return (
+    <section class="ligungi-card ligungi-mod__log">
+      <SettingRow title={h.switch} htmlFor="mod-holidays" help={h.switchHelp}>
+        <Toggle id="mod-holidays" checked={on} label={h.switch} onChange={turn} />
+      </SettingRow>
+      {error && <p class="error">{error}</p>}
+    </section>
+  );
+};
+
+/** The earliest mate of the year that qualifies for the prize, which a moderator gives after looking at the game. */
+const FirstMateCard = ({ review, onConfirmed }: { review: FirstMateReview | null; onConfirmed: (review: FirstMateReview) => void }) => {
+  const t = useT();
+  const h = t.mod.holidays;
+  const [error, setError] = useState<string | null>(null);
+  if (!review) return <p class="ligungi-card ligungi-mod__empty">{h.none}</p>;
+  const confirm = () => {
+    setError(null);
+    api
+      .post<FirstMateReview>('/api/mod/holidays/first-mate', { game: review.game })
+      .then(onConfirmed)
+      .catch((err: Error) => setError(err.message));
+  };
+  return (
+    <section class="ligungi-card ligungi-mod__log">
+      <p class="ligungi-notice">{review.confirmed ? h.confirmed(review.winner.name) : h.review}</p>
+      <p>
+        <a href={`/${review.game}`}>{h.line(review.winner.name, review.loser.name, review.moves)}</a> <small>{formatDate(t, review.at)}</small>
+      </p>
+      {error && <p class="error">{error}</p>}
+      {!review.confirmed && (
+        <button type="button" class="button" onClick={confirm}>
+          {h.confirm}
+        </button>
+      )}
+    </section>
+  );
+};
+
 /** The moderators' page: reports to handle (open or closed), what puzzles may need a look at and the log of every moderation action. */
 export const ModPage = () => {
   const t = useT();
   const { loaded, moderator } = useStore(session);
-  const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'log'>('open');
+  const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'holidays' | 'log'>('open');
+  const [holidays, setHolidays] = useState<ModHolidays | null>(null);
   const [reports, setReports] = useState<ReportView[] | null>(null);
   const [log, setLog] = useState<ModLogEntry[] | null>(null);
   const [puzzles, setPuzzles] = useState<ModPuzzles | null>(null);
@@ -149,6 +200,11 @@ export const ModPage = () => {
       api
         .get<ModPuzzles>('/api/mod/puzzles')
         .then(setPuzzles)
+        .catch((err: Error) => setError(err.message));
+    } else if (tab === 'holidays') {
+      api
+        .get<ModHolidays>('/api/mod/holidays')
+        .then(setHolidays)
         .catch((err: Error) => setError(err.message));
     } else {
       setReports(null);
@@ -174,6 +230,7 @@ export const ModPage = () => {
     ['open', `${t.mod.reports}: ${t.mod.open}`],
     ['closed', `${t.mod.reports}: ${t.mod.closed}`],
     ['puzzles', t.puzzles.title],
+    ['holidays', t.mod.holidays.tab],
     ['log', t.mod.log],
   ] as const;
 
@@ -198,6 +255,13 @@ export const ModPage = () => {
         )
       ) : tab === 'puzzles' ? (
         puzzles && <PuzzlesReview view={puzzles} />
+      ) : tab === 'holidays' ? (
+        holidays && (
+          <>
+            <HolidaySwitch on={holidays.on} onChanged={setHolidays} />
+            <FirstMateCard review={holidays.firstMate} onConfirmed={(firstMate) => setHolidays({ ...holidays, firstMate })} />
+          </>
+        )
       ) : reports === null ? null : reports.length === 0 ? (
         <p class="ligungi-card ligungi-mod__empty">{t.mod.noReports}</p>
       ) : (

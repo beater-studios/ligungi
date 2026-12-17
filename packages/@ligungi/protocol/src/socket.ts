@@ -67,6 +67,8 @@ export type ServerMessage =
   | { readonly t: 'notices'; readonly notices: readonly NoticeView[] }
   /** Whether the engines rest for an Arena, on connecting and after every change; `null` when they do not. */
   | { readonly t: 'engineRest'; readonly rest: EngineRest | null }
+  /** The moderators' switch for the holidays (see `Me.holidays`), after every change. */
+  | { readonly t: 'holidays'; readonly on: boolean }
   | { readonly t: 'redirect'; readonly path: string }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
   | { readonly t: 'pong' };

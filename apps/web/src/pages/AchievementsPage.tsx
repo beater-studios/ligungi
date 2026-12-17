@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ACHIEVEMENTS, type AchievementsView } from '@ligungi/protocol';
+import { ACHIEVEMENTS, HOLIDAY_ACHIEVEMENTS, type AchievementId, type AchievementsView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
@@ -23,28 +23,26 @@ export const AchievementsPage = () => {
       .then(setView)
       .catch(() => {});
   }, [user?.id]);
+  const items = (ids: readonly AchievementId[]) =>
+    ids.map((id) => (
+      <Achievement key={id} id={id} entry={view?.yours?.find((entry) => entry.id === id) ?? null} reward {...(view ? { players: view.players[id] } : {})} />
+    ));
+  const usual = view?.yours?.filter(({ id }) => (ACHIEVEMENTS as readonly AchievementId[]).includes(id)) ?? [];
   return (
     <main class="ligungi-page">
       <CommunityNav active="achievements" />
       <section class="ligungi-card ligungi-achievements">
         <div class="ligungi-achievements__head">
           <h1>{words.title}</h1>
-          {view?.yours && <span>{words.count(view.yours.length, ACHIEVEMENTS.length)}</span>}
+          {view?.yours && <span>{words.count(usual.length, ACHIEVEMENTS.length)}</span>}
         </div>
         <p>
           {words.intro} {loaded && (user ? <a href="/account">{words.choose}</a> : words.signIn)}
         </p>
-        <ul>
-          {ACHIEVEMENTS.map((id) => (
-            <Achievement
-              key={id}
-              id={id}
-              entry={view?.yours?.find((entry) => entry.id === id) ?? null}
-              reward
-              {...(view ? { players: view.players[id] } : {})}
-            />
-          ))}
-        </ul>
+        <ul>{items(ACHIEVEMENTS)}</ul>
+        <h2>{t.holiday.achievements}</h2>
+        <p>{t.holiday.achievementsNote}</p>
+        <ul>{items(HOLIDAY_ACHIEVEMENTS)}</ul>
       </section>
     </main>
   );

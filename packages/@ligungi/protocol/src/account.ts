@@ -65,4 +65,6 @@ export interface Me {
   readonly moderator: boolean;
   /** The signed-in user's puzzle rating, for the home page's training card; `null` without an account. */
   readonly puzzleRating: PuzzleRatingView | null;
+  /** The site may dress up for the holidays when their dates come. The moderators can turn it off without a deploy. */
+  readonly holidays: boolean;
 }

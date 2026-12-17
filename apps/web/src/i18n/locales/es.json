@@ -217,7 +217,8 @@
     "invalidChatSetting": "Opción de chat no válida.",
     "invalidPuzzleRanking": "Opción de la clasificación de puzzles no válida.",
     "invalidEmblem": "Emblema o título no válido.",
-    "lookLocked": "Ese elemento aún no está desbloqueado."
+    "lookLocked": "Ese elemento aún no está desbloqueado.",
+    "invalidHolidays": "Indica si las fiestas están encendidas o apagadas."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -2040,7 +2041,20 @@
       "clearDrawings": "Dibujos del estudio borrados",
       "deleteStudy": "Estudio borrado",
       "suspendChat": "Chat desactivado",
-      "unsuspendChat": "Chat reactivado"
+      "unsuspendChat": "Chat reactivado",
+      "firstMate": "Primer mate de 2027 confirmado",
+      "holidaysOn": "Fiestas encendidas",
+      "holidaysOff": "Fiestas apagadas"
+    },
+    "holidays": {
+      "tab": "Fiestas",
+      "none": "Todavía ningún mate vale como el primero de 2027.",
+      "review": "El mate más temprano que cumple las reglas. Mira la partida antes de confirmar: si fue arreglada, anúlala y aparece la siguiente.",
+      "line": "{winner} venció a {loser} en {moves} jugadas",
+      "confirm": "Confirmar el primer mate",
+      "confirmed": "Confirmado: el premio es de {winner}.",
+      "switch": "Fiestas en el sitio",
+      "switchHelp": "Apagadas, las luces, los tableros y piezas de fiestas y su pantalla desaparecen para todos al momento, también en las páginas abiertas. Los regalos se siguen ganando, así que nadie pierde nada. De todos modos, solo aparece del 20 de diciembre al 7 de enero."
     }
   },
   "editor": {
@@ -2451,7 +2465,23 @@
       "beetle": "Escarabajo",
       "flame": "Llama",
       "dragon": "Dragón",
-      "phoenix": "Fénix"
+      "phoenix": "Fénix",
+      "tree": "Árbol de Navidad",
+      "cane": "Bastón de caramelo",
+      "deer": "Reno",
+      "gingerbread": "Galleta de jengibre",
+      "candle": "Vela",
+      "mitten": "Manopla",
+      "mochi": "Kagami mochi",
+      "kadomatsu": "Kadomatsu",
+      "kite": "Cometa",
+      "ume": "Flor de ciruelo",
+      "gift": "Regalo",
+      "snowman": "Muñeco de nieve",
+      "sunrise": "Primer sol",
+      "fireworks": "Fuegos artificiales",
+      "sheep": "Oveja",
+      "firstStar": "Primera estrella"
     },
     "colors": {
       "indigo": "Índigo",
@@ -2465,7 +2495,15 @@
       "sky": "Cielo",
       "saffron": "Azafrán",
       "gold": "Oro",
-      "night": "Noche"
+      "night": "Noche",
+      "fir": "Abeto",
+      "berry": "Acebo",
+      "frost": "Escarcha",
+      "midnight": "Medianoche",
+      "ginger": "Jengibre",
+      "vermilion": "Bermellón",
+      "rice": "Arroz",
+      "dawn": "Aurora"
     },
     "patterns": {
       "plain": "Liso",
@@ -2481,7 +2519,12 @@
       "braided": "Trenzado",
       "bronze": "Bronce",
       "silver": "Plata",
-      "gold": "Oro"
+      "gold": "Oro",
+      "frosted": "Nevado",
+      "lights": "Luces",
+      "wreath": "Corona",
+      "candy": "Bastón de caramelo",
+      "shimenawa": "Shimenawa"
     }
   },
   "holiday": {
@@ -2522,7 +2565,32 @@
     "play": "Jugar así",
     "over": "Sin fiestas por ahora",
     "overText": "Del 20 de diciembre al 7 de enero, aquí están los tableros y las piezas de fiestas. Fuera de esas fechas, se usan los tuyos.",
-    "overSettings": "Ver tus preferencias"
+    "overSettings": "Ver tus preferencias",
+    "dress": "Aspecto",
+    "giftsTitle": "Regalos",
+    "giftsIntro": "Ocho tareas cortas, hasta el 7 de enero. Lo que abras es tuyo para siempre; después, nadie más podrá conseguirlo.",
+    "giftsCount": "{n} de {total} abiertos",
+    "giftOpen": "Abierto",
+    "giftProgress": "{done} de {goal}",
+    "gives": "Da {reward}",
+    "gamesNote": "Cuentan las partidas entre dos cuentas, puntuadas o casuales, con al menos {moves} jugadas en el tablero (sumando los dos lados, sin el draft) y como máximo {perDay} al día contra la misma persona.",
+    "signIn": "<login>Inicia sesión</login> para abrir los tuyos.",
+    "puzzlesTitle": "Los 12 puzzles de Navidad",
+    "puzzlesIntro": "Se abre uno cada día, del 25 de diciembre al 5 de enero, del más fácil al más difícil. Todos siguen abiertos hasta el 7 de enero.",
+    "puzzleDay": "Puzzle {n}",
+    "puzzleSolved": "resuelto",
+    "puzzleOpens": "se abre el {date}",
+    "firstMateTitle": "El primer mate de 2027",
+    "firstMateText": "Quien dé el primer mate del año gana un símbolo que nadie más tendrá. Debe ser en una puntuada con reloj, empezada en 2027 (0:00 UTC), con al menos {moves} jugadas en el tablero, entre dos cuentas de antes del 20 de diciembre con {games} puntuadas o más.",
+    "firstMatePending": "Ya se dio un mate y está en revisión.",
+    "firstMateWon": "Fue de <b>{name}</b>.",
+    "emblemTitle": "Para tu emblema",
+    "emblemText": "Diez símbolos, ocho colores y un marco están abiertos para todos hasta el 7 de enero. Después vuelve lo que usabas antes.",
+    "emblemLink": "Cambiar el emblema",
+    "backToPuzzles": "Los 12 puzzles de Navidad",
+    "achievements": "Navidad y Año Nuevo de 2026",
+    "achievementsNote": "Solo entre el 20 de diciembre y el 7 de enero.",
+    "cardProgress": "{n} de {total} regalos abiertos"
   },
   "achievements": {
     "title": "Logros",
@@ -2586,6 +2654,66 @@
         "title": "Firme",
         "how": "Establece tu rating en cualquier modo.",
         "reward": "el marco doble"
+      },
+      "openedGift": {
+        "title": "Regalo Abierto",
+        "how": "Resuelve el puzzle del día en 3 días.",
+        "reward": "el símbolo Regalo"
+      },
+      "festiveSpirit": {
+        "title": "Espíritu Navideño",
+        "how": "Termina 3 partidas contra otras personas.",
+        "reward": "el marco Luces"
+      },
+      "snowman": {
+        "title": "Muñeco de Nieve",
+        "how": "Gana una partida de Avanzado que termine con una torre de 3 tuya en el tablero.",
+        "reward": "el símbolo Muñeco de nieve"
+      },
+      "christmasArena": {
+        "title": "Arena de Navidad",
+        "how": "Juega 3 partidas en la Arena del 26 de diciembre.",
+        "reward": "el marco Corona"
+      },
+      "firstSun": {
+        "title": "Primer Sol",
+        "how": "Gana una partida en 2027, hasta el 7 de enero.",
+        "reward": "el símbolo Primer sol"
+      },
+      "fireworks": {
+        "title": "Fuegos Artificiales",
+        "how": "Juega 3 partidas en la Arena del 2 de enero.",
+        "reward": "el símbolo Fuegos artificiales"
+      },
+      "yearOfTheSheep": {
+        "title": "Año de la Oveja",
+        "how": "Termina una partida en 2027, hasta el 7 de enero.",
+        "reward": "el símbolo Oveja"
+      },
+      "allGifts": {
+        "title": "Alma de la Fiesta 2026",
+        "how": "Abre los otros 7 regalos.",
+        "reward": "el marco Shimenawa"
+      },
+      "twelvePuzzles": {
+        "title": "Doce Días",
+        "how": "Resuelve los 12 puzzles de Navidad.",
+        "reward": "el marco Bastón de caramelo"
+      },
+      "firstMate": {
+        "title": "Primer Mate de 2027",
+        "how": "Da el primer mate del año en una puntuada con reloj.",
+        "reward": "el símbolo Primera estrella, que nadie más tendrá"
+      },
+      "christmasChampion": {
+        "title": "Campeón de Navidad",
+        "how": "Gana la Arena del 26 de diciembre.",
+        "reward": "el título"
+      },
+      "newYearChampion": {
+        "title": "Campeón de Año Nuevo",
+        "how": "Gana la Arena del 2 de enero.",
+        "reward": "el título"
       }
     }
   },

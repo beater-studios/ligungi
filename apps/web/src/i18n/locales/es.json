@@ -2219,6 +2219,8 @@
     "customWarnBlackInk": "El símbolo de las piezas negras tiene poco contraste con la cara.",
     "customWarnSidesAlike": "Las caras blancas y negras se parecen: solo el símbolo separa los lados.",
     "moveGuidesKoma": "Solo con la forma de disco: en la koma no hay espacio alrededor del símbolo.",
+    "holidayWorn": "Estás usando un tablero o piezas de fiestas. Elige una opción aquí para quitarlos, o",
+    "holidayWornLink": "mira las opciones de fiestas.",
     "pieceVisibility": "Piezas en el tablero",
     "pieceVisibilityHelp": "Entrenamiento de memoria. Solo el color: ves dónde están las piezas y de quién son, pero no cuáles son. Invisibles: el tablero parece vacío, solo con la última jugada marcada, y el jaque se avisa por escrito. La mano siempre muestra las piezas. Vale en tus partidas casuales, contra el ordenador y en el análisis; en los puzzles, la práctica, los estudios y las casuales que miras, como máximo se oculta qué pieza es.",
     "pieceVisibilities": {
@@ -2481,6 +2483,46 @@
       "silver": "Plata",
       "gold": "Oro"
     }
+  },
+  "holiday": {
+    "names": {
+      "christmas": "Navidad en ligungi",
+      "newYear": "Año Nuevo en ligungi"
+    },
+    "titles": {
+      "christmas": "Viste ligungi de Navidad",
+      "newYear": "Viste ligungi de Año Nuevo"
+    },
+    "card": "Tableros y piezas de fiestas para combinar como quieras, y una campanita para tus jugadas.",
+    "try": "Probar",
+    "intro": "Combina el tablero y las piezas como quieras: el cambio se ve al momento, aquí y en tus partidas. Después del {date}, todo vuelve a lo que usas hoy.",
+    "board": "Tablero",
+    "pieces": "Piezas",
+    "myBoard": "Mi tablero",
+    "myPieces": "Mis piezas",
+    "boards": {
+      "snow": "Nieve",
+      "fir": "Abeto",
+      "starry": "Noche estrellada",
+      "dawn": "Primer sol"
+    },
+    "pieceSets": {
+      "frost": "Hielo",
+      "festive": "Navidad",
+      "gingerbread": "Jengibre",
+      "gilded": "Laca y oro"
+    },
+    "mixHelp": "Solo cambian los colores: la forma y los símbolos siguen siendo los que usas.",
+    "bell": "Campanita en cada jugada",
+    "bellHelp": "Una campanita suena junto con el sonido de cada jugada.",
+    "bellMuted": "Tus sonidos están apagados en las Preferencias, así que la campanita solo suena aquí.",
+    "decor": "Luces y nieve",
+    "decorHelp": "Los adornos del sitio. Nada cae encima de una partida.",
+    "backToMine": "Volver al mío",
+    "play": "Jugar así",
+    "over": "Sin fiestas por ahora",
+    "overText": "Del 20 de diciembre al 7 de enero, aquí están los tableros y las piezas de fiestas. Fuera de esas fechas, se usan los tuyos.",
+    "overSettings": "Ver tus preferencias"
   },
   "achievements": {
     "title": "Logros",
@@ -3003,6 +3045,7 @@
     },
     "titles": {
       "settings": "Configuración · ligungi",
+      "holidays": "Fiestas · ligungi",
       "login": "Iniciar sesión · ligungi",
       "signup": "Registrarse · ligungi",
       "account": "Cuenta · ligungi",

@@ -6,6 +6,7 @@ import { customBoardStyle, DEFAULT_CUSTOM_BOARD, isHexColor, type CustomBoard } 
 import { customPieceStyle, DEFAULT_CUSTOM_PIECES, type CustomPieces } from './pieceColors.ts';
 import { isLang, LANGS, localeOf, matchLang, type Lang } from '../i18n/languages.ts';
 import { createStore } from '../core/store.ts';
+import { HOLIDAY_BOARDS, HOLIDAY_PIECES, holiday, type HolidayBoard, type HolidayPieces } from '../holiday/holiday.ts';
 
 export { LANGS, type Lang };
 export type Theme = Prefs['theme'];
@@ -93,6 +94,13 @@ export interface Prefs {
   readonly spokenPlaces: readonly SpeechPlace[];
   /** The analysis board shows Komugi's evaluation. */
   readonly evaluation: boolean;
+  /** The holiday board and pieces, worn over the player's own while a holiday lasts; null for their own. */
+  readonly holidayBoard: HolidayBoard | null;
+  readonly holidayPieces: HolidayPieces | null;
+  /** The holiday's lights, snow and other decorations. */
+  readonly holidayDecor: boolean;
+  /** During a holiday, a small bell rings with each move. */
+  readonly holidayBell: boolean;
   /** Browser notifications while the site is in the background; the browser's own permission is asked when turned on. */
   readonly notifications: boolean;
 }
@@ -168,6 +176,10 @@ const DEFAULTS: Prefs = {
   spokenStyle: 'short',
   spokenPlaces: ['online', 'computer', 'watching', 'training'],
   evaluation: false,
+  holidayBoard: null,
+  holidayPieces: null,
+  holidayDecor: true,
+  holidayBell: false,
   notifications: false,
 };
 
@@ -226,6 +238,10 @@ const load = (): Prefs => {
       // It started as a switch that showed the stack.
       towerContents: oneOf(TOWER_CONTENTS, stored.towerContents, stored.towerContents === true ? 'stack' : DEFAULTS.towerContents),
       evaluation: stored.evaluation === true,
+      holidayBoard: HOLIDAY_BOARDS.find((name) => name === stored.holidayBoard) ?? null,
+      holidayPieces: HOLIDAY_PIECES.find((name) => name === stored.holidayPieces) ?? null,
+      holidayDecor: stored.holidayDecor !== false,
+      holidayBell: stored.holidayBell === true,
       notifications: stored.notifications === true,
       towerTap: oneOf(TOWER_TAPS, stored.towerTap, DEFAULTS.towerTap),
       confirmMove: oneOf(CONFIRM_MOVES, stored.confirmMove, DEFAULTS.confirmMove),
@@ -289,26 +305,35 @@ const systemLight = window.matchMedia?.('(prefers-color-scheme: light)');
 
 /** lila themes: the default (dark) theme lives on :root, `html.light` switches to the light one. */
 const apply = () => {
-  const { theme, zoom, lang, boardTheme, boardView, customBoard, pieceShape, kanjiFont, opponentPieces, discPalette, komaPalette, customPieces } = prefs.get();
+  const current = prefs.get();
+  const { theme, zoom, lang, boardTheme, boardView, customBoard, pieceShape, kanjiFont, opponentPieces, discPalette, komaPalette, customPieces } = current;
+  const now = holiday.get();
+  const holidayBoard = now && current.holidayBoard;
+  const holidayPieces = now && current.holidayPieces;
   const light = theme === 'light' || (theme === 'auto' && Boolean(systemLight?.matches));
   const root = document.documentElement;
   root.classList.toggle('light', light);
   root.classList.toggle('dark', !light);
   root.style.colorScheme = light ? 'light' : 'dark';
-  for (const name of BOARD_THEMES) root.classList.toggle(`gg-theme-${name}`, name === boardTheme);
+  for (const name of BOARD_THEMES) root.classList.toggle(`gg-theme-${name}`, name === boardTheme && !holidayBoard);
+  for (const name of HOLIDAY_BOARDS) root.classList.toggle(`gg-theme-${name}`, name === holidayBoard);
   // Always set: they are read only under gg-theme-custom, and the preview of that theme needs them too.
   for (const [property, value] of Object.entries(customBoardStyle(customBoard).vars)) root.style.setProperty(property, value);
   root.classList.toggle('gg-3d', boardView === '3d');
   root.classList.toggle('gg-shape-koma', pieceShape === 'koma');
   root.classList.toggle('gg-upright-opponent', opponentPieces === 'upright');
   const palette = pieceShape === 'koma' ? komaPalette : discPalette;
-  for (const name of ALL_PALETTES) root.classList.toggle(`gg-pieces-${name}`, name === palette);
+  for (const name of ALL_PALETTES) root.classList.toggle(`gg-pieces-${name}`, name === palette && !holidayPieces);
+  for (const name of HOLIDAY_PIECES) root.classList.toggle(`gg-pieces-${name}`, name === holidayPieces);
+  for (const name of ['christmas', 'newYear']) root.classList.toggle(`ligungi-decor--${name}`, name === now && current.holidayDecor);
+  root.classList.toggle('ligungi-decor', now !== null && current.holidayDecor);
   for (const property of Object.entries(customPieceStyle(customPieces).vars)) root.style.setProperty(...property);
   for (const font of KANJI_FONTS) root.classList.toggle(`ligungi-kanji-${font}`, font === kanjiFont);
   root.lang = localeOf(resolveLang(lang));
   document.body.style.setProperty('---zoom', String(zoom));
 };
 systemLight?.addEventListener('change', apply);
+holiday.subscribe(apply);
 window.addEventListener('languagechange', apply);
 
 prefs.subscribe(() => {
@@ -322,4 +347,11 @@ apply();
 /** The movement guides are laid out around a disc, so the koma shape goes without them. */
 export const guidesShown = (p: Pick<Prefs, 'moveGuides' | 'pieceShape'>): boolean => p.moveGuides && p.pieceShape === 'disc';
 
-export const updatePrefs = (patch: Partial<Prefs>) => prefs.set((current) => ({ ...current, ...patch }));
+/** Picking a board or piece colors of one's own takes off the holiday's, which would hide the choice. */
+export const updatePrefs = (patch: Partial<Prefs>) =>
+  prefs.set((current) => ({
+    ...current,
+    ...('boardTheme' in patch ? { holidayBoard: null } : {}),
+    ...('discPalette' in patch || 'komaPalette' in patch ? { holidayPieces: null } : {}),
+    ...patch,
+  }));

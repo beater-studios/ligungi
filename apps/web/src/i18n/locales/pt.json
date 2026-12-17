@@ -2219,6 +2219,8 @@
     "customWarnBlackInk": "O símbolo das peças pretas tem pouco contraste com a face.",
     "customWarnSidesAlike": "As faces das peças brancas e pretas ficam parecidas: só o símbolo separa os lados.",
     "moveGuidesKoma": "Só no formato disco: na koma não há espaço em volta do símbolo.",
+    "holidayWorn": "Você está usando um tabuleiro ou peças de festas. Escolha uma opção aqui para tirar, ou",
+    "holidayWornLink": "veja as opções de festas.",
     "pieceVisibility": "Peças no tabuleiro",
     "pieceVisibilityHelp": "Treino de memória. Só a cor: você vê onde estão as peças e de quem são, mas não quais são. Invisíveis: o tabuleiro parece vazio, só com o último lance marcado, e o xeque é avisado por escrito. A mão sempre mostra as peças. Vale nas suas partidas casuais, contra o computador e na análise; nos puzzles, na prática, nos estudos e nas casuais que você assiste, o máximo é esconder qual é a peça.",
     "pieceVisibilities": {
@@ -2481,6 +2483,46 @@
       "silver": "Prata",
       "gold": "Ouro"
     }
+  },
+  "holiday": {
+    "names": {
+      "christmas": "Natal no ligungi",
+      "newYear": "Ano-Novo no ligungi"
+    },
+    "titles": {
+      "christmas": "Vista o ligungi de Natal",
+      "newYear": "Vista o ligungi de Ano-Novo"
+    },
+    "card": "Tabuleiros e peças de festas para combinar como quiser, e um sininho para os seus lances.",
+    "try": "Experimentar",
+    "intro": "Combine o tabuleiro e as peças como quiser: a mudança aparece na hora, aqui e nas suas partidas. Depois de {date}, tudo volta ao que você usa hoje.",
+    "board": "Tabuleiro",
+    "pieces": "Peças",
+    "myBoard": "Meu tabuleiro",
+    "myPieces": "Minhas peças",
+    "boards": {
+      "snow": "Neve",
+      "fir": "Pinheiro",
+      "starry": "Noite estrelada",
+      "dawn": "Primeiro sol"
+    },
+    "pieceSets": {
+      "frost": "Gelo",
+      "festive": "Natal",
+      "gingerbread": "Gengibre",
+      "gilded": "Laca e ouro"
+    },
+    "mixHelp": "Só as cores mudam: o formato e os símbolos continuam os que você usa.",
+    "bell": "Sininho nos lances",
+    "bellHelp": "Um sininho toca junto com o som de cada lance.",
+    "bellMuted": "Seus sons estão desligados nas Preferências, então o sininho só toca aqui.",
+    "decor": "Luzes e neve",
+    "decorHelp": "Os enfeites do site. Nada cai em cima de uma partida.",
+    "backToMine": "Voltar ao meu",
+    "play": "Jogar assim",
+    "over": "Sem festas por agora",
+    "overText": "De 20 de dezembro a 7 de janeiro, é aqui que ficam os tabuleiros e as peças de festas. Fora dessas datas, valem os seus.",
+    "overSettings": "Ver as suas preferências"
   },
   "achievements": {
     "title": "Conquistas",
@@ -3003,6 +3045,7 @@
     },
     "titles": {
       "settings": "Configurações · ligungi",
+      "holidays": "Festas · ligungi",
       "login": "Entrar · ligungi",
       "signup": "Criar conta · ligungi",
       "account": "Conta · ligungi",

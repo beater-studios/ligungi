@@ -12,6 +12,7 @@ import { matchRoute, navigate, useLocation } from './core/router.ts';
 import { applyHead } from './seo.ts';
 import { socket } from './core/socket.ts';
 import { isOverlay, NotFound, ROUTES } from './routes.tsx';
+import { HolidaySky } from './holiday/Sky.tsx';
 import { Header } from './layout/Header.tsx';
 import { SiteFooter } from './layout/SiteFooter.tsx';
 import { TourHost } from './tour/TourHost.tsx';
@@ -40,6 +41,7 @@ export const App = () => {
   if (isOverlay(path)) return <div id="main-wrap">{content}</div>;
   return (
     <>
+      {!inActivity && <HolidaySky />}
       <Header />
       <div id="main-wrap" class={`is2d${FULL_SCREEN.test(path) ? ' full-screen-force' : ''}`}>
         {content ?? <NotFound />}

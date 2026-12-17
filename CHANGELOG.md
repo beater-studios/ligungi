@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - Invisible pieces, a harder memory training: in Preferences, "Pieces on the board" now offers shown, color only (the training as it was) and invisible, an empty board with only the last move marked. The hands always show their pieces, every possible move has the same mark, and a check is written beside the player's name instead of marking the Marshal. For your casual games, the computer and analysis.
+- Christmas and New Year on ligungi, from December 20 to January 7: lights and snow, then a straw rope and fireworks, over the whole site. A new screen, on the menu at the top and on the home page, has what is new to try: four boards and four sets of pieces to mix as you like, and a little bell that rings with each move, with a button to hear it first. Your own board and pieces come back by themselves when it ends, and the decorations can be turned off.
 - The common questions of the rules page start with how Gungi compares with chess, shogi and Go, with a table and a tip for players of each.
 
 ### Changed
@@ -18,6 +19,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Memory training: dragging a piece on the board no longer shows what it is, and neither do the tooltip of a hovered square and the menu of a partial betrayal, unless peeking is allowed.
 - Zen mode on a phone: the button to leave no longer covers the opponent's clock. It sits under the game, or is only an icon with the phone on its side.
+- Home page: the "Suggested" label of the quick games sits on the card's border, so it no longer touches the clock on a phone.
 - Sounds play again in the installed app (the Microsoft Store one included), where none did.
 - The installed app, opened for the first time just after an update of the site, did not keep its pages for offline use until opened again.
 

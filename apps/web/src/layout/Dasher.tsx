@@ -9,6 +9,7 @@ import { icons } from '../icons.ts';
 import { useDropdown } from '../core/useDropdown.ts';
 import { Swatch, boardFaces, boardThemeLabel, paletteFaces, paletteLabel, shapeLabel, styleLabel } from '../prefs/appearanceOptions.tsx';
 import { BOARD_THEMES, LANGS, OPPONENT_PIECES, PIECE_PALETTES, PIECE_SHAPES, THEMES, prefs, resolveLang, updatePrefs } from '../prefs/prefs.ts';
+import { HOLIDAY_BOARD_FACES, HOLIDAY_PIECE_FACES, holidayName, useHolidayLooks } from '../holiday/looks.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { logout, session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -31,6 +32,7 @@ export const Dasher = () => {
   const t = useT();
   const { user, moderator } = useStore(session);
   const current = useStore(prefs);
+  const worn = useHolidayLooks();
   const { shown, setShown, ref } = useDropdown();
   const [view, setView] = useState<DasherView>('main');
   const { path } = useLocation();
@@ -75,6 +77,11 @@ export const Dasher = () => {
           {view === 'main' && (
             <>
               <div class="links">
+                {worn.now && (
+                  <a class="text ligungi-dasher__holiday" href="/holidays">
+                    {holidayName(t, worn.now)}
+                  </a>
+                )}
                 {user && (
                   <>
                     <a class="text" href={`/@/${user.name}`} data-icon={icons.User}>
@@ -116,12 +123,12 @@ export const Dasher = () => {
                   <span class="ligungi-dasher__value">{themeLabel(t, current.theme)}</span>
                 </button>
                 <button type="button" class="sub ligungi-dasher__look" onClick={() => setView('board')}>
-                  <Swatch faces={boardFaces(current.boardTheme, current.customBoard)} />
+                  <Swatch faces={worn.board ? HOLIDAY_BOARD_FACES[worn.board] : boardFaces(current.boardTheme, current.customBoard)} />
                   <span>{t.nav.board}</span>
-                  <span class="ligungi-dasher__value">{boardThemeLabel(s, current.boardTheme)}</span>
+                  <span class="ligungi-dasher__value">{worn.board ? t.holiday.boards[worn.board] : boardThemeLabel(s, current.boardTheme)}</span>
                 </button>
                 <button type="button" class="sub ligungi-dasher__look" onClick={() => setView('pieces')}>
-                  <Swatch faces={paletteFaces(palette, current.customPieces)} />
+                  <Swatch faces={worn.pieces ? HOLIDAY_PIECE_FACES[worn.pieces] : paletteFaces(palette, current.customPieces)} />
                   <span>{t.nav.pieces}</span>
                   <span class="ligungi-dasher__value">{current.pieceStyle === 'kanji' ? s.pieceStyleKanjiShort : styleLabel(s, current.pieceStyle)}</span>
                 </button>
@@ -177,7 +184,7 @@ export const Dasher = () => {
                   {BOARD_THEMES.map((option) => (
                     <DasherChoice
                       key={option}
-                      current={current.boardTheme === option}
+                      current={!worn.board && current.boardTheme === option}
                       label={boardThemeLabel(s, option)}
                       swatch={boardFaces(option, current.customBoard)}
                       onPick={() => updatePrefs({ boardTheme: option })}
@@ -243,7 +250,7 @@ export const Dasher = () => {
                     ? PIECE_PALETTES.koma.map((option) => (
                         <DasherChoice
                           key={option}
-                          current={current.komaPalette === option}
+                          current={!worn.pieces && current.komaPalette === option}
                           label={paletteLabel(s, option)}
                           swatch={paletteFaces(option, current.customPieces)}
                           onPick={() => updatePrefs({ komaPalette: option })}
@@ -252,7 +259,7 @@ export const Dasher = () => {
                     : PIECE_PALETTES.disc.map((option) => (
                         <DasherChoice
                           key={option}
-                          current={current.discPalette === option}
+                          current={!worn.pieces && current.discPalette === option}
                           label={paletteLabel(s, option)}
                           swatch={paletteFaces(option, current.customPieces)}
                           onPick={() => updatePrefs({ discPalette: option })}

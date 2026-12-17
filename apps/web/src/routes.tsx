@@ -20,6 +20,7 @@ import { OverlayPage } from './pages/OverlayPage.tsx';
 import { INFO_KINDS, InfoPage, isInfoKind } from './pages/InfoPage.tsx';
 import { TourPage } from './pages/TourPage.tsx';
 import { GamePage } from './pages/GamePage.tsx';
+import { HolidayPage } from './pages/HolidayPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { ActivityHub } from './discord/Hub.tsx';
 import { activityTab, inActivity } from './discord/activity.ts';
@@ -123,6 +124,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/tv$/, render: () => <TvPage /> },
   { pattern: new RegExp(`^/tv/(${TV_CHANNELS.join('|')})$`), render: ([channel]) => <TvChannelPage channel={channel as TvChannel} /> },
   { pattern: /^\/settings$/, render: () => <SettingsPage /> },
+  { pattern: /^\/holidays$/, render: () => <HolidayPage /> },
   { pattern: /^\/account$/, render: () => <AccountPage section="profile" /> },
   {
     pattern: /^\/account\/(privacy|security|data)$/,

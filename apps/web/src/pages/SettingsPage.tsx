@@ -39,6 +39,7 @@ import { enableNotifications, notifyPermission } from '../notify.ts';
 import { playSound } from '../sound.ts';
 import { speakSample } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
+import { useHolidayLooks } from '../holiday/looks.ts';
 import { TowerTapPreview } from '../prefs/TowerTapPreview.tsx';
 import { SettingsShell } from '../prefs/SettingsShell.tsx';
 import { PushSetting } from '../prefs/PushSetting.tsx';
@@ -204,18 +205,25 @@ export const SettingsPage = () => {
   const s = t.settings;
   const current = useStore(prefs);
   const permission = useStore(notifyPermission);
+  const worn = useHolidayLooks();
+  /** The holiday's board or pieces cover the player's own, so none of these is the current one; picking one takes them off. */
+  const covered = (
+    <>
+      {s.holidayWorn} <a href="/holidays">{s.holidayWornLink}</a>
+    </>
+  );
   const choice = <K extends keyof Prefs>(
     key: K,
     title: string,
     options: Array<[Prefs[K], string]>,
-    extra: { help?: ComponentChildren; layout?: 'row' | 'segmented'; onChange?: (value: Prefs[K]) => void } = {},
+    extra: { help?: ComponentChildren; layout?: 'row' | 'segmented'; covered?: boolean; onChange?: (value: Prefs[K]) => void } = {},
   ) => (
     <div class="ligungi-setting">
       <OptionCards
         name={`pref-${key}`}
         legend={title}
         layout={extra.layout ?? 'segmented'}
-        value={current[key]}
+        value={extra.covered ? null : current[key]}
         options={options.map(([value, label]) => ({ value, label }))}
         onChange={(value) => (extra.onChange ? extra.onChange(value) : updatePrefs({ [key]: value } as Partial<Prefs>))}
         {...(extra.help !== undefined ? { help: extra.help } : {})}
@@ -262,7 +270,7 @@ export const SettingsPage = () => {
             'boardTheme',
             s.boardTheme,
             BOARD_THEMES.map((name) => [name, boardThemeLabel(s, name)]),
-            { help: s.boardThemeHelp, layout: 'row' },
+            { help: worn.board ? covered : s.boardThemeHelp, layout: 'row', covered: worn.board !== null },
           )}
           {current.boardTheme === 'custom' && <CustomBoardColors />}
           {choice(
@@ -311,7 +319,8 @@ export const SettingsPage = () => {
                 name="pref-komaPalette"
                 legend={s.pieceColors}
                 layout="row"
-                value={current.komaPalette}
+                value={worn.pieces ? null : current.komaPalette}
+                help={worn.pieces ? covered : undefined}
                 options={PIECE_PALETTES.koma.map((palette) => ({
                   value: palette,
                   label: paletteLabel(s, palette),
@@ -324,7 +333,8 @@ export const SettingsPage = () => {
                 name="pref-discPalette"
                 legend={s.pieceColors}
                 layout="row"
-                value={current.discPalette}
+                value={worn.pieces ? null : current.discPalette}
+                help={worn.pieces ? covered : undefined}
                 options={PIECE_PALETTES.disc.map((palette) => ({
                   value: palette,
                   label: paletteLabel(s, palette),

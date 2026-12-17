@@ -12,6 +12,7 @@ import { showConsoleNotice } from './consoleNotice.ts';
 import { watchIncoming } from './game/challenges.ts';
 import { watchConnection } from './core/connection.ts';
 import { inActivity, startActivity } from './discord/activity.ts';
+import { startHolidays } from './holiday/holiday.ts';
 import { loadPages } from './i18n/content/index.ts';
 import { loadLanguage } from './i18n/index.ts';
 import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
@@ -46,7 +47,7 @@ const signedOut = () => {
 };
 // Inside Discord the page opens at once, signed out, and its card says it is connecting: the sign-in waits for Discord's
 // handshake and, the first time, for the player to authorize the app. The session and the socket follow the sign-in.
-Promise.all([inActivity ? signedOut() : loadSession().catch(signedOut), loadLanguage(lang), longPage ? loadPages(lang) : undefined])
+Promise.all([inActivity ? signedOut() : loadSession().catch(signedOut), loadLanguage(lang), longPage ? loadPages(lang) : undefined, startHolidays()])
   .catch(() => undefined)
   .finally(() => {
     watchIncoming();

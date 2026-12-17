@@ -3,6 +3,8 @@
 
 import { away } from './notify.ts';
 import { prefs, type SoundSet } from './prefs/prefs.ts';
+import { ringBell } from './holiday/bell.ts';
+import { holiday } from './holiday/holiday.ts';
 
 /**
  * Sounds from lila's "sfx", "piano", "futuristic" and "nes" sets by Enigmahack (AGPLv3+, see lila's COPYING.md), one
@@ -93,7 +95,12 @@ export const speak = (text: string, locale: string, mode: 'replace' | 'queue' = 
   }
 };
 
-export const playSound = (name: SoundName): void => playFile(FILES[name]);
+const MOVES: ReadonlySet<SoundName> = new Set(['move', 'capture', 'check']);
+
+export const playSound = (name: SoundName): void => {
+  playFile(FILES[name]);
+  if (MOVES.has(name) && holiday.get() && prefs.get().holidayBell && prefs.get().sound) ringBell();
+};
 
 /** How long the turn chime waits, so it follows the opponent's move sound instead of covering it. */
 export const TURN_SOUND_DELAY_MS = 250;

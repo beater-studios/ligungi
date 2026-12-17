@@ -121,7 +121,8 @@ interface OptionCardsProps<T> {
   /** Shared `name` of the inputs, also the prefix of their ids (`${name}-${value}`). */
   readonly name: string;
   readonly legend: ComponentChildren;
-  readonly value: T;
+  /** Null when none of the options is the current one. */
+  readonly value: T | null;
   readonly options: readonly CardOption<T>[];
   readonly onChange: (value: T) => void;
   readonly help?: ComponentChildren;

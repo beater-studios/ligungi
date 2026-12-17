@@ -95,6 +95,7 @@ export const SCHEMA = {
   'arenaOverlay.placePoints': text<[place: number, points: number]>('place', 'points'),
   'arenaOverlay.keepOpen': text<[address: string]>('address'),
   'arenaOverlay.points': text<[n: number]>('n'),
+  'holiday.intro': text<[date: string]>('date'),
   'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),

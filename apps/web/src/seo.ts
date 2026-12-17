@@ -139,6 +139,7 @@ const SECTIONS: ReadonlyArray<readonly [RegExp, PageKey]> = [
 /** Routes kept out of search results still get a title of their own, so a tab or a history entry says what it is (WCAG 2.4.2). */
 const TITLES: ReadonlyArray<readonly [RegExp, (t: Messages, match: RegExpExecArray) => string]> = [
   [/^\/settings$/, (t) => t.seo.titles.settings],
+  [/^\/holidays$/, (t) => t.seo.titles.holidays],
   [/^\/login$/, (t) => t.seo.titles.login],
   [/^\/signup$/, (t) => t.seo.titles.signup],
   [/^\/account(\/[a-z]+)?$/, (t) => t.seo.titles.account],

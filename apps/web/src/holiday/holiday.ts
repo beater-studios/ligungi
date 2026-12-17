@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { createStore } from '../core/store.ts';
+
+/** The site dresses up between two dates of the player's own calendar, both included, and goes back by itself. */
+export type Holiday = 'christmas' | 'newYear';
+const HOLIDAYS: ReadonlyArray<{ readonly id: Holiday; readonly from: string; readonly to: string }> = [
+  { id: 'christmas', from: '2026-12-20', to: '2026-12-26' },
+  { id: 'newYear', from: '2026-12-27', to: '2027-01-07' },
+];
+
+/** The last day of the holidays under way, shown to the player. */
+export const HOLIDAYS_END = new Date(2027, 0, 7);
+
+/** Boards and piece colors offered only meanwhile, as `gg-theme-<name>` and `gg-pieces-<name>` of `holiday.scss`. */
+export const HOLIDAY_BOARDS = ['snow', 'fir', 'starry', 'dawn'] as const;
+export type HolidayBoard = (typeof HOLIDAY_BOARDS)[number];
+export const HOLIDAY_PIECES = ['frost', 'festive', 'gingerbread', 'gilded'] as const;
+export type HolidayPieces = (typeof HOLIDAY_PIECES)[number];
+
+/** What each holiday offers; the New Year keeps what came before it. */
+export const offeredBoards = (holiday: Holiday): readonly HolidayBoard[] => (holiday === 'newYear' ? HOLIDAY_BOARDS : HOLIDAY_BOARDS.slice(0, 3));
+export const offeredPieces = (holiday: Holiday): readonly HolidayPieces[] => (holiday === 'newYear' ? HOLIDAY_PIECES : HOLIDAY_PIECES.slice(0, 3));
+
+export const holidayOn = (date: Date): Holiday | null => {
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return HOLIDAYS.find(({ from, to }) => from <= day && day <= to)?.id ?? null;
+};
+
+/** The holiday the site is dressed for. None until `startHolidays`, so the prerendered pages never carry one. */
+export const holiday = createStore<Holiday | null>(null);
+
+const PREVIEW_KEY = 'ligungi.holiday';
+
+/** `?holiday=christmas` (or `newYear`, or `off`) shows the site as on another date, for this tab, to check it beforehand. */
+const preview = (): Holiday | 'off' | null => {
+  const known = (value: string | null): Holiday | 'off' | null => (value === 'christmas' || value === 'newYear' || value === 'off' ? value : null);
+  const asked = known(new URLSearchParams(window.location.search).get('holiday'));
+  try {
+    if (asked) sessionStorage.setItem(PREVIEW_KEY, asked);
+    return asked ?? known(sessionStorage.getItem(PREVIEW_KEY));
+  } catch {
+    return asked;
+  }
+};
+
+/**
+ * Follows the calendar from now on. The styles and drawings load only when there is a holiday, and the site changes once
+ * they are in; without them (no connection) it stays as it is.
+ */
+export const startHolidays = (styles: () => Promise<unknown> = () => import('./holiday.scss')): Promise<void> => {
+  const shown = preview();
+  const update = async (): Promise<void> => {
+    const now = shown === 'off' ? null : (shown ?? holidayOn(new Date()));
+    if (now === holiday.get()) return;
+    try {
+      if (now) await styles();
+      holiday.set(now);
+    } catch {}
+  };
+  // A page left open changes with the day too.
+  setInterval(() => void update(), 60_000);
+  return update();
+};

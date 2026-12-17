@@ -1,0 +1,465 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/*
+ * Christmas and New Year. Loaded only while one of them lasts (holiday/holiday.ts): the boards and pieces, which a player
+ * picks, and the decorations, under `ligungi-decor` on the page root.
+ */
+@import '../../vendor/lila/ui/lib/css/abstract/all';
+
+/* ===== Boards ===== */
+@mixin board($name) {
+  .gg-theme-#{$name} .gg-wrap,
+  .gg-theme-#{$name} .gg-palette,
+  .gg-wrap.gg-theme-#{$name},
+  .gg-palette.gg-theme-#{$name} {
+    @content;
+  }
+}
+
+// The marks of a dark board: light, as on walnut.
+@mixin light-marks {
+  --gg-selected: rgba(170, 225, 110, 0.5);
+  --gg-dest: rgba(205, 240, 150, 0.85);
+  --gg-dest-hover: rgba(170, 225, 110, 0.35);
+  --gg-capture: rgba(255, 150, 130, 0.9);
+  --gg-premove: rgba(120, 160, 255, 0.45);
+  --gg-premove-dest: rgba(160, 190, 255, 0.85);
+  --gg-reach: rgba(255, 165, 80, 0.32);
+  --gg-reach-edge: rgba(255, 185, 110, 0.9);
+}
+
+@include board('snow') {
+  --gg-board: #bcd1e4;
+  --gg-board-texture: url('./art/board-snow.svg');
+  --gg-board-edge: #86a5c1;
+  --gg-line: rgba(30, 60, 95, 0.55);
+  --gg-coord: rgba(20, 45, 75, 0.95);
+  --gg-last: rgba(255, 190, 40, 0.55);
+  --gg-dest: rgba(15, 75, 60, 0.65);
+}
+
+@include board('fir') {
+  @include light-marks;
+
+  --gg-board: #24513a;
+  --gg-board-texture:
+    repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 9px),
+    radial-gradient(ellipse at 30% 20%, rgba(255, 240, 190, 0.14), transparent 60%);
+  --gg-board-edge: #17372a;
+  --gg-line: rgba(226, 189, 90, 0.62);
+  --gg-coord: rgba(245, 225, 170, 0.95);
+  --gg-last: rgba(226, 189, 90, 0.5);
+}
+
+@include board('starry') {
+  @include light-marks;
+
+  --gg-board: #1d2a4d;
+  --gg-board-texture: url('./art/board-starry.svg');
+  --gg-board-edge: #111a33;
+  --gg-line: rgba(190, 205, 240, 0.45);
+  --gg-coord: rgba(220, 230, 255, 0.95);
+  --gg-last: rgba(255, 205, 90, 0.42);
+}
+
+// The first sunrise of the year, over the sea. Without rays on purpose: they would recall the Rising Sun flag.
+@include board('dawn') {
+  --gg-board: #ee9a86;
+  --gg-board-texture: url('./art/board-dawn.svg');
+  --gg-board-edge: #2b4f78;
+  --gg-line: rgba(45, 28, 60, 0.45);
+  --gg-coord: #fff;
+  --gg-last: rgba(255, 240, 130, 0.62);
+  --gg-dest: rgba(20, 45, 30, 0.7);
+  --gg-selected: rgba(30, 95, 40, 0.6);
+}
+
+// A board close to one side's color gets a line around that side's pieces, whatever colors they have.
+@mixin outlined($board, $side, $line) {
+  .gg-theme-#{$board} :is(.gg-board, .gg-stage) .gg-piece.gg-#{$side} {
+    border-color: $line;
+    box-shadow:
+      0 0 0 1px $line,
+      0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+
+  .gg-theme-#{$board}.gg-shape-koma :is(.gg-board, .gg-stage) .gg-piece.gg-#{$side} {
+    box-shadow: none;
+    filter: drop-shadow(0 0 1px $line) drop-shadow(0 0 0.6px $line) drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.5));
+  }
+}
+
+@include outlined('snow', 'white', #2c5d8a);
+@include outlined('starry', 'black', #c9d6ff);
+@include outlined('fir', 'black', #e2bd5a);
+
+/* ===== Pieces: the two sides differ in lightness, not only in hue ===== */
+@mixin pieces($name) {
+  .gg-pieces-#{$name} .gg-wrap,
+  .gg-pieces-#{$name} .gg-palette,
+  .gg-wrap.gg-pieces-#{$name},
+  .gg-palette.gg-pieces-#{$name} {
+    @content;
+  }
+}
+
+@include pieces('frost') {
+  --gg-white-face: #f6fbff;
+  --gg-white-shine: #fff;
+  --gg-white-rim: #8fbbdd;
+  --gg-white-ink: #173d60;
+  --gg-white-border: #2c5d8a;
+  --gg-black-face: #20476f;
+  --gg-black-shine: #4d83b5;
+  --gg-black-rim: #0f2740;
+  --gg-black-ink: #f1f8ff;
+  --gg-black-border: #0c2036;
+}
+
+@include pieces('festive') {
+  --gg-white-face: #fbf5e9;
+  --gg-white-shine: #fff;
+  --gg-white-rim: #d9a441;
+  --gg-white-ink: #17502f;
+  --gg-white-border: #b98a2f;
+  --gg-black-face: #8e1b20;
+  --gg-black-shine: #c23a38;
+  --gg-black-rim: #4c0a0f;
+  --gg-black-ink: #ffe9b0;
+  --gg-black-border: #e2bd5a;
+}
+
+@include pieces('gingerbread') {
+  --gg-white-face: #dba566;
+  --gg-white-shine: #efc48b;
+  --gg-white-rim: #b87e40;
+  --gg-white-ink: #43200a;
+  --gg-white-border: #fff7ea;
+  --gg-black-face: #57301a;
+  --gg-black-shine: #7a4a2c;
+  --gg-black-rim: #3a1d0d;
+  --gg-black-ink: #fff3df;
+  --gg-black-border: #f6dfc3;
+}
+
+@include pieces('gilded') {
+  --gg-white-face: #fbf3df;
+  --gg-white-shine: #fff;
+  --gg-white-rim: #e2bd5a;
+  --gg-white-ink: #8e1d14;
+  --gg-white-border: #c99a35;
+  --gg-black-face: #1c1414;
+  --gg-black-shine: #4a2c26;
+  --gg-black-rim: #000;
+  --gg-black-ink: #f0c95f;
+  --gg-black-border: #c99a35;
+}
+
+/* ===== Decorations ===== */
+// The streaming overlays, the zen mode and Discord's window keep the page bare.
+$dressed: '.ligungi-decor body:not(.ligungi-zen, .ligungi-overlay, .ligungi-discord)';
+
+// Room for the garland under the header. lila measures its boards with this margin, so they still fit the window.
+#{$dressed} {
+  ---site-header-margin: 30px;
+}
+
+#{$dressed} #main-wrap {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: -30px;
+    left: 50%;
+    width: 100vw;
+    height: 32px;
+    transform: translateX(-50%);
+    background: center top / auto 32px repeat-x;
+    pointer-events: none;
+  }
+}
+
+.ligungi-decor--christmas body:not(.ligungi-zen, .ligungi-overlay, .ligungi-discord) #main-wrap {
+  &::before {
+    background-image: url('./art/lights.svg');
+  }
+
+  &::after {
+    background-image: url('./art/lights-glow.svg');
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ligungi-glow 3.6s ease-in-out infinite;
+    }
+  }
+}
+
+.ligungi-decor--newYear body:not(.ligungi-zen, .ligungi-overlay, .ligungi-discord) #main-wrap {
+  &::before {
+    background-image: url('./art/rope.svg');
+  }
+
+  &::after {
+    content: none;
+  }
+}
+
+@keyframes ligungi-glow {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+// On a phone a game needs every line of the screen.
+@include mq-is-col1 {
+  .ligungi-decor body:has(:is(main.round, main.analyse)) {
+    ---site-header-margin: 0px;
+
+    #main-wrap::before,
+    #main-wrap::after {
+      content: none;
+    }
+  }
+}
+
+// Snow on the cards, or a red and gold edge.
+.ligungi-decor .ligungi-card:not(.ligungi-card .ligungi-card, .ligungi-consent) {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+  }
+}
+
+.ligungi-decor--christmas .ligungi-card:not(.ligungi-card .ligungi-card, .ligungi-consent)::before {
+  inset: -6px -2px auto;
+  height: 18px;
+  border-radius: 8px 8px 0 0;
+  background: url('./art/snowcap.svg') left top / 300px 18px repeat-x;
+}
+
+html.light.ligungi-decor--christmas .ligungi-card:not(.ligungi-card .ligungi-card, .ligungi-consent)::before {
+  background-image: url('./art/snowcap-light.svg');
+}
+
+.ligungi-decor--newYear .ligungi-card:not(.ligungi-card .ligungi-card, .ligungi-consent)::before {
+  inset: 0 0 auto;
+  height: 5px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(#c8402f 0 3px, #e2bd5a 3px);
+}
+
+.ligungi-decor--christmas .site-title {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 3px;
+    left: 2.1rem;
+    width: 30px;
+    height: 15px;
+    background: url('./art/hat.svg') center / contain no-repeat;
+    pointer-events: none;
+  }
+}
+
+/* ===== Snow and fireworks behind the page ===== */
+.ligungi-sky {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+  }
+}
+
+body:is(.ligungi-zen, .ligungi-overlay, .ligungi-discord) .ligungi-sky,
+body:has(:is(main.round, main.analyse)) .ligungi-sky {
+  display: none;
+}
+
+// Each layer is a repeated drawing one tile taller than the window, moved by exactly a tile.
+.ligungi-sky--christmas i {
+  --tile: 430px;
+
+  inset: calc(-1 * var(--tile)) 0 0;
+  background: url('./art/snow-far.svg') left top / var(--tile) repeat;
+
+  // Another size, so the two layers never line up the same way twice.
+  &:nth-child(2) {
+    --tile: 610px;
+
+    background-image: url('./art/snow-near.svg');
+  }
+
+  &:nth-child(3) {
+    display: none;
+  }
+
+  html.light & {
+    background-image: url('./art/snow-far-light.svg');
+
+    &:nth-child(2) {
+      background-image: url('./art/snow-near-light.svg');
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ligungi-snow 36s linear infinite;
+
+    &:nth-child(2) {
+      animation-duration: 21s;
+    }
+  }
+}
+
+@keyframes ligungi-snow {
+  to {
+    transform: translate(0, var(--tile));
+  }
+}
+
+.ligungi-sky--newYear i {
+  bottom: 4vh;
+  left: 14%;
+  width: 220px;
+  aspect-ratio: 1;
+  background: url('./art/burst-gold.svg') center / contain no-repeat;
+  opacity: 0.35;
+
+  &:nth-child(2) {
+    bottom: 9vh;
+    left: 48%;
+    width: 280px;
+    background-image: url('./art/burst-red.svg');
+  }
+
+  &:nth-child(3) {
+    bottom: 2vh;
+    left: 80%;
+    background-image: url('./art/burst-blue.svg');
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ligungi-burst 7s ease-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: -2.4s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: -4.8s;
+    }
+  }
+}
+
+@keyframes ligungi-burst {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 0.5;
+  }
+
+  45%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* ===== The holiday's card, page and menu entry ===== */
+.ligungi-home__holiday {
+  position: relative;
+  padding: 1.1rem;
+
+  h2 {
+    margin: 0 1.8rem 0.3rem 0;
+    color: $c-font-clear;
+    font-size: 1.15em;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0 0 0.7rem;
+  }
+
+  .button {
+    display: block;
+    text-align: center;
+  }
+}
+
+.ligungi-home__holiday-close {
+  position: absolute;
+  z-index: 2;
+  top: 0.7rem;
+  inset-inline-end: 0.5rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border: 0;
+  background: none;
+  color: $c-font-dim;
+  cursor: pointer;
+
+  &:hover {
+    color: $c-font-clear;
+  }
+}
+
+.ligungi-home__holiday-boards {
+  display: flex;
+  gap: 0.6rem;
+}
+
+@media (max-width: at-most($small)) {
+  .ligungi-home__holiday {
+    order: 4;
+  }
+}
+
+.ligungi-holiday {
+  max-width: 62rem;
+  margin: 0 auto;
+
+  // Four or five options side by side leave little room for a long name on a phone.
+  .ligungi-choice__label {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    margin-top: 1.2rem;
+  }
+}
+
+.ligungi-dasher__holiday::before {
+  content: '' !important;
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin-inline-end: 0.35em;
+  vertical-align: middle;
+  background: url('./art/holly.svg') center / contain no-repeat;
+}
+
+.ligungi-decor--newYear .ligungi-dasher__holiday::before {
+  background-image: url('./art/knot.svg');
+}

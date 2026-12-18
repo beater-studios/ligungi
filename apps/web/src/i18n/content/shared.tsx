@@ -33,7 +33,9 @@ export const LINKS = {
   lishogi: 'https://lishogi.org/',
   lidraughts: 'https://lidraughts.org/',
   playstrategy: 'https://playstrategy.org/',
+  lixiangqi: 'https://lixiangqi.com/',
   libaduk: 'https://libaduk.com/',
+  pychess: 'https://www.pychess.org/',
   /** A partner community that wants to make Gungi popular and host a world championship. */
   huntersTavern: 'https://discord.gg/G26QJM3hvB',
   /** A Brazilian store that makes a Gungi board, in a kanji edition and one with ligungi's illustrated pieces. */

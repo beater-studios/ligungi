@@ -14,15 +14,14 @@ Os parceiros do ligungi e outros sites de jogos de tabuleiro que vale conhecer.
 
 ## Sites semelhantes
 
-O ligungi é feito sobre o [lila](lila), o código aberto do lichess. Outros sites nasceram da mesma base, cada um para um jogo. Se você gosta do ligungi, vale conhecer:
+Outros sites para jogar jogos de tabuleiro online, vários deles feitos sobre o [lila](lila), o código aberto do lichess que o ligungi também usa. Se você gosta do ligungi, vale conhecer:
 
 - [lichess.org](lichess): xadrez. O site em que tudo começou, gratuito, sem anúncios e de código aberto.
 - [lishogi.org](lishogi): shogi, o xadrez japonês, numa versão do lichess reescrita para ele.
 - [lidraughts.org](lidraughts): damas internacionais e suas variantes, sobre a mesma base do lichess.
 - [PlayStrategy](playstrategy): mais de 40 jogos de estratégia, como xadrez, go, damas, shogi, othello e gamão, feito sobre o lila.
-
-## Outros jogos de tabuleiro
-
+- [lixiangqi.com](lixiangqi): xiangqi, o xadrez chinês, e suas variantes, como jieqi e banqi, feito sobre o lila.
 - [libaduk.com](libaduk): go (baduk), para jogar e aprender, com lições e uma biblioteca de partidas.
+- [PyChess](pychess): dezenas de variantes de xadrez do mundo todo, como xiangqi, shogi, janggi e makruk, com um visual inspirado no lichess.
 
 Mantém um site ou uma comunidade parecida e quer aparecer aqui? Fale com a gente pela página de [contato](/contact).

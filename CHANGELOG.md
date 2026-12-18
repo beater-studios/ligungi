@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-18
+
 ### Added
 
 - Wrapped 2026, the year in review, from January 1 at ligungi.org/wrapped, once every game of the year counts: your games and your share of all the games of the year, your time at the board, how far your pieces traveled, your favorite piece, your best win, your rival and the players you met most, where you played, your way of playing and a player profile among eight, your puzzles and achievements, and the community's year, in a few screens. Each screen can be shared as a picture. With fewer than 5 games, or without an account, it shows the community's year.
@@ -12,6 +14,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- Friendly sites now include lixiangqi.com, for xiangqi (Chinese chess), also built on lila, and PyChess, for chess variants from around the world.
 - An open game with a clock now waits 2 minutes for its player to come back before it closes, so a reload, a phone that locks or a switch to the Discord app no longer closes it.
 - The Discord #matchmaking channel keeps only the games you can still join: a post leaves the channel 10 minutes after its game started or closed.
 - Profiles with many correspondence games stay short: one line says how many are in progress and how many wait on the player, and the new In progress tab of the games lists them, those waiting on the player first, with the time left for the move. A live game still shows on top.

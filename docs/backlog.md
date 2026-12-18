@@ -2,7 +2,7 @@
 
 Candidate work for ligungi: ideas, gaps and features seen on other lila-based sites. Nothing here is committed to. Items that are confirmed move to [roadmap.md](roadmap.md).
 
-Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL** (research project). Priority is a proposal, to be revisited. "Seen on" names the site where the feature was observed: [lichess](https://lichess.org/), [lidraughts](https://lidraughts.org/), [libaduk](https://libaduk.com/), [lishogi](https://lishogi.org/) or internal (found while building ligungi).
+Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL** (research project). Priority is a proposal, to be revisited. "Seen on" names the site where the feature was observed: [lichess](https://lichess.org/), [lidraughts](https://lidraughts.org/), [libaduk](https://libaduk.com/), [lishogi](https://lishogi.org/), [lixiangqi](https://lixiangqi.com/) or internal (found while building ligungi).
 
 ## Accounts, moderation and policies
 
@@ -52,18 +52,26 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | User blogs | Community content | M | Low | lichess |
 | Spectator chat, chat on TV and a site chat room | Social core of lichess, but much more to moderate than a chat between two players, so only after that one (in the changelog since 2026-12-15) has been in use for a while | M | Low | lichess, lidraughts, libaduk, lishogi |
 | Kid mode: hides chat, messages and external links | Safer for young players. Back from the roadmap on 2026-12-05: it matters only once chat or private messages exist. The chat between players, built on 2026-12-15, has a setting of its own that turns it off, so this stays here until private messages go to the roadmap | S | Low | lichess |
-| Teams, forum and blog | Community spaces | L | Low | lichess, lidraughts, lishogi |
+| Teams, forum and blog | Community spaces | L | Low | lichess, lidraughts, lishogi, lixiangqi |
+| Coaches directory: players who teach Gungi list their languages, level and how to reach them | Helps new players find someone to learn from, once the community has teachers. Free listing only, no payments through the site | M | Low | lichess, lixiangqi |
+| Honorary titles shown next to the name (say, for Arena or season champions, or for players who helped the site) | Recognition beyond emblems, as lixiangqi's honorary title. Needs clear rules for who gets one and who decides | S | Low | lichess, lixiangqi |
 
 ## Tools
 
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
+| Lessons map: the lessons, practice positions and puzzle themes laid out as a path of stages, each unlocked by the one before | Gives new players a clear order to learn in, instead of separate lists | M | Low | lixiangqi |
+| Draft trainer: practice the draft against common setups and see how each choice played out in real games | The draft is what sets Gungi apart from chess, and nothing on the site trains it yet; the counterpart of lixiangqi's opening trainer | L | Low | lixiangqi |
+| Library of notable games: a curated list of the best games played on the site (Arena and season finals, games sent in by players), each with notes | Something to study and share; lixiangqi has a games database and a library of old manuals | M | Low | lixiangqi |
 | Puzzles made by players: pick a position from a game or the editor, enter the solution, and publish it after a check (for mates, the engine confirms the solution is the only one) | Asked by a player who has games worth turning into puzzles; more variety than the generated set. Needs the check, moderation and reports like studies, and a way to rate them. Meanwhile studies can hold a position and its solution | M | Medium | internal |
 
 ## Platform
 
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
+| What's new page on the site, from `CHANGELOG.md` | Players see what changed without going to GitHub or Discord | S | Medium | lixiangqi |
+| Costs page: what hosting the site costs each month, next to the support link | Makes donations easier to trust and shows what they pay for | S | Low | lichess, lixiangqi |
+| Lag page: the connection delay players have to the server, by region | Answers "is it me or the site?" when moves feel slow | S | Low | lichess, lixiangqi |
 | Public API with personal tokens (and OAuth for third-party apps) | Lets the community build tools, bots and integrations | L | Medium | lichess |
 | Donations or patrons | Funding for the hosting. The first step is done: a "Support ligungi" link in the footer and the about page, and a card on the home page for returning players, lead to the studio's Ko-fi, whose goal shows the yearly cost. Still to consider: a Ko-fi of ligungi's own, set in the repository's own `.github/FUNDING.yml` (it takes precedence over the organization's); and, once the project has traction, Open Collective, which shows every donation and expense publicly (Open Source Collective takes 10% and has asked for some traction, about 100 stars, case by case). Any patron badge stays a thank-you with no advantage in play, and nothing tied to HUNTER×HUNTER is ever sold | S | Low | lichess, lidraughts, lishogi |
 

@@ -224,6 +224,14 @@ export class Games {
     for (const room of this.#rooms.values()) room.rebindSession(from, to);
   }
 
+  /** A guest's games still being played become the new account's, as they sign up. */
+  claimSeats(sessionId: string, user: { readonly id: string; readonly name: string }): void {
+    for (const room of this.#rooms.values()) {
+      const rating = this.#users.rating(user.id, room.mode);
+      room.claimSeat(sessionId, user, { rating: rating.rating, provisional: rating.deviation > PROVISIONAL_DEVIATION });
+    }
+  }
+
   /** Keeps ongoing rooms and the most recently used finished ones; older finished rooms are dropped. */
   #remember(room: GameRoom): void {
     this.#rooms.delete(room.id);
@@ -418,6 +426,9 @@ export class Games {
           created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs, last_move_at)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set white_session = excluded.white_session, black_session = excluded.black_session,
+          white_user = excluded.white_user, white_name = excluded.white_name, white_rating = excluded.white_rating,
+          white_provisional = excluded.white_provisional, black_user = excluded.black_user, black_name = excluded.black_name,
+          black_rating = excluded.black_rating, black_provisional = excluded.black_provisional,
           white_diff = excluded.white_diff, black_diff = excluded.black_diff,
           moves = excluded.moves, status = excluded.status, winner = excluded.winner, reason = excluded.reason,
           clock_white = excluded.clock_white, clock_black = excluded.clock_black, clock_running = excluded.clock_running,

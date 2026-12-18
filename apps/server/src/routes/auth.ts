@@ -74,7 +74,8 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       if (!user) throw new HttpError('usernameTaken');
       if (age >= CHAT_MIN_AGE) users.setAgeChecked(user.id);
       else users.social.setChatEnabled(user.id, false);
-      rotateSession(ctx, user.id);
+      // A game the guest is playing becomes the new account's.
+      rotateSession(ctx, user.id, true);
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })
     .add('POST', '/api/login', async (ctx) => {

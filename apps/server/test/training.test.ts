@@ -52,12 +52,10 @@ describe('puzzles', () => {
       [second!.id, false],
     ]);
 
-    // Puzzles solved before signing in are kept as solved, without touching the rating.
-    const third = PUZZLES[2]!.id;
-    expect((await a.request('POST', '/api/puzzles/solved', { ids: ['ffffffff'] })).data).toMatchObject({ code: 'invalidPuzzle' });
-    expect((await a.request<string[]>('POST', '/api/puzzles/solved', { ids: [third] })).data.sort()).toEqual([first!.id, third].sort());
+    // Puzzles solved without an account never come into it: the account counts only what it solved itself.
+    expect((await a.request('POST', '/api/puzzles/solved', { ids: [PUZZLES[2]!.id] })).status).toBe(404);
     expect((await a.request<PuzzleDashboard>('GET', '/api/puzzles/dashboard')).data.rating.games).toBe(2);
-    expect((await a.request<{ puzzles: { solved: string[] } }>('GET', '/api/account/export')).data.puzzles.solved.sort()).toEqual([first!.id, third].sort());
+    expect((await a.request<{ puzzles: { solved: string[] } }>('GET', '/api/account/export')).data.puzzles.solved).toEqual([first!.id]);
   });
 });
 

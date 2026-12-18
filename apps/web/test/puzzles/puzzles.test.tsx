@@ -354,6 +354,32 @@ describe('Puzzle Streak', () => {
   });
 });
 
+describe('runs kept in the browser', () => {
+  it('leaves the runs of a guest in the browser, and sends later a run of the account that could not be sent', async () => {
+    const at = Date.now() - 60_000;
+    localStorage.setItem('ligungi.puzzleRuns', JSON.stringify([{ kind: 'streak', score: 5, at }]));
+    server
+      .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id] })
+      .get('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 0 } } satisfies PuzzleRunsView)
+      .post('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 7 } } satisfies PuzzleRunsView);
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/runs', 'POST')).toEqual([]);
+    expect(localStorage.getItem('ligungi.puzzleRuns')).not.toBeNull();
+
+    await resetSite();
+    localStorage.setItem('ligungi.puzzleRunsPending', JSON.stringify([{ kind: 'storm', score: 7, at }]));
+    server
+      .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id] })
+      .get('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 0 } } satisfies PuzzleRunsView)
+      .post('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 7 } } satisfies PuzzleRunsView);
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/runs', 'POST').map((call) => call.body)).toEqual([{ runs: [{ kind: 'storm', score: 7, at }] }]);
+    expect(localStorage.getItem('ligungi.puzzleRunsPending')).toBeNull();
+  });
+});
+
 describe('the puzzle dashboard', () => {
   it("shows the player's puzzle rating, latest tries and themes", async () => {
     server.get('/api/puzzles/dashboard', {

@@ -492,8 +492,14 @@ describe('sessions, lobby and robustness', () => {
     a.send({ t: 'sub', topic: `game:${id}` });
     view = await a.waitGame(id);
     expect(view.you).toBe('white');
+    // The game becomes the new account's, for both players to see and in the history.
+    expect(server!.app.games.get(id)!.seats.white).toMatchObject({ name: 'Latecomer', userId: expect.any(String) });
     view = await play(a, b, view);
+    expect(view.players.white.name).toBe('Latecomer');
     expect(view.moves).toHaveLength(1);
+    const row = server!.app.db.prepare('select white_user, white_name from games where id = ?').get(id) as { white_user: string | null; white_name: string };
+    expect(row.white_name).toBe('Latecomer');
+    expect(row.white_user).not.toBeNull();
   });
 
   it('closes sockets that still hold the old identity after logout', async () => {

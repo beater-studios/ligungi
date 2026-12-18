@@ -595,10 +595,14 @@ const createDeps = (config: ServerConfig) => {
    * challenges follow the browser to the new id, and sockets still holding the old identity are closed so they
    * reconnect with the new cookie.
    */
-  const rotateSession = (ctx: Context, userId: string | null): Session => {
+  const rotateSession = (ctx: Context, userId: string | null, signup = false): Session => {
     const previous = ctx.session.id;
     const next = sessions.rotate(previous, userId, ctx.req.headers['user-agent']);
     games.rebindSession(previous, next.id);
+    if (signup && userId) {
+      const user = users.findById(userId);
+      if (user) games.claimSeats(next.id, { id: user.id, name: user.name });
+    }
     lobby.rebindSession(previous, next.id);
     ctx.setSession(next);
     for (const client of hub.clients()) {

@@ -92,7 +92,10 @@ describe('the puzzle ranking', () => {
     await join(ging);
     await join(pariston);
     server.app.db.prepare("update users set suspended_until = ? where username = 'Pariston'").run(PERMANENT_SUSPENSION);
-    await ging.request('POST', '/api/puzzles/solved', { ids: PUZZLES.slice(20, 30).map((puzzle) => puzzle.id) });
+    // Solved too fast to be vouched for: kept as solved, without a rating.
+    const gingId = (server.app.db.prepare("select id from users where username = 'Ging'").get() as { id: string }).id;
+    const unrated = server.app.db.prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, null, null, ?)');
+    for (const puzzle of PUZZLES.slice(20, 30)) unrated.run(gingId, puzzle.id, clock.now);
     const view = await ranking(ging);
     expect(view.byRating.map((row) => [row.user.name, row.solved])).toEqual([['Ging', 2]]);
     expect(view.you!.solved).toBe(2);

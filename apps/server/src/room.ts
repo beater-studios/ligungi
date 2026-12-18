@@ -619,6 +619,24 @@ export class GameRoom {
     return changed;
   }
 
+  /**
+   * A guest who signs up takes their seat in a game still being played: the game becomes the new account's. Not a game
+   * against themselves (both seats in the same browser), which would be an account playing itself.
+   */
+  claimSeat(
+    sessionId: string,
+    user: { readonly id: string; readonly name: string },
+    rating: { readonly rating: number; readonly provisional: boolean },
+  ): boolean {
+    if (this.status !== 'started') return false;
+    const colors = (['white', 'black'] as const).filter((color) => this.seats[color].sessionId === sessionId && this.seats[color].userId === null);
+    if (colors.length !== 1) return false;
+    const color = colors[0]!;
+    this.seats[color] = { ...this.seats[color], userId: user.id, name: user.name, rating: Math.round(rating.rating), provisional: rating.provisional };
+    this.#hooks.onChange(this);
+    return true;
+  }
+
   dispose(): void {
     if (this.#timer) clearTimeout(this.#timer);
     this.#timer = null;

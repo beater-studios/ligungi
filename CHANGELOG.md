@@ -15,6 +15,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - An open game with a clock now waits 2 minutes for its player to come back before it closes, so a reload, a phone that locks or a switch to the Discord app no longer closes it.
 - The Discord #matchmaking channel keeps only the games you can still join: a post leaves the channel 10 minutes after its game started or closed.
 - Profiles with many correspondence games stay short: one line says how many are in progress and how many wait on the player, and the new In progress tab of the games lists them, those waiting on the player first, with the time left for the move. A live game still shows on top.
+- Signing up in the middle of a game played as a guest makes that game yours: it counts on your new account.
+- Puzzles solved and Puzzle Streak and Storm runs played without an account no longer move into the account you create, since its puzzle rating and rankings stand only on what it solved itself. Lessons and practice still do.
 
 ### Fixed
 

@@ -29,7 +29,12 @@ export const localJson = (key: string) => ({
   },
 });
 
-/** How a kind of progress lives in the browser without an account and moves to the account once signed in. */
+/**
+ * How a kind of progress lives in the browser without an account and, for most kinds, moves to the account once signed
+ * in. A kind with a rating or a ranking (puzzles, Streak, Storm) does not: it sends nothing (no `upload`), or only what
+ * `readPending` gives, the results of a signed-in player that did not reach the account (no connection); what a guest
+ * kept stays with the browser, for whoever plays there without an account.
+ */
 export interface AccountSync<L, V> {
   /** False while something the progress depends on is still loading. */
   readonly ready?: boolean;
@@ -37,10 +42,13 @@ export interface AccountSync<L, V> {
   readonly isEmpty: (local: L) => boolean;
   /** What a player without an account sees, from what the browser kept; also the fallback when the account cannot answer. */
   readonly guestView: (local: L) => V;
-  /** Sends what the browser kept to the account and answers with the account's progress. */
-  readonly upload: (local: L) => Promise<V>;
+  /** Sends what the browser kept to the account and answers with the account's progress; without it, nothing is sent. */
+  readonly upload?: (local: L) => Promise<V>;
   readonly load: () => Promise<V>;
   readonly clearLocal: () => void;
+  /** What moves to the account when signed in, in place of `readLocal`, cleared by `clearPending` once sent. */
+  readonly readPending?: () => L;
+  readonly clearPending?: () => void;
 }
 
 /**
@@ -59,12 +67,14 @@ export const useAccountSync = <L, V>(sync: AccountSync<L, V>, deps: readonly unk
       return;
     }
     let alive = true;
-    const request = sync.isEmpty(local)
-      ? sync.load()
-      : sync.upload(local).then((saved) => {
-          sync.clearLocal();
-          return saved;
-        });
+    const outgoing = sync.readPending ? sync.readPending() : local;
+    const request =
+      !sync.upload || sync.isEmpty(outgoing)
+        ? sync.load()
+        : sync.upload(outgoing).then((saved) => {
+            (sync.clearPending ?? sync.clearLocal)();
+            return saved;
+          });
     request.then((saved) => alive && setView(saved)).catch(() => alive && setView(sync.guestView(local)));
     return () => {
       alive = false;

@@ -74,15 +74,6 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('GET', '/api/puzzles/dashboard', (ctx) => sendJson(ctx.res, 200, puzzles.dashboard(requireUser(ctx))))
     .add('GET', '/api/puzzles/solved', (ctx) => sendJson(ctx.res, 200, puzzles.solved(requireUser(ctx))))
-    .add('POST', '/api/puzzles/solved', async (ctx) => {
-      const userId = requireUser(ctx);
-      const { ids } = (await ctx.body()) as { ids?: unknown };
-      if (!Array.isArray(ids) || ids.length > PUZZLE_BATCH || !ids.every((id) => typeof id === 'string' && isPuzzle(id))) {
-        throw new HttpError('invalidPuzzle');
-      }
-      puzzles.importSolved(userId, ids as string[]);
-      sendJson(ctx.res, 200, puzzles.solved(userId));
-    })
     .add('GET', '/api/racer', (ctx) => {
       const userId = ctx.session.userId;
       sendJson(ctx.res, 200, { records: userId ? racers.records(userId) : null, waiting: racers.waiting() });

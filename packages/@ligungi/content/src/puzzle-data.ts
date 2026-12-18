@@ -1281,6 +1281,13 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'material',
   },
   { id: '35dbe606', fen: '5(tp)3/2(yC)3N2/3m4(pr)/4s4/J1P3R2/3k1P3/2S1(FYL)4/7(KN)1/1(TPF)1M4(YP) w - advanced p w', line: ['e3e6='], kind: 'mate' },
+  {
+    id: '37ad66c5',
+    fen: '5mt(pn)1/5(psc)f2/5sf(prg)1/9/9/6M2/5(PP)3/7T1/5(PFS)3 b GL2JS3N2R2YC2Al2j2nr2y2a advanced p^ w',
+    line: ['h7h4'],
+    kind: 'mate',
+    source: { game: 'sKHXj2rg', ply: 33 },
+  },
   { id: '38e4fe76', fen: '1(yg)1rmtr1y/(aj)2kcj2a/ppfp3sf/9/9/9/l2S(NAG)1PFF/KJ2J1(CL)2/RT1MRY3 w 2NY3PAs3np advanced p w', line: ['e3e8='], kind: 'mate' },
   {
     id: '39f1af5d',

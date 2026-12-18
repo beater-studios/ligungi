@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - Wrapped 2026, the year in review, from January 1 at ligungi.org/wrapped, once every game of the year counts: your games, your favorite piece, your best win, your rival, your way of playing and a player profile among eight, your puzzles and achievements, and the community's year, in a few screens. Each screen can be shared as a picture. With fewer than 5 games, or without an account, it shows the community's year.
+- A new mate puzzle from a game played on ligungi, sent in by a player.
 
 ### Changed
 

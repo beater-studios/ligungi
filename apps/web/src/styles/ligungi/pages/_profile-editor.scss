@@ -113,8 +113,18 @@
     padding: 0;
   }
 
+  // Titles in a grid that wraps, like the emblem's parts, however many the player has.
   .ligungi-choice--row .ligungi-choice__options {
-    flex-wrap: wrap;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    grid-auto-flow: row;
+    gap: 0.5rem;
+  }
+
+  .ligungi-choice--row .ligungi-choice__option {
+    justify-content: flex-start;
+    padding: 0.55rem 0.3rem 0.45rem;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 }
 

@@ -411,7 +411,8 @@
       "lichess": "Chess",
       "lishogi": "Shogi",
       "lidraughts": "Draughts",
-      "libaduk": "Go"
+      "libaduk": "Go",
+      "lixiangqi": "Xiangqi"
     },
     "linksHelp": "They show as icons on your profile. Type only your username on each site; the full address is built for you.",
     "linkAdd": "Add a link",

@@ -18,6 +18,7 @@ export const SITE_NAMES: Readonly<Record<ProfileSite, string>> = {
   lishogi: 'lishogi',
   lidraughts: 'lidraughts',
   libaduk: 'libaduk',
+  lixiangqi: 'lixiangqi',
 };
 
 /**

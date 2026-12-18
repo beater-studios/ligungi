@@ -29,6 +29,13 @@ const GAME_ICONS = {
       <circle cx="17.4" cy="12" r="4.9" fill="none" stroke="currentColor" stroke-width="1.4" />
     </>
   ),
+  // A xiangqi piece: a disc with a ring cut into it.
+  lixiangqi: (
+    <path
+      fill-rule="evenodd"
+      d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 3.3a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 1.2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"
+    />
+  ),
 };
 
 const SOCIAL: Partial<Record<ProfileSite, string>> = SOCIAL_ICONS;

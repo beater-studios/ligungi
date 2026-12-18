@@ -111,16 +111,16 @@ export interface Labels {
 }
 
 export const DEFAULT_LABELS: Labels = {
-  white: 'Branco',
-  black: 'Preto',
-  capture: 'Capturar',
-  stack: 'Empilhar',
-  betray: 'Trair',
-  drop: 'Colocar',
-  select: 'Selecionar',
-  level: 'nível',
-  tower: 'Torre',
-  hand: 'Mão',
+  white: 'White',
+  black: 'Black',
+  capture: 'Capture',
+  stack: 'Stack',
+  betray: 'Betray',
+  drop: 'Drop',
+  select: 'Select',
+  level: 'tier',
+  tower: 'Tower',
+  hand: 'Hand',
 };
 
 export const colorLabel = (color: Color, labels: Labels): string => (color === 'white' ? labels.white : labels.black);

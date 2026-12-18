@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ROLES } from '@ligungi/engine';
-import { ERROR_CODES } from '@ligungi/protocol';
+import { ERROR_CODES, ERROR_MESSAGES } from '@ligungi/protocol';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { renderToString } from 'preact-render-to-string';
@@ -85,6 +85,10 @@ describe('locale files', () => {
 
   it('have an English message for every server error', () => {
     for (const code of ERROR_CODES) expect(ENGLISH.errors[code], code).toBeTruthy();
+  });
+
+  it('send the same English text from the server as the site shows', () => {
+    for (const code of ERROR_CODES) expect(ERROR_MESSAGES[code], code).toBe(ENGLISH.errors[code]);
   });
 
   it('name the pieces apart in every language', async () => {

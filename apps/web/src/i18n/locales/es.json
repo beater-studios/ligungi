@@ -411,7 +411,8 @@
       "lichess": "Ajedrez",
       "lishogi": "Shogi",
       "lidraughts": "Damas",
-      "libaduk": "Go"
+      "libaduk": "Go",
+      "lixiangqi": "Xiangqi"
     },
     "linksHelp": "Aparecen como íconos en tu perfil. Escribe solo tu nombre de usuario en cada sitio; la dirección completa se arma sola.",
     "linkAdd": "Añadir enlace",

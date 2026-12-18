@@ -18,6 +18,8 @@ describe('profile details', () => {
     expect(profileLinkUrl('tiktok', 'gon')).toBe('https://tiktok.com/@gon');
     expect(profileLinkUrl('libaduk', 'Killua')).toBe('https://libaduk.com/profile/Killua');
     expect(profileLinkName('libaduk', 'https://libaduk.com/profile/Killua')).toBe('Killua');
+    expect(profileLinkUrl('lixiangqi', 'Orange')).toBe('https://lixiangqi.com/@/Orange');
+    expect(profileLinkName('lixiangqi', 'https://lixiangqi.com/@/Orange')).toBe('Orange');
     // Another site's address, a path or a query never gets through as a name.
     expect(profileLinkName('youtube', 'https://evil.example/@gon')).toBeNull();
     expect(profileLinkName('x', 'gon/status/1')).toBeNull();

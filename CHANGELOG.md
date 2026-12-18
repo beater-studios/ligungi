@@ -4,6 +4,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Your lixiangqi profile can be linked from yours, next to lichess, lishogi, lidraughts and libaduk.
+
+### Changed
+
+- The server's error messages are in English, the same text the site shows in English. The site still shows each error in your language, as before; this only changes the text sent along with the error code, for anyone using the API directly.
+
+### Fixed
+
+- The title picker in the profile editor wraps onto more lines instead of squeezing every title into one row, which made long names overlap.
+
 ## [0.25.0] - 2026-12-18
 
 ### Added

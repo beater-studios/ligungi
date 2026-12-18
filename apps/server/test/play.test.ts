@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ERROR_MESSAGES,
   EXTRA_TIME_SECONDS,
   type ChallengeView,
   type GameSummary,
@@ -87,9 +88,9 @@ describe('playing online', () => {
     expect(view.players.white.online).toBe(true);
 
     b.send({ t: 'move', game: id, move: firstMove(view), ply: 0 });
-    expect(await b.waitFor((m) => m.t === 'error')).toEqual({ t: 'error', code: 'notYourTurn', message: 'Não é sua vez.' });
+    expect(await b.waitFor((m) => m.t === 'error')).toEqual({ t: 'error', code: 'notYourTurn', message: ERROR_MESSAGES.notYourTurn });
     a.send({ t: 'move', game: id, move: 'a1a9', ply: 0 });
-    expect(await a.waitFor((m) => m.t === 'error' && m.message === 'Lance ilegal.')).toBeTruthy();
+    expect(await a.waitFor((m) => m.t === 'error' && m.code === 'illegalMove')).toBeTruthy();
 
     view = await play(a, b, view);
     expect(view.clock?.running).toBeNull();
@@ -328,7 +329,7 @@ describe('playing online', () => {
     server = await startServer();
     const res = await client().request<{ error: string }>('POST', '/api/seeks', { ...casual, rated: true });
     expect(res.status).toBe(401);
-    expect(res.data.error).toContain('Entre na sua conta');
+    expect(res.data.error).toBe(ERROR_MESSAGES.loginForRated);
     expect((res.data as { code?: string }).code).toBe('loginForRated');
   });
 

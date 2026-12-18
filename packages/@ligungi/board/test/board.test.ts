@@ -117,7 +117,7 @@ describe('Gungiground', () => {
     expect(squareEl('e6').classList.contains('gg-dest-occupied')).toBe(true);
     click('e6');
     const buttons = [...root.querySelectorAll('.gg-chooser button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(['取Capturar', '付Empilhar']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['取Capture', '付Stack']);
     press(buttons[1]!);
     expect(played.map(moveToString)).toEqual(['e5e6=']);
     expect(squareEl('e6').querySelector('.gg-height')?.textContent).toBe('2');
@@ -144,7 +144,7 @@ describe('Gungiground', () => {
     click('e5');
     click('f6');
     const labels = [...root.querySelectorAll('.gg-chooser button')].map((b) => b.textContent);
-    expect(labels).toContain('返Trair');
+    expect(labels).toContain('返Betray');
   });
 
   it('names the pieces each betrayal turns when a square offers several', () => {
@@ -152,7 +152,7 @@ describe('Gungiground', () => {
     click('e5');
     click('f6');
     const labels = [...root.querySelectorAll('.gg-chooser button')].map((b) => b.textContent);
-    expect(labels).toEqual(expect.arrayContaining(['返Trair: Soldier', '返Trair: Knight', '返Trair: Soldier + Knight']));
+    expect(labels).toEqual(expect.arrayContaining(['返Betray: Soldier', '返Betray: Knight', '返Betray: Soldier + Knight']));
   });
 
   it('drops a piece from the hand', () => {
@@ -178,7 +178,7 @@ describe('Gungiground', () => {
     const inspector = root.querySelector('.gg-inspector')!;
     expect(inspector.hasAttribute('hidden')).toBe(false);
     expect([...inspector.querySelectorAll('.gg-name')].map((n) => n.textContent)).toEqual(['Soldier', 'Soldier']);
-    expect([...inspector.querySelectorAll('.gg-level')].map((n) => n.textContent)).toEqual(['nível 2', 'nível 1']);
+    expect([...inspector.querySelectorAll('.gg-level')].map((n) => n.textContent)).toEqual(['tier 2', 'tier 1']);
   });
 
   it('shows the tower of the selected piece only when asked to, for touch screens', () => {
@@ -268,12 +268,12 @@ describe('Gungiground', () => {
     click('e5');
     click('e6');
     const buttons = [...root.querySelectorAll('.gg-chooser button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(['付Empilhar', '選Selecionar']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['付Stack', '選Select']);
     press(buttons[1]!);
     expect(played).toEqual([]);
     expect(squareEl('e6').classList.contains('gg-selected')).toBe(true);
     click('e5');
-    expect(root.querySelector('.gg-chooser button')?.textContent).toBe('付Empilhar');
+    expect(root.querySelector('.gg-chooser button')?.textContent).toBe('付Stack');
   });
 
   it('queues a premove while the opponent is thinking and cancels it on an empty click', () => {
@@ -384,7 +384,7 @@ describe('Gungiground', () => {
       click('e5');
       click('f6');
       const labels = [...root.querySelectorAll('.gg-chooser button')].map((b) => b.textContent);
-      expect(labels).toEqual(expect.arrayContaining(['返Trair: nível 1', '返Trair: nível 2', '返Trair: nível 1 + nível 2']));
+      expect(labels).toEqual(expect.arrayContaining(['返Betray: tier 1', '返Betray: tier 2', '返Betray: tier 1 + tier 2']));
     });
   });
 });

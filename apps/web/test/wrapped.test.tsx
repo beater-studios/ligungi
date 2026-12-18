@@ -32,6 +32,9 @@ const player = (overrides: Partial<WrappedPlayer> = {}): WrappedPlayer => ({
     ['2026-12-12', 18],
   ],
   bestStreak: 6,
+  time: 5 * 3_600_000,
+  squares: 820,
+  sources: { arena: 4, scheduled: 1, correspondence: 3, other: 38 },
   pieces: [
     { role: 'lieutenant', moves: 106 },
     { role: 'general', moves: 74 },
@@ -47,7 +50,14 @@ const player = (overrides: Partial<WrappedPlayer> = {}): WrappedPlayer => ({
     color: 'black',
   },
   rival: { person: { user: BOB, look }, games: 17, wins: 12, draws: 2, losses: 3 },
-  opponents: { count: 9, some: [{ user: BOB, look }] },
+  opponents: {
+    count: 9,
+    some: [{ user: BOB, look }],
+    top: [
+      { person: { user: BOB, look }, games: 17 },
+      { person: { user: { id: 'carol-id', name: 'carol' }, look }, games: 6 },
+    ],
+  },
   style: {
     towers: 63,
     betrayals: 4,
@@ -62,7 +72,7 @@ const player = (overrides: Partial<WrappedPlayer> = {}): WrappedPlayer => ({
     },
   },
   profile: { archetype: 'traitor', also: ['owl'] },
-  training: { puzzles: 107, lessons: 68, puzzleRating: [1160, 1250, 1399, 1380] },
+  training: { tried: 140, puzzles: 107, votes: 12, lessons: 68, puzzleRating: [1160, 1250, 1399, 1380] },
   arena: { played: 1, best: { id: 'arena001', rank: 4, startsAt: Date.UTC(2026, 11, 19, 18), games: 4 } },
   achievements: ['traitor', 'snowman'],
   milestones: ['pioneer', 'seasonZero'],
@@ -85,19 +95,39 @@ describe('the year in review', () => {
     expect(slideIds()).toEqual([
       'is-intro',
       'is-games',
+      'is-share',
+      'is-time',
+      'is-distance',
       'is-piece',
       'is-best',
       'is-rival',
+      'is-sources',
       'is-style',
       'is-profile',
+      'is-puzzles',
       'is-training',
       'is-achievements',
       'is-community',
+      'is-values',
+      'is-support',
       'is-card',
     ]);
     expect(current().textContent).toContain('alice');
     await act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
-    expect(current().textContent).toContain('46');
+    expect(current().classList).toContain('is-games');
+    // Away from the screen shown, the numbers stand at their value.
+    const slide = (id: string) => find(`.ligungi-wrapped__slide.is-${id}`).textContent;
+    expect(slide('share')).toContain('46 of the 1,234 games between players in 2026 were yours');
+    expect(slide('share')).toContain('That is 1 in every 27 games.');
+    expect(slide('time')).toContain('5:00:00');
+    expect(slide('time')).toContain('Enough for a whole 3-hour Arena');
+    expect(slide('distance')).toContain('25meters');
+    expect(slide('distance')).toContain('That is 22 laps around the edge of the board');
+    expect(slide('rival')).toContain('2carol6 games');
+    expect(slide('sources')).toContain('38Open games and challenges');
+    expect(slide('puzzles')).toContain('107 solved at the first try');
+    expect(slide('puzzles')).toContain('Thank you for your 12 votes on puzzles');
+    expect(find<HTMLAnchorElement>('.is-support a').href).toContain('ko-fi.com');
     await act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })));
     expect(current().classList).toContain('is-intro');
     // Every screen is in the page, only the current one for assistive technology.
@@ -108,7 +138,7 @@ describe('the year in review', () => {
     expect(text).toContain('Arena of December 19');
     expect(text).toContain('Milestones, only in 2026');
     expect(text).toContain('Players from 3 countries');
-    expect(findAll('.ligungi-wrapped__slide[aria-hidden="true"]')).toHaveLength(10);
+    expect(findAll('.ligungi-wrapped__slide[aria-hidden="true"]')).toHaveLength(17);
   });
 
   it('moves on by itself, pauses, and closes', async () => {
@@ -120,7 +150,7 @@ describe('the year in review', () => {
     await act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })));
     expect(bar().classList).toContain('is-paused');
     await click(findAll<HTMLButtonElement>('.ligungi-wrapped__nav')[1]);
-    expect(current().classList).toContain('is-piece');
+    expect(current().classList).toContain('is-share');
     await act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     await settle();
     expect(document.querySelector('.ligungi-wrapped')).toBeNull();
@@ -135,7 +165,10 @@ describe('the year in review', () => {
           mates: null,
           bestWin: null,
           rival: null,
-          training: { puzzles: 0, lessons: 0, puzzleRating: [] },
+          time: 0,
+          squares: 0,
+          sources: { arena: 0, scheduled: 0, correspondence: 0, other: 46 },
+          training: { tried: 0, puzzles: 0, votes: 0, lessons: 0, puzzleRating: [] },
           arena: { played: 0, best: null },
           achievements: [],
           milestones: [],
@@ -144,7 +177,18 @@ describe('the year in review', () => {
       }),
     );
     await openSite('/wrapped', { account: ALICE });
-    expect(slideIds()).toEqual(['is-intro', 'is-games', 'is-rival', 'is-style', 'is-profile', 'is-community', 'is-card']);
+    expect(slideIds()).toEqual([
+      'is-intro',
+      'is-games',
+      'is-share',
+      'is-rival',
+      'is-style',
+      'is-profile',
+      'is-community',
+      'is-values',
+      'is-support',
+      'is-card',
+    ]);
     expect(pageText()).toContain('You met 9 different players, none more than 2 times.');
     expect(pageText()).toContain('The All-rounder');
   });
@@ -219,14 +263,14 @@ describe('the year in review', () => {
   it('asks a player with few games for more, and shows the community', async () => {
     server.get('/api/wrapped', view({ short: { games: 3 } }));
     await openSite('/wrapped', { account: ALICE });
-    expect(slideIds()).toEqual(['is-short', 'is-community']);
+    expect(slideIds()).toEqual(['is-short', 'is-community', 'is-values', 'is-support']);
     expect(pageText()).toContain('A year in review needs 5 games against other players. In 2026 you played 3.');
   });
 
   it('shows a visitor the community, then invites them in', async () => {
     server.get('/api/wrapped', view());
     await openSite('/wrapped');
-    expect(slideIds()).toEqual(['is-community', 'is-guest']);
+    expect(slideIds()).toEqual(['is-community', 'is-values', 'is-support', 'is-guest']);
     expect(pageText()).toContain('Your 2027 starts here');
   });
 

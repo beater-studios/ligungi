@@ -3,11 +3,10 @@
 
 import { WRAPPED } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useMediaQuery } from '../core/useMediaQuery.ts';
 import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { captureSlide, shareFiles, SLIDE } from './capture.ts';
-import type { Slide } from './slides.tsx';
+import { COUNT_MS, Drift, SlideNow, type Slide } from './slides.tsx';
 
 /** How long a screen stays before the next one, unless paused. */
 const SLIDE_MS = 9000;
@@ -28,15 +27,14 @@ const useFit = (): number => {
 
 /**
  * The year in review as a story: one screen at a time, moving on by itself, with the arrows, a tap or a click; held
- * down or with Space it pauses, and it never moves by itself for whoever prefers less motion. Each screen can be shared
- * as a picture, and from the last one all of them.
+ * down or with Space it pauses. It moves the same with reduced motion: a year in review is meant to be watched, and it
+ * can be paused at any time. Each screen can be shared as a picture, and from the last one all of them.
  */
 export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: () => void }) => {
   const t = useT();
   const w = t.wrapped;
-  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(still);
+  const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const scale = useFit();
@@ -50,9 +48,6 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
     setFailed(false);
     setIndex(Math.max(0, Math.min(last, to)));
   };
-  useEffect(() => {
-    if (still) setPaused(true);
-  }, [still]);
   useEffect(() => {
     root.current?.focus();
     const overflow = document.documentElement.style.overflow;
@@ -87,18 +82,22 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
   // The picture of a screen is made while it is read, so sharing it is at once: phones only open the share sheet right
   // after the tap.
   // On the last screen the ones skipped too fast are made too, one at a time, for "share all".
+  // It waits for the numbers to count up.
   useEffect(() => {
     let stop = false;
     const timer = setTimeout(async () => {
-      await picture(index);
+      if (shareable(index)) await picture(index);
       if (index !== last) return;
-      for (let i = 0; i < last && !stop; i++) await picture(i);
-    }, 900);
+      for (let i = 0; i < last && !stop; i++) if (shareable(i)) await picture(i);
+    }, COUNT_MS + 500);
     return () => {
       stop = true;
       clearTimeout(timer);
     };
   }, [index]);
+
+  const shareable = (i: number) => slides[i]?.share !== false;
+  const shareableCount = slides.filter((_, i) => shareable(i)).length;
 
   const share = async (all: boolean) => {
     // The screen stays put under the share sheet.
@@ -106,7 +105,7 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
     setBusy(true);
     setFailed(false);
     try {
-      const wanted = all ? slides.map((_, i) => i) : [index];
+      const wanted = all ? slides.flatMap((_, i) => (shareable(i) ? [i] : [])) : [index];
       const blobs = await Promise.all(wanted.map(picture));
       const files = blobs.flatMap((blob, i) =>
         blob
@@ -131,13 +130,13 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
   };
   const onPointerCancel = () => {
     pressed.current = 0;
-    if (!still) setPaused(false);
+    setPaused(false);
   };
   const onPointerUp = (event: PointerEvent) => {
     if (!pressed.current) return;
     const held = Date.now() - pressed.current;
     pressed.current = 0;
-    if (!still) setPaused(false);
+    setPaused(false);
     if (held >= HOLD_MS) return;
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
     go(event.clientX - box.left < box.width / 3 ? index - 1 : index + 1);
@@ -166,7 +165,7 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
               <b
                 key={index}
                 class={paused ? 'is-paused' : undefined}
-                style={{ animationDuration: `${SLIDE_MS}ms` }}
+                style={{ '--wrapped-slide-ms': `${SLIDE_MS}ms` }}
                 onAnimationEnd={() => (index < last ? go(index + 1) : setPaused(true))}
               />
             )}
@@ -191,10 +190,11 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
                 aria-hidden={offset === 0 ? undefined : 'true'}
                 inert={offset !== 0}
               >
+                <Drift seed={i + 1} />
                 <p class="ligungi-wrapped__brand">
                   ligungi<span>.org</span> · {w.title(WRAPPED.year)}
                 </p>
-                {slide.body}
+                <SlideNow.Provider value={offset === 0}>{slide.body}</SlideNow.Provider>
               </div>
             );
           })}
@@ -220,10 +220,12 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
         <button type="button" class="button button-empty" {...(paused ? { 'data-icon': icons.PlayTriangle } : {})} onClick={() => setPaused(!paused)}>
           {paused ? w.resume : w.pause}
         </button>
-        <button type="button" class="button" data-icon={icons.Download} disabled={busy} onClick={() => void share(false)}>
-          {busy ? w.sharing : w.share}
-        </button>
-        {index === last && slides.length > 1 && (
+        {shareable(index) && (
+          <button type="button" class="button" data-icon={icons.Download} disabled={busy} onClick={() => void share(false)}>
+            {busy ? w.sharing : w.share}
+          </button>
+        )}
+        {index === last && shareableCount > 1 && (
           <button type="button" class="button button-empty" disabled={busy} onClick={() => void share(true)}>
             {w.shareAll}
           </button>

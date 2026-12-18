@@ -63,6 +63,21 @@ describe('Pioneer', () => {
     expect(await milestones(ana!)).toEqual([]);
   });
 
+  it('lets its holder wear its title and its symbol', async () => {
+    const created = Date.UTC(2026, 11, 20, 8);
+    const { server, clock, players } = await setUp(['ana', 'bia'], created);
+    const [ana] = players;
+    store(server, 'ana', 'bia', created + 2 * HOUR);
+    clock.now = Date.UTC(2027, 5, 1);
+    expect((await milestones(ana!)).map(({ id }) => id)).toEqual(['pioneer']);
+    const emblem = { symbol: 'sprout', color: 'sand', pattern: 'plain', frame: 'plain' };
+    const saved = await ana!.request<AccountLook>('POST', '/api/account/look', { emblem, title: 'pioneer' });
+    expect(saved.status).toBe(200);
+    expect(saved.data).toMatchObject({ emblem, title: 'pioneer' });
+    // Nobody wears a milestone they do not have.
+    expect((await players[1]!.request('POST', '/api/account/look', { emblem: null, title: 'pioneer' })).data).toMatchObject({ code: 'lookLocked' });
+  });
+
   it('does not go to an account from 2027', async () => {
     const { server, clock, players } = await setUp(['ana', 'bia'], Date.UTC(2027, 0, 1));
     store(server, 'ana', 'bia', Date.UTC(2027, 0, 2));

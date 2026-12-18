@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { toFen, topOf, type Color, type Move, type Position, type Role } from '@ligungi/engine';
+import { fileOf, rankOf, toFen, topOf, type Color, type Move, type Position, type Role } from '@ligungi/engine';
 import {
   ARCHETYPE_TRAIT,
   ARCHETYPES,
@@ -9,6 +9,7 @@ import {
   deletedRef,
   MILESTONE_ACHIEVEMENTS,
   RIVAL_MIN_GAMES,
+  TOP_OPPONENTS,
   speedOf,
   STYLE_TRAITS,
   toCountry,
@@ -42,7 +43,7 @@ const COUNTED = `status = 'ended' and voided = 0 and ${seat('white')} and ${seat
 /** How long the pass over every game of the year is kept while the year is still going (the moderators' preview). */
 const CACHE_MS = 10 * 60_000;
 /** The shape of a kept year in review; one kept with another is made again. */
-const SNAPSHOT_VERSION = 1;
+const SNAPSHOT_VERSION = 2;
 const PUZZLE_POINTS = 40;
 const SOME_OPPONENTS = 9;
 
@@ -58,6 +59,8 @@ interface PlayerStats {
   towers: number;
   length: number;
   fast: number;
+  /** How far the player's pieces moved on the board, in squares. */
+  squares: number;
   moved: Partial<Record<Role, number>>;
   mates: Partial<Record<Role, number>>;
 }
@@ -82,7 +85,11 @@ interface YearPass {
 type Snapshot = Omit<WrappedPlayer, 'person' | 'bestWin' | 'rival' | 'opponents'> & {
   readonly bestWin: (Omit<NonNullable<WrappedPlayer['bestWin']>, 'opponent'> & { readonly opponent: string | null }) | null;
   readonly rival: (WrappedRecord & { readonly person: string; readonly games: number }) | null;
-  readonly opponents: { readonly count: number; readonly some: readonly string[] };
+  readonly opponents: {
+    readonly count: number;
+    readonly some: readonly string[];
+    readonly top: ReadonlyArray<{ readonly person: string; readonly games: number }>;
+  };
 };
 
 const emptyStats = (): PlayerStats => ({
@@ -94,6 +101,7 @@ const emptyStats = (): PlayerStats => ({
   towers: 0,
   length: 0,
   fast: 0,
+  squares: 0,
   moved: {},
   mates: {},
 });
@@ -290,6 +298,7 @@ export class Wrapped {
           if (move.action === 'capture') player.captures++;
           if (move.action === 'stack' && position.board[move.to]!.length === 2) player.towers++;
           if (move.betray?.length) player.betrayals++;
+          player.squares += Math.hypot(fileOf(move.to) - fileOf(move.from), rankOf(move.to) - rankOf(move.from));
           const role = roleOf(position, move);
           if (role) add(player.moved, role);
         }
@@ -371,7 +380,11 @@ export class Wrapped {
       person: this.#person(userId, 'self'),
       bestWin: bestWin && { ...bestWin, opponent: this.#person(bestWin.opponent, 'best') },
       rival: rival && { ...rival, person: this.#person(rival.person, 'rival') },
-      opponents: { count: opponents.count, some: opponents.some.map((id, i) => this.#person(id, String(i))) },
+      opponents: {
+        count: opponents.count,
+        some: opponents.some.map((id, i) => this.#person(id, String(i))),
+        top: opponents.top.map(({ person, games }, i) => ({ person: this.#person(person, `top${i}`), games })),
+      },
     };
   }
 
@@ -411,6 +424,15 @@ export class Wrapped {
     let streak = 0;
     let bestStreak = 0;
     let night = 0;
+    let time = 0;
+    const sources = { arena: 0, scheduled: 0, correspondence: 0, other: 0 };
+    const scheduledGames = new Set(
+      (
+        this.#db.prepare('select game_id from scheduled_games where game_id is not null and (creator_id = ?1 or opponent_id = ?1)').all(userId) as Array<{
+          game_id: string;
+        }>
+      ).map(({ game_id }) => game_id),
+    );
     const days = new Map<string, number>();
     const opponents = new Map<string, { games: number; wins: number; draws: number; losses: number; last: number }>();
     let best: { row: Row; color: Color; rating: number; established: boolean } | null = null;
@@ -423,6 +445,11 @@ export class Wrapped {
       streak = result === 'wins' ? streak + 1 : 0;
       bestStreak = Math.max(bestStreak, streak);
       const ended = row.ended_at!;
+      if (row.clock_initial !== null) time += Math.max(0, ended - row.created_at);
+      if (row.arena_id) sources.arena++;
+      else if (scheduledGames.has(row.id)) sources.scheduled++;
+      else if (row.days_per_move !== null) sources.correspondence++;
+      else sources.other++;
       days.set(clock.day(ended), (days.get(clock.day(ended)) ?? 0) + 1);
       const hour = clock.hour(ended);
       if (hour >= 22 || hour < 5) night++;
@@ -478,6 +505,16 @@ export class Wrapped {
         .prepare(`select count(*) as n from puzzle_attempts where user_id = ? and win = 1 and ${inYear}`)
         .get(userId, WRAPPED.yearStart, WRAPPED.yearEnd) as { n: number }
     ).n;
+    const tried = (
+      this.#db.prepare(`select count(*) as n from puzzle_attempts where user_id = ? and ${inYear}`).get(userId, WRAPPED.yearStart, WRAPPED.yearEnd) as {
+        n: number;
+      }
+    ).n;
+    const votes = (
+      this.#db
+        .prepare('select count(*) as n from puzzle_votes where user_id = ? and voted_at >= ? and voted_at < ?')
+        .get(userId, WRAPPED.yearStart, WRAPPED.yearEnd) as { n: number }
+    ).n;
     const lessons = (
       this.#db
         .prepare('select count(*) as n from lesson_progress where user_id = ? and updated_at >= ? and updated_at < ?')
@@ -518,6 +555,9 @@ export class Wrapped {
       games: { total: rows.length, rated, casual: rows.length - rated, ...record },
       days: [...days.entries()].sort((a, b) => a[0].localeCompare(b[0])),
       bestStreak,
+      time,
+      squares: Math.round(stats.squares * 10) / 10,
+      sources,
       pieces,
       mates: mate,
       bestWin,
@@ -530,7 +570,11 @@ export class Wrapped {
             losses: rivalEntry[1].losses,
           }
         : null,
-      opponents: { count: opponents.size, some: ranked.slice(0, SOME_OPPONENTS).map(([id]) => id) },
+      opponents: {
+        count: opponents.size,
+        some: ranked.slice(0, SOME_OPPONENTS).map(([id]) => id),
+        top: ranked.slice(0, TOP_OPPONENTS).map(([id, met]) => ({ person: id, games: met.games })),
+      },
       style: {
         towers: stats.towers,
         betrayals: stats.betrayals,
@@ -539,7 +583,7 @@ export class Wrapped {
         ) as WrappedPlayer['style']['traits'],
       },
       profile,
-      training: { puzzles, lessons, puzzleRating: thin(puzzleRating) },
+      training: { tried, puzzles, votes, lessons, puzzleRating: thin(puzzleRating) },
       arena: {
         played: arenas.length,
         best: bestArena ? { id: bestArena.id, rank: bestArena.rank!, startsAt: bestArena.startsAt, games: bestArena.games } : null,

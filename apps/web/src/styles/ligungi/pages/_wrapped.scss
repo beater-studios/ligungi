@@ -169,6 +169,27 @@
   &.is-short {
     --wrapped-bg: radial-gradient(circle at 50% 30%, #3a3a3a, #121212 70%);
   }
+  &.is-share {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #2c2a6b, #0f0e22 70%);
+  }
+  &.is-time {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #0f4a55, #081a1e 70%);
+  }
+  &.is-distance {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #4f3a14, #16110a 70%);
+  }
+  &.is-puzzles {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #1f4d24, #0b170c 70%);
+  }
+  &.is-sources {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #12455a, #0a161c 70%);
+  }
+  &.is-values {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #134540, #081614 70%);
+  }
+  &.is-support {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #5a2a3a, #1a0d12 70%);
+  }
   &.is-builder {
     --wrapped-bg: radial-gradient(circle at 50% 35%, #5a4420, #17120a 72%);
     --wrapped-accent: #e6be78;
@@ -342,18 +363,19 @@
     background: #14251f;
   }
 
-  b,
-  span {
+  // Direct children only: the number inside holds spans of its own (the one counting up, and the one read aloud).
+  > b,
+  > span {
     position: relative;
   }
 
-  b {
+  > b {
     font-size: 42px;
     font-weight: 800;
     line-height: 1;
   }
 
-  span {
+  > span {
     font-size: 12px;
     color: var(--wrapped-dim);
   }
@@ -610,7 +632,22 @@
 }
 
 .ligungi-wrapped__glow {
+  position: relative;
   filter: drop-shadow(0 0 28px var(--wrapped-accent));
+
+  > :not(.ligungi-wrapped__rays) {
+    position: relative;
+  }
+}
+
+// Light turning slowly behind the profile's picture.
+.ligungi-wrapped__rays {
+  position: absolute;
+  inset: -70px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.1) 0 8deg, transparent 8deg 20deg);
+  mask: radial-gradient(closest-side, #000 35%, transparent 100%);
+  pointer-events: none;
 }
 
 .ligungi-wrapped__others {
@@ -642,6 +679,7 @@
     fill: none;
     stroke: #8ec5ff;
     stroke-width: 2.5;
+    stroke-dasharray: 1;
     stroke-linejoin: round;
   }
 
@@ -757,6 +795,8 @@
 }
 
 .ligungi-wrapped__card {
+  position: relative;
+  overflow: hidden;
   margin: auto 0;
   display: flex;
   flex-direction: column;
@@ -810,16 +850,21 @@
   top: 50%;
   width: 48px;
   height: 48px;
+  padding: 0;
   border-radius: 50%;
   border: 0;
+  display: grid;
+  place-items: center;
   background: rgba(255, 255, 255, 0.14);
   color: var(--wrapped-ink);
   font-size: 18px;
+  line-height: 1;
   transform: translateY(-50%);
   cursor: pointer;
 
   &::before {
     content: attr(data-icon);
+    display: block;
     font-family: lichess;
   }
 
@@ -866,17 +911,12 @@
     height: 100%;
     background: #fff;
     transform-origin: left;
-    animation: ligungi-wrapped-progress linear forwards;
+    // lila turns every animation off for reduced motion (`animation: none !important` on every element); the year in
+    // review moves all the same, so its animations win over that.
+    animation: ligungi-wrapped-progress var(--wrapped-slide-ms) linear forwards !important;
 
     &.is-paused {
-      animation-play-state: paused;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    b {
-      animation: none;
-      width: 100%;
+      animation-play-state: paused !important;
     }
   }
 }
@@ -945,4 +985,590 @@
 .ligungi-wrapped.is-achievements,
 .ligungi-wrapped.is-profile {
   --wrapped-glow: radial-gradient(circle at 50% 30%, #2e2a4f, #12111f 70%);
+}
+
+.ligungi-wrapped.is-share {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #2c2a6b, #0f0e22 70%);
+}
+.ligungi-wrapped.is-time,
+.ligungi-wrapped.is-sources {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #0f4a55, #081a1e 70%);
+}
+.ligungi-wrapped.is-distance {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #4f3a14, #16110a 70%);
+}
+.ligungi-wrapped.is-puzzles,
+.ligungi-wrapped.is-values {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #1f4d24, #0b170c 70%);
+}
+.ligungi-wrapped.is-support {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #5a2a3a, #1a0d12 70%);
+}
+
+// The screens taken from lichess's recap: a big number, and a picture of it.
+.ligungi-wrapped__mega {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  &.is-small {
+    font-size: 52px;
+  }
+}
+
+.ligungi-wrapped__clock {
+  padding: 10px 18px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ligungi-wrapped__dotfield {
+  display: grid;
+  grid-template-columns: repeat(10, 14px);
+  gap: 6px;
+
+  i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  i.is-on {
+    background: var(--wrapped-gold);
+  }
+}
+
+.ligungi-wrapped__trail {
+  width: 110px;
+  height: 110px;
+
+  .is-grid {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.16);
+    stroke-width: 1;
+  }
+
+  .is-path {
+    fill: none;
+    stroke: var(--wrapped-gold);
+    stroke-width: 3;
+    stroke-dasharray: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  circle {
+    fill: var(--wrapped-gold);
+  }
+}
+
+.ligungi-wrapped__mosaic {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 3px;
+  width: min(100%, calc(var(--cols) * 15px));
+
+  i {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  i.is-win {
+    background: var(--wrapped-win);
+  }
+}
+
+.ligungi-wrapped__legend i {
+  &.is-first {
+    background: var(--wrapped-win);
+  }
+  &.is-later {
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+.ligungi-wrapped__rivals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 16px 26px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    text-align: left;
+
+    > span:first-child {
+      color: var(--wrapped-dim);
+      font-weight: 700;
+    }
+  }
+
+  b {
+    color: var(--wrapped-dim);
+    font-weight: 600;
+  }
+}
+
+.ligungi-wrapped__bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+
+  div {
+    width: var(--size);
+    height: var(--size);
+    padding: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.08);
+    text-align: center;
+  }
+
+  b {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  span {
+    font-size: 11.5px;
+    line-height: 1.2;
+    color: var(--wrapped-dim);
+  }
+
+  .is-other {
+    background: rgba(123, 201, 111, 0.16);
+  }
+  .is-arena {
+    background: rgba(243, 205, 91, 0.18);
+  }
+  .is-correspondence {
+    background: rgba(142, 197, 255, 0.16);
+  }
+  .is-scheduled {
+    background: rgba(201, 166, 255, 0.16);
+  }
+}
+
+.ligungi-wrapped__zeros {
+  display: flex;
+  gap: 22px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  b {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--wrapped-win);
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--wrapped-dim);
+  }
+}
+
+.ligungi-wrapped__fireworks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  span:nth-child(1) {
+    left: 20%;
+    top: 16%;
+    --delay: 0.4s;
+  }
+
+  span:nth-child(2) {
+    left: 80%;
+    top: 12%;
+    --delay: 0.9s;
+  }
+
+  span:nth-child(3) {
+    left: 62%;
+    top: 32%;
+    --delay: 1.4s;
+  }
+
+  i {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--wrapped-gold);
+    opacity: 0;
+  }
+
+  span:nth-child(2) i {
+    background: #f07864;
+  }
+
+  span:nth-child(3) i {
+    background: #8cc8ff;
+  }
+}
+
+// The kanji of the pieces drifting behind every screen.
+.ligungi-wrapped__drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    font-size: var(--s);
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    opacity: 0.06;
+    transform: rotate(var(--r));
+  }
+}
+
+// The player's emblem on the first screen, with pieces going round it.
+.ligungi-wrapped__hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 44px 0;
+
+  > :not(.ligungi-wrapped__orbit) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.ligungi-wrapped__orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+
+  // Each piece sits on the circle at its angle, and turns back by as much, to stay upright.
+  > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: rotate(var(--a)) translateX(114px) rotate(calc(-1 * var(--a)));
+  }
+
+  > span > span {
+    display: block;
+    margin: -13px 0 0 -13px;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  }
+}
+
+// The screen shown comes in moving: once, as it opens, and from the look it ends with, so the other screens and the
+// pictures see it still; and some things keep moving while it is shown. All of it runs with reduced motion too (over
+// lila's `animation: none !important`).
+.ligungi-wrapped__slide.is-current {
+  animation: wrapped-enter 0.45s ease-out both !important;
+
+  .ligungi-wrapped__center > *,
+  .ligungi-wrapped__card > * {
+    animation: wrapped-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--n, 0) * 90ms + 0.1s) both !important;
+  }
+
+  @for $n from 1 through 12 {
+    .ligungi-wrapped__center > :nth-child(#{$n}),
+    .ligungi-wrapped__card > :nth-child(#{$n}) {
+      --n: #{$n};
+    }
+  }
+
+  .ligungi-wrapped__center > .ligungi-wrapped__rings,
+  .ligungi-wrapped__center > .ligungi-wrapped__fireworks,
+  .ligungi-wrapped__card > .ligungi-wrapped__fireworks {
+    animation: none !important;
+  }
+
+  .ligungi-wrapped__card {
+    animation: wrapped-card 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+
+    &::after {
+      animation: wrapped-shine 1.4s ease-in-out 0.9s both !important;
+    }
+  }
+
+  .ligungi-wrapped__fireworks i {
+    animation: wrapped-burst 1.6s ease-out var(--delay) 2 !important;
+  }
+
+  .ligungi-wrapped__donut {
+    animation: wrapped-spin 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both !important;
+  }
+
+  .ligungi-wrapped__days i {
+    transform-origin: bottom;
+    animation: wrapped-grow-y 0.6s ease-out calc(var(--i) * 25ms + 0.5s) both !important;
+  }
+
+  .ligungi-wrapped__bars i,
+  .ligungi-wrapped__trait i {
+    animation: wrapped-grow-x 0.8s ease-out calc(var(--i) * 140ms + 0.5s) both !important;
+  }
+
+  .ligungi-wrapped__h2h {
+    animation: wrapped-grow-x 0.9s ease-out 0.7s both !important;
+  }
+
+  .ligungi-wrapped__vs > :first-child {
+    animation: wrapped-from-left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both !important;
+  }
+
+  .ligungi-wrapped__vs > :last-child {
+    animation: wrapped-from-right 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both !important;
+  }
+
+  .ligungi-wrapped__vs > span {
+    animation: wrapped-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.8s both !important;
+  }
+
+  .ligungi-wrapped__rivals li {
+    animation: wrapped-rise 0.5s ease-out 1.1s both !important;
+  }
+
+  @for $n from 2 through 4 {
+    .ligungi-wrapped__rivals li:nth-child(#{$n}) {
+      animation-delay: #{1.1 + ($n - 1) * 0.12}s !important;
+    }
+  }
+
+  .ligungi-wrapped__spark polyline,
+  .ligungi-wrapped__trail .is-path {
+    animation: wrapped-draw 1.4s ease-out 0.5s both !important;
+  }
+
+  .ligungi-wrapped__spark circle,
+  .ligungi-wrapped__trail circle {
+    animation: wrapped-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1.8s both !important;
+  }
+
+  .ligungi-wrapped__glow > :not(.ligungi-wrapped__rays) {
+    animation: wrapped-reveal 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.2s both !important;
+  }
+
+  .ligungi-wrapped__grid li,
+  .ligungi-wrapped__flags li {
+    animation: wrapped-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 70ms + 0.5s) both !important;
+  }
+
+  .ligungi-wrapped__dotfield i.is-on {
+    animation: wrapped-pop 0.4s ease-out calc(var(--i) * 15ms + 0.3s) both !important;
+  }
+
+  .ligungi-wrapped__mosaic i {
+    animation: wrapped-pop 0.3s ease-out calc(var(--i) * 6ms + 0.2s) both !important;
+  }
+
+  .ligungi-wrapped__zeros div,
+  .ligungi-wrapped__bubbles div {
+    animation: wrapped-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s both !important;
+  }
+
+  @for $n from 2 through 4 {
+    .ligungi-wrapped__zeros div:nth-child(#{$n}),
+    .ligungi-wrapped__bubbles div:nth-child(#{$n}) {
+      animation-delay: #{0.3 + ($n - 1) * 0.2}s !important;
+    }
+  }
+
+  // What keeps moving while the screen is shown.
+  .ligungi-wrapped__drift span {
+    animation: wrapped-drift var(--d) ease-in-out var(--delay) infinite alternate !important;
+  }
+
+  .ligungi-wrapped__orbit {
+    animation: wrapped-turn 30s linear infinite !important;
+  }
+
+  .ligungi-wrapped__orbit > span > span {
+    animation: wrapped-turn 30s linear infinite reverse !important;
+  }
+
+  .ligungi-wrapped__rays {
+    animation: wrapped-turn 40s linear infinite !important;
+  }
+
+  .ligungi-wrapped__clock {
+    animation: wrapped-glow 2.4s ease-in-out 1.2s infinite alternate !important;
+  }
+}
+
+// On the final card the third burst would fall on the player's name.
+.ligungi-wrapped__card .ligungi-wrapped__fireworks span:nth-child(3) {
+  display: none;
+}
+
+// The light that crosses the final card once.
+.ligungi-wrapped__card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+@keyframes wrapped-enter {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@keyframes wrapped-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes wrapped-card {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateX(18deg) translateY(30px) scale(0.92);
+  }
+}
+
+@keyframes wrapped-shine {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes wrapped-grow-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes wrapped-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes wrapped-from-left {
+  from {
+    opacity: 0;
+    translate: -70px 0;
+    rotate: -12deg;
+  }
+}
+
+@keyframes wrapped-from-right {
+  from {
+    opacity: 0;
+    translate: 70px 0;
+    rotate: 12deg;
+  }
+}
+
+@keyframes wrapped-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wrapped-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+}
+
+@keyframes wrapped-drift {
+  to {
+    transform: translate(16px, -34px) rotate(calc(var(--r) + 18deg));
+  }
+}
+
+@keyframes wrapped-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wrapped-glow {
+  to {
+    box-shadow: 0 0 34px rgba(142, 197, 255, 0.35);
+  }
+}
+
+@keyframes wrapped-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-46px) scale(1);
+  }
+}
+
+@keyframes wrapped-spin {
+  from {
+    opacity: 0.2;
+    transform: rotate(-120deg) scale(0.7);
+  }
+}
+
+@keyframes wrapped-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
 }

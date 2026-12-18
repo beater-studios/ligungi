@@ -151,6 +151,8 @@ const draw = async (svg: string): Promise<Blob | null> => {
 export const captureSlide = async (slide: HTMLElement): Promise<Blob | null> => {
   await document.fonts?.ready;
   const clone = slide.cloneNode(true) as HTMLElement;
+  // The animations of the screen shown are tied to `is-current`; the picture shows how the screen ends.
+  clone.classList.remove('is-current', 'is-side');
   clone.removeAttribute('hidden');
   clone.removeAttribute('inert');
   clone.removeAttribute('aria-hidden');
@@ -165,6 +167,9 @@ export const captureSlide = async (slide: HTMLElement): Promise<Blob | null> => 
   for (const property of ['font-family', 'font-size', 'line-height', 'color', 'letter-spacing', 'font-weight'])
     clone.style.setProperty(property, inherited.getPropertyValue(property));
   for (const skipped of clone.querySelectorAll('[data-capture="skip"]')) skipped.remove();
+  // A number shared while it counts up shows its value, not the step it was at.
+  for (const step of clone.querySelectorAll('[data-count="step"]')) step.remove();
+  for (const value of clone.querySelectorAll('[data-count="value"]')) value.classList.remove('ligungi-sr-only');
   for (const image of clone.querySelectorAll('img')) {
     const src = image.getAttribute('src');
     if (src && !src.startsWith('data:')) image.setAttribute('src', await asData(new URL(src, location.href).href).catch(() => src));

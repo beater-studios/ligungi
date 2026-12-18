@@ -27,6 +27,8 @@ export const wrappedFeatured = (now: number): boolean => now >= WRAPPED.from && 
 export const WRAPPED_MIN_GAMES = 5;
 /** Games against the same player that make them a rival. */
 export const RIVAL_MIN_GAMES = 3;
+/** The opponents listed by how many games, the rival first. */
+export const TOP_OPPONENTS = 5;
 
 /**
  * The player profiles, in the order they are listed. `balanced` is for whoever stands out in nothing; `owl` only when
@@ -90,6 +92,12 @@ export interface WrappedPlayer {
   /** Games per day (UTC, `YYYY-MM-DD`), oldest first, only the days with games. */
   readonly days: ReadonlyArray<readonly [string, number]>;
   readonly bestStreak: number;
+  /** Milliseconds at the board in games with a clock, from the pairing to the end. */
+  readonly time: number;
+  /** How far the player's pieces moved on the board, in squares (a diagonal step counts √2). */
+  readonly squares: number;
+  /** Where the games were played; `other` is open games and challenges. */
+  readonly sources: { readonly arena: number; readonly scheduled: number; readonly correspondence: number; readonly other: number };
   /** The pieces moved most on the board, the Marshal left out (it moves in every game), most first. */
   readonly pieces: ReadonlyArray<{ readonly role: Role; readonly moves: number }>;
   readonly mates: { readonly role: Role; readonly count: number } | null;
@@ -105,8 +113,15 @@ export interface WrappedPlayer {
   } | null;
   /** The opponent of the most games, from `RIVAL_MIN_GAMES`. */
   readonly rival: (WrappedRecord & { readonly person: WrappedPerson; readonly games: number }) | null;
-  /** How many different players they met, and a few of them for when there is no rival. */
-  readonly opponents: { readonly count: number; readonly some: readonly WrappedPerson[] };
+  /**
+   * How many different players they met, a few of them for when there is no rival, and the ones met most
+   * (`TOP_OPPONENTS`), with their games.
+   */
+  readonly opponents: {
+    readonly count: number;
+    readonly some: readonly WrappedPerson[];
+    readonly top: ReadonlyArray<{ readonly person: WrappedPerson; readonly games: number }>;
+  };
   readonly style: {
     readonly towers: number;
     readonly betrayals: number;
@@ -114,7 +129,11 @@ export interface WrappedPlayer {
   };
   readonly profile: { readonly archetype: Archetype; readonly also: readonly Archetype[] };
   readonly training: {
+    /** The puzzles tried in the year, and those solved at the first try (`puzzles`); a puzzle counts its first try only. */
+    readonly tried: number;
     readonly puzzles: number;
+    /** Puzzles the player voted on in the year. */
+    readonly votes: number;
     readonly lessons: number;
     /** The puzzle rating through the year, a few dozen points at most. */
     readonly puzzleRating: readonly number[];

@@ -44,7 +44,7 @@ interface Stored {
   readonly rated?: boolean;
   readonly blackRating?: number;
   readonly moves?: readonly string[];
-  readonly clock?: number;
+  readonly clock?: number | null;
 }
 /** A finished game straight in the database. */
 const store = (
@@ -147,6 +147,35 @@ describe('GET /api/wrapped', () => {
     expect(player!.pieces.length).toBeGreaterThan(0);
     expect(player!.pieces.some(({ role }) => role === 'marshal')).toBe(false);
     expect(player!.style.traits.night).toEqual({ mine: 0, average: null });
+  });
+
+  it('counts the time at the board, how far the pieces moved, where the games came from, the opponents met most and the puzzles', async () => {
+    const { server, players } = await setUp(['ana', 'bia', 'caio']);
+    const day = Date.UTC(2026, 11, 10, 12);
+    store(server, 'ana', 'bia', day, { moves: someMoves(60) });
+    store(server, 'ana', 'bia', day + HOUR);
+    store(server, 'ana', 'bia', day + 2 * HOUR);
+    store(server, 'ana', 'caio', day + 3 * HOUR, { clock: null });
+    const arena = store(server, 'ana', 'caio', day + 4 * HOUR);
+    const { db } = server.app;
+    db.prepare('update games set arena_id = ? where id = ?').run('arena1', arena);
+    db.prepare('update games set days_per_move = 3 where clock_initial is null').run();
+    const user = (name: string) => (db.prepare('select id from users where username = ?').get(name) as { id: string }).id;
+    const attempt = db.prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, ?, 1500, 0, ?)');
+    attempt.run(user('ana'), 'p1', 1, day);
+    attempt.run(user('ana'), 'p2', 0, day);
+    attempt.run(user('ana'), 'p3', 1, Date.UTC(2025, 5, 1));
+    db.prepare('insert into puzzle_votes (user_id, puzzle_id, liked, voted_at) values (?, ?, 1, ?)').run(user('ana'), 'p1', day);
+    const { player } = (await wrappedOf(players[0]!)).data;
+    // Each stored game lasted an hour; the correspondence one has no clock.
+    expect(player!.time).toBe(4 * HOUR);
+    expect(player!.squares).toBeGreaterThan(0);
+    expect(player!.sources).toEqual({ arena: 1, scheduled: 0, correspondence: 1, other: 3 });
+    expect(player!.opponents.top.map(({ person, games }) => [person.user.name, games])).toEqual([
+      ['bia', 3],
+      ['caio', 2],
+    ]);
+    expect(player!.training).toMatchObject({ tried: 2, puzzles: 1, votes: 1 });
   });
 
   it('reads days and hours in the player’s time zone', async () => {

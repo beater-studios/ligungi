@@ -3749,7 +3749,11 @@
     "slideOf": "{n} de {total}",
     "label": "Tu año en ligungi",
     "hint": "Flechas o un toque para pasar · Espacio pausa · Esc cierra",
-    "share": "Compartir",
+    "share": {
+      "kicker": "Tu parte de ligungi",
+      "line": "<b>{mine}</b> de las <b>{total}</b> partidas entre jugadores en {year} fueron tuyas",
+      "oneIn": "Es 1 de cada {n} partidas."
+    },
     "shareAll": "Compartir todas",
     "sharing": "Preparando…",
     "shareText": "Mi {year} en ligungi",
@@ -3776,6 +3780,17 @@
       "perDay": "Partidas por día",
       "perWeek": "Partidas por semana"
     },
+    "time": {
+      "kicker": "Tiempo en el tablero",
+      "arenas": "{n, plural, one {Alcanza para una Arena entera de {hours} horas} other {Alcanza para # Arenas enteras de {hours} horas}}",
+      "note": "Solo partidas con reloj, del emparejamiento al final."
+    },
+    "distance": {
+      "kicker": "Tus piezas recorrieron",
+      "unit": "{n, plural, one {metro} other {metros}}",
+      "laps": "{n, plural, one {Es una vuelta alrededor del tablero} other {Son # vueltas alrededor del tablero}}",
+      "note": "En un tablero con casillas de {cm} cm, contando un poco más el paso en diagonal."
+    },
     "piece": {
       "kicker": "Sin contar al Mariscal, la pieza que más moviste",
       "moves": "{n, plural, one {# jugada} other {# jugadas}}",
@@ -3793,7 +3808,15 @@
       "games": "{n} partidas, más que con nadie",
       "opponents": "Tus rivales",
       "met": "Te enfrentaste a <b>{n, plural, one {# persona} other {# personas distintas}}</b>, ninguna más de {max, plural, one {una vez} other {# veces}}.",
-      "noRival": "Sin un rival fijo. En {next}, ¿quién sabe?"
+      "noRival": "Sin un rival fijo. En {next}, ¿quién sabe?",
+      "count": "{n, plural, one {# partida} other {# partidas}}"
+    },
+    "sources": {
+      "kicker": "Dónde jugaste",
+      "other": "Partidas abiertas y desafíos",
+      "arena": "Arenas",
+      "correspondence": "Correspondencia",
+      "scheduled": "Partidas programadas"
     },
     "style": {
       "kicker": "Tu forma de jugar",
@@ -3854,10 +3877,17 @@
     },
     "training": {
       "kicker": "En el entrenamiento",
-      "puzzles": "{n, plural, one {puzzle resuelto} other {puzzles resueltos}}",
       "lessons": "{n, plural, one {ejercicio de lección} other {ejercicios de lecciones}}",
       "rating": "Tu rating de puzzles",
       "ratingLine": "De <b>{first}</b> a un máximo de <b>{peak}</b>"
+    },
+    "puzzles": {
+      "kicker": "Puzzles",
+      "tried": "{n, plural, one {puzzle intentado} other {puzzles intentados}}",
+      "first": "resuelto a la primera",
+      "later": "no a la primera",
+      "firstLine": "<b>{n}</b> resueltos a la primera",
+      "votes": "{n, plural, one {Gracias por tu voto en un puzzle: los votos ayudan a elegir los mejores.} other {Gracias por tus # votos en los puzzles: ayudan a elegir los mejores.}}"
     },
     "achievements": {
       "kicker": "Tus logros de {year}",
@@ -3880,6 +3910,19 @@
       "more": "y {n} más",
       "mates": "Más mates: <b>{piece}</b> ({n})",
       "longest": "La partida más larga: {n} jugadas, {white} × {black}"
+    },
+    "values": {
+      "kicker": "Lo que no vas a encontrar en ligungi",
+      "ads": "anuncios",
+      "trackers": "rastreadores",
+      "sold": "datos vendidos",
+      "line": "Gratis y de código abierto, y va a seguir así."
+    },
+    "support": {
+      "title": "Ayuda a que ligungi siga",
+      "text": "ligungi no tiene anuncios. Si te gusta jugar aquí, puedes ayudar a pagar el servidor y el dominio.",
+      "button": "Apoyar en Ko-fi",
+      "thanks": "¡Gracias por jugar en {year}!"
     },
     "card": {
       "games": "partidas",

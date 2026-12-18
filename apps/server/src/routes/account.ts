@@ -3,7 +3,7 @@
 
 import type { AppDeps } from '../app.ts';
 import {
-  ACHIEVEMENTS,
+  ALL_ACHIEVEMENTS,
   CHALLENGE_POLICIES,
   FOLLOW_POLICIES,
   isErrorCode,
@@ -142,7 +142,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       const body = (await ctx.body()) as { emblem?: unknown; title?: unknown };
       const emblem = body.emblem === null ? null : parseEmblem(body.emblem);
       if (isErrorCode(emblem)) throw new HttpError(emblem);
-      const title = body.title === null ? null : ACHIEVEMENTS.find((id) => id === body.title);
+      const title = body.title === null ? null : ALL_ACHIEVEMENTS.find((id) => id === body.title);
       if (title === undefined) throw new HttpError('invalidEmblem');
       const refused = users.looks.save(userId, emblem, title);
       if (refused) throw new HttpError(refused);

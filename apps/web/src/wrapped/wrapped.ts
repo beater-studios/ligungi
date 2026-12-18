@@ -78,3 +78,20 @@ export const FLAG_STEPS = [
   { upTo: 24, size: 28, max: 24 },
   { upTo: Infinity, size: 24, max: 30 },
 ] as const;
+
+/** The side of a square on the board the distance screen counts on, in centimeters. */
+export const SQUARE_CM = 3;
+/** One lap around the edge of the 9×9 board, in squares. */
+export const BOARD_LAP_SQUARES = 36;
+
+/**
+ * The puzzle mosaic: a square per puzzle tried (at most `MOSAIC_MAX`), those solved at the first try spread evenly
+ * among them, and as many columns as keep it square-ish.
+ */
+export const MOSAIC_MAX = 200;
+export const mosaic = (tried: number, solved: number): { cols: number; wins: boolean[] } => {
+  const cells = Math.min(tried, MOSAIC_MAX);
+  const won = tried > 0 ? Math.round((solved / tried) * cells) : 0;
+  const wins = Array.from({ length: cells }, (_, i) => Math.floor(((i + 1) * won) / cells) > Math.floor((i * won) / cells));
+  return { cols: cells > 120 ? 20 : cells > 48 ? 12 : Math.max(1, Math.min(8, cells)), wins };
+};

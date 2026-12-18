@@ -67,7 +67,7 @@ export const LookForm = ({ name, saved, onSaved }: { readonly name: string; read
         return {
           value,
           label: locked ? words.locked(label, t.achievements.list[unlockedBy(part, value)!].how) : label,
-          swatch: <EmblemPicture emblem={drawn} size={44} />,
+          swatch: <EmblemPicture emblem={drawn} size={44} levels={saved.levels} />,
           locked,
         };
       })}
@@ -105,7 +105,7 @@ export const LookForm = ({ name, saved, onSaved }: { readonly name: string; read
       <section class="ligungi-card ligungi-settings__card">
         <h2>{words.title}</h2>
         <div class="ligungi-look__top">
-          <EmblemPicture emblem={emblem} size={128} />
+          <EmblemPicture emblem={emblem} size={128} levels={saved.levels} />
           <div class="ligungi-look__who">
             <strong>{name}</strong>
             {title && <span class="ligungi-title">{t.achievements.list[title].title}</span>}

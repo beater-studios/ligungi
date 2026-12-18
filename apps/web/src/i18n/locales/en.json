@@ -2481,7 +2481,10 @@
       "sunrise": "First sunrise",
       "fireworks": "Fireworks",
       "sheep": "Sheep",
-      "firstStar": "First star"
+      "firstStar": "First star",
+      "sprout": "Sprout",
+      "torii": "Torii",
+      "cake": "Cake"
     },
     "colors": {
       "indigo": "Indigo",
@@ -2524,7 +2527,8 @@
       "lights": "Lights",
       "wreath": "Wreath",
       "candy": "Candy cane",
-      "shimenawa": "Shimenawa"
+      "shimenawa": "Shimenawa",
+      "veteran": "Veteran"
     }
   },
   "holiday": {
@@ -2731,8 +2735,32 @@
         "title": "New Year Champion",
         "how": "Win the Arena of January 2.",
         "reward": "the title"
+      },
+      "pioneer": {
+        "title": "Pioneer",
+        "how": "Have an account from 2026, the site's first year, and finish a game against another account.",
+        "reward": "the Sprout symbol"
+      },
+      "seasonZero": {
+        "title": "Season 0",
+        "how": "Play a game in a weekly Arena of Season 0, the first one.",
+        "reward": "the Torii symbol"
+      },
+      "veteran": {
+        "title": "Veteran",
+        "how": "One level for each year of your account in which you finished a game against another account.",
+        "reward": "the Veteran frame"
+      },
+      "ligungiBirthday": {
+        "title": "ligungi's Birthday",
+        "how": "Play a game of at least 20 moves on the board against another account in the week of ligungi's birthday, from November 12, with an account at least a month old. One level for each birthday.",
+        "reward": "the Cake symbol"
       }
-    }
+    },
+    "milestones": "Milestones",
+    "milestonesNote": "For being here, not for how you play: they do not count among the achievements above.",
+    "level": "Level {n}",
+    "levelOn": "Level {n} on {date}"
   },
   "notices": {
     "unread": "Unread",
@@ -2753,6 +2781,7 @@
     "arenaTrophy": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena and won a trophy.",
     "seasonChampion": "You're the champion of {season}! The season trophy is on your profile.",
     "achievement": "You earned the {title} achievement. Its title and what it unlocked are on your account page.",
+    "achievementLevel": "Your {title} achievement reached level {level}. See it on your account page.",
     "scheduledJoined": "{name} signed up for your scheduled game.",
     "scheduledLeft": "{name} left your scheduled game. It is open again.",
     "scheduledCanceled": "{name} cancelled the scheduled game you signed up for.",

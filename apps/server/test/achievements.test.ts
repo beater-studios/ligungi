@@ -10,6 +10,8 @@ import { PUZZLES } from '@ligungi/content/puzzles';
 import {
   ALL_ACHIEVEMENTS,
   defaultEmblem,
+  MILESTONE_ACHIEVEMENTS,
+  type AchievementId,
   type AccountLook,
   type AchievementsView,
   type AchievementView,
@@ -18,6 +20,9 @@ import {
 } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { winningFeats } from '../src/achievements.ts';
+import { Looks } from '../src/looks.ts';
+
+const isMilestone = (id: AchievementId): boolean => (MILESTONE_ACHIEVEMENTS as readonly AchievementId[]).includes(id);
 import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
 import { casual, makeModerator, play, signup, startGame, useServer, type Client, type TestServer } from './helpers.ts';
 
@@ -68,7 +73,11 @@ describe('achievements and looks', () => {
     await a.waitGame(id, (game) => game.status === 'ended');
     return id;
   };
-  const look = async (c: Client) => (await c.request<AccountLook>('GET', '/api/account/look')).data;
+  /** The look without the milestones, which depend on the day the test runs (Pioneer: accounts from 2026). */
+  const look = async (c: Client) => {
+    const data = (await c.request<AccountLook>('GET', '/api/account/look')).data;
+    return { ...data, achievements: data.achievements.filter(({ id }) => !isMilestone(id)) };
+  };
   const ids = (list: readonly AchievementView[]) => list.map(({ id }) => id);
   const pair = async (server: TestServer, [first, second]: readonly [string, string], ratings: readonly [number, number], deviation = 80) => {
     const [a, b] = [client(), client()];
@@ -104,7 +113,7 @@ describe('achievements and looks', () => {
     });
     const profile = (await hisoka.request<UserProfile>('GET', '/api/users/Gon')).data;
     expect(profile.look).toEqual({ emblem: beetle, title: 'giantSlayer' });
-    expect(ids(profile.achievements)).toEqual(['giantSlayer', 'steady']);
+    expect(ids(profile.achievements).filter((id) => !isMilestone(id))).toEqual(['giantSlayer', 'steady']);
     const { view } = await startGame(gon, hisoka);
     expect(view.players.white.look).toEqual(profile.look);
     expect(view.players.black.look).toEqual({ emblem: null, title: null });
@@ -207,8 +216,39 @@ describe('achievements and looks', () => {
     await gon.request('POST', '/api/account/look', { emblem: null, title: 'steady' });
     const data = (await gon.request<{ look: unknown; achievements: Array<{ achievement: string }> }>('GET', '/api/account/export')).data;
     expect(data.look).toEqual({ emblem: null, title: 'steady' });
-    expect(data.achievements.map(({ achievement }) => achievement)).toEqual(['giantSlayer', 'steady']);
+    expect(data.achievements.map(({ achievement }) => achievement).filter((id) => !isMilestone(id as AchievementId))).toEqual(['giantSlayer', 'steady']);
     expect((await gon.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
     expect(server.app.db.prepare('select count(*) as n from achievements where user_id not in (select id from users)').get()).toMatchObject({ n: 0 });
+  });
+});
+
+describe('achievements with levels', () => {
+  it('keep each level with its date, give the achievement with the first, and go away whole', async () => {
+    const server = await startServer();
+    const look = async (c: Client) => (await c.request<AccountLook>('GET', '/api/account/look')).data;
+    const gon = client();
+    await signup(gon, 'gon');
+    const { db } = server.app;
+    const looks = new Looks(db, Date.now);
+    const id = (db.prepare('select id from users').get() as { id: string }).id;
+    expect(looks.grantLevel(id, 'veteran', 1, 1000)).toBe(true);
+    expect(looks.grantLevel(id, 'veteran', 1, 5000)).toBe(false);
+    expect(looks.grantLevel(id, 'veteran', 2, 2000)).toBe(true);
+    expect((await look(gon)).achievements).toEqual([
+      {
+        id: 'veteran',
+        at: 1000,
+        game: null,
+        levels: [
+          { level: 1, at: 1000 },
+          { level: 2, at: 2000 },
+        ],
+      },
+    ]);
+    expect((await look(gon)).levels).toEqual({ veteran: 2 });
+    looks.take(id, 'veteran');
+    expect((await look(gon)).achievements).toEqual([]);
+    expect(looks.grantLevel(id, 'veteran', 1, 3000)).toBe(true);
+    expect((await look(gon)).achievements[0]!.levels).toEqual([{ level: 1, at: 3000 }]);
   });
 });

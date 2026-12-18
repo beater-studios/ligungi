@@ -29,6 +29,7 @@ export const EMBLEM_GROUPS = {
     'sheep',
     'firstStar',
   ],
+  milestones: ['sprout', 'torii', 'cake'],
 } as const;
 export type EmblemGroup = keyof typeof EMBLEM_GROUPS;
 export type EmblemSymbol = (typeof EMBLEM_GROUPS)[EmblemGroup][number];
@@ -57,7 +58,20 @@ export const EMBLEM_COLORS = [
   'dawn',
 ] as const;
 export const EMBLEM_PATTERNS = ['plain', 'waves', 'stars', 'scales', 'checks', 'rings'] as const;
-export const EMBLEM_FRAMES = ['plain', 'double', 'braided', 'bronze', 'silver', 'gold', 'frosted', 'lights', 'wreath', 'candy', 'shimenawa'] as const;
+export const EMBLEM_FRAMES = [
+  'plain',
+  'double',
+  'braided',
+  'bronze',
+  'silver',
+  'gold',
+  'frosted',
+  'lights',
+  'wreath',
+  'candy',
+  'shimenawa',
+  'veteran',
+] as const;
 
 export interface Emblem {
   readonly symbol: EmblemSymbol;
@@ -98,8 +112,14 @@ export const ACHIEVEMENTS = [
 ] as const;
 /** The ones of the holidays, which can only be had during them. */
 export const HOLIDAY_ACHIEVEMENTS = [...HOLIDAY_GIFTS, ...HOLIDAY_HONORS] as const;
-export const ALL_ACHIEVEMENTS = [...ACHIEVEMENTS, ...HOLIDAY_ACHIEVEMENTS] as const;
+/** Milestones: for being here, not for how one plays, so they are kept apart from the others and out of their count. */
+export const MILESTONE_ACHIEVEMENTS = ['pioneer', 'seasonZero', 'veteran', 'ligungiBirthday'] as const;
+export const ALL_ACHIEVEMENTS = [...ACHIEVEMENTS, ...HOLIDAY_ACHIEVEMENTS, ...MILESTONE_ACHIEVEMENTS] as const;
 export type AchievementId = (typeof ALL_ACHIEVEMENTS)[number];
+
+/** The ones that go up a level at a time instead of being had once; each level keeps the date it came. */
+export const LEVELED_ACHIEVEMENTS: readonly AchievementId[] = ['veteran', 'ligungiBirthday'];
+export const isLeveled = (id: AchievementId): boolean => LEVELED_ACHIEVEMENTS.includes(id);
 
 /** `giantSlayer`: how far above the winner the loser's rating has to be, both established. */
 export const GIANT_RATING_GAP = 200;
@@ -131,6 +151,10 @@ export const UNLOCKS: Readonly<Record<AchievementId, Partial<Emblem>>> = {
   // The gold frame and color come with the Arena itself.
   christmasChampion: {},
   newYearChampion: {},
+  pioneer: { symbol: 'sprout' },
+  seasonZero: { symbol: 'torii' },
+  veteran: { frame: 'veteran' },
+  ligungiBirthday: { symbol: 'cake' },
 };
 
 /** The achievement an emblem part comes from, `null` for the ones open to everyone. */
@@ -169,11 +193,21 @@ export const parseEmblem = (input: unknown): Emblem | ErrorCode => {
 };
 
 /** How a player shows beside their name. */
+/** The level reached of each achievement that has levels, for the emblem parts they draw (the cake's candles, the Veteran frame). */
+export type EmblemLevels = Readonly<Partial<Record<AchievementId, number>>>;
+
 export interface PlayerLook {
   /** `null` until they choose one: the page draws the one their name gives (`defaultEmblem`). */
   readonly emblem: Emblem | null;
   /** The achievement whose title they show. */
   readonly title: AchievementId | null;
+  /** Only when they reached one. */
+  readonly levels?: EmblemLevels;
+}
+
+export interface AchievementLevel {
+  readonly level: number;
+  readonly at: number;
 }
 
 export interface AchievementView {
@@ -181,6 +215,8 @@ export interface AchievementView {
   readonly at: number;
   /** The game it was earned in, when it was one. */
   readonly game: string | null;
+  /** Of one that has levels (`LEVELED_ACHIEVEMENTS`): each one reached, the first first; the last is the one it is at. */
+  readonly levels?: readonly AchievementLevel[];
 }
 
 /** `GET /api/achievements`: how many players have each one, and the viewer's own (`null` without an account). */
@@ -197,3 +233,8 @@ export interface AccountLook extends PlayerLook {
   /** These are the holidays: their parts are open to everyone. */
   readonly holidays: boolean;
 }
+
+/** Pioneer: accounts created before this (UTC), the end of the site's first year. */
+export const PIONEER_UNTIL = Date.UTC(2027, 0, 1);
+/** ligungi's birthday: its week starts on this day of November and its games need an account this many days old by then. */
+export const BIRTHDAY = { month: 10, day: 12, days: 7, accountDays: 30 } as const;

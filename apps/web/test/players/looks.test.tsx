@@ -8,11 +8,13 @@ import {
   defaultEmblem,
   EMBLEM_PARTS,
   HOLIDAYS,
+  MILESTONE_ACHIEVEMENTS,
   unlockedBy,
   UNLOCKS,
   type AccountLook,
   type AchievementsView,
   type Emblem,
+  type EmblemLevels,
   type NoticeView,
 } from '@ligungi/protocol';
 import { render } from 'preact';
@@ -112,6 +114,8 @@ describe('the look of a player', () => {
   it('is told in the bell when an achievement comes', () => {
     const notice: NoticeView = { id: 1, kind: 'achievement', actor: null, subject: 'giantSlayer', ref: 'game0001', createdAt: AT, read: false };
     expect(noticeText(ENGLISH, notice)).toContain('You earned the Giant Slayer achievement.');
+    expect(noticeText(ENGLISH, { ...notice, subject: 'veteran/2', ref: null })).toBe('Your Veteran achievement reached level 2. See it on your account page.');
+    expect(noticeName(ENGLISH, { ...notice, subject: 'veteran/2' })).toBe('Veteran');
     expect(noticeName(ENGLISH, notice)).toBe('Giant Slayer');
     expect(noticePath(notice)).toBe('/account');
   });
@@ -126,7 +130,7 @@ describe('the achievements page', () => {
     vi.setSystemTime(HOLIDAYS.from - 1);
     server.get('/api/achievements', { players, yours: null } satisfies AchievementsView);
     await openSite('/achievements');
-    expect(findAll('.ligungi-achievements li')).toHaveLength(ACHIEVEMENTS.length);
+    expect(findAll('.ligungi-achievements li')).toHaveLength(ACHIEVEMENTS.length + MILESTONE_ACHIEVEMENTS.length);
     expect(pageText()).not.toContain('Christmas');
   });
 
@@ -237,5 +241,64 @@ describe('choosing a look', () => {
       await click(shuffle);
       for (const one of findAll<HTMLInputElement>('.ligungi-swatches input')) if (one.checked) expect(one.disabled).toBe(false);
     }
+  });
+});
+
+describe('an achievement with levels', () => {
+  it('shows the level it is at, when each one came, and stays apart from the others with the milestones', async () => {
+    const at = (month: number) => Date.UTC(2027, month, 12, 12);
+    const levels = [
+      { level: 1, at: at(10) },
+      { level: 2, at: at(22) },
+    ];
+    server.get(
+      '/api/users/:name',
+      userProfile(ALICE, {
+        achievements: [
+          { id: 'veteran', at: at(10), game: null, levels },
+          { id: 'pioneer', at: AT, game: null },
+        ],
+      }),
+    );
+    await openSite('/@/alice', { account: ALICE });
+    const veteran = findAll('.ligungi-achievements li').find((item) => item.textContent!.includes('Veteran'))!;
+    expect(veteran.querySelector('.ligungi-achievement__level')!.textContent).toBe('Level 2');
+    expect(veteran.textContent).toContain('Level 1 on Nov 12, 2027 · Level 2 on Nov 12, 2028');
+    expect(find('.ligungi-achievements').textContent).toContain('0 of 10');
+
+    server.get('/api/achievements', { players: Object.fromEntries(ALL_ACHIEVEMENTS.map((id) => [id, 0])) as AchievementsView['players'], yours: null });
+    await openSite('/achievements');
+    expect(pageText()).toContain('Milestones');
+    expect(pageText()).toContain('For being here, not for how you play');
+  });
+});
+
+describe('the parts that show a level', () => {
+  const draw = (emblem: Emblem, levels?: EmblemLevels) => {
+    const box = document.createElement('div');
+    render(<EmblemPicture emblem={emblem} size={64} levels={levels} />, box);
+    return box;
+  };
+  const cake: Emblem = { symbol: 'cake', color: 'rose', pattern: 'plain', frame: 'plain' };
+  const veteran: Emblem = { symbol: 'pine', color: 'indigo', pattern: 'plain', frame: 'veteran' };
+  const candles = (box: HTMLElement) => box.querySelectorAll('ellipse.f').length;
+
+  it('puts a candle on the cake for each birthday up to three, then a seal with the number', () => {
+    expect(candles(draw(cake))).toBe(1);
+    expect(candles(draw(cake, { ligungiBirthday: 3 }))).toBe(3);
+    const fourth = draw(cake, { ligungiBirthday: 4 });
+    expect([candles(fourth), fourth.querySelector('text')!.textContent]).toEqual([3, '4']);
+    expect(draw(cake, { ligungiBirthday: 3 }).querySelector('text')).toBeNull();
+  });
+
+  it('gives the Veteran frame a mark a year, and from the fifth a second ring and a gem', () => {
+    const marks = (box: HTMLElement) => box.querySelectorAll('path[stroke-width="1.3"]').length;
+    const rings = (box: HTMLElement) => box.querySelectorAll('rect[fill="none"]').length;
+    const second = draw(veteran, { veteran: 2 });
+    const fifth = draw(veteran, { veteran: 5 });
+    const ninth = draw(veteran, { veteran: 9 });
+    expect([marks(draw(veteran)), marks(second), marks(fifth), marks(ninth)]).toEqual([1, 2, 5, 5]);
+    expect([rings(second), rings(fifth)]).toEqual([2, 4]);
+    expect(fifth.innerHTML).toBe(ninth.innerHTML);
   });
 });

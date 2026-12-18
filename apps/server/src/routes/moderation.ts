@@ -47,6 +47,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     games,
     holidays,
     hub,
+    milestones,
     lobby,
     moderation,
     notice,
@@ -310,6 +311,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       if (room === 'gameNotVoidable') throw new HttpError('gameNotVoidable');
       achievements.gameVoided(room);
       holidays.gameVoided([room.seats.white.userId, room.seats.black.userId]);
+      milestones.gameVoided([room.seats.white.userId, room.seats.black.userId]);
       moderation.log('void', moderator.name, null, text, room.id);
       for (const seat of Object.values(room.seats)) if (seat.userId) notice(seat.userId, 'gameVoided', { ref: room.id });
       publishGame(room);

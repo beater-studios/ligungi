@@ -128,6 +128,11 @@ html.light {
 .ligungi-achievements {
   padding: 1.1rem 1.25rem;
 
+  // The milestones and the holidays, each a group of its own under the others.
+  > ul + h2 {
+    margin-top: 1.6rem;
+  }
+
   &__head {
     display: flex;
     flex-wrap: wrap;
@@ -241,4 +246,10 @@ html.light {
   &__title {
     max-width: 22rem;
   }
+}
+
+.ligungi-achievement__level {
+  margin-inline-start: 0.5em;
+  font-weight: 400;
+  vertical-align: middle;
 }

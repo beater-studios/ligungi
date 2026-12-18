@@ -2481,7 +2481,10 @@
       "sunrise": "Primeiro sol",
       "fireworks": "Fogos",
       "sheep": "Carneiro",
-      "firstStar": "Primeira estrela"
+      "firstStar": "Primeira estrela",
+      "sprout": "Broto",
+      "torii": "Torii",
+      "cake": "Bolo"
     },
     "colors": {
       "indigo": "Índigo",
@@ -2524,7 +2527,8 @@
       "lights": "Luzes",
       "wreath": "Guirlanda",
       "candy": "Bengala doce",
-      "shimenawa": "Shimenawa"
+      "shimenawa": "Shimenawa",
+      "veteran": "Veterano"
     }
   },
   "holiday": {
@@ -2731,8 +2735,32 @@
         "title": "Campeão de Ano-Novo",
         "how": "Vença a Arena de 2 de janeiro.",
         "reward": "o título"
+      },
+      "pioneer": {
+        "title": "Pioneiro",
+        "how": "Ter conta criada em 2026, o primeiro ano do site, e terminar uma partida contra outra conta.",
+        "reward": "o símbolo Broto"
+      },
+      "seasonZero": {
+        "title": "Temporada 0",
+        "how": "Jogar uma partida numa Arena semanal da Temporada 0, a primeira.",
+        "reward": "o símbolo Torii"
+      },
+      "veteran": {
+        "title": "Veterano",
+        "how": "Um nível por ano de conta em que você terminou uma partida contra outra conta.",
+        "reward": "a moldura Veterano"
+      },
+      "ligungiBirthday": {
+        "title": "Aniversário do ligungi",
+        "how": "Jogar uma partida de pelo menos 20 lances no tabuleiro contra outra conta na semana do aniversário do ligungi, a partir de 12 de novembro, com conta de pelo menos um mês. Um nível por aniversário.",
+        "reward": "o símbolo Bolo"
       }
-    }
+    },
+    "milestones": "Marcos",
+    "milestonesNote": "Por estar aqui, e não pelo jeito de jogar: não entram na contagem das conquistas acima.",
+    "level": "Nível {n}",
+    "levelOn": "Nível {n} em {date}"
   },
   "notices": {
     "unread": "Não lido",
@@ -2753,6 +2781,7 @@
     "arenaTrophy": "Você terminou em {place}º de {players} na Arena semanal e ganhou um troféu.",
     "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil.",
     "achievement": "Você ganhou a conquista {title}. O título e o que ela desbloqueou estão na página da conta.",
+    "achievementLevel": "Sua conquista {title} chegou ao nível {level}. Veja na página da sua conta.",
     "scheduledJoined": "{name} se inscreveu na sua partida agendada.",
     "scheduledLeft": "{name} saiu da sua partida agendada. Ela está aberta de novo.",
     "scheduledCanceled": "{name} cancelou a partida agendada em que você se inscreveu.",

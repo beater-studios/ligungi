@@ -7,6 +7,7 @@ import {
   EMBLEM_PARTS,
   holidaysOpen,
   isErrorCode,
+  isLeveled,
   isSeasonal,
   mayWear,
   parseEmblem,
@@ -57,9 +58,17 @@ export class Looks {
       game_id: string | null;
       earned_at: number;
     }>;
-    return ALL_ACHIEVEMENTS.flatMap((id) => {
+    const levels = this.#db.prepare('select achievement, level, earned_at from achievement_levels where user_id = ? order by level').all(userId) as Array<{
+      achievement: string;
+      level: number;
+      earned_at: number;
+    }>;
+    return ALL_ACHIEVEMENTS.flatMap((id): AchievementView[] => {
       const row = rows.find((candidate) => candidate.achievement === id);
-      return row ? [{ id, at: row.earned_at, game: row.game_id }] : [];
+      if (!row) return [];
+      const view = { id, at: row.earned_at, game: row.game_id };
+      if (!isLeveled(id)) return [view];
+      return [{ ...view, levels: levels.filter((level) => level.achievement === id).map(({ level, earned_at }) => ({ level, at: earned_at })) }];
     });
   }
 
@@ -113,7 +122,11 @@ export class Looks {
       };
       emblem = { symbol: worn('symbol'), color: worn('color'), pattern: worn('pattern'), frame: worn('frame') };
     }
-    const look = { emblem, title: [...earned].find((id) => id === row.title) ?? null };
+    const reached = this.#db
+      .prepare('select achievement, max(level) as level from achievement_levels where user_id = ? group by achievement')
+      .all(userId) as Array<{ achievement: AchievementId; level: number }>;
+    const look: PlayerLook = { emblem, title: [...earned].find((id) => id === row.title) ?? null };
+    if (reached.length > 0) Object.assign(look, { levels: Object.fromEntries(reached.map(({ achievement, level }) => [achievement, level])) });
     this.#cache.set(userId, look);
     return look;
   }
@@ -149,6 +162,20 @@ export class Looks {
     return added > 0;
   }
 
+  /**
+   * Gives a level of an achievement that has them (the first also gives the achievement), dated when it was reached,
+   * which may be before it is given. `false` when the player already had it.
+   */
+  grantLevel(userId: string, id: AchievementId, level: number, at: number): boolean {
+    const added = this.#db
+      .prepare('insert or ignore into achievement_levels (user_id, achievement, level, earned_at) values (?, ?, ?, ?)')
+      .run(userId, id, level, at).changes;
+    if (!added) return false;
+    this.#db.prepare('insert or ignore into achievements (user_id, achievement, game_id, earned_at) values (?, ?, null, ?)').run(userId, id, at);
+    this.#cache.delete(userId);
+    return true;
+  }
+
   /** Takes back what was earned in a game, and one more achievement the game may have counted for. */
   revoke(userId: string, game: string, also: AchievementId | null): void {
     this.#db.prepare('delete from achievements where user_id = ? and (game_id = ? or achievement = ?)').run(userId, game, also);
@@ -158,6 +185,7 @@ export class Looks {
   /** Takes one achievement back. */
   take(userId: string, id: AchievementId): void {
     this.#db.prepare('delete from achievements where user_id = ? and achievement = ?').run(userId, id);
+    this.#db.prepare('delete from achievement_levels where user_id = ? and achievement = ?').run(userId, id);
     this.#cache.delete(userId);
   }
 

@@ -57,6 +57,18 @@ const bamboo = (): string => {
   return shapes;
 };
 
+/** A cake of two tiers with a candle a birthday. */
+export const cake = (candles: number): string =>
+  f('M14.5 86H85.5Q88 86 88 88.5Q88 91 85.5 91H14.5Q12 91 12 88.5Q12 86 14.5 86Z') +
+  f('M23 60H77Q82 60 82 65V86H18V65Q18 60 23 60Z') +
+  f('M33 40H67Q72 40 72 45V62H28V45Q28 40 33 40Z') +
+  b('M18 66Q24 74 30 66Q36 74 42 66Q48 74 54 66Q60 74 66 66Q72 74 78 66Q81 70 82 68L82 64L18 64Z') +
+  b('M28 46Q33 53 38 46Q44 53 50 46Q56 53 62 46Q67 53 72 46L72 44L28 44Z') +
+  Array.from({ length: candles }, (_, i) => {
+    const x = 50 + (i - (candles - 1) / 2) * 15;
+    return f(`M${x - 1.5} 24H${x + 1.5}Q${x + 2.5} 24 ${x + 2.5} 25V40H${x - 2.5}V25Q${x - 2.5} 24 ${x - 1.5} 24Z`) + fe(x, 17, 3.6, 5.6);
+  }).join('');
+
 export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
   fox:
     m(f('M50 86L31 66Q19 54 19 42L21 13L41 30Q46 28.5 50.2 28.5V86Z')) +
@@ -376,6 +388,24 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
     bs('M45 76L50 80L55 76M50 80V84', 2.6) +
     m(fe(42, 35, 8)) +
     fe(50, 32, 8),
+  sprout:
+    f('M18 90Q50 70 82 90Z') +
+    fs('M50 84C50 70 49 60 50 50', 5.5) +
+    f('M49 56C34 58 19 50 13 32C31 28 46 38 49 56Z') +
+    bs('M46 52C37 48 28 42 21 35', 1.8) +
+    f('M51 50C52 31 66 16 88 13C90 35 75 50 51 50Z') +
+    bs('M55 46C63 37 72 28 81 20', 1.8),
+  torii:
+    f('M6 16Q50 26 94 16L92 25Q50 33 8 25Z') +
+    f('M18 30H82Q83 30 83 31V35Q83 36 82 36H18Q17 36 17 35V31Q17 30 18 30Z') +
+    f('M46 36H54V46H46Z') +
+    f('M16 46H84Q85 46 85 47V51Q85 52 84 52H16Q15 52 15 51V47Q15 46 16 46Z') +
+    f('M27 36L35 36L36.5 90L25.5 90Z') +
+    f('M65 36L73 36L74.5 90L63.5 90Z') +
+    f(
+      'M23.5 86H38.5Q40 86 40 87.5V90.5Q40 92 38.5 92H23.5Q22 92 22 90.5V87.5Q22 86 23.5 86ZM61.5 86H76.5Q78 86 78 87.5V90.5Q78 92 76.5 92H61.5Q60 92 60 90.5V87.5Q60 86 61.5 86Z',
+    ),
+  cake: cake(1),
   firstStar: star(50, 54, 42) + starCut(50, 54, 29) + star(50, 54, 22) + m(star(15, 17, 9) + star(30, 8, 5)),
 };
 

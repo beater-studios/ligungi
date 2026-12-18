@@ -585,6 +585,16 @@ const MIGRATIONS = [
     value text not null
   );
   `,
+  // The levels reached of the achievements that have them, each with its date, for their history.
+  `
+  create table achievement_levels (
+    user_id text not null references users(id) on delete cascade,
+    achievement text not null,
+    level integer not null,
+    earned_at integer not null,
+    primary key (user_id, achievement, level)
+  );
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

@@ -45,7 +45,12 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     },
     profile: users.details(userId),
     look: users.looks.look(userId),
-    achievements: users.looks.achievements(userId).map(({ id, at, game }) => ({ achievement: id, date: iso(at), game })),
+    achievements: users.looks.achievements(userId).map(({ id, at, game, levels }) => ({
+      achievement: id,
+      date: iso(at),
+      game,
+      ...(levels ? { levels: levels.map(({ level, at: reached }) => ({ level, date: iso(reached) })) } : {}),
+    })),
     puzzles: (() => {
       const { rating, history } = puzzles.dashboard(userId);
       const { best } = puzzles.runs(userId);

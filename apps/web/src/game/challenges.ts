@@ -20,10 +20,12 @@ export const turns = createStore<readonly GameSummary[]>([]);
 /** What the server recorded for the signed-in user while they were away or looking elsewhere: followers and moderation. */
 export const notices = createStore<readonly NoticeView[]>([]);
 
+/** A notice's achievement is its id, with `/<level>` past the first level. */
 const achievementTitle = (t: Messages, subject: string): string => {
-  const id = ALL_ACHIEVEMENTS.find((value) => value === subject);
+  const id = ALL_ACHIEVEMENTS.find((value) => value === subject.split('/')[0]);
   return id ? t.achievements.list[id].title : '';
 };
+const achievementLevel = (subject: string): number => Number(subject.split('/')[1] ?? 1);
 
 export const noticeText = (t: Messages, notice: NoticeView): string => {
   const n = t.notices;
@@ -55,7 +57,9 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     case 'seasonChampion':
       return n.seasonChampion(seasonLabel(getT(), subject));
     case 'achievement':
-      return n.achievement(achievementTitle(t, subject));
+      return achievementLevel(subject) > 1
+        ? n.achievementLevel(achievementTitle(t, subject), achievementLevel(subject))
+        : n.achievement(achievementTitle(t, subject));
     case 'scheduledJoined':
     case 'scheduledLeft':
     case 'scheduledCanceled':

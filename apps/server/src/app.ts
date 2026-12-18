@@ -19,6 +19,7 @@ import { WebSocketServer } from 'ws';
 import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { Achievements } from './achievements.ts';
 import { Holidays } from './holidays.ts';
+import { Milestones } from './milestones.ts';
 import { arenaMessage } from './arena-announce.ts';
 import { Arenas } from './arenas.ts';
 import { ActivityHalls } from './discordActivity.ts';
@@ -284,6 +285,7 @@ const createDeps = (config: ServerConfig) => {
       arenas.gameFinished(room);
       achievements.gameFinished(room);
       holidays.gameFinished([room.seats.white.userId, room.seats.black.userId]);
+      milestones.gameFinished([room.seats.white.userId, room.seats.black.userId]);
       // The chat now says when it closes.
       publishChat(room);
     },
@@ -348,6 +350,12 @@ const createDeps = (config: ServerConfig) => {
     notice(userId, 'achievement', { subject: id, ...(game ? { ref: game } : {}) });
   const achievements: Achievements = new Achievements(db, games, users, { now: config.now, earned });
   achievements.catchUp();
+  // A level past the first says so, as `<achievement>/<level>`.
+  const milestones: Milestones = new Milestones(db, users, {
+    now: config.now,
+    earned: (userId, id, level) => notice(userId, 'achievement', { subject: level > 1 ? `${id}/${level}` : id }),
+  });
+  milestones.catchUp();
 
   const tv = new Tv(games, config.now);
   const puzzles = new PuzzleStore(db, config.now);
@@ -655,6 +663,7 @@ const createDeps = (config: ServerConfig) => {
     chats,
     achievements,
     holidays,
+    milestones,
     chatLimiter,
     sendChat,
     publishChatLine,

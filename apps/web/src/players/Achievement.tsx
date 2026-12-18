@@ -30,6 +30,10 @@ export const ACHIEVEMENT_PICTURES: Readonly<Record<AchievementId, Emblem>> = {
   firstMate: { symbol: 'firstStar', color: 'midnight', pattern: 'plain', frame: 'plain' },
   christmasChampion: { symbol: 'tree', color: 'berry', pattern: 'plain', frame: 'gold' },
   newYearChampion: { symbol: 'kadomatsu', color: 'fir', pattern: 'plain', frame: 'gold' },
+  pioneer: { symbol: 'sprout', color: 'fir', pattern: 'plain', frame: 'plain' },
+  seasonZero: { symbol: 'torii', color: 'vermilion', pattern: 'plain', frame: 'plain' },
+  veteran: { symbol: 'pine', color: 'indigo', pattern: 'plain', frame: 'veteran' },
+  ligungiBirthday: { symbol: 'cake', color: 'rose', pattern: 'plain', frame: 'plain' },
 };
 
 interface AchievementProps {
@@ -49,17 +53,24 @@ export const Achievement = ({ id, entry, reward = false, dimmed = false, players
   const t = useT();
   const words = t.achievements;
   const item = words.list[id];
+  const levels = entry?.levels ?? [];
+  const level = levels.length > 0 ? levels[levels.length - 1]!.level : null;
+  // The levels before the one it is at, when each came.
+  const history = levels.length > 1 ? levels.map(({ level: reached, at }) => words.levelOn(reached, formatDate(t, at))).join(' · ') : null;
   return (
     <li class={dimmed ? 'is-locked' : undefined}>
-      <EmblemPicture emblem={ACHIEVEMENT_PICTURES[id]} size={56} />
+      <EmblemPicture emblem={ACHIEVEMENT_PICTURES[id]} size={56} levels={level === null ? undefined : { [id]: level }} />
       <span>
-        <strong>{item.title}</strong>
+        <strong>
+          {item.title}
+          {level !== null && <span class="ligungi-tag ligungi-achievement__level">{words.level(level)}</span>}
+        </strong>
         <span>{withJapanese(item.how)}</span>
         {reward && <small>{words.reward(item.reward)}</small>}
         {players !== undefined && <small>{words.players(players)}</small>}
         {entry && (
           <small>
-            {players !== undefined ? <span class="ligungi-tag">{words.yours(formatDate(t, entry.at))}</span> : formatDate(t, entry.at)}
+            {players !== undefined ? <span class="ligungi-tag">{words.yours(formatDate(t, entry.at))}</span> : (history ?? formatDate(t, entry.at))}
             {entry.game && (
               <>
                 {' · '}

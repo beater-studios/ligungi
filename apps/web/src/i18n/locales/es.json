@@ -2481,7 +2481,10 @@
       "sunrise": "Primer sol",
       "fireworks": "Fuegos artificiales",
       "sheep": "Oveja",
-      "firstStar": "Primera estrella"
+      "firstStar": "Primera estrella",
+      "sprout": "Brote",
+      "torii": "Torii",
+      "cake": "Pastel"
     },
     "colors": {
       "indigo": "Índigo",
@@ -2524,7 +2527,8 @@
       "lights": "Luces",
       "wreath": "Corona",
       "candy": "Bastón de caramelo",
-      "shimenawa": "Shimenawa"
+      "shimenawa": "Shimenawa",
+      "veteran": "Veterano"
     }
   },
   "holiday": {
@@ -2731,8 +2735,32 @@
         "title": "Campeón de Año Nuevo",
         "how": "Gana la Arena del 2 de enero.",
         "reward": "el título"
+      },
+      "pioneer": {
+        "title": "Pionero",
+        "how": "Tener una cuenta creada en 2026, el primer año del sitio, y terminar una partida contra otra cuenta.",
+        "reward": "el símbolo Brote"
+      },
+      "seasonZero": {
+        "title": "Temporada 0",
+        "how": "Jugar una partida en una Arena semanal de la Temporada 0, la primera.",
+        "reward": "el símbolo Torii"
+      },
+      "veteran": {
+        "title": "Veterano",
+        "how": "Un nivel por cada año de tu cuenta en el que terminaste una partida contra otra cuenta.",
+        "reward": "el marco Veterano"
+      },
+      "ligungiBirthday": {
+        "title": "Cumpleaños de ligungi",
+        "how": "Jugar una partida de al menos 20 jugadas en el tablero contra otra cuenta en la semana del cumpleaños de ligungi, desde el 12 de noviembre, con una cuenta de al menos un mes. Un nivel por cada cumpleaños.",
+        "reward": "el símbolo Pastel"
       }
-    }
+    },
+    "milestones": "Hitos",
+    "milestonesNote": "Por estar aquí, no por cómo juegas: no cuentan entre los logros de arriba.",
+    "level": "Nivel {n}",
+    "levelOn": "Nivel {n} el {date}"
   },
   "notices": {
     "unread": "No leído",
@@ -2753,6 +2781,7 @@
     "arenaTrophy": "Terminaste en el puesto {place}.º de {players} en la Arena semanal y ganaste un trofeo.",
     "seasonChampion": "¡Eres el campeón de la temporada: {season}! El trofeo está en tu perfil.",
     "achievement": "Ganaste el logro {title}. El título y lo que desbloqueó están en la página de tu cuenta.",
+    "achievementLevel": "Tu logro {title} llegó al nivel {level}. Míralo en la página de tu cuenta.",
     "scheduledJoined": "{name} se inscribió en tu partida programada.",
     "scheduledLeft": "{name} dejó tu partida programada. Vuelve a estar abierta.",
     "scheduledCanceled": "{name} canceló la partida programada en la que te inscribiste.",

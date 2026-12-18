@@ -292,7 +292,10 @@ describe('weekly arena', () => {
     );
     // The trophy is an achievement too, and the champion wears the gold until the next Arena.
     const look = (await players[0]!.request<AccountLook>('GET', '/api/account/look')).data;
-    expect(look).toMatchObject({ champion: true, achievements: [{ id: 'arenaChampion', at: clock, game: null }] });
+    expect(look.champion).toBe(true);
+    expect(look.achievements).toContainEqual({ id: 'arenaChampion', at: clock, game: null });
+    // An Arena of Season 0: every player who played in it has that milestone.
+    expect(look.achievements.map(({ id: achievement }) => achievement)).toContain('seasonZero');
     const gold = { symbol: 'tiger', color: 'gold', pattern: 'plain', frame: 'gold' };
     expect((await players[1]!.request('POST', '/api/account/look', { emblem: gold, title: null })).data).toMatchObject({ code: 'lookLocked' });
     expect((await players[0]!.request('POST', '/api/account/look', { emblem: gold, title: 'arenaChampion' })).status).toBe(200);

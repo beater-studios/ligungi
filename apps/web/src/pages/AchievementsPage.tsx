@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ACHIEVEMENTS, HOLIDAY_ACHIEVEMENTS, HOLIDAYS, type AchievementId, type AchievementsView } from '@ligungi/protocol';
+import { ACHIEVEMENTS, HOLIDAY_ACHIEVEMENTS, HOLIDAYS, MILESTONE_ACHIEVEMENTS, type AchievementId, type AchievementsView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
@@ -43,6 +43,9 @@ export const AchievementsPage = () => {
           {words.intro} {loaded && (user ? <a href="/account">{words.choose}</a> : words.signIn)}
         </p>
         <ul>{items(ACHIEVEMENTS)}</ul>
+        <h2>{words.milestones}</h2>
+        <p>{words.milestonesNote}</p>
+        <ul>{items(MILESTONE_ACHIEVEMENTS)}</ul>
         {revealed && (
           <>
             <h2>{t.holiday.achievements}</h2>

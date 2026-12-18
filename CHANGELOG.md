@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Milestones, a group of achievements apart from the others, for being here: Pioneer (an account from 2026), Season 0 (a game in an Arena of the first season), Veteran (a level for each year of your account in which you played) and ligungi's Birthday (a level for each November 12 week you play in), which keep the date of each level. Those who already have one get it now, with a notice. The Cake shows a candle a birthday, and the new Veteran frame changes metal with the years.
+
 ## [0.24.0] - 2026-12-18
 
 ### Added

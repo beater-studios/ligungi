@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { defaultEmblem, type Emblem as EmblemParts, type PlayerLook } from '@ligungi/protocol';
+import { defaultEmblem, type Emblem as EmblemParts, type EmblemLevels, type PlayerLook } from '@ligungi/protocol';
 import { useId } from 'preact/hooks';
-import { COLORS, DRAWINGS, METALS, PATTERNS } from './drawings.ts';
+import { cake, COLORS, DRAWINGS, METALS, PATTERNS } from './drawings.ts';
 import { FestiveFrame, isFestive } from './FestiveFrame.tsx';
+import { CAKE_CANDLES, CakeSeal, VeteranFrame } from './MilestoneArt.tsx';
 
 /** Below this size a background pattern is only noise. */
 const PATTERN_FROM = 32;
@@ -24,7 +25,7 @@ export const Ring = ({ inset, color, width, dashes, opacity }: { inset: number; 
   />
 );
 
-const Frame = ({ frame, ground, symbol }: { frame: EmblemParts['frame']; ground: string; symbol: string }) => {
+const Frame = ({ frame, ground, symbol, levels }: { frame: EmblemParts['frame']; ground: string; symbol: string; levels: EmblemLevels | undefined }) => {
   // A thin line keeps the emblem apart from a page of the same tone.
   if (frame === 'plain') return <Ring inset={0.75} color={symbol} width={1.5} opacity={0.28} />;
   if (frame === 'double')
@@ -42,6 +43,7 @@ const Frame = ({ frame, ground, symbol }: { frame: EmblemParts['frame']; ground:
       </>
     );
   if (isFestive(frame)) return <FestiveFrame frame={frame} />;
+  if (frame === 'veteran') return <VeteranFrame level={levels?.veteran ?? 1} />;
   const [face, edge] = METALS[frame];
   return (
     <>
@@ -52,9 +54,19 @@ const Frame = ({ frame, ground, symbol }: { frame: EmblemParts['frame']; ground:
 };
 
 /** An emblem as a picture. Decoration: the player's name is always beside it. */
-export const EmblemPicture = ({ emblem, size }: { readonly emblem: EmblemParts; readonly size: number }) => {
+/** `levels`: the ones the player reached, for the parts that show them. */
+export const EmblemPicture = ({
+  emblem,
+  size,
+  levels,
+}: {
+  readonly emblem: EmblemParts;
+  readonly size: number;
+  readonly levels?: EmblemLevels | undefined;
+}) => {
   const id = useId();
   const { ground, symbol, shine } = COLORS[emblem.color];
+  const birthdays = levels?.ligungiBirthday ?? 1;
   const pattern = size >= PATTERN_FROM ? PATTERNS[emblem.pattern] : null;
   return (
     <svg class="ligungi-emblem" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ color: symbol, '--emblem-ground': ground }}>
@@ -81,14 +93,15 @@ export const EmblemPicture = ({ emblem, size }: { readonly emblem: EmblemParts; 
       {pattern && <rect width="100" height="100" rx="22" fill={`url(#${id}-pattern)`} />}
       <g
         transform={`translate(50 50) scale(${emblem.frame === 'plain' ? 0.82 : 0.72}) translate(-50 -50)`}
-        dangerouslySetInnerHTML={{ __html: DRAWINGS[emblem.symbol] }}
+        dangerouslySetInnerHTML={{ __html: emblem.symbol === 'cake' ? cake(Math.min(birthdays, CAKE_CANDLES)) : DRAWINGS[emblem.symbol] }}
       />
-      <Frame frame={emblem.frame} ground={ground} symbol={symbol} />
+      <Frame frame={emblem.frame} ground={ground} symbol={symbol} levels={levels} />
+      {emblem.symbol === 'cake' && <CakeSeal level={birthdays} />}
     </svg>
   );
 };
 
 /** A player's emblem: the one they chose, or the one their name gives. */
 export const PlayerEmblem = ({ name, look, size }: { readonly name: string; readonly look: PlayerLook; readonly size: number }) => (
-  <EmblemPicture emblem={look.emblem ?? defaultEmblem(name)} size={size} />
+  <EmblemPicture emblem={look.emblem ?? defaultEmblem(name)} size={size} levels={look.levels} />
 );

@@ -11,7 +11,21 @@ import { USERNAME_PATTERN } from '../users.ts';
 
 /** Signing up, in and out, the session bootstrap (`/api/me`) and two-step verification. */
 export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
-  const { authLimiter, closeSessionSockets, games, holidays, loginFailures, moderation, puzzles, rotateSession, sessions, toPlayer, twoFactor, users } = deps;
+  const {
+    authLimiter,
+    closeSessionSockets,
+    games,
+    holidays,
+    loginFailures,
+    milestones,
+    moderation,
+    puzzles,
+    rotateSession,
+    sessions,
+    toPlayer,
+    twoFactor,
+    users,
+  } = deps;
 
   /**
    * A code typed on the account page by a user with two-factor on. Wrong codes count with the failed logins of the
@@ -33,6 +47,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
 
   router
     .add('GET', '/api/me', (ctx) => {
+      if (ctx.session.userId) milestones.visited(ctx.session.userId);
       const me: Me = {
         user: userPayload(ctx.session),
         playing: games.playingFor(ctx.session.id, ctx.session.userId),

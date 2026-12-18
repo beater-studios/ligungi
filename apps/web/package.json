@@ -21,7 +21,7 @@
     "@ligungi/engine": "*",
     "@ligungi/protocol": "*",
     "onnxruntime-web": "1.31.1",
-    "preact": "11.2.0"
+    "preact": "11.3.0"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",

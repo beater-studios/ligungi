@@ -2,8 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, type Mode } from '@ligungi/engine';
-import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, speedOf, type GameSettings, type LobbyView, type SeekView, type TimeControl } from '@ligungi/protocol';
-import { modeText, playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
+import {
+  SUGGESTED_TIME,
+  TIME_PRESETS,
+  sameTimeControl,
+  speedOf,
+  type DiscordLinkView,
+  type GameSettings,
+  type LobbyView,
+  type SeekView,
+  type TimeControl,
+} from '@ligungi/protocol';
+import { useEffect, useState } from 'preact/hooks';
+import { api, ApiError } from '../../core/api.ts';
+import { LINKS } from '../../i18n/content/shared.tsx';
+import { errorText, modeText, playerName, settingsText, speedText, timeControlText, useT } from '../../i18n/index.ts';
+import { DISCORD_ICON } from '../../layout/SocialLinks.tsx';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
@@ -32,9 +46,102 @@ const waitingFor = (seeks: readonly SeekView[], settings: Pick<GameSettings, 'mo
       sameTimeControl(seek.settings.timeControl, settings.timeControl),
   ).length;
 
+const DiscordLogo = () => (
+  <svg class="ligungi-waiting__logo" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={DISCORD_ICON} />
+  </svg>
+);
+
+/**
+ * "Post on Discord" for a game already waiting in the quick game's queue, so only a game nobody took at once is posted.
+ * Without a linked Discord it offers to link one, coming back here while the game waits.
+ */
+const DiscordPost = ({ seek, discord }: { seek: SeekView; discord: DiscordLinkView }) => {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (seek.posted || done)
+    return (
+      <div class="ligungi-waiting__discord">
+        <p class="ligungi-waiting__posted">
+          <DiscordLogo />
+          {t.home.discordPosted}
+        </p>
+        <small>{t.home.discordPostedHelp}</small>
+      </div>
+    );
+  if (!discord.link)
+    return (
+      <div class="ligungi-waiting__discord">
+        <a class="button button-empty ligungi-waiting__discord-link" href="/api/discord/link?back=home">
+          <DiscordLogo />
+          {t.home.discordLink}
+        </a>
+        <small>{t.home.discordLinkHelp}</small>
+      </div>
+    );
+  if (discord.link.paused)
+    return (
+      <div class="ligungi-waiting__discord">
+        <small>{t.create.discordPaused}</small>
+        <a class="button button-empty ligungi-waiting__discord-link" href={LINKS.discord} target="_blank" rel="noopener noreferrer">
+          {t.create.discordJoin}
+        </a>
+      </div>
+    );
+  const post = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post(`/api/seeks/${seek.id}/discord`);
+      setDone(true);
+    } catch (err) {
+      setError(errorText(t, err instanceof ApiError ? err.code : null));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div class="ligungi-waiting__discord">
+      <button type="button" class="button ligungi-waiting__discord-post" disabled={busy} onClick={() => void post()}>
+        <DiscordLogo />
+        {t.home.discordPost}
+      </button>
+      <small>{t.home.discordPostHelp(discord.link.discordName)}</small>
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+};
+
+/** Whether the server posts games on Discord, and the player's link; `null` for a visitor or while it loads. */
+const useDiscordLink = (): DiscordLinkView | null => {
+  const { user } = useStore(session);
+  const [discord, setDiscord] = useState<DiscordLinkView | null>(null);
+  useEffect(() => {
+    setDiscord(null);
+    if (!user) return;
+    let live = true;
+    api
+      .get<DiscordLinkView>('/api/account/discord')
+      .then((view) => live && setDiscord(view))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [user?.id]);
+  return discord;
+};
+
 /** Shown in place of the quick pairing grid while the player's own games wait in the lobby. */
 const Waiting = ({ seeks, onCancel }: { seeks: readonly SeekView[]; onCancel: (seek: SeekView) => void }) => {
   const t = useT();
+  const discord = useDiscordLink();
+  const posting = discord !== null && discord.enabled && discord.matchmaking;
   return (
     <div class="ligungi-waiting" role="status">
       <div class="ligungi-waiting__spinner" aria-hidden="true" />
@@ -45,6 +152,7 @@ const Waiting = ({ seeks, onCancel }: { seeks: readonly SeekView[]; onCancel: (s
           <button type="button" class="button button-empty button-red" onClick={() => onCancel(seek)}>
             {t.home.cancelSeek}
           </button>
+          {posting && <DiscordPost seek={seek} discord={discord} />}
         </div>
       ))}
       <p class="ligungi-waiting__hint">{t.home.waitingHint}</p>

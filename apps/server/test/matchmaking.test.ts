@@ -199,6 +199,31 @@ describe('posting an open game on Discord', () => {
     ]);
   });
 
+  it('posts a game already waiting, from the quick game, once and only by its player', async () => {
+    const { channel, server, player } = await setup();
+    const gon = await player('Gon', 'd-gon');
+    const killua = await player('Killua', 'd-killua');
+    const leorio = await player('Leorio', null);
+    const { seekId } = (await seek(gon, casual, false)).data;
+    await settle(server);
+    expect(channel.messages.size).toBe(0);
+    expect((await killua.request<{ code: string }>('POST', `/api/seeks/${seekId}/discord`)).data.code).toBe('seekNotFound');
+    expect((await gon.request('POST', `/api/seeks/${seekId}/discord`)).data).toEqual({ posted: true });
+    await settle(server);
+    expect(channel.latest()).toMatchObject({ author: { name: 'Open game · ligungi.org' } });
+    const lobby = await gon.request<{ seeks: { id: string; posted?: boolean }[] }>('GET', '/api/lobby');
+    expect(lobby.data.seeks).toEqual([expect.objectContaining({ id: seekId, posted: true })]);
+    // Asked again, it is not posted twice.
+    expect((await gon.request('POST', `/api/seeks/${seekId}/discord`)).status).toBe(200);
+    await settle(server);
+    expect(channel.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    // The interval between posts holds, and a player needs a linked Discord.
+    const other = (await seek(gon, { ...casual, timeControl: null, daysPerMove: 3 }, false)).data.seekId;
+    expect((await gon.request<{ code: string }>('POST', `/api/seeks/${other}/discord`)).data.code).toBe('discordPostTooSoon');
+    const own = (await seek(leorio, casual, false)).data.seekId;
+    expect((await leorio.request<{ code: string }>('POST', `/api/seeks/${own}/discord`)).data.code).toBe('discordNotLinked');
+  });
+
   it('posts a correspondence game with its days per move', async () => {
     const { channel, server, player } = await setup();
     const gon = await player('Gon', 'd-gon');

@@ -13,7 +13,23 @@ const SITE_NAME = 'ligungi';
 
 /** Games: the lobby, seeks, challenges, game pages, the TV, bookmarks and search; also the health and version checks. */
 export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
-  const { db, games, hub, lobby, lobbyLimiter, lobbyView, posts, searchLimiter, sendIncoming, socialLimiter, tv, tvGames, correspondenceGames, users } = deps;
+  const {
+    db,
+    games,
+    hub,
+    lobby,
+    lobbyLimiter,
+    lobbyView,
+    posts,
+    publishLobby,
+    searchLimiter,
+    sendIncoming,
+    socialLimiter,
+    tv,
+    tvGames,
+    correspondenceGames,
+    users,
+  } = deps;
   const lobbyWrite = (ctx: { session: { id: string } }) => {
     if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
   };
@@ -102,6 +118,21 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
         if (seek) posts.postSeek(userId, seek);
       }
       sendJson(ctx.res, 200, result);
+    })
+    // A seek already waiting, posted on Discord from the quick game's queue: the same rules as "Post on Discord".
+    .add('POST', '/api/seeks/:id/discord', (ctx) => {
+      lobbyWrite(ctx);
+      const userId = ctx.session.userId;
+      if (!userId) throw new HttpError('loginRequired');
+      const seek = lobby.seek(ctx.params.id!);
+      if (!seek || seek.owner.userId !== userId) throw new HttpError('seekNotFound');
+      if (!posts.postedSeek(seek.id)) {
+        const refusal = posts.refusal(userId);
+        if (refusal) throw new HttpError(refusal);
+        posts.postSeek(userId, seek);
+        publishLobby();
+      }
+      sendJson(ctx.res, 200, { posted: true });
     })
     .add('POST', '/api/seeks/:id/accept', (ctx) => {
       lobbyWrite(ctx);

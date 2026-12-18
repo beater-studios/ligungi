@@ -405,7 +405,7 @@ const createDeps = (config: ServerConfig) => {
   };
 
   const lobbyView = (player: Player): LobbyView => ({
-    seeks: lobby.seekViews(player),
+    seeks: lobby.seekViews(player).map((seek) => (seek.mine ? { ...seek, posted: posts.postedSeek(seek.id) } : seek)),
     playing: games.live().length,
     online: onlineCount(player.sessionId),
   });

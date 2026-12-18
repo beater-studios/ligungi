@@ -16,7 +16,8 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
       if (!ctx.session.userId) return redirect(ctx.res, `/login?next=${encodeURIComponent('/api/discord/link')}`);
       // A page visit, not a fetch: a refusal goes back to the account page instead of showing raw JSON.
       if (!discordLimiter.allow(ctx.session.userId)) return redirect(ctx.res, '/account?discord=failed');
-      redirect(ctx.res, discord.authorizeUrl(ctx.session.userId, ctx.url.searchParams.get('back') === 'create' ? 'create' : null));
+      const back = ctx.url.searchParams.get('back');
+      redirect(ctx.res, discord.authorizeUrl(ctx.session.userId, back === 'create' || back === 'home' ? back : null));
     })
     .add('GET', '/api/discord/callback', async (ctx) => {
       if (!discord.enabled) return redirect(ctx.res, '/account?discord=disabled');
@@ -26,9 +27,11 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
         if (state) discord.dropState(state);
         return redirect(ctx.res, '/account?discord=failed');
       }
-      // Linking from Create a game ("Post on Discord") returns to the dialog, which keeps what the player had chosen.
+      // Linking from Create a game ("Post on Discord") returns to the dialog, which keeps what the player had chosen; from
+      // the quick game's queue, to the home page, where the game waits for them.
       const back = state ? discord.backOf(state) : null;
-      const done = (result: DiscordLinkResult) => redirect(ctx.res, back === 'create' ? `/?create=lobby&discord=${result}` : `/account?discord=${result}`);
+      const done = (result: DiscordLinkResult) =>
+        redirect(ctx.res, back === 'create' ? `/?create=lobby&discord=${result}` : back === 'home' ? `/?discord=${result}` : `/account?discord=${result}`);
       let result: DiscordLinkResult;
       if (code && state) result = await discord.complete(ctx.session.userId, state, code);
       else {

@@ -118,6 +118,36 @@ describe('the home page', () => {
     expect(server.callsTo('/api/seeks/seek0005', 'DELETE')).toHaveLength(1);
   });
 
+  it('posts a game waiting in the queue on Discord, or offers to link Discord first', async () => {
+    const mine = (posted = false) =>
+      seek('seek0007', { mine: true, posted, player: { name: 'alice', user: ALICE, rating: 1500, provisional: false, look: NO_LOOK } });
+    const link = { discordName: 'alice_d', tier: null, paused: false, linkedAt: 0 };
+    server
+      .get('/api/account/discord', { enabled: true, matchmaking: true, link })
+      .get('/api/lobby', lobby([mine()]))
+      .post('/api/seeks/seek0007/discord', { posted: true });
+    await openSite('/', { account: ALICE });
+    expect(find('.ligungi-waiting__discord').textContent).toContain('as @alice_d');
+    await click(button('Post on Discord'));
+    expect(server.callsTo('/api/seeks/seek0007/discord', 'POST')).toHaveLength(1);
+    expect(find('.ligungi-waiting__posted').textContent).toBe('Posted in #matchmaking');
+    await resetSite();
+
+    server.get('/api/account/discord', { enabled: true, matchmaking: true, link: null }).get('/api/lobby', lobby([mine()]));
+    await openSite('/', { account: ALICE });
+    expect(find<HTMLAnchorElement>('.ligungi-waiting__discord-link').getAttribute('href')).toBe('/api/discord/link?back=home');
+    await resetSite();
+
+    // Already posted, and a server without the channel.
+    server.get('/api/account/discord', { enabled: true, matchmaking: true, link }).get('/api/lobby', lobby([mine(true)]));
+    await openSite('/', { account: ALICE });
+    expect(find('.ligungi-waiting__posted')).toBeTruthy();
+    await resetSite();
+    server.get('/api/account/discord', { enabled: true, matchmaking: false, link }).get('/api/lobby', lobby([mine()]));
+    await openSite('/', { account: ALICE });
+    expect(document.querySelector('.ligungi-waiting__discord')).toBeNull();
+  });
+
   it('shows a correspondence game just created in its own tab', async () => {
     server.get('/api/lobby', lobby([]));
     await openSite('/', { account: ALICE });

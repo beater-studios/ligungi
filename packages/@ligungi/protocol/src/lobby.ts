@@ -58,6 +58,8 @@ export interface SeekView {
   readonly player: Opponent;
   readonly mine: boolean;
   readonly createdAt: number;
+  /** For the player's own seeks: whether it was posted on Discord. */
+  readonly posted?: boolean;
 }
 
 export interface ChallengeView {

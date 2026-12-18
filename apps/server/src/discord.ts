@@ -93,8 +93,11 @@ export interface DiscordLinksOptions {
   readonly now: () => number;
 }
 
-/** A page the Discord sign-in can return to instead of the account page: `create` is the Create a game dialog. */
-export type DiscordLinkBack = 'create';
+/**
+ * A page the Discord sign-in can return to instead of the account page: the Create a game dialog (`create`), or the home
+ * page, where a quick game waits (`home`).
+ */
+export type DiscordLinkBack = 'create' | 'home';
 
 export class DiscordLinks {
   readonly #db: Db;

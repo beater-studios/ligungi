@@ -280,6 +280,7 @@ export const SCHEMA = {
   'crosstable.winsLabel': text<[n: number]>('n'),
   'crosstable.recentOf': text<[name: string]>('name'),
 
+  'home.discordPostHelp': text<[name: string]>('name'),
   'profile.puzzlesSolved': text<[solved: number, total: number]>('solved', 'total'),
   'profile.inProgress': text<[n: number]>('n'),
   'profile.waitingOn': text<[n: number, name: string]>('n', 'name'),

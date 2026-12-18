@@ -124,6 +124,11 @@ export class MatchmakingPosts {
     this.#edit('scheduled', id);
   }
 
+  /** Whether a seek was posted. */
+  postedSeek(seekId: string): boolean {
+    return this.#row('seek', seekId) !== undefined;
+  }
+
   /** Takes down a player's posts, when they delete their account or unlink Discord. */
   forgetUser(userId: string): void {
     const rows = this.#db.prepare('select * from discord_posts where user_id = ?').all(userId) as unknown as Row[];

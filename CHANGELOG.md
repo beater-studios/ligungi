@@ -23,6 +23,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- A deleted account now shows as "Deleted account" instead of "Anonymous", which is for players without an account. It stays in the standings of the Arenas it played, with its place and points, so nobody's place and no season changes when someone leaves; its trophies go, and nothing links it to the person.
 - The profile page is now one editor beside your profile's card, which shows every change as you make it and what is still empty. The emblem's parts are in tabs and groups with how many you have, items earned since your last visit are marked new, and a locked one can be tried on before you earn it. One button saves it all.
 - Playing without internet works in a browser tab too, not only in the installed app: once you open the page to play against the computer, the lessons, the analysis board or the rules, the browser keeps them (about 1 MB, and nothing if your browser saves data), and the "no connection" page links to them.
 - Komugi plays and evaluates without internet if you already used it on that device. Offline too, it rests during the weekly Arena and keeps off the positions at or near your correspondence games and those without a clock.

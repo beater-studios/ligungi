@@ -595,6 +595,37 @@ const MIGRATIONS = [
     primary key (user_id, achievement, level)
   );
   `,
+  // A deleted account stays in the standings of the Arenas it played, without the account: `ghost` is a random key, the
+  // same in all its rows, so a season still adds them up, and `champion` says it had won that Arena, since its trophy goes.
+  // Rated games of deleted accounts say so instead of "Anonymous".
+  `
+  create table arena_players_kept (
+    arena_id text not null references arenas(id),
+    user_id text references users(id),
+    ghost text,
+    champion integer not null default 0,
+    rating integer not null,
+    score integer not null default 0,
+    games integer not null default 0,
+    wins integer not null default 0,
+    losses integer not null default 0,
+    streak integer not null default 0,
+    drew integer not null default 0,
+    paused integer not null default 0,
+    rank integer,
+    scored_at integer not null,
+    joined_at integer not null,
+    primary key (arena_id, user_id)
+  );
+  insert into arena_players_kept (arena_id, user_id, rating, score, games, wins, losses, streak, drew, paused, rank, scored_at, joined_at)
+    select arena_id, user_id, rating, score, games, wins, losses, streak, drew, paused, rank, scored_at, joined_at from arena_players;
+  drop table arena_players;
+  alter table arena_players_kept rename to arena_players;
+  create index arena_players_user on arena_players(user_id);
+  alter table arena_seasons add column champion_ghost text;
+  update games set white_name = 'Deleted account' where white_user is null and rated = 1;
+  update games set black_name = 'Deleted account' where black_user is null and rated = 1;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

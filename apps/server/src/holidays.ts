@@ -231,7 +231,7 @@ export class Holidays {
     const players = this.#db
       .prepare(
         `select distinct user_id from arena_players join arenas on arenas.id = arena_players.arena_id
-         where arenas.starts_at in (select max(starts_at) from arenas where status = 'finished')`,
+         where arena_players.user_id is not null and arenas.starts_at in (select max(starts_at) from arenas where status = 'finished')`,
       )
       .all() as Array<{ user_id: string }>;
     for (const { user_id } of players) this.update(user_id);

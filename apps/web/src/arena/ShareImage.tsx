@@ -4,7 +4,7 @@
 import type { ArenaStanding, ArenaView, TrophyKind } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { useDropdown } from '../core/useDropdown.ts';
-import { formatDate, useT, type Messages } from '../i18n/index.ts';
+import { formatDate, refName, useT, type Messages } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { seasonLabel } from './arena.ts';
 
@@ -153,7 +153,7 @@ const drawPodium = async (t: Messages, view: ArenaView, layout: Layout): Promise
     ctx.font = `400 ${Math.round(28 * p)}px ${family}`;
     ctx.fillText(t.arena.points.toLowerCase(), cx, top + h / 2 + 58 * p);
     ctx.fillStyle = '#e8e6e3';
-    fitText(ctx, standing.user.name, cx, top - 22 * p, w - 10, 600, Math.round(38 * p), family);
+    fitText(ctx, refName(t, standing.user), cx, top - 22 * p, w - 10, 600, Math.round(38 * p), family);
     if (standing.trophy) drawTrophy(ctx, standing.trophy, cx, top - 72 * p, trophy * p);
     else {
       ctx.fillStyle = '#8f8a83';

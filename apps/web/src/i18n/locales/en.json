@@ -542,7 +542,8 @@
     "firstShort": "1st",
     "inCheck": "In check",
     "yourTurn": "Your turn",
-    "theirTurn": "Opponent's turn"
+    "theirTurn": "Opponent's turn",
+    "deletedAccount": "Deleted account"
   },
   "panels": {
     "tower": "Tower of {n}",

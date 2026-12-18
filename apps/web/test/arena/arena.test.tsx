@@ -6,6 +6,7 @@ import type { ArenaList, ArenaStanding, ArenaView } from '@ligungi/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, user } from '../support/fixtures.ts';
+import { ENGLISH, playerName, refName } from '../../src/i18n/index.ts';
 
 beforeEach(resetSite);
 
@@ -199,6 +200,29 @@ describe('the Weekly Arena', () => {
     server.get('/api/arena', { current: null, recent: [] } satisfies ArenaList);
     await openSite('/arena', { account: ALICE });
     expect(find('.ligungi-arena .ligungi-notice').textContent).not.toBe('');
+  });
+});
+
+describe('a deleted account', () => {
+  const gone = { id: 'deleted:k3y', name: 'Deleted account', deleted: true } as const;
+
+  it('stays in the standings and on the podium, without a link to a profile', async () => {
+    const finished = arena({ status: 'finished', startedAt: START, finishedAt: START + 7_200_000, players: 3, you: null });
+    const standings = [standing(1, gone, 12, { trophy: null, state: null }), standing(2, BOB, 8, { state: null }), standing(3, CAROL, 4, { state: null })];
+    server
+      .get('/api/arena', { current: null, recent: [{ ...finished, joined: 3, winner: gone }] } satisfies ArenaList)
+      .get('/api/arena/:id', { ...finished, standings });
+    await openSite('/arena/arena001');
+    const names = findAll('.ligungi-arena__step-name').map((name) => [name.tagName, name.textContent]);
+    expect(names).toContainEqual(['SPAN', 'Deleted account']);
+    expect(names).toContainEqual(['A', 'bob']);
+    expect(document.querySelector('a[href="/@/Deleted account"]')).toBeNull();
+  });
+
+  it('is told apart from a player without an account, in each language', () => {
+    expect(playerName(ENGLISH, { name: 'Deleted account', user: null })).toBe('Deleted account');
+    expect(playerName(ENGLISH, { name: 'Anonymous', user: null })).toBe('Anonymous');
+    expect(refName(ENGLISH, gone)).toBe('Deleted account');
   });
 });
 

@@ -16,7 +16,7 @@ import { hashPassword, sessionHandle } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { accountExport } from '../account-export.ts';
 import { requirePassword, requireUser } from './guards.ts';
-import { ANONYMOUS_NAME } from '../users.ts';
+import { DELETED_NAME } from '../users.ts';
 
 /** The signed-in player's own account: password, deletion, sessions, data export, settings, profile, blocks and read notices. */
 export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
@@ -66,7 +66,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       await requirePassword(users, userId, password);
       if (games.hasOngoing(userId)) throw new HttpError('activeGame');
       lobby.removeUser(userId);
-      games.anonymizeUser(userId, ANONYMOUS_NAME);
+      games.anonymizeUser(userId, DELETED_NAME);
       posts.forgetUser(userId);
       discord.forget(userId);
       users.delete(userId);

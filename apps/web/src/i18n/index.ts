@@ -3,7 +3,7 @@
 
 import type { PieceNames } from '@ligungi/board';
 import type { AfterDraft, Outcome } from '@ligungi/engine';
-import { DAY_MS, formatTimeControl, isErrorCode, type GameSettings, type TimeControl } from '@ligungi/protocol';
+import { DAY_MS, DELETED_NAME, formatTimeControl, isErrorCode, type GameSettings, type TimeControl, type UserRef } from '@ligungi/protocol';
 import type { ColorChoice } from '@ligungi/protocol';
 import { prefs, resolveLang, updatePrefs, type Prefs, type Theme } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
@@ -35,7 +35,12 @@ export const activityRecord = (t: Messages, wins: number, draws: number, losses:
   [wins && t.activity.wins(wins), draws && t.activity.draws(draws), losses && t.activity.losses(losses)].filter(Boolean).join(', ');
 
 /** Players without an account are stored with a placeholder name; show it in the reader's language. */
-export const playerName = (t: Messages, player: { readonly name: string; readonly user: unknown }): string => (player.user ? player.name : t.common.anonymous);
+/** A player's name: without an account, "Anonymous", or "Deleted account" for an account deleted since. */
+export const playerName = (t: Messages, player: { readonly name: string; readonly user: unknown }): string =>
+  player.user ? player.name : player.name === DELETED_NAME ? t.common.deletedAccount : t.common.anonymous;
+
+/** The name of an account, which may have been deleted since (an Arena's standings keep it). */
+export const refName = (t: Messages, user: UserRef): string => (user.deleted ? t.common.deletedAccount : user.name);
 
 export const themeLabel = (t: Messages, theme: Theme): string => ({ auto: t.settings.auto, light: t.settings.light, dark: t.settings.dark })[theme];
 

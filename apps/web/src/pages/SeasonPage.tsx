@@ -8,7 +8,8 @@ import { Trophy } from '../arena/Trophy.tsx';
 import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
-import { formatDate, useT } from '../i18n/index.ts';
+import { formatDate, refName, useT } from '../i18n/index.ts';
+import { UserName } from '../players/UserName.tsx';
 
 /**
  * A season's standings: each player's results Arena by Arena, the ones that count highlighted, and the sum of the best
@@ -81,7 +82,7 @@ export const SeasonPage = ({ id }: { id?: string }) => {
         {champion ? (
           <p class="ligungi-arena__prize">
             <Trophy kind="seasonChampion" size={28} />
-            {a.seasonChampion(champion.user.name, champion.points)}
+            {a.seasonChampion(refName(t, champion.user), champion.points)}
           </p>
         ) : view.over ? (
           <p class="ligungi-arena__note">{a.seasonNoChampion}</p>
@@ -112,7 +113,7 @@ export const SeasonPage = ({ id }: { id?: string }) => {
                   <td class="rank">{s.rank}</td>
                   <td>
                     <span class="ligungi-arena__player">
-                      <a href={`/@/${s.user.name}`}>{s.user.name}</a>
+                      <UserName user={s.user} />
                       {s.champion && <Trophy kind="seasonChampion" size={22} />}
                     </span>
                   </td>

@@ -29,6 +29,7 @@ export interface UserRecord extends UserRef {
 
 /** Stored name of players without an account; the site shows a translated label instead. */
 export const ANONYMOUS_NAME = 'Anonymous';
+export { DELETED_NAME } from '@ligungi/protocol';
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/;
 
@@ -183,10 +184,20 @@ export class Users {
       this.#db.prepare('delete from study_likes where user_id = ?').run(userId);
       this.#db.prepare('delete from studies where owner_id = ?').run(userId);
       this.#db.prepare('delete from discord_links where user_id = ?').run(userId);
-      // Final places stay stored with each remaining player, so the others keep theirs.
+      // In finished Arenas the player stays in the standings as a deleted account, with the same random key in all of
+      // them, so every place and every season stays as it was played; an Arena not over yet just loses them.
+      const ghost = randomId(16);
+      this.#db
+        .prepare(
+          `update arena_players set champion = 1 where user_id = ?1 and arena_id in (select arena_id from trophies where user_id = ?1 and kind = 'arenaChampion')`,
+        )
+        .run(userId);
+      this.#db
+        .prepare(`update arena_players set user_id = null, ghost = ? where user_id = ? and arena_id in (select id from arenas where status = 'finished')`)
+        .run(ghost, userId);
       this.#db.prepare('delete from arena_players where user_id = ?').run(userId);
       this.#db.prepare('delete from trophies where user_id = ?').run(userId);
-      this.#db.prepare('update arena_seasons set champion_id = null where champion_id = ?').run(userId);
+      this.#db.prepare('update arena_seasons set champion_id = null, champion_ghost = ? where champion_id = ?').run(ghost, userId);
       this.#db.prepare('update arena_pairings set white_user = null where white_user = ?').run(userId);
       this.#db.prepare('update arena_pairings set black_user = null where black_user = ?').run(userId);
       this.#db.prepare('delete from users where id = ?').run(userId);

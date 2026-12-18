@@ -5,7 +5,7 @@ import { MODES, type Mode } from '@ligungi/engine';
 import type { ActivityEvent, ActivityView, FeedItem } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { activityRecord, formatDate, timeAgo, useT } from '../i18n/index.ts';
+import { activityRecord, formatDate, playerName, timeAgo, useT } from '../i18n/index.ts';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
 
@@ -134,7 +134,7 @@ export const FeedList = ({ items, limit }: { items: readonly FeedItem[]; limit?:
         const phrase = { win: a.feedWon, loss: a.feedLost, draw: a.feedDrew }[game.result];
         return (
           <li key={`g${game.id}${item.user.id}`}>
-            {who} <a href={`/${game.id}`}>{phrase(game.opponent.name, t.modes[game.mode])}</a> <small>{timeAgo(t, event.at)}</small>
+            {who} <a href={`/${game.id}`}>{phrase(playerName(t, game.opponent), t.modes[game.mode])}</a> <small>{timeAgo(t, event.at)}</small>
           </li>
         );
       })}

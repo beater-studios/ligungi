@@ -3,6 +3,7 @@
 
 import type { Color, Mode } from '@ligungi/engine';
 import {
+  deletedRef,
   ARENA,
   ARENA_RECENT,
   PROFILE_ARENAS,
@@ -72,8 +73,10 @@ interface ArenaRow {
 }
 
 interface PlayerRow {
-  user_id: string;
-  username: string;
+  /** Null for a deleted account, kept as `ghost`. */
+  user_id: string | null;
+  ghost: string | null;
+  username: string | null;
   rating: number;
   score: number;
   games: number;
@@ -86,6 +89,9 @@ interface PlayerRow {
   scored_at: number;
   joined_at: number;
 }
+
+/** A player with an account, as in an Arena under way. */
+type LivePlayerRow = PlayerRow & { user_id: string; username: string };
 
 interface PairingRow {
   game_id: string;
@@ -314,6 +320,9 @@ export const rankArena = (
 
 /** Accounts suspended for good are left out of standings and trophies, as on the leaderboards. */
 const NOT_BANNED = `(users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})`;
+/** Who an Arena row stands for: the account, or a deleted one (`deletedRef`). */
+const PLAYER = `coalesce(arena_players.user_id, 'deleted:' || arena_players.ghost)`;
+const KEPT = `(arena_players.user_id is null or ${NOT_BANNED})`;
 
 export class Arenas {
   readonly #db: Db;
@@ -586,19 +595,23 @@ export class Arenas {
     const counted = seasonCounted(arenas.length);
     const rows = this.#db
       .prepare(
-        `select arena_players.arena_id, arena_players.user_id, arena_players.score, users.username from arena_players
-         join arenas on arenas.id = arena_players.arena_id join users on users.id = arena_players.user_id
-         where arenas.season = ? and arenas.status = 'finished' and arena_players.games > 0 and ${NOT_BANNED}`,
+        `select arena_players.arena_id, ${PLAYER} as user_id, arena_players.ghost, arena_players.score, users.username from arena_players
+         join arenas on arenas.id = arena_players.arena_id left join users on users.id = arena_players.user_id
+         where arenas.season = ? and arenas.status = 'finished' and arena_players.games > 0 and ${KEPT}`,
       )
-      .all(id) as Array<{ arena_id: string; user_id: string; score: number; username: string }>;
+      .all(id) as Array<{ arena_id: string; user_id: string; ghost: string | null; score: number; username: string | null }>;
     const byUser = new Map<string, { user: UserRef; scores: Map<string, number> }>();
     for (const row of rows) {
-      const entry = byUser.get(row.user_id) ?? { user: { id: row.user_id, name: row.username }, scores: new Map<string, number>() };
+      const entry = byUser.get(row.user_id) ?? {
+        user: row.username === null ? deletedRef(row.ghost!) : { id: row.user_id, name: row.username },
+        scores: new Map<string, number>(),
+      };
       entry.scores.set(row.arena_id, row.score);
       byUser.set(row.user_id, entry);
     }
-    const champion =
-      (this.#db.prepare('select champion_id from arena_seasons where season = ?').get(id) as { champion_id: string | null } | undefined)?.champion_id ?? null;
+    const awarded = this.#db.prepare('select champion_id, champion_ghost from arena_seasons where season = ?').get(id) as
+      { champion_id: string | null; champion_ghost: string | null } | undefined;
+    const champion = awarded?.champion_id ?? (awarded?.champion_ghost ? `deleted:${awarded.champion_ghost}` : null);
     const standings = [...byUser.values()]
       .map(({ user, scores }) => {
         const best = [...scores.values()].sort((a, b) => b - a);
@@ -639,10 +652,12 @@ export class Arenas {
       const players = view.standings.length;
       const winner = players >= ARENA.minPlayers ? view.standings[0] : undefined;
       const last = view.arenas[view.arenas.length - 1]!;
+      // A champion whose account is gone keeps the title, as a deleted account, without a trophy or a notice.
+      const ghost = winner?.user.deleted ? winner.user.id.slice('deleted:'.length) : null;
       this.#db
-        .prepare('insert into arena_seasons (season, champion_id, players, awarded_at) values (?, ?, ?, ?)')
-        .run(season, winner?.user.id ?? null, players, now);
-      if (!winner) continue;
+        .prepare('insert into arena_seasons (season, champion_id, champion_ghost, players, awarded_at) values (?, ?, ?, ?, ?)')
+        .run(season, ghost === null ? (winner?.user.id ?? null) : null, ghost, players, now);
+      if (!winner || ghost !== null) continue;
       this.#db
         .prepare(`insert into trophies (user_id, kind, arena_id, place, players, season, created_at) values (?, 'seasonChampion', ?, 1, ?, ?, ?)`)
         .run(winner.user.id, last.id, players, season, now);
@@ -760,7 +775,7 @@ export class Arenas {
       .prepare(
         `select arena_players.*, users.username from arena_players join users on users.id = arena_players.user_id where arena_id = ? and paused = 0 and ${NOT_BANNED}`,
       )
-      .all(row.id) as unknown as PlayerRow[];
+      .all(row.id) as unknown as LivePlayerRow[];
     const sessions = new Map<string, { session: string; name: string }>();
     const candidates: PairingCandidate[] = [];
     const playing: number[] = [];
@@ -913,7 +928,7 @@ export class Arenas {
   /** The standings: by points, then the tiebreaks (`rankArena`); final places once finished. */
   #standings(row: ArenaRow, finishing: boolean): ArenaStanding[] {
     const players = this.#db
-      .prepare(`select arena_players.*, users.username from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`)
+      .prepare(`select arena_players.*, users.username from arena_players left join users on users.id = arena_players.user_id where arena_id = ? and ${KEPT}`)
       .all(row.id) as unknown as PlayerRow[];
     const pairings = this.#db.prepare('select * from arena_pairings where arena_id = ? order by created_at').all(row.id) as unknown as PairingRow[];
     const sheets = new Map<string, ArenaSheetEntry[]>();
@@ -952,9 +967,12 @@ export class Arenas {
       if (p.white_user) lastGame.set(p.white_user, p.game_id);
       if (p.black_user) lastGame.set(p.black_user, p.game_id);
     }
-    const rows = players.map((player) => {
+    const rows = players.map((row_) => {
+      const player = { ...row_, user_id: row_.user_id ?? `deleted:${row_.ghost}` };
+      const deleted = row_.user_id === null;
       const performance = arenaPerformance(opponents.get(player.user_id) ?? [], player.wins, player.losses);
-      const rating = this.#users.rating(player.user_id, row.mode);
+      // A deleted account has no rating left: the one it joined with.
+      const rating = deleted ? { rating: player.rating, deviation: 0 } : this.#users.rating(player.user_id, row.mode);
       const state = !running
         ? null
         : playing.has(player.user_id)
@@ -966,7 +984,7 @@ export class Arenas {
         player,
         standing: {
           rank: 0,
-          user: { id: player.user_id, name: player.username },
+          user: deleted ? deletedRef(row_.ghost!) : { id: player.user_id, name: player.username! },
           rating: Math.round(rating.rating),
           provisional: rating.deviation > PROVISIONAL_DEVIATION,
           score: player.score,
@@ -1004,10 +1022,17 @@ export class Arenas {
     });
   }
 
+  /** The champion of a finished Arena whose account was deleted since, which kept no trophy. */
+  #deletedChampion(arenaId: string): UserRef | null {
+    const row = this.#db.prepare('select ghost from arena_players where arena_id = ? and champion = 1 and user_id is null').get(arenaId) as
+      { ghost: string } | undefined;
+    return row ? deletedRef(row.ghost) : null;
+  }
+
   #summary(row: ArenaRow): ArenaSummary {
     const counts = this.#db
       .prepare(
-        `select count(*) as joined, sum(games > 0) as players from arena_players join users on users.id = arena_players.user_id where arena_id = ? and ${NOT_BANNED}`,
+        `select count(*) as joined, sum(games > 0) as players from arena_players left join users on users.id = arena_players.user_id where arena_id = ? and ${KEPT}`,
       )
       .get(row.id) as { joined: number; players: number | null };
     const winner = this.#db
@@ -1023,7 +1048,7 @@ export class Arenas {
       finishedAt: row.finished_at,
       players: counts.players ?? 0,
       joined: counts.joined,
-      winner: winner ? { id: winner.id, name: winner.username } : null,
+      winner: winner ? { id: winner.id, name: winner.username } : this.#deletedChampion(row.id),
     };
   }
 }

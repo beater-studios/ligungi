@@ -542,7 +542,8 @@
     "firstShort": "1.º",
     "inCheck": "En jaque",
     "yourTurn": "Tu turno",
-    "theirTurn": "Turno del rival"
+    "theirTurn": "Turno del rival",
+    "deletedAccount": "Cuenta eliminada"
   },
   "panels": {
     "tower": "Torre de {n}",

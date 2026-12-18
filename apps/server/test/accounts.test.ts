@@ -3,6 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  type SeasonView,
+  type ArenaView,
+  type ArenaList,
   type GameView,
   type Me,
   type RankingView,
@@ -99,10 +102,68 @@ describe('account', () => {
     expect((await b.request('GET', '/api/users/pitou')).status).toBe(404);
     expect((await b.request<UserProfile>('GET', '/api/users/pouf')).data).toMatchObject({ followers: 0, following: 0 });
     const game = (await b.request<GameView>('GET', `/api/games/${id}`)).data;
-    expect(game.players.white).toMatchObject({ name: 'Anonymous', user: null });
+    expect(game.players.white).toMatchObject({ name: 'Deleted account', user: null });
     expect(game.players.black.user?.name).toBe('Pouf');
     expect((await client().request('POST', '/api/login', { username: 'pitou', password: 'segredo123' })).status).toBe(401);
     expect((await client().request('POST', '/api/signup', { username: 'Pitou', password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
+  });
+
+  it('keeps a deleted account in the standings of the Arenas it played, and the season as it was', async () => {
+    server = await startServer();
+    const names = ['Gon', 'Killua', 'Kurapika', 'Leorio'];
+    const players = [];
+    for (const name of names) {
+      const c = client();
+      await signup(c, name);
+      players.push(c);
+    }
+    const { db } = server.app;
+    const idOf = (name: string) => (db.prepare('select id from users where username = ?').get(name) as { id: string }).id;
+    const arena = (id: string, at: number) =>
+      db
+        .prepare(
+          `insert into arenas (id, status, mode, clock_initial, clock_increment, duration, min_players, starts_at, finished_at, season, created_at)
+           values (?, 'finished', 'advanced', 600, 5, 180, 4, ?, ?, 'S0', ?)`,
+        )
+        .run(id, at, at + 3_600_000, at);
+    arena('arena001', Date.UTC(2026, 11, 5, 18));
+    arena('arena002', Date.UTC(2026, 11, 12, 18));
+    const join = db.prepare(
+      `insert into arena_players (arena_id, user_id, rating, score, games, wins, rank, scored_at, joined_at) values (?, ?, 1500, ?, 3, ?, ?, 0, 0)`,
+    );
+    names.forEach((name, i) => {
+      join.run('arena001', idOf(name), 9 - i * 2, 3 - i, i + 1);
+      join.run('arena002', idOf(name), 8 - i * 2, 3 - i, i + 1);
+    });
+    db.prepare(`insert into trophies (user_id, kind, arena_id, place, players, season, created_at) values (?, 'arenaChampion', 'arena001', 1, 4, 'S0', 0)`).run(
+      idOf('Gon'),
+    );
+    db.prepare(`insert into arena_seasons (season, champion_id, players, awarded_at) values ('S0', ?, 4, 0)`).run(idOf('Gon'));
+    expect((await players[0]!.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
+
+    const view = (await client().request<ArenaView>('GET', '/api/arena/arena001')).data;
+    expect(view.standings.map((s) => [s.rank, s.user.name, s.user.deleted ?? false, s.score, s.trophy])).toEqual([
+      [1, 'Deleted account', true, 9, null],
+      [2, 'Killua', false, 7, null],
+      [3, 'Kurapika', false, 5, null],
+      [4, 'Leorio', false, 3, null],
+    ]);
+    const ghost = view.standings[0]!.user.id;
+    expect(ghost).toMatch(/^deleted:/);
+    const season = (await client().request<SeasonView>('GET', '/api/arena/season/S0')).data;
+    // The same deleted account in both Arenas, its best one counted as before (half of 2): nobody moved up.
+    expect(season.standings.map((s) => [s.rank, s.user.id === ghost ? 'deleted' : s.user.name, s.points, s.arenas])).toEqual([
+      [1, 'deleted', 9, 2],
+      [2, 'Killua', 7, 2],
+      [3, 'Kurapika', 5, 2],
+      [4, 'Leorio', 3, 2],
+    ]);
+    // The season's champion keeps the title as a deleted account.
+    expect(season.standings.map((s) => s.champion)).toEqual([true, false, false, false]);
+    const list = (await client().request<ArenaList>('GET', '/api/arena')).data;
+    expect(list.recent.find((one) => one.id === 'arena001')?.winner).toEqual({ id: ghost, name: 'Deleted account', deleted: true });
+    // First in the second Arena too, but without its trophy (say, too few games): that one shows no champion.
+    expect(list.recent.find((one) => one.id === 'arena002')?.winner).toBeNull();
   });
 
   it('requires a signed-in user for account actions', async () => {

@@ -16,7 +16,7 @@ import { useMoveText } from '../game/notation.ts';
 import { useLogo } from '../holiday/logo.ts';
 import { HolidaySky } from '../holiday/Sky.tsx';
 import { replayGame } from '../game/replay.ts';
-import { formatClock, outcomeText, playerName, speedText, useT, type Messages } from '../i18n/index.ts';
+import { formatClock, outcomeText, playerName, refName, speedText, useT, type Messages } from '../i18n/index.ts';
 import { PlayerTitle } from '../players/Avatar.tsx';
 import { Flag } from '../players/Flag.tsx';
 import { RankName } from '../players/Rank.tsx';
@@ -53,12 +53,13 @@ const Rating = ({ of }: { of: { readonly rating: number | null; readonly provisi
 );
 
 const Name = ({ standing, looks }: { standing: ArenaStanding; looks: Looks }) => {
+  const t = useT();
   const player = looks.get(standing.user.id);
   return (
     <span class="name">
       {player && <PlayerEmblem name={standing.user.name} look={player.look} size={30} />}
       <Flag country={player?.country ?? null} />
-      <b>{standing.user.name}</b>
+      <b>{refName(t, standing.user)}</b>
       <Rating of={standing} />
     </span>
   );
@@ -252,7 +253,7 @@ const AsideStandings = ({ view, size }: { view: ArenaView; size: number }) => {
           <li key={s.user.id}>
             <span class="place">{s.rank}</span>
             <span class="name">
-              <b>{s.user.name}</b>
+              <b>{refName(t, s.user)}</b>
               <span class="rating">{ratingText(s)}</span>
             </span>
             <strong>{s.score}</strong>
@@ -427,7 +428,7 @@ const Final = ({ view, looks }: { view: ArenaView; looks: Looks }) => {
               {player && <PlayerEmblem name={s.user.name} look={player.look} size={s.rank === 1 ? 76 : 64} />}
               <p class="name">
                 <Flag country={player?.country ?? null} />
-                <b>{s.user.name}</b>
+                <b>{refName(t, s.user)}</b>
               </p>
               <p>{t.arenaOverlay.points(s.score)}</p>
               <strong>{s.rank}</strong>

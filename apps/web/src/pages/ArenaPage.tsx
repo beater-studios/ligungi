@@ -10,7 +10,8 @@ import { MiniBoard } from '../components/MiniBoard.tsx';
 import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
-import { formatDate, playerName, speedText, useT, type Messages } from '../i18n/index.ts';
+import { formatDate, playerName, refName, speedText, useT, type Messages } from '../i18n/index.ts';
+import { UserName } from '../players/UserName.tsx';
 import { RankTag } from '../players/Rank.tsx';
 
 const STATE_CLASS = { playing: 'is-playing', waiting: 'is-waiting', away: 'is-away' } as const;
@@ -65,7 +66,7 @@ const Standings = ({ view, youId }: { view: ArenaView; youId: string | null }) =
                       title={{ playing: a.statePlaying, waiting: a.stateWaiting, away: a.stateAway }[s.state]}
                     />
                   )}
-                  <a href={`/@/${s.user.name}`}>{s.user.name}</a>
+                  <UserName user={s.user} />
                   <RankTag rating={s.rating} provisional={s.provisional} />
                   <span class="ligungi-arena__rating">
                     {s.rating}
@@ -129,10 +130,11 @@ const WaitProgress = ({ wait, now }: { wait: ArenaPairingWait; now: number }) =>
 
 /** The ties on points, each with what placed one player ahead of the next. */
 const Ties = ({ standings }: { standings: readonly ArenaStanding[] }) => {
-  const a = useT().arena;
+  const t = useT();
+  const a = t.arena;
   const ties = standings.flatMap((s, i) => {
     const next = standings[i + 1];
-    return s.tiebreak && next ? [{ key: s.user.id, text: a.tieLine(s.user.name, next.user.name, s.tiebreak) }] : [];
+    return s.tiebreak && next ? [{ key: s.user.id, text: a.tieLine(refName(t, s.user), refName(t, next.user), s.tiebreak) }] : [];
   });
   if (ties.length === 0) return null;
   return (
@@ -156,9 +158,7 @@ const Podium = ({ standings }: { standings: readonly ArenaStanding[] }) => {
       {order.map((s) => (
         <div key={s.user.id} class={`ligungi-arena__step ligungi-arena__step--${s.rank}`}>
           {s.trophy ? <Trophy kind={s.trophy} size={s.rank === 1 ? 96 : s.rank === 2 ? 76 : 60} /> : <span class="ligungi-arena__step-place">{s.rank}</span>}
-          <a href={`/@/${s.user.name}`} class="ligungi-arena__step-name">
-            {s.user.name}
-          </a>
+          <UserName user={s.user} class="ligungi-arena__step-name" />
           <div class="ligungi-arena__plinth">
             <strong>{s.score}</strong>
             <span>
@@ -185,7 +185,7 @@ const RecentList = ({ recent }: { recent: readonly ArenaSummary[] }) => {
             <a href={`/arena/${arena.id}`}>
               <span>{formatDate(t, arena.startsAt)}</span>
               <span>{arena.status === 'canceled' ? t.arena.statusCanceled : t.arena.playersCount(arena.players)}</span>
-              <span>{arena.winner ? t.arena.winner(arena.winner.name) : ''}</span>
+              <span>{arena.winner ? t.arena.winner(refName(t, arena.winner)) : ''}</span>
             </a>
           </li>
         ))}
@@ -349,7 +349,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
               <ul>
                 {view.standings.map((s) => (
                   <li key={s.user.id} class={s.user.id === user?.id ? 'is-you' : ''}>
-                    <a href={`/@/${s.user.name}`}>{s.user.name}</a>
+                    <UserName user={s.user} />
                     <RankTag rating={s.rating} provisional={s.provisional} />
                     <span class="ligungi-arena__rating">
                       {s.rating}

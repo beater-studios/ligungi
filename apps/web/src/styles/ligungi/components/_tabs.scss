@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== Tabs (components/ui.tsx): the parts of one form, one panel at a time ===== */
+.ligungi-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: $border;
+  scrollbar-width: none;
+
+  > button {
+    flex: none;
+    padding: 0.9rem 1.1rem 0.75rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: $c-font;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+
+    small {
+      color: $c-font-dim;
+      font-size: 0.85em;
+    }
+
+    &:hover {
+      color: $c-font-clear;
+    }
+
+    &.is-on {
+      border-bottom-color: $c-primary;
+      color: $c-font-clear;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $c-primary;
+      outline-offset: -2px;
+    }
+  }
+
+  // Inside a tab: a row of smaller ones on their own background.
+  &--inner {
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: 6px;
+    background: $c-bg-zebra;
+
+    > button {
+      padding: 0.45rem 0.8rem;
+      border: 0;
+      border-radius: 4px;
+
+      &.is-on {
+        background: $c-bg-zebra2;
+        box-shadow: inset 0 -2px 0 $c-primary;
+      }
+    }
+  }
+}

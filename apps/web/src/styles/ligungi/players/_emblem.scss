@@ -205,49 +205,6 @@ html.light {
   }
 }
 
-/* ===== The emblem and title form (pages/account/LookForm.tsx) ===== */
-.ligungi-look {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-
-  &__top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1.25rem;
-    margin-block: 0.75rem 1.25rem;
-  }
-
-  &__who {
-    flex: 1 1 16rem;
-    min-width: 0;
-
-    strong {
-      display: block;
-      color: $c-font-clear;
-      font-size: 1.35rem;
-      font-weight: 500;
-      overflow-wrap: anywhere;
-    }
-
-    p {
-      margin: 0.35rem 0 0.75rem;
-      color: $c-font-dim;
-    }
-  }
-
-  &__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  &__title {
-    max-width: 22rem;
-  }
-}
-
 .ligungi-achievement__level {
   margin-inline-start: 0.5em;
   font-weight: 400;

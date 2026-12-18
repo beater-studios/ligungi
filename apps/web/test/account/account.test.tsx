@@ -251,11 +251,13 @@ describe('the profile', () => {
       .get('/api/account/discord', { enabled: false, matchmaking: false, link: null } satisfies DiscordLinkView)
       .post('/api/account/profile', (call) => call.body);
     await openSite('/account', { account: ALICE });
-    return find('form.ligungi-profile-form');
+    return find('form.ligungi-profile-editor');
   };
+  const tab = (name: string) => click(find(`#profile-tab-${name}`));
 
   it('saves the bio, the country and the links, and refuses a link the site cannot have', async () => {
     const form = await openProfile();
+    await tab('links');
     // Only the sites in use are listed; another one comes from the list.
     expect(document.querySelector('#acc-link-github')).toBeNull();
     await choose('#acc-link-add', 'github');
@@ -269,28 +271,35 @@ describe('the profile', () => {
     expect(server.callsTo('/api/account/profile', 'POST')).toEqual([]);
 
     await type(find<HTMLInputElement>('#acc-link-github'), 'alice-dev');
+    await tab('about');
     await type(find<HTMLTextAreaElement>('#acc-bio'), 'Gungi player from Recife.');
     await choose('#acc-country', 'br');
-    expect(find('.ligungi-profile-form__preview').textContent).toContain('Gungi player from Recife.');
+    expect(find('.ligungi-profile-card').textContent).toContain('Gungi player from Recife.');
+    expect(find('.ligungi-profile-card__progress').textContent).toContain('Your profile: 3 of 5');
     await submit(form);
     const sent = server.callsTo('/api/account/profile', 'POST')[0]?.body as { bio: string; country: string; links: Record<string, string> };
     expect(sent.bio).toBe('Gungi player from Recife.');
     expect(sent.country).toBe('br');
     expect(sent.links.github).toBe('alice-dev');
+    // Only what changed is sent.
+    expect(server.callsTo('/api/account/look', 'POST')).toEqual([]);
     expect(find('.ligungi-save-bar').textContent).toContain('Profile saved.');
     expect(find('.ligungi-save-bar').classList.contains('is-dirty')).toBe(false);
   });
 
   it('removes a link, and discards the changes not saved', async () => {
     const form = await openProfile({ bio: 'Hi.', country: null, links: { github: 'alice-dev', youtube: 'alice' } });
+    await tab('links');
     expect(find<HTMLInputElement>('#acc-link-github').value).toBe('alice-dev');
 
     await click(find('button[aria-label="Remove GitHub"]'));
     expect(document.querySelector('#acc-link-github')).toBeNull();
     expect(document.activeElement?.id).toBe('acc-link-add');
+    await tab('about');
     await type(find<HTMLTextAreaElement>('#acc-bio'), 'Changed.');
     await click(button('Discard'));
     expect(find<HTMLTextAreaElement>('#acc-bio').value).toBe('Hi.');
+    await tab('links');
     expect(find<HTMLInputElement>('#acc-link-github').value).toBe('alice-dev');
 
     await click(find('button[aria-label="Remove GitHub"]'));
@@ -298,6 +307,16 @@ describe('the profile', () => {
     const sent = server.callsTo('/api/account/profile', 'POST')[0]?.body as { links: Record<string, string> };
     expect(sent.links.github).toBe('');
     expect(sent.links.youtube).toBe('alice');
+  });
+
+  it('asks on the card for what is still empty, and takes there', async () => {
+    await openProfile();
+    const adds = findAll<HTMLButtonElement>('.ligungi-profile-card__add').map((one) => one.textContent);
+    expect(adds).toEqual(['+ Choose your country', '+ Write a bio', '+ Add your links']);
+    expect(find('#profile-tab-about').textContent).toContain('(to fill in)');
+    await click(findAll<HTMLButtonElement>('.ligungi-profile-card__add')[2]);
+    expect(find('#profile-tab-links').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.id).toBe('acc-link-add');
   });
 });
 

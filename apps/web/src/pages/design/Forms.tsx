@@ -19,12 +19,15 @@ import {
   Slider,
   SubmitButton,
   Swatches,
+  TabPanel,
+  Tabs,
   Toggle,
 } from '../../components/ui.tsx';
 import { Example, Section } from './parts.tsx';
 
 export const FormsSection = () => {
   const [mode, setMode] = useState('advanced');
+  const [tab, setTab] = useState<'one' | 'two'>('one');
   const [color, setColor] = useState('#e3c389');
   const [minutes, setMinutes] = useState(10);
   const [sliderSeconds, setSliderSeconds] = useState(30);
@@ -85,6 +88,45 @@ export const FormsSection = () => {
           }))}
           onChange={setSwatch}
         />
+        <Swatches
+          name="ds-swatch-named"
+          legend="Named swatches (named, tryLocked): a grid with names, where a locked one can be tried on"
+          value={swatch}
+          named
+          tryLocked
+          options={(['fox', 'owl', 'dragon'] as const).map((symbol) => ({
+            value: symbol,
+            label: symbol,
+            name: symbol,
+            swatch: <EmblemPicture emblem={{ symbol, color: 'teal', pattern: 'plain', frame: 'plain' }} size={48} />,
+            locked: symbol === 'dragon',
+            ...(symbol === 'owl' ? { badge: 'New' } : {}),
+          }))}
+          onChange={setSwatch}
+        />
+        <Tabs
+          id="ds-tabs"
+          label="Example tabs"
+          value={tab}
+          options={[
+            { value: 'one', label: 'Tabs' },
+            { value: 'two', label: 'Arrow keys move' },
+          ]}
+          onChange={setTab}
+        />
+        <TabPanel id="ds-tabs" value={tab}>
+          <Tabs
+            inner
+            id="ds-inner"
+            label="Inner tabs"
+            value={tab}
+            options={[
+              { value: 'one', label: 'Inner' },
+              { value: 'two', label: 'Tabs' },
+            ]}
+            onChange={setTab}
+          />
+        </TabPanel>
         <Field label="RadioGroup">
           <RadioGroup
             name="ds-color"

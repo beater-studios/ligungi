@@ -10,9 +10,8 @@ import { useStore } from '../core/store.ts';
 import { SettingsShell, type SettingsSection } from '../prefs/SettingsShell.tsx';
 import { DeleteForm } from './account/DeleteForm.tsx';
 import { DiscordLink } from './account/DiscordLink.tsx';
-import { LookForm } from './account/LookForm.tsx';
 import { BlockedPlayers, PrivacySettings } from './account/Privacy.tsx';
-import { ProfileForm } from './account/ProfileForm.tsx';
+import { ProfileEditor } from './account/ProfileEditor.tsx';
 import { PasswordForm, Sessions, TwoFactorSettings } from './account/Security.tsx';
 
 export type AccountSection = Exclude<SettingsSection, 'settings'>;
@@ -32,7 +31,8 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
     api
       .get<AccountLook>('/api/account/look')
       .then(setLook)
-      .catch(() => {});
+      // Without the look the profile can still be edited, from the emblem the name gives.
+      .catch(() => setLook({ ...NO_LOOK, achievements: [], champion: false, holidays: false }));
   }, [section, user?.id]);
   const title = { profile: m.profile, privacy: m.privacy, security: m.security, data: m.data }[section];
   const aside =
@@ -51,8 +51,7 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
         </section>
       ) : section === 'profile' ? (
         <>
-          {user && look && <LookForm name={user.name} saved={look} onSaved={setLook} />}
-          <ProfileForm look={look ?? NO_LOOK} />
+          {user && look && <ProfileEditor name={user.name} saved={look} onSaved={setLook} />}
           <DiscordLink />
         </>
       ) : section === 'privacy' ? (

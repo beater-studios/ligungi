@@ -27,7 +27,7 @@ import { ENGLISH } from '../../src/i18n/index.ts';
 import { ACHIEVEMENT_PICTURES } from '../../src/players/Achievement.tsx';
 import { ALICE, BOB, gameView, NO_LOOK, player, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
-import { click, find, findAll, openSite, pageText, resetSite, server, submit } from '../support/site.tsx';
+import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 
 beforeEach(resetSite);
 
@@ -165,6 +165,9 @@ describe('the achievements page', () => {
 describe('choosing a look', () => {
   const account: AccountLook = { ...NO_LOOK, achievements: [{ id: 'dragon', at: AT, game: null }], champion: false, holidays: false };
   const input = (id: string) => find<HTMLInputElement>(`#emblem-${id}`);
+  const locked = (id: string) => input(id).closest('label')!.classList.contains('is-locked');
+  const editor = () => find('form.ligungi-profile-editor');
+  const saveButton = () => find<HTMLButtonElement>('.ligungi-save-bar button[type="submit"]');
   const open = async (look: AccountLook = account) => {
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} })
@@ -172,55 +175,88 @@ describe('choosing a look', () => {
       .get('/api/account/look', look);
     await openSite('/account', { account: ALICE });
   };
+  beforeEach(() => localStorage.clear());
 
-  it('starts from the emblem of the name, with the parts not earned locked and saying how to get them', async () => {
+  it('starts from the emblem of the name, in groups, with the parts not earned locked and saying how to get them', async () => {
     await open();
     const first = defaultEmblem('alice');
     expect(input(`symbol-${first.symbol}`).checked).toBe(true);
-    expect(input('symbol-dragon').disabled).toBe(false);
-    expect(input('symbol-phoenix').disabled).toBe(true);
+    expect(locked('symbol-dragon')).toBe(false);
+    expect(locked('symbol-phoenix')).toBe(true);
     expect(input('symbol-phoenix').getAttribute('aria-label')).toBe('Phoenix. Locked: Finish an Arena season in first place.');
-    expect(input('color-gold').disabled).toBe(true);
-    const locked = findAll<HTMLInputElement>('.ligungi-swatches input').filter((one) => one.disabled);
-    const usual: readonly (string | null)[] = ACHIEVEMENTS;
-    const rewards = Object.entries(EMBLEM_PARTS).flatMap(([part, values]) =>
-      values.filter((value) => {
-        const from = unlockedBy(part as 'symbol', value as 'fox');
-        return from !== null && usual.includes(from);
-      }),
-    );
-    expect(locked).toHaveLength(rewards.length - 1);
+    expect(find('#look-part-tab-symbol').textContent).toContain('Symbol');
+    expect(findAll('.ligungi-swatches--named legend').map((legend) => legend.textContent)).toEqual([
+      'Animals',
+      'Nature',
+      'Masks',
+      'Objects',
+      'Achievements 1 of 4',
+    ]);
+    await click(find('#look-part-tab-color'));
+    expect(locked('color-gold')).toBe(true);
+    await click(findAll<HTMLButtonElement>('.ligungi-chip').find((chip) => chip.textContent === 'Achievements'));
+    expect(findAll('.ligungi-swatches--named legend').map((legend) => legend.textContent)).toEqual(['Achievements 0 of 2']);
+    await click(find('#look-only-mine'));
+    expect(pageText()).toContain('None yet');
   });
 
   it('offers the parts of the holidays only during them, or to who earned one', async () => {
     await open({ ...account, holidays: true });
-    expect([input('symbol-tree').disabled, input('symbol-gift').disabled]).toEqual([false, true]);
+    expect([locked('symbol-tree'), locked('symbol-gift')]).toEqual([false, true]);
     expect(input('symbol-gift').getAttribute('aria-label')).toBe('Gift. Locked: Solve the puzzle of the day on 3 days.');
     await resetSite();
     await open({ ...account, achievements: [{ id: 'openedGift', at: AT, game: null }] });
     expect(document.querySelector('#emblem-symbol-tree')).toBeNull();
     expect(document.querySelector('#emblem-symbol-snowman')).toBeNull();
-    expect(input('symbol-gift').disabled).toBe(false);
+    expect(locked('symbol-gift')).toBe(false);
   });
 
-  it('saves the emblem and the title, and goes back to the first one', async () => {
+  it('lets a locked part be tried on the card, but not saved, until it is taken off', async () => {
+    await open();
+    await click(input('symbol-phoenix'));
+    expect(find('.ligungi-profile-editor__trying').textContent).toContain('Trying on Phoenix, not unlocked yet: Finish an Arena season in first place.');
+    expect(saveButton().disabled).toBe(true);
+    expect(find('.ligungi-save-bar').textContent).toContain('take it off to save');
+    await click(findAll<HTMLButtonElement>('button').find((one) => one.textContent === 'Take it off'));
+    expect(input(`symbol-${defaultEmblem('alice').symbol}`).checked).toBe(true);
+    expect(document.querySelector('.ligungi-profile-editor__trying')).toBeNull();
+  });
+
+  it('marks as new what was earned since the last visit, until its tab is left', async () => {
+    await open();
+    expect(document.querySelector('.ligungi-swatches__badge')).toBeNull();
+    // The first visit counted the dragon as seen; then Shadow came, which gives a color.
+    expect(JSON.parse(localStorage.getItem('ligungi.seenParts.alice')!)).toEqual(['symbol.dragon']);
+    await resetSite();
+    localStorage.setItem('ligungi.seenParts.alice', JSON.stringify(['symbol.dragon']));
+    await open({ ...account, achievements: [...account.achievements, { id: 'shadow', at: AT, game: null }] });
+    expect(find('#look-part-tab-color').textContent).toContain('1 new');
+    await click(find('#look-part-tab-color'));
+    expect(input('color-night').closest('label')!.querySelector('.ligungi-swatches__badge')!.textContent).toBe('New');
+    await click(find('#look-part-tab-symbol'));
+    expect(find('#look-part-tab-color').textContent).not.toContain('new');
+  });
+
+  it('saves the emblem, the title and the rest of the profile with one button, and goes back to the first one', async () => {
     const saved: unknown[] = [];
     server.post('/api/account/look', (call) => (saved.push(call.body), { ...account, ...(call.body as object) }));
+    server.post('/api/account/profile', (call) => call.body);
     await open();
     await click(input('symbol-dragon'));
-    const title = find<HTMLSelectElement>('#acc-title');
-    await act(async () => {
-      title.selectedIndex = 1;
-      title.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    expect(find('.ligungi-look__who .ligungi-title').textContent).toBe('Dragon');
-    await submit(find('.ligungi-look'));
+    await click(find('#profile-tab-title'));
+    await click(find('#acc-title-dragon'));
+    expect(find('.ligungi-profile-card .ligungi-title').textContent).toBe('Dragon');
+    await click(find('#profile-tab-about'));
+    await type(find<HTMLTextAreaElement>('#acc-bio'), 'Hi.');
+    await submit(editor());
     const first = defaultEmblem('alice');
     expect(saved[0]).toEqual({ emblem: { ...first, symbol: 'dragon' }, title: 'dragon' });
-    expect(pageText()).toContain('Emblem and title saved.');
+    expect((server.callsTo('/api/account/profile', 'POST')[0]?.body as { bio: string }).bio).toBe('Hi.');
+    expect(pageText()).toContain('Profile saved.');
 
+    await click(find('#profile-tab-emblem'));
     await click(findAll('button').find((one) => one.textContent === 'Back to the first one'));
-    await submit(find('.ligungi-look'));
+    await submit(editor());
     expect(saved[1]).toEqual({ emblem: null, title: 'dragon' });
   });
 
@@ -228,9 +264,9 @@ describe('choosing a look', () => {
     server.post('/api/account/look', failure(403, 'lookLocked'));
     await open();
     await click(input('symbol-dragon'));
-    await submit(find('.ligungi-look'));
-    expect(find('.ligungi-look .error').textContent).toBe('That item is not unlocked yet.');
-    await click([...find('.ligungi-look').querySelectorAll('button')].find((one) => one.textContent === 'Discard'));
+    await submit(editor());
+    expect(find('.ligungi-save-bar .error').textContent).toBe('That item is not unlocked yet.');
+    await click(findAll<HTMLButtonElement>('.ligungi-save-bar button').find((one) => one.textContent === 'Discard'));
     expect(input(`symbol-${defaultEmblem('alice').symbol}`).checked).toBe(true);
   });
 
@@ -239,8 +275,10 @@ describe('choosing a look', () => {
     const shuffle = findAll('button').find((one) => one.textContent === 'Shuffle');
     for (let i = 0; i < 12; i++) {
       await click(shuffle);
-      for (const one of findAll<HTMLInputElement>('.ligungi-swatches input')) if (one.checked) expect(one.disabled).toBe(false);
+      for (const one of findAll<HTMLInputElement>('.ligungi-swatches input'))
+        if (one.checked) expect(one.closest('label')!.classList.contains('is-locked')).toBe(false);
     }
+    expect(saveButton().disabled).toBe(false);
   });
 });
 

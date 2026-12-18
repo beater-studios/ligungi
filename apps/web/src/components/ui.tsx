@@ -174,6 +174,10 @@ export interface SwatchOption<T> {
   readonly label: string;
   readonly swatch: ComponentChildren;
   readonly locked?: boolean;
+  /** A short name written under the picture, with `named`. */
+  readonly name?: string;
+  /** A mark over the picture, such as "New". */
+  readonly badge?: ComponentChildren;
 }
 
 interface SwatchesProps<T> {
@@ -183,12 +187,18 @@ interface SwatchesProps<T> {
   readonly value: T;
   readonly options: readonly SwatchOption<T>[];
   readonly onChange: (value: T) => void;
+  /** Each picture with its name under it, in a grid. */
+  readonly named?: boolean;
+  /** Locked ones can be picked too, to try them on; the form says they cannot be kept. */
+  readonly tryLocked?: boolean;
+  /** The legend is only read aloud, where a heading or a tab already says what the choice is. */
+  readonly hideLegend?: boolean;
 }
 
-/** One choice among many small pictures: native radio inputs, with a padlock over the ones that cannot be picked yet. */
-export const Swatches = <T,>({ name, legend, value, options, onChange }: SwatchesProps<T>) => (
-  <fieldset class="ligungi-swatches">
-    <legend class="ligungi-choice__legend">{legend}</legend>
+/** One choice among many small pictures: native radio inputs, with a padlock over the ones not earned yet. */
+export const Swatches = <T,>({ name, legend, value, options, onChange, named = false, tryLocked = false, hideLegend = false }: SwatchesProps<T>) => (
+  <fieldset class={`ligungi-swatches${named ? ' ligungi-swatches--named' : ''}`}>
+    <legend class={hideLegend ? 'ligungi-sr-only' : 'ligungi-choice__legend'}>{legend}</legend>
     <div class="ligungi-swatches__options">
       {options.map((option) => {
         const id = `${name}-${String(option.value)}`;
@@ -201,11 +211,21 @@ export const Swatches = <T,>({ name, legend, value, options, onChange }: Swatche
               id={id}
               name={name}
               checked={checked}
-              disabled={option.locked}
+              disabled={option.locked && !tryLocked}
               aria-label={option.label}
               onChange={() => onChange(option.value)}
             />
             {option.swatch}
+            {named && option.name && (
+              <span class="ligungi-swatches__name" aria-hidden="true">
+                {option.name}
+              </span>
+            )}
+            {option.badge && (
+              <span class="ligungi-swatches__badge" aria-hidden="true">
+                {option.badge}
+              </span>
+            )}
             {option.locked && (
               <svg class="ligungi-swatches__lock" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                 <circle cx="9" cy="9" r="9" />
@@ -217,6 +237,61 @@ export const Swatches = <T,>({ name, legend, value, options, onChange }: Swatche
       })}
     </div>
   </fieldset>
+);
+
+export interface TabOption<T extends string> {
+  readonly value: T;
+  readonly label: ComponentChildren;
+}
+
+interface TabsProps<T extends string> {
+  /** Prefix of the ids of the tabs and their panels (`${id}-tab-${value}`, `${id}-panel-${value}`). */
+  readonly id: string;
+  readonly label: string;
+  readonly value: T;
+  readonly options: readonly TabOption<T>[];
+  readonly onChange: (value: T) => void;
+  /** Smaller, as the tabs inside another tab. */
+  readonly inner?: boolean;
+}
+
+/** Tabs over panels of one form (ARIA tabs: the arrow keys move between them, Tab goes into the panel). */
+export const Tabs = <T extends string>({ id, label, value, options, onChange, inner = false }: TabsProps<T>) => {
+  const move = (event: KeyboardEvent, index: number) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    const target = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + step + options.length) % options.length;
+    if (!step && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    onChange(options[target]!.value);
+    (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>('[role="tab"]')[target]?.focus();
+  };
+  return (
+    <div class={`ligungi-tabs${inner ? ' ligungi-tabs--inner' : ''}`} role="tablist" aria-label={label}>
+      {options.map((option, index) => (
+        <button
+          key={option.value}
+          type="button"
+          role="tab"
+          id={`${id}-tab-${option.value}`}
+          aria-selected={option.value === value}
+          aria-controls={`${id}-panel-${option.value}`}
+          tabIndex={option.value === value ? 0 : -1}
+          class={option.value === value ? 'is-on' : undefined}
+          onClick={() => onChange(option.value)}
+          onKeyDown={(event) => move(event, index)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+/** The panel of the tab that is on. */
+export const TabPanel = ({ id, value, children }: { readonly id: string; readonly value: string; readonly children: ComponentChildren }) => (
+  <div role="tabpanel" id={`${id}-panel-${value}`} aria-labelledby={`${id}-tab-${value}`} class="ligungi-tabs__panel">
+    {children}
+  </div>
 );
 
 interface SliderProps<T> {
@@ -297,10 +372,12 @@ interface SaveBarProps {
   readonly saveLabel: ComponentChildren;
   readonly discardLabel: ComponentChildren;
   readonly onDiscard: () => void;
+  /** Something stops the save (an item only tried on): the button stays off. */
+  readonly blocked?: boolean;
 }
 
 /** The save action of a long form, in place of SubmitButton: it follows the screen while there is something to save. */
-export const SaveBar = ({ dirty, busy = false, status, saveLabel, discardLabel, onDiscard }: SaveBarProps) => (
+export const SaveBar = ({ dirty, busy = false, status, saveLabel, discardLabel, onDiscard, blocked = false }: SaveBarProps) => (
   <div class={`ligungi-save-bar${dirty ? ' is-dirty' : ''}`}>
     <p class="ligungi-save-bar__status" role="status">
       {status}
@@ -310,7 +387,7 @@ export const SaveBar = ({ dirty, busy = false, status, saveLabel, discardLabel, 
         {discardLabel}
       </button>
     )}
-    <button type="submit" class="button" disabled={busy || !dirty}>
+    <button type="submit" class="button" disabled={busy || !dirty || blocked}>
       {saveLabel}
     </button>
   </div>

@@ -1,0 +1,335 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The profile editor (pages/account/ProfileEditor.tsx): the card that shows it, the tabs and the wardrobe ===== */
+.ligungi-profile-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+
+  @media (min-width: at-least($large)) {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  &__card {
+    padding: 0 0 1.25rem;
+
+    .ligungi-tabs__panel {
+      padding: 1.1rem 1.25rem 0;
+    }
+  }
+
+  &__help {
+    margin: 0 0 0.75rem;
+    color: $c-font-dim;
+  }
+
+  &__narrow {
+    max-width: 22rem;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+
+    p {
+      flex: 1 1 16rem;
+      margin: 0;
+    }
+  }
+
+  // A part still empty, on its tab.
+  &__dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-start: 0.4em;
+    border-radius: 50%;
+    background: $c-brag;
+    vertical-align: middle;
+  }
+
+  &__new {
+    margin-inline-start: 0.4em;
+    padding: 0 0.45em;
+    border-radius: 8px;
+    background: $c-good;
+    color: $c-over;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  &__trying {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    border: 1px dashed $c-brag;
+    border-radius: 8px;
+
+    p {
+      flex: 1 1 14rem;
+      margin: 0;
+    }
+  }
+
+  &__links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .form-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+  }
+
+  &__link {
+    display: flex;
+    gap: 0.5rem;
+
+    .ligungi-prefixed {
+      flex: 1 1 auto;
+    }
+  }
+
+  &__remove {
+    flex: none;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .ligungi-choice--row .ligungi-choice__options {
+    flex-wrap: wrap;
+  }
+}
+
+.ligungi-wardrobe__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0.75rem;
+
+  .form-check-input,
+  .ligungi-checkbox {
+    margin: 0;
+  }
+}
+
+// Each part with its name under it, in a grid; locked ones can be tried on.
+.ligungi-swatches--named {
+  margin-bottom: 1.25rem;
+
+  .ligungi-choice__legend small {
+    margin-inline-start: 0.3em;
+    color: $c-font-dim;
+    font-weight: 400;
+  }
+
+  .ligungi-swatches__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .ligungi-swatches__option {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.55rem 0.2rem 0.45rem;
+    border-radius: 8px;
+    background: $c-bg-zebra;
+    text-align: center;
+
+    &.is-locked {
+      cursor: pointer;
+
+      .ligungi-swatches__name {
+        color: $c-font-dim;
+      }
+    }
+
+    &.is-checked.is-locked {
+      border-color: $c-brag;
+    }
+  }
+
+  .ligungi-swatches__lock {
+    top: 0.3rem;
+    right: 0.3rem;
+    bottom: auto;
+  }
+}
+
+.ligungi-swatches__name {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ligungi-swatches__badge {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  padding: 0 0.45em;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: $c-good;
+  color: $c-over;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* The profile's card, beside the form: sticky on a wide screen, a strip at the top of a phone. */
+.ligungi-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+
+  @media (min-width: at-least($large)) {
+    position: sticky;
+    top: 1rem;
+  }
+
+  &__eyebrow {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  &__who {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    min-width: 0;
+
+    strong {
+      color: $c-font-clear;
+      font-size: 1.3rem;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__dim {
+    color: $c-font-dim;
+  }
+
+  &__bio {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border: $border;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+  }
+
+  &__add {
+    width: 100%;
+    padding: 0.45rem;
+    border: 1px dashed $c-border;
+    border-radius: 6px;
+    background: none;
+    color: $c-link;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $c-link;
+    }
+  }
+
+  &__progress {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.9rem;
+
+    i {
+      display: block;
+      height: 7px;
+      margin-top: 0.35rem;
+      border-radius: 4px;
+      background: linear-gradient($c-good 0 0) left / calc(var(--done) * 100%) 100% no-repeat $c-border;
+    }
+  }
+
+  // Under the site's header, which stays on top on a phone.
+  @media (max-width: at-most($large)) {
+    position: sticky;
+    z-index: 3;
+    top: $site-header-height;
+
+    .ligungi-profile-card__eyebrow,
+    .ligungi-profile-card__progress,
+    .ligungi-profile-card__bio,
+    .ligungi-profile-card__links,
+    .ligungi-profile-card__dim,
+    .ligungi-profile-card__add {
+      display: none;
+    }
+
+    .ligungi-profile-card__card {
+      flex-direction: row;
+      padding: 0.6rem 0.9rem;
+      text-align: start;
+
+      .ligungi-emblem {
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+    }
+
+    .ligungi-profile-card__who {
+      align-items: flex-start;
+    }
+  }
+}

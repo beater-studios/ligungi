@@ -413,15 +413,12 @@
       "libaduk": "Go"
     },
     "linksHelp": "Aparecem como ícones no seu perfil. Digite só o seu nome de usuário em cada site; o endereço completo é montado sozinho.",
-    "aboutTitle": "Sobre você",
-    "linksTitle": "Links",
     "linkAdd": "Adicionar link",
     "linkAddChoose": "Escolha um site",
     "linkRemove": "Remover {site}",
     "unsaved": "Alterações ainda não salvas.",
     "discard": "Descartar",
     "previewTitle": "Como aparece no seu perfil",
-    "bioPreview": "Sua bio aparece aqui.",
     "linkInvalid": "Esse nome não é válido nesse site.",
     "profileSave": "Salvar perfil",
     "profileSaved": "Perfil salvo.",
@@ -2430,8 +2427,6 @@
     "titleHelp": "Cada conquista dá um título.",
     "shuffle": "Sortear",
     "reset": "Voltar ao inicial",
-    "save": "Salvar emblema e título",
-    "saved": "Emblema e título salvos.",
     "seeAchievements": "Ver as conquistas e o que cada uma desbloqueia",
     "symbols": {
       "fox": "Raposa",
@@ -2530,6 +2525,40 @@
       "shimenawa": "Shimenawa",
       "veteran": "Veterano"
     }
+  },
+  "profileEditor": {
+    "tabs": {
+      "emblem": "Emblema",
+      "title": "Título",
+      "about": "Sobre você",
+      "links": "Links"
+    },
+    "toFill": "(para preencher)",
+    "count": "{have}/{total}",
+    "groupCount": "{have} de {total}",
+    "newCount": "{n, plural, one {# novo} other {# novos}}",
+    "new": "Novo",
+    "groupsLabel": "Mostrar",
+    "groups": {
+      "all": "Todos",
+      "animals": "Animais",
+      "nature": "Natureza",
+      "masks": "Máscaras",
+      "objects": "Objetos",
+      "free": "Livres",
+      "rewards": "Conquistas",
+      "holidays": "Festas",
+      "milestones": "Marcos"
+    },
+    "onlyMine": "Só os que eu tenho",
+    "noneYet": "Nenhum ainda: a página de conquistas diz como ganhar.",
+    "trying": "Provando {name}, ainda bloqueado: {how}",
+    "tryingSave": "Você está provando um item ainda bloqueado: tire-o para salvar.",
+    "putBack": "Tirar",
+    "addCountry": "Escolha seu país",
+    "addBio": "Escreva uma bio",
+    "addLinks": "Adicione seus links",
+    "progress": "Seu perfil: {done} de {total}"
   },
   "holiday": {
     "names": {

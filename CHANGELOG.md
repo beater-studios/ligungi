@@ -4,11 +4,26 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
-## [0.24.0] - 2026-12-18
+## [0.24.1] - 2026-12-18
 
 ### Added
 
 - Milestones, a group of achievements apart from the others, for being here: Pioneer (an account from 2026), Season 0 (a game in an Arena of the first season), Veteran (a level for each year of your account in which you played) and ligungi's Birthday (a level for each November 12 week you play in), which keep the date of each level. Those who already have one get it now, with a notice. The Cake shows a candle a birthday, and the new Veteran frame changes metal with the years.
+- Two new mate puzzles from a game played on ligungi, sent in by a player.
+
+### Changed
+
+- The profile page is now one editor beside your profile's card, which shows every change as you make it and what is still empty. The emblem's parts are in tabs and groups with how many you have, items earned since your last visit are marked new, and a locked one can be tried on before you earn it. One button saves it all.
+- A deleted account now shows as "Deleted account" instead of "Anonymous", which is for players without an account. It stays in the standings of the Arenas it played, with its place and points, so nobody's place and no season changes when someone leaves; its trophies go, and nothing links it to the person.
+
+### Security
+
+- The server's WebSocket library (ws 8.23.2) fixes two ways a remote client could bring the server down: one by exhausting its memory, one through an uncaught exception.
+
+## [0.24.0] - 2026-12-18
+
+### Added
+
 - Christmas and New Year on ligungi, from December 20 to January 7: lights and snow, then a straw rope and fireworks, over the whole site. A new screen, on the menu at the top and on the home page, has what is new to try: four boards and four sets of pieces to mix as you like, and a little bell that rings with each move, with a button to hear it first. Your own board and pieces come back by themselves when it ends, and the decorations can be turned off.
 - Eight gifts to open during the holidays (December 20 to January 7), with small tasks: games against other people, the puzzle of the day, the Arenas of December 26 and January 2. Each one gives a title and a symbol or a frame for your emblem, yours for good.
 - The 12 Christmas puzzles: one opens each day from December 25, from the easiest to the hardest, and solving them all gives the Candy cane frame.
@@ -23,8 +38,6 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
-- A deleted account now shows as "Deleted account" instead of "Anonymous", which is for players without an account. It stays in the standings of the Arenas it played, with its place and points, so nobody's place and no season changes when someone leaves; its trophies go, and nothing links it to the person.
-- The profile page is now one editor beside your profile's card, which shows every change as you make it and what is still empty. The emblem's parts are in tabs and groups with how many you have, items earned since your last visit are marked new, and a locked one can be tried on before you earn it. One button saves it all.
 - Playing without internet works in a browser tab too, not only in the installed app: once you open the page to play against the computer, the lessons, the analysis board or the rules, the browser keeps them (about 1 MB, and nothing if your browser saves data), and the "no connection" page links to them.
 - Komugi plays and evaluates without internet if you already used it on that device. Offline too, it rests during the weekly Arena and keeps off the positions at or near your correspondence games and those without a clock.
 - The privacy policy says what we will note during the holidays: which of their puzzles you solve with your account.

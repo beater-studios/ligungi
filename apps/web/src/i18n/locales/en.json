@@ -1022,7 +1022,13 @@
     "lossShort": "L"
   },
   "profile": {
-    "allPlaying": "Show all {n} games in progress",
+    "tabPlaying": "In progress",
+    "toPlay": "To move",
+    "waiting": "Waiting",
+    "inProgress": "{n, plural, one {# game in progress} other {# games in progress}}",
+    "waitingOn": "{n} waiting for {name}'s move",
+    "waitingOnYou": "{n} waiting for your move",
+    "seePlaying": "See games",
     "puzzlesTitle": "Puzzles from games",
     "puzzlesText": "Positions from this player's games that became puzzles. Solve one to see the game it came from.",
     "puzzlesSolved": "{solved} of {total} solved",
@@ -1100,8 +1106,7 @@
     "record": "{wins} W · {draws} D · {losses} L",
     "live": "Live",
     "watch": "Watch",
-    "correspondence": "Correspondence",
-    "toMove": "{name} to move"
+    "correspondence": "Correspondence"
   },
   "players": {
     "title": "Players",

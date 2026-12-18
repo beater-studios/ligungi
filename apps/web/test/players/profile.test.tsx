@@ -8,6 +8,8 @@ import { click, find, findAll, openSite, pageText, resetSite, server, submit, ty
 import { ALICE, BOB, gameSummary, perMode, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 
+const HOUR = 3_600_000;
+
 beforeEach(resetSite);
 
 const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
@@ -198,19 +200,48 @@ describe('who is playing', () => {
     expect(find('.ligungi-live-strip .ligungi-live-badge').textContent).toBe('Live');
   });
 
-  it('names a correspondence game as such, with whose move it is, instead of calling it live', async () => {
+  it('sums up the correspondence games in one line, with a tab that lists them, those waiting on the player first', async () => {
     bobWith();
+    const going = (id: string, deadlineIn: number, waitingOn: readonly ('white' | 'black')[]) =>
+      gameSummary({
+        id,
+        status: 'started',
+        outcome: null,
+        endedAt: null,
+        timeControl: null,
+        daysPerMove: 3,
+        turn: waitingOn[0] ?? 'white',
+        waitingOn,
+        deadlineIn,
+      });
     server.get(
       '/api/users/bob',
       userProfile(BOB, {
-        playing: [gameSummary({ id: 'corr0001', status: 'started', outcome: null, endedAt: null, timeControl: null, daysPerMove: 7, turn: 'black' })],
+        playing: [
+          going('corr0001', 3 * HOUR, ['white']),
+          going('corr0002', 2 * HOUR, ['black']),
+          going('corr0003', 9 * HOUR, ['black']),
+          gameSummary({ id: 'live0001', status: 'started', outcome: null, endedAt: null, turn: 'white' }),
+        ],
       }),
     );
     await openSite('/@/bob', { account: ALICE });
-    const badge = find('.ligungi-live-strip .ligungi-live-badge');
-    expect(badge.textContent).toBe('Correspondence');
-    expect(badge.classList.contains('is-correspondence')).toBe(true);
-    expect(find('.ligungi-live-strip__text').textContent).toContain('bob to move');
+    const strips = findAll('.ligungi-live-strip');
+    expect(strips).toHaveLength(2);
+    expect(strips[0]!.querySelector('a')!.getAttribute('href')).toBe('/live0001');
+    expect(strips[1]!.querySelector('.ligungi-live-badge')!.classList.contains('is-correspondence')).toBe(true);
+    expect(strips[1]!.querySelector('.ligungi-live-strip__text')!.textContent).toBe("3 games in progress · 2 waiting for bob's move");
+    const tab = find<HTMLAnchorElement>('.ligungi-profile__games-head a[href="/@/bob?playing=1"]');
+    expect(tab.textContent).toBe('In progress 3');
+    await click(strips[1]!.querySelector('a')!);
+    expect(location.search).toBe('?playing=1');
+    expect(find('.ligungi-profile__games-head a.active').textContent).toBe('In progress 3');
+    expect(findAll('.ligungi-history-filters')).toHaveLength(0);
+    const rows = findAll<HTMLAnchorElement>('.ligungi-profile__playing a');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/corr0002', '/corr0003', '/corr0001']);
+    expect(rows.map((row) => row.querySelector('.ligungi-game-row__result')!.textContent)).toEqual(['To move', 'To move', 'Waiting']);
+    expect(rows[0]!.classList.contains('is-their-move')).toBe(true);
+    expect(rows[0]!.querySelector('.ligungi-game-row__date')!.textContent).toContain('left');
   });
 });
 
@@ -292,16 +323,5 @@ describe('the order of a profile', () => {
     expect(findAll('.ligungi-achievements')).toHaveLength(1);
     expect(before('.ligungi-achievements', '.ligungi-profile__ratings')).toBe(true);
     expect(find('.ligungi-achievements a[href="/achievements"]').textContent).toBe('See all');
-  });
-
-  it('keeps many games in progress behind a button, the ones at the board first', async () => {
-    const going = (id: string, daysPerMove: number | null) => gameSummary({ id, status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove });
-    const playing = [going('corr0001', 7), going('corr0002', 7), going('corr0003', 7), going('live0001', null)];
-    server.get('/api/users/:name', userProfile(BOB, { playing }));
-    await openSite('/@/bob', { account: ALICE });
-    const shown = () => findAll('.ligungi-live-strip a').map((link) => link.getAttribute('href'));
-    expect(shown()).toEqual(['/live0001', '/corr0001']);
-    await click(button('Show all 4 games in progress'));
-    expect(shown()).toEqual(['/live0001', '/corr0001', '/corr0002', '/corr0003']);
   });
 });

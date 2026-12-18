@@ -31,7 +31,7 @@ import { ProfileStudies } from '../players/ProfileStudies.tsx';
 import { RatingHistory } from '../players/RatingHistory.tsx';
 import { ReportButton } from '../mod/ReportButton.tsx';
 import { Select } from '../components/ui.tsx';
-import { countryName, formatDate, playerName, speedText, useT } from '../i18n/index.ts';
+import { countryName, formatClock, formatDate, playerName, speedText, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
@@ -40,8 +40,6 @@ import { useStore } from '../core/store.ts';
 import { ProfileScheduled } from '../scheduled/ScheduledRow.tsx';
 
 const PAGE = 20;
-/** Ongoing games shown before the button for all of them: a player may have many by correspondence. */
-const PLAYING_SHOWN = 2;
 
 type GameResult = 'win' | 'loss' | 'draw' | 'aborted';
 
@@ -53,6 +51,34 @@ const resultOf = (game: GameSummary, color: Color): GameResult => {
 };
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0');
+
+/**
+ * One correspondence game in progress from the profile owner's side: whether it waits on them, the opponent, the game
+ * and the time left for the move.
+ */
+const PlayingRow = ({ game, userId }: { game: GameSummary; userId: string }) => {
+  const t = useT();
+  const color: Color = game.players.white.user?.id === userId ? 'white' : 'black';
+  const opponent = game.players[opposite(color)];
+  const theirs = game.waitingOn.includes(color);
+  const meta = [t.modes[game.mode], speedText(t, game), game.rated ? t.rated : t.casual, t.profile.moves(game.plies)].join(' · ');
+  return (
+    <li>
+      <a class={`ligungi-game-row ligungi-game-row--playing${theirs ? ' is-their-move' : ''}`} href={`/${game.id}`}>
+        <span class="ligungi-game-row__result">{theirs ? t.profile.toPlay : t.profile.waiting}</span>
+        <span class="ligungi-game-row__main">
+          <span class="ligungi-game-row__opponent">
+            {t.profile.against(playerName(t, opponent))}
+            {opponent.rating !== null && <span class="ligungi-game-row__rating"> {opponent.rating}</span>}
+          </span>
+          <span class="ligungi-game-row__meta">{meta}</span>
+        </span>
+        <span class="ligungi-game-row__diff" />
+        <span class="ligungi-game-row__date">{game.deadlineIn !== null ? t.nav.timeLeft(formatClock(game.deadlineIn)) : ''}</span>
+      </a>
+    </li>
+  );
+};
 
 /** One finished game from the profile owner's side: result, opponent, how it went, rating change and date. */
 const GameRow = ({ game, userId, note }: { game: GameSummary; userId: string; note?: string }) => {
@@ -242,17 +268,22 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const [busy, setBusy] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [challenging, setChallenging] = useState(false);
-  const [allPlaying, setAllPlaying] = useState(false);
   // In one column the side comes whole before the rest, so the achievements move up beside who the player is.
   const oneColumn = useMediaQuery('(max-width: 979.9px)');
   // What the player has won comes before the long list of games, unless the link that led here asked for some of them.
   // Decided once per profile: filtering must not move the list being filtered.
-  const gamesFirst = useMemo(() => filterKey !== '' || /[?&](view|bookmarks)=/.test(search), [name]);
+  const gamesFirst = useMemo(() => filterKey !== '' || /[?&](view|bookmarks|playing)=/.test(search), [name]);
+  // On a narrow screen the tabs scroll sideways: the one open is brought into view.
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>('#profile-games .ligungi-segmented a.active');
+    const tabs = active?.parentElement;
+    if (!active || !tabs || tabs.scrollWidth <= tabs.clientWidth) return;
+    tabs.scrollLeft += active.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16;
+  }, [search, profile]);
 
   useEffect(() => {
     setProfile(null);
     setError(null);
-    setAllPlaying(false);
     api
       .get<UserProfile>(`/api/users/${encodeURIComponent(name)}`)
       .then(setProfile)
@@ -352,8 +383,24 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const counts: GameCounts | null = !countsKey ? profile.counts : filteredCounts?.key === `${name}?${countsKey}` ? filteredCounts.counts : null;
   const isMe = me?.id === profile.user.id;
   const { result, rated, ...rest } = filters;
+  // Games at the board stay on top, as they can be watched now; correspondence games, which may be many, have a tab.
+  const live = profile.playing.filter((game) => game.daysPerMove === null);
+  const ownColor = (game: GameSummary): Color => (game.players.white.user?.id === profile.user.id ? 'white' : 'black');
+  const theirMove = (game: GameSummary) => game.waitingOn.includes(ownColor(game));
+  const correspondence = profile.playing
+    .filter((game) => game.daysPerMove !== null)
+    .sort((a, b) => Number(theirMove(b)) - Number(theirMove(a)) || (a.deadlineIn ?? Infinity) - (b.deadlineIn ?? Infinity));
+  const waitingOnThem = correspondence.filter(theirMove).length;
+  const showPlaying = correspondence.length > 0 && new URLSearchParams(search).get('playing') === '1';
+  const playingHref = `/@/${profile.user.name}?playing=1`;
+  const openPlaying = (event: MouseEvent) => {
+    event.preventDefault();
+    navigate(playingHref);
+    requestAnimationFrame(() => document.getElementById('profile-games')?.scrollIntoView({ block: 'start' }));
+  };
+
   const tab = (label: string, count: number | undefined, patch: { result?: ResultFilter; rated?: boolean }) => {
-    const activeTab = !showBookmarks && result === patch.result && rated === patch.rated;
+    const activeTab = !showBookmarks && !showPlaying && result === patch.result && rated === patch.rated;
     return (
       <a class={activeTab ? 'active' : ''} href={hrefFor(profile.user.name, { ...rest, ...patch })}>
         {label} <strong>{count ?? '-'}</strong>
@@ -364,9 +411,6 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const played = MODES.some((mode) => profile.ratings[mode].games > 0);
   const view: 'games' | 'history' = played && new URLSearchParams(search).get('view') === 'history' ? 'history' : 'games';
 
-  // Games at the board first, as they can be watched now.
-  const playing = [...profile.playing].sort((a, b) => Number(a.daysPerMove !== null) - Number(b.daysPerMove !== null));
-  const shownPlaying = allPlaying || playing.length <= PLAYING_SHOWN + 1 ? playing : playing.slice(0, PLAYING_SHOWN);
   const achievements = <ProfileAchievements profile={profile} own={isMe} />;
   const gamesSection = (
     <>
@@ -384,7 +428,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
       {view === 'history' ? (
         <RatingHistory profile={profile} titleHidden />
       ) : (
-        <section class="ligungi-card ligungi-profile__games">
+        <section class="ligungi-card ligungi-profile__games" id="profile-games">
           <div class="ligungi-profile__games-head">
             <h2 class={played ? 'ligungi-sr-only' : undefined}>{t.profile.gamesTitle}</h2>
             <nav class="ligungi-segmented" aria-label={t.profile.result}>
@@ -393,6 +437,11 @@ export const ProfilePage = ({ name }: { name: string }) => {
               {tab(t.profile.tabWins, counts?.wins, { result: 'win' })}
               {tab(t.profile.tabLosses, counts?.losses, { result: 'loss' })}
               {tab(t.profile.tabDraws, counts?.draws, { result: 'draw' })}
+              {correspondence.length > 0 && (
+                <a class={showPlaying ? 'active' : ''} href={playingHref} aria-current={showPlaying ? 'page' : undefined}>
+                  {t.profile.tabPlaying} <strong>{correspondence.length}</strong>
+                </a>
+              )}
               {isMe && (
                 <a class={showBookmarks ? 'active' : ''} href={`/@/${profile.user.name}?bookmarks=1`}>
                   <span aria-hidden="true">★</span> {t.profile.tabBookmarks} {showBookmarks && bookmarks && <strong>{bookmarks.length}</strong>}
@@ -400,7 +449,13 @@ export const ProfilePage = ({ name }: { name: string }) => {
               )}
             </nav>
           </div>
-          {showBookmarks ? (
+          {showPlaying ? (
+            <ul class="ligungi-game-list ligungi-profile__playing">
+              {correspondence.map((game) => (
+                <PlayingRow key={game.id} game={game} userId={profile.user.id} />
+              ))}
+            </ul>
+          ) : showBookmarks ? (
             bookmarks === null ? (
               <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>
             ) : bookmarks.length === 0 ? (
@@ -426,7 +481,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
               )}
             </>
           )}
-          {!showBookmarks && more && games && games.length > 0 && (
+          {!showBookmarks && !showPlaying && more && games && games.length > 0 && (
             <div class="ligungi-profile__more">
               <button type="button" class="button button-empty" onClick={loadMore}>
                 {t.profile.loadMore}
@@ -546,24 +601,28 @@ export const ProfilePage = ({ name }: { name: string }) => {
           <ModPanel name={profile.user.name} onProfileCleared={() => setProfile({ ...profile, details: { ...profile.details, bio: '', links: {} } })} />
         )}
 
-        {shownPlaying.map((game) => (
+        {live.map((game) => (
           <section key={game.id} class="ligungi-card ligungi-live-strip">
-            <span class={game.daysPerMove === null ? 'ligungi-live-badge' : 'ligungi-live-badge is-correspondence'}>
-              {game.daysPerMove === null ? t.profile.live : t.profile.correspondence}
-            </span>
+            <span class="ligungi-live-badge">{t.profile.live}</span>
             <span class="ligungi-live-strip__text">
               {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
-              {game.daysPerMove !== null && game.turn && ` · ${t.profile.toMove(playerName(t, game.players[game.turn]))}`}
             </span>
             <a class="button" href={`/${game.id}`}>
               {t.profile.watch}
             </a>
           </section>
         ))}
-        {shownPlaying.length < playing.length && (
-          <button type="button" class="button button-empty ligungi-profile__all-playing" onClick={() => setAllPlaying(true)}>
-            {t.profile.allPlaying(playing.length)}
-          </button>
+        {correspondence.length > 0 && (
+          <section class="ligungi-card ligungi-live-strip">
+            <span class="ligungi-live-badge is-correspondence">{t.profile.correspondence}</span>
+            <span class="ligungi-live-strip__text">
+              <strong>{t.profile.inProgress(correspondence.length)}</strong>
+              {waitingOnThem > 0 && <> · {isMe ? t.profile.waitingOnYou(waitingOnThem) : t.profile.waitingOn(waitingOnThem, profile.user.name)}</>}
+            </span>
+            <a class="button button-empty" href={playingHref} onClick={openPlaying}>
+              {t.profile.seePlaying}
+            </a>
+          </section>
         )}
 
         {gamesFirst && gamesSection}

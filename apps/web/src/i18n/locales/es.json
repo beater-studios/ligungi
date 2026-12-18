@@ -1022,7 +1022,13 @@
     "lossShort": "D"
   },
   "profile": {
-    "allPlaying": "Mostrar las {n} partidas en curso",
+    "tabPlaying": "En curso",
+    "toPlay": "Le toca",
+    "waiting": "Esperando",
+    "inProgress": "{n, plural, one {# partida en curso} other {# partidas en curso}}",
+    "waitingOn": "{n} esperando la jugada de {name}",
+    "waitingOnYou": "{n} esperando tu jugada",
+    "seePlaying": "Ver partidas",
     "puzzlesTitle": "Puzzles de las partidas",
     "puzzlesText": "Posiciones de las partidas de este jugador que se convirtieron en puzzles. Resuelve uno para ver de qué partida viene.",
     "puzzlesSolved": "{solved} de {total} resueltos",
@@ -1100,8 +1106,7 @@
     "record": "{wins} V · {draws} T · {losses} D",
     "live": "En directo",
     "watch": "Ver",
-    "correspondence": "Correspondencia",
-    "toMove": "turno de {name}"
+    "correspondence": "Correspondencia"
   },
   "players": {
     "title": "Jugadores",

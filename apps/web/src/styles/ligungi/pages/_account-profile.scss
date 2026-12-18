@@ -88,6 +88,11 @@
   padding-bottom: 0.5rem;
 }
 
+// The correspondence games in progress have no filters between the tabs and the list.
+.ligungi-profile__playing {
+  margin-top: 0.75rem;
+}
+
 .ligungi-profile__games-head {
   display: flex;
   flex-wrap: wrap;
@@ -183,6 +188,21 @@
   &--draw &__result,
   &--aborted &__result {
     background: color-mix(in srgb, #{$c-font-dim} 20%, transparent);
+    color: $c-font;
+  }
+
+  // A correspondence game in progress: waiting on the profile's owner stands out, waiting on the opponent does not.
+  &--playing &__result {
+    background: color-mix(in srgb, #{$c-font-dim} 20%, transparent);
+    color: $c-font;
+  }
+
+  &--playing.is-their-move &__result {
+    background: color-mix(in srgb, #{$c-primary} 14%, transparent);
+    color: $c-primary;
+  }
+
+  &--playing.is-their-move &__date {
     color: $c-font;
   }
 

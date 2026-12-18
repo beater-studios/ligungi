@@ -271,7 +271,9 @@ export const SCHEMA = {
   'crosstable.recentOf': text<[name: string]>('name'),
 
   'profile.puzzlesSolved': text<[solved: number, total: number]>('solved', 'total'),
-  'profile.allPlaying': text<[n: number]>('n'),
+  'profile.inProgress': text<[n: number]>('n'),
+  'profile.waitingOn': text<[n: number, name: string]>('n', 'name'),
+  'profile.waitingOnYou': text<[n: number]>('n'),
   'profile.puzzlesAll': text<[n: number]>('n'),
   'profile.memberSince': text<[date: string]>('date'),
   'profile.followers': text<[n: number]>('n'),
@@ -352,7 +354,6 @@ export const SCHEMA = {
   'puzzles.ratingSummary': text<[games: number, rate: number]>('games', 'rate'),
 
   'tv.liveCount': text<[n: number]>('n'),
-  'profile.toMove': text<[name: string]>('name'),
   'tv.move': text<[n: number]>('n'),
 
   'report.title': text<[name: string]>('name'),

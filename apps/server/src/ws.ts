@@ -57,6 +57,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   const onConnection = (socket: WebSocket, player: Player) => {
     const client: Client = { socket, player, topics: new Set(), alive: true, messages: { count: 0, reset: 0 } };
     hub.add(client);
+    lobby.ownerBack(player.sessionId);
     socket.on('pong', () => (client.alive = true));
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;
@@ -74,7 +75,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         } else if (topic.startsWith('arena:')) publishArena(topic.slice(6));
       }
       if (!hub.hasSession(player.sessionId)) {
-        lobby.removeSeeksOf(player.sessionId);
+        lobby.ownerLeft(player.sessionId);
         lobby.cancelDirectedOf(player.sessionId);
       }
       publishLobby();

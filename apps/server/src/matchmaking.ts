@@ -9,6 +9,15 @@ import { scheduledEmbed, seekEmbed, type PostPayload, type SeekPostState } from 
 
 /** A player posts at most one game this often, so creating and canceling games cannot flood the channel. */
 export const POST_INTERVAL_MS = 10 * 60_000;
+/**
+ * How long a post stays once its game is no longer open (started, closed, canceled or missed): who opens it still sees
+ * what happened, then it leaves the channel, which keeps only the games one can still join.
+ */
+export const POST_KEPT_MS = 10 * 60_000;
+/** Posts taken down at most per sweep, so a backlog stays within Discord's rate limits. */
+const REMOVALS_PER_SWEEP = 5;
+/** The states of a post whose game can no longer be joined; a scheduled game whose seat is taken can open again. */
+const GONE = `((kind = 'seek' and state in ('started', 'closed')) or (kind = 'scheduled' and state in ('started', 'canceled', 'missed')))`;
 
 export interface MatchmakingOptions {
   readonly now: () => number;
@@ -28,13 +37,16 @@ interface Row {
   state: string;
   game_id: string | null;
   created_at: number;
+  /** When the state last changed; null for a post still in its first state. */
+  changed_at: number | null;
 }
 
 /**
  * The games players chose to post on Discord ("Post on Discord" in Create a game): an open, correspondence or
- * scheduled game becomes an embed in the matchmaking channel, edited as the game starts, is taken or closes. Each post
- * is kept in `discord_posts`, so a restart keeps editing it. The calls to Discord for one post run one after the other,
- * so an edit never overtakes the post or a later edit.
+ * scheduled game becomes an embed in the matchmaking channel, edited as the game starts, is taken or closes, and taken
+ * down `POST_KEPT_MS` after it can no longer be joined (see `sweep`). Each post is kept in `discord_posts`, so a restart
+ * keeps editing it. The calls to Discord for one post run one after the other, so an edit never overtakes the post or a
+ * later edit.
  */
 export class MatchmakingPosts {
   readonly #db: Db;
@@ -82,8 +94,8 @@ export class MatchmakingPosts {
   /** A posted seek became a game. */
   seekStarted(seekId: string, gameId: string): void {
     const changed = this.#db
-      .prepare(`update discord_posts set state = 'started', game_id = ? where kind = 'seek' and ref = ? and state = 'open'`)
-      .run(gameId, seekId).changes;
+      .prepare(`update discord_posts set state = 'started', game_id = ?, changed_at = ? where kind = 'seek' and ref = ? and state = 'open'`)
+      .run(gameId, this.#options.now(), seekId).changes;
     if (changed) this.#edit('seek', seekId);
   }
 
@@ -92,7 +104,9 @@ export class MatchmakingPosts {
     const open = this.#db.prepare(`select ref from discord_posts where kind = 'seek' and state = 'open'`).all() as unknown as { ref: string }[];
     for (const { ref } of open) {
       if (this.#options.seekOpen(ref)) continue;
-      this.#db.prepare(`update discord_posts set state = 'closed' where kind = 'seek' and ref = ? and state = 'open'`).run(ref);
+      this.#db
+        .prepare(`update discord_posts set state = 'closed', changed_at = ? where kind = 'seek' and ref = ? and state = 'open'`)
+        .run(this.#options.now(), ref);
       this.#edit('seek', ref);
     }
   }
@@ -104,7 +118,9 @@ export class MatchmakingPosts {
     const state: ScheduledStatus = game?.status ?? 'canceled';
     const gameId = game?.gameId ?? null;
     if (row.state === state && row.game_id === gameId) return;
-    this.#db.prepare(`update discord_posts set state = ?, game_id = ? where kind = 'scheduled' and ref = ?`).run(state, gameId, id);
+    this.#db
+      .prepare(`update discord_posts set state = ?, game_id = ?, changed_at = ? where kind = 'scheduled' and ref = ?`)
+      .run(state, gameId, this.#options.now(), id);
     this.#edit('scheduled', id);
   }
 
@@ -120,6 +136,37 @@ export class MatchmakingPosts {
       });
     }
   }
+
+  /**
+   * Takes down the posts whose game could not be joined for `POST_KEPT_MS`, a few at a time; the row stays, without
+   * its message, for the posting interval and the data export. A post Discord did not take down is tried again on the
+   * next sweep.
+   */
+  sweep(): void {
+    const rows = this.#db
+      .prepare(
+        `select kind, ref from discord_posts where message_id is not null and ${GONE} and coalesce(changed_at, created_at) <= ?
+         order by coalesce(changed_at, created_at) limit ?`,
+      )
+      .all(this.#options.now() - POST_KEPT_MS, REMOVALS_PER_SWEEP) as unknown as Pick<Row, 'kind' | 'ref'>[];
+    for (const { kind, ref } of rows) {
+      const key = `${kind}:${ref}`;
+      if (this.#removing.has(key)) continue;
+      this.#removing.add(key);
+      this.#enqueue(key, async () => {
+        try {
+          const row = this.#row(kind, ref);
+          if (!row?.message_id) return;
+          if (await this.#discord.deleteMatchmaking(row.message_id))
+            this.#db.prepare('update discord_posts set message_id = null where kind = ? and ref = ? and message_id = ?').run(kind, ref, row.message_id);
+        } finally {
+          this.#removing.delete(key);
+        }
+      });
+    }
+  }
+
+  readonly #removing = new Set<string>();
 
   /** The games a player posted, for the data export. */
   exportFor(userId: string): { readonly kind: string; readonly game: string; readonly postedAt: number }[] {

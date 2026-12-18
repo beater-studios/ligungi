@@ -5,7 +5,8 @@ import { randomBytes } from 'node:crypto';
 import type { DiscordLinkView, Me, ScheduledGameView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
-import { POST_INTERVAL_MS } from '../src/matchmaking.ts';
+import { SEEK_GRACE_MS } from '../src/lobby.ts';
+import { POST_INTERVAL_MS, POST_KEPT_MS } from '../src/matchmaking.ts';
 import { casual, useServer, type Client, type TestServer } from './helpers.ts';
 
 const { start, client } = useServer();
@@ -30,6 +31,8 @@ interface Embed {
 
 /** The matchmaking channel as the bot sees it: each message with its latest embed, and every call made. */
 class Channel {
+  /** Deletes Discord refuses, as when it limits the rate. */
+  refuseDeletes = 0;
   readonly calls: { method: string; path: string; body: { embeds?: Embed[]; allowed_mentions?: unknown } | null }[] = [];
   readonly messages = new Map<string, Embed>();
   #next = 0;
@@ -45,6 +48,10 @@ class Channel {
       const id = `m${++this.#next}`;
       this.messages.set(id, body.embeds[0]);
       return new Response(JSON.stringify({ id }), { status: 200 });
+    }
+    if (method === 'DELETE' && this.refuseDeletes > 0) {
+      this.refuseDeletes--;
+      return new Response(JSON.stringify({ code: 0 }), { status: 429 });
     }
     if (method === 'PATCH') this.messages.set(message[1]!, body.embeds[0]);
     if (method === 'DELETE') this.messages.delete(message[1]!);
@@ -134,13 +141,62 @@ describe('posting an open game on Discord', () => {
     expect((await seek(gon)).data.seekId).toBeDefined();
   });
 
-  it('closes the post of a live game whose player leaves the site', async () => {
-    const { channel, server, player } = await setup();
+  it('keeps a live game open a while for a player who left the site, and closes it if they do not come back', async () => {
+    const { clock, channel, server, player } = await setup();
     const gon = await player('Gon', 'd-gon');
-    await seek(gon);
+    const { seekId } = (await seek(gon)).data;
     await settle(server);
+    const lobby = () => client().request<{ seeks: { id: string }[] }>('GET', '/api/lobby');
+    // A reload, or a phone that put the tab away: back in time, the game stays.
     gon.disconnect();
-    await expect.poll(async () => (await settle(server), channel.latest().author.name)).toBe('No longer open · ligungi.org');
+    await expect.poll(() => server.app.lobby.seek(seekId!)?.leftAt).toBeDefined();
+    clock.now += SEEK_GRACE_MS - 1000;
+    server.app.lobby.sweep();
+    await gon.connect();
+    clock.now += SEEK_GRACE_MS;
+    server.app.lobby.sweep();
+    expect((await lobby()).data.seeks.map(({ id }) => id)).toEqual([seekId]);
+    // Gone for good.
+    gon.disconnect();
+    await expect.poll(() => server.app.lobby.seek(seekId!)?.leftAt).toBeDefined();
+    clock.now += SEEK_GRACE_MS;
+    server.app.lobby.sweep();
+    expect((await lobby()).data.seeks).toEqual([]);
+    await settle(server);
+    expect(channel.latest().author.name).toBe('No longer open · ligungi.org');
+  });
+
+  it('takes a post down 10 minutes after its game is no longer open, keeping its row', async () => {
+    const { clock, channel, server, player } = await setup();
+    const gon = await player('Gon', 'd-gon');
+    const killua = await player('Killua', null);
+    const first = (await seek(gon)).data.seekId!;
+    await settle(server);
+    clock.now += POST_INTERVAL_MS;
+    const second = (await seek(gon, { ...casual, timeControl: null, daysPerMove: 3 })).data.seekId!;
+    await settle(server);
+    expect(channel.messages.size).toBe(2);
+    await gon.request('DELETE', `/api/seeks/${first}`);
+    await killua.request('POST', `/api/seeks/${second}/accept`);
+    await settle(server);
+    clock.now += POST_KEPT_MS - 1000;
+    server.app.posts.sweep();
+    await settle(server);
+    expect(channel.messages.size).toBe(2);
+    // Discord may refuse one: it is tried again on the next sweep.
+    channel.refuseDeletes = 1;
+    clock.now += 1000;
+    server.app.posts.sweep();
+    await settle(server);
+    expect(channel.messages.size).toBe(1);
+    server.app.posts.sweep();
+    await settle(server);
+    expect(channel.messages.size).toBe(0);
+    const rows = server.app.db.prepare('select state, message_id from discord_posts order by created_at').all();
+    expect(rows.map((row) => ({ ...row }))).toEqual([
+      { state: 'closed', message_id: null },
+      { state: 'started', message_id: null },
+    ]);
   });
 
   it('posts a correspondence game with its days per move', async () => {
@@ -209,6 +265,11 @@ describe('posting a scheduled game on Discord', () => {
     await settle(server);
     expect(channel.latest().author.name).toBe('Scheduled game, seat taken · ligungi.org');
     expect(JSON.stringify(channel.latest())).not.toContain('Killua');
+    // A taken seat can open again: the post stays.
+    clock.now += POST_KEPT_MS;
+    server.app.posts.sweep();
+    await settle(server);
+    expect(channel.messages.size).toBe(1);
 
     await killua.request('POST', `/api/scheduled/${created.data.id}/leave`);
     await settle(server);
@@ -218,5 +279,9 @@ describe('posting a scheduled game on Discord', () => {
     await settle(server);
     expect(channel.latest()).toMatchObject({ author: { name: 'Canceled · ligungi.org' }, description: 'This scheduled game did not take place.' });
     expect(channel.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    clock.now += POST_KEPT_MS;
+    server.app.posts.sweep();
+    await settle(server);
+    expect(channel.messages.size).toBe(0);
   });
 });

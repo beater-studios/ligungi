@@ -68,8 +68,13 @@ import { createSocketHandler } from './ws.ts';
 
 const HEARTBEAT_MS = 30_000;
 const SESSION_SWEEP_MS = 6 * 3_600_000;
-/** Expired challenges are canceled within this delay even if nobody opens them (the receiver's list updates). */
-const CHALLENGE_SWEEP_MS = 60_000;
+/**
+ * Expired challenges are canceled within this delay even if nobody opens them (the receiver's list updates), and the
+ * seeks of an owner who did not come back close this soon after their grace.
+ */
+const CHALLENGE_SWEEP_MS = 15_000;
+/** How often the Discord posts of games no longer open are looked for, to take them down. */
+const POST_SWEEP_MS = 60_000;
 /** Live games listed for the TV and the home page. */
 const TV_GAMES = 24;
 const TV_PUBLISH_MS = 500;
@@ -130,6 +135,7 @@ export interface App {
   readonly arenas: Arenas;
   readonly scheduled: ScheduledGames;
   readonly posts: MatchmakingPosts;
+  readonly lobby: Lobby;
   close(): Promise<void>;
 }
 
@@ -917,6 +923,8 @@ export const createApp = (config: ServerConfig): App => {
 
   const challengeSweep = setInterval(() => lobby.sweep(), CHALLENGE_SWEEP_MS);
   challengeSweep.unref();
+  const postSweep = setInterval(() => deps.posts.sweep(), POST_SWEEP_MS);
+  postSweep.unref();
 
   const runArenas = () => {
     // The schedule must never stop the server: a failure is logged and the next tick tries again.
@@ -949,12 +957,14 @@ export const createApp = (config: ServerConfig): App => {
     arenas: deps.arenas,
     scheduled: deps.scheduled,
     posts: deps.posts,
+    lobby,
     close: () =>
       new Promise<void>((resolve) => {
         closing = true;
         clearInterval(heartbeat);
         clearInterval(sessionSweep);
         clearInterval(challengeSweep);
+        clearInterval(postSweep);
         clearInterval(arenaTick);
         clearInterval(scheduledTick);
         deps.stopArenaPublishing();

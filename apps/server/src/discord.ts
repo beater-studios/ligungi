@@ -227,14 +227,20 @@ export class DiscordLinks {
     }
   }
 
-  /** Removes a matchmaking post, when its player deletes their account or unlinks Discord. */
-  async deleteMatchmaking(messageId: string): Promise<void> {
+  /**
+   * Removes a matchmaking post: its game is no longer open, or its player deleted their account or unlinked Discord.
+   * `false` when Discord did not take it down (a post already gone counts as removed), so it can be tried again.
+   */
+  async deleteMatchmaking(messageId: string): Promise<boolean> {
     const matchmaking = this.#config?.matchmaking;
-    if (!matchmaking) return;
+    if (!matchmaking) return false;
     try {
       await this.#call('DELETE', `/channels/${matchmaking.channelId}/messages/${messageId}`, { bot: matchmaking.token });
+      return true;
     } catch (error) {
-      if (!(error instanceof DiscordError && error.status === 404)) logFailure('matchmaking delete', error);
+      if (error instanceof DiscordError && error.status === 404) return true;
+      logFailure('matchmaking delete', error);
+      return false;
     }
   }
 

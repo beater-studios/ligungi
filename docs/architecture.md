@@ -154,6 +154,7 @@ A player proposes a live game for a set time (`SCHEDULE` in `packages/@ligungi/p
 
 - `MatchmakingPosts` (`apps/server/src/matchmaking.ts`) keeps each post in `discord_posts`: the game, its player, what the embed shows (`payload`, so later edits draw the same game), the Discord message and the post's state. The calls to Discord for one post run one after the other, so an edit never overtakes the post.
 - A seek's post shows the player's Discord @ (an embed never notifies anyone), their rating, the settings and a link to `/?join=<seek>`, where the home page asks to join that seek. The lobby tells when a seek became a game (`onSeekStarted`); after every lobby change, posts whose seek is gone without a game are closed, and so are those of live seeks lost in a restart. A scheduled game's post shows its time as a Discord timestamp and follows each change of the game. The opponent is never named: only the player who posted chose to be shown.
+- The channel keeps only the games one can still join: a post whose game started, closed, was canceled or missed is taken down `POST_KEPT_MS` (10 minutes) after that change (`changed_at`), by a sweep every minute, a few posts at a time for Discord's rate limits; one Discord refused is tried again. A scheduled game whose seat is taken stays, since the seat can open again. The row stays without its message, for the posting interval and the data copy.
 - Unlinking Discord or deleting the account deletes the player's posts; the data export lists them.
 
 ### Discord ranks

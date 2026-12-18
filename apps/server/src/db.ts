@@ -637,6 +637,9 @@ const MIGRATIONS = [
     primary key (user_id, year)
   );
   `,
+  `
+  alter table discord_posts add column changed_at integer;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

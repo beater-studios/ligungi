@@ -26,7 +26,15 @@ export interface Seek {
   readonly settings: GameSettings;
   owner: Player;
   readonly createdAt: number;
+  /** When the owner of a live seek lost their last connection; it stays open `SEEK_GRACE_MS` for them to come back. */
+  leftAt?: number;
 }
+
+/**
+ * How long a live seek stays open after its owner's last connection closed: a reload, a phone that locks or puts the
+ * tab in the background (to post the game on Discord, say) or a moment without internet does not close it.
+ */
+export const SEEK_GRACE_MS = 2 * 60_000;
 
 export interface Challenge {
   readonly id: string;
@@ -228,16 +236,18 @@ export class Lobby {
     this.#options.onSeeksChange();
   }
 
-  /** Live seeks vanish when their owner leaves, as on lichess; correspondence seeks wait for an answer. */
-  removeSeeksOf(sessionId: string): void {
-    let changed = false;
-    for (const [id, seek] of this.#seeks) {
-      if (seek.owner.sessionId === sessionId && !seek.settings.daysPerMove) {
-        this.#seeks.delete(id);
-        changed = true;
-      }
-    }
-    if (changed) this.#options.onSeeksChange();
+  /**
+   * The owner of live seeks lost their last connection: the seeks go, as on lichess, unless they come back within
+   * `SEEK_GRACE_MS` (see `sweep`). Correspondence seeks wait for an answer.
+   */
+  ownerLeft(sessionId: string): void {
+    const now = this.#options.now();
+    for (const seek of this.#seeks.values()) if (seek.owner.sessionId === sessionId && !seek.settings.daysPerMove) seek.leftAt ??= now;
+  }
+
+  /** The owner is connected again: their seeks stay. */
+  ownerBack(sessionId: string): void {
+    for (const seek of this.#seeks.values()) if (seek.owner.sessionId === sessionId) delete seek.leftAt;
   }
 
   seekViews(viewer: Player): SeekView[] {
@@ -398,8 +408,8 @@ export class Lobby {
   /**
    * Cancels open challenges past their TTL (telling whoever watches them, like a cancel by the owner) and forgets
    * challenges a TTL after that, so an old link still says it was canceled for a while. Also removes correspondence
-   * seeks nobody accepted in time. Runs before every read and on a timer, so whether a challenge or seek is still open
-   * never depends on unrelated activity.
+   * seeks nobody accepted in time, and live seeks whose owner did not come back. Runs before every read and on a timer,
+   * so whether a challenge or seek is still open never depends on unrelated activity.
    */
   sweep(): void {
     const now = this.#options.now();
@@ -417,7 +427,9 @@ export class Lobby {
     }
     // Notified after the loop: listeners read the lobby again (the receiver's list), which sweeps once more.
     for (const challenge of expired) this.#changed(challenge);
-    const stale = [...this.#seeks.values()].filter((seek) => seek.settings.daysPerMove && now - seek.createdAt >= CORRESPONDENCE_WAIT);
+    const stale = [...this.#seeks.values()].filter((seek) =>
+      seek.settings.daysPerMove ? now - seek.createdAt >= CORRESPONDENCE_WAIT : seek.leftAt !== undefined && now - seek.leftAt >= SEEK_GRACE_MS,
+    );
     for (const seek of stale) this.#dropSeek(seek);
     if (stale.length > 0) this.#options.onSeeksChange();
   }

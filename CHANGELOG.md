@@ -8,6 +8,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Wrapped 2026, the year in review, from January 1 at ligungi.org/wrapped, once every game of the year counts: your games, your favorite piece, your best win, your rival, your way of playing and a player profile among eight, your puzzles and achievements, and the community's year, in a few screens. Each screen can be shared as a picture. With fewer than 5 games, or without an account, it shows the community's year.
 
+### Changed
+
+- An open game with a clock now waits 2 minutes for its player to come back before it closes, so a reload, a phone that locks or a switch to the Discord app no longer closes it.
+- The Discord #matchmaking channel keeps only the games you can still join: a post leaves the channel 10 minutes after its game started or closed.
+
 ## [0.24.1] - 2026-12-18
 
 ### Added

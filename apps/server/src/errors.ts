@@ -165,4 +165,5 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   invalidHolidays: 400,
   invalidEmblem: 400,
   lookLocked: 403,
+  wrappedClosed: 404,
 };

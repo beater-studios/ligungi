@@ -29,6 +29,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     studies,
     twoFactor,
     users,
+    wrapped,
   } = deps;
 
   const userId = user.id;
@@ -78,6 +79,8 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       chapters: studies.chapters(study.id),
     })),
     lessons: users.training.lessonProgress(userId),
+    // Kept from the first time it was opened after the year was over; the other players in it are only their ids.
+    wrapped: wrapped.exportFor(userId).map(({ createdAt, ...kept }) => ({ ...kept, createdAt: iso(createdAt) })),
     practice: users.training.practiceProgress(userId),
     // The player's own messages, never the opponent's. Whether the account passed the age check of the chat, never the date of birth.
     ageChecked: users.ageChecked(userId),

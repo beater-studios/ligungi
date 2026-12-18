@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { PIECE_STYLES } from '@ligungi/board';
+import { WRAPPED, wrappedFeatured } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { setLanguage, themeLabel, useT } from '../i18n/index.ts';
 import { languageName, localeOf } from '../i18n/languages.ts';
@@ -80,6 +81,11 @@ export const Dasher = () => {
                 {worn.now && (
                   <a class="text ligungi-dasher__holiday" href="/holidays">
                     {holidayName(t, worn.now)}
+                  </a>
+                )}
+                {(wrappedFeatured(Date.now()) || (moderator && Date.now() < WRAPPED.until)) && (
+                  <a class="text ligungi-dasher__holiday" href="/wrapped">
+                    {t.wrapped.menu(WRAPPED.year)}
                   </a>
                 )}
                 {user && (

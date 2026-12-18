@@ -218,7 +218,8 @@
     "invalidPuzzleRanking": "Invalid puzzle ranking option.",
     "invalidEmblem": "Invalid emblem or title.",
     "lookLocked": "That item is not unlocked yet.",
-    "invalidHolidays": "Say whether the holidays are on or off."
+    "invalidHolidays": "Say whether the holidays are on or off.",
+    "wrappedClosed": "The year in review opens on January 1."
   },
   "genericError": "Something went wrong. Try again.",
   "offline": "No connection. Trying to reconnect...",
@@ -3265,7 +3266,8 @@
       "challenge": "Challenge · ligungi",
       "moderation": "Moderation · ligungi",
       "notFound": "Page not found · ligungi",
-      "scheduled": "Scheduled game · ligungi"
+      "scheduled": "Scheduled game · ligungi",
+      "wrapped": "Your year · ligungi"
     }
   },
   "discordActivity": {
@@ -3727,6 +3729,171 @@
           }
         }
       }
+    }
+  },
+  "wrapped": {
+    "title": "Wrapped {year}",
+    "menu": "Your {year} on ligungi",
+    "loading": "Putting your year together…",
+    "closed": "The year in review opens on {date}.",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "pause": "Pause",
+    "resume": "Play",
+    "slideOf": "{n} of {total}",
+    "label": "Your year on ligungi",
+    "hint": "Arrows or a tap to move on · Space pauses · Esc closes",
+    "share": "Share",
+    "shareAll": "Share all",
+    "sharing": "Preparing…",
+    "shareText": "My {year} on ligungi",
+    "shareFailed": "The image could not be made on this device.",
+    "strip": "Your {year} on ligungi is ready",
+    "stripText": "Your games, your pieces and your player profile, in a few screens.",
+    "stripGuest": "The {year} of the ligungi community, in a few screens.",
+    "open": "Open",
+    "intro": {
+      "title": "Your {year} on ligungi",
+      "joined": "Joined on <b>{date}</b>",
+      "firstYear": "You were here in the first year"
+    },
+    "games": {
+      "played": "You played",
+      "total": "{n, plural, one {game} other {games}}",
+      "wins": "{n, plural, one {# win} other {# wins}}",
+      "draws": "{n, plural, one {# draw} other {# draws}}",
+      "losses": "{n, plural, one {# loss} other {# losses}}",
+      "casual": "<b>{n}</b> casual",
+      "rated": "<b>{n}</b> rated",
+      "busiestLine": "Busiest day: <b>{date}</b>, {n, plural, one {# game} other {# games}}",
+      "streak": "Best streak: <b>{n, plural, one {# win} other {# wins}}</b>",
+      "perDay": "Games per day",
+      "perWeek": "Games per week"
+    },
+    "piece": {
+      "kicker": "Leaving out the Marshal, the piece you moved most",
+      "moves": "{n, plural, one {# move} other {# moves}}",
+      "mate": "Your mate piece: <b>{piece}</b>, {n, plural, one {# mate} other {# mates}}"
+    },
+    "best": {
+      "kicker": "Your best moment",
+      "beat": "You beat",
+      "rating": "Rated <b>{rating}</b>, the highest rating you have beaten",
+      "won": "Won by {reason} on move {n}",
+      "see": "See the game"
+    },
+    "rival": {
+      "kicker": "Your rival",
+      "games": "{n} games, more than with anyone else",
+      "opponents": "Your opponents",
+      "met": "You met <b>{n, plural, one {# player} other {# different players}}</b>, none more than {max, plural, one {once} other {# times}}.",
+      "noRival": "No steady rival. In {next}, who knows?"
+    },
+    "style": {
+      "kicker": "Your way of playing",
+      "towers": "{n, plural, one {tower of three built} other {towers of three built}}",
+      "betrayals": "{n, plural, one {betrayal} other {betrayals}}",
+      "per100": "per 100 moves",
+      "average": "average {n}",
+      "traits": {
+        "captures": "Captures",
+        "towers": "Towers of three",
+        "drops": "Drops from the hand",
+        "betrayals": "Betrayals"
+      }
+    },
+    "profile": {
+      "kicker": "Your player profile",
+      "also": "Also: {list}.",
+      "names": {
+        "builder": "Builder",
+        "hunter": "Hunter",
+        "paratrooper": "Paratrooper",
+        "traitor": "Traitor",
+        "marathoner": "Marathoner",
+        "lightning": "Lightning",
+        "owl": "Owl",
+        "balanced": "All-rounder"
+      },
+      "titles": {
+        "builder": "The Builder",
+        "hunter": "The Hunter",
+        "paratrooper": "The Paratrooper",
+        "traitor": "The Traitor",
+        "marathoner": "The Marathoner",
+        "lightning": "The Lightning",
+        "owl": "The Owl",
+        "balanced": "The All-rounder"
+      },
+      "lines": {
+        "builder": "Your strength grows upward: tower on tower.",
+        "hunter": "An enemy piece within your reach does not go home.",
+        "paratrooper": "Your hand is an army: pieces land where they hurt.",
+        "traitor": "When the enemy tower grows, you take it for yourself.",
+        "marathoner": "A long game does not scare you: you play to the last move.",
+        "lightning": "Short clock, quick decisions.",
+        "owl": "When the site sleeps, you are playing.",
+        "balanced": "No weak spot: you play a bit of everything."
+      },
+      "why": {
+        "builder": "<b>{n, plural, one {# tower} other {# towers}} of three</b>, {x}x the average.",
+        "hunter": "You capture {x}x more than the average.",
+        "paratrooper": "You drop pieces from your hand {x}x more than the average.",
+        "traitor": "<b>{n, plural, one {# betrayal} other {# betrayals}}</b>, {x}x the average.",
+        "marathoner": "Your games last <b>{n} moves</b> on average, {x}x the average.",
+        "lightning": "<b>{p}%</b> of your games were fast, {x}x the average.",
+        "owl": "<b>{p}%</b> of your games were between 10 pm and 5 am.",
+        "balanced": "Nothing stands far from the average: captures, towers, drops and game length all in measure."
+      }
+    },
+    "training": {
+      "kicker": "In training",
+      "puzzles": "{n, plural, one {puzzle solved} other {puzzles solved}}",
+      "lessons": "{n, plural, one {lesson exercise} other {lesson exercises}}",
+      "rating": "Your puzzle rating",
+      "ratingLine": "From <b>{first}</b> to a peak of <b>{peak}</b>"
+    },
+    "achievements": {
+      "kicker": "Your achievements of {year}",
+      "count": "<b>{n}</b> {n, plural, one {achievement} other {achievements}}",
+      "arena": "Arena of {date}",
+      "arenas": "{n} Arenas, the best: Arena of {date}",
+      "arenaGames": "{n, plural, one {# game} other {# games}}",
+      "place": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "placeLabel": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place",
+      "milestones": "Milestones, only in {year}",
+      "more": "and {n} more"
+    },
+    "community": {
+      "kicker": "The community in {year}",
+      "games": "{n, plural, one {game between people} other {games between people}}",
+      "moves": "moves on the board",
+      "puzzles": "puzzles solved",
+      "accounts": "accounts created",
+      "countries": "Players from <b>{n, plural, one {# country} other {# countries}}</b>",
+      "more": "and {n} more",
+      "mates": "Most mates: <b>{piece}</b> ({n})",
+      "longest": "The longest game: {n} moves, {white} × {black}"
+    },
+    "card": {
+      "games": "games",
+      "wins": "wins",
+      "puzzles": "puzzles",
+      "favorite": "favorite piece"
+    },
+    "short": {
+      "title": "See you in {next}",
+      "text": "A year in review needs <b>{min} games</b> against other players. In {year} you played {n}.",
+      "next": "Play {min} games in {next} and the next one is yours.",
+      "play": "Play now",
+      "community": "Meanwhile, see how the community did"
+    },
+    "guest": {
+      "title": "Your {next} starts here",
+      "text": "Create an account and play to have your own year in review.",
+      "signup": "Create an account",
+      "play": "Play without an account"
     }
   }
 }

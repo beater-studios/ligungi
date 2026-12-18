@@ -626,6 +626,17 @@ const MIGRATIONS = [
   update games set white_name = 'Deleted account' where white_user is null and rated = 1;
   update games set black_name = 'Deleted account' where black_user is null and rated = 1;
   `,
+  `
+  create table wrapped_snapshots (
+    user_id text not null references users(id) on delete cascade,
+    year integer not null,
+    version integer not null,
+    time_zone text not null,
+    data text not null,
+    created_at integer not null,
+    primary key (user_id, year)
+  );
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

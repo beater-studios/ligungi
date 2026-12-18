@@ -10,6 +10,7 @@ import {
   MAX_BLOCKS,
   MAX_FOLLOWS,
   parseGameFilters,
+  wrappedOpen,
   type FriendView,
   type Leaderboard,
   type AchievementsView,
@@ -41,6 +42,9 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     searchLimiter,
     socialLimiter,
     users,
+    moderation,
+    wrapped,
+    config,
   } = deps;
 
   /** The game each signed-in player is playing at the board right now, by user id. */
@@ -66,6 +70,12 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       sendJson(ctx.res, 200, view);
     })
     .add('GET', '/api/holidays', (ctx) => sendJson(ctx.res, 200, holidays.view(ctx.session.userId)))
+    // The moderators see it before it opens, to check it.
+    .add('GET', '/api/wrapped', (ctx) => {
+      if (!wrappedOpen(config.now()) && !moderation.isModerator(ctx.session.userId)) throw new HttpError('wrappedClosed');
+      if (!searchLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, wrapped.view(ctx.session.userId, ctx.url.searchParams.get('tz')));
+    })
     .add('GET', '/api/users/:name', (ctx) => {
       const user = findUser(ctx.params.name!);
       const profile: UserProfile = {

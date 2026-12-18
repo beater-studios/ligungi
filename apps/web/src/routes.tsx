@@ -22,6 +22,7 @@ import { TourPage } from './pages/TourPage.tsx';
 import { EventsPage } from './pages/EventsPage.tsx';
 import { GamePage } from './pages/GamePage.tsx';
 import { HolidayPage } from './pages/HolidayPage.tsx';
+import { WrappedPage } from './pages/WrappedPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { ActivityHub } from './discord/Hub.tsx';
 import { activityTab, inActivity } from './discord/activity.ts';
@@ -126,6 +127,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: new RegExp(`^/tv/(${TV_CHANNELS.join('|')})$`), render: ([channel]) => <TvChannelPage channel={channel as TvChannel} /> },
   { pattern: /^\/settings$/, render: () => <SettingsPage /> },
   { pattern: /^\/holidays$/, render: () => <HolidayPage /> },
+  { pattern: /^\/wrapped$/, render: () => <WrappedPage /> },
   { pattern: /^\/account$/, render: () => <AccountPage section="profile" /> },
   {
     pattern: /^\/account\/(privacy|security|data)$/,

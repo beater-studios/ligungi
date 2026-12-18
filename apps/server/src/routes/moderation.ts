@@ -58,6 +58,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     sessions,
     studies,
     users,
+    wrapped,
   } = deps;
 
   /** The signed-in moderator, with their name for the log. */
@@ -312,6 +313,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       achievements.gameVoided(room);
       holidays.gameVoided([room.seats.white.userId, room.seats.black.userId]);
       milestones.gameVoided([room.seats.white.userId, room.seats.black.userId]);
+      wrapped.gameVoided(room.id);
       moderation.log('void', moderator.name, null, text, room.id);
       for (const seat of Object.values(room.seats)) if (seat.userId) notice(seat.userId, 'gameVoided', { ref: room.id });
       publishGame(room);

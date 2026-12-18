@@ -141,6 +141,7 @@ const SECTIONS: ReadonlyArray<readonly [RegExp, PageKey]> = [
 const TITLES: ReadonlyArray<readonly [RegExp, (t: Messages, match: RegExpExecArray) => string]> = [
   [/^\/settings$/, (t) => t.seo.titles.settings],
   [/^\/holidays$/, (t) => t.seo.titles.holidays],
+  [/^\/wrapped$/, (t) => t.seo.titles.wrapped],
   [/^\/login$/, (t) => t.seo.titles.login],
   [/^\/signup$/, (t) => t.seo.titles.signup],
   [/^\/account(\/[a-z]+)?$/, (t) => t.seo.titles.account],

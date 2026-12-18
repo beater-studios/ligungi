@@ -20,6 +20,7 @@ import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionI
 import { Achievements } from './achievements.ts';
 import { Holidays } from './holidays.ts';
 import { Milestones } from './milestones.ts';
+import { Wrapped } from './wrapped.ts';
 import { arenaMessage } from './arena-announce.ts';
 import { Arenas } from './arenas.ts';
 import { ActivityHalls } from './discordActivity.ts';
@@ -360,6 +361,7 @@ const createDeps = (config: ServerConfig) => {
   const tv = new Tv(games, config.now);
   const puzzles = new PuzzleStore(db, config.now);
   const holidays: Holidays = new Holidays(db, users, puzzles, { now: config.now, earned });
+  const wrapped = new Wrapped(db, users, { now: config.now });
   const racers: Racers = new Racers(db, {
     now: config.now,
     random: Math.random,
@@ -664,6 +666,7 @@ const createDeps = (config: ServerConfig) => {
     achievements,
     holidays,
     milestones,
+    wrapped,
     chatLimiter,
     sendChat,
     publishChatLine,

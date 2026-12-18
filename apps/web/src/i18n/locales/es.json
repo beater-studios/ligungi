@@ -218,7 +218,8 @@
     "invalidPuzzleRanking": "Opción de la clasificación de puzzles no válida.",
     "invalidEmblem": "Emblema o título no válido.",
     "lookLocked": "Ese elemento aún no está desbloqueado.",
-    "invalidHolidays": "Indica si las fiestas están encendidas o apagadas."
+    "invalidHolidays": "Indica si las fiestas están encendidas o apagadas.",
+    "wrappedClosed": "El resumen del año abre el 1 de enero."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -3265,7 +3266,8 @@
       "challenge": "Desafío · ligungi",
       "moderation": "Moderación · ligungi",
       "notFound": "Página no encontrada · ligungi",
-      "scheduled": "Partida programada · ligungi"
+      "scheduled": "Partida programada · ligungi",
+      "wrapped": "Tu año · ligungi"
     }
   },
   "discordActivity": {
@@ -3727,6 +3729,171 @@
           }
         }
       }
+    }
+  },
+  "wrapped": {
+    "title": "Wrapped {year}",
+    "menu": "Tu {year} en ligungi",
+    "loading": "Armando tu año…",
+    "closed": "El resumen del año abre el {date}.",
+    "close": "Cerrar",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pause": "Pausar",
+    "resume": "Continuar",
+    "slideOf": "{n} de {total}",
+    "label": "Tu año en ligungi",
+    "hint": "Flechas o un toque para pasar · Espacio pausa · Esc cierra",
+    "share": "Compartir",
+    "shareAll": "Compartir todas",
+    "sharing": "Preparando…",
+    "shareText": "Mi {year} en ligungi",
+    "shareFailed": "No se pudo generar la imagen en este dispositivo.",
+    "strip": "Tu {year} en ligungi está listo",
+    "stripText": "Tus partidas, tus piezas y tu perfil de jugador, en unas pocas pantallas.",
+    "stripGuest": "El {year} de la comunidad de ligungi, en unas pocas pantallas.",
+    "open": "Abrir",
+    "intro": {
+      "title": "Tu {year} en ligungi",
+      "joined": "Llegaste el <b>{date}</b>",
+      "firstYear": "Estabas aquí en el primer año"
+    },
+    "games": {
+      "played": "Jugaste",
+      "total": "{n, plural, one {partida} other {partidas}}",
+      "wins": "{n, plural, one {# victoria} other {# victorias}}",
+      "draws": "{n, plural, one {# tablas} other {# tablas}}",
+      "losses": "{n, plural, one {# derrota} other {# derrotas}}",
+      "casual": "<b>{n}</b> {n, plural, one {casual} other {casuales}}",
+      "rated": "<b>{n}</b> {n, plural, one {clasificatoria} other {clasificatorias}}",
+      "busiestLine": "Día más intenso: <b>{date}</b>, con {n, plural, one {# partida} other {# partidas}}",
+      "streak": "Mejor racha: <b>{n, plural, one {# victoria} other {# victorias}}</b>",
+      "perDay": "Partidas por día",
+      "perWeek": "Partidas por semana"
+    },
+    "piece": {
+      "kicker": "Sin contar al Mariscal, la pieza que más moviste",
+      "moves": "{n, plural, one {# jugada} other {# jugadas}}",
+      "mate": "Tu pieza de mate: <b>{piece}</b>, {n, plural, one {# mate} other {# mates}}"
+    },
+    "best": {
+      "kicker": "Tu mejor momento",
+      "beat": "Venciste a",
+      "rating": "Con <b>{rating}</b> de rating, el más alto que has vencido",
+      "won": "Victoria por {reason}, en la jugada {n}",
+      "see": "Ver la partida"
+    },
+    "rival": {
+      "kicker": "Tu rival",
+      "games": "{n} partidas, más que con nadie",
+      "opponents": "Tus rivales",
+      "met": "Te enfrentaste a <b>{n, plural, one {# persona} other {# personas distintas}}</b>, ninguna más de {max, plural, one {una vez} other {# veces}}.",
+      "noRival": "Sin un rival fijo. En {next}, ¿quién sabe?"
+    },
+    "style": {
+      "kicker": "Tu forma de jugar",
+      "towers": "{n, plural, one {torre de 3 levantada} other {torres de 3 levantadas}}",
+      "betrayals": "{n, plural, one {traición} other {traiciones}}",
+      "per100": "por cada 100 jugadas",
+      "average": "media {n}",
+      "traits": {
+        "captures": "Capturas",
+        "towers": "Torres de 3",
+        "drops": "Piezas de la mano",
+        "betrayals": "Traiciones"
+      }
+    },
+    "profile": {
+      "kicker": "Tu perfil de jugador",
+      "also": "También: {list}.",
+      "names": {
+        "builder": "Constructor",
+        "hunter": "Cazador",
+        "paratrooper": "Paracaidista",
+        "traitor": "Traidor",
+        "marathoner": "Maratonista",
+        "lightning": "Relámpago",
+        "owl": "Búho",
+        "balanced": "Equilibrado"
+      },
+      "titles": {
+        "builder": "El Constructor",
+        "hunter": "El Cazador",
+        "paratrooper": "El Paracaidista",
+        "traitor": "El Traidor",
+        "marathoner": "El Maratonista",
+        "lightning": "El Relámpago",
+        "owl": "El Búho",
+        "balanced": "El Equilibrado"
+      },
+      "lines": {
+        "builder": "Tu fuerza crece hacia arriba: torre sobre torre.",
+        "hunter": "Pieza rival a tu alcance no vuelve a casa.",
+        "paratrooper": "Tu mano es un ejército: las piezas caen donde duelen.",
+        "traitor": "Cuando la torre rival crece, te la quedas.",
+        "marathoner": "Una partida larga no te asusta: juegas hasta la última jugada.",
+        "lightning": "Reloj corto, decisión rápida.",
+        "owl": "Cuando el sitio duerme, tú estás jugando.",
+        "balanced": "Sin punto débil: juegas un poco de todo."
+      },
+      "why": {
+        "builder": "<b>{n, plural, one {# torre} other {# torres}} de 3</b>, {x}x la media.",
+        "hunter": "Capturas {x}x más que la media.",
+        "paratrooper": "Colocas piezas de la mano {x}x más que la media.",
+        "traitor": "<b>{n, plural, one {# traición} other {# traiciones}}</b>, {x}x la media.",
+        "marathoner": "Tus partidas duran <b>{n} jugadas</b> de media, {x}x la media.",
+        "lightning": "<b>{p}%</b> de tus partidas fueron rápidas, {x}x la media.",
+        "owl": "<b>{p}%</b> de tus partidas fueron entre las 22 h y las 5 h.",
+        "balanced": "Nada se aleja mucho de la media: capturas, torres, piezas de la mano y duración en su medida."
+      }
+    },
+    "training": {
+      "kicker": "En el entrenamiento",
+      "puzzles": "{n, plural, one {puzzle resuelto} other {puzzles resueltos}}",
+      "lessons": "{n, plural, one {ejercicio de lección} other {ejercicios de lecciones}}",
+      "rating": "Tu rating de puzzles",
+      "ratingLine": "De <b>{first}</b> a un máximo de <b>{peak}</b>"
+    },
+    "achievements": {
+      "kicker": "Tus logros de {year}",
+      "count": "<b>{n}</b> {n, plural, one {logro} other {logros}}",
+      "arena": "Arena del {date}",
+      "arenas": "{n} Arenas, la mejor: Arena del {date}",
+      "arenaGames": "{n, plural, one {# partida} other {# partidas}}",
+      "place": "{n}.º",
+      "placeLabel": "{n}.º puesto",
+      "milestones": "Hitos, solo en {year}",
+      "more": "y {n} más"
+    },
+    "community": {
+      "kicker": "La comunidad en {year}",
+      "games": "{n, plural, one {partida entre personas} other {partidas entre personas}}",
+      "moves": "jugadas en el tablero",
+      "puzzles": "puzzles resueltos",
+      "accounts": "cuentas creadas",
+      "countries": "Jugadores de <b>{n, plural, one {# país} other {# países}}</b>",
+      "more": "y {n} más",
+      "mates": "Más mates: <b>{piece}</b> ({n})",
+      "longest": "La partida más larga: {n} jugadas, {white} × {black}"
+    },
+    "card": {
+      "games": "partidas",
+      "wins": "victorias",
+      "puzzles": "puzzles",
+      "favorite": "pieza favorita"
+    },
+    "short": {
+      "title": "Nos vemos en {next}",
+      "text": "El resumen del año necesita <b>{min} partidas</b> contra otros jugadores. En {year} jugaste {n}.",
+      "next": "Juega {min} partidas en {next} y el próximo es tuyo.",
+      "play": "Jugar ahora",
+      "community": "Mientras tanto, mira cómo le fue a la comunidad"
+    },
+    "guest": {
+      "title": "Tu {next} empieza aquí",
+      "text": "Crea una cuenta y juega para tener tu propio resumen del año.",
+      "signup": "Crear cuenta",
+      "play": "Jugar sin cuenta"
     }
   }
 }

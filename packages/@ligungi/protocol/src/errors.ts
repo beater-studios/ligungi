@@ -163,6 +163,7 @@ export const ERROR_MESSAGES = {
   invalidHolidays: 'Diga se as festas estão ligadas ou desligadas.',
   invalidEmblem: 'Emblema ou título inválido.',
   lookLocked: 'Esse item ainda não foi desbloqueado.',
+  wrappedClosed: 'A retrospectiva do ano abre em 1º de janeiro.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

@@ -4,7 +4,10 @@
 import { socket } from '../core/socket.ts';
 import { createStore } from '../core/store.ts';
 
-/** The site dresses up between two dates of the player's own calendar, both included, and goes back by itself. */
+/**
+ * The site dresses up between two days of UTC, the server's calendar, both included, and goes back by itself: every player
+ * sees it at the same moment, whatever their time zone.
+ */
 export type Holiday = 'christmas' | 'newYear';
 const HOLIDAYS: ReadonlyArray<{ readonly id: Holiday; readonly from: string; readonly to: string }> = [
   { id: 'christmas', from: '2026-12-20', to: '2026-12-26' },
@@ -14,8 +17,8 @@ const HOLIDAYS: ReadonlyArray<{ readonly id: Holiday; readonly from: string; rea
 /** From the first day of the first one to the last of the last, as one event. */
 export const HOLIDAY_DATES = { from: HOLIDAYS[0]!.from, to: HOLIDAYS[HOLIDAYS.length - 1]!.to } as const;
 
-/** The last day of the holidays under way, shown to the player. */
-export const HOLIDAYS_END = new Date(2027, 0, 7);
+/** The last day of the holidays under way, shown to the player (a day of UTC, `timeZone: 'UTC'`). */
+export const HOLIDAYS_END = new Date(Date.UTC(2027, 0, 7));
 
 /** Boards and piece colors offered only meanwhile, as `gg-theme-<name>` and `gg-pieces-<name>` of `holiday.scss`. */
 export const HOLIDAY_BOARDS = ['snow', 'fir', 'starry', 'dawn'] as const;
@@ -28,7 +31,7 @@ export const offeredBoards = (holiday: Holiday): readonly HolidayBoard[] => (hol
 export const offeredPieces = (holiday: Holiday): readonly HolidayPieces[] => (holiday === 'newYear' ? HOLIDAY_PIECES : HOLIDAY_PIECES.slice(0, 3));
 
 export const holidayOn = (date: Date): Holiday | null => {
-  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const day = date.toISOString().slice(0, 10);
   return HOLIDAYS.find(({ from, to }) => from <= day && day <= to)?.id ?? null;
 };
 

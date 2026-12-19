@@ -38,8 +38,8 @@ const choose = (group: string, label: string) =>
   click(findAll<HTMLInputElement>(`input[name="${group}"]`).find((radio) => radio.closest('label')?.textContent?.trim() === label));
 
 describe('the holiday calendar', () => {
-  it('follows the dates of the player, both ends included', () => {
-    const on = (month: number, day: number, hour: number, year = 2026) => holidayOn(new Date(year, month - 1, day, hour));
+  it('follows the days of UTC, both ends included, the same moment for every player', () => {
+    const on = (month: number, day: number, hour: number, year = 2026) => holidayOn(new Date(Date.UTC(year, month - 1, day, hour)));
     expect(on(12, 19, 23)).toBeNull();
     expect(on(12, 20, 0)).toBe('christmas');
     expect(on(12, 26, 23)).toBe('christmas');
@@ -49,13 +49,28 @@ describe('the holiday calendar', () => {
     expect(on(12, 25, 12, 2027)).toBeNull();
   });
 
+  it('starts at the same moment for a player whose own day comes earlier', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'Asia/Shanghai';
+    try {
+      // 01:00 on December 20 in UTC+8, still December 19 in UTC.
+      const early = new Date(Date.UTC(2026, 11, 19, 17));
+      expect(early.getDate()).toBe(20);
+      expect(holidayOn(early)).toBeNull();
+      expect(holidayOn(new Date(Date.UTC(2026, 11, 20)))).toBe('christmas');
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it('loads the styles only for a holiday, and stays as it is when they cannot load', async () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 19, 23, 59, 30) });
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 19, 23, 59, 30) });
     const styles = vi.fn(() => Promise.resolve());
     await startHolidays(true, styles);
     expect(styles).not.toHaveBeenCalled();
     expect(holiday.get()).toBeNull();
-    // A page left open over midnight.
+    // A page left open over midnight, in UTC.
     await vi.advanceTimersByTimeAsync(60_000);
     expect(styles).toHaveBeenCalledTimes(1);
     expect(holiday.get()).toBe('christmas');

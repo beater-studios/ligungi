@@ -7,13 +7,13 @@ import type { UserRef } from './users.ts';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The holidays of 2026 on the server's clock, for what players earn in them (the decorations follow each player's own
- * calendar). They end half a day into January 8 in UTC, once January 7 is over everywhere.
+ * The holidays of 2026 on the server's clock, days of UTC, as the decorations follow them too: every player sees and earns
+ * them at the same moment.
  */
 export const HOLIDAYS = {
   from: Date.UTC(2026, 11, 20),
   newYear: Date.UTC(2027, 0, 1),
-  to: Date.UTC(2027, 0, 8, 12),
+  to: Date.UTC(2027, 0, 8),
   /** The Arenas of the holidays, by the day they start. */
   christmasArena: Date.UTC(2026, 11, 26),
   newYearArena: Date.UTC(2027, 0, 2),

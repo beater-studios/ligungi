@@ -11,7 +11,7 @@ export const ANNOUNCE_DAYS = 7;
 interface SeasonalEvent {
   readonly id: EventId;
   readonly href: string;
-  /** Programmed dates (`YYYY-MM-DD`, both included, by the player's own calendar), the earliest first. */
+  /** Programmed dates (`YYYY-MM-DD`, both included, days of UTC, the same moment for every player), the earliest first. */
   readonly editions: ReadonlyArray<{ readonly from: string; readonly to: string }>;
 }
 
@@ -32,9 +32,9 @@ export interface EventView {
 
 const dayOf = (text: string, yearsLater = 0): Date => {
   const [year, month, day] = text.split('-').map(Number) as [number, number, number];
-  return new Date(year + yearsLater, month - 1, day);
+  return new Date(Date.UTC(year + yearsLater, month - 1, day));
 };
-const dayAfter = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+const dayAfter = (date: Date): Date => new Date(date.getTime() + 86_400_000);
 
 const viewOf = ({ id, href, editions }: SeasonalEvent, now: Date): EventView => {
   for (const edition of editions) {

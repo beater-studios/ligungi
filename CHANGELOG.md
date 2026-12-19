@@ -11,6 +11,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- New icons for the illustrated pieces, chosen by the players in a vote on Discord and drawn after the arms and armor of Sengoku-era Japan: a kabuto with kuwagata horns for the Marshal, a truer katana for the Samurai, a jūmonji yari for the Lancer, a horse's head with a full mane for the Knight, the jingasa with a band for the Soldier, a yagura watchtower for the Fortress, a bronze ōzutsu on a wooden stand for the Cannon, a drawn bow for the Archer and a tanegashima for the Musketeer. The General, Lieutenant General, Major General, Ninja and Tactician keep theirs, and the trace style follows the new icons.
 - The holidays start and end at the same moment for every player, on the days of UTC, instead of at midnight of each player's time zone. Christmas starts on December 20 at 00:00 UTC (December 19 at 21:00 in Brasília), and the gifts can be earned until January 7 ends in UTC.
 - The Arena overlay for streams shows when a player went berserk, with the swords, and of the players' titles only Arena Champion.
 - The Arena overlay numbers the last moves by round, a move of each side, as the game page does, instead of counting each side's move apart.

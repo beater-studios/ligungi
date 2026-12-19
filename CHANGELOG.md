@@ -11,6 +11,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Changed
 
 - The server's error messages are in English, the same text the site shows in English. The site still shows each error in your language, as before; this only changes the text sent along with the error code, for anyone using the API directly.
+- Komugi no longer plays a move that lets you force mate in two moves starting with a check, and when it can mate you that way, it does so at once. Such mates often begin with a quiet-looking drop, which its search could overlook. A move takes a few milliseconds longer.
 
 ### Fixed
 

@@ -29,7 +29,8 @@ const JOINED_GRID = 24;
 const ASIDE_WITH_GAME = 5;
 const ASIDE_ALONE = 12;
 const TABLE = 10;
-const LAST_MOVES = 6;
+/** The last rounds shown under the board, each a move of both sides. */
+const LAST_ROUNDS = 3;
 
 const SITE = 'ligungi.org/arena';
 
@@ -280,13 +281,24 @@ const AsideStandings = ({ view, size }: { view: ArenaView; size: number }) => {
 
 const LastMoves = ({ replay }: { replay: ReturnType<typeof replayGame> }) => {
   const moveText = useMoveText();
-  const from = Math.max(0, replay.moves.length - LAST_MOVES);
+  const total = replay.moves.length;
+  // Numbered by round, a move of each side, as the game's page numbers them.
+  const last = Math.floor((total - 1) / 2);
+  const from = Math.max(0, last - LAST_ROUNDS + 1);
   return (
     <ol class="moves">
-      {replay.moves.slice(from).map((move, i) => (
-        <li key={from + i} class={from + i === replay.moves.length - 1 ? 'current' : ''}>
-          <span>{from + i + 1}</span>
-          {moveText(replay.positions[from + i]!, move).text}
+      {Array.from({ length: Math.max(0, last - from + 1) }, (_, i) => from + i).map((round) => (
+        <li key={round}>
+          <span class="number">{round + 1}</span>
+          {[round * 2, round * 2 + 1].map((ply) =>
+            ply < total ? (
+              <span key={ply} class={`move${ply === total - 1 ? ' current' : ''}`}>
+                {moveText(replay.positions[ply]!, replay.moves[ply]!).text}
+              </span>
+            ) : (
+              <span key={ply} class="move" />
+            ),
+          )}
         </li>
       ))}
     </ol>

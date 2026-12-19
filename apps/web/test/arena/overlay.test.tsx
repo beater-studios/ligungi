@@ -190,6 +190,22 @@ describe('the Arena overlay', () => {
     expect(black!.querySelector('.ligungi-berserk-tag')?.getAttribute('data-icon')).toBeTruthy();
   });
 
+  it('numbers the last moves by round, as the game page does', async () => {
+    const moves =
+      'M*e1 M*b9 P*d3 P*b7 P*e3 P*c7 P*f3 F*d8 N*e2 P*b7 N*d3 F*a9 N*e3 T*a9 R*d1 P*c9 R*f1 R*a7 Y*f3 A*b7 S*e2 done J*e2 a7a5 Y*f3 N*a5 f3b7x A*a9 b7d5 a5a2 e1d1= a2a1 P*f1 K*d8 d1f1= S*i5 G*d1'.split(
+        ' ',
+      );
+    server.get('/api/games/game0001', gameView({ id: 'game0001', you: null, moves }));
+    const games = [gameSummary({ id: 'game0001', status: 'started', outcome: null })];
+    await open(running({ games, standings: people(2).map((s) => ({ ...s, state: 'playing' as const })) }));
+    // 37 moves: the last three rounds are the 17th to the 19th, where Black has not answered yet.
+    const rounds = findAll('.moves li');
+    expect(rounds.map((round) => round.querySelector('.number')?.textContent)).toEqual(['17', '18', '19']);
+    expect(rounds.map((round) => round.querySelectorAll('.move').length)).toEqual([2, 2, 2]);
+    expect(rounds[2]!.querySelectorAll('.move')[1]!.textContent).toBe('');
+    expect(findAll('.moves .current')).toEqual([rounds[2]!.querySelector('.move')]);
+  });
+
   it('keeps the game its address names', async () => {
     server.get('/api/games/pinned01', gameView({ id: 'pinned01', you: null, status: 'ended', outcome: { winner: 'white', reason: 'mate' } }));
     await open(arena({ standings: people(2) }), { path: '/arena/overlay?game=pinned01' });

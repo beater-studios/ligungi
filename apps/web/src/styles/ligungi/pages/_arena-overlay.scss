@@ -11,6 +11,7 @@
 $ao-bg: #161512;
 $ao-box: #262421;
 $ao-line: #35322e;
+$ao-divider: #4a463f;
 $ao-text: #c9c4bd;
 $ao-clear: #e8e6e3;
 $ao-dim: #a8a39c;
@@ -456,16 +457,34 @@ $ao-green: #b5d37a;
 
   .moves {
     display: grid;
-    grid-template-columns: 1fr 1fr;
     align-content: center;
-    gap: u(2) u(8);
-    font-size: u(15);
+    font-size: u(14);
     white-space: nowrap;
 
-    span {
-      margin-right: u(8);
+    li {
+      display: grid;
+      grid-template-columns: u(32) minmax(0, 1fr) minmax(0, 1fr);
+      align-items: baseline;
+      gap: u(8);
+
+      > * {
+        padding-block: u(1);
+      }
+    }
+
+    // Apart from the moves, as lichess sets its move numbers apart.
+    .number {
+      align-self: stretch;
+      padding-right: u(6);
+      border-right: u(2) solid $ao-divider;
       color: $ao-dim;
       font-size: u(13);
+      text-align: right;
+    }
+
+    .move {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .current {

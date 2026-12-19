@@ -24,6 +24,7 @@ export const App = () => {
   const t = useT();
   const content = matchRoute(ROUTES, path);
   useActivityChrome(path);
+  useEffect(() => socket.watch(isOverlay(path)), [path]);
   const found = content !== undefined;
   useEffect(() => applyHead(t, path, found), [t, path, found]);
   useEffect(

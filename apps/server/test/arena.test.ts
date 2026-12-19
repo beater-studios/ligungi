@@ -450,6 +450,40 @@ describe('weekly arena', () => {
     expect(await again).not.toBe(gameId);
   });
 
+  it('never takes a streaming overlay for its player on the Arena page', async () => {
+    const clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock });
+    const arenas = server.app.arenas;
+    const id = arenas.create(clock);
+    const players: Client[] = [];
+    for (const name of ['ov1', 'ov2', 'ov3', 'ov4']) {
+      const c = client();
+      await signup(c, name);
+      await c.request('POST', `/api/arena/${id}/join`);
+      players.push(c);
+    }
+    // ov1 and ov2 are on the Arena page; ov3 joined earlier and only streams it, with the overlay; ov4 is elsewhere.
+    const [one, two, streamer] = players as [Client, Client, Client];
+    await streamer.connect({ watching: true });
+    for (const c of [one, two]) await c.connect();
+    for (const c of [one, two, streamer]) {
+      c.send({ t: 'sub', topic: `arena:${id}` });
+      await c.waitFor((m) => m.t === 'arena');
+    }
+    const redirect = one.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect');
+    arenas.tick();
+    const gameId = (await redirect).path.slice(1);
+    const room = server.app.games.get(gameId)!;
+    expect(
+      Object.values(room.seats)
+        .map((seat) => seat.name)
+        .sort(),
+    ).toEqual(['ov1', 'ov2']);
+    expect(server.app.games.live()).toHaveLength(1);
+    const view = (await one.request<ArenaView>('GET', `/api/arena/${id}`)).data;
+    expect(view.standings.find((s) => s.user.name === 'ov3')!.state).toBe('away');
+  });
+
   it('tells the players who joined but are away from its page that the Arena started', async () => {
     const clock = Date.UTC(2026, 11, 5, 18, 0);
     const server = await start({ now: () => clock });
@@ -503,7 +537,7 @@ describe('weekly arena', () => {
     expect(room.status).toBe('aborted');
     const p1 = (await players[1]!.request<ArenaView>('GET', `/api/arena/${id}`)).data.standings.find((s) => s.user.name === 'pa1')!;
     expect(p1.games).toBe(0);
-    expect(p1.state).toBe('away');
+    expect(p1.state).toBe('paused');
     expect(server.app.db.prepare("select paused from arena_players join users on users.id = arena_players.user_id where users.username = 'pa1'").get()).toEqual(
       { paused: 1 },
     );

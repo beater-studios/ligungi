@@ -54,10 +54,10 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     return false;
   };
 
-  const onConnection = (socket: WebSocket, player: Player) => {
-    const client: Client = { socket, player, topics: new Set(), alive: true, messages: { count: 0, reset: 0 } };
+  const onConnection = (socket: WebSocket, player: Player, watching = false) => {
+    const client: Client = { socket, player, topics: new Set(), watching, alive: true, messages: { count: 0, reset: 0 } };
     hub.add(client);
-    lobby.ownerBack(player.sessionId);
+    if (!watching) lobby.ownerBack(player.sessionId);
     socket.on('pong', () => (client.alive = true));
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;

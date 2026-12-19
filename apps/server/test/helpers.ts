@@ -73,9 +73,10 @@ export class Client {
     return { status: res.status, data: data as T };
   }
 
-  async connect(): Promise<void> {
+  /** Opens the WebSocket; `watching` opens it as a streaming overlay does. */
+  async connect({ watching = false }: { watching?: boolean } = {}): Promise<void> {
     if (!this.cookie) await this.request('GET', '/api/me');
-    const socket = new WebSocket(this.base.replace('http', 'ws') + '/ws', { headers: { cookie: this.cookie } });
+    const socket = new WebSocket(this.base.replace('http', 'ws') + (watching ? '/ws?watch=1' : '/ws'), { headers: { cookie: this.cookie } });
     this.socket = socket;
     socket.on('message', (data) => {
       const message = JSON.parse(data.toString()) as ServerMessage;

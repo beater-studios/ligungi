@@ -977,9 +977,11 @@ export class Arenas {
         ? null
         : playing.has(player.user_id)
           ? ('playing' as const)
-          : player.paused === 0 && this.#options.presence(row.id, player.user_id, lastGame.get(player.user_id) ?? null)
-            ? ('waiting' as const)
-            : ('away' as const);
+          : player.paused !== 0
+            ? ('paused' as const)
+            : this.#options.presence(row.id, player.user_id, lastGame.get(player.user_id) ?? null)
+              ? ('waiting' as const)
+              : ('away' as const);
       return {
         player,
         standing: {

@@ -165,8 +165,8 @@ export interface ArenaSheetEntry {
   readonly berserk: boolean;
 }
 
-/** `playing`: in an Arena game now; `waiting`: on the Arena page, to be paired; `away`: paused or off the page. */
-export type ArenaPlayerState = 'playing' | 'waiting' | 'away';
+/** `playing`: in an Arena game now; `waiting`: on the Arena page, to be paired; `paused`: paused; `away`: off the page. */
+export type ArenaPlayerState = 'playing' | 'waiting' | 'paused' | 'away';
 
 /**
  * What separates two players tied on points, in this order, all from the Arena itself: the games between them (only

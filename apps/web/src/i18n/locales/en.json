@@ -3145,7 +3145,10 @@
     "lastGame": "Last game",
     "nextPairings": "Next pairings soon",
     "keepOpen": "Joined? Keep {address} open to be paired.",
-    "points": "{n, plural, one {# point} other {# points}}"
+    "points": "{n, plural, one {# point} other {# points}}",
+    "stateWaiting": "Waiting",
+    "reviewing": "{move, plural, =0 {Looking back · start} other {Looking back · move #}}",
+    "backToLive": "Back to the live game"
   },
   "seo": {
     "imageAlt": "ligungi: Gungi online, the HUNTER×HUNTER board game",
@@ -3382,6 +3385,7 @@
     "you": "you",
     "statePlaying": "Playing",
     "stateWaiting": "Waiting for a game",
+    "statePaused": "Paused",
     "stateAway": "Away",
     "fire": "On a streak: wins count double",
     "legend": "Orange: a doubled win, after two in a row. Underlined: a berserk win (+1). Dot: green playing, blue waiting, grey away.",

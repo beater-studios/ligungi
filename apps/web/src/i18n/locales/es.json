@@ -3145,7 +3145,10 @@
     "lastGame": "Última partida",
     "nextPairings": "Próximas partidas en breve",
     "keepOpen": "¿Ya te inscribiste? Deja {address} abierto para recibir partidas.",
-    "points": "{n, plural, one {# punto} other {# puntos}}"
+    "points": "{n, plural, one {# punto} other {# puntos}}",
+    "stateWaiting": "En la cola",
+    "reviewing": "{move, plural, =0 {Revisando · inicio} other {Revisando · jugada #}}",
+    "backToLive": "Volver a la partida en vivo"
   },
   "seo": {
     "imageAlt": "ligungi: Gungi online, el juego de tablero de HUNTER×HUNTER",
@@ -3382,6 +3385,7 @@
     "you": "tú",
     "statePlaying": "Jugando",
     "stateWaiting": "En la cola",
+    "statePaused": "En pausa",
     "stateAway": "Ausente",
     "fire": "En racha: las victorias valen el doble",
     "legend": "Naranja: victoria doble, después de dos seguidas. Subrayado: victoria con berserk (+1). Punto: verde jugando, azul en la cola, gris ausente.",

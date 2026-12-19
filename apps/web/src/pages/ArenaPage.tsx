@@ -14,7 +14,7 @@ import { formatDate, playerName, refName, speedText, useT, type Messages } from 
 import { UserName } from '../players/UserName.tsx';
 import { RankTag } from '../players/Rank.tsx';
 
-const STATE_CLASS = { playing: 'is-playing', waiting: 'is-waiting', away: 'is-away' } as const;
+const STATE_CLASS = { playing: 'is-playing', waiting: 'is-waiting', paused: 'is-paused', away: 'is-away' } as const;
 
 const Fire = ({ label }: { label: string }) => (
   <svg class="ligungi-arena__fire" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label={label}>
@@ -63,7 +63,7 @@ const Standings = ({ view, youId }: { view: ArenaView; youId: string | null }) =
                   {s.state && (
                     <span
                       class={`ligungi-arena__dot ${STATE_CLASS[s.state]}`}
-                      title={{ playing: a.statePlaying, waiting: a.stateWaiting, away: a.stateAway }[s.state]}
+                      title={{ playing: a.statePlaying, waiting: a.stateWaiting, paused: a.statePaused, away: a.stateAway }[s.state]}
                     />
                   )}
                   <UserName user={s.user} />

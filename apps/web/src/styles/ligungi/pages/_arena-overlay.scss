@@ -17,6 +17,8 @@ $ao-clear: #e8e6e3;
 $ao-dim: #a8a39c;
 $ao-gold: #f3cd5b;
 $ao-green: #b5d37a;
+// lila's link blue in the dark theme, as the Arena page marks who waits.
+$ao-blue: hsl(209deg 79% 56%);
 
 .ligungi-arena-overlay {
   --u: min(100vw / 1280, 100vh / 720);
@@ -314,6 +316,25 @@ $ao-green: #b5d37a;
     }
   }
 
+  // Going back through the game: a gold edge on the board and a sign above the moves, so the viewers know it is not the
+  // position of now, without hiding any square.
+  .main-game.reviewing .gg-board {
+    box-shadow: inset 0 0 0 u(4) $ao-gold;
+  }
+
+  .review {
+    flex: none;
+    padding: u(5) u(12);
+    border: 0;
+    border-radius: u(6);
+    background: $ao-gold;
+    color: #1e1c19;
+    font: inherit;
+    font-size: u(17);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   .sides,
   .aside {
     display: flex;
@@ -487,7 +508,17 @@ $ao-green: #b5d37a;
       text-overflow: ellipsis;
     }
 
-    .current {
+    button.move {
+      padding: u(1) 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .move.current {
       color: #fff;
       font-weight: 700;
     }
@@ -522,6 +553,41 @@ $ao-green: #b5d37a;
     &:only-child li {
       padding: u(9) 0;
       font-size: u(17);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: u(4) u(12);
+      margin-top: u(8);
+      color: $ao-dim;
+      font-size: u(13);
+
+      span {
+        display: flex;
+        align-items: center;
+        gap: u(5);
+      }
+    }
+  }
+
+  // Playing, waiting for a game or paused, in the Arena page's colors, and a ring so the shape tells paused apart too.
+  .state-mark {
+    flex: none;
+    width: u(9);
+    height: u(9);
+    border-radius: 50%;
+
+    &.playing {
+      background: $ao-green;
+    }
+
+    &.waiting {
+      background: $ao-blue;
+    }
+
+    &.paused {
+      border: u(2) solid $ao-dim;
     }
   }
 

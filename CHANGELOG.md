@@ -7,16 +7,19 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - Your lixiangqi profile can be linked from yours, next to lichess, lishogi, lidraughts and libaduk.
+- On the Arena overlay for streams, the commentator can draw arrows with the right button and go back through the game to talk it over: the arrow keys, the mouse wheel or a click on a move, with a gold edge on the board and a sign above the moves while it is not the current move (End, or a click on the sign, comes back). Beside the game, the standings mark who is playing, waiting for a game or paused.
 
 ### Changed
 
 - The holidays start and end at the same moment for every player, on the days of UTC, instead of at midnight of each player's time zone. Christmas starts on December 20 at 00:00 UTC (December 19 at 21:00 in Brasília), and the gifts can be earned until January 7 ends in UTC.
 - The Arena overlay for streams shows when a player went berserk, with the swords, and of the players' titles only Arena Champion.
 - The Arena overlay numbers the last moves by round, a move of each side, as the game page does, instead of counting each side's move apart.
+- The Arena page tells a paused player apart from one who left the page: a ring instead of a dot, and Paused when you point at it.
 - The server's error messages are in English, the same text the site shows in English. The site still shows each error in your language, as before; this only changes the text sent along with the error code, for anyone using the API directly.
 
 ### Fixed
 
+- Showing the Arena on a stream no longer gets the streamer paired: the overlay only watches, so a player who joined and opened it in the same browser is no longer taken for being on the Arena page, and their seeks, challenges and games no longer count them as there because of it.
 - The title picker in the profile editor wraps onto more lines instead of squeezing every title into one row, which made long names overlap.
 
 ## [0.25.0] - 2026-12-18

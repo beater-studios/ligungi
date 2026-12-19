@@ -52,8 +52,21 @@ vi.mock('../../src/game/fairPlay.ts', async (importOriginal) => {
 const { click, find, findAll, openSite, resetSite, server, settle } = await import('../support/site.tsx');
 const { ALICE, me } = await import('../support/fixtures.ts');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
-const { CLOSE_PLAYOUTS, MIN_VISITS, QUICK_PLAYOUTS, closeRounds, markCounts, nextMarked, reviewable, reviewMarks, suspects } =
-  await import('../../src/komugi/review.ts');
+const {
+  CLOSE_PLAYOUTS,
+  MIN_VISITS,
+  QUICK_PLAYOUTS,
+  closeRounds,
+  endedEarly,
+  markCounts,
+  nextMarked,
+  reviewable,
+  reviewMarks,
+  reviewScores,
+  searched,
+  suspects,
+  wonFor,
+} = await import('../../src/komugi/review.ts');
 
 beforeEach(async () => {
   Object.assign(komugi, { assets: { ortAssets: {}, cardUrl: '/komugi/card-1.json' }, asked: [], stops: 0 });
@@ -143,6 +156,40 @@ describe("Komugi's review of a game", () => {
     expect(finished).toBe(true);
     // The closer look at PLAY + 1 makes Black's reply from it look costly too: its other side gets its closer look then.
     expect(rounds).toEqual([[PLAY, PLAY + 1], [PLAY + 2]]);
+  });
+
+  it('settles a position Komugi played at once with a single move: it is worth the position after it', () => {
+    // Komugi's first guess at a forced position, without searching: far from what the game says.
+    const guess = { chances: white(0.95), playouts: 0 };
+    expect(endedEarly(guess, CLOSE_PLAYOUTS)).toBe(true);
+    expect(endedEarly({ ...guess, playouts: CLOSE_PLAYOUTS - 1 }, CLOSE_PLAYOUTS)).toBe(false);
+    // Left as it is, the move into it cannot be judged.
+    const unsettled = POINTS.map((one, index) => (index === PLAY + 1 ? guess : one));
+    expect(reviewMarks(POSITIONS, unsettled, null).get(PLAY)).toBeUndefined();
+
+    const forced = POINTS.map((one, index) => (index === PLAY + 1 ? { ...guess, settled: 'forced' as const } : index === PLAY + 2 ? point(0.32) : one));
+    expect(searched(forced[PLAY + 1], CLOSE_PLAYOUTS)).toBe(true);
+    expect(reviewScores(forced, null)[PLAY + 1]).toBe(0.32);
+    // White's move into it costs what the position after the forced reply says, and the forced reply itself costs nothing.
+    expect([...reviewMarks(POSITIONS, forced, null)]).toEqual([
+      [PLAY, 'blunder'],
+      [PLAY + 2, 'mistake'],
+      [PLAY + 3, 'inaccuracy'],
+    ]);
+    // The move into it rests on the position after the forced reply too.
+    const quickAfter = forced.map((one, index) => (index === PLAY + 2 ? { ...one, playouts: QUICK_PLAYOUTS } : one));
+    expect(reviewMarks(POSITIONS, quickAfter, null).get(PLAY)).toBeUndefined();
+  });
+
+  it('settles a position where the side to move has a mate the site proves: won, and the move that allowed it a blunder', () => {
+    const side = POSITIONS[PLAY + 1]!.turn;
+    const mate = POINTS.map((one, index) => (index === PLAY + 1 ? { chances: wonFor(side), playouts: 0, settled: 'mate' as const } : one));
+    expect(searched(mate[PLAY + 1], CLOSE_PLAYOUTS)).toBe(true);
+    const marks = reviewMarks(POSITIONS, mate, null);
+    // White's move let Black mate.
+    expect(marks.get(PLAY)).toBe('blunder');
+    // And Black did not: from a won position, any other move is a blunder.
+    expect(marks.get(PLAY + 1)).toBe('blunder');
   });
 
   it('takes the result of a finished game as its last position', () => {
@@ -240,6 +287,41 @@ describe('The review on the analysis board', () => {
     await wait(0);
     await pass(QUICK_PLAYOUTS, () => 0.5);
     expect(fairPlay.checks).toBe(checks);
+  });
+
+  it("settles a position Komugi plays at once with the site's own mate search, and marks the move that allowed the mate", async () => {
+    // A real game: with its 55th move White lets Black mate at once, which Black does.
+    const moves =
+      'M*e1 M*b9 P*d3 P*b7 P*e3 P*c7 P*f3 F*d8 N*e2 P*b7 N*d3 F*a9 N*e3 T*a9 R*d1 P*c9 R*f1 R*a7 Y*f3 A*b7 S*e2 done J*e2 a7a5 Y*f3 N*a5 f3b7x A*a9 b7d5 a5a2 e1d1= a2a1 P*f1 K*d8 d1f1= S*i5 G*d1 R*a5 d1a1x Y*i5 a1d1= S*i5 S*f3 Y*g6 d3d5= d8d5x f3d5x N*g6 d3d4 i5i4 d4d5= a9d5= f1f3= d5d1x f3f4 J*f5'.split(
+        ' ',
+      );
+    const mating = moves.length - 1;
+    server.get('/api/me', me(ALICE, { moderator: true }));
+    updatePrefs({ evaluation: true });
+    await openSite(`/analysis?mode=advanced&first=white&moves=${moves.map(encodeURIComponent).join(',')}`, { account: ALICE, moderator: true });
+    await wait();
+    await click(reviewButton());
+    await wait(0);
+    // Every search says the game is even; with Black to mate, Komugi answers at once, without searching.
+    const answered = new Set<unknown>();
+    for (let tries = 0; tries < 400 && !document.querySelector('.ligungi-review__summary'); tries++) {
+      const search = komugi.asked.at(-1);
+      if (!search || answered.has(search) || (search.ceiling !== QUICK_PLAYOUTS && search.ceiling !== CLOSE_PLAYOUTS)) {
+        await wait(20);
+        continue;
+      }
+      answered.add(search);
+      const playouts = search.input.moves.length === mating ? 0 : search.ceiling;
+      await act(() => search.update({ chances: white(0.5), playouts, line: [], best: [] }));
+      await act(() => search.settle('done'));
+      await settle();
+    }
+    // The position before the mate is searched closely; the mate itself, proven, is not searched again.
+    const close = komugi.asked.filter((search) => search.ceiling === CLOSE_PLAYOUTS).map((search) => search.input.moves.length);
+    expect(close).toEqual([mating - 1]);
+    const marked = findAll('.tview2 move').filter((move) => move.querySelector('glyph'));
+    expect(marked.map((move) => move.getAttribute('aria-label')?.split(', ').at(-1))).toEqual(['Blunder']);
+    expect(findAll('.tview2 move').indexOf(marked[0]!)).toBe(mating - 1);
   });
 
   it('stops when asked, and goes on later from where it stopped', async () => {

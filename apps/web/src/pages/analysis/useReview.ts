@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { moveToString, toFen, type Move, type Outcome, type Position } from '@ligungi/engine';
+import { legalMoves, moveToString, toFen, type Move, type Outcome, type Position } from '@ligungi/engine';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStore } from '../../core/store.ts';
 import { session } from '../../core/session.ts';
@@ -12,16 +12,20 @@ import {
   CLOSE_PLAYOUTS,
   QUICK_PLAYOUTS,
   closeRounds,
+  endedEarly,
   markCounts,
   reviewable,
   reviewMarks,
   reviewScores,
   searched,
+  wonFor,
   type Mark,
   type ReviewPoint,
   type ReviewPoints,
+  type Settled,
 } from '../../komugi/review.ts';
 import { failureReason, type FailureReason } from '../computer/computerOptions.ts';
+import type { MateRequest } from './mateSearch.worker.ts';
 import type { Evaluation, EvaluationUnavailable } from './useEvaluation.ts';
 
 /** The reasons the evaluation gives that keep Komugi off everywhere, not only at the position shown. */
@@ -41,10 +45,40 @@ export const useReviewOpen = (): boolean => {
 const STORAGE = 'ligungi.komugiReviews';
 const KEPT = 20;
 /** The shape of what is kept: a review kept in another one starts over. */
-const STORED_VERSION = 2;
+const STORED_VERSION = 3;
 
-/** White's, the draw's and Black's chances, the simulations, then the move played: its three chances and its visits. */
+/**
+ * White's, the draw's and Black's chances and the simulations; then either the move played (its three chances and its
+ * visits) or how the review settled the position (`SETTLED_CODE`).
+ */
 type StoredPoint = readonly number[];
+const SETTLED_CODE: Readonly<Record<Settled, number>> = { mate: 1, forced: 2 };
+
+/** How deep the review looks for a mate where Komugi played at once: the mates Komugi itself sees without searching. */
+const MATE_DEPTH = 2;
+/** A mate search that takes longer than this proves nothing. */
+const MATE_MS = 15_000;
+
+/**
+ * Whether the side to move has a forced mate within `MATE_DEPTH` moves, searched apart from the page and Komugi; a
+ * review that stops ends the search with it.
+ */
+const proveMate = (position: Position, signal: AbortSignal): Promise<boolean> =>
+  new Promise((resolve) => {
+    const worker = new Worker(new URL('./mateSearch.worker.ts', import.meta.url), { type: 'module' });
+    const finish = (found: boolean) => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      worker.terminate();
+      resolve(found);
+    };
+    const stop = () => finish(false);
+    const timer = setTimeout(stop, MATE_MS);
+    signal.addEventListener('abort', stop);
+    worker.addEventListener('message', ({ data }: MessageEvent<unknown>) => finish(data !== null));
+    const request: MateRequest = { fen: toFen(position), depth: MATE_DEPTH };
+    worker.postMessage(request);
+  });
 
 interface StoredReview {
   readonly v: number;
@@ -70,6 +104,7 @@ const pack = (points: ReviewPoints): StoredReview['points'] =>
   points.map((point) => {
     if (!point) return null;
     const own = [point.chances.white, point.chances.draw, point.chances.black, point.playouts];
+    if (point.settled) return [...own, SETTLED_CODE[point.settled]];
     return point.played ? [...own, point.played.chances.white, point.played.chances.draw, point.played.chances.black, point.played.visits] : own;
   });
 
@@ -81,6 +116,7 @@ const unpack = (points: StoredReview['points'], length: number): ReviewPoint[] |
           chances: { white: p[0]!, draw: p[1]!, black: p[2]! },
           playouts: p[3]!,
           played: p.length >= 8 ? { chances: { white: p[4]!, draw: p[5]!, black: p[6]! }, visits: p[7]! } : null,
+          ...(p.length === 5 ? { settled: p[4] === SETTLED_CODE.mate ? ('mate' as const) : ('forced' as const) } : {}),
         }
       : null,
   ) as ReviewPoint[];
@@ -148,6 +184,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     if (!running || !ready || !model) return;
     const run = ++runs.current;
     const live = () => runs.current === run;
+    const ended = new AbortController();
     const over = outcome !== null;
     const judged = reviewable(positions, over);
     const value: (ReviewPoint | null)[] = points?.key === key ? [...points.value] : positions.map(() => null);
@@ -174,8 +211,14 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
       if (!live()) return 'stopped';
       if (typeof result === 'object') return result;
       if (result === 'cancelled' || !last) return 'stopped';
-      value[index] = last;
-      return 'done';
+      value[index] = await settle(position, last, playouts);
+      return live() ? 'done' : 'stopped';
+    };
+    // Komugi played at once (a single move, or a mate it sees): its value there is only a guess.
+    const settle = async (position: Position, point: ReviewPoint, playouts: number): Promise<ReviewPoint> => {
+      if (position.phase !== 'play' || !endedEarly(point, playouts)) return point;
+      if (legalMoves(position).length === 1) return { ...point, played: null, settled: 'forced' };
+      return (await proveMate(position, ended.signal)) ? { chances: wonFor(position.turn), playouts: point.playouts, played: null, settled: 'mate' } : point;
     };
     const pass = async (pass: 1 | 2, wanted: readonly number[], playouts: number) => {
       const todo = wanted.filter((index) => !searched(value[index], playouts));
@@ -209,6 +252,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     })();
     return () => {
       runs.current++;
+      ended.abort();
       evaluation.review.analyst()?.stop();
     };
   }, [running, ready, key, model]);

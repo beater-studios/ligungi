@@ -977,6 +977,7 @@
       "deeper": "Analisar mais fundo",
       "play": "Jogar {move}",
       "failed": "O Komugi não conseguiu avaliar esta posição.",
+      "paused": "O Komugi está analisando a partida inteira: esta posição espera até ele terminar.",
       "restsSoon": "O Komugi descansa durante a Arena, que começa às {time}: a avaliação para nessa hora.",
       "unavailable": {
         "arena": "O Komugi descansa durante a Arena: a avaliação volta quando a última partida terminar.",
@@ -990,6 +991,32 @@
         "insecure": "O Komugi precisa que o site seja aberto por uma conexão segura, num endereço que começa com https://.",
         "simd": "Este aparelho não consegue rodar o Komugi: o processador, ou este navegador, não tem as instruções que ele usa nos cálculos (WebAssembly SIMD)."
       }
+    },
+    "review": {
+      "title": "Análise da partida pelo Komugi",
+      "start": "Analisar a partida com o Komugi",
+      "resume": "Continuar a análise",
+      "intro": "O Komugi olha cada posição da partida e depois, com mais calma, os lances que parecem custar mais. Leva alguns minutos e roda no seu navegador; dá para continuar estudando enquanto isso.",
+      "waiting": "Começa assim que o Komugi estiver pronto.",
+      "quick": "Primeira olhada: {done} de {total} posições",
+      "close": "Olhando de perto os lances custosos: {done} de {total} posições",
+      "stop": "Parar",
+      "failed": "O Komugi não conseguiu terminar a análise.",
+      "near": "Esta partida passa por uma das suas partidas em andamento, ou perto de onde ela está, então não é analisada até essa partida terminar.",
+      "note": "É a opinião do Komugi, não uma sentença: o draft não é julgado, e um lance é marcado quando baixa em 5 pontos ou mais a pontuação esperada de quem o jogou.",
+      "chart": "Pontuação esperada das Brancas ao longo da partida, segundo o Komugi. Os lances marcados estão listados abaixo e na lista de lances.",
+      "next": "Ir para o próximo",
+      "marks": {
+        "inaccuracy": "Imprecisão",
+        "mistake": "Erro",
+        "blunder": "Erro grave"
+      },
+      "counts": {
+        "inaccuracy": "{count, plural, one {# imprecisão} other {# imprecisões}}",
+        "mistake": "{count, plural, one {# erro} other {# erros}}",
+        "blunder": "{count, plural, one {# erro grave} other {# erros graves}}"
+      },
+      "fromGame": "Análise do Komugi"
     },
     "importTitle": "Importar partida",
     "importHelp": "Cole uma partida exportada do ligungi ou escreva os lances, um ou mais por linha, na notação do livro (4-7-2 侍) ou na de máquina. A partida abre na análise e não conta para o rating.",

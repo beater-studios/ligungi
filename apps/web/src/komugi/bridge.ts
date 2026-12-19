@@ -285,6 +285,13 @@ export const komugiReplyMapper = (position: KomugiPosition, legal: readonly Move
 
 export const komugiReplyToLigungi = (position: KomugiPosition, reply: KomugiReply): KomugiReplyMoves => komugiReplyMapper(position)(reply);
 
+/** Komugi's action for a move of the play phase from `position`, to find it among a search's root moves; `null` when it has none. */
+export const komugiActionOf = (position: KomugiPosition, move: Move): number | null => {
+  if (move.kind === 'done' || position.phase !== 'play') return null;
+  const text = canonicalOf(move);
+  return generateRecords(boardFromFen(komugiFen(position)), KOMUGI_RULES).find((record) => canonicalMove(record.struct) === text)?.id ?? null;
+};
+
 /**
  * The line Komugi expects from here (its `pv`, in SAN) as ligungi moves, at most `max` of them. A 終 placement whose
  * `done` waits for the side's next turn plays it there. The line is cut at the first move ligungi cannot follow.

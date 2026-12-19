@@ -20,6 +20,7 @@ declare module 'preact' {
       signal: HTMLAttributes<HTMLElement>;
       line: HTMLAttributes<HTMLElement>;
       move: HTMLAttributes<HTMLElement>;
+      glyph: HTMLAttributes<HTMLElement>;
       index: HTMLAttributes<HTMLElement>;
       group: HTMLAttributes<HTMLElement>;
       interrupt: HTMLAttributes<HTMLElement>;

@@ -272,6 +272,11 @@ export const SCHEMA = {
   'analysis.evaluation.chances': text<[white: number, draw: number, black: number]>('white', 'draw', 'black'),
   'analysis.evaluation.mate': text<[side: Color, moves: number]>('side', 'moves'),
   'analysis.evaluation.play': text<[move: string]>('move'),
+  'analysis.review.quick': text<[done: number, total: number]>('done', 'total'),
+  'analysis.review.close': text<[done: number, total: number]>('done', 'total'),
+  'analysis.review.counts.inaccuracy': text<[count: number]>('count'),
+  'analysis.review.counts.mistake': text<[count: number]>('count'),
+  'analysis.review.counts.blunder': text<[count: number]>('count'),
   'analysis.fromGame': rich<[link: ComponentChildren]>({}, 'link'),
 
   'crosstable.draws': text<[n: number]>('n'),

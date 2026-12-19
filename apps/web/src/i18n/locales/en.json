@@ -977,6 +977,7 @@
       "deeper": "Look deeper",
       "play": "Play {move}",
       "failed": "Komugi could not evaluate this position.",
+      "paused": "Komugi is reviewing the whole game: this position waits until it is done.",
       "restsSoon": "Komugi rests during the Arena, which starts at {time}: the evaluation stops then.",
       "unavailable": {
         "arena": "Komugi rests during the Arena: the evaluation comes back once the last game is over.",
@@ -990,6 +991,32 @@
         "insecure": "Komugi needs the site opened over a secure connection, at an address starting with https://.",
         "simd": "This device cannot run Komugi: its processor, or this browser, lacks the instructions Komugi computes with (WebAssembly SIMD)."
       }
+    },
+    "review": {
+      "title": "Komugi's review of the game",
+      "start": "Review the game with Komugi",
+      "resume": "Continue the review",
+      "intro": "Komugi looks at every position of the game, then again, more closely, at the moves that seem to cost the most. It takes a few minutes and runs in your browser; you can keep studying meanwhile.",
+      "waiting": "It starts as soon as Komugi is ready.",
+      "quick": "First look: {done} of {total} positions",
+      "close": "Closer look at the costly moves: {done} of {total} positions",
+      "stop": "Stop",
+      "failed": "Komugi could not finish the review.",
+      "near": "This game goes through one of your games in progress, or close to where it stands, so it is not reviewed until that game ends.",
+      "note": "Komugi's opinion, not a verdict: the draft is not judged, and a move is marked when it lowers its player's expected score by 5 points or more.",
+      "chart": "White's expected score over the game, from Komugi. The marked moves are listed below and in the move list.",
+      "next": "Go to the next one",
+      "marks": {
+        "inaccuracy": "Inaccuracy",
+        "mistake": "Mistake",
+        "blunder": "Blunder"
+      },
+      "counts": {
+        "inaccuracy": "{count, plural, one {# inaccuracy} other {# inaccuracies}}",
+        "mistake": "{count, plural, one {# mistake} other {# mistakes}}",
+        "blunder": "{count, plural, one {# blunder} other {# blunders}}"
+      },
+      "fromGame": "Komugi's review"
     },
     "importTitle": "Import a game",
     "importHelp": "Paste a game exported from ligungi or type the moves, one or more per line, in rulebook notation (4-7-2 侍) or machine notation. The game opens in the analysis and does not count for rating.",

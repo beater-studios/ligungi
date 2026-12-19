@@ -166,6 +166,30 @@ describe('the Arena overlay', () => {
     expect(findAll('.aside-standings li')).toHaveLength(12);
   });
 
+  it('shows only the Arena champion title, and who went berserk', async () => {
+    server.get(
+      '/api/games/game0001',
+      gameView({
+        id: 'game0001',
+        you: null,
+        players: {
+          white: player(ALICE, { look: { emblem: null, title: 'arenaChampion' } }),
+          black: player(BOB, { look: { emblem: null, title: 'unstoppable' } }),
+        },
+        berserk: { white: false, black: true },
+      }),
+    );
+    const games = [gameSummary({ id: 'game0001', status: 'started', outcome: null })];
+    await open(running({ games, standings: people(2).map((s) => ({ ...s, state: 'playing' as const })) }));
+    const [black, white] = findAll('.player');
+    expect(white!.querySelector('.tags')?.textContent).toBe('Arena Champion');
+    expect(white!.querySelector('.ligungi-berserk-tag')).toBeNull();
+    // Another title stays off the stream; going berserk shows, with its swords.
+    expect(black!.querySelector('.ligungi-title')).toBeNull();
+    expect(black!.querySelector('.ligungi-berserk-tag')?.textContent).toBe('Berserk');
+    expect(black!.querySelector('.ligungi-berserk-tag')?.getAttribute('data-icon')).toBeTruthy();
+  });
+
   it('keeps the game its address names', async () => {
     server.get('/api/games/pinned01', gameView({ id: 'pinned01', you: null, status: 'ended', outcome: { winner: 'white', reason: 'mate' } }));
     await open(arena({ standings: people(2) }), { path: '/arena/overlay?game=pinned01' });

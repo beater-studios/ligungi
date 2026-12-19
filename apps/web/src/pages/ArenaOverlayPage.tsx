@@ -17,6 +17,7 @@ import { useLogo } from '../holiday/logo.ts';
 import { HolidaySky } from '../holiday/Sky.tsx';
 import { replayGame } from '../game/replay.ts';
 import { formatClock, outcomeText, playerName, refName, speedText, useT, type Messages } from '../i18n/index.ts';
+import { icons } from '../icons.ts';
 import { PlayerTitle } from '../players/Avatar.tsx';
 import { Flag } from '../players/Flag.tsx';
 import { RankName } from '../players/Rank.tsx';
@@ -195,6 +196,9 @@ const PlayerPanel = ({ view, color, receivedAt, arena, looks }: { view: GameView
   const player = view.players[color];
   const standing = arena.standings.find((s) => s.user.id === player.user?.id);
   const toMove = view.status === 'started' && (view.clock ? view.clock.running === color : false);
+  // Of the titles, only the Arena's own: the stream is about the Arena.
+  const champion = player.look?.title === 'arenaChampion';
+  const berserk = view.berserk[color];
   return (
     <section class={`player${toMove ? ' to-move' : ''}`}>
       <div class="who">
@@ -207,7 +211,16 @@ const PlayerPanel = ({ view, color, receivedAt, arena, looks }: { view: GameView
             <Flag country={(player.user && looks.get(player.user.id)?.country) ?? null} />
             <b>{playerName(t, player)}</b>
           </p>
-          <PlayerTitle look={player.look} />
+          {(champion || berserk) && (
+            <p class="tags">
+              {champion && <PlayerTitle look={player.look} />}
+              {berserk && (
+                <span class="ligungi-berserk-tag" data-icon={icons.Swords}>
+                  {t.arena.berserkTag}
+                </span>
+              )}
+            </p>
+          )}
         </div>
       </div>
       <div class="state">

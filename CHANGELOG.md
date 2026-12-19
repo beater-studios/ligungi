@@ -10,6 +10,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- The Arena overlay for streams shows when a player went berserk, with the swords, and of the players' titles only Arena Champion.
 - The server's error messages are in English, the same text the site shows in English. The site still shows each error in your language, as before; this only changes the text sent along with the error code, for anyone using the API directly.
 
 ### Fixed

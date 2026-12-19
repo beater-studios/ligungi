@@ -397,10 +397,21 @@ $ao-green: #b5d37a;
       }
     }
 
-    .ligungi-title {
-      color: $ao-gold;
+    .tags {
+      display: flex;
+      align-items: baseline;
+      gap: u(10);
       font-size: u(14);
       line-height: 1.1;
+    }
+
+    .ligungi-title,
+    .ligungi-berserk-tag {
+      font-size: inherit;
+    }
+
+    .ligungi-title {
+      color: $ao-gold;
     }
   }
 

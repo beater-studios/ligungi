@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-19
+
 ### Added
 
 - Your lixiangqi profile can be linked from yours, next to lichess, lishogi, lidraughts and libaduk.

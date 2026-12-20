@@ -3,6 +3,7 @@
 
 import { chooseMove, type BotLevel } from '@ligungi/bot';
 import { moveToString, parseFen } from '@ligungi/engine';
+import { onPageMessage } from '../core/worker.ts';
 
 interface Request {
   readonly id: number;
@@ -12,8 +13,7 @@ interface Request {
   readonly history: readonly string[];
 }
 
-self.onmessage = (event: MessageEvent<Request>) => {
-  const { id, fen, level, history } = event.data;
+onPageMessage<Request>(({ id, fen, level, history }) => {
   const move = chooseMove(parseFen(fen), level, { history });
   self.postMessage({ id, move: moveToString(move) });
-};
+});

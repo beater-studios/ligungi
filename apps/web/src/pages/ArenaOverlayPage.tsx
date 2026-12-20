@@ -5,7 +5,7 @@ import { positionOptionsOf, type Color } from '@ligungi/engine';
 import { ARENA, type ArenaPlayerLook, type ArenaPlayerState, type ArenaStanding, type ArenaView, type GameView } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { countdown, useArena, useNow } from '../arena/arena.ts';
+import { arenaName, countdown, useArena, useNow } from '../arena/arena.ts';
 import { followGames, gameAfter, NO_GAME, pageOf, useOverlayArena, usePlayerLooks, type Followed } from '../arena/overlay.ts';
 import { Trophy } from '../arena/Trophy.tsx';
 import { BoardView } from '../components/BoardView.tsx';
@@ -578,7 +578,7 @@ const Header = ({ view, now }: { view: ArenaView; now: number }) => {
       <b>
         ligungi<i>.org</i>
       </b>
-      <span class="title">{a.title}</span>
+      <span class="title">{arenaName(t, view.startsAt)}</span>
       <span>{[t.modes[view.mode], speedText(t, { timeControl: view.timeControl, daysPerMove: null }), t.rated].join(' · ')}</span>
       <span class="when">
         {view.status === 'created' || view.status === 'canceled' ? (

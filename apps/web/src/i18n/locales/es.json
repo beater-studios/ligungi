@@ -3355,6 +3355,14 @@
   },
   "arena": {
     "title": "Arena semanal",
+    "holidayTitle": {
+      "christmas": "Arena de Navidad",
+      "newYear": "Arena de Año Nuevo"
+    },
+    "holidayPerks": {
+      "christmas": "Juega 3 partidas en ella para ganar el marco Corona, y el ganador se lleva el título Campeón de Navidad.",
+      "newYear": "Juega 3 partidas en ella para ganar el símbolo Fuegos artificiales, y el ganador se lleva el título Campeón de Año Nuevo."
+    },
     "startsIn": "Empieza en",
     "endsIn": "Termina en",
     "waitingStart": "Esperando jugadores: empieza en cuanto haya {min} inscritos, o se cancela 10 minutos después de la hora.",

@@ -3355,6 +3355,14 @@
   },
   "arena": {
     "title": "Arena semanal",
+    "holidayTitle": {
+      "christmas": "Arena de Natal",
+      "newYear": "Arena de Ano-Novo"
+    },
+    "holidayPerks": {
+      "christmas": "Jogue 3 partidas nela para ganhar a moldura Guirlanda, e o vencedor leva o título Campeão de Natal.",
+      "newYear": "Jogue 3 partidas nela para ganhar o símbolo Fogos, e o vencedor leva o título Campeão de Ano-Novo."
+    },
     "startsIn": "Começa em",
     "endsIn": "Termina em",
     "waitingStart": "Esperando jogadores: começa assim que houver {min} inscritos, ou é cancelada 10 minutos depois do horário.",

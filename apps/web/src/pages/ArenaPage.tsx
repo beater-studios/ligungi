@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ARENA, type ArenaPairingWait, type ArenaStanding, type ArenaSummary, type ArenaView } from '@ligungi/protocol';
+import { ARENA, holidayArena, type ArenaPairingWait, type ArenaStanding, type ArenaSummary, type ArenaView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
-import { arenaTime, countdown, prizeKey, seasonLabel, timeZone, useArena, useNow } from '../arena/arena.ts';
+import { arenaName, arenaPerks, arenaTime, countdown, prizeKey, seasonLabel, timeZone, useArena, useNow } from '../arena/arena.ts';
 import { ShareImage } from '../arena/ShareImage.tsx';
 import { Trophy } from '../arena/Trophy.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
@@ -183,7 +183,7 @@ const RecentList = ({ recent }: { recent: readonly ArenaSummary[] }) => {
         {recent.map((arena) => (
           <li key={arena.id}>
             <a href={`/arena/${arena.id}`}>
-              <span>{formatDate(t, arena.startsAt)}</span>
+              <span>{holidayArena(arena.startsAt) ? `${arenaName(t, arena.startsAt)} · ${formatDate(t, arena.startsAt)}` : formatDate(t, arena.startsAt)}</span>
               <span>{arena.status === 'canceled' ? t.arena.statusCanceled : t.arena.playersCount(arena.players)}</span>
               <span>{arena.winner ? t.arena.winner(refName(t, arena.winner)) : ''}</span>
             </a>
@@ -245,12 +245,19 @@ export const ArenaPage = ({ id }: { id?: string }) => {
   };
   const you = view.you;
   const joinedCount = view.standings.length;
+  const perks = arenaPerks(t, view.startsAt);
   const header = (
     <section class="ligungi-card ligungi-arena__head">
       <div class="ligungi-arena__title">
         <Trophy kind="arenaChampion" size={44} />
         <div>
-          <h1>{view.status === 'finished' || view.status === 'canceled' ? a.heading(formatDate(t, view.startsAt)) : a.title}</h1>
+          <h1>
+            {view.status === 'finished' || view.status === 'canceled'
+              ? holidayArena(view.startsAt)
+                ? `${arenaName(t, view.startsAt)} · ${formatDate(t, view.startsAt)}`
+                : a.heading(formatDate(t, view.startsAt))
+              : arenaName(t, view.startsAt)}
+          </h1>
           <span class="ligungi-arena__meta">
             {meta(t, view)}
             {view.status === 'finished'
@@ -259,6 +266,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
                 ? ` · ${a.statusCanceled}`
                 : ''}
           </span>
+          {view.status === 'started' && perks && <p class="ligungi-arena__perks">{perks}</p>}
         </div>
       </div>
       {view.status === 'started' && view.endsAt !== null && (
@@ -289,8 +297,9 @@ export const ArenaPage = ({ id }: { id?: string }) => {
               <div class="ligungi-arena__title">
                 <Trophy kind="arenaChampion" size={44} />
                 <div>
-                  <h1>{a.title}</h1>
+                  <h1>{arenaName(t, view.startsAt)}</h1>
                   <span class="ligungi-arena__meta">{meta(t, view)}</span>
+                  {perks && <p class="ligungi-arena__perks">{perks}</p>}
                 </div>
               </div>
               <dl>

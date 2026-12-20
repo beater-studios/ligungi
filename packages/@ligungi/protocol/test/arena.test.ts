@@ -8,6 +8,7 @@ import {
   arenaPoints,
   arenaPrizes,
   arenaSeason,
+  holidayArena,
   arenaTopCount,
   isSeason,
   nextArenaStart,
@@ -80,5 +81,14 @@ describe('arena', () => {
     expect(arenaPerformance([], 0, 0)).toBeNull();
     expect(arenaPerformance([1500, 1700], 1, 1)).toBe(1600);
     expect(arenaPerformance([1500, 1500], 2, 0)).toBe(1900);
+  });
+});
+
+describe('the holiday Arenas', () => {
+  it('are the weekly Arenas of December 26 and January 2, by the day of UTC they start', () => {
+    expect(holidayArena(Date.UTC(2026, 11, 26, 18))).toBe('christmas');
+    expect(holidayArena(Date.UTC(2027, 0, 2, 18))).toBe('newYear');
+    expect(holidayArena(Date.UTC(2026, 11, 19, 18))).toBeNull();
+    expect(holidayArena(Date.UTC(2027, 0, 9, 18))).toBeNull();
   });
 });

@@ -88,6 +88,13 @@ $c-arena-fire: #e0691f;
   margin: 0;
 }
 
+// What a holiday Arena gives besides the trophy.
+.ligungi-arena__perks {
+  margin: 0.25rem 0 0;
+  color: $c-font;
+  font-size: 0.85em;
+}
+
 .ligungi-arena__clock {
   display: flex;
   flex-direction: column;

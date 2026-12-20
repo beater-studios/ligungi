@@ -3,7 +3,7 @@
 
 import { ARENA, nextArenaStart, type ArenaList, type ArenaView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
-import { arenaTime, countdown, useNow } from '../../arena/arena.ts';
+import { arenaName, arenaPerks, arenaTime, countdown, useNow } from '../../arena/arena.ts';
 import { Trophy } from '../../arena/Trophy.tsx';
 import { api } from '../../core/api.ts';
 import { speedText, useT } from '../../i18n/index.ts';
@@ -40,13 +40,14 @@ export const NextArena = () => {
   const joined = arena?.standings.length ?? 0;
   const startsAt = arena?.startsAt ?? nextArenaStart(now);
   const lines = pending ? 'ligungi-home__pending' : undefined;
+  const perks = arenaPerks(t, startsAt);
   return (
     <section class={`ligungi-card ligungi-home__arena${running ? ' is-live' : ''}`} aria-busy={pending}>
       <div class="ligungi-home__arena-head">
         <Trophy kind="arenaChampion" size={36} />
         <div>
           <span class="ligungi-home__arena-label">{running ? a.homeLive : a.homeNext}</span>
-          <h2>{a.title}</h2>
+          <h2>{arenaName(t, startsAt)}</h2>
         </div>
       </div>
       <p class={lines}>
@@ -63,6 +64,7 @@ export const NextArena = () => {
           a.homeJoined(joined),
         ].join(' · ')}
       </p>
+      {perks && <p class="ligungi-arena__perks">{perks}</p>}
       <a class={`button${running ? ' ligungi-button-good' : ''}`} href={arena ? `/arena/${arena.id}` : '/arena'}>
         {running ? a.enterNow : arena?.you?.joined ? a.open : a.join}
       </a>

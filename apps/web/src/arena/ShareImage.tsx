@@ -6,7 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useDropdown } from '../core/useDropdown.ts';
 import { formatDate, refName, useT, type Messages } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
-import { seasonLabel } from './arena.ts';
+import { arenaName, seasonLabel } from './arena.ts';
 
 const METALS: Record<string, readonly [string, string]> = {
   arenaChampion: ['#f3cd5b', '#b5861c'],
@@ -114,7 +114,7 @@ const drawPodium = async (t: Messages, view: ArenaView, layout: Layout): Promise
   ctx.textAlign = text.align;
   ctx.fillStyle = '#e8e6e3';
   ctx.font = `700 ${Math.round(88 * k)}px ${family}`;
-  ctx.fillText(t.arena.title, text.x, text.lines[1]!);
+  ctx.fillText(arenaName(t, view.startsAt), text.x, text.lines[1]!);
   ctx.fillStyle = '#8f8a83';
   fitText(
     ctx,

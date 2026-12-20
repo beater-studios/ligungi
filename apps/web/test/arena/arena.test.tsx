@@ -188,6 +188,34 @@ describe('the Weekly Arena', () => {
     expect(document.querySelector('.ligungi-arena__wait')).toBeNull();
   });
 
+  it('names the holiday Arenas and says what they give, on the page, the home page and the stream', async () => {
+    const christmas = Date.UTC(2026, 11, 26, 18);
+    server
+      .get('/api/arena', { current: arena({ startsAt: christmas }), recent: [] } satisfies ArenaList)
+      .get('/api/arena/:id', arena({ startsAt: christmas }))
+      .get('/api/arena/:id/players', []);
+    await openSite('/arena');
+    expect(find('.ligungi-arena__title h1').textContent).toBe('Christmas Arena');
+    expect(find('.ligungi-arena__perks').textContent).toBe('Play 3 games in it for the Wreath frame, and the winner takes the Christmas Champion title.');
+    await openSite('/');
+    expect(find('.ligungi-home__arena h2').textContent).toBe('Christmas Arena');
+    expect(find('.ligungi-home__arena .ligungi-arena__perks').textContent).toContain('Wreath frame');
+    await openSite('/arena/overlay');
+    await settle();
+    expect(find('.stage > header .title').textContent).toBe('Christmas Arena');
+
+    // Once over, its page keeps the name, with the date.
+    await resetSite();
+    const over = arena({ id: 'newyear1', status: 'finished', startsAt: Date.UTC(2027, 0, 2, 18), finishedAt: Date.UTC(2027, 0, 2, 21) });
+    server.get('/api/arena/:id', over).get('/api/arena', { current: null, recent: [{ ...over, joined: 0, winner: null }] } satisfies ArenaList);
+    await openSite('/arena/newyear1');
+    expect(find('.ligungi-arena__title h1').textContent).toMatch(/^New Year Arena · /);
+    expect(document.querySelector('.ligungi-arena__perks')).toBeNull();
+    // And so does the list of the past Arenas.
+    await openSite('/arena');
+    expect(find('.ligungi-arena__recent li').textContent).toMatch(/^New Year Arena · /);
+  });
+
   it('asks a visitor to sign in to join, with a link', async () => {
     server.get('/api/arena', { current: arena({ you: null }), recent: [] } satisfies ArenaList);
     await openSite('/arena');

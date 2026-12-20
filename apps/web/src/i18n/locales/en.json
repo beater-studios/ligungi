@@ -3355,6 +3355,14 @@
   },
   "arena": {
     "title": "Weekly Arena",
+    "holidayTitle": {
+      "christmas": "Christmas Arena",
+      "newYear": "New Year Arena"
+    },
+    "holidayPerks": {
+      "christmas": "Play 3 games in it for the Wreath frame, and the winner takes the Christmas Champion title.",
+      "newYear": "Play 3 games in it for the Fireworks symbol, and the winner takes the New Year Champion title."
+    },
     "startsIn": "Starts in",
     "endsIn": "Ends in",
     "waitingStart": "Waiting for players: it starts as soon as {min} have joined, or is canceled 10 minutes after the time.",

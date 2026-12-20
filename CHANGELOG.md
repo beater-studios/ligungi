@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- The Christmas Arena (December 26) and the New Year Arena (January 2) go by their names on the home page, the Arena page, the stream overlay and the shared image, with a line on what they give: 3 games for the Wreath frame or the Fireworks symbol, and the Christmas Champion or New Year Champion title for the winner.
+
 ## [0.26.0] - 2026-12-19
 
 ### Added

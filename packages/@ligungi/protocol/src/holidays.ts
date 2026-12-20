@@ -24,6 +24,14 @@ export const HOLIDAYS = {
 
 export const holidaysOpen = (now: number): boolean => now >= HOLIDAYS.from && now < HOLIDAYS.to;
 
+export type HolidayArena = 'christmas' | 'newYear';
+
+/** The holiday Arena that starts at `startsAt`, if any: the weekly Arena of that day, with its own name and rewards. */
+export const holidayArena = (startsAt: number): HolidayArena | null => {
+  const on = (day: number) => startsAt >= day && startsAt < day + DAY_MS;
+  return on(HOLIDAYS.christmasArena) ? 'christmas' : on(HOLIDAYS.newYearArena) ? 'newYear' : null;
+};
+
 /** The gifts, in the order shown. Each is an achievement, with its title and a part for the emblem. */
 export const HOLIDAY_GIFTS = ['openedGift', 'festiveSpirit', 'snowman', 'christmasArena', 'firstSun', 'fireworks', 'yearOfTheSheep', 'allGifts'] as const;
 export type HolidayGift = (typeof HOLIDAY_GIFTS)[number];

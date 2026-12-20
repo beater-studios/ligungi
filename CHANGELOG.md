@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-19
+
 ### Added
 
 - The Christmas Arena (December 26) and the New Year Arena (January 2) go by their names on the home page, the Arena page, the stream overlay and the shared image, with a line on what they give: 3 games for the Wreath frame or the Fireworks symbol, and the Christmas Champion or New Year Champion title for the winner.
@@ -919,7 +921,12 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/beater-studios/ligungi/compare/v0.26.0...v0.26.1
+[0.26.0]: https://github.com/beater-studios/ligungi/compare/v0.25.0...v0.26.0
+[0.25.0]: https://github.com/beater-studios/ligungi/compare/v0.24.1...v0.25.0
+[0.24.1]: https://github.com/beater-studios/ligungi/compare/v0.24.0...v0.24.1
+[0.24.0]: https://github.com/beater-studios/ligungi/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/beater-studios/ligungi/compare/v0.22.2...v0.23.0
 [0.22.2]: https://github.com/beater-studios/ligungi/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/beater-studios/ligungi/compare/v0.22.0...v0.22.1

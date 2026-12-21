@@ -33,7 +33,53 @@ export interface DailyPuzzle {
   readonly color: Color;
   readonly kind: PuzzleInfo['kind'];
   readonly moves: number;
+  /** The puzzle's live rating and how often it was tried, as `PuzzleView` gives them. */
+  readonly rating: number;
+  readonly plays: number;
+  /** The viewer's days with the puzzle of the day; `null` without an account, whose days the browser keeps. */
+  readonly mine: DailyPuzzleDays | null;
 }
+
+/** The days a player solved the puzzle of the day, on that day, however many tries it took. */
+export interface DailyPuzzleDays {
+  /** The solved days among the last `DAILY_PUZZLE_WEEK`, today included, oldest first. */
+  readonly recent: readonly string[];
+  readonly streak: number;
+  readonly best: number;
+  /** The first try at today's puzzle: the puzzle rating after it and its change; `null` before any try. */
+  readonly attempt: { readonly rating: number; readonly change: number } | null;
+}
+
+/** How many days the puzzle of the day card shows, today included. */
+export const DAILY_PUZZLE_WEEK = 7;
+
+/** The day before a `YYYY-MM-DD` day. */
+export const previousDay = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * The run of days in a row with the puzzle of the day solved, and the longest one. The current run is still alive while
+ * today's puzzle waits: it ends yesterday then.
+ */
+export const dailyStreak = (days: Iterable<string>, today: string): { readonly streak: number; readonly best: number } => {
+  const solved = new Set(days);
+  let streak = 0;
+  for (let day = solved.has(today) ? today : previousDay(today); solved.has(day); day = previousDay(day)) streak++;
+  let best = 0;
+  for (const day of solved) {
+    if (solved.has(previousDay(day))) continue;
+    let length = 0;
+    for (let next = day; solved.has(next); next = new Date(Date.parse(`${next}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) length++;
+    best = Math.max(best, length);
+  }
+  return { streak, best };
+};
+
+/** The last `DAILY_PUZZLE_WEEK` days up to today, oldest first. */
+export const dailyWeek = (today: string): string[] => {
+  const days = [today];
+  while (days.length < DAILY_PUZZLE_WEEK) days.unshift(previousDay(days[0]!));
+  return days;
+};
 
 export interface PuzzleRatingView {
   readonly rating: number;

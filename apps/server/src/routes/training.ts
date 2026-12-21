@@ -69,8 +69,15 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       if (!id) throw new HttpError('noPuzzleLeft');
       sendJson(ctx.res, 200, { id });
     })
-    .add('GET', '/api/puzzles/daily', (ctx) => {
-      sendJson(ctx.res, 200, puzzles.daily(new Date(config.now()).toISOString().slice(0, 10)));
+    .add('GET', '/api/puzzles/daily', (ctx) => sendJson(ctx.res, 200, puzzles.dailyView(ctx.session.userId)))
+    .add('POST', '/api/puzzles/daily/solved', async (ctx) => {
+      const userId = requireUser(ctx);
+      if (!puzzleLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
+      const { id, moves } = (await ctx.body()) as { id?: unknown; moves?: unknown };
+      if (typeof id !== 'string' || !Array.isArray(moves) || moves.length === 0 || !moves.every((move) => typeof move === 'string'))
+        throw new HttpError('invalidPuzzle');
+      if (!puzzles.solveDaily(userId, id, moves as string[])) throw new HttpError('invalidPuzzle');
+      sendJson(ctx.res, 200, puzzles.dailyDays(userId));
     })
     .add('GET', '/api/puzzles/dashboard', (ctx) => sendJson(ctx.res, 200, puzzles.dashboard(requireUser(ctx))))
     .add('GET', '/api/puzzles/solved', (ctx) => sendJson(ctx.res, 200, puzzles.solved(requireUser(ctx))))

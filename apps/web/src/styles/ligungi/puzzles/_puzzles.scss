@@ -193,17 +193,151 @@
 }
 
 .ligungi-home__daily-board {
+  position: relative;
   display: block;
   max-width: 20rem;
 }
 
+// Solved today: the board dims under a check, and the puzzle is still a link to see it again.
+.ligungi-home__daily-done {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-weight: bold;
+  font-size: 1.1em;
+
+  &::before {
+    font-size: 2.4em;
+    color: #9be15d;
+  }
+}
+
+.ligungi-home__daily-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ligungi-home__daily-turn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: bold;
+  color: $c-font-clear;
+}
+
+.ligungi-home__daily-disc {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px $c-font-dim;
+
+  &.is-white {
+    background: #f3f1ec;
+  }
+
+  &.is-black {
+    background: #2b2b2b;
+  }
+}
+
+.ligungi-home__daily-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ligungi-home__daily-chip {
+  padding: 0.1em 0.6em;
+  border-radius: 99px;
+  background: $c-bg-zebra2;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.ligungi-home__daily-up {
+  color: $c-good;
+  font-weight: bold;
+}
+
+.ligungi-home__daily-down {
+  color: $c-bad;
+  font-weight: bold;
+}
+
 .ligungi-home__solve {
-  align-self: flex-start;
+  align-self: stretch;
+  text-align: center;
+}
+
+.ligungi-home__daily-streak {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ligungi-home__daily-days {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: $c-font-clear;
+
+  &::before {
+    color: #e8833a;
+    font-size: 1.2em;
+  }
+}
+
+.ligungi-home__daily-dim {
+  color: $c-font-dim;
+  font-size: 0.9em;
+}
+
+.ligungi-home__daily-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: $c-font-dim;
+  font-size: 0.75em;
+  text-align: center;
+
+  i {
+    display: block;
+    width: 1.4rem;
+    height: 1.4rem;
+    margin: 0.2rem auto 0;
+    border-radius: 50%;
+    background: $c-bg-zebra2;
+  }
+
+  .is-on i {
+    background: $c-good;
+  }
+
+  .is-today i {
+    box-shadow: 0 0 0 2px $c-primary;
+  }
+}
+
+.ligungi-home__daily-next {
+  color: $c-font-dim;
+  font-size: 0.9em;
+  text-align: center;
 }
 
 .ligungi-home__daily-links {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 0.4rem 1rem;
   font-size: 0.9em;
 }

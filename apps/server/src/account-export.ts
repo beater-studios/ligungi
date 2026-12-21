@@ -64,6 +64,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
         best,
         votes,
         holidays: puzzles.holidaySolves(userId).map(({ at, ...solve }) => ({ ...solve, date: iso(at) })),
+        dailyDays: puzzles.dailySolvedDays(userId),
       };
     })(),
     racer: racers.allResults(userId).map(({ score, at }) => ({ score, at: iso(at) })),

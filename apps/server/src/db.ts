@@ -640,6 +640,16 @@ const MIGRATIONS = [
   `
   alter table discord_posts add column changed_at integer;
   `,
+  // The days a player solved the puzzle of the day, that day, after any number of tries (puzzle_attempts keeps only the first).
+  `
+  create table daily_puzzle_days (
+    user_id text not null references users(id) on delete cascade,
+    day text not null,
+    puzzle_id text not null,
+    solved_at integer not null,
+    primary key (user_id, day)
+  );
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

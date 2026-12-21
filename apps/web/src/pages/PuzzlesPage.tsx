@@ -13,6 +13,7 @@ import { PuzzleVoteButtons } from '../puzzles/PuzzleVoteButtons.tsx';
 import { RankingInvite } from '../puzzles/RankingInvite.tsx';
 import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
+import { addLocalDailyDay, utcToday } from '../puzzles/dailyDays.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
 import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { navigate, useLocation } from '../core/router.ts';
@@ -100,6 +101,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       setMessage(failed ? t.puzzles.solvedAfterFail : t.puzzles.solved);
       playSound('victory');
       report(moves);
+      solvedDaily(moves);
     },
     onWrong: (notCheck) => {
       setMessage(notCheck ? t.puzzles.notCheck : t.puzzles.wrong);
@@ -194,6 +196,13 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
         })
         .catch(() => {});
     }
+  };
+
+  /** Today's puzzle of the day counts for the streak however many tries it took; a look at the solution does not. */
+  const solvedDaily = (moves: readonly string[]) => {
+    if (!daily || !dailyPuzzle || current?.puzzle.id !== dailyPuzzle.id || dailyPuzzle.day !== utcToday()) return;
+    if (user) api.post('/api/puzzles/daily/solved', { id: dailyPuzzle.id, moves }).catch(() => {});
+    else addLocalDailyDay(dailyPuzzle.day);
   };
 
   if (!entries || !current) {

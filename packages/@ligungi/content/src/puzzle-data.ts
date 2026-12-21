@@ -2233,6 +2233,13 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
   },
   {
+    id: 'e9921cf6',
+    fen: '4m4/4(sn)4/3(pf)(KsR)(pf)3/9/9/9/a3(FR)PF2/4(PS)(PS)3/4TMP2 w GL2J3N2YC2Agl2j2nr2ycakt advanced p w',
+    line: ['e7e8=', 'e9d9', 'G*d8'],
+    kind: 'mate',
+    source: { game: 'W85z7JyT', ply: 30 },
+  },
+  {
     id: 'eb7c58ad',
     fen: '3g(pna)mp2/5(psj)f2/(syy)3(pt)(fr)2N/9/9/9/(PKY)3(CRN)1Y1(SJ)/3F3(PF)1/4M4 b GLJSNR2P2ATlj2nrcak advanced p+ w',
     line: ['d9d2=', 'e1f1', 'A*f3'],

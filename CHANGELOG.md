@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - The puzzle of the day card on the home page shows what the puzzle asks (side to move, kind, rating and tries) and your days in a row with it solved, with the last 7 days and your best run. A day counts once you solve it, however many tries it took. Once solved, the board says so, with your puzzle rating change, and the time left until the next puzzle shows below. Kept on your account, or in the browser without one.
+- A new mate puzzle from a game played on ligungi, sent in by a player.
 
 ## [0.26.1] - 2026-12-19
 

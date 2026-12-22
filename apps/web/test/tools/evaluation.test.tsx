@@ -80,7 +80,8 @@ const asked = () => komugi.asked.at(-1)!;
 const button = (label: string) =>
   findAll<HTMLButtonElement>('.ligungi-eval button').find((b) => b.textContent === label || b.getAttribute('aria-label') === label);
 const say = async (evaluation: Partial<KomugiEvaluation>, result?: AnalysisResult) => {
-  await act(() => asked().update({ chances: { white: 0.5, draw: 0.2, black: 0.3 }, playouts: 100, line: [], best: [], ...evaluation }));
+  const chances = { white: 0.5, draw: 0.2, black: 0.3 };
+  await act(() => asked().update({ chances, value: chances, playouts: 100, line: [], best: [], ...evaluation }));
   if (result) await act(() => asked().settle(result));
   await settle();
 };

@@ -6,6 +6,8 @@ import { LESSON_EXERCISES, LESSON_STARS_MAX, PRACTICE_POSITIONS, stormBonus } fr
 import {
   LESSON_PROGRESS_BATCH,
   PUZZLE_RUN_BATCH,
+  dailyStreak,
+  dailyWeek,
   discordTier,
   parseGameSearch,
   parseLessonProgress,
@@ -76,6 +78,21 @@ describe('scores and ranks', () => {
     expect(discordTier(1650)).toBe('majorGeneral');
     expect(discordTier(1800)).toBe('lieutenantGeneral');
     expect(discordTier(2400)).toBe('general');
+  });
+});
+
+describe('puzzle of the day', () => {
+  it('counts the days in a row up to today, or to yesterday while today waits, and the longest run', () => {
+    const days = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-30', '2026-12-31', '2027-01-01'];
+    expect(dailyStreak(days, '2027-01-01')).toEqual({ streak: 3, best: 3 });
+    expect(dailyStreak(days, '2027-01-02')).toEqual({ streak: 3, best: 3 });
+    expect(dailyStreak(days, '2027-01-03')).toEqual({ streak: 0, best: 3 });
+    expect(dailyStreak(['2026-12-30'], '2026-12-31')).toEqual({ streak: 1, best: 1 });
+    expect(dailyStreak([], '2026-12-31')).toEqual({ streak: 0, best: 0 });
+  });
+
+  it('lists the last seven days up to today, across months and years', () => {
+    expect(dailyWeek('2027-01-02')).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
   });
 });
 

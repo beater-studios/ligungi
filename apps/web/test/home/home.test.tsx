@@ -2,7 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { SUGGESTED_TIME, TIME_PRESETS, sameTimeControl, type GameSettings, type LobbyView, type SeekView } from '@ligungi/protocol';
+import {
+  SUGGESTED_TIME,
+  TIME_PRESETS,
+  previousDay,
+  sameTimeControl,
+  type DailyPuzzle,
+  type GameSettings,
+  type LobbyView,
+  type SeekView,
+} from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
@@ -234,5 +243,40 @@ describe('the home page', () => {
     await openSite('/?create=friend', { account: ALICE });
     expect(window.location.search).toBe('');
     expect(find('[role="dialog"]').getAttribute('aria-label')).toBe('Play with a friend');
+  });
+});
+
+describe('the puzzle of the day card', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const daily = (mine: DailyPuzzle['mine']): DailyPuzzle => ({
+    id: 'abcd1234',
+    day: today,
+    fen: '9/9/9/9/9/9/9/9/9 w - advanced p w',
+    color: 'white',
+    kind: 'mate',
+    moves: 1,
+    rating: 1123,
+    plays: 4,
+    mine,
+  });
+  const card = () => find('.ligungi-home__daily').textContent ?? '';
+
+  it('shows a guest what the puzzle asks and the days in a row kept in the browser', async () => {
+    localStorage.setItem('ligungi.dailyPuzzleDays', JSON.stringify([previousDay(previousDay(today)), previousDay(today)]));
+    server.get('/api/puzzles/daily', daily(null));
+    await openSite('/');
+    await settle(10);
+    for (const text of ['White to play', 'Mate in 1', 'Rating 1123', '4 tries', 'Solve', '2 days in a row', 'best 2', 'New puzzle in'])
+      expect(card()).toContain(text);
+    expect(findAll('.ligungi-home__daily-week li.is-on')).toHaveLength(2);
+  });
+
+  it('shows a player who solved it today their rating change and the streak with today', async () => {
+    server.get('/api/puzzles/daily', daily({ recent: [previousDay(today), today], streak: 5, best: 9, attempt: { rating: 1452, change: 9 } }));
+    await openSite('/', { account: ALICE });
+    await settle(10);
+    for (const text of ['Solved', 'Your puzzle rating 1452 +9', 'See it again', '5 days in a row', 'best 9']) expect(card()).toContain(text);
+    expect(card()).not.toContain('4 tries');
+    expect(findAll('.ligungi-home__daily-week li.is-on.is-today')).toHaveLength(1);
   });
 });

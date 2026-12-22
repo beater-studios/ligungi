@@ -129,11 +129,7 @@ export const GameReview = ({
       {(review.running || review.waiting) && (
         <div class="ligungi-review__progress">
           {progress ? (
-            <SideProgress
-              text={progress.pass === 1 ? words.quick(progress.done, progress.total) : words.close(progress.done, progress.total)}
-              value={progress.done}
-              total={progress.total}
-            />
+            <SideProgress text={words.progress(progress.done, progress.total)} value={progress.done} total={progress.total} />
           ) : (
             <p>{words.waiting}</p>
           )}

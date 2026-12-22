@@ -53,10 +53,10 @@ const { click, find, findAll, openSite, resetSite, server, settle } = await impo
 const { ALICE, me } = await import('../support/fixtures.ts');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
 const {
-  CLOSE_PLAYOUTS,
-  MIN_VISITS,
-  QUICK_PLAYOUTS,
-  closeRounds,
+  DRAFT_PLAYOUTS,
+  REVIEW_PLAYOUTS,
+  TEMPERATURE,
+  calibratedScore,
   endedEarly,
   markCounts,
   nextMarked,
@@ -64,7 +64,6 @@ const {
   reviewMarks,
   reviewScores,
   searched,
-  suspects,
   wonFor,
 } = await import('../../src/komugi/review.ts');
 
@@ -93,16 +92,20 @@ const POSITIONS = GAME.reduce<Position[]>((all, move) => [...all, applyMove(all.
 /** The index of the first position of the play phase. */
 const PLAY = 6;
 
-const white = (score: number): Chances => ({ white: score, draw: 0, black: 1 - score });
+/** Chances whose expected score, once the review softens it (`TEMPERATURE`), is `score` for White. */
+const white = (score: number): Chances => {
+  const raw = 1 / (1 + ((1 - score) / score) ** TEMPERATURE);
+  return { white: raw, draw: 0, black: 1 - raw };
+};
 /** White's expected score in each position after the draft, as the test has Komugi say it. */
 const SCORES = [0.5, 0.38, 0.4, 0.2, 0.27];
-const point = (score: number) => ({ chances: white(score), playouts: CLOSE_PLAYOUTS });
-const POINTS = POSITIONS.map((_, index) => (index >= PLAY ? point(SCORES[index - PLAY]!) : { chances: white(0.5), playouts: CLOSE_PLAYOUTS }));
+const point = (score: number) => ({ chances: white(score), playouts: REVIEW_PLAYOUTS });
+const POINTS = POSITIONS.map((_, index) => (index >= PLAY ? point(SCORES[index - PLAY]!) : { chances: white(0.5), playouts: DRAFT_PLAYOUTS }));
 
 describe("Komugi's review of a game", () => {
   it('marks the moves of the play phase by what they cost their player, and never the draft', () => {
     // A large swing inside the draft is not judged.
-    const points = POINTS.map((one, index) => (index === 2 ? point(0.05) : one));
+    const points = POINTS.map((one, index) => (index === 2 ? { ...point(0.05), playouts: DRAFT_PLAYOUTS } : one));
     const marks = reviewMarks(POSITIONS, points, null);
     expect([...marks]).toEqual([
       [PLAY, 'mistake'],
@@ -117,74 +120,53 @@ describe("Komugi's review of a game", () => {
     expect(nextMarked(POSITIONS, marks, 'black', 'blunder', 0)).toBeNull();
   });
 
-  it('looks again only around the moves that seem to cost enough', () => {
-    expect(suspects(POSITIONS, POINTS, null)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
-    const calm = POINTS.map((one, index) => (index >= PLAY ? point(0.5) : one));
-    expect(suspects(POSITIONS, calm, null)).toEqual([]);
+  it('judges a move by the positions before and after it, so a move and the reply to it rest on the same search', () => {
+    // White's move gives up 8 points; Black's reply keeps them, and costs Black nothing.
+    const noisy = POINTS.map((one, index) => (index === PLAY + 1 || index === PLAY + 2 ? point(0.42) : one));
+    const marks = reviewMarks(POSITIONS, noisy, null);
+    expect(marks.get(PLAY)).toBe('inaccuracy');
+    expect(marks.get(PLAY + 1)).toBeUndefined();
+    // A move that gains is not marked.
+    expect(
+      reviewMarks(
+        POSITIONS,
+        POINTS.map((one, index) => (index === PLAY + 1 ? point(0.9) : one)),
+        null,
+      ).get(PLAY),
+    ).toBeUndefined();
   });
 
-  it('judges a move inside the search of the position it was played from, which an exchange does not fool', () => {
-    // A capture: the position right after it looks lost for Black, until the recapture; the search before the capture
-    // saw the recapture coming and gives the move about the value of the position.
-    const exchange = POINTS.map((one, index) => (index === PLAY ? point(0.5) : index === PLAY + 1 ? point(0.95) : one));
-    expect(reviewMarks(POSITIONS, exchange, null).get(PLAY)).toBeUndefined();
-    const judged = exchange.map((one, index) => (index === PLAY ? { ...one, played: { chances: white(0.48), visits: 300 } } : one));
-    expect(reviewMarks(POSITIONS, judged, null).get(PLAY)).toBeUndefined();
-    // White's move here was bad in its own search: a blunder, whatever the next search says.
-    const bad = POINTS.map((one, index) => (index === PLAY ? { ...one, played: { chances: white(0.3), visits: 50 } } : one));
-    expect(reviewMarks(POSITIONS, bad, null).get(PLAY)).toBe('blunder');
-    // A move the search barely looked at is judged by the search of the position after it.
-    const barely = POINTS.map((one, index) => (index === PLAY ? { ...one, played: { chances: white(0.49), visits: MIN_VISITS - 1 } } : one));
-    expect(reviewMarks(POSITIONS, barely, null).get(PLAY)).toBe('mistake');
-  });
-
-  it('marks only what the second pass looked at closely', () => {
-    const quick = POINTS.map((one, index) => (index === PLAY + 3 ? { ...one, playouts: QUICK_PLAYOUTS } : one));
-    // The blunder at PLAY + 2 and the inaccuracy at PLAY + 3 rest on a position only searched quickly.
-    expect([...reviewMarks(POSITIONS, quick, null)]).toEqual([[PLAY, 'mistake']]);
-  });
-
-  it('looks closer again at the moves a closer look makes suspect', async () => {
-    // Only the first move looks costly after the first pass.
-    const points = POSITIONS.map((_, index) => ({ chances: white(index === PLAY + 1 || index === PLAY + 2 ? 0.45 : 0.5), playouts: QUICK_PLAYOUTS }));
-    const rounds: number[][] = [];
-    const finished = await closeRounds(POSITIONS, points, null, async (todo) => {
-      rounds.push([...todo]);
-      for (const index of todo) points[index] = { chances: white(index === PLAY + 1 ? 0.3 : 0.5), playouts: CLOSE_PLAYOUTS };
-      return true;
-    });
-    expect(finished).toBe(true);
-    // The closer look at PLAY + 1 makes Black's reply from it look costly too: its other side gets its closer look then.
-    expect(rounds).toEqual([[PLAY, PLAY + 1], [PLAY + 2]]);
+  it("softens Komugi's expected score by its temperature, and leaves a sure result sure", () => {
+    expect(calibratedScore(0.5, 2)).toBeCloseTo(0.5);
+    expect(calibratedScore(0.8, 2)).toBeCloseTo(2 / 3);
+    expect(calibratedScore(0.2, 2)).toBeCloseTo(1 / 3);
+    expect(calibratedScore(1, 2)).toBe(1);
+    expect(calibratedScore(0, 2)).toBe(0);
+    expect(calibratedScore(0.8, 1)).toBe(0.8);
+    expect(reviewScores([point(0.7)], null)[0]).toBeCloseTo(0.7);
   });
 
   it('settles a position Komugi played at once with a single move: it is worth the position after it', () => {
     // Komugi's first guess at a forced position, without searching: far from what the game says.
     const guess = { chances: white(0.95), playouts: 0 };
-    expect(endedEarly(guess, CLOSE_PLAYOUTS)).toBe(true);
-    expect(endedEarly({ ...guess, playouts: CLOSE_PLAYOUTS - 1 }, CLOSE_PLAYOUTS)).toBe(false);
-    // Left as it is, the move into it cannot be judged.
-    const unsettled = POINTS.map((one, index) => (index === PLAY + 1 ? guess : one));
-    expect(reviewMarks(POSITIONS, unsettled, null).get(PLAY)).toBeUndefined();
+    expect(endedEarly(guess, REVIEW_PLAYOUTS)).toBe(true);
+    expect(endedEarly({ ...guess, playouts: REVIEW_PLAYOUTS - 1 }, REVIEW_PLAYOUTS)).toBe(false);
 
     const forced = POINTS.map((one, index) => (index === PLAY + 1 ? { ...guess, settled: 'forced' as const } : index === PLAY + 2 ? point(0.32) : one));
-    expect(searched(forced[PLAY + 1], CLOSE_PLAYOUTS)).toBe(true);
-    expect(reviewScores(forced, null)[PLAY + 1]).toBe(0.32);
+    expect(searched(forced[PLAY + 1], REVIEW_PLAYOUTS)).toBe(true);
+    expect(reviewScores(forced, null)[PLAY + 1]).toBeCloseTo(0.32);
     // White's move into it costs what the position after the forced reply says, and the forced reply itself costs nothing.
     expect([...reviewMarks(POSITIONS, forced, null)]).toEqual([
       [PLAY, 'blunder'],
       [PLAY + 2, 'mistake'],
       [PLAY + 3, 'inaccuracy'],
     ]);
-    // The move into it rests on the position after the forced reply too.
-    const quickAfter = forced.map((one, index) => (index === PLAY + 2 ? { ...one, playouts: QUICK_PLAYOUTS } : one));
-    expect(reviewMarks(POSITIONS, quickAfter, null).get(PLAY)).toBeUndefined();
   });
 
   it('settles a position where the side to move has a mate the site proves: won, and the move that allowed it a blunder', () => {
     const side = POSITIONS[PLAY + 1]!.turn;
     const mate = POINTS.map((one, index) => (index === PLAY + 1 ? { chances: wonFor(side), playouts: 0, settled: 'mate' as const } : one));
-    expect(searched(mate[PLAY + 1], CLOSE_PLAYOUTS)).toBe(true);
+    expect(searched(mate[PLAY + 1], REVIEW_PLAYOUTS)).toBe(true);
     const marks = reviewMarks(POSITIONS, mate, null);
     // White's move let Black mate.
     expect(marks.get(PLAY)).toBe('blunder');
@@ -205,17 +187,22 @@ const wait = async (ms = 260) => {
   await act(() => new Promise((resolve) => setTimeout(resolve, ms)));
   await settle();
 };
-/** Answers the search under way with White's score, as its last word. */
+/** The searches of the review, by their size: the evaluation of the position shown asks for more. */
+const reviewing = (search: { readonly ceiling: number } | undefined) => search?.ceiling === REVIEW_PLAYOUTS || search?.ceiling === DRAFT_PLAYOUTS;
+/**
+ * Answers the search under way with White's score as the value of the move Komugi chooses, its last word. The mean of
+ * the search says otherwise, and the review must not listen to it.
+ */
 const answer = async (score: number) => {
   const search = komugi.asked.at(-1)!;
-  await act(() => search.update({ chances: white(score), playouts: search.ceiling, line: [], best: [] }));
+  await act(() => search.update({ chances: white(0.9), value: white(score), playouts: search.ceiling, line: [], best: [] }));
   await act(() => search.settle('done'));
   await settle();
 };
-/** Answers each search of one pass as it comes, and says which positions it asked for. */
-const pass = async (ceiling: number, score: (index: number) => number): Promise<number[]> => {
+/** Answers each search of the review as it comes, and says which positions it asked for. */
+const pass = async (score: (index: number) => number): Promise<number[]> => {
   const seen: number[] = [];
-  for (let at = komugi.asked.length - 1; komugi.asked[at]?.ceiling === ceiling; at++) {
+  for (let at = komugi.asked.length - 1; reviewing(komugi.asked[at]); at++) {
     const index = komugi.asked[at]!.input.moves.length;
     expect(toFen(komugi.asked[at]!.input.position)).toBe(toFen(POSITIONS[index]!));
     seen.push(index);
@@ -249,18 +236,21 @@ describe('The review on the analysis board', () => {
     expect(document.querySelector('.ligungi-review')).toBeNull();
   });
 
-  it('judges every position, looks closer at the costly moves, and marks them in the move list', async () => {
+  it('judges every position once, by the value of the move Komugi chooses, and marks the moves in the move list', async () => {
     await open(true);
     // The position shown is being evaluated; starting the review takes Komugi from it.
     await click(reviewButton());
     await wait(0);
     expect(find('.ligungi-eval').textContent).toContain('reviewing the whole game');
 
+    const first = komugi.asked.length - 1;
     const score = (index: number) => (index >= PLAY ? SCORES[index - PLAY]! : 0.5);
-    const firstPass = await pass(QUICK_PLAYOUTS, score);
-    // The draft's positions Komugi can play from, then every position of the play phase.
-    expect(firstPass.filter((index) => index >= PLAY)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
-    expect(await pass(CLOSE_PLAYOUTS, score)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
+    const seen = await pass(score);
+    // The draft's positions Komugi can play from, with a smaller search, then every position of the play phase.
+    expect(seen.filter((index) => index >= PLAY)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
+    expect(komugi.asked.slice(first).map((search) => search.ceiling)).toEqual(
+      seen.map((index) => (POSITIONS[index]!.phase === 'play' ? REVIEW_PLAYOUTS : DRAFT_PLAYOUTS)),
+    );
 
     const summary = find('.ligungi-review__summary').textContent;
     expect(summary).toContain('1 mistake');
@@ -277,7 +267,20 @@ describe('The review on the analysis board', () => {
     localStorage.setItem('ligungi.komugiReviews', kept!);
     await open(true);
     expect(find('.ligungi-review__summary').textContent).toContain('1 blunder');
-    expect(komugi.asked.slice(searches).every((search) => search.ceiling !== QUICK_PLAYOUTS && search.ceiling !== CLOSE_PLAYOUTS)).toBe(true);
+    expect(komugi.asked.slice(searches).some(reviewing)).toBe(false);
+  });
+
+  it('starts over a review kept by an older version, which valued positions otherwise', async () => {
+    await open(true);
+    await click(reviewButton());
+    await wait(0);
+    await pass(() => 0.5);
+    const kept = JSON.parse(localStorage.getItem('ligungi.komugiReviews')!) as { v: number }[];
+    await resetSite();
+    localStorage.setItem('ligungi.komugiReviews', JSON.stringify(kept.map((one) => ({ ...one, v: 3 }))));
+    await open(true);
+    expect(document.querySelector('.ligungi-review__summary')).toBeNull();
+    expect(reviewButton()?.textContent).toBe('Review the game with Komugi');
   });
 
   it('checks the fair play rule again only when the game or the games in progress change, not at every step', async () => {
@@ -285,7 +288,7 @@ describe('The review on the analysis board', () => {
     const checks = fairPlay.checks;
     await click(reviewButton());
     await wait(0);
-    await pass(QUICK_PLAYOUTS, () => 0.5);
+    await pass(() => 0.5);
     expect(fairPlay.checks).toBe(checks);
   });
 
@@ -306,19 +309,18 @@ describe('The review on the analysis board', () => {
     const answered = new Set<unknown>();
     for (let tries = 0; tries < 400 && !document.querySelector('.ligungi-review__summary'); tries++) {
       const search = komugi.asked.at(-1);
-      if (!search || answered.has(search) || (search.ceiling !== QUICK_PLAYOUTS && search.ceiling !== CLOSE_PLAYOUTS)) {
+      if (!search || answered.has(search) || !reviewing(search)) {
         await wait(20);
         continue;
       }
       answered.add(search);
       const playouts = search.input.moves.length === mating ? 0 : search.ceiling;
-      await act(() => search.update({ chances: white(0.5), playouts, line: [], best: [] }));
+      await act(() => search.update({ chances: white(0.5), value: white(0.5), playouts, line: [], best: [] }));
       await act(() => search.settle('done'));
       await settle();
     }
-    // The position before the mate is searched closely; the mate itself, proven, is not searched again.
-    const close = komugi.asked.filter((search) => search.ceiling === CLOSE_PLAYOUTS).map((search) => search.input.moves.length);
-    expect(close).toEqual([mating - 1]);
+    // The mate, proven, is not searched again.
+    expect(komugi.asked.filter((search) => reviewing(search) && search.input.moves.length === mating)).toHaveLength(1);
     const marked = findAll('.tview2 move').filter((move) => move.querySelector('glyph'));
     expect(marked.map((move) => move.getAttribute('aria-label')?.split(', ').at(-1))).toEqual(['Blunder']);
     expect(findAll('.tview2 move').indexOf(marked[0]!)).toBe(mating - 1);
@@ -340,7 +342,7 @@ describe('The review on the analysis board', () => {
     await click(reviewButton());
     await wait(0);
     const next = komugi.asked.at(-1)!;
-    expect(next.ceiling).toBe(QUICK_PLAYOUTS);
+    expect(reviewing(next)).toBe(true);
     expect(judged).not.toContain(next.input.moves.length);
   });
 });

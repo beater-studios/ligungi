@@ -6,16 +6,14 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStore } from '../../core/store.ts';
 import { session } from '../../core/session.ts';
 import type { EvaluationBlock } from '../../game/fairPlay.ts';
-import { komugiActionOf, komugiCanStart, komugiPlays } from '../../komugi/bridge.ts';
+import { komugiPlays } from '../../komugi/bridge.ts';
 import type { KomugiFailure } from '../../komugi/client.ts';
 import {
-  CLOSE_PLAYOUTS,
-  QUICK_PLAYOUTS,
-  closeRounds,
   endedEarly,
   markCounts,
   reviewable,
   reviewMarks,
+  reviewPlayouts,
   reviewScores,
   searched,
   wonFor,
@@ -44,13 +42,13 @@ export const useReviewOpen = (): boolean => {
 /** The reviews kept in the browser: the last ones asked for, finished or not. */
 const STORAGE = 'ligungi.komugiReviews';
 const KEPT = 20;
-/** The shape of what is kept: a review kept in another one starts over. */
-const STORED_VERSION = 3;
-
 /**
- * White's, the draw's and Black's chances and the simulations; then either the move played (its three chances and its
- * visits) or how the review settled the position (`SETTLED_CODE`).
+ * The shape of what is kept, and how the review values a position: a review kept by another version starts over. 4: each
+ * position valued by the move Komugi chooses, instead of the mean of the search and the value of the move played.
  */
+const STORED_VERSION = 4;
+
+/** White's, the draw's and Black's chances and the simulations; then how the review settled the position (`SETTLED_CODE`), if it did. */
 type StoredPoint = readonly number[];
 const SETTLED_CODE: Readonly<Record<Settled, number>> = { mate: 1, forced: 2 };
 
@@ -85,7 +83,7 @@ interface StoredReview {
   readonly key: string;
   readonly model: string;
   readonly points: readonly (StoredPoint | null)[];
-  /** Both passes are over. */
+  /** Every position is judged. */
   readonly done: boolean;
 }
 
@@ -104,8 +102,7 @@ const pack = (points: ReviewPoints): StoredReview['points'] =>
   points.map((point) => {
     if (!point) return null;
     const own = [point.chances.white, point.chances.draw, point.chances.black, point.playouts];
-    if (point.settled) return [...own, SETTLED_CODE[point.settled]];
-    return point.played ? [...own, point.played.chances.white, point.played.chances.draw, point.played.chances.black, point.played.visits] : own;
+    return point.settled ? [...own, SETTLED_CODE[point.settled]] : own;
   });
 
 const unpack = (points: StoredReview['points'], length: number): ReviewPoint[] | null => {
@@ -115,7 +112,6 @@ const unpack = (points: StoredReview['points'], length: number): ReviewPoint[] |
       ? {
           chances: { white: p[0]!, draw: p[1]!, black: p[2]! },
           playouts: p[3]!,
-          played: p.length >= 8 ? { chances: { white: p[4]!, draw: p[5]!, black: p[6]! }, visits: p[7]! } : null,
           ...(p.length === 5 ? { settled: p[4] === SETTLED_CODE.mate ? ('mate' as const) : ('forced' as const) } : {}),
         }
       : null,
@@ -131,10 +127,7 @@ const save = (review: StoredReview): void => {
   }
 };
 
-export type ReviewStage = 'idle' | 'quick' | 'close' | 'done';
-
 export interface ReviewProgress {
-  readonly pass: 1 | 2;
   readonly done: number;
   readonly total: number;
 }
@@ -153,7 +146,7 @@ export interface ReviewInput {
   readonly setRunning: (running: boolean) => void;
 }
 
-/** Komugi's review of the whole game: two passes over its positions, kept in the browser and taken up where it stopped. */
+/** Komugi's review of the whole game: one search per position, kept in the browser and taken up where it stopped. */
 export const useReview = ({ evaluation, start, moves, positions, outcome, running, setRunning }: ReviewInput) => {
   const open = useReviewOpen();
   const key = useMemo(() => [toFen(start), ...moves.map(moveToString)].join(' '), [start, moves]);
@@ -192,22 +185,15 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
       save({ v: STORED_VERSION, key, model, points: pack(value), done });
       setPoints({ key, value: [...value], done });
     };
-    const judge = async (index: number, playouts: number): Promise<'done' | 'stopped' | KomugiFailure> => {
+    const judge = async (index: number): Promise<'done' | 'stopped' | KomugiFailure> => {
       const analyst = evaluation.review.analyst();
       if (!analyst) return 'stopped';
       const position = positions[index]!;
-      const move = moves[index];
-      const action = move && komugiCanStart(position) ? komugiActionOf(position, move) : null;
+      const playouts = reviewPlayouts(position);
       let last: ReviewPoint | null = null;
-      const result = await analyst.analyse(
-        { position, start, moves: moves.slice(0, index) },
-        playouts,
-        (seen) => {
-          const played = action === null ? undefined : seen.roots?.find((root) => root.action === action);
-          last = { chances: seen.chances, playouts: seen.playouts, played: played ? { chances: played.chances, visits: played.visits } : null };
-        },
-        true,
-      );
+      const result = await analyst.analyse({ position, start, moves: moves.slice(0, index) }, playouts, (seen) => {
+        last = { chances: seen.value, playouts: seen.playouts };
+      });
       if (!live()) return 'stopped';
       if (typeof result === 'object') return result;
       if (result === 'cancelled' || !last) return 'stopped';
@@ -217,36 +203,21 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     // Komugi played at once (a single move, or a mate it sees): its value there is only a guess.
     const settle = async (position: Position, point: ReviewPoint, playouts: number): Promise<ReviewPoint> => {
       if (position.phase !== 'play' || !endedEarly(point, playouts)) return point;
-      if (legalMoves(position).length === 1) return { ...point, played: null, settled: 'forced' };
-      return (await proveMate(position, ended.signal)) ? { chances: wonFor(position.turn), playouts: point.playouts, played: null, settled: 'mate' } : point;
-    };
-    const pass = async (pass: 1 | 2, wanted: readonly number[], playouts: number) => {
-      const todo = wanted.filter((index) => !searched(value[index], playouts));
-      for (const [done, index] of todo.entries()) {
-        setProgress({ pass, done, total: todo.length });
-        const result = await judge(index, playouts);
-        if (result !== 'done') return result;
-        keep(false);
-      }
-      return 'done' as const;
+      if (legalMoves(position).length === 1) return { ...point, settled: 'forced' };
+      return (await proveMate(position, ended.signal)) ? { chances: wonFor(position.turn), playouts: point.playouts, settled: 'mate' } : point;
     };
     void (async () => {
-      const first = await pass(
-        1,
-        judged.flatMap((yes, index) => (yes ? [index] : [])),
-        QUICK_PLAYOUTS,
-      );
-      let second: Awaited<ReturnType<typeof pass>> = first;
-      if (first === 'done') {
-        second = 'done';
-        await closeRounds(positions, value, outcome, async (todo) => {
-          second = await pass(2, todo, CLOSE_PLAYOUTS);
-          return second === 'done';
-        });
+      const todo = judged.flatMap((yes, index) => (yes && !searched(value[index], reviewPlayouts(positions[index]!)) ? [index] : []));
+      let result: Awaited<ReturnType<typeof judge>> = 'done';
+      for (const [done, index] of todo.entries()) {
+        setProgress({ done, total: todo.length });
+        result = await judge(index);
+        if (result !== 'done') break;
+        keep(false);
       }
       if (!live()) return;
-      if (second === 'done') keep(true);
-      else if (typeof second === 'object') setFailure(failureReason(second));
+      if (result === 'done') keep(true);
+      else if (typeof result === 'object') setFailure(failureReason(result));
       setRunning(false);
       setProgress(null);
     })();

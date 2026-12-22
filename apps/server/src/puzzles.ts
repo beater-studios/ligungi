@@ -13,7 +13,11 @@ import {
   type PuzzleRun,
   type PuzzleRunKind,
   type PuzzleRunsView,
+  DAILY_PUZZLE_WEEK,
+  dailyStreak,
+  dailyWeek,
   type DailyPuzzle,
+  type DailyPuzzleDays,
   type FastSolver,
   type PlayerPuzzle,
   type PuzzleAttemptResult,
@@ -117,6 +121,16 @@ const ratingView = (rating: StoredRating): PuzzleRatingView => ({
   provisional: rating.deviation > PROVISIONAL_DEVIATION,
   games: rating.games,
 });
+
+/** The puzzles the puzzle of the day is drawn from, in a fixed order. */
+const DAILY_POOL = [...PUZZLE_BY_ID.values()]
+  .filter(({ info }) => info.startRating >= DAILY_RANGE[0] && info.startRating <= DAILY_RANGE[1])
+  .sort((a, b) => a.puzzle.id.localeCompare(b.puzzle.id));
+
+/** The puzzle of a day without what depends on who asks or on its tries. */
+export type DailyBase = Omit<DailyPuzzle, 'rating' | 'plays' | 'mine'>;
+
+const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
 /** A stable number from a text, to pick the puzzle of a day. */
 const hash = (text: string): number => {
@@ -530,12 +544,64 @@ export class PuzzleStore {
   }
 
   /** The puzzle of a day (`YYYY-MM-DD`, in UTC), the same for everyone. */
-  daily(day: string): DailyPuzzle {
-    const pool = [...PUZZLE_BY_ID.values()]
-      .filter(({ info }) => info.startRating >= DAILY_RANGE[0] && info.startRating <= DAILY_RANGE[1])
-      .sort((a, b) => a.puzzle.id.localeCompare(b.puzzle.id));
-    const { puzzle, info } = pool[hash(day) % pool.length]!;
+  daily(day: string): DailyBase {
+    const { puzzle, info } = DAILY_POOL[hash(day) % DAILY_POOL.length]!;
     return { id: puzzle.id, day, fen: puzzle.fen, color: info.color, kind: info.kind, moves: info.moves };
+  }
+
+  /** Today's puzzle, with its live rating and, for a player, their days with the puzzle of the day. */
+  dailyView(userId: string | null): DailyPuzzle {
+    const today = dayOf(this.#now());
+    const puzzle = this.daily(today);
+    const stats = this.#puzzleRating(puzzle.id);
+    return { ...puzzle, rating: Math.round(stats.rating), plays: stats.games, mine: userId ? this.dailyDays(userId, today) : null };
+  }
+
+  /**
+   * Every day the player solved the puzzle of the day, that day. Besides the days kept since the streak exists, the
+   * holidays kept some, and a first try won on a day's puzzle counts for that day.
+   */
+  dailySolvedDays(userId: string): string[] {
+    const days = new Set(
+      (
+        this.#db
+          .prepare(
+            `select day from daily_puzzle_days where user_id = ?1 union select date(solved_at / 1000, 'unixepoch') from holiday_puzzles where user_id = ?1 and kind = 'daily'`,
+          )
+          .all(userId) as Array<{ day: string }>
+      ).map((row) => row.day),
+    );
+    const won = this.#db.prepare('select puzzle_id, created_at from puzzle_attempts where user_id = ? and win = 1').all(userId) as Array<{
+      puzzle_id: string;
+      created_at: number;
+    }>;
+    for (const row of won) {
+      const day = dayOf(row.created_at);
+      if (!days.has(day) && this.daily(day).id === row.puzzle_id) days.add(day);
+    }
+    return [...days].sort();
+  }
+
+  dailyDays(userId: string, today: string = dayOf(this.#now())): DailyPuzzleDays {
+    const solved = this.dailySolvedDays(userId);
+    const week = new Set(dailyWeek(today));
+    const attempt = this.#db.prepare('select rating, change from puzzle_attempts where user_id = ? and puzzle_id = ?').get(userId, this.daily(today).id) as
+      { rating: number | null; change: number | null } | undefined;
+    return {
+      recent: solved.filter((day) => week.has(day)).slice(-DAILY_PUZZLE_WEEK),
+      ...dailyStreak(solved, today),
+      attempt: attempt && attempt.rating !== null ? { rating: Math.round(attempt.rating), change: Math.round(attempt.change ?? 0) } : null,
+    };
+  }
+
+  /** Keeps today as solved when the moves solve today's puzzle, after any number of tries. */
+  solveDaily(userId: string, id: string, moves: readonly string[]): boolean {
+    const now = this.#now();
+    const today = dayOf(now);
+    const entry = PUZZLE_BY_ID.get(id);
+    if (!entry || this.daily(today).id !== id || !solvesPuzzle(entry, moves)) return false;
+    this.#db.prepare('insert or ignore into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)').run(userId, today, id, now);
+    return true;
   }
 
   dashboard(userId: string): PuzzleDashboard {

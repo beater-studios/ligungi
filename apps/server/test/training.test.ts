@@ -3,10 +3,19 @@
 
 import { applyMove, initialPosition, parseMove, toFen } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
-import { type ExplorerView, type PlayerPuzzle, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleRunsView, type PuzzleView } from '@ligungi/protocol';
+import {
+  type DailyPuzzle,
+  type DailyPuzzleDays,
+  type ExplorerView,
+  type PlayerPuzzle,
+  type PuzzleAttemptResult,
+  type PuzzleDashboard,
+  type PuzzleRunsView,
+  type PuzzleView,
+} from '@ligungi/protocol';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import { signup, solvePuzzle, useServer, type TestServer } from './helpers.ts';
+import { signup, solutionOf, solvePuzzle, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 let server: TestServer | undefined;
@@ -228,5 +237,39 @@ describe("the puzzles from a player's games", () => {
     await signup(other, 'Biscuit');
     expect(await list(other, 'Biscuit')).toEqual([]);
     expect((await other.request('GET', '/api/users/nobody/puzzles')).status).toBe(404);
+  });
+});
+
+describe('puzzle of the day', () => {
+  it('keeps the days the puzzle of the day was solved, after any number of tries, as a streak', async () => {
+    const clock = { now: Date.parse('2026-12-21T12:00:00Z') };
+    server = await startServer({ now: () => clock.now });
+    const a = client();
+    const guest = (await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data;
+    expect(guest).toMatchObject({ day: '2026-12-21', plays: 0, mine: null });
+    expect(guest.rating).toBeGreaterThan(0);
+    const puzzle = () => PUZZLES.find((entry) => entry.id === guest.id)!;
+    expect((await a.request('POST', '/api/puzzles/daily/solved', { id: guest.id, moves: solutionOf(puzzle()) })).status).toBe(401);
+
+    await signup(a, 'Gon');
+    expect((await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data.mine).toEqual({ recent: [], streak: 0, best: 0, attempt: null });
+    // A wrong first try, then the solution: the try counts against the rating, the day still counts as solved.
+    await a.request('POST', `/api/puzzles/${guest.id}/attempt`, { win: false });
+    expect((await a.request('POST', '/api/puzzles/daily/solved', { id: guest.id, moves: ['nonsense'] })).data).toMatchObject({ code: 'invalidPuzzle' });
+    expect(
+      (await a.request('POST', '/api/puzzles/daily/solved', { id: PUZZLES.find((entry) => entry.id !== guest.id)!.id, moves: solutionOf(puzzle()) })).data,
+    ).toMatchObject({
+      code: 'invalidPuzzle',
+    });
+    const solved = (await a.request<DailyPuzzleDays>('POST', '/api/puzzles/daily/solved', { id: guest.id, moves: solutionOf(puzzle()) })).data;
+    expect(solved).toMatchObject({ recent: ['2026-12-21'], streak: 1, best: 1 });
+    expect(solved.attempt?.change).toBeLessThan(0);
+
+    // The streak waits for today's puzzle, and ends once a whole day goes by.
+    clock.now += 86_400_000;
+    expect((await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data.mine).toMatchObject({ recent: ['2026-12-21'], streak: 1, best: 1, attempt: null });
+    clock.now += 86_400_000;
+    expect((await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data.mine).toMatchObject({ streak: 0, best: 1 });
+    expect((await a.request<{ puzzles: { dailyDays: string[] } }>('GET', '/api/account/export')).data.puzzles.dailyDays).toEqual(['2026-12-21']);
   });
 });

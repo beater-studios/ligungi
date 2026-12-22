@@ -136,7 +136,14 @@ export class Holidays {
    */
   #dailySolved(userId: string): number {
     const at = (sql: string, ...bounds: number[]) => this.#db.prepare(sql).all(userId, ...bounds) as Array<{ puzzle_id: string; at: number }>;
-    const days = new Set(at(`select puzzle_id, solved_at as at from holiday_puzzles where user_id = ? and kind = 'daily'`).map((row) => dayOf(row.at)));
+    const days = new Set(
+      at(
+        `select puzzle_id, solved_at as at from holiday_puzzles where user_id = ?1 and kind = 'daily'
+         union select puzzle_id, solved_at from daily_puzzle_days where user_id = ?1 and solved_at >= ?2 and solved_at < ?3`,
+        HOLIDAYS.from,
+        HOLIDAYS.to,
+      ).map((row) => dayOf(row.at)),
+    );
     const tried = new Map<string, Set<string>>();
     for (const row of at(
       'select puzzle_id, created_at as at from puzzle_attempts where user_id = ? and win = 1 and created_at >= ? and created_at < ?',

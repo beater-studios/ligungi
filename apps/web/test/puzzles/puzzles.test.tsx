@@ -314,22 +314,56 @@ describe('a puzzle', () => {
     expect(JSON.stringify(Object.values(localStorage))).toContain(MATE_IN_1.id);
   });
 
-  it('opens the puzzle of the day', async () => {
+  it('opens the puzzle of the day, and keeps the day as solved after a wrong try: on the account or in the browser', async () => {
     const info = puzzleInfo(MATE_IN_1);
+    const today = new Date().toISOString().slice(0, 10);
+    const daily: DailyPuzzle = {
+      id: MATE_IN_1.id,
+      day: today,
+      fen: MATE_IN_1.fen,
+      color: info.color,
+      kind: info.kind,
+      moves: info.moves,
+      rating: 1100,
+      plays: 3,
+      mine: null,
+    };
+    const solveAfterWrongTry = async () => {
+      await settle(10);
+      await playOnBoard(quietMove(MATE_IN_1));
+      await vi.waitFor(async () => {
+        await settle(1);
+        expect(pageText()).toContain('In mates, every move must attack the Marshal');
+      });
+      await click(findAll('button').find((button) => button.textContent === 'Start over'));
+      await playOnBoard(MATE_IN_1.line[0]!);
+      expect(pageText()).toContain('Solved!');
+      await settle(5);
+    };
     server
-      .get('/api/puzzles/daily', {
-        id: MATE_IN_1.id,
-        day: '2026-12-05',
-        fen: MATE_IN_1.fen,
-        color: info.color,
-        kind: info.kind,
-        moves: info.moves,
-      } satisfies DailyPuzzle)
-      .get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+      .get('/api/puzzles/daily', { ...daily, mine: { recent: [], streak: 0, best: 0, attempt: null } })
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      })
+      .post('/api/puzzles/daily/solved', { recent: [today], streak: 1, best: 1, attempt: null });
     await openSite('/puzzles/daily', { account: ALICE });
-    await settle(10);
-    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}`)).toHaveLength(1);
     expect(find('.ligungi-drill h1').textContent).not.toBe('');
+    await solveAfterWrongTry();
+    expect(server.callsTo('/api/puzzles/daily/solved', 'POST').map((call) => call.body)).toEqual([{ id: MATE_IN_1.id, moves: [MATE_IN_1.line[0]] }]);
+    expect(localStorage.getItem('ligungi.dailyPuzzleDays')).toBeNull();
+
+    await resetSite();
+    server.get('/api/puzzles/daily', daily).get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles/daily');
+    await solveAfterWrongTry();
+    expect(server.callsTo('/api/puzzles/daily/solved', 'POST')).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([today]);
   });
 });
 

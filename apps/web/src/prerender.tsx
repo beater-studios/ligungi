@@ -90,6 +90,7 @@ export const pushTexts = (lang: Lang): PushTexts => {
     scheduledHour: t.notify.scheduledHour(NAME_SLOT),
     scheduledSoon: t.notify.scheduledSoon(NAME_SLOT),
     arenaStarted: t.notify.arenaStarted,
+    swissRound: t.notify.swissRound(NAME_SLOT),
     anonymous: t.common.anonymous,
     modes: t.modes,
   };
@@ -102,6 +103,7 @@ export interface PushTexts {
   readonly scheduledHour: string;
   readonly scheduledSoon: string;
   readonly arenaStarted: string;
+  readonly swissRound: string;
   readonly anonymous: string;
   readonly modes: Readonly<Record<string, string>>;
 }

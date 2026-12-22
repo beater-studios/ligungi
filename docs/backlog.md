@@ -10,6 +10,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 |---|---|---|---|---|
 | Password recovery by email | Needs an outgoing email service | M | Medium | lichess, internal, lishogi |
 | Captcha instead of the per-username login lockout | Today 20 wrong passwords lock an account for 15 minutes, which an attacker can abuse | M | Low | internal |
+| Sign in with other accounts: Google, Apple, Discord (which would also link the Discord account for the rank roles) and others | Signing up without a new password is easier, and these services already confirm the email address. To be refined: which services, how an account with a password links one later, and what happens when the service gives a hidden address (Apple) | M | Medium | lichess, chess.com, internal |
 
 ## Operations
 
@@ -60,7 +61,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
 | Lessons map: the lessons, practice positions and puzzle themes laid out as a path of stages, each unlocked by the one before | Gives new players a clear order to learn in, instead of separate lists | M | Low | lixiangqi |
-| Draft trainer: practice the draft against common setups and see how each choice played out in real games | The draft is what sets Gungi apart from chess, and nothing on the site trains it yet; the counterpart of lixiangqi's opening trainer | L | Low | lixiangqi |
+| Draft trainer: practice the draft against common setups and see how each choice played out in real games | The draft is what sets Gungi apart from chess, and nothing on the site trains it yet; the counterpart of lixiangqi's opening trainer. Waits for Komugi 3, which is expected to draft much better: practice against real setups, a review of the draft alone, and draft exercises from real games, all judged by Komugi | L | Low | lixiangqi |
 | Puzzles made by players: pick a position from a game or the editor, enter the solution, and publish it after a check (for mates, the engine confirms the solution is the only one) | Asked by a player who has games worth turning into puzzles; more variety than the generated set. Needs the check, moderation and reports like studies, and a way to rate them. Meanwhile studies can hold a position and its solution | M | Medium | internal |
 
 ## Platform

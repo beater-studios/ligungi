@@ -200,6 +200,16 @@ export class Users {
       this.#db.prepare('update arena_seasons set champion_id = null, champion_ghost = ? where champion_id = ?').run(ghost, userId);
       this.#db.prepare('update arena_pairings set white_user = null where white_user = ?').run(userId);
       this.#db.prepare('update arena_pairings set black_user = null where black_user = ?').run(userId);
+      // A Swiss that started keeps the player as the same deleted account, withdrawn, so their opponents' tiebreaks and
+      // the places stay as they were; one not started yet just loses them.
+      this.#db
+        .prepare(
+          `update swiss_players set user_id = null, ghost = ?, withdrawn = 1 where user_id = ? and swiss_id in (select id from swiss where status != 'created')`,
+        )
+        .run(ghost, userId);
+      this.#db.prepare('delete from swiss_players where user_id = ?').run(userId);
+      this.#db.prepare('update swiss_pairings set white_user = null, white_ghost = ? where white_user = ?').run(ghost, userId);
+      this.#db.prepare('update swiss_pairings set black_user = null, black_ghost = ? where black_user = ?').run(ghost, userId);
       this.#db.prepare('delete from users where id = ?').run(userId);
       this.#db.exec('commit');
       this.looks.refresh();

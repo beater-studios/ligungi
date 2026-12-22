@@ -225,13 +225,14 @@ const NAME_SLOT = '\u0001';
 const MODES = ['intro', 'beginner', 'intermediate', 'advanced'];
 const isSitePath = (path) => typeof path === 'string' && path.startsWith('/') && !path.startsWith('//');
 
-/** The notification for a push: whose turn it is, who sent a challenge, a scheduled game about to start or the Arena that started. Anything unexpected still shows the site's name. */
+/** The notification for a push: whose turn it is, who sent a challenge, a scheduled game about to start, the Arena that started or a Swiss game that did. Anything unexpected still shows the site's name. */
 const pushNotification = (data, texts) => {
   const valid =
     data &&
     (data.kind === 'turn' ||
       data.kind === 'challenge' ||
       data.kind === 'arena' ||
+      data.kind === 'swiss' ||
       (data.kind === 'scheduled' && (data.when === 'hour' || data.when === 'soon'))) &&
     isSitePath(data.path) &&
     (data.name === null || typeof data.name === 'string') &&
@@ -245,9 +246,11 @@ const pushNotification = (data, texts) => {
         ? texts.challenge
         : data.kind === 'arena'
           ? texts.arenaStarted
-          : data.when === 'hour'
-            ? texts.scheduledHour
-            : texts.scheduledSoon;
+          : data.kind === 'swiss'
+            ? texts.swissRound
+            : data.when === 'hour'
+              ? texts.scheduledHour
+              : texts.scheduledSoon;
   const title = template.replace(NAME_SLOT, () => name);
   return {
     title,

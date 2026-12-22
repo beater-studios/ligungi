@@ -32,6 +32,8 @@ export interface NewGame {
   readonly firstPlayer?: Color;
   /** The Arena pairing this game, if any. */
   readonly arena?: string;
+  /** The Swiss tournament pairing this game, if any. */
+  readonly swiss?: string;
 }
 
 export interface GamesOptions {
@@ -130,6 +132,7 @@ export class Games {
         seats: { white: seat('white'), black: seat('black') },
         createdAt: this.#options.now(),
         arena: game.arena ?? null,
+        swiss: game.swiss ?? null,
       },
       this.#hooks(),
     );
@@ -405,6 +408,7 @@ export class Games {
       voided: row.voided === 1,
       draftQueue: draftQueueFrom(row.draft_queue),
       arena: row.arena_id,
+      swiss: row.swiss_id,
       berserk: row.berserk ? { white: row.berserk.includes('w'), black: row.berserk.includes('b') } : null,
       blurs: { white: row.white_blurs, black: row.black_blurs },
       lastMoveAt: row.last_move_at ?? row.updated_at,
@@ -423,8 +427,8 @@ export class Games {
           white_session, white_user, white_name, white_rating, white_provisional, white_diff,
           black_session, black_user, black_name, black_rating, black_provisional, black_diff,
           moves, status, winner, reason, clock_white, clock_black, clock_running, days_per_move, deadline, rematch_id,
-          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs, last_move_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs, last_move_at, swiss_id)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set white_session = excluded.white_session, black_session = excluded.black_session,
           white_user = excluded.white_user, white_name = excluded.white_name, white_rating = excluded.white_rating,
           white_provisional = excluded.white_provisional, black_user = excluded.black_user, black_name = excluded.black_name,
@@ -483,6 +487,7 @@ export class Games {
         room.blurs.white,
         room.blurs.black,
         room.lastMoveAt,
+        room.swiss,
       );
   }
 }

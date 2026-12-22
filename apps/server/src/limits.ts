@@ -44,6 +44,8 @@ export const createLimits = (now: () => number) => ({
   activityRoomsLimiter: new RateLimiter(120, 60_000, now),
   /** Joining and pausing an Arena per session: a player toggles it a few times at most. */
   arenaLimiter: new RateLimiter(30, 60_000, now),
+  /** Joining, leaving and withdrawing from a Swiss per session, as for the Arena. */
+  swissLimiter: new RateLimiter(30, 60_000, now),
   /**
    * Seeks and challenges made, accepted, declined or withdrawn per session and minute. Each one reaches everyone in the
    * lobby, so a script making and withdrawing seeks in a loop would flood them; a player tries a few pools at most.

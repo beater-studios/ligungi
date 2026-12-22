@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ARENA, nextArenaStart, type ArenaList, type ArenaView } from '@ligungi/protocol';
+import { ARENA, nextArenaStart, nextSwissStart, type ArenaList, type ArenaView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaName, arenaPerks, arenaTime, countdown, useNow } from '../../arena/arena.ts';
 import { Trophy } from '../../arena/Trophy.tsx';
@@ -11,7 +11,10 @@ import { speedText, useT } from '../../i18n/index.ts';
 /** How often the home page asks again, so the box turns from "next" to "in progress" on its own. */
 const REFRESH_MS = 60_000;
 
-/** The weekly Arena on the home page: when the next one starts, or that one is running, with a button to it. */
+/**
+ * The weekly Arena on the home page: when the next one starts, or that one is running, with a button to it; below, one
+ * line with the next Swiss tournament, worked out from its schedule.
+ */
 export const NextArena = () => {
   const t = useT();
   const a = t.arena;
@@ -68,6 +71,9 @@ export const NextArena = () => {
       <a class={`button${running ? ' ligungi-button-good' : ''}`} href={arena ? `/arena/${arena.id}` : '/arena'}>
         {running ? a.enterNow : arena?.you?.joined ? a.open : a.join}
       </a>
+      <p class={`ligungi-home__swiss${lines ? ` ${lines}` : ''}`}>
+        <a href="/swiss">{t.swiss.homeNext(arenaTime(t, nextSwissStart(now)))}</a>
+      </p>
     </section>
   );
 };

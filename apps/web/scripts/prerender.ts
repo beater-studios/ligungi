@@ -100,6 +100,7 @@ interface Prerender {
     scheduledHour: string;
     scheduledSoon: string;
     arenaStarted: string;
+    swissRound: string;
     anonymous: string;
     modes: Readonly<Record<string, string>>;
   };

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { applyMove, initialPosition, legalMoves, moveToString, parseFen, toFen, type Mode, type Move, type Position } from '@ligungi/engine';
-import type { EngineRest } from '@ligungi/protocol';
+import { SWISS, type EngineRest } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,7 +38,7 @@ const { updatePrefs } = await import('../../src/prefs/prefs.ts');
 const { offlineRest } = await import('../../src/game/engineRest.ts');
 
 const STARTS_AT = Date.UTC(2026, 11, 19, 18);
-const SOON: EngineRest = { stage: 'soon', arena: 'arena001', startsAt: STARTS_AT };
+const SOON: EngineRest = { stage: 'soon', kind: 'arena', id: 'arena001', startsAt: STARTS_AT };
 const ON: EngineRest = { ...SOON, stage: 'on' };
 
 const tell = async (rest: EngineRest | null) => {
@@ -88,7 +88,7 @@ describe('the computer during an Arena', () => {
     expect(option().disabled).toBe(false);
     await tell(SOON);
     expect(option().disabled).toBe(true);
-    expect(pageText()).toContain('Komugi rests during the Arena');
+    expect(pageText()).toContain('Komugi rests while a tournament is played');
     await tell(ON);
     computer.answer = ({ fen }) => first(parseFen(fen));
     await click(button('Start'));
@@ -111,7 +111,7 @@ describe('the computer during an Arena', () => {
     expect(komugi.turns).toBe(2);
     await tell(ON);
     expect(komugi.disposed).toBe(1);
-    expect(pageText()).toContain('Game paused: an Arena is being played');
+    expect(pageText()).toContain('Game paused: a tournament is being played');
     expect(find<HTMLButtonElement>('button[title="Take back"]').disabled).toBe(true);
     await think();
     expect(played()).toBe(3);
@@ -138,7 +138,7 @@ describe('the computer during an Arena', () => {
     await click(button('New game'));
     expect(button('Start')!.disabled).toBe(true);
     expect(button('Go on')!.disabled).toBe(true);
-    expect(pageText()).toContain('The computer does not play from set-up positions during the Arena.');
+    expect(pageText()).toContain('The computer does not play from set-up positions while a tournament is played');
     await tell(null);
     expect(button('Start')!.disabled).toBe(false);
     await click(button('Go on'));
@@ -152,9 +152,15 @@ describe('the computer during an Arena', () => {
     await tell(SOON);
     expect(pageText()).not.toContain('the evaluation comes back once');
     await tell(ON);
-    expect(find('.ligungi-eval__note').textContent).toContain('Komugi rests during the Arena: the evaluation comes back once the last game is over.');
+    expect(find('.ligungi-eval__note').textContent).toContain(
+      'Komugi rests while a tournament is played: the evaluation comes back once its last game is over.',
+    );
+    expect(find('.ligungi-eval__note a').getAttribute('href')).toBe('/arena/arena001');
+    await tell({ stage: 'on', kind: 'swiss', id: 'swiss001', startsAt: STARTS_AT });
+    expect(find('.ligungi-eval__note a').getAttribute('href')).toBe('/swiss/swiss001');
+    expect(find('.ligungi-eval__note a').textContent).toBe('See the Swiss');
     await tell(null);
-    expect(document.querySelector('.ligungi-eval__note')?.textContent ?? '').not.toContain('Arena');
+    expect(document.querySelector('.ligungi-eval__note')?.textContent ?? '').not.toContain('tournament');
   });
 });
 
@@ -209,10 +215,22 @@ describe('the rest without a connection', () => {
 
   it('follows the weekly schedule, from 10 minutes before the Arena until it can only be over', () => {
     expect(offlineRest(STARTS_AT - 11 * 60_000, UNTOLD)).toBeNull();
-    expect(offlineRest(STARTS_AT - 9 * 60_000, UNTOLD)).toEqual({ stage: 'soon', arena: null, startsAt: STARTS_AT });
-    expect(offlineRest(STARTS_AT, UNTOLD)).toEqual({ stage: 'on', arena: null, startsAt: STARTS_AT });
+    expect(offlineRest(STARTS_AT - 9 * 60_000, UNTOLD)).toEqual({ stage: 'soon', kind: 'arena', id: null, startsAt: STARTS_AT });
+    expect(offlineRest(STARTS_AT, UNTOLD)).toEqual({ stage: 'on', kind: 'arena', id: null, startsAt: STARTS_AT });
     expect(offlineRest(STARTS_AT + 3.9 * HOUR, UNTOLD)?.stage).toBe('on');
     expect(offlineRest(STARTS_AT + 4 * HOUR, UNTOLD)).toBeNull();
+  });
+
+  it('follows the Swiss schedule too, every other Wednesday', () => {
+    const swiss = SWISS.firstStart;
+    expect(offlineRest(swiss - 11 * 60_000, UNTOLD)).toBeNull();
+    expect(offlineRest(swiss - 9 * 60_000, UNTOLD)).toEqual({ stage: 'soon', kind: 'swiss', id: null, startsAt: swiss });
+    expect(offlineRest(swiss + HOUR, UNTOLD)).toEqual({ stage: 'on', kind: 'swiss', id: null, startsAt: swiss });
+    expect(offlineRest(swiss + SWISS.lastsMinutes * 60_000, UNTOLD)).toBeNull();
+    // The Swiss the server told of keeps its id.
+    const told: EngineRest = { stage: 'soon', kind: 'swiss', id: 'swiss001', startsAt: swiss };
+    expect(offlineRest(swiss + HOUR, { rest: told, at: swiss - 60_000 })).toEqual({ ...told, stage: 'on' });
+    expect(offlineRest(swiss + 2 * HOUR, { rest: null, at: swiss + HOUR })).toBeNull();
   });
 
   it('goes by the last word of the server: the Arena it told of, or that it is over', () => {

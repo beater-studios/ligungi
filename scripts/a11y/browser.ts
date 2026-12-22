@@ -252,6 +252,7 @@ try {
   const challenge = json<{ id: string }>(await api(first, 'POST', '/api/challenges', { ...settings, mode: 'beginner', timeControl: null }), 'challenge');
   await api(first, 'POST', `/api/users/${bert}/follow`);
   const arena = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/arena'), 'arena').current;
+  const swiss = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/swiss'), 'swiss').current;
   const scheduled = json<{ id: string }>(await api(first, 'POST', '/api/scheduled', { ...settings, startsAt: Date.now() + 2 * 3_600_000 }), 'scheduled');
 
   const real = (path: string) =>
@@ -263,9 +264,13 @@ try {
           ? arena
             ? `/arena/${arena.id}`
             : null
-          : path === '/scheduled/abcd1234'
-            ? `/scheduled/${scheduled.id}`
-            : path;
+          : path === '/swiss/abcd1234'
+            ? swiss
+              ? `/swiss/${swiss.id}`
+              : null
+            : path === '/scheduled/abcd1234'
+              ? `/scheduled/${scheduled.id}`
+              : path;
   const visitor = { page: await browser.page() };
   await visitor.page.goto(`${base}/`);
   const player = { page: first };

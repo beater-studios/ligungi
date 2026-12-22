@@ -8,6 +8,7 @@ import { AnalysisPage } from './pages/AnalysisPage.tsx';
 import { ArenaOverlayPage } from './pages/ArenaOverlayPage.tsx';
 import { ArenaPage } from './pages/ArenaPage.tsx';
 import { SeasonPage } from './pages/SeasonPage.tsx';
+import { SwissPage } from './pages/SwissPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { ChallengePage } from './pages/ChallengePage.tsx';
 import { ScheduledPage } from './pages/ScheduledPage.tsx';
@@ -115,6 +116,8 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/arena\/season$/, render: () => <SeasonPage /> },
   { pattern: /^\/arena\/season\/(S0|\d{4}-Q[1-4])$/, render: ([id]) => <SeasonPage key={id} id={id!} /> },
   { pattern: /^\/arena\/([A-Za-z0-9]{8})$/, render: ([id]) => <ArenaPage key={id} id={id!} /> },
+  { pattern: /^\/swiss$/, render: () => <SwissPage /> },
+  { pattern: /^\/swiss\/([A-Za-z0-9]{8})$/, render: ([id]) => <SwissPage key={id} id={id!} /> },
   { pattern: /^\/racer$/, render: () => <RacerPage /> },
   { pattern: /^\/racer\/([A-Za-z0-9]{8})$/, render: ([id]) => <RacePage key={id} id={id!} /> },
   { pattern: /^\/puzzles\/daily$/, render: () => <PuzzlesPage daily /> },

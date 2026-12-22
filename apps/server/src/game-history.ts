@@ -90,6 +90,8 @@ export interface GameRow {
   /** Correspondence draft queues, `{ white, black }` as JSON; `null` when neither player has one. */
   draft_queue: string | null;
   arena_id: string | null;
+  /** The Swiss tournament that paired the game; `null` for games stored before it existed. */
+  swiss_id: string | null;
   /** Arena berserk: `w`, `b` or both; `null` when nobody went berserk. */
   berserk: string | null;
   /** Page leaves during each player's own turn in a rated game, for the moderators. */

@@ -54,14 +54,17 @@ export const ARENA = {
 } as const;
 
 /**
- * While an Arena is played, the engines that could help in it are off for everyone, signed in or not: Komugi, against the
- * player or in the analysis, and the computer from a set-up position. `soon`, in the last minutes before it: no new game
- * against them, though the ones being played go on. `on`, from the start until the last game ends: they stop.
+ * While a tournament is played (the weekly Arena or the Swiss), the engines that could help in it are off for everyone,
+ * signed in or not: Komugi, against the player or in the analysis, and the computer from a set-up position. `soon`, in
+ * the last minutes before it: no new game against them, though the ones being played go on. `on`, from the start until
+ * the last game ends: they stop.
  */
 export interface EngineRest {
   readonly stage: 'soon' | 'on';
-  /** Null when the page works it out from the weekly schedule, without a connection. */
-  readonly arena: string | null;
+  /** Which tournament the engines rest for. */
+  readonly kind: 'arena' | 'swiss';
+  /** The tournament's id; null when the page works it out from the schedule, without a connection. */
+  readonly id: string | null;
   readonly startsAt: number;
 }
 

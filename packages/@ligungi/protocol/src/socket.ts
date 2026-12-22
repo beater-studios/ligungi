@@ -9,9 +9,11 @@ import type { ChallengeView, LobbyView } from './lobby.ts';
 import type { NoticeView } from './notices.ts';
 import type { RaceView } from './racer.ts';
 import type { ScheduledGameView, ScheduledList } from './scheduled.ts';
+import type { SwissView } from './swiss.ts';
 
 /** `tv`: the live games the TV and the home page show, sent on subscribing and again whenever one of them changes. */
-export type Topic = 'lobby' | 'tv' | 'scheduled' | `game:${string}` | `challenge:${string}` | `race:${string}` | `arena:${string}` | `scheduled:${string}`;
+export type Topic =
+  'lobby' | 'tv' | 'scheduled' | `game:${string}` | `challenge:${string}` | `race:${string}` | `arena:${string}` | `swiss:${string}` | `scheduled:${string}`;
 
 export type ClientMessage =
   | { readonly t: 'sub'; readonly topic: Topic }
@@ -51,6 +53,8 @@ export type ServerMessage =
   | { readonly t: 'race'; readonly race: RaceView }
   /** An Arena's standings and games, on subscribing to `arena:<id>` and after every change. */
   | { readonly t: 'arena'; readonly arena: ArenaView }
+  /** A Swiss tournament's standings and rounds, on subscribing to `swiss:<id>` and after every change. */
+  | { readonly t: 'swiss'; readonly swiss: SwissView }
   | { readonly t: 'lobby'; readonly lobby: LobbyView }
   /** Live games with at least one move, strongest first (as `GET /api/tv`). */
   | { readonly t: 'tv'; readonly games: readonly TvGame[] }
@@ -65,7 +69,7 @@ export type ServerMessage =
   | { readonly t: 'turns'; readonly games: readonly GameSummary[] }
   /** The user's latest notices (followers, moderation), on connecting and after every change. */
   | { readonly t: 'notices'; readonly notices: readonly NoticeView[] }
-  /** Whether the engines rest for an Arena, on connecting and after every change; `null` when they do not. */
+  /** Whether the engines rest for a tournament (the Arena or the Swiss), on connecting and after every change; `null` when they do not. */
   | { readonly t: 'engineRest'; readonly rest: EngineRest | null }
   /** The moderators' switch for the holidays (see `Me.holidays`), after every change. */
   | { readonly t: 'holidays'; readonly on: boolean }

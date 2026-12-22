@@ -51,7 +51,14 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     case 'chatRestored':
     case 'arenaSoon':
     case 'arenaStarted':
+    case 'swissSoon':
       return n[notice.kind];
+    case 'swissRound':
+      return n.swissRound(Number(subject));
+    case 'swissResult': {
+      const [place, players] = subject.split('/');
+      return n.swissResult(Number(place), Number(players));
+    }
     case 'chatSuspended':
       return subject ? n.chatSuspended(Number(subject)) : n.chatSuspendedForever;
     case 'seasonChampion':
@@ -81,7 +88,7 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
 export const noticeName = (t: Messages, notice: NoticeView): string | null =>
   notice.kind === 'follow' || (notice.kind.startsWith('scheduled') && notice.kind !== 'scheduledNoShow')
     ? notice.actor
-    : notice.kind === 'chatSuspended'
+    : notice.kind === 'chatSuspended' || notice.kind.startsWith('swiss')
       ? null
       : notice.kind === 'achievement'
         ? achievementTitle(t, notice.subject ?? '')
@@ -96,6 +103,8 @@ export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
     return notice.ref ? `/study/${notice.ref}` : null;
   if (notice.kind === 'arenaSoon' || notice.kind === 'arenaStarted' || notice.kind === 'arenaResult') return notice.ref ? `/arena/${notice.ref}` : '/arena';
+  if (notice.kind === 'swissRound') return notice.ref ? `/${notice.ref}` : '/swiss';
+  if (notice.kind === 'swissSoon' || notice.kind === 'swissResult') return notice.ref ? `/swiss/${notice.ref}` : '/swiss';
   if (notice.kind.startsWith('scheduled')) return notice.ref ? `/scheduled/${notice.ref}` : '/';
   if (notice.kind === 'seasonChampion') return notice.subject ? `/arena/season/${notice.subject}` : '/arena/season';
   return null;

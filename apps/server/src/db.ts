@@ -650,6 +650,58 @@ const MIGRATIONS = [
     primary key (user_id, day)
   );
   `,
+  // The Swiss tournament: its players (a deleted account kept as `ghost` once it started) and its boards, a bye being a
+  // board without a game or a Black player. Points are half points.
+  `
+  create table swiss (
+    id text primary key,
+    status text not null,
+    mode text not null,
+    clock_initial integer not null,
+    clock_increment integer not null,
+    rounds integer not null,
+    min_players integer not null,
+    starts_at integer not null,
+    started_at integer,
+    finished_at integer,
+    round integer not null default 0,
+    next_round_at integer,
+    announced integer not null default 0,
+    reminded integer not null default 0,
+    created_at integer not null
+  );
+  create index swiss_status on swiss(status, starts_at);
+  create table swiss_players (
+    swiss_id text not null references swiss(id),
+    user_id text references users(id),
+    ghost text,
+    rating integer not null,
+    withdrawn integer not null default 0,
+    rank integer,
+    joined_at integer not null,
+    primary key (swiss_id, user_id)
+  );
+  create index swiss_players_user on swiss_players(user_id);
+  create table swiss_pairings (
+    id integer primary key,
+    swiss_id text not null references swiss(id),
+    round integer not null,
+    game_id text,
+    white_user text,
+    white_ghost text,
+    black_user text,
+    black_ghost text,
+    status text not null,
+    winner text,
+    white_points integer not null default 0,
+    black_points integer not null default 0,
+    created_at integer not null,
+    ended_at integer
+  );
+  create index swiss_pairings_swiss on swiss_pairings(swiss_id, round);
+  create index swiss_pairings_game on swiss_pairings(game_id);
+  alter table games add column swiss_id text;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

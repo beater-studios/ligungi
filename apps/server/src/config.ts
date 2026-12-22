@@ -69,7 +69,7 @@ export interface ServerConfig {
   readonly discord: DiscordConfig | null;
   /** Notifications with the site closed (Web Push); null runs without them. */
   readonly push: PushConfig | null;
-  /** Creates the weekly Arena on its own (`ARENAS=off` turns it off). */
+  /** Creates the weekly Arena and the Swiss tournament on their own (`ARENAS=off` turns both off). */
   readonly arenas: boolean;
   /** How the server reaches Discord; tests replace it. */
   readonly fetch: typeof fetch;

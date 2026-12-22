@@ -8,6 +8,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - The puzzle of the day card on the home page shows what the puzzle asks (side to move, kind, rating and tries) and your days in a row with it solved, with the last 7 days and your best run. A day counts once you solve it, however many tries it took. Once solved, the board says so, with your puzzle rating change, and the time left until the next puzzle shows below. Kept on your account, or in the browser without one.
 - A new mate puzzle from a game played on ligungi, sent in by a player.
+- A Swiss tournament every two weeks, from Wednesday 6 January 2027 at 22:00 UTC: Advanced at 15+10, rated, 4 rounds, at `/swiss`. Join before the start; every round pairs everyone still in by score, never against the same opponent twice, and takes you to your game with a notice. A win is 1 point, a draw a half, a bye 1; a game you don't start within 3 minutes is lost by forfeit and withdraws you, and when neither player shows up, both lose. Ties go to Buchholz, then Sonneborn-Berger, wins and rating. The standings show each round's result with its game, and the pairings of every round. Komugi and the computer from set-up positions rest during it, as during the Arena.
 
 ### Changed
 

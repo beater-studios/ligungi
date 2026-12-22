@@ -188,6 +188,9 @@
     "arenaNotFound": "Arena não encontrada.",
     "arenaOver": "Essa Arena já terminou.",
     "berserkUnavailable": "Só dá para usar o berserk numa partida da Arena, antes do seu primeiro lance.",
+    "swissNotFound": "Torneio suíço não encontrado.",
+    "swissStarted": "Esse suíço já começou: as inscrições estão fechadas.",
+    "swissOver": "Esse suíço já terminou.",
     "seasonNotFound": "Temporada não encontrada.",
     "pushDisabled": "Este servidor não envia notificações com o site fechado.",
     "invalidPushSubscription": "O navegador enviou uma inscrição de notificações inválida.",
@@ -357,7 +360,8 @@
     "privacy": "Privacidade",
     "accessibility": "Acessibilidade",
     "status": "Status",
-    "arena": "Arena semanal"
+    "arena": "Arena semanal",
+    "swiss": "Torneio suíço"
   },
   "notFound": {
     "title": "Página não encontrada",
@@ -930,11 +934,12 @@
     "komugiBy": "por chessai",
     "komugiDownload": "Komugi roda no seu navegador. A primeira partida baixa a rede neural e o ambiente de execução, cerca de 20 MB.",
     "rest": {
-      "position": "Durante a Arena, o computador não joga a partir de posições montadas. Tente de novo quando ela terminar, ou jogue uma partida normal.",
-      "paused": "Partida pausada: há uma Arena em andamento",
-      "pausedHelp": "O computador descansa durante a Arena. Esta partida fica guardada no seu navegador e continua quando a Arena terminar.",
-      "soon": "A Arena começa às {time}. Se esta partida não terminar até lá, ela pausa e continua quando a Arena terminar.",
-      "arena": "Ver a Arena"
+      "position": "Enquanto um torneio é jogado (a Arena ou o suíço), o computador não joga a partir de posições montadas. Tente de novo quando ele terminar, ou jogue uma partida normal.",
+      "paused": "Partida pausada: há um torneio em andamento",
+      "pausedHelp": "O computador descansa enquanto um torneio é jogado. Esta partida fica guardada no seu navegador e continua quando o torneio terminar.",
+      "soon": "{kind, select, swiss {O suíço começa} other {A Arena começa}} às {time}. Se esta partida não terminar até lá, ela pausa e continua quando o torneio terminar.",
+      "arena": "Ver a Arena",
+      "swiss": "Ver o suíço"
     },
     "kept": {
       "title": "Partida inacabada.",
@@ -943,7 +948,7 @@
       "discard": "Descartar"
     },
     "komugiUnavailable": {
-      "arena": "O Komugi descansa durante a Arena: volta quando a última partida terminar.",
+      "rest": "O Komugi descansa enquanto um torneio é jogado: volta quando a última partida dele terminar.",
       "mode": "Komugi só joga o Avançado, com o draft do livro de regras e as brancas começando.",
       "freeDraft": "Komugi só joga com o draft do livro de regras, sem a opção acima.",
       "missing": "A rede neural não está instalada neste servidor, então só os níveis integrados podem jogar.",
@@ -994,9 +999,9 @@
       "play": "Jogar {move}",
       "failed": "O Komugi não conseguiu avaliar esta posição.",
       "paused": "O Komugi está analisando a partida inteira: esta posição espera até ele terminar.",
-      "restsSoon": "O Komugi descansa durante a Arena, que começa às {time}: a avaliação para nessa hora.",
+      "restsSoon": "O Komugi descansa durante {kind, select, swiss {o suíço} other {a Arena}}, que começa às {time}: a avaliação para nessa hora.",
       "unavailable": {
-        "arena": "O Komugi descansa durante a Arena: a avaliação volta quando a última partida terminar.",
+        "rest": "O Komugi descansa enquanto um torneio é jogado: a avaliação volta quando a última partida dele terminar.",
         "format": "O Komugi avalia só o Avançado, com o draft do livro de regras e o Branco começando.",
         "position": "O Komugi não consegue avaliar esta posição.",
         "missing": "A rede do Komugi não está instalada neste servidor.",
@@ -2866,6 +2871,9 @@
     "arenaResult": "Você terminou em {place}º de {players} na Arena semanal.",
     "arenaTrophy": "Você terminou em {place}º de {players} na Arena semanal e ganhou um troféu.",
     "seasonChampion": "Você é o campeão da temporada: {season}! O troféu está no seu perfil.",
+    "swissSoon": "O torneio suíço começa em 10 minutos. Cada rodada leva você à sua partida.",
+    "swissRound": "Rodada {round} do torneio suíço: sua partida começou.",
+    "swissResult": "Você terminou em {place}º de {players} no torneio suíço.",
     "achievement": "Você ganhou a conquista {title}. O título e o que ela desbloqueou estão na página da conta.",
     "achievementLevel": "Sua conquista {title} chegou ao nível {level}. Veja na página da sua conta.",
     "scheduledJoined": "{name} se inscreveu na sua partida agendada.",
@@ -2888,7 +2896,8 @@
     "lastMove": "Último lance: {move}",
     "scheduledHour": "Sua partida agendada contra {name} começa em uma hora",
     "scheduledSoon": "Sua partida agendada contra {name} começa em 10 minutos",
-    "arenaStarted": "A Arena semanal começou"
+    "arenaStarted": "A Arena semanal começou",
+    "swissRound": "Sua partida do suíço contra {name} começou"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -3297,6 +3306,10 @@
         "title": "Arena semanal · ligungi",
         "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 3 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
       },
+      "swiss": {
+        "title": "Torneio suíço · ligungi",
+        "description": "Quarta-feira sim, quarta-feira não, às 22:00 UTC: um torneio suíço de Gungi no ligungi, 4 rodadas de Avançado em 15+10, valendo rating. Todo mundo joga todas as rodadas, nunca contra o mesmo adversário duas vezes."
+      },
       "sheet": {
         "title": "Guia rápido de Gungi para imprimir (regras oficiais) · ligungi",
         "description": "Todas as peças do Gungi com o movimento nos níveis 1, 2 e 3, e as regras do turno, das torres e do fim da partida, numa página para imprimir."
@@ -3501,6 +3514,72 @@
     "resultCounts": "conta",
     "resultNotCounted": "não conta",
     "resultMissing": "não jogou"
+  },
+  "swiss": {
+    "title": "Torneio suíço",
+    "heading": "Torneio suíço · {date}",
+    "rounds": "{n, plural, one {# rodada} other {# rodadas}}",
+    "roundsLabel": "Rodadas",
+    "leave": "Sair do suíço",
+    "withdraw": "Abandonar",
+    "withdrawConfirm": "Abandonar este suíço? Seus resultados até aqui ficam, e você não será mais pareado.",
+    "withdrawYes": "Sim, abandonar",
+    "withdrawNo": "Continuar",
+    "joinedNote": "Você está dentro. Você recebe um lembrete 10 minutos antes, e cada rodada leva você à sua partida.",
+    "canceled": "Este suíço foi cancelado: menos de {min} jogadores entraram.",
+    "roundOn": "Rodada {round} de {rounds}",
+    "nextRoundIn": "A rodada {round} começa em",
+    "finishing": "Últimas partidas em andamento",
+    "playingBar": "Sua partida desta rodada está em andamento.",
+    "doneBar": "Sua partida desta rodada terminou. A próxima rodada começa 2 minutos depois que a última partida terminar.",
+    "byeBar": "Você está de folga nesta rodada: um ponto inteiro sem jogar.",
+    "withdrawnBar": "Você abandonou: seus resultados ficam, e você não será mais pareado.",
+    "closedBar": "As inscrições estão fechadas: o suíço já começou.",
+    "notStartedBar": "A primeira rodada começa junto com o torneio.",
+    "standings": "Classificação",
+    "finalStandings": "Classificação final",
+    "buchholz": "Buchholz",
+    "buchholzShort": "BH",
+    "sonnebornBerger": "Sonneborn-Berger",
+    "sonnebornBergerShort": "SB",
+    "wins": "Vitórias",
+    "roundShort": "R{n}",
+    "roundTitle": "Rodada {n}",
+    "withdrawnTag": "abandonou",
+    "results": {
+      "win": "Vitória",
+      "draw": "Empate",
+      "loss": "Derrota",
+      "bye": "Folga",
+      "forfeitWin": "Vitória por W.O.",
+      "forfeitLoss": "Derrota por W.O.",
+      "withdrawn": "Abandonou",
+      "playing": "Jogando"
+    },
+    "marks": {
+      "win": "1",
+      "draw": "½",
+      "loss": "0",
+      "bye": "F",
+      "forfeitWin": "+",
+      "forfeitLoss": "-",
+      "withdrawn": "A",
+      "playing": "*"
+    },
+    "resultAgainst": "{result} contra {name}",
+    "legendTitle": "Legenda",
+    "pairingsTitle": "Pareamentos",
+    "noPairings": "A primeira rodada é pareada no início.",
+    "board": "{white} x {black}",
+    "byeBoard": "{name}: folga",
+    "boardResult": "{result, select, playing {Em andamento} draw {Empate} white {Brancas venceram} black {Pretas venceram} whiteForfeit {Brancas venceram por W.O.} blackForfeit {Pretas venceram por W.O.} bothForfeit {Os dois perderam por W.O.} other {Folga}}",
+    "playersCount": "{n, plural, one {# jogador} other {# jogadores}}",
+    "recentTitle": "Suíços anteriores",
+    "seeNext": "Ver o próximo suíço",
+    "back": "Voltar ao suíço",
+    "homeNext": "Próximo torneio suíço: {date}",
+    "howTitle": "Como funciona",
+    "how": "Quarta-feira sim, quarta-feira não, às 22:00 UTC: Avançado em 15+10, valendo rating, em 4 rodadas.\nEntre antes do início. Cada rodada pareia todo mundo que continua no torneio, pela pontuação, e você nunca enfrenta o mesmo adversário duas vezes. Não precisa ficar na página: cada rodada leva você à sua partida e avisa você.\nVitória vale 1 ponto, empate meio, derrota 0. Com um número ímpar de jogadores, um fica de folga: um ponto inteiro sem jogar, no máximo uma vez para cada um.\nVocê tem 3 minutos para fazer o primeiro lance; se não fizer, perde a partida por W.O. e sai do torneio. Se nenhum dos dois aparecer, os dois perdem.\nCada rodada começa 2 minutos depois que a última partida da rodada anterior termina. Você pode abandonar quando quiser: seus resultados ficam, e você não é mais pareado.\nEmpates em pontos vão para o Buchholz (os pontos dos seus adversários), depois o Sonneborn-Berger (os pontos dos adversários que você venceu, e metade dos que empataram com você), depois as vitórias, depois o rating com que você entrou.\nO Komugi e o computador a partir de posições montadas ficam desligados para todos desde 10 minutos antes do início até a última partida terminar."
   },
   "scheduled": {
     "title": "Partida agendada",

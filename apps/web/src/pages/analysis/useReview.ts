@@ -29,7 +29,7 @@ import type { MateRequest } from './mateSearch.worker.ts';
 import type { Evaluation, EvaluationUnavailable } from './useEvaluation.ts';
 
 /** The reasons the evaluation gives that keep Komugi off everywhere, not only at the position shown. */
-const SITE_WIDE: ReadonlySet<EvaluationUnavailable> = new Set(['arena', 'missing', 'unreachable', 'unsupported', 'insecure', 'simd']);
+const SITE_WIDE: ReadonlySet<EvaluationUnavailable> = new Set(['rest', 'missing', 'unreachable', 'unsupported', 'insecure', 'simd']);
 
 /**
  * Open to moderators only while its marks are checked against what strong players think of real games; then to everyone.

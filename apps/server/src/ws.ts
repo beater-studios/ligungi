@@ -20,6 +20,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   const {
     arenas,
     chats,
+    engineRest,
     games,
     holidays,
     hub,
@@ -29,6 +30,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     publishLobby,
     racers,
     scheduled,
+    swiss,
     seatsBlocked,
     sendIncoming,
     sendNotices,
@@ -40,7 +42,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
 
   const validTopic = (topic: unknown): topic is Topic =>
     typeof topic === 'string' &&
-    (topic === 'lobby' || topic === 'tv' || topic === 'scheduled' || /^(game|challenge|race|arena|scheduled):[A-Za-z0-9]{1,16}$/.test(topic));
+    (topic === 'lobby' || topic === 'tv' || topic === 'scheduled' || /^(game|challenge|race|arena|swiss|scheduled):[A-Za-z0-9]{1,16}$/.test(topic));
 
   // Past the limit a message is dropped, with one error per window so the page can tell; past twice the limit, no page
   // could be behind it, and the connection is closed.
@@ -80,7 +82,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
       }
       publishLobby();
     });
-    hub.send(client, { t: 'engineRest', rest: arenas.engineRest() });
+    hub.send(client, { t: 'engineRest', rest: engineRest() });
     hub.send(client, { t: 'holidays', on: holidays.on });
     if (player.userId) {
       sendIncoming(player.userId);
@@ -128,6 +130,11 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.send(client, { t: 'arena', arena });
           // Being on the page is what makes a player available for pairing.
           publishArena(id);
+        } else if (kind === 'swiss' && id) {
+          const view = swiss.view(id, client.player.userId);
+          if (!view) return error('swissNotFound');
+          hub.subscribe(client, topic);
+          hub.send(client, { t: 'swiss', swiss: view });
         } else if (kind === 'scheduled' && !id) {
           hub.subscribe(client, topic);
           hub.send(client, { t: 'scheduled', list: scheduled.list(client.player.userId) });

@@ -252,6 +252,27 @@ describe('the notification bell', () => {
     expect(server.callsTo('/api/notices/read', 'POST')).toHaveLength(1);
   });
 
+  it('tells of the Swiss: the reminder, each round and the result, each with its page', async () => {
+    await openSite('/learn', { account: ALICE });
+    server.push({
+      t: 'notices',
+      notices: [
+        notice(3, { kind: 'swissResult', actor: null, subject: '2/9', ref: 'swiss001' }),
+        notice(2, { kind: 'swissRound', actor: null, subject: '3', ref: 'game0003' }),
+        notice(1, { kind: 'swissSoon', actor: null, ref: 'swiss001' }),
+      ],
+    });
+    await settle();
+    await click(bell());
+    const items = findAll('.ligungi-bell__item--notice');
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('You finished 2nd of 9 in the Swiss tournament.'),
+      expect.stringContaining('Round 3 of the Swiss tournament: your game has started.'),
+      expect.stringContaining('The Swiss tournament starts in 10 minutes.'),
+    ]);
+    expect(items.map((item) => item.querySelector('a')?.getAttribute('href'))).toEqual(['/swiss/swiss001', '/game0003', '/swiss/swiss001']);
+  });
+
   it('names the opponent of a blind draft being built, where the game waits on both players', async () => {
     await openSite('/learn', { account: BOB });
     server.push({

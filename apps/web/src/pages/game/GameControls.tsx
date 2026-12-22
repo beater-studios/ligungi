@@ -185,6 +185,10 @@ export const GameControls = ({
             <a class="fbt strong glowing" href={`/arena/${view.arena}`}>
               {t.arena.back}
             </a>
+          ) : view.swiss ? (
+            <a class="fbt strong glowing" href={`/swiss/${view.swiss}`}>
+              {t.swiss.back}
+            </a>
           ) : view.rematchId ? (
             <a class="fbt strong glowing" href={`/${view.rematchId}`}>
               {t.game.goToRematch}

@@ -188,6 +188,9 @@
     "arenaNotFound": "Arena not found.",
     "arenaOver": "This Arena is over.",
     "berserkUnavailable": "Berserk is only for Arena games, before your first move.",
+    "swissNotFound": "Swiss tournament not found.",
+    "swissStarted": "This Swiss has already started: joining is closed.",
+    "swissOver": "This Swiss is over.",
     "seasonNotFound": "Season not found.",
     "pushDisabled": "This server does not send notifications with the site closed.",
     "invalidPushSubscription": "The browser sent an invalid notification subscription.",
@@ -357,7 +360,8 @@
     "privacy": "Privacy",
     "accessibility": "Accessibility",
     "status": "Status",
-    "arena": "Weekly Arena"
+    "arena": "Weekly Arena",
+    "swiss": "Swiss tournament"
   },
   "notFound": {
     "title": "Page not found",
@@ -930,11 +934,12 @@
     "komugiBy": "by chessai",
     "komugiDownload": "Komugi runs in your browser. Its first game downloads its network and runtime, about 20 MB.",
     "rest": {
-      "position": "The computer does not play from set-up positions during the Arena. Try again once it is over, or play a normal game.",
-      "paused": "Game paused: an Arena is being played",
-      "pausedHelp": "The computer rests during the Arena. This game is kept in your browser and goes on once the Arena is over.",
-      "soon": "The Arena starts at {time}. If this game is not over by then, it pauses and goes on once the Arena is over.",
-      "arena": "See the Arena"
+      "position": "The computer does not play from set-up positions while a tournament is played (the Arena or the Swiss). Try again once it is over, or play a normal game.",
+      "paused": "Game paused: a tournament is being played",
+      "pausedHelp": "The computer rests while a tournament is played. This game is kept in your browser and goes on once the tournament is over.",
+      "soon": "{kind, select, swiss {The Swiss} other {The Arena}} starts at {time}. If this game is not over by then, it pauses and goes on once the tournament is over.",
+      "arena": "See the Arena",
+      "swiss": "See the Swiss"
     },
     "kept": {
       "title": "Unfinished game.",
@@ -943,7 +948,7 @@
       "discard": "Discard"
     },
     "komugiUnavailable": {
-      "arena": "Komugi rests during the Arena: it comes back once the last game is over.",
+      "rest": "Komugi rests while a tournament is played: it comes back once its last game is over.",
       "mode": "Komugi plays only Advanced, with the rulebook draft and White moving first.",
       "freeDraft": "Komugi plays only the rulebook draft, without the option above.",
       "missing": "Komugi's network is not installed on this server, so only the built-in levels can play.",
@@ -994,9 +999,9 @@
       "play": "Play {move}",
       "failed": "Komugi could not evaluate this position.",
       "paused": "Komugi is reviewing the whole game: this position waits until it is done.",
-      "restsSoon": "Komugi rests during the Arena, which starts at {time}: the evaluation stops then.",
+      "restsSoon": "Komugi rests during {kind, select, swiss {the Swiss} other {the Arena}}, which starts at {time}: the evaluation stops then.",
       "unavailable": {
-        "arena": "Komugi rests during the Arena: the evaluation comes back once the last game is over.",
+        "rest": "Komugi rests while a tournament is played: the evaluation comes back once its last game is over.",
         "format": "Komugi evaluates only Advanced, with the rulebook draft and White moving first.",
         "position": "Komugi cannot evaluate this position.",
         "missing": "Komugi's network is not installed on this server.",
@@ -2866,6 +2871,9 @@
     "arenaResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena.",
     "arenaTrophy": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Weekly Arena and won a trophy.",
     "seasonChampion": "You're the champion of {season}! The season trophy is on your profile.",
+    "swissSoon": "The Swiss tournament starts in 10 minutes. Each round takes you to your game.",
+    "swissRound": "Round {round} of the Swiss tournament: your game has started.",
+    "swissResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Swiss tournament.",
     "achievement": "You earned the {title} achievement. Its title and what it unlocked are on your account page.",
     "achievementLevel": "Your {title} achievement reached level {level}. See it on your account page.",
     "scheduledJoined": "{name} signed up for your scheduled game.",
@@ -2888,7 +2896,8 @@
     "lastMove": "Last move: {move}",
     "scheduledHour": "Your scheduled game against {name} starts in an hour",
     "scheduledSoon": "Your scheduled game against {name} starts in 10 minutes",
-    "arenaStarted": "The Weekly Arena has started"
+    "arenaStarted": "The Weekly Arena has started",
+    "swissRound": "Your Swiss game against {name} has started"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -3297,6 +3306,10 @@
         "title": "Weekly Arena · ligungi",
         "description": "Every Saturday at 18:00 UTC: a 3-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
       },
+      "swiss": {
+        "title": "Swiss tournament · ligungi",
+        "description": "Every other Wednesday at 22:00 UTC: a Gungi Swiss tournament on ligungi, 4 rounds of Advanced at 15+10, rated. Everyone plays every round, never against the same opponent twice."
+      },
       "sheet": {
         "title": "Gungi quick reference to print (official rules) · ligungi",
         "description": "Every Gungi piece with its movement at tiers 1, 2 and 3, and the rules of a turn, towers and the end of the game, on one printable page."
@@ -3501,6 +3514,72 @@
     "resultCounts": "counts",
     "resultNotCounted": "does not count",
     "resultMissing": "not played"
+  },
+  "swiss": {
+    "title": "Swiss tournament",
+    "heading": "Swiss tournament · {date}",
+    "rounds": "{n, plural, one {# round} other {# rounds}}",
+    "roundsLabel": "Rounds",
+    "leave": "Leave the Swiss",
+    "withdraw": "Withdraw",
+    "withdrawConfirm": "Withdraw from this Swiss? Your results so far stay, and you won't be paired again.",
+    "withdrawYes": "Yes, withdraw",
+    "withdrawNo": "Stay in",
+    "joinedNote": "You're in. You'll get a reminder 10 minutes before, and each round takes you to your game.",
+    "canceled": "This Swiss was canceled: fewer than {min} players joined.",
+    "roundOn": "Round {round} of {rounds}",
+    "nextRoundIn": "Round {round} starts in",
+    "finishing": "Last games being played",
+    "playingBar": "Your game of this round is on.",
+    "doneBar": "Your game of this round is over. The next round starts 2 minutes after the last game ends.",
+    "byeBar": "You have the bye this round: a full point without a game.",
+    "withdrawnBar": "You withdrew: your results stay, and you won't be paired again.",
+    "closedBar": "Joining is closed: the Swiss has started.",
+    "notStartedBar": "The first round starts with the tournament.",
+    "standings": "Standings",
+    "finalStandings": "Final standings",
+    "buchholz": "Buchholz",
+    "buchholzShort": "BH",
+    "sonnebornBerger": "Sonneborn-Berger",
+    "sonnebornBergerShort": "SB",
+    "wins": "Wins",
+    "roundShort": "R{n}",
+    "roundTitle": "Round {n}",
+    "withdrawnTag": "withdrawn",
+    "results": {
+      "win": "Win",
+      "draw": "Draw",
+      "loss": "Loss",
+      "bye": "Bye",
+      "forfeitWin": "Win by forfeit",
+      "forfeitLoss": "Loss by forfeit",
+      "withdrawn": "Withdrawn",
+      "playing": "Playing"
+    },
+    "marks": {
+      "win": "1",
+      "draw": "½",
+      "loss": "0",
+      "bye": "B",
+      "forfeitWin": "+",
+      "forfeitLoss": "-",
+      "withdrawn": "W",
+      "playing": "*"
+    },
+    "resultAgainst": "{result} against {name}",
+    "legendTitle": "Key",
+    "pairingsTitle": "Pairings",
+    "noPairings": "The first round is paired at the start.",
+    "board": "{white} vs. {black}",
+    "byeBoard": "{name}: bye",
+    "boardResult": "{result, select, playing {In progress} draw {Draw} white {White won} black {Black won} whiteForfeit {White won by forfeit} blackForfeit {Black won by forfeit} bothForfeit {Both lost by forfeit} other {Bye}}",
+    "playersCount": "{n, plural, one {# player} other {# players}}",
+    "recentTitle": "Previous Swiss tournaments",
+    "seeNext": "See the next Swiss",
+    "back": "Back to the Swiss",
+    "homeNext": "Next Swiss tournament: {date}",
+    "howTitle": "How it works",
+    "how": "Every other Wednesday at 22:00 UTC: Advanced at 15+10, rated, in 4 rounds.\nJoin before the start. Each round pairs everyone still in, by score, and you never meet the same opponent twice. You don't need to stay on the page: each round takes you to your game and notifies you.\nA win is worth 1 point, a draw a half, a loss 0. With an odd number of players, one gets the bye: a full point without a game, at most once each.\nYou have 3 minutes to make your first move, or the game is lost by forfeit and you are withdrawn from the tournament. If neither player shows up, both lose.\nEach round starts 2 minutes after the last game of the round before ends. You may withdraw at any time: your results stay, and you are not paired again.\nTies on points go to Buchholz (your opponents' points), then Sonneborn-Berger (the points of the opponents you beat, and half of those you drew), then wins, then the rating you joined with.\nKomugi and the computer from set-up positions are off for everyone from 10 minutes before the start until the last game ends."
   },
   "scheduled": {
     "title": "Scheduled game",

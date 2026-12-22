@@ -134,6 +134,13 @@ describe('after the game', () => {
     await openGame(ended({ arena: 'arena123' }));
     expect(find<HTMLAnchorElement>('.follow-up a.glowing').getAttribute('href')).toBe('/arena/arena123');
   });
+
+  it('leads back to the Swiss after a Swiss game, with no rematch', async () => {
+    await openGame(ended({ swiss: 'swiss123' }));
+    expect(find<HTMLAnchorElement>('.follow-up a.glowing').getAttribute('href')).toBe('/swiss/swiss123');
+    expect(find<HTMLAnchorElement>('.follow-up a.glowing').textContent).toBe('Back to the Swiss');
+    expect(find<HTMLAnchorElement>('.ligungi-game-info__arena').getAttribute('href')).toBe('/swiss/swiss123');
+  });
 });
 
 describe('the other commands', () => {

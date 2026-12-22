@@ -156,7 +156,7 @@ export interface ArenasOptions {
   readonly push: (userId: string, payload: PushPayload, ttlSeconds: number) => void;
   readonly announce: (event: ArenaEvent) => void;
   /** The engines start or stop resting for an Arena. */
-  readonly engineRestChanged: (rest: EngineRest | null) => void;
+  readonly engineRestChanged: () => void;
 }
 
 export interface PairingCandidate {
@@ -382,7 +382,7 @@ export class Arenas {
     const rest = this.engineRest();
     if (JSON.stringify(rest) === JSON.stringify(this.#rest)) return;
     this.#rest = rest;
-    this.#options.engineRestChanged(rest);
+    this.#options.engineRestChanged();
   }
 
   /** Whether the engines rest for an Arena now. One that waits for players past its time has not started: still `soon`. */
@@ -392,7 +392,7 @@ export class Arenas {
         `select id, status, starts_at from arenas where status = 'started' or (status = 'created' and starts_at <= ?) order by status desc, starts_at limit 1`,
       )
       .get(this.#options.now() + ARENA.engineRestMinutes * MINUTE) as { id: string; status: string; starts_at: number } | undefined;
-    return row ? { stage: row.status === 'started' ? 'on' : 'soon', arena: row.id, startsAt: row.starts_at } : null;
+    return row ? { stage: row.status === 'started' ? 'on' : 'soon', kind: 'arena', id: row.id, startsAt: row.starts_at } : null;
   }
 
   join(arenaId: string, userId: string): ErrorCode | null {

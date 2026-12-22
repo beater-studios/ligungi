@@ -67,6 +67,7 @@ export const gameView = (overrides: Partial<GameView> = {}): GameView => ({
   canGiveTime: false,
   draftQueue: [],
   arena: null,
+  swiss: null,
   berserk: { white: false, black: false },
   canBerserk: false,
   createdAt: Date.UTC(2026, 11, 5, 12),

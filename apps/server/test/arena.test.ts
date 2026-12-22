@@ -340,7 +340,7 @@ describe('weekly arena', () => {
     expect(arenas.engineRest()).toBeNull();
     clock += 1;
     arenas.tick();
-    expect(await rest()).toEqual({ stage: 'soon', arena: id, startsAt });
+    expect(await rest()).toEqual({ stage: 'soon', kind: 'arena', id, startsAt });
     // Too few players yet: it waits, so it has not started.
     clock = startsAt + 60_000;
     arenas.tick();
@@ -348,7 +348,7 @@ describe('weekly arena', () => {
     for (const c of players) await c.request('POST', `/api/arena/${id}/join`);
     const redirects = players.map((c) => c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect').then((m) => m.path.slice(1)));
     arenas.tick();
-    expect(await rest()).toEqual({ stage: 'on', arena: id, startsAt });
+    expect(await rest()).toEqual({ stage: 'on', kind: 'arena', id, startsAt });
     // Someone who opens the site now is told too.
     const late = client();
     await late.connect();

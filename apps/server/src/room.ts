@@ -23,6 +23,7 @@ import {
   DRAFT_QUEUE_MAX,
   EXTRA_TIME_SECONDS,
   isByoyomi,
+  SWISS,
   type ErrorCode,
   type GameStatus,
   type GameSummary,
@@ -69,6 +70,8 @@ export interface RoomInit {
   readonly draftQueue?: Readonly<Record<Color, readonly string[]>> | null;
   /** The Arena that paired this game, if any. */
   readonly arena?: string | null;
+  /** The Swiss tournament that paired this game, if any. */
+  readonly swiss?: string | null;
   /** Arena games: who went berserk. */
   readonly berserk?: Readonly<Record<Color, boolean>> | null;
   /** Page leaves during each player's own turn, as stored. */
@@ -156,6 +159,8 @@ export class GameRoom {
   draftQueue: Record<Color, readonly string[]>;
   /** The Arena that paired this game: no rematch (the Arena pairs the next game). */
   readonly arena: string | null;
+  /** The Swiss tournament that paired this game: no abort (a player who never moves forfeits) and no rematch. */
+  readonly swiss: string | null;
   /** Page leaves during each player's own turn in a rated game, for the moderators (see `blur`). */
   readonly blurs: Record<Color, number>;
   /** When the last move was played, or the game created before any. */
@@ -194,6 +199,7 @@ export class GameRoom {
     this.voided = init.voided ?? false;
     this.draftQueue = { white: [...(init.draftQueue?.white ?? [])], black: [...(init.draftQueue?.black ?? [])] };
     this.arena = init.arena ?? null;
+    this.swiss = init.swiss ?? null;
     this.blurs = { white: init.blurs?.white ?? 0, black: init.blurs?.black ?? 0 };
     const now = hooks.now();
     this.#turnStartedAt = now;
@@ -235,7 +241,7 @@ export class GameRoom {
   }
 
   canAbort(): boolean {
-    return this.status === 'started' && this.plies < 2;
+    return this.swiss === null && this.status === 'started' && this.plies < 2;
   }
 
   /** A blind draft still being built: no move is played yet, and each player works on their own. */
@@ -519,7 +525,7 @@ export class GameRoom {
   }
 
   rematch(color: Color, action: Action): ErrorCode | null {
-    if (this.status !== 'ended' || this.rematchId || this.arena) return 'rematchUnavailable';
+    if (this.status !== 'ended' || this.rematchId || this.arena || this.swiss) return 'rematchUnavailable';
     const opponentOffered = this.rematchOffer === opposite(color);
     if ((action === 'offer' || action === 'accept') && opponentOffered) {
       this.rematchOffer = null;
@@ -533,6 +539,16 @@ export class GameRoom {
     }
     this.#changed();
     return null;
+  }
+
+  /** Whether a player has the game open now (a socket of theirs on it). */
+  present(color: Color): boolean {
+    return this.#absentSince[color] === null;
+  }
+
+  /** How long a game nobody really started waits for a move: longer in a Swiss, whose rounds start without the players. */
+  #abortAfterMs(): number {
+    return this.swiss === null ? this.#hooks.abortAfterMs : SWISS.firstMoveMinutes * 60_000;
   }
 
   /** Called by the hub whenever a player's sockets connect to or leave the game. */
@@ -568,7 +584,7 @@ export class GameRoom {
       return;
     }
     // Building a blind draft takes a while: no abort for not moving until it is revealed.
-    if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#hooks.abortAfterMs) {
+    if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#abortAfterMs()) {
       this.#finish('aborted', null);
       return;
     }
@@ -677,6 +693,7 @@ export class GameRoom {
       canGiveTime: you !== null && this.canGiveTime(you),
       draftQueue: you ? this.draftQueue[you] : [],
       arena: this.arena,
+      swiss: this.swiss,
       berserk: this.berserk,
       canBerserk: you !== null && this.canBerserk(you),
       createdAt: this.createdAt,
@@ -780,7 +797,7 @@ export class GameRoom {
     if (running) deadlines.push(now + this.clock!.timeLeft(running, now));
     if (this.deadline !== null) deadlines.push(this.deadline);
     if (this.daysPerMove === null) {
-      if (this.plies < 2 && !this.blindPending) deadlines.push(this.#turnStartedAt + this.#hooks.abortAfterMs);
+      if (this.plies < 2 && !this.blindPending) deadlines.push(this.#turnStartedAt + this.#abortAfterMs());
       for (const color of ['white', 'black'] as const) {
         const since = this.#absentSince[color];
         if (since !== null && this.plies >= 2) {

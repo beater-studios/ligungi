@@ -101,6 +101,11 @@ export const GameInfo = ({
             {t.arena.title}
           </a>
         )}
+        {view.swiss && (
+          <a class="ligungi-game-info__arena" href={`/swiss/${view.swiss}`} data-icon={icons.Trophy}>
+            {t.swiss.title}
+          </a>
+        )}
         {notices.map((text) => (
           <p key={text} class="ligungi-notice">
             {text}

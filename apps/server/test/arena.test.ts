@@ -678,6 +678,27 @@ describe('weekly arena', () => {
     expect((await c.request('POST', `/api/arena/${id}/join`)).status).toBe(409);
   });
 
+  it('starts a holiday Arena with two players, even one created when it needed four', async () => {
+    let clock = Date.UTC(2026, 11, 26, 18, 0);
+    const server = await start({ now: () => clock });
+    const arenas = server.app.arenas;
+    const holiday = arenas.create(clock);
+    server.app.db.prepare('update arenas set min_players = 4 where id = ?').run(holiday);
+    const weekly = arenas.create(Date.UTC(2027, 0, 9, 18, 0));
+    expect(arenas.view(holiday, null)!.minPlayers).toBe(2);
+    expect(arenas.view(weekly, null)!.minPlayers).toBe(4);
+    for (const name of ['noel', 'rena']) {
+      const c = client();
+      await signup(c, name);
+      expect((await c.request('POST', `/api/arena/${holiday}/join`)).status).toBe(200);
+    }
+    arenas.tick();
+    expect(arenas.view(holiday, null)!.status).toBe('started');
+    clock = Date.UTC(2027, 0, 9, 18, 0);
+    arenas.tick();
+    expect(arenas.view(weekly, null)!.status).toBe('created');
+  });
+
   it('lets a player leave before the start and requires an account to join', async () => {
     const clock = Date.UTC(2026, 11, 5, 17, 0);
     const server = await start({ now: () => clock });

@@ -39,6 +39,7 @@ import {
   type TrophyKind,
   type TrophyView,
   type UserRef,
+  arenaMinPlayers,
 } from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import type { Games } from './games.ts';
@@ -358,7 +359,7 @@ export class Arenas {
         ARENA.timeControl.initial,
         ARENA.timeControl.increment,
         durationMinutes,
-        ARENA.minPlayers,
+        arenaMinPlayers(startsAt, ARENA.minPlayers),
         startsAt,
         arenaSeason(startsAt),
         this.#options.now(),
@@ -728,7 +729,7 @@ export class Arenas {
     }
     if (now < row.starts_at) return;
     const joined = this.#joined(row.id);
-    if (joined >= row.min_players) {
+    if (joined >= arenaMinPlayers(row.starts_at, row.min_players)) {
       this.#db.prepare(`update arenas set status = 'started', started_at = ? where id = ?`).run(now, row.id);
       this.#options.announce({ kind: 'started', arena: row.id, joined });
       // Only players on the Arena page are paired: tell the others it started, in the bell and on their devices.
@@ -912,7 +913,7 @@ export class Arenas {
       timeControl: { initial: row.clock_initial, increment: row.clock_increment },
       rated: true,
       durationMinutes: row.duration,
-      minPlayers: row.min_players,
+      minPlayers: arenaMinPlayers(row.starts_at, row.min_players),
       startsAt: row.starts_at,
       startedAt: row.started_at,
       endsAt: row.started_at === null ? null : this.#endsAt(row),

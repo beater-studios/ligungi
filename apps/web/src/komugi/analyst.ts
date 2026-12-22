@@ -27,21 +27,18 @@ export interface JudgedMove {
   readonly chances: Chances | null;
 }
 
-/** A move from the position searched, by Komugi's action, with what the search found of it. */
-export interface RootValue {
-  readonly action: number;
-  readonly visits: number;
-  readonly chances: Chances;
-}
-
 export interface KomugiEvaluation {
+  /** The mean over every move the search tried, weighted by its visits. */
   readonly chances: Chances;
+  /**
+   * The position's value: that of the move Komugi chooses (by its lower confidence bound, as it would play), or the
+   * root's mean while it has looked into no move.
+   */
+  readonly value: Chances;
   readonly playouts: number;
   /** The line Komugi expects from here. */
   readonly line: readonly Move[];
   readonly best: readonly JudgedMove[];
-  /** Every move the search looked at, when asked for (`roots` in `analyse`). */
-  readonly roots?: readonly RootValue[];
 }
 
 /** The position to judge, and the game that led to it: repetitions depend on it. */
@@ -61,7 +58,6 @@ const PROGRESS_MS = 500;
 interface Job {
   readonly input: AnalysisInput;
   readonly ceiling: number;
-  readonly roots: boolean;
   readonly onUpdate: (evaluation: KomugiEvaluation) => void;
   readonly settle: (result: AnalysisResult) => void;
 }
@@ -92,13 +88,13 @@ const reader = (position: KomugiPosition) => {
       .slice(0, BEST_MOVES)
       .map(({ action, visits, wdlMean }) => ({ moves: moves(action), chances: visits > 0 ? chances(wdlMean) : null }))
       .filter((judged) => judged.moves.length > 0);
-  const roots = (stats: readonly RootMoveStat[]): readonly RootValue[] =>
-    stats.map(({ action, visits, wdlMean }) => ({ action, visits, chances: chances(wdlMean) }));
-  return { chances, line, moves, best, roots };
+  // The engine ranks the root moves as it picks the one to play: its first is its choice.
+  const value = (rootWdl: Wdl, stats: readonly RootMoveStat[]): Chances => {
+    const chosen = stats[0];
+    return chances(chosen && chosen.visits > 0 ? chosen.wdlMean : rootWdl);
+  };
+  return { chances, line, moves, best, value };
 };
-
-/** As many root moves as a search can have: every one of them. */
-const ALL_ROOTS = 1000;
 
 /**
  * Judges one position at a time: asking for another one drops the search under way, which ends on its own instead of
@@ -119,15 +115,12 @@ export class KomugiAnalyst {
     this.#options = options;
   }
 
-  /**
-   * Judges a position with up to `ceiling` simulations; `onUpdate` hears each step, the last one included. With `roots`,
-   * the last step also says what the search found of every move from the position.
-   */
-  analyse(input: AnalysisInput, ceiling: number, onUpdate: (evaluation: KomugiEvaluation) => void, roots = false): Promise<AnalysisResult> {
+  /** Judges a position with up to `ceiling` simulations; `onUpdate` hears each step, the last one included. */
+  analyse(input: AnalysisInput, ceiling: number, onUpdate: (evaluation: KomugiEvaluation) => void): Promise<AnalysisResult> {
     this.stop();
     if (this.#disposed) return Promise.resolve('cancelled');
     return new Promise((resolve) => {
-      this.#job = { input, ceiling, roots, onUpdate, settle: resolve };
+      this.#job = { input, ceiling, onUpdate, settle: resolve };
       void this.#run();
     });
   }
@@ -188,14 +181,14 @@ export class KomugiAnalyst {
       let line: readonly Move[] = [];
       const onProgress = ({ rootWdl, playouts, pv, topMoves = [] }: WorkerProgressEvent) => {
         line = read.line(pv);
-        job.onUpdate({ chances: read.chances(rootWdl), playouts, line, best: read.best(topMoves) });
+        job.onUpdate({ chances: read.chances(rootWdl), value: read.value(rootWdl, topMoves), playouts, line, best: read.best(topMoves) });
       };
       this.#searching = { job, onProgress };
       const result = await client.analyze({
         ...search,
         rules: KOMUGI_RULES,
         batch: ready.info.batch,
-        topN: job.roots ? ALL_ROOTS : BEST_MOVES,
+        topN: BEST_MOVES,
         nodeCeiling: job.ceiling,
         progressEveryMs: PROGRESS_MS,
       });
@@ -209,10 +202,10 @@ export class KomugiAnalyst {
       const follows = chosen.length > 0 && chosen.every((move, index) => JSON.stringify(line[index]) === JSON.stringify(move));
       job.onUpdate({
         chances: read.chances(stats.rootWdl),
+        value: read.value(stats.rootWdl, topMoves),
         playouts: stats.playouts,
         line: follows ? line : chosen,
         best: read.best(topMoves),
-        ...(job.roots ? { roots: read.roots(topMoves) } : {}),
       });
       return 'done';
     } catch (error) {

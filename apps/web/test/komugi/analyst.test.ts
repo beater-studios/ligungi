@@ -97,6 +97,8 @@ describe('the analyst', () => {
     expect(heard).toHaveLength(1);
     expect(heard[0]).toEqual({
       chances: { white: 0.3, draw: 0.2, black: 0.5 },
+      // The position's value is that of the move Komugi chooses, not the mean over every move it tried.
+      value: { white: 0.2, draw: 0.2, black: 0.6 },
       playouts: 100,
       line: [marshal(5, 1)],
       best: [
@@ -107,9 +109,20 @@ describe('the analyst', () => {
     });
     expect(whiteScore(heard[0]!.chances)).toBeCloseTo(0.4);
 
-    reply(worker, search, 'D:marshal@1-5', [0.4, 0.2, 0.4]);
+    reply(
+      worker,
+      search,
+      'D:marshal@1-5',
+      [0.4, 0.2, 0.4],
+      [judged(fen, 'D:marshal@1-5', 300, [0.7, 0.1, 0.2]), judged(fen, 'D:marshal@1-4', 90, [0.5, 0.3, 0.2])],
+    );
     expect(await result).toBe('done');
-    expect(heard.at(-1)).toMatchObject({ playouts: 400, line: [marshal(5, 1)], chances: { white: 0.4, draw: 0.2, black: 0.4 } });
+    expect(heard.at(-1)).toMatchObject({
+      playouts: 400,
+      line: [marshal(5, 1)],
+      chances: { white: 0.4, draw: 0.2, black: 0.4 },
+      value: { white: 0.2, draw: 0.1, black: 0.7 },
+    });
   });
 
   it('drops the search under way for another position without losing its worker', async () => {

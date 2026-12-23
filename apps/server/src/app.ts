@@ -105,7 +105,8 @@ const ENGINE_WORKER_PATH = /^\/(?:assets\/engine\.worker-[\w-]+\.js|komugi\/ort-
 const contentSecurityPolicy = (analytics: boolean, embedded = false, https = false, engine = false): string =>
   [
     "default-src 'self'",
-    // The engine's 'wasm-unsafe-eval' lets onnxruntime-web compile its WebAssembly; it allows no JavaScript eval.
+    // The engine's 'wasm-unsafe-eval' lets onnxruntime-web and Komugi's mate solver compile their WebAssembly; it allows
+    // no JavaScript eval.
     `script-src 'self'${engine ? " 'wasm-unsafe-eval'" : ''}${analytics ? ` ${ANALYTICS_SCRIPT}` : ''}`,
     `connect-src 'self'${analytics ? ` ${ANALYTICS_REPORT}` : ''}`,
     // Inside Discord the call's people show with their Discord avatars.

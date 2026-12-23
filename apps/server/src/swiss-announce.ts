@@ -1,14 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { SWISS, type UserRef } from '@ligungi/protocol';
+import { SWISS, formatTimeControl, type UserRef } from '@ligungi/protocol';
 import type { ArenaMessage } from './arena-announce.ts';
 import type { SwissEvent } from './swiss.ts';
 
 const ORDINALS = ['1st', '2nd', '3rd'];
-
-/** The Swiss's clock, as the announcements say it: "15+10". */
-const clock = `${SWISS.timeControl.initial / 60}+${SWISS.timeControl.increment}`;
 
 /** Discord shows `<t:…:F>` in each reader's own time zone and language. */
 const when = (at: number, style: 'F' | 't' = 'F') => `<t:${Math.floor(at / 1000)}:${style}>`;
@@ -34,7 +31,7 @@ export const swissMessage = (event: SwissEvent, origin: string, roleId: string |
       const ping = roleId ? `<@&${roleId}> ` : '';
       const joined = event.joined === 1 ? '1 player is in so far' : `${event.joined} players are in so far`;
       return {
-        content: `${ping}The Swiss tournament starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · ${clock} · ${SWISS.rounds} rounds · rated. Join before the start: every round pairs everyone, so be there for all ${SWISS.rounds}. ${joined}.\nJoin: ${link}`,
+        content: `${ping}The Swiss tournament starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · ${formatTimeControl(event.timeControl)} · ${SWISS.rounds} rounds · rated. Join before the start: every round pairs everyone, so be there for all ${SWISS.rounds}. ${joined}.\nJoin: ${link}`,
         roles: roleId ? [roleId] : [],
         users,
       };

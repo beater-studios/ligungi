@@ -1,19 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ARENA, nextArenaStart, nextSwissStart, type ArenaList, type ArenaView } from '@ligungi/protocol';
+import { ARENA, nextArenaStart, nextSwissStart, tournamentClock, type ArenaList, type ArenaView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaName, arenaPerks, arenaTime, countdown, useNow } from '../../arena/arena.ts';
 import { Trophy } from '../../arena/Trophy.tsx';
 import { api } from '../../core/api.ts';
 import { speedText, useT } from '../../i18n/index.ts';
+import { swissNext } from '../../swiss/swiss.ts';
 
 /** How often the home page asks again, so the box turns from "next" to "in progress" on its own. */
 const REFRESH_MS = 60_000;
 
 /**
  * The weekly Arena on the home page: when the next one starts, or that one is running, with a button to it; below, one
- * line with the next Swiss tournament, worked out from its schedule.
+ * line with the next Swiss tournament and its clock, worked out from its schedule.
  */
 export const NextArena = () => {
   const t = useT();
@@ -61,7 +62,7 @@ export const NextArena = () => {
       <p class={`ligungi-home__arena-meta${lines ? ` ${lines}` : ''}`}>
         {[
           t.modes[arena?.mode ?? ARENA.mode],
-          speedText(t, { timeControl: arena?.timeControl ?? ARENA.timeControl, daysPerMove: null }),
+          speedText(t, { timeControl: arena?.timeControl ?? tournamentClock('arena', startsAt), daysPerMove: null }),
           a.minutes(arena?.durationMinutes ?? ARENA.durationMinutes),
           t.rated,
           a.homeJoined(joined),
@@ -72,7 +73,7 @@ export const NextArena = () => {
         {running ? a.enterNow : arena?.you?.joined ? a.open : a.join}
       </a>
       <p class={`ligungi-home__swiss${lines ? ` ${lines}` : ''}`}>
-        <a href="/swiss">{t.swiss.homeNext(arenaTime(t, nextSwissStart(now)))}</a>
+        <a href="/swiss">{swissNext(t, nextSwissStart(now))}</a>
       </p>
     </section>
   );

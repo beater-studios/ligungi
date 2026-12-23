@@ -2,7 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { SWISS, type GameView, type NoticeView, type ServerMessage, type SwissList, type SwissView } from '@ligungi/protocol';
+import {
+  SWISS,
+  TOURNAMENT_CLOCKS,
+  tournamentClock,
+  type GameView,
+  type NoticeView,
+  type ServerMessage,
+  type SwissList,
+  type SwissView,
+  type TimeControl,
+} from '@ligungi/protocol';
 import { dueColor, pairSwiss, rankSwiss, swissColors, type SwissBoard, type SwissCandidate } from '../src/swiss.ts';
 import { swissMessage } from '../src/swiss-announce.ts';
 import { firstMove, signup, useServer, type Client } from './helpers.ts';
@@ -151,10 +161,14 @@ describe('swiss standings', () => {
 describe('swiss announcements', () => {
   it('pings the role an hour before, and names the podium', () => {
     const linked = (id: string) => (id === 'u1' ? '111' : null);
-    const soon = swissMessage({ kind: 'soon', swiss: 'abc', startsAt: 1_800_000_000_000, joined: 1 }, 'https://ligungi.org', '999', linked);
+    const soonAt = (timeControl: TimeControl) =>
+      swissMessage({ kind: 'soon', swiss: 'abc', startsAt: 1_800_000_000_000, timeControl, joined: 1 }, 'https://ligungi.org', '999', linked);
+    const soon = soonAt(TOURNAMENT_CLOCKS.slow);
     expect(soon.content).toContain('<@&999>');
     expect(soon.content).toContain('<t:1800000000:t>');
+    // The clock stored with that Swiss.
     expect(soon.content).toContain('Advanced · 15+10 · 4 rounds · rated.');
+    expect(soonAt(TOURNAMENT_CLOCKS.fast).content).toContain('Advanced · 10+5 · 4 rounds · rated.');
     expect(soon.content).toContain('1 player is in so far');
     expect(soon.content).toContain('https://ligungi.org/swiss/abc');
     expect(soon.roles).toEqual(['999']);
@@ -222,7 +236,7 @@ describe('swiss tournament', () => {
   };
 
   it('takes a game nobody showed up for as lost by both, and withdraws them both', async () => {
-    let clock = Date.UTC(2027, 0, 6, 22);
+    let clock = Date.UTC(2027, 0, 10, 18);
     const server = await start({ now: () => clock });
     const { swiss, games } = server.app;
     const id = swiss.create(clock);
@@ -246,7 +260,7 @@ describe('swiss tournament', () => {
   });
 
   it('cancels after the grace without enough players, and gives the engines back', async () => {
-    let clock = Date.UTC(2027, 0, 6, 22);
+    let clock = Date.UTC(2027, 0, 10, 18);
     const { app } = await start({ now: () => clock });
     const id = app.swiss.create(clock);
     await joinAll(id, ['few1', 'few2', 'few3']);
@@ -263,7 +277,7 @@ describe('swiss tournament', () => {
   });
 
   it('runs a whole tournament: join, rounds after the break, a forfeit, a bye, the end, standings and notices', async () => {
-    const startsAt = Date.UTC(2027, 0, 6, 22);
+    const startsAt = Date.UTC(2027, 0, 10, 18);
     let clock = startsAt - 2 * 60 * 60_000;
     const server = await start({ now: () => clock });
     const { swiss, games } = server.app;
@@ -407,11 +421,11 @@ describe('swiss tournament', () => {
   });
 
   it('keeps a deleted account in a Swiss that started, and drops it from one not started yet', async () => {
-    let clock = Date.UTC(2027, 0, 6, 22);
+    let clock = Date.UTC(2027, 0, 10, 18);
     const server = await start({ now: () => clock });
     const { swiss } = server.app;
     const id = swiss.create(clock);
-    const next = swiss.create(clock + 14 * 86_400_000);
+    const next = swiss.create(clock + 7 * 86_400_000);
     const players = await joinAll(id, ['del1', 'del2', 'del3', 'del4']);
     expect((await players[0]!.request('POST', `/api/swiss/${next}/join`)).status).toBe(200);
     const redirects = players.map((c) => redirect(c));
@@ -438,5 +452,52 @@ describe('swiss tournament', () => {
     const round2 = swiss.view(id, null)!;
     expect(round2.round).toBe(2);
     expect(round2.pairings[1]!.flatMap((p) => [p.white.deleted, p.black?.deleted])).not.toContain(true);
+  });
+
+  it('creates the next Swiss on its own, every Sunday, with the clock the Arena of the day before does not play', async () => {
+    let clock = Date.UTC(2026, 11, 22, 12);
+    const server = await start({ now: () => clock, arenas: true });
+    const first = server.app.swiss.list(null).current!;
+    expect(first.startsAt).toBe(Date.UTC(2027, 0, 10, 18));
+    expect(first.timeControl).toEqual(TOURNAMENT_CLOCKS.slow);
+    expect(first.rounds).toBe(SWISS.rounds);
+    // Once that one is over, the next Sunday's takes the other clock.
+    server.app.db.prepare(`update swiss set status = 'canceled', finished_at = ? where id = ?`).run(clock, first.id);
+    clock = Date.UTC(2027, 0, 11, 12);
+    server.app.swiss.tick();
+    const second = server.app.swiss.list(null).current!;
+    expect(second.startsAt).toBe(Date.UTC(2027, 0, 17, 18));
+    expect(second.timeControl).toEqual(TOURNAMENT_CLOCKS.fast);
+  });
+
+  it('moves the scheduled Swiss to the weekly start, clock and rounds, keeping who joined', async () => {
+    const clock = Date.UTC(2026, 11, 22, 12);
+    const server = await start({ now: () => clock, arenas: true });
+    const { db, swiss } = server.app;
+    const id = swiss.list(null).current!.id;
+    const c = client();
+    await signup(c, 'early1');
+    expect((await c.request('POST', `/api/swiss/${id}/join`)).status).toBe(200);
+    // Stored by an older schedule: a Wednesday at 22:00 UTC, another clock and rounds, already announced.
+    db.prepare('update swiss set starts_at = ?, clock_initial = 300, clock_increment = 3, rounds = 5, announced = 1, reminded = 1 where id = ?').run(
+      Date.UTC(2027, 0, 6, 22),
+      id,
+    );
+    swiss.tick();
+    const view = swiss.list(null).current!;
+    expect(view.id).toBe(id);
+    expect(view.startsAt).toBe(Date.UTC(2027, 0, 10, 18));
+    expect(view.timeControl).toEqual(tournamentClock('swiss', view.startsAt));
+    expect(view.rounds).toBe(SWISS.rounds);
+    expect(view.standings).toHaveLength(1);
+    // Moved to a new start, it is reminded and announced again.
+    expect(db.prepare('select announced, reminded from swiss where id = ?').get(id)).toEqual({ announced: 0, reminded: 0 });
+    // One on the schedule stays where it is and only takes the clock of its own weekend.
+    db.prepare('update swiss set starts_at = ?, clock_initial = 900, clock_increment = 10 where id = ?').run(Date.UTC(2027, 0, 17, 18), id);
+    swiss.tick();
+    const later = swiss.list(null).current!;
+    expect(later.startsAt).toBe(Date.UTC(2027, 0, 17, 18));
+    expect(later.timeControl).toEqual(TOURNAMENT_CLOCKS.fast);
+    expect(swiss.list(null).recent).toHaveLength(0);
   });
 });

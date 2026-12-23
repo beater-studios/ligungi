@@ -36,7 +36,7 @@ They are kyu and dan ranks, as in Go and shogi: one for each 100 points of ratin
 
 ## Are there tournaments?
 
-Yes: the [Weekly Arena](/arena), every Saturday at 18:00 UTC, 3 hours in the Advanced mode at 10+5, rated. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. Reminders and results are posted on our [Discord server](discord).
+Yes, two every weekend, both in the Advanced mode and rated, with the clocks taking turns: when the Saturday Arena is 10+5 the Sunday Swiss is 15+10, and the next weekend the other way round. The [Weekly Arena](/arena), every Saturday at 18:00 UTC, lasts 3 hours. Join anytime and play as many games as you can: when a game ends, you are paired again with someone near you in the standings. A win is worth 2 points (4 after two wins in a row) and a draw 1, and going berserk before your first move (half your clock) gives one more point for a win. Trophies go on your profile, and each season's champion takes the season trophy. The [Swiss tournament](/swiss), every Sunday at 18:00 UTC, has 4 rounds: join before the start, and every round pairs everyone still in by score, never against the same opponent twice. Reminders and results of both are posted on our [Discord server](discord).
 
 ## Can I show my games on a stream?
 

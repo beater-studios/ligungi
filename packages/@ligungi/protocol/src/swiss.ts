@@ -3,18 +3,21 @@
 
 import type { Color, Mode } from '@ligungi/engine';
 import type { TimeControl } from './time.ts';
+import { nextWeeklyStart } from './tournaments.ts';
 import type { UserRef } from './users.ts';
 
 /**
- * The Swiss tournament: every two weeks, on Wednesday at 22:00 UTC, in the Advanced mode at 15+10, rated, 4 rounds. Each
- * round pairs every player still in it, by score, never against the same opponent twice (as lichess's Swiss).
+ * The Swiss tournament: every Sunday at 18:00 UTC, in the Advanced mode, rated, 4 rounds, its clock taking turns with the
+ * Saturday Arena's (`tournamentClock`). Each round pairs every player still in it, by score, never against the same
+ * opponent twice (as lichess's Swiss).
  */
 export const SWISS = {
   mode: 'advanced' as Mode,
-  timeControl: { initial: 900, increment: 10 } as TimeControl,
   rounds: 4,
-  /** Days between two Swiss tournaments, from `firstStart`. */
-  intervalDays: 14,
+  /** Day of the week (0 = Sunday, UTC) and time (UTC) of the weekly start. */
+  weekday: 0,
+  hour: 18,
+  minute: 0,
   /** Players needed at the start; with fewer, the Swiss waits `startGraceMinutes` and is then canceled. */
   minPlayers: 4,
   startGraceMinutes: 10,
@@ -31,22 +34,16 @@ export const SWISS = {
   /** From this long before the start, no new game starts against an engine that could help in it (see `EngineRest`). */
   engineRestMinutes: 10,
   /**
-   * How long a Swiss can last, for the engine rest worked out without a connection: 4 rounds of a 15+10 game, about 50
-   * minutes each with the draft, and the breaks, with room to spare.
+   * How long a Swiss can last, for the engine rest worked out without a connection, whatever its clock: 4 rounds of a
+   * 15+10 game (which rarely lasts more than 70 minutes with the draft, so up to 80 each) and the breaks.
    */
-  lastsMinutes: 300,
-  /** The first Swiss, a Wednesday: none is scheduled before it. */
-  firstStart: Date.UTC(2027, 0, 6, 22, 0),
+  lastsMinutes: 330,
+  /** The first Swiss, a Sunday: none is scheduled before it. */
+  firstStart: Date.UTC(2027, 0, 10, 18, 0),
 } as const;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The first start strictly after `after` (epoch ms), every `SWISS.intervalDays` from `SWISS.firstStart`, never before it. */
-export const nextSwissStart = (after: number): number => {
-  if (after < SWISS.firstStart) return SWISS.firstStart;
-  const period = SWISS.intervalDays * DAY_MS;
-  return SWISS.firstStart + (Math.floor((after - SWISS.firstStart) / period) + 1) * period;
-};
+/** The first weekly start strictly after `after` (epoch ms), never before `SWISS.firstStart`. */
+export const nextSwissStart = (after: number): number => nextWeeklyStart(SWISS, after);
 
 export const SWISS_STATUSES = ['created', 'started', 'finished', 'canceled'] as const;
 export type SwissStatus = (typeof SWISS_STATUSES)[number];

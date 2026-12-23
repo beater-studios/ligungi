@@ -1,11 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { SwissList, SwissPairing, SwissView } from '@ligungi/protocol';
+import { tournamentClock, type SwissList, type SwissPairing, type SwissView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
+import { arenaTime } from '../arena/arena.ts';
 import { api } from '../core/api.ts';
 import { socket } from '../core/socket.ts';
-import type { Messages } from '../i18n/index.ts';
+import { speedText, type Messages } from '../i18n/index.ts';
+
+/** The Swiss starting at `startsAt`, in a line with its clock: "Next Swiss tournament: Sunday, 10 Jan, 15:00 · 15+10". */
+export const swissNext = (t: Messages, startsAt: number): string =>
+  `${t.swiss.homeNext(arenaTime(t, startsAt))} · ${speedText(t, { timeControl: tournamentClock('swiss', startsAt), daysPerMove: null })}`;
 
 /** Points and tiebreaks may be halves, and Sonneborn-Berger quarters: "2.5" or "2,5", as the reader's language writes them. */
 export const swissNumber = (t: Messages, value: number): string => new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 }).format(value);

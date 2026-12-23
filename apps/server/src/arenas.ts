@@ -19,6 +19,7 @@ import {
   seasonCounted,
   seasonRange,
   toCountry,
+  tournamentClock,
   type ArenaList,
   type ArenaPairingWait,
   type ArenaPlayerLook,
@@ -28,6 +29,7 @@ import {
   type ArenaSummary,
   type ArenaTiebreak,
   type ArenaView,
+  type TimeControl,
   type EngineRest,
   type ErrorCode,
   type NoticeKind,
@@ -116,7 +118,7 @@ interface PairingRow {
 
 /** What the Discord channel hears about: the reminder before, the start, the result and a cancellation. */
 export type ArenaEvent =
-  | { readonly kind: 'soon'; readonly arena: string; readonly startsAt: number; readonly joined: number }
+  | { readonly kind: 'soon'; readonly arena: string; readonly startsAt: number; readonly timeControl: TimeControl; readonly joined: number }
   | { readonly kind: 'started'; readonly arena: string; readonly joined: number }
   | {
       readonly kind: 'finished';
@@ -348,6 +350,7 @@ export class Arenas {
   create(startsAt: number, durationMinutes: number = ARENA.durationMinutes): string {
     let id = randomId(8);
     while (this.#row(id)) id = randomId(8);
+    const { initial, increment } = tournamentClock('arena', startsAt);
     this.#db
       .prepare(
         `insert into arenas (id, status, mode, clock_initial, clock_increment, duration, min_players, starts_at, season, created_at)
@@ -356,8 +359,8 @@ export class Arenas {
       .run(
         id,
         ARENA.mode,
-        ARENA.timeControl.initial,
-        ARENA.timeControl.increment,
+        initial,
+        increment,
         durationMinutes,
         arenaMinPlayers(startsAt, ARENA.minPlayers),
         startsAt,
@@ -694,14 +697,16 @@ export class Arenas {
   }
 
   #ensureUpcoming(now: number): void {
-    // A new weekly clock or length also applies to the Arena already scheduled, keeping the players who joined it.
-    const { initial, increment } = ARENA.timeControl;
-    this.#db
-      .prepare(
-        `update arenas set clock_initial = ?, clock_increment = ?, duration = ?
-         where status = 'created' and (clock_initial != ? or clock_increment != ? or duration != ?)`,
-      )
-      .run(initial, increment, ARENA.durationMinutes, initial, increment, ARENA.durationMinutes);
+    // A change of the weekly clocks or length also applies to the Arena already scheduled, keeping the players who joined it.
+    const scheduled = this.#db.prepare(`select id, starts_at from arenas where status = 'created'`).all() as Array<{ id: string; starts_at: number }>;
+    const update = this.#db.prepare(
+      `update arenas set clock_initial = ?, clock_increment = ?, duration = ?
+       where id = ? and (clock_initial != ? or clock_increment != ? or duration != ?)`,
+    );
+    for (const { id, starts_at } of scheduled) {
+      const { initial, increment } = tournamentClock('arena', starts_at);
+      update.run(initial, increment, ARENA.durationMinutes, id, initial, increment, ARENA.durationMinutes);
+    }
     const open = this.#db.prepare(`select 1 from arenas where status in ('created', 'started')`).get();
     if (!open) this.create(nextArenaStart(now));
   }
@@ -721,7 +726,14 @@ export class Arenas {
   #beforeStart(row: ArenaRow, now: number): void {
     if (!row.announced && now >= row.starts_at - ARENA.announceMinutes * MINUTE) {
       this.#db.prepare('update arenas set announced = 1 where id = ?').run(row.id);
-      if (now < row.starts_at) this.#options.announce({ kind: 'soon', arena: row.id, startsAt: row.starts_at, joined: this.#joined(row.id) });
+      if (now < row.starts_at)
+        this.#options.announce({
+          kind: 'soon',
+          arena: row.id,
+          startsAt: row.starts_at,
+          timeControl: { initial: row.clock_initial, increment: row.clock_increment },
+          joined: this.#joined(row.id),
+        });
     }
     if (!row.reminded && now >= row.starts_at - ARENA.reminderMinutes * MINUTE) {
       this.#db.prepare('update arenas set reminded = 1 where id = ?').run(row.id);

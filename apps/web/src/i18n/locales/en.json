@@ -926,7 +926,7 @@
       "4": "Searches deeper, up to 1 s.",
       "5": "Thinks up to 3 s per move."
     },
-    "clockHelp": "Only your clock runs: the computer takes its usual time. Good practice for the Arena's 10+5.",
+    "clockHelp": "Only your clock runs: the computer takes its usual time. Good practice for the tournaments' 10+5 and 15+10.",
     "start": "Start",
     "bot": "Computer · level {level}",
     "opponent": "Opponent",
@@ -3311,11 +3311,11 @@
       },
       "arena": {
         "title": "Weekly Arena · ligungi",
-        "description": "Every Saturday at 18:00 UTC: a 3-hour Gungi tournament on ligungi, Advanced mode at 10+5, rated. Join anytime and play as many games as you can."
+        "description": "Every Saturday at 18:00 UTC: a 3-hour Gungi tournament on ligungi, Advanced mode, rated, at 10+5 or 15+10, a different clock each week. Join anytime and play as many games as you can."
       },
       "swiss": {
         "title": "Swiss tournament · ligungi",
-        "description": "Every other Wednesday at 22:00 UTC: a Gungi Swiss tournament on ligungi, 4 rounds of Advanced at 15+10, rated. Everyone plays every round, never against the same opponent twice."
+        "description": "Every Sunday at 18:00 UTC: a Gungi Swiss tournament on ligungi, 4 rounds of Advanced, rated, at 15+10 or 10+5, taking turns with the Saturday Arena. Everyone plays every round, never against the same opponent twice."
       },
       "sheet": {
         "title": "Gungi quick reference to print (official rules) · ligungi",
@@ -3419,7 +3419,7 @@
     "minutes": "{n} minutes",
     "seasonZero": "Season 0",
     "howTitle": "How it works",
-    "how": "Join anytime. When a game ends, you're paired with someone free near you in the standings. If someone closer in score is finishing a game, you may wait a few seconds for them, and you don't play the same opponent twice in a row while others are still playing.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nTies on points go to the games between the tied players (if they all met), then more wins, then the points their opponents scored in the Arena, then who got there first.\nKomugi and the computer from set-up positions are off for everyone from 10 minutes before the start, when no new game begins, until the last game ends.\nPairings close 15 minutes before the end. Games still running at the end still count: the final standings come once they are over.",
+    "how": "Every Saturday at 18:00 UTC, for 3 hours: Advanced, rated. The clock changes each week, 10+5 one Saturday and 15+10 the next, and the Sunday Swiss plays the other one.\nJoin anytime. When a game ends, you're paired with someone free near you in the standings. If someone closer in score is finishing a game, you may wait a few seconds for them, and you don't play the same opponent twice in a row while others are still playing.\nA win is worth 2 points, a draw 1, a loss 0. After two wins in a row, each win counts double.\nBefore your first move you may go berserk: half your clock and no increment, for one more point if you win, once the game lasts at least 7 moves after the draft.\nLeaving the page pauses you. Come back whenever you like.\nTies on points go to the games between the tied players (if they all met), then more wins, then the points their opponents scored in the Arena, then who got there first.\nKomugi and the computer from set-up positions are off for everyone from 10 minutes before the start, when no new game begins, until the last game ends.\nPairings close 15 minutes before the end. Games still running at the end still count: the final standings come once they are over.",
     "timezone": "Times in your time zone ({zone}).",
     "playersTitle": "Players ({count})",
     "standings": "Standings",
@@ -3589,7 +3589,7 @@
     "back": "Back to the Swiss",
     "homeNext": "Next Swiss tournament: {date}",
     "howTitle": "How it works",
-    "how": "Every other Wednesday at 22:00 UTC: Advanced at 15+10, rated, in 4 rounds.\nJoin before the start. Each round pairs everyone still in, by score, and you never meet the same opponent twice. You don't need to stay on the page: each round takes you to your game and notifies you.\nA win is worth 1 point, a draw a half, a loss 0. With an odd number of players, one gets the bye: a full point without a game, at most once each.\nYou have 3 minutes to make your first move, or the game is lost by forfeit and you are withdrawn from the tournament. If neither player shows up, both lose.\nEach round starts 2 minutes after the last game of the round before ends. You may withdraw at any time: your results stay, and you are not paired again.\nTies on points go to Buchholz (your opponents' points), then Sonneborn-Berger (the points of the opponents you beat, and half of those you drew), then wins, then the rating you joined with.\nKomugi and the computer from set-up positions are off for everyone from 10 minutes before the start until the last game ends."
+    "how": "Every Sunday at 18:00 UTC: Advanced, rated, in 4 rounds. The clock takes turns with the Arena's of the day before: 15+10 when the Arena was 10+5, and 10+5 when it was 15+10.\nJoin before the start. Each round pairs everyone still in, by score, and you never meet the same opponent twice. You don't need to stay on the page: each round takes you to your game and notifies you.\nA win is worth 1 point, a draw a half, a loss 0. With an odd number of players, one gets the bye: a full point without a game, at most once each.\nYou have 3 minutes to make your first move, or the game is lost by forfeit and you are withdrawn from the tournament. If neither player shows up, both lose.\nEach round starts 2 minutes after the last game of the round before ends. You may withdraw at any time: your results stay, and you are not paired again.\nTies on points go to Buchholz (your opponents' points), then Sonneborn-Berger (the points of the opponents you beat, and half of those you drew), then wins, then the rating you joined with.\nKomugi and the computer from set-up positions are off for everyone from 10 minutes before the start until the last game ends."
   },
   "scheduled": {
     "title": "Scheduled game",

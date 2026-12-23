@@ -53,7 +53,8 @@ export const TIME_PRESETS: readonly TimeControl[] = [
 /**
  * The preset suggested for each mode, highlighted in quick pairing and set when creating a game, so the few players
  * looking for a game of a mode end up on the same seeks. 10+5 for every mode: the clock most games on the site were
- * played with, in every mode, and the weekly Arena's; 5 minutes runs out in the modes with a draft.
+ * played with, in every mode, and one of the two the weekend tournaments take in turn; 5 minutes runs out in the modes
+ * with a draft.
  */
 export const SUGGESTED_TIME: Readonly<Record<Mode, TimeControl>> = {
   intro: { initial: 600, increment: 5 },

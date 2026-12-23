@@ -217,16 +217,24 @@ describe('the rest without a connection', () => {
     expect(offlineRest(STARTS_AT - 11 * 60_000, UNTOLD)).toBeNull();
     expect(offlineRest(STARTS_AT - 9 * 60_000, UNTOLD)).toEqual({ stage: 'soon', kind: 'arena', id: null, startsAt: STARTS_AT });
     expect(offlineRest(STARTS_AT, UNTOLD)).toEqual({ stage: 'on', kind: 'arena', id: null, startsAt: STARTS_AT });
-    expect(offlineRest(STARTS_AT + 3.9 * HOUR, UNTOLD)?.stage).toBe('on');
-    expect(offlineRest(STARTS_AT + 4 * HOUR, UNTOLD)).toBeNull();
+    // 3 hours of play and up to 90 minutes for the games still running at the end.
+    expect(offlineRest(STARTS_AT + 4.4 * HOUR, UNTOLD)?.stage).toBe('on');
+    expect(offlineRest(STARTS_AT + 4.5 * HOUR, UNTOLD)).toBeNull();
   });
 
-  it('follows the Swiss schedule too, every other Wednesday', () => {
+  it('follows the Swiss schedule too, every Sunday, the day after the Arena', () => {
     const swiss = SWISS.firstStart;
+    expect(swiss).toBe(Date.UTC(2027, 0, 10, 18));
     expect(offlineRest(swiss - 11 * 60_000, UNTOLD)).toBeNull();
     expect(offlineRest(swiss - 9 * 60_000, UNTOLD)).toEqual({ stage: 'soon', kind: 'swiss', id: null, startsAt: swiss });
     expect(offlineRest(swiss + HOUR, UNTOLD)).toEqual({ stage: 'on', kind: 'swiss', id: null, startsAt: swiss });
+    // 4 rounds of 15+10 and the breaks.
+    expect(offlineRest(swiss + 5.4 * HOUR, UNTOLD)?.stage).toBe('on');
     expect(offlineRest(swiss + SWISS.lastsMinutes * 60_000, UNTOLD)).toBeNull();
+    // The next Sunday's, and the Arena of the Saturday in between.
+    const week = 7 * 24 * HOUR;
+    expect(offlineRest(swiss + week + HOUR, UNTOLD)).toEqual({ stage: 'on', kind: 'swiss', id: null, startsAt: swiss + week });
+    expect(offlineRest(swiss + week - 23 * HOUR, UNTOLD)).toEqual({ stage: 'on', kind: 'arena', id: null, startsAt: swiss + week - 24 * HOUR });
     // The Swiss the server told of keeps its id.
     const told: EngineRest = { stage: 'soon', kind: 'swiss', id: 'swiss001', startsAt: swiss };
     expect(offlineRest(swiss + HOUR, { rest: told, at: swiss - 60_000 })).toEqual({ ...told, stage: 'on' });

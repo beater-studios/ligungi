@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARENA,
+  TOURNAMENT_CLOCKS,
   defaultEmblem,
+  tournamentClock,
   type AccountLook,
   type ArenaPlayerLook,
   type ArenaView,
@@ -12,6 +14,7 @@ import {
   type NoticeView,
   type PlayerArenas,
   type ServerMessage,
+  type TimeControl,
   type UserProfile,
 } from '@ligungi/protocol';
 import { pairCandidates, pairingWaits, rankArena, type RankingEntry } from '../src/arenas.ts';
@@ -159,11 +162,15 @@ describe('arena ties', () => {
 describe('arena announcements', () => {
   it('mentions linked players and the role, and names the others', () => {
     const linked = (id: string) => (id === 'u1' ? '111' : null);
-    const soon = arenaMessage({ kind: 'soon', arena: 'abc', startsAt: 1_800_000_000_000, joined: 5 }, 'https://ligungi.org', '999', linked);
+    const soonAt = (timeControl: TimeControl) =>
+      arenaMessage({ kind: 'soon', arena: 'abc', startsAt: 1_800_000_000_000, timeControl, joined: 5 }, 'https://ligungi.org', '999', linked);
+    const soon = soonAt(TOURNAMENT_CLOCKS.fast);
     expect(soon.content).toContain('<@&999>');
     expect(soon.content).toContain('<t:1800000000:t>');
     expect(soon.content).toContain('https://ligungi.org/arena/abc');
+    // The clock stored with that Arena.
     expect(soon.content).toContain('Advanced · 10+5 · 3 hours · rated.');
+    expect(soonAt(TOURNAMENT_CLOCKS.slow).content).toContain('Advanced · 15+10 · 3 hours · rated.');
     expect(soon.roles).toEqual(['999']);
     const done = arenaMessage(
       {
@@ -570,7 +577,7 @@ describe('weekly arena', () => {
     expect(views[0]!.canBerserk).toBe(true);
     white.send({ t: 'berserk', game: gameId });
     const after = await white.waitGame(gameId, (g) => g.berserk.white);
-    const half = (ARENA.timeControl.initial * 1000) / 2;
+    const half = (views[0]!.timeControl!.initial * 1000) / 2;
     expect(after.clock?.white).toBe(half);
     expect(after.canBerserk).toBe(false);
     // White moves; Black may still go berserk, but not once Black has moved.
@@ -723,6 +730,30 @@ describe('weekly arena', () => {
     const list = server.app.arenas.list(null);
     expect(list.current?.startsAt).toBe(Date.UTC(2026, 11, 5, 18, 0));
     expect(list.current?.season).toBe('S0');
+    expect(list.current?.timeControl).toEqual(TOURNAMENT_CLOCKS.fast);
+  });
+
+  it("creates each Arena with its week's clock: 10+5 until the rotation starts, then in turn with 15+10", async () => {
+    let clock = Date.UTC(2026, 11, 22, 12);
+    const server = await start({ now: () => clock, arenas: true });
+    const { arenas, db } = server.app;
+    const next = () => arenas.list(null).current!;
+    const expected: Array<[number, TimeControl]> = [
+      // The Christmas and New Year Arenas stay at 10+5.
+      [Date.UTC(2026, 11, 26, 18), TOURNAMENT_CLOCKS.fast],
+      [Date.UTC(2027, 0, 2, 18), TOURNAMENT_CLOCKS.fast],
+      // The first weekend of the rotation, then the second and the third.
+      [Date.UTC(2027, 0, 9, 18), TOURNAMENT_CLOCKS.fast],
+      [Date.UTC(2027, 0, 16, 18), TOURNAMENT_CLOCKS.slow],
+      [Date.UTC(2027, 0, 23, 18), TOURNAMENT_CLOCKS.fast],
+    ];
+    for (const [startsAt, timeControl] of expected) {
+      const arena = next();
+      expect([arena.startsAt, arena.timeControl]).toEqual([startsAt, timeControl]);
+      db.prepare(`update arenas set status = 'canceled', finished_at = ? where id = ?`).run(startsAt, arena.id);
+      clock = startsAt + 60_000;
+      arenas.tick();
+    }
   });
 
   it('moves the scheduled Arena to a new weekly clock and length, keeping who joined', async () => {
@@ -736,8 +767,12 @@ describe('weekly arena', () => {
     server.app.arenas.tick();
     const view = server.app.arenas.list(null).current!;
     expect(view.id).toBe(id);
-    expect(view.timeControl).toEqual(ARENA.timeControl);
+    expect(view.timeControl).toEqual(tournamentClock('arena', view.startsAt));
     expect(view.durationMinutes).toBe(ARENA.durationMinutes);
     expect(server.app.db.prepare('select count(*) as n from arena_players where arena_id = ?').get(id)).toEqual({ n: 1 });
+    // One that falls on a 15+10 week but was stored at 10+5 takes its week's clock.
+    server.app.db.prepare('update arenas set starts_at = ?, clock_initial = 600, clock_increment = 5 where id = ?').run(Date.UTC(2027, 0, 16, 18), id);
+    server.app.arenas.tick();
+    expect(server.app.arenas.list(null).current!.timeControl).toEqual(TOURNAMENT_CLOCKS.slow);
   });
 });

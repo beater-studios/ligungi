@@ -45,6 +45,7 @@ Images for listings outside the site are rendered to the git-ignored `/media` fo
 | `arena-post.svg` (Noto Sans from `../src/assets/font`, rendered from an HTML page that loads it) | `arena/arena-post-1080x1350.png` | 1080×1350 | Instagram post announcing the Weekly Arena |
 | `arena-wide.svg` (same) | `arena/arena-wide-1200x675.png` | 1200×675 | X post announcing the Weekly Arena |
 | `arena-event.svg` (same) | `arena/arena-event-1600x640.png` | 1600×640 | Cover of the recurring Weekly Arena event on Discord |
+| `swiss-event.svg` (same) | `arena/swiss-event-1600x640.png` | 1600×640 | Cover of the recurring Weekly Swiss event on Discord |
 
 The press kit (`/press`) serves PNG and JPEG files from `public/press`, rendered from these sources with Noto Sans loaded from `../src/assets/font` and the kanji from the system Mincho (as for the emojis), and listed in `src/pages/pressAssets.ts` (a test checks each file and its size). After changing a source, render it again, and keep `public/press/thumbs` (the same name, 480 wide, shown in the gallery) in step:
 

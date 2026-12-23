@@ -926,7 +926,7 @@
       "4": "Calcula mais fundo, até 1 s.",
       "5": "Pensa até 3 s por lance."
     },
-    "clockHelp": "Só o seu relógio corre: o computador leva o tempo de sempre. Bom treino para o 10+5 da Arena.",
+    "clockHelp": "Só o seu relógio corre: o computador leva o tempo de sempre. Bom treino para o 10+5 e o 15+10 dos torneios.",
     "start": "Começar",
     "bot": "Computador · nível {level}",
     "opponent": "Adversário",
@@ -3311,11 +3311,11 @@
       },
       "arena": {
         "title": "Arena semanal · ligungi",
-        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 3 horas no ligungi, modo Avançado em 10+5, ranqueado. Entre quando quiser e jogue quantas partidas conseguir."
+        "description": "Todo sábado às 18:00 UTC: um torneio de Gungi de 3 horas no ligungi, modo Avançado, ranqueado, em 10+5 ou 15+10, um relógio diferente a cada semana. Entre quando quiser e jogue quantas partidas conseguir."
       },
       "swiss": {
         "title": "Torneio suíço · ligungi",
-        "description": "Quarta-feira sim, quarta-feira não, às 22:00 UTC: um torneio suíço de Gungi no ligungi, 4 rodadas de Avançado em 15+10, valendo rating. Todo mundo joga todas as rodadas, nunca contra o mesmo adversário duas vezes."
+        "description": "Todo domingo às 18:00 UTC: um torneio suíço de Gungi no ligungi, 4 rodadas de Avançado, valendo rating, em 15+10 ou 10+5, alternando com a Arena de sábado. Todo mundo joga todas as rodadas, nunca contra o mesmo adversário duas vezes."
       },
       "sheet": {
         "title": "Guia rápido de Gungi para imprimir (regras oficiais) · ligungi",
@@ -3419,7 +3419,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Como funciona",
-    "how": "Entre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação. Se alguém com pontuação mais próxima estiver terminando uma partida, você pode esperar alguns segundos por essa pessoa, e não joga duas vezes seguidas contra o mesmo adversário enquanto outros ainda estão jogando.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nEmpate em pontos é decidido pelas partidas entre os empatados (se todos se enfrentaram), depois por mais vitórias, depois pelos pontos que os adversários fizeram na Arena e por fim por quem chegou antes à pontuação.\nO Komugi e o computador em posições montadas ficam desligados para todos: 10 minutos antes do início já não dá para começar partidas, e eles voltam quando a última partida termina.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que ainda estiverem em andamento no fim contam: a classificação final sai quando elas terminam.",
+    "how": "Todo sábado às 18:00 UTC, por 3 horas: Avançado, ranqueada. O relógio muda a cada semana, 10+5 num sábado e 15+10 no seguinte, e o suíço de domingo usa o outro.\nEntre a qualquer momento. Ao terminar uma partida, você é pareado com alguém livre perto de você na classificação. Se alguém com pontuação mais próxima estiver terminando uma partida, você pode esperar alguns segundos por essa pessoa, e não joga duas vezes seguidas contra o mesmo adversário enquanto outros ainda estão jogando.\nVitória vale 2 pontos, empate 1, derrota 0. Depois de duas vitórias seguidas, cada vitória vale o dobro.\nAntes do seu primeiro lance, dá para usar o berserk: metade do seu relógio e sem incremento, em troca de um ponto a mais se vencer, desde que a partida dure pelo menos 7 lances depois do draft.\nSair da página pausa você. Volte quando quiser.\nEmpate em pontos é decidido pelas partidas entre os empatados (se todos se enfrentaram), depois por mais vitórias, depois pelos pontos que os adversários fizeram na Arena e por fim por quem chegou antes à pontuação.\nO Komugi e o computador em posições montadas ficam desligados para todos: 10 minutos antes do início já não dá para começar partidas, e eles voltam quando a última partida termina.\nOs pareamentos fecham 15 minutos antes do fim. Partidas que ainda estiverem em andamento no fim contam: a classificação final sai quando elas terminam.",
     "timezone": "Horários no seu fuso ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Classificação",
@@ -3589,7 +3589,7 @@
     "back": "Voltar ao suíço",
     "homeNext": "Próximo torneio suíço: {date}",
     "howTitle": "Como funciona",
-    "how": "Quarta-feira sim, quarta-feira não, às 22:00 UTC: Avançado em 15+10, valendo rating, em 4 rodadas.\nEntre antes do início. Cada rodada pareia todo mundo que continua no torneio, pela pontuação, e você nunca enfrenta o mesmo adversário duas vezes. Não precisa ficar na página: cada rodada leva você à sua partida e avisa você.\nVitória vale 1 ponto, empate meio, derrota 0. Com um número ímpar de jogadores, um fica de folga: um ponto inteiro sem jogar, no máximo uma vez para cada um.\nVocê tem 3 minutos para fazer o primeiro lance; se não fizer, perde a partida por W.O. e sai do torneio. Se nenhum dos dois aparecer, os dois perdem.\nCada rodada começa 2 minutos depois que a última partida da rodada anterior termina. Você pode abandonar quando quiser: seus resultados ficam, e você não é mais pareado.\nEmpates em pontos vão para o Buchholz (os pontos dos seus adversários), depois o Sonneborn-Berger (os pontos dos adversários que você venceu, e metade dos que empataram com você), depois as vitórias, depois o rating com que você entrou.\nO Komugi e o computador a partir de posições montadas ficam desligados para todos desde 10 minutos antes do início até a última partida terminar."
+    "how": "Todo domingo às 18:00 UTC: Avançado, valendo rating, em 4 rodadas. O relógio alterna com o da Arena do dia anterior: 15+10 quando a Arena foi em 10+5, e 10+5 quando ela foi em 15+10.\nEntre antes do início. Cada rodada pareia todo mundo que continua no torneio, pela pontuação, e você nunca enfrenta o mesmo adversário duas vezes. Não precisa ficar na página: cada rodada leva você à sua partida e avisa você.\nVitória vale 1 ponto, empate meio, derrota 0. Com um número ímpar de jogadores, um fica de folga: um ponto inteiro sem jogar, no máximo uma vez para cada um.\nVocê tem 3 minutos para fazer o primeiro lance; se não fizer, perde a partida por W.O. e sai do torneio. Se nenhum dos dois aparecer, os dois perdem.\nCada rodada começa 2 minutos depois que a última partida da rodada anterior termina. Você pode abandonar quando quiser: seus resultados ficam, e você não é mais pareado.\nEmpates em pontos vão para o Buchholz (os pontos dos seus adversários), depois o Sonneborn-Berger (os pontos dos adversários que você venceu, e metade dos que empataram com você), depois as vitórias, depois o rating com que você entrou.\nO Komugi e o computador a partir de posições montadas ficam desligados para todos desde 10 minutos antes do início até a última partida terminar."
   },
   "scheduled": {
     "title": "Partida agendada",

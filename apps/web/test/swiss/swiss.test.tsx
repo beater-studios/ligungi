@@ -2,7 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ArenaList, ArenaView, SwissList, SwissPairing, SwissSheetEntry, SwissStanding, SwissView } from '@ligungi/protocol';
+import {
+  formatTimeControl,
+  nextSwissStart,
+  tournamentClock,
+  type ArenaList,
+  type ArenaView,
+  type SwissList,
+  type SwissPairing,
+  type SwissSheetEntry,
+  type SwissStanding,
+  type SwissView,
+} from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { failure } from '../support/server.ts';
@@ -229,7 +240,10 @@ describe('the Swiss tournament', () => {
     expect(find('.ligungi-swiss .ligungi-notice').textContent).toBe('Swiss tournament not found.');
     server.get('/api/swiss', { current: null, recent: [] } satisfies SwissList);
     await openSite('/swiss');
-    expect(find('.ligungi-swiss .ligungi-notice').textContent).toMatch(/^Next Swiss tournament: /);
+    expect(find('.ligungi-swiss .ligungi-notice').textContent).toMatch(/^Next Swiss tournament: .* · (10\+5|15\+10)$/);
+    expect(find('.ligungi-arena__how li').textContent).toMatch(
+      /^Every Sunday at 18:00 UTC: Advanced, rated, in 4 rounds\. The clock takes turns with the Arena's/,
+    );
   });
 
   it('is in the Play menu, and on the home page under the Arena', async () => {
@@ -257,6 +271,12 @@ describe('the Swiss tournament', () => {
     await openSite('/');
     await settle();
     expect(find('.ligungi-home__swiss a').getAttribute('href')).toBe('/swiss');
-    expect(find('.ligungi-home__swiss').textContent).toMatch(/^Next Swiss tournament: Wednesday/);
+    // Sunday at 18:00 UTC (in the reader's time zone), with the clock of that weekend's Swiss.
+    const next = nextSwissStart(Date.now());
+    expect(new Date(next).getUTCDay()).toBe(0);
+    const day = new Date(next).toLocaleString('en', { weekday: 'long' });
+    const text = find('.ligungi-home__swiss').textContent!;
+    expect(text.startsWith(`Next Swiss tournament: ${day}, `)).toBe(true);
+    expect(text.endsWith(` · ${formatTimeControl(tournamentClock('swiss', next))}`)).toBe(true);
   });
 });

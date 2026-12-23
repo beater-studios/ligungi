@@ -27,6 +27,7 @@ export * from './notices.ts';
 export * from './links.ts';
 export * from './discord.ts';
 export * from './ranks.ts';
+export * from './tournaments.ts';
 export * from './arena.ts';
 export * from './swiss.ts';
 export * from './push.ts';

@@ -65,6 +65,10 @@ describe('the Weekly Arena', () => {
     await openSite('/arena', { account: ALICE });
     expect(find('.ligungi-arena__title h1').textContent).toBe('Weekly Arena');
     expect(server.sent('sub')).toContainEqual({ t: 'sub', topic: 'arena:arena001' });
+    // How it works starts with the schedule and the clocks taking turns with the Swiss.
+    expect(find('.ligungi-arena__how li').textContent).toBe(
+      'Every Saturday at 18:00 UTC, for 3 hours: Advanced, rated. The clock changes each week, 10+5 one Saturday and 15+10 the next, and the Sunday Swiss plays the other one.',
+    );
 
     await click(button('Join'));
     expect(server.callsTo('/api/arena/arena001/join', 'POST')).toHaveLength(1);

@@ -7,6 +7,7 @@ import {
   nextSwissStart,
   SWISS,
   SWISS_RECENT,
+  tournamentClock,
   type EngineRest,
   type ErrorCode,
   type NoticeKind,
@@ -18,6 +19,7 @@ import {
   type SwissStatus,
   type SwissSummary,
   type SwissView,
+  type TimeControl,
   type UserRef,
 } from '@ligungi/protocol';
 import type { Db } from './db.ts';
@@ -83,7 +85,7 @@ interface PairingRow {
 
 /** What the Discord channel hears about: the reminder an hour before, the result and a cancellation. */
 export type SwissEvent =
-  | { readonly kind: 'soon'; readonly swiss: string; readonly startsAt: number; readonly joined: number }
+  | { readonly kind: 'soon'; readonly swiss: string; readonly startsAt: number; readonly timeControl: TimeControl; readonly joined: number }
   | {
       readonly kind: 'finished';
       readonly swiss: string;
@@ -299,12 +301,13 @@ export class SwissTournaments {
   create(startsAt: number, rounds: number = SWISS.rounds): string {
     let id = randomId(8);
     while (this.#row(id)) id = randomId(8);
+    const { initial, increment } = tournamentClock('swiss', startsAt);
     this.#db
       .prepare(
         `insert into swiss (id, status, mode, clock_initial, clock_increment, rounds, min_players, starts_at, created_at)
          values (?, 'created', ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, SWISS.mode, SWISS.timeControl.initial, SWISS.timeControl.increment, rounds, SWISS.minPlayers, startsAt, this.#options.now());
+      .run(id, SWISS.mode, initial, increment, rounds, SWISS.minPlayers, startsAt, this.#options.now());
     return id;
   }
 
@@ -402,12 +405,19 @@ export class SwissTournaments {
   }
 
   #ensureUpcoming(now: number): void {
-    const { initial, increment } = SWISS.timeControl;
-    this.#db
-      .prepare(
-        `update swiss set clock_initial = ?, clock_increment = ?, rounds = ? where status = 'created' and (clock_initial != ? or clock_increment != ? or rounds != ?)`,
-      )
-      .run(initial, increment, SWISS.rounds, initial, increment, SWISS.rounds);
+    // A change of the weekly start, clocks or rounds also applies to the Swiss already scheduled, keeping the players who
+    // joined it. One moved to a new start is reminded and announced again.
+    const scheduled = this.#db.prepare(`select id, starts_at from swiss where status = 'created'`).all() as Array<{ id: string; starts_at: number }>;
+    const move = this.#db.prepare(`update swiss set starts_at = ?, announced = 0, reminded = 0 where id = ?`);
+    const update = this.#db.prepare(
+      `update swiss set clock_initial = ?, clock_increment = ?, rounds = ? where id = ? and (clock_initial != ? or clock_increment != ? or rounds != ?)`,
+    );
+    for (const { id, starts_at } of scheduled) {
+      const startsAt = nextSwissStart(starts_at - 1) === starts_at ? starts_at : nextSwissStart(now);
+      if (startsAt !== starts_at) move.run(startsAt, id);
+      const { initial, increment } = tournamentClock('swiss', startsAt);
+      update.run(initial, increment, SWISS.rounds, id, initial, increment, SWISS.rounds);
+    }
     const open = this.#db.prepare(`select 1 from swiss where status in ('created', 'started')`).get();
     if (!open) this.create(nextSwissStart(now));
   }
@@ -439,7 +449,14 @@ export class SwissTournaments {
     const joined = () => this.#active(row.id).length;
     if (!row.announced && now >= row.starts_at - SWISS.announceMinutes * MINUTE) {
       this.#db.prepare('update swiss set announced = 1 where id = ?').run(row.id);
-      if (now < row.starts_at) this.#options.announce({ kind: 'soon', swiss: row.id, startsAt: row.starts_at, joined: joined() });
+      if (now < row.starts_at)
+        this.#options.announce({
+          kind: 'soon',
+          swiss: row.id,
+          startsAt: row.starts_at,
+          timeControl: { initial: row.clock_initial, increment: row.clock_increment },
+          joined: joined(),
+        });
     }
     if (!row.reminded && now >= row.starts_at - SWISS.reminderMinutes * MINUTE) {
       this.#db.prepare('update swiss set reminded = 1 where id = ?').run(row.id);

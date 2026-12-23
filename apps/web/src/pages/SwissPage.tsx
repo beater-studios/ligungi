@@ -10,7 +10,7 @@ import { useStore } from '../core/store.ts';
 import { formatDate, refName, speedText, useT, type Messages } from '../i18n/index.ts';
 import { RankTag } from '../players/Rank.tsx';
 import { UserName } from '../players/UserName.tsx';
-import { boardResult, swissNumber, useSwiss } from '../swiss/swiss.ts';
+import { boardResult, swissNext, swissNumber, useSwiss } from '../swiss/swiss.ts';
 
 const meta = (t: Messages, view: SwissView) =>
   [t.modes[view.mode], speedText(t, { timeControl: view.timeControl, daysPerMove: null }), t.rated, t.swiss.rounds(view.rounds)].join(' · ');
@@ -226,7 +226,7 @@ export const SwissPage = ({ id }: { id?: string }) => {
             <h1>{s.title}</h1>
           </div>
         </section>
-        <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : s.homeNext(arenaTime(t, nextSwissStart(now)))}</p>
+        <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(now))}</p>
         <How />
         {!id && <RecentList recent={recent} />}
       </main>

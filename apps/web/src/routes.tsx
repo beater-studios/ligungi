@@ -43,6 +43,7 @@ import { RankingPage } from './pages/RankingPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { StudiesPage } from './pages/StudiesPage.tsx';
 import { StudyPage } from './pages/StudyPage.tsx';
+import { ForgotPage, ResetPage, VerifyPage } from './pages/EmailPages.tsx';
 import { AccountPage } from './pages/AccountPage.tsx';
 import { AchievementsPage } from './pages/AchievementsPage.tsx';
 import { ModPage } from './pages/ModPage.tsx';
@@ -132,6 +133,9 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/holidays$/, render: () => <HolidayPage /> },
   { pattern: /^\/wrapped$/, render: () => <WrappedPage /> },
   { pattern: /^\/account$/, render: () => <AccountPage section="profile" /> },
+  { pattern: /^\/account\/forgot$/, render: () => <ForgotPage /> },
+  { pattern: /^\/account\/reset$/, render: () => <ResetPage /> },
+  { pattern: /^\/account\/verify$/, render: () => <VerifyPage /> },
   {
     pattern: /^\/account\/(privacy|security|data)$/,
     render: ([section]) => <AccountPage section={section === 'security' ? 'security' : section === 'data' ? 'data' : 'privacy'} />,

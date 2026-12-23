@@ -702,6 +702,27 @@ const MIGRATIONS = [
   create index swiss_pairings_game on swiss_pairings(game_id);
   alter table games add column swiss_id text;
   `,
+  // The account's email: `email` is the address in use (confirmed, or waiting for its first confirmation), `email_key`
+  // its comparison form, set only once confirmed, so one confirmed address belongs to one account. `email_at_signup`
+  // marks accounts that gave one at signup, held to it from the start. The links sent by email are stored only as the
+  // SHA-256 of their token.
+  `
+  alter table users add column email text;
+  alter table users add column email_key text;
+  alter table users add column email_verified_at integer;
+  alter table users add column email_at_signup integer not null default 0;
+  create unique index users_email_key on users(email_key) where email_key is not null;
+  create table email_tokens (
+    hash text primary key,
+    user_id text not null references users(id) on delete cascade,
+    purpose text not null,
+    email text not null,
+    created_at integer not null,
+    expires_at integer not null,
+    used_at integer
+  );
+  create index email_tokens_user on email_tokens(user_id, purpose);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

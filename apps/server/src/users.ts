@@ -169,6 +169,7 @@ export class Users {
       this.#db.prepare('delete from push_subscriptions where user_id = ?').run(userId);
       this.#db.prepare('delete from sessions where user_id = ?').run(userId);
       this.#db.prepare('delete from recovery_codes where user_id = ?').run(userId);
+      this.#db.prepare('delete from email_tokens where user_id = ?').run(userId);
       // Reports go with the account, made or received; the moderation log keeps its entries as the record of what was done.
       this.#db.prepare('delete from reports where reporter_id = ? or target_id = ?').run(userId, userId);
       this.#db.prepare('delete from chat_lines where user_id = ?').run(userId);

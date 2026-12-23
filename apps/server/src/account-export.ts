@@ -16,6 +16,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     chats,
     config,
     discord,
+    emails,
     games,
     moderation,
     notices,
@@ -38,6 +39,11 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     about: 'Personal data held by ligungi for this account (LGPD access right). Display preferences live only in your browser.',
     exportedAt: iso(config.now()),
     account: { id: user.id, username: user.name, createdAt: iso(user.createdAt) },
+    // The address and whether it is confirmed; never the links sent to it, which are only kept as hashes.
+    email: (() => {
+      const state = emails.state(userId);
+      return state ? { address: state.address, confirmed: state.verified, waitingForConfirmation: state.pending } : null;
+    })(),
     settings: {
       challengePolicy: users.social.challengePolicy(userId),
       followPolicy: users.social.followPolicy(userId),

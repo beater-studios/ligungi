@@ -12,7 +12,7 @@ import {
   type ServerMessage,
 } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
-import { makeModerator, play, signup, startGame, useServer, type Client, type TestServer } from './helpers.ts';
+import { makeModerator, play, signup, startGame, useServer, type Client, type TestServer, register } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 
@@ -142,7 +142,7 @@ describe('game chat', () => {
     const { server } = await setup();
     const join = async (username: string, birthDate: string) => {
       const c = client();
-      expect((await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate })).status).toBe(200);
+      expect((await register(c, username, { password: 'segredo123', birthDate })).status).toBe(200);
       const { chat } = (await c.request<{ chat: boolean }>('GET', '/api/account/settings')).data;
       return [chat, query(server, 'select age_checked from users where username = ?', username)[0]];
     };

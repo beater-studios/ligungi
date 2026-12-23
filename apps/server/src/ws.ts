@@ -20,6 +20,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   const {
     arenas,
     chats,
+    emails,
     engineRest,
     games,
     holidays,
@@ -94,6 +95,16 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
 
   const handleMessage = (client: Client, message: ClientMessage) => {
     const error = (code: ErrorCode) => hub.send(client, { t: 'error', code, message: ERROR_MESSAGES[code] });
+    // Following pages stays open; anything else waits until an account that must confirm its email does, the moves of
+    // games already under way included (see `Emails.canAct`).
+    const { userId } = client.player;
+    if (message.t !== 'ping' && message.t !== 'sub' && message.t !== 'unsub' && userId && !emails.canAct(userId)) {
+      if (message.t === 'blur') return;
+      error('emailUnverified');
+      const room = 'game' in message && typeof message.game === 'string' ? games.get(message.game) : undefined;
+      if (room) hub.send(client, { t: 'game', game: room.view(client.player.sessionId, userId) });
+      return;
+    }
     switch (message.t) {
       case 'ping':
         hub.send(client, { t: 'pong' });

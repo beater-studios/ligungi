@@ -30,6 +30,9 @@ import { ActivityHalls } from './discordActivity.ts';
 import { Racers } from './racer.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerAccountRoutes } from './routes/account.ts';
+import { registerEmailRoutes } from './routes/email.ts';
+import { emailGuarded } from './routes/guards.ts';
+import { Emails } from './emails.ts';
 import { registerArenaRoutes } from './routes/arena.ts';
 import { registerChatRoutes } from './routes/chat.ts';
 import { registerScheduledRoutes } from './routes/scheduled.ts';
@@ -53,7 +56,7 @@ import { DiscordLinks } from './discord.ts';
 import { DraftExplorer } from './explorer.ts';
 import { Games, type Player } from './games.ts';
 import { randomId } from './ids.ts';
-import { clientIp, type Context, HttpError, isEngineFile, readJson, Router, sendError, sendText, serveStatic } from './http.ts';
+import { clientIp, type Context, HttpError, isEngineFile, readJson, redirect, Router, sendError, sendText, serveStatic } from './http.ts';
 import { Hub } from './hub.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
@@ -154,6 +157,7 @@ const createDeps = (config: ServerConfig) => {
   const twoFactor = new TwoFactor(db, config.now);
   const moderation = new Moderation(db, config.now);
   const users = new Users(db, config.now);
+  const emails = new Emails(db, { now: config.now, transport: config.mail, origin: config.siteOrigin, dailyCap: config.mailDailyCap });
   const notices = new Notices(db, config.now);
   const chats = new Chats(db, users, moderation, config.now);
   const hub = new Hub();
@@ -176,7 +180,13 @@ const createDeps = (config: ServerConfig) => {
     socialLimiter,
     pushLimiter,
     chatLimiter,
-  } = createLimits(config.now);
+    mailAccountLimiter,
+    mailIpLimiter,
+    mailTargetLimiter,
+    resendCooldown,
+    forgotLimiter,
+    tokenFailures,
+  } = createLimits(config.now, config.mailIpLimits);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
   const engineCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies, true);
@@ -339,7 +349,8 @@ const createDeps = (config: ServerConfig) => {
     random: Math.random,
     schedule: config.arenas,
     presence: arenaPresence,
-    busy: (userId) => games.live().some((room) => Object.values(room.seats).some((seat) => seat.userId === userId)),
+    // An account that must confirm its email first is never paired: it could not play the game.
+    busy: (userId) => !emails.canAct(userId) || games.live().some((room) => Object.values(room.seats).some((seat) => seat.userId === userId)),
     changed: publishArena,
     gameStarted: (room) => {
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
@@ -406,6 +417,7 @@ const createDeps = (config: ServerConfig) => {
       void discord.postArena(swissMessage(event, origin, discord.arenaRoleId, (userId) => discord.linkedDiscordId(userId)));
     },
     engineRestChanged: () => refreshEngineRest(),
+    sidelined: (userId) => !emails.canAct(userId),
   });
 
   /** The engines rest for whichever tournament asks it: one being played first, else the one starting first. */
@@ -536,6 +548,7 @@ const createDeps = (config: ServerConfig) => {
       publishLobby();
     },
     ratedBlocked: (userId) => scheduled.ratedBlocked(userId),
+    sidelined: (userId) => !emails.canAct(userId),
   });
 
   /** The games players chose to post in the Discord matchmaking channel. */
@@ -741,6 +754,7 @@ const createDeps = (config: ServerConfig) => {
     twoFactor,
     moderation,
     users,
+    emails,
     notices,
     chats,
     achievements,
@@ -757,6 +771,12 @@ const createDeps = (config: ServerConfig) => {
     sessionLimiter,
     exportLimiter,
     reportLimiter,
+    mailAccountLimiter,
+    mailIpLimiter,
+    mailTargetLimiter,
+    resendCooldown,
+    forgotLimiter,
+    tokenFailures,
     csp,
     activityCsp,
     engineCsp,
@@ -837,6 +857,7 @@ export const createApp = (config: ServerConfig): App => {
   const router = new Router();
   registerAuthRoutes(router, deps);
   registerAccountRoutes(router, deps);
+  registerEmailRoutes(router, deps);
   registerArenaRoutes(router, deps);
   registerSwissRoutes(router, deps);
   registerChatRoutes(router, deps);
@@ -938,6 +959,12 @@ export const createApp = (config: ServerConfig): App => {
       body: () => readJson(req),
       setSession: (next) => res.setHeader('set-cookie', sessionCookie(next.id, config.secureCookies, fromActivity(req))),
     };
+    // One check for every route: an account that must confirm its email first may only do what `emailGuarded` leaves
+    // out. A page visit (linking Discord) goes back to the site, which shows why.
+    if (session.userId && emailGuarded(req.method ?? 'GET', url.pathname) && !deps.emails.canAct(session.userId)) {
+      if (req.method === 'GET' && url.pathname.startsWith('/api/discord/')) return redirect(res, '/');
+      throw new HttpError('emailUnverified');
+    }
     await matched.handler(ctx);
   };
 
@@ -996,6 +1023,7 @@ export const createApp = (config: ServerConfig): App => {
   const sweepAccounts = () => {
     sessions.sweep();
     twoFactor.sweep();
+    deps.emails.sweep();
     deps.chats.sweep();
   };
   sweepAccounts();

@@ -344,6 +344,20 @@ export const clientIp = (req: IncomingMessage, trust: TrustProxy): string => {
 };
 
 /** Fixed-window counter per key. Expired windows are dropped so memory stays bounded. */
+/** Two limits on the same key, say per hour and per day: both must allow, and an allowed attempt counts in both. */
+export class LayeredLimiter {
+  readonly #limiters: readonly RateLimiter[];
+
+  constructor(...limiters: RateLimiter[]) {
+    this.#limiters = limiters;
+  }
+
+  allow(key: string): boolean {
+    if (this.#limiters.some((limiter) => limiter.blocked(key))) return false;
+    return this.#limiters.map((limiter) => limiter.allow(key)).every(Boolean);
+  }
+}
+
 export class RateLimiter {
   readonly #hits = new Map<string, { count: number; reset: number }>();
   #nextSweep = 0;

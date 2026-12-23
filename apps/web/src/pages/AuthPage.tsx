@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { EMAIL_MAX_LENGTH } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { ApiError } from '../core/api.ts';
 import { Field, SubmitButton } from '../components/ui.tsx';
 import { asSentence, formatDate, useT } from '../i18n/index.ts';
-import { prefs, updatePrefs } from '../prefs/prefs.ts';
+import { prefs, resolveLang, updatePrefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { login } from '../core/session.ts';
 import { inActivity } from '../discord/activity.ts';
@@ -29,12 +30,13 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [email, setEmail] = useState('');
   // Asked only after the password, for accounts with two-step verification on.
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { screenReader } = useStore(prefs);
+  const { screenReader, lang } = useStore(prefs);
 
   // Switching between signing in and signing up keeps what was typed but not the other form's error.
   useEffect(() => setError(null), [signup]);
@@ -44,11 +46,18 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
     setBusy(true);
     setError(null);
     try {
-      await login(username.trim(), password, signup, needCode && !signup ? code.trim() : undefined, signup ? birthDate : undefined);
-      if (next?.startsWith('/api/')) window.location.assign(next);
+      await login(
+        username.trim(),
+        password,
+        signup,
+        needCode && !signup ? code.trim() : undefined,
+        signup ? { birthDate, email: email.trim(), lang: resolveLang(lang) } : undefined,
+      );
+      if (next?.startsWith('/api/') && !signup) window.location.assign(next);
       else {
-        navigate(next ?? '/');
-        // A new account is offered the tour of the site, unless it came from a link to something it wanted to do.
+        navigate(next && !next.startsWith('/api/') ? next : '/');
+        // A new account is offered the tour of the site, unless it came from a link to something it wanted to do. It
+        // shows once the email is confirmed, as nothing else does before.
         if (signup && !next && !inActivity) offerTour();
       }
     } catch (err) {
@@ -141,6 +150,21 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
               />
             </Field>
           )}
+          {signup && (
+            <Field label={t.email.label} htmlFor="auth-email" help={t.email.signupHelp}>
+              <input
+                id="auth-email"
+                type="email"
+                class="form-control"
+                autoComplete="email"
+                required
+                maxLength={EMAIL_MAX_LENGTH}
+                spellcheck={false}
+                value={email}
+                onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+              />
+            </Field>
+          )}
           {needCode && !signup && (
             <Field label={t.auth.code} htmlFor="auth-code" help={t.auth.codeHelp}>
               <input
@@ -159,7 +183,11 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
           {error && <p class="error">{error}</p>}
           <SubmitButton disabled={busy}>{signup ? t.nav.signUp : t.nav.signIn}</SubmitButton>
         </form>
-        <p class="ligungi-auth__warning">{t.auth.noRecovery}</p>
+        {!signup && (
+          <p class="ligungi-auth__forgot">
+            <a href="/account/forgot">{t.email.forgot}</a>
+          </p>
+        )}
       </section>
     </main>
   );

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { DISCORD_TIERS, type DiscordTier } from '@ligungi/protocol';
+import { ConsoleTransport, parseSender, SmtpTransport, type MailTransport } from './mail.ts';
 import { vapidKeys, type PushConfig } from './push.ts';
 
 /**
@@ -73,6 +74,14 @@ export interface ServerConfig {
   readonly arenas: boolean;
   /** How the server reaches Discord; tests replace it. */
   readonly fetch: typeof fetch;
+  /** Where emails go: an SMTP server when one is set, else the console (development); tests keep them in a list. */
+  readonly mail: MailTransport;
+  /** The site's address, for the links in emails (`SITE_ORIGIN`). */
+  readonly siteOrigin: string;
+  /** Emails sent in 24 hours at most (`MAIL_DAILY_CAP`), under the mail server's own limit. */
+  readonly mailDailyCap: number;
+  /** Emails asked from one IP per hour and per day, signups included; the tests, all from one address, raise them. */
+  readonly mailIpLimits?: readonly [perHour: number, perDay: number];
 }
 
 const parseTrustProxy = (value: string | undefined): TrustProxy => {
@@ -121,6 +130,42 @@ const parsePush = (env: NodeJS.ProcessEnv): PushConfig | null => {
   return { ...vapidKeys(publicKey, privateKey), subject };
 };
 
+/**
+ * The SMTP server emails are sent through: `SMTP_HOST`, `SMTP_PORT` (465 by default), `SMTP_SECURITY` (`tls`, the
+ * default on port 465, or `starttls`, the default on any other port), `SMTP_USER` and `SMTP_PASSWORD`, and the sender,
+ * `MAIL_FROM`, and optionally `MAIL_REPLY_TO`, where replies go. Without `SMTP_HOST` the messages go to the console, for
+ * development.
+ */
+const parseMail = (env: NodeJS.ProcessEnv): MailTransport => {
+  const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: password, MAIL_FROM: from } = env;
+  if (!host) return new ConsoleTransport();
+  const port = Number(env.SMTP_PORT ?? 465);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('SMTP_PORT must be a port number');
+  const security = env.SMTP_SECURITY ?? (port === 465 ? 'tls' : 'starttls');
+  if (security !== 'tls' && security !== 'starttls') throw new Error('SMTP_SECURITY must be tls or starttls');
+  if (!from) throw new Error('MAIL_FROM must be set with SMTP_HOST');
+  if (!env.SITE_ORIGIN) throw new Error('SITE_ORIGIN must be set with SMTP_HOST, for the links in emails');
+  const replyTo = env.MAIL_REPLY_TO || null;
+  if (replyTo !== null && !parseSender(replyTo)) throw new Error('MAIL_REPLY_TO must be an address or Name <address>');
+  return new SmtpTransport({ host, port, security, user: user || null, password: password || null, from, replyTo });
+};
+
+/** `MAIL_DAILY_CAP`: a positive whole number, 900 by default. */
+const parseCap = (value: string | undefined): number => {
+  const cap = Number(value ?? 900);
+  if (!Number.isInteger(cap) || cap < 1) throw new Error('MAIL_DAILY_CAP must be a positive whole number');
+  return cap;
+};
+
+/** The site's origin, `https://host` (or `http://` for development), without a path. */
+const parseOrigin = (value: string | undefined): string => {
+  if (!value) return 'http://localhost:5173';
+  const url = new URL(value);
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.origin !== value.replace(/\/$/, ''))
+    throw new Error('SITE_ORIGIN must be an origin, such as https://example.org');
+  return url.origin;
+};
+
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => ({
   port: Number(env.PORT ?? 4000),
   host: env.HOST ?? '0.0.0.0',
@@ -136,4 +181,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig =
   push: parsePush(env),
   arenas: env.ARENAS !== 'off',
   fetch: (input, init) => fetch(input, init),
+  mail: parseMail(env),
+  siteOrigin: parseOrigin(env.SITE_ORIGIN),
+  mailDailyCap: parseCap(env.MAIL_DAILY_CAP),
 });

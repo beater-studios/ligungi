@@ -20,6 +20,7 @@ import { NewYearStrip } from '../holiday/NewYearStrip.tsx';
 import { WrappedStrip } from '../wrapped/WrappedStrip.tsx';
 import { DiscordInvite } from './home/DiscordInvite.tsx';
 import { SupportCard } from './home/SupportCard.tsx';
+import { EmailInvite } from './account/EmailGate.tsx';
 import { FollowFeed, OnlineFriends } from './home/Friends.tsx';
 import { Leaders } from './home/Leaders.tsx';
 import { Live } from './home/Live.tsx';
@@ -172,6 +173,7 @@ export const HomePage = () => {
           </a>
         </section>
       ))}
+      <EmailInvite />
       <NewYearStrip />
       <WrappedStrip />
 

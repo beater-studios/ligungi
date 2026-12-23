@@ -109,6 +109,8 @@ export interface SwissOptions {
   readonly announce: (event: SwissEvent) => void;
   /** The engines may start or stop resting for a Swiss. */
   readonly engineRestChanged: () => void;
+  /** An account kept out of new games until it confirms its email: it sits out the rounds paired meanwhile. */
+  readonly sidelined?: (userId: string) => boolean;
 }
 
 /** A player to pair in a round. Points are half points (a win 2, a draw 1). */
@@ -508,7 +510,7 @@ export class SwissTournaments {
 
   /** Pairs the next round, or finishes the Swiss when no pairing without a rematch is left. */
   #pairRound(row: SwissRow, now: number): void {
-    const players = this.#active(row.id);
+    const players = this.#active(row.id).filter((player) => !this.#options.sidelined?.(player.user_id));
     const pairings = this.#pairings(row.id);
     const candidates = players.map((player): SwissCandidate => {
       const mine = pairings.filter((p) => p.white_user === player.user_id || p.black_user === player.user_id);

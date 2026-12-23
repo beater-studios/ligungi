@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DISCORD_PROXY, RateLimiter } from './http.ts';
+import { DISCORD_PROXY, LayeredLimiter, RateLimiter } from './http.ts';
 
 /**
  * Messages one WebSocket connection may send per window. A player sends a ping every 25 seconds, a move or two a
@@ -17,7 +17,13 @@ export const SOCKETS_PER_SESSION = 10;
  * Every rate limit of the server, in one place. Each counts requests per key (an IP, a session, a user or a username)
  * over a window; the Discord proxy key gets more, since everyone playing inside Discord shares it.
  */
-export const createLimits = (now: () => number) => ({
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+
+/** Emails asked from one IP per hour and per day, signups included (`createLimits`). */
+export const MAIL_IP_LIMITS: readonly [perHour: number, perDay: number] = [5, 20];
+
+export const createLimits = (now: () => number, mailIpLimits: readonly [perHour: number, perDay: number] = MAIL_IP_LIMITS) => ({
   /** Password checks per IP: signing up and in, and the account changes that ask for the password. */
   authLimiter: new RateLimiter(10, 60_000, now, { [DISCORD_PROXY]: 120 }),
   /** Failed logins per username, whatever the IP, so a botnet cannot brute-force one account. */
@@ -60,4 +66,26 @@ export const createLimits = (now: () => number) => ({
   chatLimiter: new RateLimiter(15, 60_000, now),
   /** Turning notifications with the site closed on or off per session: each page load of a device with them on checks in once. */
   pushLimiter: new RateLimiter(30, 60_000, now),
+  /**
+   * Emails with a link an account may ask for (confirmations, changes and password resets): 3 an hour and 10 a day.
+   * Nobody needs more than a couple of links to confirm an address.
+   */
+  mailAccountLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(10, DAY, now)),
+  /**
+   * Emails asked from one IP, signups included: 5 an hour and 20 a day, so a script cannot mail strangers through new
+   * accounts. A school or a family behind one address still has room; the Discord proxy key, which everyone playing
+   * inside Discord shares, gets more.
+   */
+  mailIpLimiter: new LayeredLimiter(
+    new RateLimiter(mailIpLimits[0], HOUR, now, { [DISCORD_PROXY]: 100 }),
+    new RateLimiter(mailIpLimits[1], DAY, now, { [DISCORD_PROXY]: 600 }),
+  ),
+  /** Emails one address may receive, whoever asks: 3 an hour and 6 a day, the inbox's own protection. */
+  mailTargetLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(6, DAY, now)),
+  /** Asking for the confirmation email again: once every 2 minutes per account. */
+  resendCooldown: new RateLimiter(1, 2 * 60_000, now),
+  /** "Forgot password" requests per IP per hour; the answer is the same whether the account exists or not. */
+  forgotLimiter: new RateLimiter(5, HOUR, now, { [DISCORD_PROXY]: 60 }),
+  /** Links from emails tried per IP that turned out wrong, expired or used, against guessing (on top of their 256 bits). */
+  tokenFailures: new RateLimiter(10, 15 * 60_000, now, { [DISCORD_PROXY]: 100 }),
 });

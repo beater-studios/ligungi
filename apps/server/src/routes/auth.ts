@@ -2,21 +2,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { ageOn, CHAT_MIN_AGE, MIN_ACCOUNT_AGE, type Me, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
+import { ageOn, CHAT_MIN_AGE, MIN_ACCOUNT_AGE, normalizeEmail, type Me, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
 import { hashPassword, needsRehash, verifyPassword, type Session } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { requirePassword, requireUser } from './guards.ts';
 import { otpauthUri } from '../totp.ts';
 import { USERNAME_PATTERN } from '../users.ts';
+import { mailLang } from '../mail-texts.ts';
+import { parseEmail } from './email.ts';
 
 /** Signing up, in and out, the session bootstrap (`/api/me`) and two-step verification. */
 export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
   const {
     authLimiter,
     closeSessionSockets,
+    emails,
     games,
     holidays,
     loginFailures,
+    mailIpLimiter,
+    mailTargetLimiter,
     milestones,
     moderation,
     puzzles,
@@ -54,12 +59,13 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
         moderator: moderation.isModerator(ctx.session.userId),
         puzzleRating: ctx.session.userId ? puzzles.ratingView(ctx.session.userId) : null,
         holidays: holidays.on,
+        email: ctx.session.userId ? emails.state(ctx.session.userId) : null,
       };
       sendJson(ctx.res, 200, me);
     })
     .add('POST', '/api/signup', async (ctx) => {
       if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
-      const { username, password, birthDate } = (await ctx.body()) as { username?: unknown; password?: unknown; birthDate?: unknown };
+      const { username, password, birthDate, email, lang } = (await ctx.body()) as Record<string, unknown>;
       if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) {
         throw new HttpError('invalidUsername');
       }
@@ -70,8 +76,16 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       const age = typeof birthDate === 'string' ? ageOn(birthDate, new Date().toISOString().slice(0, 10)) : null;
       if (age === null) throw new HttpError('invalidBirthDate');
       if (age < MIN_ACCOUNT_AGE) throw new HttpError('tooYoungForAccount');
+      const address = parseEmail(email);
+      if (users.findByName(username)) throw new HttpError('usernameTaken');
+      if (emails.taken(address)) throw new HttpError('emailTaken');
+      // Each signup sends an email: the IP's limit keeps a script from mailing strangers through new accounts.
+      if (!emails.available()) throw new HttpError('mailUnavailable');
+      if (!mailIpLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
       const user = users.create(username, await hashPassword(password));
       if (!user) throw new HttpError('usernameTaken');
+      emails.setUnconfirmed(user.id, address, true);
+      if (mailTargetLimiter.allow(normalizeEmail(address))) emails.issue(user.id, 'verify', address, mailLang(lang, ctx.req.headers['accept-language']));
       if (age >= CHAT_MIN_AGE) users.setAgeChecked(user.id);
       else users.social.setChatEnabled(user.id, false);
       // A game the guest is playing becomes the new account's.

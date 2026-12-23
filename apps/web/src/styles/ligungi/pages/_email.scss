@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The account's email: its settings, the screen asking to confirm it and the invitation to add it ===== */
+.ligungi-email {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  p {
+    margin: 0;
+  }
+
+  .form3 .form-group {
+    margin-bottom: 1rem;
+  }
+}
+
+.ligungi-email__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+
+  strong {
+    color: $c-font-clear;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ligungi-email__status {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid $c-border;
+  border-radius: 999px;
+  font-size: 0.85em;
+
+  &.is-confirmed {
+    border-color: $c-good;
+
+    &::before {
+      content: '✓ ';
+      color: $c-good;
+    }
+  }
+}
+
+.ligungi-email__waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  background: $c-bg-zebra;
+
+  p {
+    flex: 1 1 16rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ligungi-page.ligungi-email-gate {
+  max-width: 40rem;
+  margin-inline: auto;
+
+  h1 {
+    margin: 0 0 0.75rem;
+    color: $c-font-clear;
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+}
+
+.ligungi-email-gate__lead {
+  font-size: 1.05em;
+  overflow-wrap: anywhere;
+}
+
+.ligungi-email-gate {
+  .ligungi-actions {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .ligungi-email {
+    padding-top: 1.25rem;
+    border-top: 1px solid $c-border;
+  }
+}
+
+.ligungi-page.ligungi-email-gate .ligungi-email-gate__meanwhile {
+  margin: 1.75rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid $c-border;
+  color: $c-font-dim;
+}
+
+.ligungi-email-invite {
+  border-inline-start: 4px solid $c-primary;
+}
+
+.ligungi-email-invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ligungi-page.ligungi-auth--single {
+  max-width: 30rem;
+}
+
+.ligungi-auth__title {
+  margin: 0;
+  color: $c-font-clear;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.ligungi-auth__forgot {
+  margin: 0;
+  text-align: center;
+}

@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Mode } from '@ligungi/engine';
-import type { GameSummary, GameView, Me, PlayerLook, PlayerView, TvGame, UserProfile, UserRef } from '@ligungi/protocol';
+import {
+  EMAIL_REQUIRED_FROM,
+  type AccountEmail,
+  type GameSummary,
+  type GameView,
+  type Me,
+  type PlayerLook,
+  type PlayerView,
+  type TvGame,
+  type UserProfile,
+  type UserRef,
+} from '@ligungi/protocol';
 
 /** Example data with the shapes of `@ligungi/protocol`, to be adjusted per test with spread overrides. */
 
@@ -11,12 +22,23 @@ export const user = (name: string): UserRef => ({ id: `id-${name}`, name });
 export const ALICE = user('alice');
 export const BOB = user('bob');
 
+/** An account's email, confirmed unless `overrides` say otherwise. */
+export const accountEmail = (account: UserRef, overrides: Partial<AccountEmail> = {}): AccountEmail => ({
+  address: `${account.name}@example.com`,
+  verified: true,
+  pending: null,
+  requiredFrom: EMAIL_REQUIRED_FROM,
+  restricted: false,
+  ...overrides,
+});
+
 export const me = (account: UserRef | null, overrides: Partial<Me> = {}): Me => ({
   user: account,
   playing: [],
   moderator: false,
   puzzleRating: null,
   holidays: true,
+  email: account ? accountEmail(account) : null,
   ...overrides,
 });
 

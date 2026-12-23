@@ -9,6 +9,7 @@ Sources of the images in `public/` that cannot be SVG (Open Graph previews and a
 | `../src/assets/logo.svg` | `icon-maskable-512.png` (logo at 60% on `#2b2723`) | 512 |
 | `../src/assets/logo.svg` | `apple-touch-icon.png` (logo at 75% on `#2b2723`) | 180 |
 | `../public/favicon.svg` | `favicon-32.png` | 32 |
+| `logo-color.svg` (Noto Sans from `../src/assets/font`, the kanji in `ligungi kanji serif`) | `email/logo.png` (transparent), shown at 200×60 in emails | 480×144 |
 
 Images for listings outside the site are rendered to the git-ignored `/media` folder at the repository root, since they are only uploaded elsewhere:
 

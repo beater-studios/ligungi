@@ -219,8 +219,19 @@ const base = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'apps/server/src/main.ts'], {
   cwd: ROOT,
   env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data, 'ligungi.db'), STATIC_DIR: DIST },
-  stdio: ['ignore', 'ignore', 'inherit'],
+  stdio: ['ignore', 'pipe', 'inherit'],
 });
+// Without an SMTP server the server prints each email, with its link, which the players below open to confirm theirs.
+let printed = '';
+server.stdout!.on('data', (chunk: Buffer) => (printed += chunk.toString('utf8')));
+const confirmLink = async (address: string): Promise<string> => {
+  for (let tries = 0; tries < 50; tries++) {
+    const token = [...printed.matchAll(/\[mail\] to (\S+):[^\n]*\n[\s\S]*?token=([\w-]+)/g)].findLast((match) => match[1] === address)?.[2];
+    if (token) return token;
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error(`No confirmation email for ${address}`);
+};
 const browser = await launch();
 try {
   for (let tries = 0; ; tries++) {
@@ -240,9 +251,23 @@ try {
   for (const name of [ally, bert]) {
     const page = await browser.page();
     await page.goto(`${base}/`);
-    json(await api(page, 'POST', '/api/signup', { username: name, password: 'correct horse battery', birthDate: '1990-01-01' }), 'signup');
+    const email = `${name}@example.com`;
+    json(await api(page, 'POST', '/api/signup', { username: name, password: 'correct horse battery', birthDate: '1990-01-01', email }), 'signup');
+    json(await api(page, 'POST', '/api/account/email/verify', { token: await confirmLink(email) }), 'confirm email');
     players.push(page);
   }
+  // A third player who has not confirmed the email yet, for the screen that asks to.
+  const waiting = { page: await browser.page() };
+  await waiting.page.goto(`${base}/`);
+  json(
+    await api(waiting.page, 'POST', '/api/signup', {
+      username: `cleo${suffix}`,
+      password: 'correct horse battery',
+      birthDate: '1990-01-01',
+      email: `cleo${suffix}@example.com`,
+    }),
+    'signup',
+  );
   const [first, second] = players as [Page, Page];
   const settings = { mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false };
   const { seekId } = json<{ seekId: string }>(await api(first, 'POST', '/api/seeks', settings), 'seek');
@@ -295,6 +320,8 @@ try {
     for (const path of PATHS.filter(only).map(real)) if (path) await checkPage(visitor, browser, base, path, theme, 'visitor');
     await setTheme(player.page, theme);
     for (const path of signedIn) if (only(path)) await checkPage(player, browser, base, path, theme, ally);
+    await setTheme(waiting.page, theme);
+    for (const path of ['/', '/account/data']) if (only(path)) await checkPage(waiting, browser, base, path, theme, `cleo${suffix}`);
   }
   await checkDialog(player.page, base);
 } finally {

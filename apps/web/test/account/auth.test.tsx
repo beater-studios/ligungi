@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { find, openSite, resetSite, server, submit, type } from '../support/site.tsx';
-import { ALICE, me } from '../support/fixtures.ts';
+import { click, find, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
+import { accountEmail, ALICE, me } from '../support/fixtures.ts';
 import { failure, status } from '../support/server.ts';
 
 const { session } = await import('../../src/core/session.ts');
@@ -65,17 +65,45 @@ describe('signing in', () => {
 });
 
 describe('signing up', () => {
-  it('creates the account and opens the home page', async () => {
-    server.post('/api/signup', { user: ALICE });
+  it('creates the account with its email, then asks to confirm the email before anything else', async () => {
+    const unconfirmed = accountEmail(ALICE, { address: 'alice@example.com', verified: false, requiredFrom: Date.UTC(2026, 11, 22), restricted: true });
+    server.post('/api/signup', { user: ALICE }).get('/api/me', me(ALICE, { email: unconfirmed }));
     await openSite('/signup');
     await fillIn('alice', 'correct horse');
     expect(find('label[for="auth-birth-date"]').textContent).toBe('Date of birth');
     await type(find<HTMLInputElement>('#auth-birth-date'), '1990-05-17');
+    expect(find('label[for="auth-email"]').textContent).toBe('Email');
+    await type(find<HTMLInputElement>('#auth-email'), ' alice@example.com ');
     await submit(find('form'));
-    // The date goes with the signup for the server to check the age, and nowhere else.
-    expect(server.callsTo('/api/signup', 'POST')[0]?.body).toEqual({ username: 'alice', password: 'correct horse', birthDate: '1990-05-17' });
+    // The date goes with the signup for the server to check the age, and nowhere else; the email with the page's
+    // language, for the link the server sends.
+    expect(server.callsTo('/api/signup', 'POST')[0]?.body).toEqual({
+      username: 'alice',
+      password: 'correct horse',
+      birthDate: '1990-05-17',
+      email: 'alice@example.com',
+      lang: 'en',
+    });
     expect(session.get().user).toEqual(ALICE);
     expect(window.location.pathname).toBe('/');
+    expect(find('h1').textContent).toBe('Confirm your email');
+    expect(pageText()).toContain('we sent a link to alice@example.com');
+    // The tour of the site waits until the account can use it.
+    expect(document.querySelector('.ligungi-modal')).toBeNull();
+    server.get('/api/me', me(ALICE));
+    await click([...document.querySelectorAll('button')].find((element) => element.textContent === 'I confirmed it'));
+    expect(document.querySelector('.ligungi-email-gate')).toBeNull();
+    expect(find('.ligungi-modal').textContent).toContain('Welcome to ligungi, alice!');
+  });
+
+  it('says when the email belongs to another account', async () => {
+    server.post('/api/signup', failure(409, 'emailTaken'));
+    await openSite('/signup');
+    await fillIn('alice', 'correct horse');
+    await type(find<HTMLInputElement>('#auth-birth-date'), '1990-05-17');
+    await type(find<HTMLInputElement>('#auth-email'), 'alice@example.com');
+    await submit(find('form'));
+    expect(find('form').textContent).toContain('That email is already used by another account.');
   });
 
   it('says when the name is taken', async () => {

@@ -1,0 +1,338 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { EMAIL_REQUIRED_FROM, type AccountEmail, type ChallengeView, type Me } from '@ligungi/protocol';
+import { describe, expect, it } from 'vitest';
+import { MAIL_IP_LIMITS } from '../src/limits.ts';
+import { casual, emailOf, firstMove, linkToken, makeModerator, register, signup, startGame, useServer, type Client, type TestServer } from './helpers.ts';
+
+const { start, client } = useServer();
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+/** A server on a clock the test moves. */
+const startAt = async (at: number) => {
+  const clock = { now: at };
+  const server = await start({ now: () => clock.now });
+  return { server, clock };
+};
+
+/** Turns an account into one from before emails were asked: no address, not held to one until the date. */
+const makeOld = (server: TestServer, name: string): void => {
+  server.app.db
+    .prepare('update users set email = null, email_key = null, email_verified_at = null, email_at_signup = 0 where username_key = ?')
+    .run(name.toLowerCase());
+};
+
+const me = async (c: Client) => (await c.request<Me>('GET', '/api/me')).data;
+
+/** Signs up without confirming the email the server sends. */
+const signupOnly = (c: Client, username: string, email = emailOf(username), lang?: string) =>
+  c.request<{ code?: string }>('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01', email, ...(lang ? { lang } : {}) });
+
+describe('signing up with an email', () => {
+  it('asks for a valid address, sends a confirmation link in the page language and holds the account until it is opened', async () => {
+    const server = await start();
+    const { outbox } = server;
+    const c = client();
+    // Each try counts with the signups of the IP (10 a minute).
+    for (const email of [undefined, 'gon', '@x.com', 'gon@x', 'gon @x.com', 'gon@x.c0m', `${'a'.repeat(65)}@x.com`, 'gon@x.com\r\nBcc: a@b.co']) {
+      const res = await c.request<{ code: string }>('POST', '/api/signup', { username: 'Gon', password: 'segredo123', birthDate: '1990-01-01', email });
+      expect([res.status, res.data.code], String(email)).toEqual([400, 'invalidEmail']);
+    }
+    expect(outbox).toHaveLength(0);
+
+    expect((await signupOnly(c, 'Gon', ' Gon.Freecss@Example.com ', 'pt')).status).toBe(200);
+    expect(outbox).toHaveLength(1);
+    const [mail] = outbox;
+    expect(mail!.to).toBe('Gon.Freecss@Example.com');
+    expect(mail!.subject).toBe('Confirme seu e-mail no ligungi');
+    expect(mail!.text).toContain('Olá, Gon.');
+    expect(mail!.text).toMatch(/https:\/\/ligungi\.test\/account\/verify\?token=[\w-]{43}\n/);
+    expect(mail!.html).toContain('<html lang="pt">');
+
+    const before = await me(c);
+    expect(before.email).toMatchObject({ address: 'Gon.Freecss@Example.com', verified: false, pending: null, restricted: true });
+    expect(before.email!.requiredFrom).toBeLessThanOrEqual(Date.now());
+
+    // Only the hash of the token is kept.
+    const token = linkToken(outbox, 'Gon.Freecss@Example.com');
+    expect(JSON.stringify(server.app.db.prepare('select * from email_tokens').all())).not.toContain(token);
+
+    // Confirming works from any browser, signed in or not, and once.
+    const other = client();
+    expect((await other.request<{ email: AccountEmail | null }>('POST', '/api/account/email/verify', { token })).data).toEqual({ ok: true, email: null });
+    expect((await other.request<{ code: string }>('POST', '/api/account/email/verify', { token })).data.code).toBe('invalidToken');
+    expect((await me(c)).email).toMatchObject({ verified: true, restricted: false });
+  });
+
+  it('keeps one confirmed account per address, whatever the case, and frees an address nobody confirmed', async () => {
+    const { outbox } = await start();
+    const first = client();
+    const second = client();
+    expect((await signupOnly(first, 'Killua', 'zoldyck@example.com')).status).toBe(200);
+    const late = linkToken(outbox, 'zoldyck@example.com');
+    // Not confirmed yet: another account may still give it, and whoever confirms first keeps it.
+    expect((await signupOnly(second, 'Kalluto', 'Zoldyck@Example.com')).status).toBe(200);
+    expect((await second.request('POST', '/api/account/email/verify', { token: linkToken(outbox, 'Zoldyck@Example.com') })).status).toBe(200);
+    expect(outbox.filter((mail) => mail.to === 'zoldyck@example.com')).toHaveLength(1);
+    const taken = await first.request<{ code: string }>('POST', '/api/account/email/verify', { token: late });
+    expect([taken.status, taken.data.code]).toEqual([409, 'emailTaken']);
+    expect((await me(first)).email?.verified).toBe(false);
+
+    const third = await signupOnly(client(), 'Alluka', ' ZOLDYCK@example.com');
+    expect([third.status, third.data.code]).toEqual([409, 'emailTaken']);
+  });
+
+  it('sends the link again after two minutes, and only the latest link works', async () => {
+    const { server, clock } = await startAt(Date.UTC(2026, 11, 22, 12));
+    const c = client();
+    await signupOnly(c, 'Leorio');
+    const first = linkToken(server.outbox, emailOf('Leorio'));
+    const resend = () => c.request<{ code?: string }>('POST', '/api/account/email/resend', { lang: 'es' });
+    expect((await resend()).status).toBe(200);
+    expect(server.outbox.at(-1)!.subject).toBe('Confirma tu correo en ligungi');
+    const cooled = await resend();
+    expect([cooled.status, cooled.data.code]).toEqual([429, 'emailCooldown']);
+    clock.now += 2 * 60_000 + 1;
+    expect((await resend()).status).toBe(200);
+    expect((await c.request<{ code: string }>('POST', '/api/account/email/verify', { token: first })).data.code).toBe('invalidToken');
+    expect((await c.request('POST', '/api/account/email/verify', { token: linkToken(server.outbox, emailOf('Leorio')) })).status).toBe(200);
+    expect((await resend()).data.code).toBe('nothingToConfirm');
+  });
+
+  it('lets a confirmation link expire after 3 days', async () => {
+    const { server, clock } = await startAt(Date.UTC(2026, 11, 22, 12));
+    const c = client();
+    await signupOnly(c, 'Pariston');
+    clock.now += 3 * DAY + 1;
+    const res = await c.request<{ code: string }>('POST', '/api/account/email/verify', { token: linkToken(server.outbox, emailOf('Pariston')) });
+    expect([res.status, res.data.code]).toEqual([400, 'invalidToken']);
+  });
+});
+
+describe('an account that must confirm its email', () => {
+  it('may only confirm it, sign out, download its data and delete itself, over HTTP and the socket', async () => {
+    const server = await start();
+    const owner = client();
+    const opponent = client();
+    await signup(opponent, 'Bisky');
+    const challenge = await opponent.request<ChallengeView>('POST', '/api/challenges', casual);
+    await signupOnly(owner, 'Wing');
+
+    const refused = async (method: string, path: string, body?: unknown) => {
+      const res = await owner.request<{ code: string }>(method, path, body);
+      expect([res.status, res.data.code], `${method} ${path}`).toEqual([403, 'emailUnverified']);
+    };
+    await refused('POST', '/api/seeks', casual);
+    await refused('POST', '/api/challenges', casual);
+    await refused('POST', `/api/challenges/${challenge.data.id}/accept`);
+    await refused('POST', '/api/users/Bisky/follow');
+    await refused('POST', '/api/account/profile', { bio: 'hi', country: null, links: {} });
+    await refused('POST', '/api/account/settings', { chat: false });
+    await refused('POST', '/api/account/password', { current: 'segredo123', next: 'outrasenha' });
+    await refused('POST', '/api/studies', { title: 'x', visibility: 'public' });
+    await refused('POST', '/api/racer/public');
+    await refused('POST', '/api/reports', { username: 'Bisky', reason: 'other', details: 'x' });
+    await refused('POST', '/api/arena/abcdefgh/join');
+    await refused('GET', '/api/mod/log');
+    // Linking Discord is a page visit: it goes back to the site, which shows why.
+    const link = await fetch(`${server.base}/api/discord/link`, { headers: { cookie: owner.cookie }, redirect: 'manual' });
+    expect([link.status, link.headers.get('location')]).toEqual([302, '/']);
+
+    // Reading stays open, the data download too.
+    expect((await owner.request('GET', '/api/users/Bisky')).status).toBe(200);
+    const exported = await owner.request<{ email: unknown }>('GET', '/api/account/export');
+    expect(exported.status).toBe(200);
+    expect(exported.data.email).toEqual({ address: emailOf('Wing'), confirmed: false, waitingForConfirmation: null });
+
+    // The socket follows pages but acts on nothing.
+    await owner.connect();
+    owner.send({ t: 'sub', topic: 'lobby' });
+    await owner.waitFor((m) => m.t === 'lobby');
+    owner.send({ t: 'raceSkip', race: 'abcdefgh', puzzle: 0 });
+    const error = await owner.waitFor((m) => m.t === 'error');
+    expect(error).toMatchObject({ code: 'emailUnverified' });
+
+    // Signing out and in again stays possible.
+    expect((await owner.request('POST', '/api/logout')).status).toBe(200);
+    expect((await owner.request('POST', '/api/login', { username: 'Wing', password: 'segredo123' })).status).toBe(200);
+    // And deleting the account, which frees the address.
+    expect((await owner.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
+    expect(server.app.db.prepare('select count(*) as n from email_tokens where user_id not in (select id from users)').get()).toEqual({ n: 0 });
+    expect(server.app.db.prepare('select count(*) as n from users where email_key = ?').get(emailOf('Wing'))).toEqual({ n: 0 });
+  });
+});
+
+describe('accounts from before emails were asked', () => {
+  it('play as before until the date, then can do nothing else until they confirm one, moves of games under way included', async () => {
+    const { server, clock } = await startAt(EMAIL_REQUIRED_FROM - 10 * 60_000);
+    const old = client();
+    const other = client();
+    await signup(old, 'Netero');
+    await signup(other, 'Zeno');
+    makeOld(server, 'Netero');
+    expect((await me(old)).email).toEqual({ address: null, verified: false, pending: null, requiredFrom: EMAIL_REQUIRED_FROM, restricted: false });
+
+    // Before the date: everything works, and a game starts.
+    const { id, view } = await startGame(old, other);
+    const seek = await old.request<{ seekId: string }>('POST', '/api/seeks', { ...casual, timeControl: null, daysPerMove: 3 });
+    expect(seek.status).toBe(200);
+    old.send({ t: 'move', game: id, move: firstMove(view), ply: 0 });
+    const moved = await other.waitGame(id, (game) => game.moves.length === 1);
+
+    // From the date: the move of the game under way is refused, and so is starting anything new.
+    clock.now = EMAIL_REQUIRED_FROM;
+    expect((await me(old)).email?.restricted).toBe(true);
+    other.send({ t: 'move', game: id, move: firstMove(moved), ply: 1 });
+    const second = await old.waitGame(id, (game) => game.moves.length === 2);
+    old.send({ t: 'move', game: id, move: firstMove(second), ply: 2 });
+    expect(await old.waitFor((m) => m.t === 'error')).toMatchObject({ code: 'emailUnverified' });
+    old.send({ t: 'resign', game: id });
+    expect(await old.waitFor((m) => m.t === 'error')).toMatchObject({ code: 'emailUnverified' });
+    expect((await old.request<{ code: string }>('POST', '/api/seeks', casual)).data.code).toBe('emailUnverified');
+    // Its correspondence seek from before is out of the lobby and cannot be accepted.
+    expect((await other.request<{ code: string }>('POST', `/api/seeks/${seek.data.seekId}/accept`)).data.code).toBe('seekUnavailable');
+
+    // Adding an email asks for the password, then confirming it opens everything again.
+    expect((await old.request<{ code: string }>('POST', '/api/account/email', { email: 'netero@example.com', password: 'wrong' })).data.code).toBe(
+      'wrongPassword',
+    );
+    const added = await old.request<AccountEmail>('POST', '/api/account/email', { email: 'netero@example.com', password: 'segredo123' });
+    expect(added.data).toMatchObject({ address: 'netero@example.com', verified: false, restricted: true });
+    expect((await old.request('POST', '/api/account/email/verify', { token: linkToken(server.outbox, 'netero@example.com') })).status).toBe(200);
+    old.send({ t: 'move', game: id, move: firstMove(second), ply: 2 });
+    await other.waitGame(id, (game) => game.moves.length === 3);
+  });
+
+  it('leaves guests alone', async () => {
+    await startAt(EMAIL_REQUIRED_FROM + DAY);
+    const guest = client();
+    expect((await guest.request('POST', '/api/seeks', casual)).status).not.toBe(403);
+    expect((await me(guest)).email).toBeNull();
+  });
+});
+
+describe('a forgotten password', () => {
+  it('answers the same for every name and address, and mails a link only to a confirmed address', async () => {
+    const { server, clock } = await startAt(Date.UTC(2026, 11, 22, 12));
+    const laptop = client();
+    const phone = client();
+    await signup(laptop, 'Kurapika');
+    expect((await phone.request('POST', '/api/login', { username: 'kurapika', password: 'segredo123' })).status).toBe(200);
+    await signupOnly(client(), 'Pakunoda');
+    const sent = server.outbox.length;
+    const forgot = (login: string) => client().request<{ ok?: boolean }>('POST', '/api/account/password/forgot', { login, lang: 'en' });
+
+    for (const login of ['nobody', 'nobody@example.com', 'Pakunoda', emailOf('Pakunoda')]) expect((await forgot(login)).data).toEqual({ ok: true });
+    expect(server.outbox).toHaveLength(sent);
+
+    expect((await forgot(' KURAPIKA@example.com ')).data).toEqual({ ok: true });
+    expect(server.outbox.at(-1)).toMatchObject({ to: emailOf('Kurapika'), subject: 'Reset your ligungi password' });
+    expect(server.outbox.at(-1)!.text).toMatch(/https:\/\/ligungi\.test\/account\/reset\?token=[\w-]{43}\n/);
+    const expired = linkToken(server.outbox, emailOf('Kurapika'));
+    clock.now += HOUR + 1;
+    const late = await client().request<{ code: string }>('POST', '/api/account/password/reset', { token: expired, password: 'chains1234' });
+    expect([late.status, late.data.code]).toEqual([400, 'invalidToken']);
+
+    await forgot('kurapika');
+    const token = linkToken(server.outbox, emailOf('Kurapika'));
+    const stranger = client();
+    expect((await stranger.request('POST', '/api/account/password/reset/check', { token })).status).toBe(200);
+    expect((await stranger.request<{ code: string }>('POST', '/api/account/password/reset', { token, password: 'short' })).data.code).toBe('invalidPassword');
+    expect((await stranger.request('POST', '/api/account/password/reset', { token, password: 'chains1234' })).status).toBe(200);
+    expect((await stranger.request<{ code: string }>('POST', '/api/account/password/reset', { token, password: 'chains5678' })).data.code).toBe('invalidToken');
+    // Every session of the account ended, and the link signed no one in.
+    for (const c of [laptop, phone, stranger]) expect((await me(c)).user).toBeNull();
+    expect((await laptop.request('POST', '/api/login', { username: 'Kurapika', password: 'segredo123' })).status).toBe(401);
+    expect((await laptop.request('POST', '/api/login', { username: 'Kurapika', password: 'chains1234' })).status).toBe(200);
+  });
+
+  it('limits the requests per IP, the emails per account and the wrong links', async () => {
+    const server = await start();
+    await signup(client(), 'Biscuit');
+    const before = server.outbox.length;
+    const c = client();
+    const codes: number[] = [];
+    for (let i = 0; i < 6; i++) codes.push((await c.request('POST', '/api/account/password/forgot', { login: 'biscuit' })).status);
+    expect(codes.slice(0, 5).every((code) => code === 200)).toBe(true);
+    expect(codes[5]).toBe(429);
+    // Three emails an hour reach an address, however many were asked: the confirmation at signup was one of them.
+    expect(server.outbox.length - before).toBe(2);
+
+    const guesses: number[] = [];
+    for (let i = 0; i < 11; i++) guesses.push((await c.request('POST', '/api/account/email/verify', { token: 'x'.repeat(43) })).status);
+    expect(guesses.slice(0, 10).every((code) => code === 400)).toBe(true);
+    expect(guesses[10]).toBe(429);
+  });
+
+  it('lets one IP sign up 5 accounts an hour, each of which sends an email', async () => {
+    await start({ mailIpLimits: MAIL_IP_LIMITS });
+    const statuses: number[] = [];
+    for (const name of ['Ikalgo', 'Welfin', 'Cheadle', 'Mizaistom', 'Botobai', 'Ginta']) statuses.push((await signupOnly(client(), name)).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  it('stops sending past the daily cap, saying so, except where the answer must not tell anything', async () => {
+    const server = await start({ mailDailyCap: 2 });
+    await signup(client(), 'Kite');
+    const before = server.outbox.length;
+    // The second email of the day goes out; then the cap is reached.
+    expect((await client().request('POST', '/api/account/password/forgot', { login: 'kite' })).status).toBe(200);
+    expect(server.outbox.length).toBe(before + 1);
+    const late = await signupOnly(client(), 'Kurapika');
+    expect([late.status, late.data.code]).toEqual([503, 'mailUnavailable']);
+    // "Forgot password" answers the same and sends nothing.
+    expect((await client().request('POST', '/api/account/password/forgot', { login: 'kite' })).status).toBe(200);
+    expect(server.outbox.length).toBe(before + 1);
+  });
+});
+
+describe('changing the email', () => {
+  it('needs the password, confirms the new address by a link, tells the old one and keeps it until then', async () => {
+    const server = await start();
+    const c = client();
+    await signup(c, 'Knuckle');
+    await signup(client(), 'Shoot');
+    const change = (email: string, password = 'segredo123') =>
+      c.request<AccountEmail & { code?: string }>('POST', '/api/account/email', { email, password, lang: 'en' });
+
+    expect((await change('knuckle@new.example', 'wrong')).data.code).toBe('wrongPassword');
+    expect((await change('not an address')).data.code).toBe('invalidEmail');
+    expect((await change(' KNUCKLE@example.com ')).data.code).toBe('emailUnchanged');
+    expect((await change(emailOf('Shoot'))).data.code).toBe('emailTaken');
+
+    const sent = server.outbox.length;
+    const pending = await change('knuckle@new.example');
+    expect(pending.data).toMatchObject({ address: emailOf('Knuckle'), verified: true, pending: 'knuckle@new.example', restricted: false });
+    const [confirm, notice] = server.outbox.slice(sent);
+    expect(confirm).toMatchObject({ to: 'knuckle@new.example', subject: 'Confirm your new email on ligungi' });
+    expect(notice).toMatchObject({ to: emailOf('Knuckle'), subject: 'Your ligungi email is being changed' });
+    expect(notice!.text).not.toContain('token=');
+    // Until confirmed, the old address still recovers the account.
+    await c.request('POST', '/api/account/password/forgot', { login: emailOf('Knuckle') });
+    expect(server.outbox.at(-1)!.to).toBe(emailOf('Knuckle'));
+
+    expect((await c.request('POST', '/api/account/email/verify', { token: linkToken(server.outbox, 'knuckle@new.example') })).status).toBe(200);
+    expect((await me(c)).email).toMatchObject({ address: 'knuckle@new.example', verified: true, pending: null });
+    const count = server.outbox.length;
+    await client().request('POST', '/api/account/password/forgot', { login: emailOf('Knuckle') });
+    expect(server.outbox).toHaveLength(count);
+    // The old address is free again.
+    expect((await register(client(), 'Morel', { email: emailOf('Knuckle') })).status).toBe(200);
+  });
+
+  it('never shows the address to moderators or other players', async () => {
+    const server = await start();
+    const mod = client();
+    await signup(mod, 'Cheadle');
+    makeModerator(server, 'Cheadle');
+    await signup(client(), 'Ging');
+    for (const path of ['/api/mod/users/Ging', '/api/users/Ging', '/api/players']) {
+      const res = await mod.request('GET', path);
+      expect(res.status, path).toBe(200);
+      expect(JSON.stringify(res.data), path).not.toContain('@example.com');
+    }
+  });
+});

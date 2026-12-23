@@ -10,17 +10,29 @@ import { afterEach, expect } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp, type App } from '../src/app.ts';
 import type { ServerConfig } from '../src/config.ts';
+import { MemoryTransport, type MailMessage } from '../src/mail.ts';
 import { Moderation, moderatorCommand } from '../src/moderation.ts';
 import { Users } from '../src/users.ts';
 
 export interface TestServer {
   readonly app: App;
   readonly base: string;
+  /** Every email the server sent, newest last. */
+  readonly outbox: MailMessage[];
   close(): Promise<void>;
 }
 
+/** The outbox of each running test server, by its address, so `signup` can confirm the email it sent. */
+const outboxes = new Map<string, MailMessage[]>();
+
 export const startServer = async (overrides: Partial<ServerConfig> = {}): Promise<TestServer> => {
+  const transport = new MemoryTransport();
   const app = createApp({
+    mail: transport,
+    siteOrigin: 'https://ligungi.test',
+    mailDailyCap: 900,
+    // Every test client signs up from the same address: the real limit has its own test.
+    mailIpLimits: [1000, 10_000],
     port: 0,
     host: '127.0.0.1',
     databasePath: ':memory:',
@@ -39,7 +51,18 @@ export const startServer = async (overrides: Partial<ServerConfig> = {}): Promis
   });
   await new Promise<void>((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const { port } = app.server.address() as AddressInfo;
-  return { app, base: `http://127.0.0.1:${port}`, close: () => app.close() };
+  const base = `http://127.0.0.1:${port}`;
+  const outbox = overrides.mail instanceof MemoryTransport ? overrides.mail.outbox : transport.outbox;
+  outboxes.set(base, outbox);
+  return {
+    app,
+    base,
+    outbox,
+    close: () => {
+      outboxes.delete(base);
+      return app.close();
+    },
+  };
 };
 
 /** A browser-like client: keeps the session cookie and an optional WebSocket. */
@@ -168,8 +191,34 @@ export const useServer = () => {
   };
 };
 
+/** The token of the latest link emailed to `to`, read from the message as the player would open it. */
+export const linkToken = (outbox: readonly MailMessage[], to: string): string => {
+  const message = outbox.findLast((entry) => entry.to.toLowerCase() === to.toLowerCase());
+  const token = message ? /[?&]token=([\w-]+)/.exec(message.text)?.[1] : undefined;
+  if (!token) throw new Error(`No link emailed to ${to}`);
+  return token;
+};
+
+/** The address `signup` gives an account. */
+export const emailOf = (username: string): string => `${username.toLowerCase()}@example.com`;
+
+/**
+ * Signs up through the API with an email, as the site does, and confirms it with the link the server sent, so the new
+ * account can play. `body` adds or replaces fields of the signup.
+ */
+export const register = async (c: Client, username: string, body: Record<string, unknown> = {}) => {
+  const fields = { username, password: 'segredo123', birthDate: '1990-01-01', email: emailOf(username), ...body };
+  const res = await c.request<{ user: { id: string; name: string } }>('POST', '/api/signup', fields);
+  if (res.status !== 200) return res;
+  const outbox = outboxes.get(c.base);
+  if (!outbox) throw new Error('No test server at this address');
+  const confirmed = await c.request('POST', '/api/account/email/verify', { token: linkToken(outbox, String(fields.email)) });
+  expect(confirmed.status).toBe(200);
+  return res;
+};
+
 export const signup = async (c: Client, username: string) => {
-  const res = await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01' });
+  const res = await register(c, username);
   expect(res.status).toBe(200);
 };
 

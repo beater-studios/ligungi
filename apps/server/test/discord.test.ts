@@ -6,7 +6,7 @@ import type { ChallengeView, DiscordLinkView, GameView, Me } from '@ligungi/prot
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
 import { DISCORD_METADATA } from '../src/discord.ts';
-import { Client, firstMove, startServer, type TestServer } from './helpers.ts';
+import { Client, firstMove, startServer, type TestServer, register } from './helpers.ts';
 
 const ROLES = { general: 'r-gen', lieutenantGeneral: 'r-lt', majorGeneral: 'r-maj', samurai: 'r-sam', soldier: 'r-sol' } as const;
 
@@ -100,7 +100,7 @@ const client = () => {
 };
 
 const signup = async (c: Client, username: string): Promise<string> => {
-  expect((await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
+  expect((await register(c, username, { password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
   return (await c.request<Me>('GET', '/api/me')).data.user!.id;
 };
 
@@ -160,9 +160,9 @@ describe('Discord link', () => {
     const fake = new FakeDiscord();
     server = await startServer({ discord: { ...discordConfig(), reports: { token: 'bot-token', channelId: 'mods' } }, fetch: fake.fetch });
     const reporter = new Client(server.base);
-    await reporter.request('POST', '/api/signup', { username: 'Palm', password: 'segredo123', birthDate: '1990-01-01' });
+    await register(reporter, 'Palm', { password: 'segredo123', birthDate: '1990-01-01' });
     const target = new Client(server.base);
-    await target.request('POST', '/api/signup', { username: 'Kite_2', password: 'segredo123', birthDate: '1990-01-01' });
+    await register(target, 'Kite_2', { password: 'segredo123', birthDate: '1990-01-01' });
     expect((await reporter.request('POST', '/api/reports', { username: 'Kite_2', reason: 'name', details: '@everyone look *here*' })).status).toBe(200);
     await new Promise((resolve) => setTimeout(resolve, 50));
     const post = fake.calls.find((call) => call.method === 'POST' && call.path === '/channels/mods/messages');

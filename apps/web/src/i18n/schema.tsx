@@ -242,6 +242,14 @@ export const SCHEMA = {
   'auth.suspended': text<[until: string, reason: string]>('until', 'reason'),
   'auth.suspendedForever': text<[reason: string]>('reason'),
 
+  'email.sentTo': text<[address: string]>('address'),
+  'email.pending': text<[address: string]>('address'),
+  'email.gateNew': text<[address: string]>('address'),
+  'email.gateOld': text<[date: string]>('date'),
+  'email.gateMeanwhile': rich<[]>({ data: internal('/account/data') }),
+  'email.inviteAdd': text<[date: string]>('date'),
+  'email.inviteConfirm': text<[date: string]>('date'),
+
   'chat.phrasesOnly': text<[date: string]>('date'),
   'chat.unread': text<[n: number]>('n'),
   'chat.suspendedUntil': text<[date: string]>('date'),

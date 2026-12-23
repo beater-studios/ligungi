@@ -17,3 +17,35 @@ export const requirePassword = async (users: Users, userId: string, password: un
   if (!user || typeof password !== 'string' || !(await verifyPassword(password, user.passwordHash))) throw new HttpError('wrongPassword');
   return user;
 };
+
+/**
+ * Writes an account that must confirm its email first may still make: signing in, up and out, its email, the
+ * forgotten password, deleting the account and signing out its other devices, and withdrawing a consent (turning off
+ * notifications with the site closed, unlinking Discord). The LGPD rights stay open whatever the email.
+ */
+const EMAIL_FREE_WRITES: ReadonlySet<string> = new Set([
+  'POST /api/signup',
+  'POST /api/login',
+  'POST /api/logout',
+  'POST /api/activity/session',
+  'POST /api/account/email',
+  'POST /api/account/email/resend',
+  'POST /api/account/email/verify',
+  'POST /api/account/password/forgot',
+  'POST /api/account/password/reset/check',
+  'POST /api/account/password/reset',
+  'POST /api/account/delete',
+  'DELETE /api/account/sessions',
+  'POST /api/push/unsubscribe',
+  'DELETE /api/account/discord',
+]);
+
+/** Reads that act: linking Discord, and the moderators' tools. Every other read (the data download included) stays open. */
+const ACTING_READS = /^\/api\/(?:discord\/(?:link|callback)$|mod\/)/;
+
+/** Whether a request is refused to an account that must confirm its email first (see `Emails.canAct`). */
+export const emailGuarded = (method: string, path: string): boolean => {
+  if (method === 'GET' || method === 'HEAD') return ACTING_READS.test(path);
+  if (method === 'DELETE' && /^\/api\/account\/sessions\/[^/]+$/.test(path)) return false;
+  return !EMAIL_FREE_WRITES.has(`${method} ${path}`);
+};

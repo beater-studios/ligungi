@@ -262,7 +262,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       ply={local.ply}
       onPly={local.setPly}
       onFlip={() => setFlipped((f) => !f)}
-      analysisHref={`/analysis?fen=${encodeURIComponent(puzzle.fen)}&evaluation=off`}
+      {...(finished ? { analysisHref: `/analysis?fen=${encodeURIComponent(puzzle.fen)}&evaluation=off` } : {})}
       myTurn={yourTurn}
       status={message ?? task}
       gameKey={puzzle.id}

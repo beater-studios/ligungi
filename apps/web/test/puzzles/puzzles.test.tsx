@@ -71,10 +71,7 @@ describe('a puzzle', () => {
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
-    // The mode comes with the task from the start: it decides how high towers go and whether the Marshal stacks.
     const info = puzzleInfo(MATE_IN_1);
-    const analysis = new URL(find<HTMLAnchorElement>('a.fbt.analysis').href).searchParams;
-    expect([analysis.get('fen'), analysis.get('color')]).toEqual([MATE_IN_1.fen, info.color]);
     // The heading names the mode, which changes how high towers go and whether the Marshal stacks, and the task follows.
     expect(find('.ligungi-drill .ligungi-game-info__setup').textContent).toBe(ENGLISH.modes[info.mode]);
     expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskMate(info.color, 1));
@@ -82,6 +79,8 @@ describe('a puzzle', () => {
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true, moves: [MATE_IN_1.line[0]] });
     expect(pageText()).toContain('Solved!');
     expect(pageText()).toContain('Puzzle rating: 1512 (+12)');
+    const analysis = new URL(find<HTMLAnchorElement>('a.fbt.analysis').href).searchParams;
+    expect([analysis.get('fen'), analysis.get('color')]).toEqual([MATE_IN_1.fen, info.color]);
   });
 
   it('asks whoever would be in the top 10 whether they want to be on the ranking, after the solution', async () => {
@@ -284,6 +283,26 @@ describe('a puzzle', () => {
     expect(find(`a[href="${href}"]`).textContent).toBe('alice × bob');
     expect(pageText()).toContain('From the game alice × bob');
     expect(server.callsTo(`/api/games/${sourced.source.game}`)).toHaveLength(1);
+  });
+
+  it('opens the analysis board, where Komugi could give the answer away, only once the puzzle is over', async () => {
+    const puzzle = PUZZLES[0]!;
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${puzzle.id}`, { account: ALICE });
+    await settle(10);
+    expect(document.querySelector('a.analysis')).toBeNull();
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(10);
+    expect(find('a.analysis').getAttribute('href')).toContain('evaluation=off');
   });
 
   it('refuses a move off the line of a material puzzle at once', async () => {

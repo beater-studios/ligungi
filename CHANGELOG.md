@@ -21,6 +21,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The Christmas and New Year Arenas start with 2 players instead of 4, so their gifts can be earned even in a quiet week. A champion trophy still needs 4 players.
 - Privacy: for fair play, each account now keeps for 30 days a fingerprint of the networks it is used from (a keyed code made from the IP address, never the address), which only the moderators compare, never see, and which is in your data download and deleted with your account.
 - Privacy: for fair play, rated live games now keep for 90 days the time you took for each move and, during your turns, how often the page lost the focus, for how long, and presses on the board made by a script; tries to load Komugi during a tournament are kept for 30 days with the network fingerprint and the browser family. Only the moderators see them, never as proof alone, and they are in your data download.
+- A puzzle's analysis board button appears only once the puzzle is over, so Komugi's evaluation cannot be looked at before the first try counts.
 
 ## [0.26.1] - 2026-12-19
 

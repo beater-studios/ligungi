@@ -19,6 +19,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     emails,
     games,
     moderation,
+    networks,
     notices,
     posts,
     push,
@@ -134,6 +135,10 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       lastActive: iso(session.seenAt),
       browser: session.userAgent,
     })),
+    // The networks the account was used from in the last 30 days, as the keyed hash the server keeps, never the address.
+    networks: networks
+      .exportFor(userId)
+      .map(({ hash, firstSeen, lastSeen, seen }) => ({ fingerprint: hash, firstSeen: iso(firstSeen), lastSeen: iso(lastSeen), seen })),
     // The devices with notifications on while the site is closed: the browser's push service and when, never the keys.
     pushDevices: push.exportFor(userId).map(({ service, createdAt }) => ({ service, since: iso(createdAt) })),
     games: games.history.exportFor(userId),

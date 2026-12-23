@@ -6,6 +6,7 @@ import { loadConfig } from './config.ts';
 
 const config = loadConfig();
 const app = createApp(config);
+if (!config.ipHashKey) console.log('IP_HASH_KEY is not set: the networks of accounts are not recorded');
 
 app.server.listen(config.port, config.host, () => {
   console.log(`ligungi server listening on http://${config.host}:${config.port}`);

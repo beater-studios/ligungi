@@ -189,6 +189,11 @@ export const SCHEMA = {
   'mod.emails.sent': text<[sent: number, cap: number]>('sent', 'cap'),
   'mod.emails.reserve': text<[n: number]>('n'),
   'mod.emails.daysSummary': text<[total: number, peak: number]>('total', 'peak'),
+  'mod.networks.help': text<[days: number]>('days'),
+  'mod.networks.none': text<[networks: number]>('networks'),
+  'mod.networks.count': text<[networks: number]>('networks'),
+  'mod.networks.shared': text<[n: number]>('n'),
+  'mod.networks.when': text<[first: string, last: string]>('first', 'last'),
   'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),

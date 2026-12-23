@@ -2146,6 +2146,15 @@
       "daysCaption": "Correos enviados cada día (UTC), del más reciente al más antiguo",
       "day": "Día",
       "count": "Correos"
+    },
+    "networks": {
+      "title": "Cuentas en la misma red",
+      "help": "Otras cuentas vistas en una red que este jugador usó en los últimos {days, plural, one {# día} other {# días}}, comparadas por una huella de la dirección, nunca por la dirección. Es una señal entre otras, nunca una prueba por sí sola: una escuela, una familia, un café o una operadora móvil ponen a mucha gente en la misma red.",
+      "off": "Este servidor no registra redes ahora (IP_HASH_KEY no está definida).",
+      "none": "{networks, plural, =0 {Ninguna red registrada para este jugador en ese período.} one {Visto en # red, que ninguna otra cuenta usó.} other {Visto en # redes, que ninguna otra cuenta usó.}}",
+      "count": "{networks, plural, one {Visto en # red.} other {Visto en # redes.}}",
+      "shared": "{n, plural, one {# red en común} other {# redes en común}}",
+      "when": "En común desde {first}, última vez el {last}"
     }
   },
   "editor": {

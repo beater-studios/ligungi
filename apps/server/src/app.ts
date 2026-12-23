@@ -61,6 +61,7 @@ import { clientIp, type Context, HttpError, isEngineFile, readJson, redirect, Ro
 import { Hub } from './hub.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
+import { AccountNetworks } from './networks.ts';
 import { Notices, type NoticeDetails } from './notices.ts';
 import { PuzzleStore } from './puzzles.ts';
 import { Push } from './push.ts';
@@ -157,6 +158,7 @@ const createDeps = (config: ServerConfig) => {
   const sessions = new Sessions(db, config.now);
   const twoFactor = new TwoFactor(db, config.now);
   const moderation = new Moderation(db, config.now);
+  const networks = new AccountNetworks(db, config.ipHashKey ?? null, config.now);
   const users = new Users(db, config.now);
   const emails = new Emails(db, {
     now: config.now,
@@ -762,6 +764,7 @@ const createDeps = (config: ServerConfig) => {
     sessions,
     twoFactor,
     moderation,
+    networks,
     users,
     emails,
     mailDomains,
@@ -862,7 +865,8 @@ export const createApp = (config: ServerConfig): App => {
   const deps = createDeps(config);
   // Live seeks do not survive a restart: their Discord posts are closed.
   deps.posts.reconcileSeeks();
-  const { activityCsp, activityOrigin, csp, db, engineCsp, discord, fromActivity, games, hub, lobby, sessionLimiter, sessions, toPlayer, twoFactor } = deps;
+  const { activityCsp, activityOrigin, csp, db, engineCsp, discord, fromActivity, games, hub, lobby, networks, sessionLimiter, sessions, toPlayer, twoFactor } =
+    deps;
   let closing = false;
   const router = new Router();
   registerAuthRoutes(router, deps);
@@ -958,6 +962,7 @@ export const createApp = (config: ServerConfig): App => {
     }
     const ip = clientIp(req, config.trustProxy);
     const session = resolveSession(req, res, url, ip);
+    if (session.userId) networks.sessionUsed(session.id, session.userId, ip);
     const ctx: Context = {
       req,
       res,
@@ -1008,6 +1013,7 @@ export const createApp = (config: ServerConfig): App => {
         socket.destroy();
         return;
       }
+      if (session.userId) networks.sessionUsed(session.id, session.userId, clientIp(req, config.trustProxy));
       const watching = url.searchParams.get('watch') === '1';
       wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), watching));
     } catch (error) {
@@ -1035,6 +1041,7 @@ export const createApp = (config: ServerConfig): App => {
     twoFactor.sweep();
     deps.emails.sweep();
     deps.chats.sweep();
+    networks.sweep();
   };
   sweepAccounts();
   const sessionSweep = setInterval(sweepAccounts, SESSION_SWEEP_MS);

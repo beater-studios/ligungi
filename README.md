@@ -69,6 +69,7 @@ Server environment variables:
 | `STATIC_DIR` | (none) | Folder of the built site. |
 | `SECURE_COOKIES` | `false` | Use `true` behind HTTPS. |
 | `TRUST_PROXY` | `none` | Where the client IP comes from, for rate limiting: `none` (the TCP connection), `cloudflare` (`CF-Connecting-IP`) or `proxy` (last `X-Forwarded-For` entry, from one trusted reverse proxy). |
+| `IP_HASH_KEY` | (none) | At least 32 random bytes in base64 (`openssl rand -base64 32`), the key of the networks kept with each account for the moderators (an HMAC of the address under it, never the address). Keep it secret and out of the database and its backups. Without it nothing is recorded and the moderators' view says so; changing it starts the comparison over, since old fingerprints no longer match new ones. |
 | `CLOUDFLARE_WEB_ANALYTICS` | `false` | `true` lets Cloudflare Web Analytics' beacon through the CSP. |
 | `ABORT_AFTER_MS` | `60000` | Time for the first move before the game is aborted. |
 | `CLAIM_AFTER_MS` | `30000` | Time the opponent must be away before victory can be claimed. |
@@ -105,7 +106,7 @@ The site footer links to the source code at https://github.com/beater-studios/li
 
 Behind HTTPS (a reverse proxy or a CDN in front of the server), use `SECURE_COOKIES=true`. The proxy must forward WebSocket on `/ws` and the `Host` or `X-Forwarded-Host` header.
 
-Set `TRUST_PROXY` to match how traffic reaches the server, otherwise rate limits see every user as the same IP (behind a proxy) or can be bypassed with forged headers. Use `cloudflare` only when the origin accepts traffic from Cloudflare alone (Cloudflare Tunnel or a firewall limited to Cloudflare's IP ranges); if the origin is reachable directly, anyone can forge `CF-Connecting-IP`.
+Set `TRUST_PROXY` to match how traffic reaches the server, otherwise rate limits and the networks kept for the moderators see every user as the same IP (behind a proxy) or can be fooled with forged headers. Use `cloudflare` only when the origin accepts traffic from Cloudflare alone (Cloudflare Tunnel or a firewall limited to Cloudflare's IP ranges); if the origin is reachable directly, anyone can forge `CF-Connecting-IP`.
 
 There is a [Dockerfile](Dockerfile) that builds an image with the server and the site, with the database in `/data`. The build context has no `.git`, so pass the commit for the footer and `/api/version`: `docker build --build-arg LIGUNGI_COMMIT=$(git rev-parse --short HEAD) .` Every commit of `main` is also published, built by CI and with a build provenance attestation, as `ghcr.io/beater-studios/ligungi:<commit>`, with Komugi's model and runtime installed by `scripts/komugi-assets.sh`; see "The server image" in [SECURITY.md](SECURITY.md) to check one.
 

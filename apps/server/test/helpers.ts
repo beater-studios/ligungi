@@ -123,6 +123,8 @@ export const startServer = async (overrides: Partial<ServerConfig> = {}): Promis
 export class Client {
   readonly base: string;
   cookie = '';
+  /** Sent with every request and the WebSocket, as a proxy in front of the server would add them. */
+  headers: Record<string, string> = {};
   socket: WebSocket | null = null;
   readonly messages: ServerMessage[] = [];
   #waiters: Array<{ match: (m: ServerMessage) => boolean; resolve: (m: ServerMessage) => void }> = [];
@@ -136,7 +138,7 @@ export class Client {
     if (method !== 'GET' && body === undefined) body = {};
     const init: RequestInit = {
       method,
-      headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), cookie: this.cookie },
+      headers: { ...this.headers, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), cookie: this.cookie },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     };
     const res = await fetch(this.base + path, init).catch(() => fetch(this.base + path, init));
@@ -153,7 +155,7 @@ export class Client {
   /** Opens the WebSocket; `watching` opens it as a streaming overlay does. */
   async connect({ watching = false }: { watching?: boolean } = {}): Promise<void> {
     if (!this.cookie) await this.request('GET', '/api/me');
-    const socket = new WebSocket(this.base.replace('http', 'ws') + (watching ? '/ws?watch=1' : '/ws'), { headers: { cookie: this.cookie } });
+    const socket = new WebSocket(this.base.replace('http', 'ws') + (watching ? '/ws?watch=1' : '/ws'), { headers: { ...this.headers, cookie: this.cookie } });
     this.socket = socket;
     socket.on('message', (data) => {
       const message = JSON.parse(data.toString()) as ServerMessage;

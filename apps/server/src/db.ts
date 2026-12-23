@@ -735,6 +735,23 @@ const MIGRATIONS = [
   create index mail_sends_mailbox on mail_sends(mailbox, at);
   create index mail_sends_at on mail_sends(at);
   `,
+  // The networks each account was used from, as an HMAC of the address under a key kept outside the database (an IPv6
+  // address by its /64), never the address. One row per account and network, updated in place; rows not seen for 30
+  // days are deleted.
+  `
+  create table account_networks (
+    user_id text not null references users(id) on delete cascade,
+    hash text not null,
+    first_seen integer not null,
+    last_seen integer not null,
+    signup integer not null default 0,
+    login integer not null default 0,
+    session integer not null default 0,
+    primary key (user_id, hash)
+  ) without rowid;
+  create index account_networks_hash on account_networks(hash, last_seen);
+  create index account_networks_seen on account_networks(last_seen);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

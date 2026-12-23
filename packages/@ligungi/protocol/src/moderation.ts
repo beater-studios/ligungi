@@ -105,6 +105,34 @@ export interface ModUserView {
   readonly log: readonly ModLogEntry[];
 }
 
+/** How long the server keeps the networks an account was used from, counted from the last time it was seen on each. */
+export const NETWORK_DAYS = 30;
+
+/** Another account seen on a network a player also used, in the last `NETWORK_DAYS` days. */
+export interface SharedNetworkAccount {
+  readonly user: UserRef;
+  /** How many of the player's networks it was seen on. */
+  readonly networks: number;
+  /** When the second of the two accounts was first seen on one of those networks. */
+  readonly firstShared: number;
+  /** The latest time either account was seen on one of them. */
+  readonly lastShared: number;
+}
+
+/**
+ * `GET /api/mod/users/:name/networks`: the accounts seen on the same network as a player, never the network itself.
+ * `configured` is false when the server records no networks (no `IP_HASH_KEY`).
+ */
+export interface ModNetworks {
+  readonly configured: boolean;
+  /** How many networks the player was seen on. */
+  readonly networks: number;
+  /** The accounts sharing the most networks first, at most `SHARED_ACCOUNTS_MAX`. */
+  readonly accounts: readonly SharedNetworkAccount[];
+}
+
+export const SHARED_ACCOUNTS_MAX = 100;
+
 /**
  * The kinds of email the site sends, each through its own mailbox when the server sets one (`SMTP_<FLOW>_USER`):
  * `signup` confirms the first address (at signup, when added later and sent again), `password` resets a forgotten

@@ -25,6 +25,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     mailTargetLimiter,
     milestones,
     moderation,
+    networks,
     puzzles,
     rotateSession,
     sessions,
@@ -91,7 +92,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       if (age >= CHAT_MIN_AGE) users.setAgeChecked(user.id);
       else users.social.setChatEnabled(user.id, false);
       // A game the guest is playing becomes the new account's.
-      rotateSession(ctx, user.id, true);
+      networks.record(user.id, ctx.ip, 'signup', rotateSession(ctx, user.id, true).id);
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })
     .add('POST', '/api/login', async (ctx) => {
@@ -115,7 +116,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
         }
       }
       if (needsRehash(user.passwordHash)) users.updatePasswordHash(user.id, await hashPassword(password));
-      rotateSession(ctx, user.id);
+      networks.record(user.id, ctx.ip, 'login', rotateSession(ctx, user.id).id);
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })
     .add('POST', '/api/logout', (ctx) => {

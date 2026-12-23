@@ -93,6 +93,11 @@ export interface ServerConfig {
   readonly mailIpLimits?: readonly [perHour: number, perDay: number];
   /** Where the domain of a new address is looked up (whether it receives mail); tests answer from a list. */
   readonly mailDns: MailDnsResolver;
+  /**
+   * The key of the networks kept with each account (`IP_HASH_KEY`, at least 32 bytes in base64): only an HMAC of the
+   * address under it is stored. Without it no network is recorded.
+   */
+  readonly ipHashKey?: Buffer | null;
 }
 
 const parseTrustProxy = (value: string | undefined): TrustProxy => {
@@ -198,6 +203,14 @@ const parseCap = (value: string | undefined, plan: MailPlan): number => {
   return cap;
 };
 
+/** `IP_HASH_KEY`: null when not set, so the server runs without recording networks. */
+const parseIpHashKey = (value: string | undefined): Buffer | null => {
+  if (!value) return null;
+  const key = Buffer.from(value, 'base64');
+  if (key.length < 32) throw new Error('IP_HASH_KEY must be at least 32 bytes in base64 (openssl rand -base64 32)');
+  return key;
+};
+
 /** The site's origin, `https://host` (or `http://` for development), without a path. */
 const parseOrigin = (value: string | undefined): string => {
   if (!value) return 'http://localhost:5173';
@@ -230,5 +243,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig =
     mailDailyCap: parseCap(env.MAIL_DAILY_CAP, mailPlan),
     mailResetReserve: MAIL_PLAN_LIMITS[mailPlan].resetReserve,
     mailDns: systemMailDns(),
+    ipHashKey: parseIpHashKey(env.IP_HASH_KEY),
   };
 };

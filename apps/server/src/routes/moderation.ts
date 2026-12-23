@@ -36,7 +36,10 @@ const reasonOf = (value: unknown): string => {
   return reason;
 };
 
-/** Reports, and what moderators do: reports, the log, sanctions, voided games and studies, and the site's email sends. */
+/**
+ * Reports, and what moderators do: reports, the log, sanctions, voided games and studies, the site's email sends and the
+ * accounts seen on the same network.
+ */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
   const {
     achievements,
@@ -53,6 +56,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     milestones,
     lobby,
     moderation,
+    networks,
     notice,
     publishGame,
     puzzles,
@@ -234,6 +238,10 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
         log: moderation.entries(user.id, 50),
       };
       sendJson(ctx.res, 200, view);
+    })
+    .add('GET', '/api/mod/users/:name/networks', (ctx) => {
+      requireModerator(ctx);
+      sendJson(ctx.res, 200, networks.sharedWith(findUser(ctx.params.name!).id));
     })
     .add('POST', '/api/mod/users/:name/suspend', async (ctx) => {
       const moderator = requireModerator(ctx);

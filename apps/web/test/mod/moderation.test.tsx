@@ -9,6 +9,7 @@ import type {
   ModeStats,
   ModLogEntry,
   ModMailbox,
+  ModNetworks,
   ModUserView,
   PlayerArenas,
   ReportView,
@@ -297,7 +298,8 @@ describe("a moderator's card on a profile", () => {
         history: [],
       } satisfies PlayerArenas)
       .get('/api/studies', { studies: [], more: false } satisfies StudyList)
-      .get('/api/mod/users/:name', view);
+      .get('/api/mod/users/:name', view)
+      .get('/api/mod/users/:name/networks', { configured: true, networks: 0, accounts: [] } satisfies ModNetworks);
   };
   const standing = (overrides: Partial<ModUserView> = {}): ModUserView => ({
     user: BOB,
@@ -393,6 +395,51 @@ describe("a moderator's card on a profile", () => {
     await submit(find('.ligungi-mod-panel__form'));
     expect(server.callsTo('/api/mod/users/bob/unsuspend-chat', 'POST')[0]?.body).toEqual({ reason: 'Talked it over.' });
     expect(find('.ligungi-mod-panel').textContent).not.toContain('Chat turned off');
+  });
+
+  it('lists the accounts seen on the same network, saying it is not proof, and never shows a network', async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name/networks', {
+      configured: true,
+      networks: 3,
+      accounts: [
+        { user: ALICE, networks: 2, firstShared: Date.UTC(2026, 11, 3), lastShared: Date.UTC(2026, 11, 20) },
+        { user: user('carol'), networks: 1, firstShared: Date.UTC(2026, 11, 5), lastShared: Date.UTC(2026, 11, 5) },
+      ],
+    } satisfies ModNetworks);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    const section = find('.ligungi-mod-networks');
+    expect(find('#mod-networks-title').textContent).toBe('Accounts on the same network');
+    expect(section.textContent).toContain('in the last 30 days');
+    expect(section.textContent).toContain('never proof on its own: a school, a family, a café or a mobile carrier');
+    expect(section.textContent).toContain('Seen on 3 networks.');
+    const lines = findAll('.ligungi-mod-networks li');
+    expect(lines.map((line) => line.querySelector('a')?.getAttribute('href'))).toEqual([`/@/${ALICE.name}`, '/@/carol']);
+    expect(lines[0]!.textContent).toContain('2 networks in common');
+    expect(lines[0]!.textContent).toMatch(/In common since .*2026, last seen .*2026/);
+    expect(lines[1]!.textContent).toContain('1 network in common');
+    expect(server.callsTo('/api/mod/users/bob/networks')).toHaveLength(1);
+    const result = await axe.run(section, { rules: { 'color-contrast': { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+
+    await loadLanguage('pt');
+    await act(async () => updatePrefs({ lang: 'pt' }));
+    await settle();
+    expect(find('#mod-networks-title').textContent).toBe('Contas na mesma rede');
+    expect(find('.ligungi-mod-networks').textContent).toContain('2 redes em comum');
+  });
+
+  it('says when nothing is shared, and when the server records no networks', async () => {
+    profileWith(standing());
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-networks').textContent).toContain('No network recorded for this player in that time.');
+    expect(findAll('.ligungi-mod-networks li')).toEqual([]);
+
+    await resetSite();
+    profileWith(standing());
+    server.get('/api/mod/users/:name/networks', { configured: false, networks: 0, accounts: [] } satisfies ModNetworks);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-networks').textContent).toContain('This server does not record networks now (IP_HASH_KEY is not set).');
   });
 
   it('closes the form when the same action is picked again, starting the next one empty', async () => {

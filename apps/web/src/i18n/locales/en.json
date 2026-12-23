@@ -2146,6 +2146,15 @@
       "daysCaption": "Emails sent each day (UTC), the latest first",
       "day": "Day",
       "count": "Emails"
+    },
+    "networks": {
+      "title": "Accounts on the same network",
+      "help": "Other accounts seen on a network this player used in the last {days, plural, one {# day} other {# days}}, compared by a fingerprint of the address, never the address. One signal among others, never proof on its own: a school, a family, a café or a mobile carrier puts many people on one network.",
+      "off": "This server does not record networks now (IP_HASH_KEY is not set).",
+      "none": "{networks, plural, =0 {No network recorded for this player in that time.} one {Seen on # network, which no other account used.} other {Seen on # networks, which no other account used.}}",
+      "count": "{networks, plural, one {Seen on # network.} other {Seen on # networks.}}",
+      "shared": "{n, plural, one {# network in common} other {# networks in common}}",
+      "when": "In common since {first}, last seen {last}"
     }
   },
   "editor": {

@@ -9,7 +9,7 @@ import { requirePassword, requireUser } from './guards.ts';
 import { otpauthUri } from '../totp.ts';
 import { USERNAME_PATTERN } from '../users.ts';
 import { mailLang } from '../mail-texts.ts';
-import { parseEmail } from './email.ts';
+import { parseEmail, requireMailDomain } from './email.ts';
 
 /** Signing up, in and out, the session bootstrap (`/api/me`) and two-step verification. */
 export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
@@ -20,6 +20,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     games,
     holidays,
     loginFailures,
+    mailDomains,
     mailIpLimiter,
     mailTargetLimiter,
     milestones,
@@ -79,6 +80,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       const address = parseEmail(email);
       if (users.findByName(username)) throw new HttpError('usernameTaken');
       if (emails.taken(address)) throw new HttpError('emailTaken');
+      await requireMailDomain(mailDomains, address);
       // Each signup sends an email: the IP's limit keeps a script from mailing strangers through new accounts.
       if (!emails.available('signup')) throw new HttpError('mailUnavailable');
       if (!mailIpLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');

@@ -247,6 +247,8 @@ export const SCHEMA = {
   'auth.suspended': text<[until: string, reason: string]>('until', 'reason'),
   'auth.suspendedForever': text<[reason: string]>('reason'),
 
+  'email.didYouMean': rich<[address: ComponentChildren]>({}, 'address'),
+  'email.useSuggestion': text<[address: string]>('address'),
   'email.sentTo': text<[address: string]>('address'),
   'email.pending': text<[address: string]>('address'),
   'email.gateNew': text<[address: string]>('address'),

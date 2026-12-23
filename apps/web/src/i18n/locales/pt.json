@@ -224,6 +224,7 @@
     "invalidHolidays": "Diga se as festas estão ligadas ou desligadas.",
     "wrappedClosed": "A retrospectiva do ano abre em 1º de janeiro.",
     "invalidEmail": "Digite um endereço de e-mail válido.",
+    "emailDomain": "Esse domínio não recebe e-mails. Confira o endereço.",
     "emailTaken": "Esse e-mail já é usado por outra conta.",
     "emailUnchanged": "Esse já é o e-mail da sua conta.",
     "emailUnverified": "Confirme seu e-mail para usar sua conta. Abra o link que enviamos ou troque o endereço na página Conta.",
@@ -4122,6 +4123,8 @@
   "email": {
     "label": "E-mail",
     "signupHelp": "Enviamos um link para confirmá-lo. Ele serve só para recuperar sua conta e para os avisos de segurança dela, e ninguém mais o vê.",
+    "didYouMean": "Você quis dizer {address}?",
+    "useSuggestion": "Usar {address}",
     "title": "E-mail",
     "text": "Seu e-mail recupera a conta se você esquecer a senha e recebe os avisos de segurança dela. Ninguém mais o vê, nem os moderadores, e nunca enviamos newsletters.",
     "none": "Sua conta ainda não tem e-mail.",

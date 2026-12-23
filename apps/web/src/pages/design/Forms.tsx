@@ -9,6 +9,7 @@ import {
   Checkbox,
   ColorField,
   Disclosure,
+  EmailField,
   Field,
   FieldRow,
   OptionCards,
@@ -22,6 +23,7 @@ import {
   TabPanel,
   Tabs,
   Toggle,
+  useEmailField,
 } from '../../components/ui.tsx';
 import { Example, Section } from './parts.tsx';
 
@@ -37,6 +39,7 @@ export const FormsSection = () => {
   const [level, setLevel] = useState(2);
   const [swatch, setSwatch] = useState<'fox' | 'owl' | 'dragon'>('fox');
   const [dirty, setDirty] = useState(true);
+  const email = useEmailField();
   return (
     <Section id="forms" title="Forms" note="components/ui.tsx">
       <form class="form3 ligungi-ds__form" onSubmit={(e) => e.preventDefault()}>
@@ -266,6 +269,21 @@ export const FormsSection = () => {
             <li>Lines and coordinates are hard to see.</li>
           </ul>
         </div>
+      </Example>
+      <Example label="EmailField: the server's own check once the field is left, and a one-click fix for a mistyped domain (type gon@gmial.com, then leave the field)">
+        <form class="form3" onSubmit={(event) => event.preventDefault()}>
+          <EmailField
+            id="ds-email"
+            label="Email"
+            help="Checked with isValidEmail; the fix comes from suggestEmail."
+            state={email}
+            texts={{
+              invalid: 'Enter a valid email address.',
+              didYouMean: (fix) => <>Did you mean {fix}?</>,
+              use: (address) => `Use ${address}`,
+            }}
+          />
+        </form>
       </Example>
       <Example label="Two-step verification (account page): QrCode, a code field, recovery codes">
         <div class="ligungi-two-factor__setup">

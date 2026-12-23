@@ -169,6 +169,7 @@ export const ERROR_MESSAGES = {
   lookLocked: 'That item is not unlocked yet.',
   wrappedClosed: 'The year in review opens on January 1.',
   invalidEmail: 'Enter a valid email address.',
+  emailDomain: 'That email domain does not receive emails. Check the address.',
   emailTaken: 'That email is already used by another account.',
   emailUnchanged: 'That is already the email of your account.',
   emailUnverified: 'Confirm your email to use your account. Open the link we sent you, or change the address on the Account page.',

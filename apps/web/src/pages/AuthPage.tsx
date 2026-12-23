@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EMAIL_MAX_LENGTH } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { ApiError } from '../core/api.ts';
-import { Field, SubmitButton } from '../components/ui.tsx';
+import { EmailField, Field, SubmitButton, useEmailField } from '../components/ui.tsx';
 import { asSentence, formatDate, useT } from '../i18n/index.ts';
 import { prefs, resolveLang, updatePrefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
@@ -12,6 +11,7 @@ import { login } from '../core/session.ts';
 import { inActivity } from '../discord/activity.ts';
 import { offerTour } from '../tour/tour.ts';
 import { useStore } from '../core/store.ts';
+import { emailFieldTexts } from './account/EmailSettings.tsx';
 
 /**
  * Where to go after signing in, from `?next=`: only a path on this site, never another origin (`//host`). A server
@@ -30,7 +30,7 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [birthDate, setBirthDate] = useState('');
-  const [email, setEmail] = useState('');
+  const email = useEmailField();
   // Asked only after the password, for accounts with two-step verification on.
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState('');
@@ -43,6 +43,7 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
 
   const submit = async (event: Event) => {
     event.preventDefault();
+    if (signup && !email.ready()) return;
     setBusy(true);
     setError(null);
     try {
@@ -51,7 +52,7 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
         password,
         signup,
         needCode && !signup ? code.trim() : undefined,
-        signup ? { birthDate, email: email.trim(), lang: resolveLang(lang) } : undefined,
+        signup ? { birthDate, email: email.value.trim(), lang: resolveLang(lang) } : undefined,
       );
       if (next?.startsWith('/api/') && !signup) window.location.assign(next);
       else {
@@ -150,21 +151,7 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
               />
             </Field>
           )}
-          {signup && (
-            <Field label={t.email.label} htmlFor="auth-email" help={t.email.signupHelp}>
-              <input
-                id="auth-email"
-                type="email"
-                class="form-control"
-                autoComplete="email"
-                required
-                maxLength={EMAIL_MAX_LENGTH}
-                spellcheck={false}
-                value={email}
-                onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
-              />
-            </Field>
-          )}
+          {signup && <EmailField id="auth-email" label={t.email.label} help={t.email.signupHelp} state={email} texts={emailFieldTexts(t)} />}
           {needCode && !signup && (
             <Field label={t.auth.code} htmlFor="auth-code" help={t.auth.codeHelp}>
               <input

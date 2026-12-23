@@ -224,6 +224,7 @@
     "invalidHolidays": "Say whether the holidays are on or off.",
     "wrappedClosed": "The year in review opens on January 1.",
     "invalidEmail": "Enter a valid email address.",
+    "emailDomain": "That email domain does not receive emails. Check the address.",
     "emailTaken": "That email is already used by another account.",
     "emailUnchanged": "That is already the email of your account.",
     "emailUnverified": "Confirm your email to use your account. Open the link we sent you, or change the address on the Account page.",
@@ -4122,6 +4123,8 @@
   "email": {
     "label": "Email",
     "signupHelp": "We send a link to confirm it. It is only for recovering your account and its security notices, and nobody else sees it.",
+    "didYouMean": "Did you mean {address}?",
+    "useSuggestion": "Use {address}",
     "title": "Email",
     "text": "Your email recovers the account if you forget the password and gets its security notices. Nobody else sees it, not even the moderators, and we never send newsletters.",
     "none": "Your account has no email yet.",

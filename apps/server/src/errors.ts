@@ -170,6 +170,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   lookLocked: 403,
   wrappedClosed: 404,
   invalidEmail: 400,
+  emailDomain: 400,
   emailTaken: 409,
   emailUnchanged: 409,
   emailUnverified: 403,

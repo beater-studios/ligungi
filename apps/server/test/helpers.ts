@@ -11,14 +11,61 @@ import { WebSocket } from 'ws';
 import { createApp, type App } from '../src/app.ts';
 import type { ServerConfig } from '../src/config.ts';
 import { MemoryTransport, oneMailbox, type MailMessage } from '../src/mail.ts';
+import type { MailDnsResolver } from '../src/mail-domains.ts';
 import { Moderation, moderatorCommand } from '../src/moderation.ts';
 import { Users } from '../src/users.ts';
+
+/** What a domain answers to one record type: its records, or the code of a DNS error (`ENODATA`, `ESERVFAIL`...). */
+type FakeAnswer<T> = readonly T[] | string;
+
+/** A domain as the fake DNS knows it; a record type left out answers `ENODATA`. */
+export interface FakeDomain {
+  readonly mx?: FakeAnswer<{ readonly exchange: string; readonly priority: number }>;
+  readonly a?: FakeAnswer<string>;
+  readonly aaaa?: FakeAnswer<string>;
+}
+
+/**
+ * The DNS of the test servers, with no network: a domain it was not told about has an MX record, so every address
+ * receives mail unless a test says otherwise with `set`. `lookups` lists each query, as `type domain`.
+ */
+export class FakeMailDns implements MailDnsResolver {
+  readonly domains = new Map<string, FakeDomain>();
+  readonly lookups: string[] = [];
+
+  set(domain: string, answer: FakeDomain): this {
+    this.domains.set(domain, answer);
+    return this;
+  }
+
+  #answer<T>(type: 'mx' | 'a' | 'aaaa', domain: string, fallback: readonly T[]): Promise<readonly T[]> {
+    this.lookups.push(`${type} ${domain}`);
+    const known = this.domains.get(domain);
+    const answer = (known ? (known[type] ?? 'ENODATA') : fallback) as FakeAnswer<T>;
+    if (typeof answer === 'string') return Promise.reject(Object.assign(new Error(`${type} ${domain}: ${answer}`), { code: answer }));
+    return Promise.resolve(answer);
+  }
+
+  resolveMx(domain: string) {
+    return this.#answer('mx', domain, [{ exchange: `mx.${domain}`, priority: 10 }]);
+  }
+
+  resolve4(domain: string) {
+    return this.#answer<string>('a', domain, []);
+  }
+
+  resolve6(domain: string) {
+    return this.#answer<string>('aaaa', domain, []);
+  }
+}
 
 export interface TestServer {
   readonly app: App;
   readonly base: string;
   /** Every email the server sent, newest last. */
   readonly outbox: MailMessage[];
+  /** The DNS the server checks the domains of new addresses with, unless the test gave its own. */
+  readonly dns: FakeMailDns;
   close(): Promise<void>;
 }
 
@@ -27,7 +74,9 @@ const outboxes = new Map<string, MailMessage[]>();
 
 export const startServer = async (overrides: Partial<ServerConfig> = {}): Promise<TestServer> => {
   const transport = new MemoryTransport();
+  const dns = new FakeMailDns();
   const app = createApp({
+    mailDns: dns,
     mail: oneMailbox(transport),
     siteOrigin: 'https://ligungi.test',
     mailPlan: 'business',
@@ -62,6 +111,7 @@ export const startServer = async (overrides: Partial<ServerConfig> = {}): Promis
     app,
     base,
     outbox,
+    dns,
     close: () => {
       outboxes.delete(base);
       return app.close();

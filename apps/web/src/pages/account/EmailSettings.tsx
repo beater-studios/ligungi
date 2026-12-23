@@ -1,17 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EMAIL_MAX_LENGTH, type AccountEmail } from '@ligungi/protocol';
+import type { AccountEmail } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { accountEmail } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
-import { Field, SubmitButton } from '../../components/ui.tsx';
+import { EmailField, Field, SubmitButton, useEmailField, type EmailFieldTexts } from '../../components/ui.tsx';
 import { useT, type Messages } from '../../i18n/index.ts';
 import { prefs, resolveLang } from '../../prefs/prefs.ts';
 
 /** The page's language: the emails the server sends from here are written in it. */
 export const mailLang = (): string => resolveLang(prefs.get().lang);
+
+/** What the email fields of the signup and of this form say: the server's own error, and the suggested fix. */
+export const emailFieldTexts = (t: Messages): EmailFieldTexts => ({
+  invalid: t.errors.invalidEmail,
+  didYouMean: t.email.didYouMean,
+  use: t.email.useSuggestion,
+});
 
 /** The day accounts must have a confirmed email, as the server counts it (in UTC), so it reads the same everywhere. */
 export const deadlineDate = (t: Messages, ms: number): string =>
@@ -25,7 +32,7 @@ export const EmailSettings = () => {
   const t = useT();
   const e = t.email;
   const state = useStore(accountEmail);
-  const [address, setAddress] = useState('');
+  const address = useEmailField();
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,9 +61,10 @@ export const EmailSettings = () => {
 
   const submit = async (event: Event) => {
     event.preventDefault();
-    const sent = await run(() => api.post<AccountEmail>('/api/account/email', { email: address.trim(), password, lang: mailLang() }), e.changed);
+    if (!address.ready()) return;
+    const sent = await run(() => api.post<AccountEmail>('/api/account/email', { email: address.value.trim(), password, lang: mailLang() }), e.changed);
     if (sent) {
-      setAddress('');
+      address.reset();
       setPassword('');
     }
   };
@@ -84,19 +92,7 @@ export const EmailSettings = () => {
         </div>
       )}
       <form class="form3" onSubmit={submit}>
-        <Field label={state.address ? e.newAddress : e.label} htmlFor="email-address">
-          <input
-            id="email-address"
-            type="email"
-            class="form-control"
-            autoComplete="email"
-            required
-            maxLength={EMAIL_MAX_LENGTH}
-            spellcheck={false}
-            value={address}
-            onInput={(event) => setAddress((event.target as HTMLInputElement).value)}
-          />
-        </Field>
+        <EmailField id="email-address" label={state.address ? e.newAddress : e.label} state={address} texts={emailFieldTexts(t)} />
         <Field label={e.password} htmlFor="email-password">
           <input
             id="email-password"

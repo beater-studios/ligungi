@@ -210,6 +210,15 @@ export const type = async (field: HTMLInputElement | HTMLTextAreaElement, value:
   await settle();
 };
 
+/** Moves the focus out of a field, as Tab or a click elsewhere would. */
+export const leave = async (field: HTMLElement): Promise<void> => {
+  await act(() => {
+    field.dispatchEvent(new FocusEvent('blur'));
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  });
+  await settle();
+};
+
 /** Submits a form, as Enter in one of its fields would. */
 export const submit = async (form: Element): Promise<void> => {
   await act(() => {

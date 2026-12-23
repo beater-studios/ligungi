@@ -25,6 +25,23 @@
   margin-top: 0.35rem;
 }
 
+// EmailField: the error and the suggested fix under the address, read out when they appear.
+.ligungi-email-field {
+  p {
+    margin: 0.35rem 0 0;
+  }
+
+  &__fix {
+    font-size: 90%;
+    color: $c-font-dim;
+    overflow-wrap: anywhere;
+
+    .ligungi-link-button {
+      font-weight: 600;
+    }
+  }
+}
+
 .ligungi-field-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));

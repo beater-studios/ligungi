@@ -4,7 +4,7 @@
 
 import { EMAIL_REQUIRED_FROM } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
+import { click, find, findAll, leave, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 import { accountEmail, ALICE, me } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 
@@ -139,6 +139,41 @@ describe('the email settings', () => {
     await type(find<HTMLInputElement>('#email-password'), 'wrong');
     await submit(find('#email form'));
     expect(find('#email').textContent).toContain('Current password is incorrect.');
+  });
+
+  it('checks the new address by the server rule and suggests a fix for a mistyped domain, as at signup', async () => {
+    const confirmed = accountEmail(ALICE);
+    server.get('/api/account/email', confirmed).post('/api/account/email', { ...confirmed, pending: 'alice@outlook.com' });
+    await openSite('/account/security', { account: ALICE });
+    const field = find<HTMLInputElement>('#email-address');
+    await type(field, 'alice@outlook');
+    await leave(field);
+    expect(find('#email-address-error').textContent).toBe('Enter a valid email address.');
+    await type(find<HTMLInputElement>('#email-password'), 'correct horse');
+    await submit(find('#email form'));
+    expect(server.callsTo('/api/account/email', 'POST')).toHaveLength(0);
+
+    await type(field, 'alice@outlok.com');
+    expect(document.querySelector('#email-address-error')).toBeNull();
+    await leave(field);
+    expect(find('#email .ligungi-email-field__fix').textContent).toBe('Did you mean alice@outlook.com?');
+    await click(find('#email .ligungi-email-field__fix button'));
+    expect(field.value).toBe('alice@outlook.com');
+    await submit(find('#email form'));
+    expect(server.callsTo('/api/account/email', 'POST')[0]?.body).toMatchObject({ email: 'alice@outlook.com' });
+    // The form starts over once sent.
+    expect(field.value).toBe('');
+    await leave(field);
+    expect(document.querySelector('#email-address-error')).toBeNull();
+  });
+
+  it("says the server's answer when the domain does not receive emails", async () => {
+    server.get('/api/account/email', accountEmail(ALICE)).post('/api/account/email', failure(400, 'emailDomain'));
+    await openSite('/account/security', { account: ALICE });
+    await type(find<HTMLInputElement>('#email-address'), 'alice@nomail.example');
+    await type(find<HTMLInputElement>('#email-password'), 'correct horse');
+    await submit(find('#email form'));
+    expect(find('#email').textContent).toContain('That email domain does not receive emails. Check the address.');
   });
 });
 

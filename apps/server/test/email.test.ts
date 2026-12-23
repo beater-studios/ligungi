@@ -392,3 +392,65 @@ describe('changing the email', () => {
     }
   });
 });
+
+describe('the domain of a new address', () => {
+  it('must receive mail: an MX record, or an A or AAAA record without one, and never a null MX', async () => {
+    const server = await start();
+    server.dns
+      .set('hosts.example', { a: ['192.0.2.1'] })
+      .set('six.example', { mx: 'ENOTFOUND', aaaa: ['2001:db8::1'] })
+      .set('nullmx.example', { mx: [{ exchange: '', priority: 0 }], a: ['192.0.2.1'] })
+      .set('nothing.example', { mx: 'ENOTFOUND', a: 'ENOTFOUND', aaaa: 'ENOTFOUND' })
+      .set('parked.example', {});
+    const c = client();
+    for (const domain of ['nullmx.example', 'nothing.example', 'parked.example']) {
+      const res = await signupOnly(c, 'Leorio', `leorio@${domain}`);
+      expect([res.status, res.data.code], domain).toEqual([400, 'emailDomain']);
+    }
+    expect(server.outbox).toHaveLength(0);
+    expect((await signupOnly(client(), 'Leorio', 'leorio@hosts.example')).status).toBe(200);
+    expect((await signupOnly(client(), 'Pokkle', 'pokkle@six.example')).status).toBe(200);
+    expect(server.outbox.map((mail) => mail.to)).toEqual(['leorio@hosts.example', 'pokkle@six.example']);
+  });
+
+  it('lets the address through when the DNS times out or fails, so an outage never stops signups', async () => {
+    const server = await start();
+    server.dns
+      .set('slow.example', { mx: 'ETIMEOUT' })
+      .set('broken.example', { mx: 'ESERVFAIL' })
+      .set('half.example', { mx: 'ENODATA', a: 'ENODATA', aaaa: 'ECONNREFUSED' });
+    for (const [name, domain] of [
+      ['Tonpa', 'slow.example'],
+      ['Bodoro', 'broken.example'],
+      ['Hanzo', 'half.example'],
+    ] as const) {
+      expect((await signupOnly(client(), name, `${name.toLowerCase()}@${domain}`)).status, domain).toBe(200);
+    }
+  });
+
+  it('remembers each answer, so the same domain is looked up once', async () => {
+    const server = await start();
+    server.dns.set('nomail.example', {});
+    for (const name of ['Netero', 'Beyond']) await signupOnly(client(), name, `${name.toLowerCase()}@Shared.Example`);
+    for (const name of ['Zeno', 'Silva']) expect((await signupOnly(client(), name, `${name.toLowerCase()}@nomail.example`)).data.code).toBe('emailDomain');
+    expect(server.dns.lookups).toEqual(['mx shared.example', 'mx nomail.example', 'a nomail.example', 'aaaa nomail.example']);
+  });
+
+  it('is checked when the email is added or changed, and never for a forgotten password', async () => {
+    const server = await start();
+    server.dns.set('nomail.example', {});
+    const c = client();
+    await signup(c, 'Kite');
+    const sent = server.outbox.length;
+    const change = await c.request<{ code?: string }>('POST', '/api/account/email', { email: 'kite@nomail.example', password: 'segredo123' });
+    expect([change.status, change.data.code]).toEqual([400, 'emailDomain']);
+    expect(server.outbox).toHaveLength(sent);
+    expect((await me(c)).email).toMatchObject({ address: emailOf('Kite'), pending: null });
+
+    const lookups = server.dns.lookups.length;
+    for (const login of ['kite', 'kite@nomail.example', 'someone@unknown.example']) {
+      expect((await client().request('POST', '/api/account/password/forgot', { login })).data).toEqual({ ok: true });
+    }
+    expect(server.dns.lookups).toHaveLength(lookups);
+  });
+});

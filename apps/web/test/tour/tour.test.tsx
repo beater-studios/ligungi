@@ -48,6 +48,7 @@ describe('the site tours', () => {
     await type(find<HTMLInputElement>('#auth-username'), 'alice');
     await type(find<HTMLInputElement>('#auth-password'), 'correct horse');
     await type(find<HTMLInputElement>('#auth-birth-date'), '1990-05-17');
+    await type(find<HTMLInputElement>('#auth-email'), 'alice@example.com');
     await submit(find('form'));
     const offer = find('.ligungi-modal');
     expect(offer.textContent).toContain('Welcome to ligungi, alice!');
@@ -63,6 +64,7 @@ describe('the site tours', () => {
     await type(find<HTMLInputElement>('#auth-username'), 'alice');
     await type(find<HTMLInputElement>('#auth-password'), 'correct horse');
     await type(find<HTMLInputElement>('#auth-birth-date'), '1990-05-17');
+    await type(find<HTMLInputElement>('#auth-email'), 'alice@example.com');
     await submit(find('form'));
     expect(window.location.pathname).toBe('/settings');
     expect(document.querySelector('.ligungi-modal')).toBeNull();

@@ -33,6 +33,7 @@ import { registerAccountRoutes } from './routes/account.ts';
 import { registerEmailRoutes } from './routes/email.ts';
 import { emailGuarded } from './routes/guards.ts';
 import { Emails } from './emails.ts';
+import { MailDomains } from './mail-domains.ts';
 import { registerArenaRoutes } from './routes/arena.ts';
 import { registerChatRoutes } from './routes/chat.ts';
 import { registerScheduledRoutes } from './routes/scheduled.ts';
@@ -165,6 +166,7 @@ const createDeps = (config: ServerConfig) => {
     dailyCap: config.mailDailyCap,
     resetReserve: config.mailResetReserve,
   });
+  const mailDomains = new MailDomains({ resolver: config.mailDns, now: config.now });
   const notices = new Notices(db, config.now);
   const chats = new Chats(db, users, moderation, config.now);
   const hub = new Hub();
@@ -762,6 +764,7 @@ const createDeps = (config: ServerConfig) => {
     moderation,
     users,
     emails,
+    mailDomains,
     notices,
     chats,
     achievements,

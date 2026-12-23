@@ -3,6 +3,7 @@
 
 import { DISCORD_TIERS, MAIL_FLOWS, MAIL_PLANS, type DiscordTier, type MailFlow, type MailPlan } from '@ligungi/protocol';
 import { MAIL_PLAN_LIMITS } from './emails.ts';
+import { systemMailDns, type MailDnsResolver } from './mail-domains.ts';
 import { ConsoleTransport, parseSender, SmtpTransport, type MailRoute, type MailRoutes } from './mail.ts';
 import { vapidKeys, type PushConfig } from './push.ts';
 
@@ -90,6 +91,8 @@ export interface ServerConfig {
   readonly mailResetReserve: number;
   /** Emails asked from one IP per hour and per day, signups included; the tests, all from one address, raise them. */
   readonly mailIpLimits?: readonly [perHour: number, perDay: number];
+  /** Where the domain of a new address is looked up (whether it receives mail); tests answer from a list. */
+  readonly mailDns: MailDnsResolver;
 }
 
 const parseTrustProxy = (value: string | undefined): TrustProxy => {
@@ -226,5 +229,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig =
     mailPlan,
     mailDailyCap: parseCap(env.MAIL_DAILY_CAP, mailPlan),
     mailResetReserve: MAIL_PLAN_LIMITS[mailPlan].resetReserve,
+    mailDns: systemMailDns(),
   };
 };

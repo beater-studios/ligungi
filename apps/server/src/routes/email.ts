@@ -6,6 +6,7 @@ import { isValidEmail, normalizeEmail, type AccountEmail, type MailFlow } from '
 import { hashPassword } from '../auth.ts';
 import { MAIL_FLOW_OF } from '../emails.ts';
 import { HttpError, sendJson, type Context, type Router } from '../http.ts';
+import type { MailDomains } from '../mail-domains.ts';
 import { mailLang } from '../mail-texts.ts';
 import { requirePassword, requireUser } from './guards.ts';
 
@@ -16,6 +17,11 @@ export const parseEmail = (value: unknown): string => {
   return address;
 };
 
+/** Refuses with `emailDomain` an address whose domain takes no mail, before anything is stored or sent to it. */
+export const requireMailDomain = async (mailDomains: MailDomains, address: string): Promise<void> => {
+  if (!(await mailDomains.receives(address))) throw new HttpError('emailDomain');
+};
+
 /** The account's email, confirming it and changing it, and the forgotten password. */
 export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
   const {
@@ -24,6 +30,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
     emails,
     forgotLimiter,
     mailAccountLimiter,
+    mailDomains,
     mailIpLimiter,
     mailTargetLimiter,
     resendCooldown,
@@ -72,6 +79,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       const address = parseEmail(body.email);
       if (emails.isCurrent(userId, address)) throw new HttpError('emailUnchanged');
       if (emails.taken(address, userId)) throw new HttpError('emailTaken');
+      await requireMailDomain(mailDomains, address);
       const verified = view(userId).verified;
       // A change sends two emails: the link to the new address and the notice to the confirmed one.
       allowSend(ctx, userId, address, MAIL_FLOW_OF[verified ? 'change' : 'verify'], verified ? 2 : 1);

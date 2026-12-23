@@ -251,7 +251,9 @@ try {
   for (const name of [ally, bert]) {
     const page = await browser.page();
     await page.goto(`${base}/`);
-    const email = `${name}@example.com`;
+    // The server checks that the domain receives mail (example.com says it does not), and sends nothing here: it only
+    // prints the emails.
+    const email = `${name}@ligungi.org`;
     json(await api(page, 'POST', '/api/signup', { username: name, password: 'correct horse battery', birthDate: '1990-01-01', email }), 'signup');
     json(await api(page, 'POST', '/api/account/email/verify', { token: await confirmLink(email) }), 'confirm email');
     players.push(page);
@@ -264,7 +266,7 @@ try {
       username: `cleo${suffix}`,
       password: 'correct horse battery',
       birthDate: '1990-01-01',
-      email: `cleo${suffix}@example.com`,
+      email: `cleo${suffix}@ligungi.org`,
     }),
     'signup',
   );

@@ -9,6 +9,7 @@ export * from './games.ts';
 export * from './lobby.ts';
 export * from './players.ts';
 export * from './account.ts';
+export * from './emailTypos.ts';
 export * from './moderation.ts';
 export * from './chat.ts';
 export * from './socket.ts';

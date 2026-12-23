@@ -217,7 +217,14 @@ describe('the signals of a rated live game, for the moderators', () => {
         rhythm: expect.objectContaining({ moves: 5, measured: 5, medianMs: 8_000, regular: null }),
       }),
     ]);
+    expect(fairPlay.games[0]!.trouble).toEqual([]);
     expect((await mod.request<ModFairPlay>('GET', '/api/mod/users/killua/fair-play')).data.games[0]).toMatchObject({ exempt: ['screenReader'], leaves: 0 });
+    // The moves either player made in time trouble, for the comparison with Komugi, which leaves them out.
+    const timesOf = (color: string): Array<[number, number, number]> => JSON.parse(rowsOf(db, id)[color]!.move_times);
+    const setTimes = db.prepare('update game_signals set move_times = ? where game_id = ? and color = ?');
+    setTimes.run(JSON.stringify(timesOf('white').map(([ply, ms]) => [ply, ms, ply === 8 ? 1 : 0])), id, 'white');
+    setTimes.run(JSON.stringify(timesOf('black').map(([ply, ms]) => [ply, ms, ply >= 7 ? 1 : 0])), id, 'black');
+    expect((await mod.request<ModFairPlay>('GET', '/api/mod/users/gon/fair-play')).data.games[0]!.trouble).toEqual([7, 8, 9]);
     expect((await a.request('GET', '/api/mod/users/killua/fair-play')).data).toMatchObject({ code: 'notModerator' });
     expect((await client().request('GET', '/api/mod/users/killua/fair-play')).status).toBe(401);
 

@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { formatDate, listText, useT, type Messages } from '../i18n/index.ts';
+import { ModKomugiReport } from './ModKomugiReport.tsx';
 
 type Words = Messages['mod']['fairPlay'];
 
@@ -83,8 +84,8 @@ const Try = ({ entry, t, f }: { entry: ModKomugiTry; t: Messages; f: Words }) =>
 
 /**
  * The fair play signals of a player for the moderators: the move rhythm the server measured in their latest rated live
- * games, what their page reported during their turns, and tries to load Komugi while the engines rested for a
- * tournament. Hints, never proof. The comparison with Komugi's moves comes next, under its own heading.
+ * games, what their page reported during their turns, tries to load Komugi while the engines rested for a tournament,
+ * and the comparison of their moves with Komugi's, run in the moderator's browser. Hints, never proof.
  */
 export const ModFairPlay = ({ name }: { name: string }) => {
   const t = useT();
@@ -153,10 +154,10 @@ export const ModFairPlay = ({ name }: { name: string }) => {
               ))}
             </ol>
           )}
+          <h4>{f.komugiTitle}</h4>
+          <ModKomugiReport name={name} games={view.games} />
         </>
       )}
-      <h4>{f.komugiTitle}</h4>
-      <p class="ligungi-mod-fairplay__help">{f.komugiSoon}</p>
     </section>
   );
 };

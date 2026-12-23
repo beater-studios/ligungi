@@ -62,6 +62,11 @@ export interface ModGameSignals {
   readonly untrusted: number;
   /** The player was left out of the page's signals in this game, and why. */
   readonly exempt: readonly PageSignalsExemption[];
+  /**
+   * The moves of the play phase the server timed in time trouble, by either player, by their index in the game (the
+   * position they were played from): the comparison with Komugi leaves them out.
+   */
+  readonly trouble: readonly number[];
 }
 
 /** A try to load Komugi's files while the engines rested for a tournament, as the moderators see it. */

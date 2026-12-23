@@ -167,7 +167,7 @@ export class GameSignals {
     this.#db.prepare('delete from game_signals where game_id = ?').run(gameId);
   }
 
-  /** A player's latest rated live games with signals, for the moderators' card. */
+  /** A player's latest rated live games with signals, for the moderators' card, with the moves either side made in time trouble. */
   forPlayer(userId: string): ModGameSignals[] {
     const rows = this.#db
       .prepare(
@@ -178,6 +178,11 @@ export class GameSignals {
          order by game_signals.ended_at desc limit ?`,
       )
       .all(userId, FAIR_PLAY_GAMES) as unknown as Array<SignalRow & GameRow>;
+    const times = this.#db.prepare('select move_times from game_signals where game_id = ?');
+    const trouble = (gameId: string): number[] =>
+      (times.all(gameId) as Array<Pick<SignalRow, 'move_times'>>)
+        .flatMap((row) => timesFrom(row.move_times).flatMap(([ply, , inTrouble]) => (inTrouble === 1 ? [ply] : [])))
+        .sort((a, b) => a - b);
     return rows.map((row) => ({
       id: row.game_id,
       endedAt: row.ended_at!,
@@ -190,6 +195,7 @@ export class GameSignals {
       awayMs: row.away_ms,
       untrusted: row.untrusted,
       exempt: exemptOf(row),
+      trouble: trouble(row.game_id),
     }));
   }
 

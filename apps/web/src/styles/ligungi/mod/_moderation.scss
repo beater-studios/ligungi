@@ -339,3 +339,105 @@
   background: color-mix(in srgb, #{$c-warn} 18%, #{$c-bg-zebra});
   color: $c-font-clear;
 }
+
+// The comparison with Komugi (ModKomugiReport.tsx).
+.ligungi-mod-komugi {
+  &__start,
+  &__progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 1rem;
+    margin: 0.5rem 0;
+
+    .ligungi-field {
+      margin-bottom: 0;
+    }
+  }
+
+  &__progress {
+    align-items: center;
+
+    .ligungi-side__progress {
+      flex: 1 1 16rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__status {
+    margin: 0.5rem 0;
+  }
+
+  &__table {
+    th[scope='row'],
+    th[scope='rowgroup'] {
+      font-weight: normal;
+      text-align: start;
+      vertical-align: top;
+      white-space: nowrap;
+
+      > a,
+      > small {
+        display: block;
+      }
+    }
+
+    td {
+      padding: 0.6rem 0.8rem;
+    }
+
+    // A game's two rows read as one group: the stripes go by game, and the opponent's row starts like the player's.
+    tbody tr:nth-child(even) {
+      background: none;
+    }
+
+    tbody:nth-of-type(even) {
+      background: $c-bg-zebra;
+    }
+
+    tr + tr > td:first-child {
+      padding-inline-start: 0.8rem;
+    }
+
+    tbody + tbody {
+      border-top: $border;
+    }
+  }
+
+  &__totals {
+    font-weight: 600;
+
+    th[scope='rowgroup'] {
+      font-weight: 600;
+    }
+  }
+
+  &__verdict {
+    margin: 0.5rem 0;
+  }
+
+  &__how {
+    margin: 1rem 0 0.25rem;
+    color: $c-font;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  &__terms {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.9em;
+
+    dt {
+      color: $c-font;
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 0 0 0.4rem;
+    }
+  }
+}

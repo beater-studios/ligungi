@@ -457,6 +457,7 @@ describe("a moderator's card on a profile", () => {
     awayMs: 0,
     untrusted: 0,
     exempt: [],
+    trouble: [],
     ...overrides,
   });
 
@@ -518,7 +519,6 @@ describe("a moderator's card on a profile", () => {
     expect(tries[1]!.textContent).toContain('From a network this player used, signed in as carol');
     expect(tries[1]!.textContent).toContain('Unknown browser');
     expect(section.textContent).toContain('so these tries come from modified pages or tools that kept the address');
-    // The place of the comparison with Komugi, which comes next.
     expect(section.textContent).toContain('Comparison with Komugi');
     expect(server.callsTo('/api/mod/users/bob/fair-play')).toHaveLength(1);
     const result = await axe.run(section, { rules: { 'color-contrast': { enabled: false } } });

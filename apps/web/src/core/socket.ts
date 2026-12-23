@@ -14,11 +14,12 @@ class Socket {
   readonly #listeners = new Set<(message: ServerMessage) => void>();
   #retry = 0;
   #ping: ReturnType<typeof setInterval> | null = null;
+  #watching = false;
 
   connect(): void {
     if (this.#ws) return;
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${protocol}://${window.location.host}/ws`);
+    const ws = new WebSocket(`${protocol}://${window.location.host}/ws${this.#watching ? '?watch=1' : ''}`);
     this.#ws = ws;
     this.status.set('connecting');
     ws.onopen = () => {
@@ -43,6 +44,23 @@ class Socket {
   /** Reconnects so the server sees a new session cookie after login or logout. */
   reset(): void {
     this.#ws?.close();
+  }
+
+  /**
+   * A streaming overlay only watches: the server never takes its connection for the player being on a page, so a
+   * streamer who joined the Arena is not paired just for showing it. Reconnects at once when it changes, keeping the
+   * subscriptions.
+   */
+  watch(on: boolean): void {
+    if (this.#watching === on) return;
+    this.#watching = on;
+    const ws = this.#ws;
+    if (!ws) return;
+    ws.onclose = null;
+    ws.close();
+    if (this.#ping) clearInterval(this.#ping);
+    this.#ws = null;
+    this.connect();
   }
 
   subscribe(topic: Topic): () => void {

@@ -140,3 +140,147 @@
     }
   }
 }
+
+/* ===== Komugi's review of the whole game (pages/analysis/GameReview.tsx), under the board ===== */
+.ligungi-review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+
+  &__title {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  &__chart {
+    display: block;
+    width: 100%;
+    height: 7rem;
+    border: 1px solid $c-border;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  // The pieces' own colors in both themes: the chart is about the two sides, not the page.
+  &__black {
+    fill: #3a3836;
+  }
+
+  &__white {
+    fill: #e8e6e3;
+  }
+
+  &__middle {
+    stroke: #888;
+    stroke-dasharray: 4 4;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &__line {
+    fill: none;
+    stroke: $c-primary;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &__current {
+    stroke: $c-accent;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &__mark {
+    stroke-width: 6px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+
+    &.inaccuracy {
+      stroke: var(--c-inaccuracy);
+    }
+
+    &.mistake {
+      stroke: var(--c-mistake);
+    }
+
+    &.blunder {
+      stroke: var(--c-blunder);
+    }
+  }
+
+  &__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem 1.5rem;
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+
+  &__count {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    padding: 0.15rem 0;
+    border: 0;
+    background: none;
+    color: $c-font;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    &:disabled {
+      color: $c-font-dimmer;
+      cursor: default;
+    }
+
+    &.inaccuracy .ligungi-review__symbol {
+      color: var(--c-inaccuracy);
+    }
+
+    &.mistake .ligungi-review__symbol {
+      color: var(--c-mistake);
+    }
+
+    &.blunder .ligungi-review__symbol {
+      color: var(--c-blunder);
+    }
+  }
+
+  &__symbol {
+    min-width: 2ch;
+    font-weight: 700;
+  }
+
+  &__note,
+  &__intro,
+  &__status {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.9em;
+  }
+
+  &__progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+
+    > :first-child {
+      flex: 1 1 14rem;
+    }
+  }
+
+  > .button {
+    align-self: flex-start;
+  }
+}

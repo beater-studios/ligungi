@@ -77,7 +77,7 @@ Rate limits (all in `apps/server/src/limits.ts`) answer `429 tooManyAttempts`. B
 | `GET /api/arena` | `ArenaList`: the weekly Arena running, else the next one (`current`, an `ArenaView`), and the latest 10 finished or canceled ones (`recent`, `ArenaSummary`). |
 | `GET /api/arena/season` | `SeasonView` of the season running now (Season 0 until 2027, then one per quarter). |
 | `GET /api/arena/season/:season` | `SeasonView` of a season (`S0`, `2027-Q1`...): its finished and upcoming Arenas, how many of each player's best Arenas count (half of the finished ones, rounded up) and the standings, with each player's result Arena by Arena and whether it counts. `seasonNotFound` (404) for a malformed season. |
-| `GET /api/arena/:id` | `ArenaView`: status (`created`, `started`, `finished`, `canceled`), mode, clock, length, planned and real start, end, season, the standings (`ArenaStanding`: score, games, wins, performance, the score sheet with the doubled wins, the streak, the live state, the tiebreak that placed the player ahead of the next one tied on points (`tiebreak`: `headToHead`, `wins`, `opponents` or `first`) and, once finished, the trophy), the Arena games in progress and the viewer's own state (`you`, with `wait`: why a free player is not paired yet, `rest`, `closer` or `repeat`, and since and until when). `arenaNotFound` (404). |
+| `GET /api/arena/:id` | `ArenaView`: status (`created`, `started`, `finished`, `canceled`), mode, clock, length, planned and real start, end, season, the standings (`ArenaStanding`: score, games, wins, performance, the score sheet with the doubled wins, the streak, the live state (`playing`, `waiting` on the Arena page to be paired, `paused` or `away`), the tiebreak that placed the player ahead of the next one tied on points (`tiebreak`: `headToHead`, `wins`, `opponents` or `first`) and, once finished, the trophy), the Arena games in progress and the viewer's own state (`you`, with `wait`: why a free player is not paired yet, `rest`, `closer` or `repeat`, and since and until when). `arenaNotFound` (404). |
 | `GET /api/arena/:id/players` | `ArenaPlayerLook[]`: the emblem, title and country of each player of the Arena, as on their profiles (for the streaming overlay, whose standings come from `ArenaView`). `arenaNotFound` (404) for an unknown one. |
 | `POST /api/arena/:id/join` | Joins the Arena, or comes back after a pause. Needs an account (`loginRequired`); `arenaOver` (409) once finished or canceled. Up to 30 joins and pauses per minute per session. Returns the `ArenaView`. |
 | `POST /api/arena/:id/pause` | Before the start, leaves the Arena; while it runs, pauses the player (no new pairing until they join again). Returns the `ArenaView`. |
@@ -179,6 +179,8 @@ Errors respond with an HTTP status and `{ error, code }`: `code` is a stable cod
 ## WebSocket `/ws`
 
 JSON messages. The client subscribes to topics and receives updates.
+
+`/ws?watch=1` opens a connection that only watches, as the streaming overlays do: it never makes its player present in a game, available for pairing on the Arena page, or connected for their seeks and challenges, even with the player's session.
 
 Limits: messages of up to 16 KiB; at most 100 messages per connection every 10 seconds (`SOCKET_MESSAGES`), past which messages are dropped with one `tooManyAttempts` error, and past twice which the connection is closed (code 1008); at most 10 connections per session (`SOCKETS_PER_SESSION`), past which the upgrade is refused with `429`; at most 32 subscriptions per connection (`tooManySubscriptions`).
 

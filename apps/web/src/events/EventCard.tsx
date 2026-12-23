@@ -48,7 +48,8 @@ export const EventCard = ({ event, heading: Heading = 'h2' }: { readonly event: 
   // For the holidays the site's own answer counts more than the calendar: a moderator may have turned them off, or it is a preview.
   const festive = useStore(holiday) !== null;
   const on = event.id === 'holidays' ? festive : event.running;
-  const day = new Intl.DateTimeFormat(t.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  // The days of UTC the events are set in.
+  const day = new Intl.DateTimeFormat(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <section class="ligungi-card ligungi-event">
       {ready && <span class={`ligungi-event__state${on ? ' is-on' : ''}`}>{on ? words.on : event.running ? words.paused : words.next}</span>}

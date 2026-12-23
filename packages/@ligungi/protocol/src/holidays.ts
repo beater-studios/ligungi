@@ -7,13 +7,13 @@ import type { UserRef } from './users.ts';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The holidays of 2026 on the server's clock, for what players earn in them (the decorations follow each player's own
- * calendar). They end half a day into January 8 in UTC, once January 7 is over everywhere.
+ * The holidays of 2026 on the server's clock, days of UTC, as the decorations follow them too: every player sees and earns
+ * them at the same moment.
  */
 export const HOLIDAYS = {
   from: Date.UTC(2026, 11, 20),
   newYear: Date.UTC(2027, 0, 1),
-  to: Date.UTC(2027, 0, 8, 12),
+  to: Date.UTC(2027, 0, 8),
   /** The Arenas of the holidays, by the day they start. */
   christmasArena: Date.UTC(2026, 11, 26),
   newYearArena: Date.UTC(2027, 0, 2),
@@ -23,6 +23,14 @@ export const HOLIDAYS = {
 } as const;
 
 export const holidaysOpen = (now: number): boolean => now >= HOLIDAYS.from && now < HOLIDAYS.to;
+
+export type HolidayArena = 'christmas' | 'newYear';
+
+/** The holiday Arena that starts at `startsAt`, if any: the weekly Arena of that day, with its own name and rewards. */
+export const holidayArena = (startsAt: number): HolidayArena | null => {
+  const on = (day: number) => startsAt >= day && startsAt < day + DAY_MS;
+  return on(HOLIDAYS.christmasArena) ? 'christmas' : on(HOLIDAYS.newYearArena) ? 'newYear' : null;
+};
 
 /** The gifts, in the order shown. Each is an achievement, with its title and a part for the emblem. */
 export const HOLIDAY_GIFTS = ['openedGift', 'festiveSpirit', 'snowman', 'christmasArena', 'firstSun', 'fireworks', 'yearOfTheSheep', 'allGifts'] as const;

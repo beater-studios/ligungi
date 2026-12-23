@@ -16,10 +16,12 @@ const depthFor = ({ hands }: Position): number => {
   return held <= 4 ? 3 : held <= 10 ? 2 : 1;
 };
 
-/** The shortest forced mate by checks from here, if there is one within reach. Takes from milliseconds to seconds. */
-export const findMate = (position: Position): FoundMate | null => {
+/**
+ * The shortest forced mate by checks from here, if there is one within reach (`depth` moves, by default less the fuller
+ * the hands are). Takes from milliseconds to seconds.
+ */
+export const findMate = (position: Position, depth = depthFor(position)): FoundMate | null => {
   if (position.phase !== 'play') return null;
-  const depth = depthFor(position);
   for (let moves = 1; moves <= depth; moves++) {
     if (!matesWithin(position, moves)) continue;
     const line: Move[] = [];

@@ -3,6 +3,7 @@
 
 import { longestDefense, solvesMate } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, moveToString, opposite, parseFen, parseMove } from '@ligungi/engine';
+import { onPageMessage } from '../core/worker.ts';
 
 interface Request {
   readonly id: number;
@@ -20,8 +21,7 @@ interface Request {
  * left, unless it leaves the defender with no legal move, which wins at once, or is a quiet move the puzzle lists. Answers
  * with the longest defense when the problem goes on.
  */
-self.onmessage = (event: MessageEvent<Request>) => {
-  const { id, fen, move, moves, quiet = false } = event.data;
+onPageMessage<Request>(({ id, fen, move, moves, quiet = false }) => {
   const position = parseFen(fen);
   const parsed = parseMove(move);
   if (!parsed) return self.postMessage({ id, check: false, ok: false, defense: null });
@@ -30,4 +30,4 @@ self.onmessage = (event: MessageEvent<Request>) => {
   const ok = quiet || solvesMate(position, next, moves);
   const defense = ok && moves > 1 ? longestDefense(next, moves - 1) : null;
   self.postMessage({ id, check, ok, defense: defense ? moveToString(defense) : null });
-};
+});

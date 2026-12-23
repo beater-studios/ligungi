@@ -9,6 +9,11 @@ export interface Client {
   readonly socket: WebSocket;
   readonly player: Player;
   readonly topics: Set<Topic>;
+  /**
+   * Opened by a streaming overlay (`/ws?watch=1`): it only watches, so it never makes its player present in a game, on
+   * the Arena page or in the lobby, even in a browser where the player is signed in.
+   */
+  readonly watching: boolean;
   alive: boolean;
   /** Messages received in the current window (`SOCKET_MESSAGES`), and when the window ends. */
   messages: { count: number; reset: number };
@@ -53,8 +58,9 @@ export class Hub {
     return [...this.#clients];
   }
 
+  /** Whether the session has a page open that is not only watching. */
   hasSession(sessionId: string): boolean {
-    return this.clients().some((client) => client.player.sessionId === sessionId);
+    return this.clients().some((client) => client.player.sessionId === sessionId && !client.watching);
   }
 
   /** Distinct sessions connected right now. */

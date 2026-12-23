@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { arenaPrizes, type ArenaList, type ArenaView, type TrophyView } from '@ligungi/protocol';
+import { arenaPrizes, holidayArena, type ArenaList, type ArenaView, type TrophyView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { socket } from '../core/socket.ts';
@@ -10,6 +10,18 @@ import { formatClock, formatDate, type Messages } from '../i18n/index.ts';
 /** A start time in the reader's language and time zone: "Saturday, 5 Dec, 15:00". */
 export const arenaTime = (t: Messages, ms: number): string =>
   new Date(ms).toLocaleString(t.locale, { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** The Arena's name: the weekly one's, or that of the holiday Arena it is (Christmas, New Year). */
+export const arenaName = (t: Messages, startsAt: number): string => {
+  const holiday = holidayArena(startsAt);
+  return holiday ? t.arena.holidayTitle[holiday] : t.arena.title;
+};
+
+/** What a holiday Arena gives besides the trophy, in a sentence; null for the others. */
+export const arenaPerks = (t: Messages, startsAt: number): string | null => {
+  const holiday = holidayArena(startsAt);
+  return holiday ? t.arena.holidayPerks[holiday] : null;
+};
 
 /** A countdown: days and hours when far, then h:mm:ss or m:ss; never the tenths a game clock shows. */
 export const countdown = (ms: number): string => {

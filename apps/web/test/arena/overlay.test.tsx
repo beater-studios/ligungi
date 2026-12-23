@@ -5,6 +5,12 @@
 import type { ArenaList, ArenaPlayerLook, ArenaStanding, ArenaSummary, ArenaView } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The board refuses presses a script makes, so the stand-in in support/board.ts takes its place.
+vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
+
+const { board } = await import('../support/board.ts');
+const { FakeWebSocket } = await import('../support/server.ts');
 import { followGames, gameAfter, NEXT_GAME_MS, NO_GAME, overlayArena, pageOf, RESULT_MS } from '../../src/arena/overlay.ts';
 import { holiday } from '../../src/holiday/holiday.ts';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
@@ -164,6 +170,117 @@ describe('the Arena overlay', () => {
     await settle();
     expect(document.querySelector('.small-game')).toBeNull();
     expect(findAll('.aside-standings li')).toHaveLength(12);
+  });
+
+  it('shows only the Arena champion title, and who went berserk', async () => {
+    server.get(
+      '/api/games/game0001',
+      gameView({
+        id: 'game0001',
+        you: null,
+        players: {
+          white: player(ALICE, { look: { emblem: null, title: 'arenaChampion' } }),
+          black: player(BOB, { look: { emblem: null, title: 'unstoppable' } }),
+        },
+        berserk: { white: false, black: true },
+      }),
+    );
+    const games = [gameSummary({ id: 'game0001', status: 'started', outcome: null })];
+    await open(running({ games, standings: people(2).map((s) => ({ ...s, state: 'playing' as const })) }));
+    const [black, white] = findAll('.player');
+    expect(white!.querySelector('.tags')?.textContent).toBe('Arena Champion');
+    expect(white!.querySelector('.ligungi-berserk-tag')).toBeNull();
+    // Another title stays off the stream; going berserk shows, with its swords.
+    expect(black!.querySelector('.ligungi-title')).toBeNull();
+    expect(black!.querySelector('.ligungi-berserk-tag')?.textContent).toBe('Berserk');
+    expect(black!.querySelector('.ligungi-berserk-tag')?.getAttribute('data-icon')).toBeTruthy();
+  });
+
+  it('numbers the last moves by round, as the game page does', async () => {
+    const moves =
+      'M*e1 M*b9 P*d3 P*b7 P*e3 P*c7 P*f3 F*d8 N*e2 P*b7 N*d3 F*a9 N*e3 T*a9 R*d1 P*c9 R*f1 R*a7 Y*f3 A*b7 S*e2 done J*e2 a7a5 Y*f3 N*a5 f3b7x A*a9 b7d5 a5a2 e1d1= a2a1 P*f1 K*d8 d1f1= S*i5 G*d1'.split(
+        ' ',
+      );
+    server.get('/api/games/game0001', gameView({ id: 'game0001', you: null, moves }));
+    const games = [gameSummary({ id: 'game0001', status: 'started', outcome: null })];
+    await open(running({ games, standings: people(2).map((s) => ({ ...s, state: 'playing' as const })) }));
+    // 37 moves: the last three rounds are the 17th to the 19th, where Black has not answered yet.
+    const rounds = findAll('.moves li');
+    expect(rounds.map((round) => round.querySelector('.number')?.textContent)).toEqual(['17', '18', '19']);
+    expect(rounds.map((round) => round.querySelectorAll('.move').length)).toEqual([2, 2, 2]);
+    expect(rounds[2]!.querySelectorAll('.move')[1]!.textContent).toBe('');
+    expect(findAll('.moves .current')).toEqual([rounds[2]!.querySelector('.move')]);
+  });
+
+  it('goes back through the moves with the keys, the wheel and a click, and says so over the board', async () => {
+    const moves =
+      'M*e1 M*b9 P*d3 P*b7 P*e3 P*c7 P*f3 F*d8 N*e2 P*b7 N*d3 F*a9 N*e3 T*a9 R*d1 P*c9 R*f1 R*a7 Y*f3 A*b7 S*e2 done J*e2 a7a5 Y*f3 N*a5 f3b7x A*a9 b7d5 a5a2 e1d1= a2a1 P*f1 K*d8 d1f1= S*i5 G*d1'.split(
+        ' ',
+      );
+    server.get('/api/games/game0001', gameView({ id: 'game0001', you: null, moves }));
+    const games = [gameSummary({ id: 'game0001', status: 'started', outcome: null })];
+    await open(running({ games, standings: people(2).map((s) => ({ ...s, state: 'playing' as const })) }));
+    const key = (name: string) =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: name, cancelable: true }));
+      });
+    const numbers = () => findAll('.moves .number').map((n) => n.textContent);
+    expect(document.querySelector('.review')).toBeNull();
+
+    // One move back: Black's 18th.
+    key('ArrowLeft');
+    await settle();
+    expect(find('.review').textContent).toBe('Looking back · move 18');
+    expect(numbers()).toEqual(['16', '17', '18']);
+    expect(find('.moves .current')).toBe(findAll('.moves li')[2]!.querySelectorAll('.move')[1]);
+
+    key('Home');
+    await settle();
+    expect(find('.review').textContent).toBe('Looking back · start');
+    expect(numbers()).toEqual(['1', '2', '3']);
+    expect(document.querySelector('.moves .current')).toBeNull();
+
+    // The wheel goes a move at a time, and a click on a move shows the board after it.
+    await act(() => {
+      find('.moves').dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(find('.review').textContent).toBe('Looking back · move 1');
+    await click(findAll('.moves li')[1]!.querySelector('.move'));
+    expect(find('.review').textContent).toBe('Looking back · move 2');
+
+    // The game goes on underneath; a click on the sign comes back to it.
+    await click(find('.review'));
+    expect(document.querySelector('.review')).toBeNull();
+    expect(numbers()).toEqual(['17', '18', '19']);
+
+    // Keys pressed faster than the page renders all count: three back from the 37th move is Black's 17th.
+    for (let i = 0; i < 3; i++) key('ArrowLeft');
+    await settle();
+    expect(find('.review').textContent).toBe('Looking back · move 17');
+  });
+
+  it('lets the commentator draw arrows, gone with the next move', async () => {
+    const game = gameView({ id: 'game0001', you: null });
+    server.get('/api/games/game0001', game);
+    const games = [gameSummary({ id: 'game0001', status: 'started', outcome: null })];
+    await open(running({ games, standings: people(2).map((s) => ({ ...s, state: 'playing' as const })) }));
+    expect(board.movable).toBeNull();
+    await act(() => board.onDraw!({ kind: 'arrow', from: 40, to: 31 }));
+    expect(board.shapes).toEqual([{ kind: 'arrow', from: 40, to: 31 }]);
+    await act(() => server.push({ t: 'game', game: { ...game, moves: ['M*e1'] } }));
+    await settle();
+    expect(board.shapes).toEqual([]);
+  });
+
+  it('shows who is playing, waiting or paused beside the standings, and only watches', async () => {
+    const standings = people(4).map((s, i) => ({ ...s, state: (['playing', 'waiting', 'paused', 'away'] as const)[i]! }));
+    server.get('/api/games/game0001', gameView({ id: 'game0001', you: null }));
+    await open(running({ games: [gameSummary({ id: 'game0001', status: 'started', outcome: null })], standings }));
+    expect(findAll('.aside-standings li .state-mark').map((mark) => mark.getAttribute('aria-label'))).toEqual(['Playing', 'Waiting', 'Paused', null]);
+    expect(find('.aside-standings .legend').textContent).toBe('PlayingWaitingPaused');
+    // Its connection only watches, so the server does not take it for the player on the Arena page.
+    expect(FakeWebSocket.opened.at(-1)!.url).toMatch(/\/ws\?watch=1$/);
   });
 
   it('keeps the game its address names', async () => {

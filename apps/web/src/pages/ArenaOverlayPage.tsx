@@ -2,21 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { positionOptionsOf, type Color } from '@ligungi/engine';
-import { ARENA, type ArenaPlayerLook, type ArenaStanding, type ArenaView, type GameView } from '@ligungi/protocol';
+import { ARENA, type ArenaPlayerLook, type ArenaPlayerState, type ArenaStanding, type ArenaView, type GameView } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { countdown, useArena, useNow } from '../arena/arena.ts';
+import { arenaName, countdown, useArena, useNow } from '../arena/arena.ts';
 import { followGames, gameAfter, NO_GAME, pageOf, useOverlayArena, usePlayerLooks, type Followed } from '../arena/overlay.ts';
 import { Trophy } from '../arena/Trophy.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { useLocation } from '../core/router.ts';
 import { PlayerEmblem } from '../emblems/Emblem.tsx';
+import { useDrawing } from '../game/drawing.ts';
 import { useMoveText } from '../game/notation.ts';
 import { useLogo } from '../holiday/logo.ts';
 import { HolidaySky } from '../holiday/Sky.tsx';
-import { replayGame } from '../game/replay.ts';
+import { replayGame, type Replay } from '../game/replay.ts';
 import { formatClock, outcomeText, playerName, refName, speedText, useT, type Messages } from '../i18n/index.ts';
+import { icons } from '../icons.ts';
 import { PlayerTitle } from '../players/Avatar.tsx';
 import { Flag } from '../players/Flag.tsx';
 import { RankName } from '../players/Rank.tsx';
@@ -28,7 +30,10 @@ const JOINED_GRID = 24;
 const ASIDE_WITH_GAME = 5;
 const ASIDE_ALONE = 12;
 const TABLE = 10;
-const LAST_MOVES = 6;
+/** The last rounds shown under the board, each a move of both sides. */
+const LAST_ROUNDS = 3;
+/** A wheel or a touchpad sends many steps for one gesture: one move at most this often. */
+const WHEEL_STEP_MS = 80;
 
 const SITE = 'ligungi.org/arena';
 
@@ -195,6 +200,9 @@ const PlayerPanel = ({ view, color, receivedAt, arena, looks }: { view: GameView
   const player = view.players[color];
   const standing = arena.standings.find((s) => s.user.id === player.user?.id);
   const toMove = view.status === 'started' && (view.clock ? view.clock.running === color : false);
+  // Of the titles, only the Arena's own: the stream is about the Arena.
+  const champion = player.look?.title === 'arenaChampion';
+  const berserk = view.berserk[color];
   return (
     <section class={`player${toMove ? ' to-move' : ''}`}>
       <div class="who">
@@ -207,7 +215,16 @@ const PlayerPanel = ({ view, color, receivedAt, arena, looks }: { view: GameView
             <Flag country={(player.user && looks.get(player.user.id)?.country) ?? null} />
             <b>{playerName(t, player)}</b>
           </p>
-          <PlayerTitle look={player.look} />
+          {(champion || berserk) && (
+            <p class="tags">
+              {champion && <PlayerTitle look={player.look} />}
+              {berserk && (
+                <span class="ligungi-berserk-tag" data-icon={icons.Swords}>
+                  {t.arena.berserkTag}
+                </span>
+              )}
+            </p>
+          )}
         </div>
       </div>
       <div class="state">
@@ -244,14 +261,30 @@ const SmallGame = ({ id, onShow }: { id: string; onShow: () => void }) => {
   );
 };
 
+/** How a player is doing in the Arena, in a word for the viewers (`waiting` shorter than on the Arena page). */
+const useStateText = () => {
+  const t = useT();
+  const a = t.arena;
+  return (state: ArenaPlayerState): string =>
+    ({ playing: a.statePlaying, waiting: t.arenaOverlay.stateWaiting, paused: a.statePaused, away: a.stateAway })[state];
+};
+
+/** A mark for how a player is doing: a dot for playing or waiting, a ring for paused, nothing when away. */
+const StateMark = ({ state }: { state: ArenaPlayerState | null }) => {
+  const stateText = useStateText();
+  return state && state !== 'away' ? <i class={`state-mark ${state}`} role="img" aria-label={stateText(state)} /> : <i class="state-mark" />;
+};
+
 const AsideStandings = ({ view, size }: { view: ArenaView; size: number }) => {
   const t = useT();
+  const stateText = useStateText();
   return (
     <Box title={t.arena.standings} class="aside-standings">
       <ol>
         {view.standings.slice(0, size).map((s) => (
           <li key={s.user.id}>
             <span class="place">{s.rank}</span>
+            <StateMark state={s.state} />
             <span class="name">
               <b>{refName(t, s.user)}</b>
               <span class="rating">{ratingText(s)}</span>
@@ -261,23 +294,103 @@ const AsideStandings = ({ view, size }: { view: ArenaView; size: number }) => {
         ))}
       </ol>
       <More n={view.standings.length - size} />
+      {view.status === 'started' && (
+        <p class="legend" aria-hidden="true">
+          {(['playing', 'waiting', 'paused'] as const).map((state) => (
+            <span key={state}>
+              <i class={`state-mark ${state}`} />
+              {stateText(state)}
+            </span>
+          ))}
+        </p>
+      )}
     </Box>
   );
 };
 
-const LastMoves = ({ replay }: { replay: ReturnType<typeof replayGame> }) => {
+/**
+ * The rounds up to the move shown (the last one, live), numbered by round, a move of each side, as the game's page
+ * numbers them. A click on a move (Interact, in OBS) shows the board after it.
+ */
+const LastMoves = ({
+  replay,
+  shown,
+  onGo,
+  onWheel,
+}: {
+  replay: Replay;
+  shown: number;
+  onGo: (shown: number) => void;
+  onWheel: (event: WheelEvent) => void;
+}) => {
   const moveText = useMoveText();
-  const from = Math.max(0, replay.moves.length - LAST_MOVES);
+  const total = replay.moves.length;
+  const lastRound = Math.floor((total - 1) / 2);
+  const to = Math.max(Math.floor((shown - 1) / 2), Math.min(lastRound, LAST_ROUNDS - 1));
+  const from = Math.max(0, to - LAST_ROUNDS + 1);
   return (
-    <ol class="moves">
-      {replay.moves.slice(from).map((move, i) => (
-        <li key={from + i} class={from + i === replay.moves.length - 1 ? 'current' : ''}>
-          <span>{from + i + 1}</span>
-          {moveText(replay.positions[from + i]!, move).text}
+    <ol class="moves" onWheel={onWheel}>
+      {Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i).map((round) => (
+        <li key={round}>
+          <span class="number">{round + 1}</span>
+          {[round * 2, round * 2 + 1].map((ply) =>
+            ply < total ? (
+              <button key={ply} type="button" class={`move${ply === shown - 1 ? ' current' : ''}`} onClick={() => onGo(ply + 1)}>
+                {moveText(replay.positions[ply]!, replay.moves[ply]!).text}
+              </button>
+            ) : (
+              <span key={ply} class="move" />
+            ),
+          )}
         </li>
       ))}
     </ol>
   );
+};
+
+/**
+ * Going back through a game to talk it over, live on stream: the arrow keys (Home and End, or up and down, to the start
+ * and back to the game), the wheel over the board or the moves, or a click on a move. `null` is the game as it goes on.
+ */
+const useReview = (total: number) => {
+  const [shown, setShown] = useState<number | null>(null);
+  const current = shown === null ? total : Math.min(shown, total);
+  const totalRef = useRef(total);
+  totalRef.current = total;
+  // From the move shown when the step is taken, so keys pressed faster than the page renders all count.
+  const go = (next: number | ((current: number) => number)) =>
+    setShown((previous) => {
+      const last = totalRef.current;
+      const target = typeof next === 'number' ? next : next(previous === null ? last : Math.min(previous, last));
+      return target >= last ? null : Math.max(0, target);
+    });
+  const lastWheel = useRef(0);
+  useEffect(() => {
+    const steps: Record<string, (current: number) => number> = {
+      ArrowLeft: (n) => n - 1,
+      ArrowRight: (n) => n + 1,
+      ArrowUp: () => 0,
+      Home: () => 0,
+      ArrowDown: () => Infinity,
+      End: () => Infinity,
+    };
+    const onKey = (event: KeyboardEvent) => {
+      const step = steps[event.key];
+      if (!step) return;
+      event.preventDefault();
+      go(step);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const onWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    if (event.deltaY === 0 || event.timeStamp - lastWheel.current < WHEEL_STEP_MS) return;
+    lastWheel.current = event.timeStamp;
+    const delta = event.deltaY > 0 ? 1 : -1;
+    go((n) => n + delta);
+  };
+  return { current, reviewing: shown !== null && shown < total, go, onWheel };
 };
 
 const GameScreen = ({
@@ -296,34 +409,48 @@ const GameScreen = ({
   const t = useT();
   const { view, receivedAt, error } = useGameSocket(id, noNotice);
   const replay = useReplay(view);
+  const review = useReview(replay?.moves.length ?? 0);
+  const position = replay ? replay.positions[review.current]! : null;
+  // Arrows and squares drawn with the right button, gone with the next move or a click on the board.
+  const drawing = useDrawing(position);
   const topHand = useRef<HTMLDivElement>(null);
   const bottomHand = useRef<HTMLDivElement>(null);
   const [hands, setHands] = useState<{ top: HTMLElement; bottom: HTMLElement } | null>(null);
   useEffect(() => {
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, [view !== null]);
-  if (!view || !replay) return <div class="screen">{error && <p class="result">{error}</p>}</div>;
+  if (!view || !replay || !position) return <div class="screen">{error && <p class="result">{error}</p>}</div>;
   const panel = (color: Color) => <PlayerPanel view={view} color={color} receivedAt={receivedAt} arena={arena} looks={looks} />;
   return (
     <div class="screen game">
-      <div class="main-game">
+      <div class={`main-game${review.reviewing ? ' reviewing' : ''}`} onWheel={review.onWheel}>
         {hands && (
           <BoardView
-            position={replay.game.position}
+            position={position}
             movableColor={null}
             moves={[]}
-            lastMove={replay.moves[replay.moves.length - 1] ?? null}
+            lastMove={replay.moves[review.current - 1] ?? null}
             orientation="white"
             handElements={hands}
             inspector={false}
             showCoordinates={false}
+            {...drawing.board}
           />
         )}
       </div>
       <div class="sides">
         {panel('black')}
         <div class="hand" ref={topHand} />
-        {view.status === 'started' ? <LastMoves replay={replay} /> : <p class="result">{outcomeText(t, view.outcome, view.status === 'aborted')}</p>}
+        {review.reviewing && (
+          <button type="button" class="review" onClick={() => review.go(replay.moves.length)} title={t.arenaOverlay.backToLive}>
+            {t.arenaOverlay.reviewing(Math.floor((review.current + 1) / 2))}
+          </button>
+        )}
+        {view.status === 'started' || review.reviewing ? (
+          <LastMoves replay={replay} shown={review.current} onGo={review.go} onWheel={review.onWheel} />
+        ) : (
+          <p class="result">{outcomeText(t, view.outcome, view.status === 'aborted')}</p>
+        )}
         <div class="hand" ref={bottomHand} />
         {panel('white')}
       </div>
@@ -338,9 +465,8 @@ const GameScreen = ({
 /** The standings with each player's points game by game, and a word on how they are. */
 const Table = ({ title, rows, looks, more = 0 }: { title: string; rows: readonly ArenaStanding[]; looks: Looks; more?: number }) => {
   const t = useT();
-  const a = t.arena;
-  const state = (s: ArenaStanding): string =>
-    s.state ? { playing: a.statePlaying, waiting: a.stateWaiting, away: a.stateAway }[s.state] : a.gamesCount(s.games);
+  const stateText = useStateText();
+  const state = (s: ArenaStanding): string => (s.state ? stateText(s.state) : t.arena.gamesCount(s.games));
   return (
     <Box title={title} class="table">
       <ol>
@@ -452,7 +578,7 @@ const Header = ({ view, now }: { view: ArenaView; now: number }) => {
       <b>
         ligungi<i>.org</i>
       </b>
-      <span class="title">{a.title}</span>
+      <span class="title">{arenaName(t, view.startsAt)}</span>
       <span>{[t.modes[view.mode], speedText(t, { timeControl: view.timeControl, daysPerMove: null }), t.rated].join(' · ')}</span>
       <span class="when">
         {view.status === 'created' || view.status === 'canceled' ? (

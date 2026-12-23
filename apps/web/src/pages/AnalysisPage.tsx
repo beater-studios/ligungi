@@ -44,7 +44,10 @@ import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { useDrawing } from '../game/drawing.ts';
 import { EvaluationGauge, EvaluationPanel, bestMoveShapes } from './analysis/EvaluationPanel.tsx';
+import { GameReview } from './analysis/GameReview.tsx';
 import { useEvaluation } from './analysis/useEvaluation.ts';
+import { useReview } from './analysis/useReview.ts';
+import { MARK_SYMBOL } from '../komugi/review.ts';
 
 export const AnalysisPage = () => {
   const t = useT();
@@ -137,7 +140,24 @@ export const AnalysisPage = () => {
   // From a puzzle or a practice position, the evaluation waits to be asked for even when the player keeps it on: it would
   // give the answer away.
   const quiet = new URLSearchParams(search).get('evaluation') === 'off' ? search : null;
-  const evaluation = useEvaluation({ position, start: local.start, moves: before, positions: through, over: outcome !== null, quiet });
+  const [reviewing, setReviewing] = useState(false);
+  const evaluation = useEvaluation({ position, start: local.start, moves: before, positions: through, over: outcome !== null, quiet, paused: reviewing });
+  const review = useReview({
+    evaluation,
+    start: local.start,
+    moves: replay.moves,
+    positions: replay.positions,
+    outcome: replay.game.outcome ?? null,
+    running: reviewing,
+    setRunning: setReviewing,
+  });
+  // From the end of a game: the review starts once the game is loaded, and once only.
+  const reviewAsked = useRef(false);
+  useEffect(() => {
+    if (!source || reviewAsked.current || !new URLSearchParams(search).has('review')) return;
+    reviewAsked.current = true;
+    review.start();
+  }, [source]);
   const gauge = evaluation.on && evaluation.unavailable === null;
   const best = useMemo(() => bestMoveShapes(evaluation), [evaluation.evaluation, evaluation.mate]);
   const drawing = useDrawing(position, best);
@@ -207,9 +227,12 @@ export const AnalysisPage = () => {
       const move = replay.moves[j];
       if (!move) continue;
       const { text, full } = moveText(replay.positions[j]!, move);
+      const mark = review.marks.get(j);
+      const label = mark ? `${full ?? text}, ${t.analysis.review.marks[mark]}` : full;
       rows.push(
-        <move key={`m${j}`} class={j + 1 === current ? 'active' : ''} title={full} aria-label={full} onClick={() => go(j + 1)}>
+        <move key={`m${j}`} class={[j + 1 === current ? 'active' : '', mark ?? ''].join(' ').trim()} title={label} aria-label={label} onClick={() => go(j + 1)}>
           {text}
+          {mark && <glyph aria-hidden="true">{MARK_SYMBOL[mark]}</glyph>}
         </move>,
       );
     }
@@ -319,6 +342,7 @@ export const AnalysisPage = () => {
         </div>
       </div>
       <div class="analyse__underboard">
+        {(review.available || review.blocked) && <GameReview review={review} positions={replay.positions} current={current} go={go} />}
         {screenReader && (
           <BlindPanel
             title={t.blind.boardTitle}

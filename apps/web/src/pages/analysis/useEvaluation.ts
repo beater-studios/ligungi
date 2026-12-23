@@ -3,7 +3,7 @@
 
 import { moveToString, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import type { Me } from '@ligungi/protocol';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { useStore } from '../../core/store.ts';
 import { engineRest } from '../../game/engineRest.ts';
@@ -55,10 +55,12 @@ export interface EvaluationInput {
   readonly over: boolean;
   /** The address that keeps the evaluation off until asked for there, whatever the preference; `null` for the others. */
   readonly quiet: string | null;
+  /** The whole game's review has Komugi meanwhile: the position shown waits. */
+  readonly paused?: boolean;
 }
 
 /** What the analysis board shows of Komugi's opinion of the position, searched only while the player has it on. */
-export const useEvaluation = ({ position, start, moves, positions, over, quiet }: EvaluationInput) => {
+export const useEvaluation = ({ position, start, moves, positions, over, quiet, paused = false }: EvaluationInput) => {
   const { evaluation: preferred } = useStore(prefs);
   const [asked, setAsked] = useState<string | null>(null);
   const on = preferred && (quiet === null || asked === quiet);
@@ -157,7 +159,7 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
   const failed = failure?.key === key ? failure : null;
   useEffect(() => {
     // A proven mate needs no opinion.
-    if (!active || found || failed) return;
+    if (!active || found || failed || paused) return;
     const known = kept.current.get(key);
     if (known) setJudged({ key, value: known });
     if (known && known.reached >= ceiling) return;
@@ -168,7 +170,9 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
       setJudged({ key, value });
     };
     let shown = known?.evaluation.playouts ?? 0;
+    let searching = false;
     const timer = setTimeout(() => {
+      searching = true;
       const search = analyst.current?.analyse({ position, start, moves }, ceiling, (evaluation) => {
         // A search started over says less than the one before it until it catches up.
         if (evaluation.playouts < shown) return;
@@ -183,11 +187,13 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
     }, SETTLE_MS);
     return () => {
       clearTimeout(timer);
-      analyst.current?.stop();
+      if (searching) analyst.current?.stop();
     };
-  }, [active, key, ceiling, Boolean(found), Boolean(failed), attempt]);
+  }, [active, key, ceiling, Boolean(found), Boolean(failed), attempt, paused]);
 
   const shown = judged?.key === key && active ? judged.value : null;
+  // Kept from one render to the next, so the review checks the game again only when the games in progress change.
+  const reviewBlocked = useCallback((all: readonly Position[]) => (playing ? evaluationBlocked(all, playing) : null), [playing]);
   return {
     on,
     setOn: (value: boolean) => {
@@ -205,9 +211,18 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet }
     mate: active ? found : null,
     /** From 0 to 1, how far the search of this position got; 1 once it is over. */
     progress: found || (shown && shown.reached >= ceiling) ? 1 : Math.min(1, (shown?.evaluation.playouts ?? 0) / ceiling),
-    computing: active && !found && !failed && !(shown && shown.reached >= ceiling),
+    computing: active && !paused && !found && !failed && !(shown && shown.reached >= ceiling),
+    paused: active && paused && !found,
     deeper: active && !found && shown && shown.reached >= CEILING && shown.reached < DEEP_CEILING && deep !== key ? () => setDeep(key) : null,
     failure: active ? (failed?.reason ?? null) : null,
+    /** What the whole game's review needs: the same Komugi, and the same fair play rule over every position of the game. */
+    review: {
+      ready: on && format && !resting && files !== null && playing !== null,
+      analyst: () => analyst.current,
+      blocked: reviewBlocked,
+      /** The model's card, which names its version: a review by another model is not reused. */
+      model: files?.cardUrl ?? null,
+    },
     retry: () => {
       analyst.current?.retry();
       // The files the page found may have been replaced since: look for them again first.

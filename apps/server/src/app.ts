@@ -199,7 +199,7 @@ const createDeps = (config: ServerConfig) => {
   };
 
   const push = new Push(db, { config: config.push, fetch: config.fetch, now: config.now });
-  const connected = (userId: string): boolean => hub.clients().some((client) => client.player.userId === userId);
+  const connected = (userId: string): boolean => hub.clients().some((client) => client.player.userId === userId && !client.watching);
   /**
    * The ply each correspondence game last told each player to move at (keyed by game and color, since a blind draft
    * waits on both), so a broadcast without a move tells nobody again.
@@ -305,7 +305,7 @@ const createDeps = (config: ServerConfig) => {
   /** The session of a client where a player has an Arena, or their last Arena game, open; `null` when away. */
   const arenaPresence = (arenaId: string, userId: string, lastGame: string | null): string | null => {
     for (const client of hub.clients()) {
-      if (client.player.userId !== userId) continue;
+      if (client.player.userId !== userId || client.watching) continue;
       if (client.topics.has(`arena:${arenaId}`) || (lastGame !== null && client.topics.has(`game:${lastGame}`))) return client.player.sessionId;
     }
     return null;
@@ -558,7 +558,7 @@ const createDeps = (config: ServerConfig) => {
   const updatePresence = (room: GameRoom) => {
     const watchers = hub.subscribers(`game:${room.id}`);
     for (const color of ['white', 'black'] as Color[]) {
-      const online = watchers.some((client) => isSeat(room, color, client.player));
+      const online = watchers.some((client) => !client.watching && isSeat(room, color, client.player));
       room.setPresence(color, online);
     }
     publishSpectators(room);
@@ -895,7 +895,8 @@ export const createApp = (config: ServerConfig): App => {
         socket.destroy();
         return;
       }
-      wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session)));
+      const watching = url.searchParams.get('watch') === '1';
+      wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), watching));
     } catch (error) {
       console.error(error);
       socket.destroy();

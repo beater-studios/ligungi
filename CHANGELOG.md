@@ -4,17 +4,32 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-19
+
+### Added
+
+- The Christmas Arena (December 26) and the New Year Arena (January 2) go by their names on the home page, the Arena page, the stream overlay and the shared image, with a line on what they give: 3 games for the Wreath frame or the Fireworks symbol, and the Christmas Champion or New Year Champion title for the winner.
+
+## [0.26.0] - 2026-12-19
+
 ### Added
 
 - Your lixiangqi profile can be linked from yours, next to lichess, lishogi, lidraughts and libaduk.
+- On the Arena overlay for streams, the commentator can draw arrows with the right button and go back through the game to talk it over: the arrow keys, the mouse wheel or a click on a move, with a gold edge on the board and a sign above the moves while it is not the current move (End, or a click on the sign, comes back). Beside the game, the standings mark who is playing, waiting for a game or paused.
 
 ### Changed
 
+- New icons for the illustrated pieces, chosen by the players in a vote on Discord and drawn after the arms and armor of Sengoku-era Japan: a kabuto with kuwagata horns for the Marshal, a truer katana for the Samurai, a jūmonji yari for the Lancer, a horse's head with a full mane for the Knight, the jingasa with a band for the Soldier, a yagura watchtower for the Fortress, a bronze ōzutsu on a wooden stand for the Cannon, a drawn bow for the Archer and a tanegashima for the Musketeer. The General, Lieutenant General, Major General, Ninja and Tactician keep theirs, and the trace style follows the new icons.
+- The holidays start and end at the same moment for every player, on the days of UTC, instead of at midnight of each player's time zone. Christmas starts on December 20 at 00:00 UTC (December 19 at 21:00 in Brasília), and the gifts can be earned until January 7 ends in UTC.
+- The Arena overlay for streams shows when a player went berserk, with the swords, and of the players' titles only Arena Champion.
+- The Arena overlay numbers the last moves by round, a move of each side, as the game page does, instead of counting each side's move apart.
+- The Arena page tells a paused player apart from one who left the page: a ring instead of a dot, and Paused when you point at it.
 - The server's error messages are in English, the same text the site shows in English. The site still shows each error in your language, as before; this only changes the text sent along with the error code, for anyone using the API directly.
 - Komugi no longer plays a move that lets you force mate in two moves starting with a check, and when it can mate you that way, it does so at once. Such mates often begin with a quiet-looking drop, which its search could overlook. A move takes a few milliseconds longer.
 
 ### Fixed
 
+- Showing the Arena on a stream no longer gets the streamer paired: the overlay only watches, so a player who joined and opened it in the same browser is no longer taken for being on the Arena page, and their seeks, challenges and games no longer count them as there because of it.
 - The title picker in the profile editor wraps onto more lines instead of squeezing every title into one row, which made long names overlap.
 
 ## [0.25.0] - 2026-12-18
@@ -907,7 +922,12 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/beater-studios/ligungi/compare/v0.26.0...v0.26.1
+[0.26.0]: https://github.com/beater-studios/ligungi/compare/v0.25.0...v0.26.0
+[0.25.0]: https://github.com/beater-studios/ligungi/compare/v0.24.1...v0.25.0
+[0.24.1]: https://github.com/beater-studios/ligungi/compare/v0.24.0...v0.24.1
+[0.24.0]: https://github.com/beater-studios/ligungi/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/beater-studios/ligungi/compare/v0.22.2...v0.23.0
 [0.22.2]: https://github.com/beater-studios/ligungi/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/beater-studios/ligungi/compare/v0.22.0...v0.22.1

@@ -977,6 +977,7 @@
       "deeper": "Analizar más a fondo",
       "play": "Jugar {move}",
       "failed": "Komugi no pudo evaluar esta posición.",
+      "paused": "Komugi está analizando la partida entera: esta posición espera hasta que termine.",
       "restsSoon": "Komugi descansa durante la Arena, que empieza a las {time}: la evaluación se detiene a esa hora.",
       "unavailable": {
         "arena": "Komugi descansa durante la Arena: la evaluación vuelve cuando termine la última partida.",
@@ -990,6 +991,32 @@
         "insecure": "Komugi necesita que el sitio se abra por una conexión segura, en una dirección que empiece por https://.",
         "simd": "Este dispositivo no puede ejecutar Komugi: su procesador, o este navegador, no tiene las instrucciones con las que calcula (WebAssembly SIMD)."
       }
+    },
+    "review": {
+      "title": "Análisis de la partida por Komugi",
+      "start": "Analizar la partida con Komugi",
+      "resume": "Continuar el análisis",
+      "intro": "Komugi mira cada posición de la partida y después, con más calma, las jugadas que parecen costar más. Tarda unos minutos y funciona en tu navegador; puedes seguir estudiando mientras tanto.",
+      "waiting": "Empieza en cuanto Komugi esté listo.",
+      "quick": "Primera mirada: {done} de {total} posiciones",
+      "close": "Mirando de cerca las jugadas costosas: {done} de {total} posiciones",
+      "stop": "Detener",
+      "failed": "Komugi no pudo terminar el análisis.",
+      "near": "Esta partida pasa por una de tus partidas en curso, o cerca de donde está, así que no se analiza hasta que esa partida termine.",
+      "note": "Es la opinión de Komugi, no una sentencia: el draft no se juzga, y una jugada se marca cuando baja en 5 puntos o más la puntuación esperada de quien la hizo.",
+      "chart": "Puntuación esperada de las Blancas a lo largo de la partida, según Komugi. Las jugadas marcadas están listadas abajo y en la lista de jugadas.",
+      "next": "Ir a la siguiente",
+      "marks": {
+        "inaccuracy": "Imprecisión",
+        "mistake": "Error",
+        "blunder": "Error grave"
+      },
+      "counts": {
+        "inaccuracy": "{count, plural, one {# imprecisión} other {# imprecisiones}}",
+        "mistake": "{count, plural, one {# error} other {# errores}}",
+        "blunder": "{count, plural, one {# error grave} other {# errores graves}}"
+      },
+      "fromGame": "Análisis de Komugi"
     },
     "importTitle": "Importar partida",
     "importHelp": "Pega una partida exportada de ligungi o escribe las jugadas, una o más por línea, en la notación del libro (4-7-2 侍) o en la de máquina. La partida se abre en el análisis y no cuenta para el rating.",
@@ -3118,7 +3145,10 @@
     "lastGame": "Última partida",
     "nextPairings": "Próximas partidas en breve",
     "keepOpen": "¿Ya te inscribiste? Deja {address} abierto para recibir partidas.",
-    "points": "{n, plural, one {# punto} other {# puntos}}"
+    "points": "{n, plural, one {# punto} other {# puntos}}",
+    "stateWaiting": "En la cola",
+    "reviewing": "{move, plural, =0 {Revisando · inicio} other {Revisando · jugada #}}",
+    "backToLive": "Volver a la partida en vivo"
   },
   "seo": {
     "imageAlt": "ligungi: Gungi online, el juego de tablero de HUNTER×HUNTER",
@@ -3325,6 +3355,14 @@
   },
   "arena": {
     "title": "Arena semanal",
+    "holidayTitle": {
+      "christmas": "Arena de Navidad",
+      "newYear": "Arena de Año Nuevo"
+    },
+    "holidayPerks": {
+      "christmas": "Juega 3 partidas en ella para ganar el marco Corona, y el ganador se lleva el título Campeón de Navidad.",
+      "newYear": "Juega 3 partidas en ella para ganar el símbolo Fuegos artificiales, y el ganador se lleva el título Campeón de Año Nuevo."
+    },
     "startsIn": "Empieza en",
     "endsIn": "Termina en",
     "waitingStart": "Esperando jugadores: empieza en cuanto haya {min} inscritos, o se cancela 10 minutos después de la hora.",
@@ -3355,6 +3393,7 @@
     "you": "tú",
     "statePlaying": "Jugando",
     "stateWaiting": "En la cola",
+    "statePaused": "En pausa",
     "stateAway": "Ausente",
     "fire": "En racha: las victorias valen el doble",
     "legend": "Naranja: victoria doble, después de dos seguidas. Subrayado: victoria con berserk (+1). Punto: verde jugando, azul en la cola, gris ausente.",

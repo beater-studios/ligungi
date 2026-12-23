@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { opposite } from '@ligungi/engine';
+import { initialPosition, opposite, positionOptionsOf } from '@ligungi/engine';
 import type { GameView } from '@ligungi/protocol';
 import { useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 import { socket } from '../../core/socket.ts';
 import { withJapanese } from '../../components/Japanese.tsx';
+import { komugiPlays } from '../../komugi/bridge.ts';
+import { useReviewOpen } from '../analysis/useReview.ts';
 
 /** Sends a game command of the viewer: resign, abort or claim, and the answers to draw, takeback and rematch offers. */
 export const gameCommands = (gameId: string) => ({
@@ -50,6 +52,11 @@ export const GameControls = ({
   const opponent = you ? opposite(you) : null;
   const started = view.status === 'started';
   const { action, offer } = gameCommands(view.id);
+  const reviewOpen = useReviewOpen();
+  // Komugi reviews only the games it plays: Advanced, with the rulebook draft and White first. A game that ended in the
+  // draft still gets the link; the analysis board then shows no review.
+  const reviewable =
+    reviewOpen && view.status === 'ended' && view.moves.length > 0 && komugiPlays(initialPosition(view.mode, view.firstPlayer, positionOptionsOf(view)));
   return (
     <>
       {pendingText !== null && (
@@ -198,6 +205,11 @@ export const GameControls = ({
               {view.rematchOffer === you ? t.game.rematchOffered : t.game.rematch}
             </button>
           ) : null}
+          {reviewable && (
+            <a class="fbt" href={`/analysis?game=${view.id}&review=1`}>
+              {t.analysis.review.fromGame}
+            </a>
+          )}
           <a class="fbt" href="/">
             {t.common.newGame}
           </a>

@@ -71,7 +71,7 @@ export const HolidayPage = () => {
       </nav>
       <section id="holiday-dress" class="ligungi-card ligungi-settings__card ligungi-prefs-group ligungi-prefs-group--preview">
         <h2>{h.titles[now]}</h2>
-        <p class="ligungi-prefs-group__help">{h.intro(HOLIDAYS_END.toLocaleDateString(t.locale, { day: 'numeric', month: 'long' }))}</p>
+        <p class="ligungi-prefs-group__help">{h.intro(HOLIDAYS_END.toLocaleDateString(t.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }))}</p>
         <div class="ligungi-prefs-group__body">
           <form class="ligungi-prefs-group__rows" onSubmit={(event) => event.preventDefault()}>
             <div class="ligungi-setting">

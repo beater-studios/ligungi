@@ -121,9 +121,11 @@ export const EvaluationPanel = ({
             ? // In steps of 10%, so the live region is not flooded.
               t.computer.komugiDownloadingPercent(Math.min(100, Math.floor((loading.loaded / loading.total) * 10) * 10))
             : t.computer.komugiDownloading
-        : on
-          ? restsSoon && words.restsSoon(restTime(t, restsSoon))
-          : words.intro;
+        : state.paused
+          ? words.paused
+          : on
+            ? restsSoon && words.restsSoon(restTime(t, restsSoon))
+            : words.intro;
   const download = !failure && !unavailable && loading?.stage === 'model' && loading.total ? { loaded: loading.loaded, total: loading.total } : null;
   // The best line starts with one of the best moves: it is shown once, whole, in that move's place.
   const line = evaluation?.line ?? [];

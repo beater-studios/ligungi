@@ -405,6 +405,38 @@ describe('Puzzle Streak', () => {
     await waitForReply();
     expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 1 }] });
   });
+
+  it('goes on where it stopped after the player leaves the page, and forgets the run once it is over', async () => {
+    let saved: unknown = null;
+    server
+      .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id, MATE_IN_1.id, MATE_IN_2.id] })
+      .get('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 0 } } satisfies PuzzleRunsView)
+      .post('/api/puzzles/runs', (call) => {
+        saved = call.body;
+        return { runs: [], best: { streak: 2, storm: 0 } } satisfies PuzzleRunsView;
+      });
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await waitForReply();
+    // Another account in the same browser starts its own.
+    await openSite('/', { account: ALICE });
+    await openSite('/streak', { account: { ...ALICE, id: 'someone-else', name: 'carol' } });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/sequence')).toHaveLength(2);
+    expect(find('.ligungi-run__score strong').textContent).toBe('0');
+    await openSite('/', { account: ALICE });
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/sequence')).toHaveLength(2);
+    expect(find('.ligungi-run__score strong').textContent).toBe('1');
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await waitForReply();
+    await playOnBoard(quietMove(MATE_IN_2));
+    await waitForReply();
+    expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 2 }] });
+    expect(localStorage.getItem('ligungi.streakRun')).toBeNull();
+  });
 });
 
 describe('runs kept in the browser', () => {

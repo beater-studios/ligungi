@@ -18,6 +18,7 @@ import { playSound } from '../sound.ts';
 import { useStore } from '../core/store.ts';
 import { useTimers } from '../core/hooks.ts';
 import { Records } from '../puzzles/Records.tsx';
+import { localJson } from '../syncedProgress.ts';
 
 type Outcome = 'won' | 'lost' | 'skipped';
 
@@ -42,6 +43,53 @@ interface RunState {
 }
 
 const fresh = (): RunState => ({ played: [], combo: 0, bestCombo: 0, correct: 0, wrong: 0, endAt: 0, leftAtEnd: STORM_TIME_MS, skipUsed: false, over: false });
+
+/**
+ * A Streak under way, kept in the browser after each puzzle so that leaving the page or a phone dropping the tab does not
+ * lose it. Storm is not kept: its clock would not survive the time away.
+ */
+const streakStore = localJson('ligungi.streakRun');
+
+interface KeptStreak {
+  readonly account: string | null;
+  readonly ids: readonly string[];
+  readonly played: readonly { readonly id: string; readonly outcome: Outcome }[];
+  readonly skipUsed: boolean;
+}
+
+/** A kept Streak is still under way, so none of its puzzles was lost: the first one lost ends it. */
+const KEPT_OUTCOMES: readonly Outcome[] = ['won', 'skipped'];
+
+const keepStreak = (account: string | null, sequence: readonly PuzzleEntry[], state: RunState): void =>
+  streakStore.write({
+    account,
+    ids: sequence.map((entry) => entry.puzzle.id),
+    played: state.played.map((played) => ({ id: played.entry.puzzle.id, outcome: played.outcome })),
+    skipUsed: state.skipUsed,
+  } satisfies KeptStreak);
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** The Streak this account left midway in this browser, or `null` when there is none or a puzzle of it is gone. */
+const keptStreak = (account: string | null, entries: ReadonlyMap<string, PuzzleEntry>): { sequence: PuzzleEntry[]; state: RunState } | null => {
+  const kept = streakStore.read();
+  if (!isRecord(kept) || kept.account !== account || !Array.isArray(kept.ids) || !Array.isArray(kept.played)) return null;
+  const sequence: PuzzleEntry[] = [];
+  for (const id of kept.ids) {
+    const entry = typeof id === 'string' ? entries.get(id) : undefined;
+    if (!entry) return null;
+    sequence.push(entry);
+  }
+  if (kept.played.length >= sequence.length) return null;
+  const played: Played[] = [];
+  for (const [i, item] of kept.played.entries()) {
+    const entry = sequence[i];
+    const outcome = isRecord(item) ? KEPT_OUTCOMES.find((known) => known === item.outcome) : undefined;
+    if (!entry || !outcome || !isRecord(item) || item.id !== entry.puzzle.id) return null;
+    played.push({ entry, outcome });
+  }
+  return { sequence, state: { ...fresh(), played, skipUsed: kept.skipUsed === true } };
+};
 
 const ANSWER_DELAY_MS: Readonly<Record<PuzzleRunKind, number>> = { streak: 450, storm: 250 };
 /** Pause after a solved puzzle, so its last move is seen, before the next one. */
@@ -94,6 +142,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     solver.stop();
     const score = state.played.filter((played) => played.outcome === 'won').length;
     if (view) setBefore(runRecords(view, kind));
+    if (kind === 'streak') streakStore.write(null);
     record({ kind, score, at: Date.now() });
     playSound('notify');
     refresh();
@@ -102,7 +151,9 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
   /** Records how the current puzzle went as soon as it is decided, so it counts even if time runs out before the next. */
   const settle = (outcome: Outcome) => {
     const entry = sequence?.[index];
-    if (entry && !run.current.over) run.current.played = [...run.current.played, { entry, outcome }];
+    if (!entry || run.current.over) return;
+    run.current.played = [...run.current.played, { entry, outcome }];
+    if (kind === 'streak' && sequence) keepStreak(user?.id ?? null, sequence, run.current);
   };
 
   const next = () => {
@@ -162,9 +213,16 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     setError(false);
   };
 
-  // A new run asks the server for its puzzles.
+  // A Streak left midway goes on where it stopped; a new run asks the server for its puzzles.
   useEffect(() => {
-    if (!entries || sequence) return;
+    if (!entries || sequence || !loaded) return;
+    const kept = kind === 'streak' ? keptStreak(user?.id ?? null, entries) : null;
+    if (kept) {
+      run.current = kept.state;
+      setIndex(kept.state.played.length);
+      setSequence(kept.sequence);
+      return;
+    }
     let alive = true;
     api
       .get<{ ids: string[] }>(`/api/puzzles/sequence?kind=${kind}`)
@@ -173,7 +231,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     return () => {
       alive = false;
     };
-  }, [entries, sequence === null]);
+  }, [entries, sequence === null, loaded]);
 
   useEffect(() => {
     const entry = sequence?.[index];

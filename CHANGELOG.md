@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- Komugi avoids moves that let you force mate in up to three moves made of checks, and when it can mate you that way, it does so at once. While it thinks, it also proves such mates in the positions it looks at, for either side. These mates often begin with a quiet-looking drop, which its search could overlook. A move can take a little longer.
+
 ## [0.26.1] - 2026-12-19
 
 ### Added
@@ -25,7 +29,6 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The Arena overlay numbers the last moves by round, a move of each side, as the game page does, instead of counting each side's move apart.
 - The Arena page tells a paused player apart from one who left the page: a ring instead of a dot, and Paused when you point at it.
 - The server's error messages are in English, the same text the site shows in English. The site still shows each error in your language, as before; this only changes the text sent along with the error code, for anyone using the API directly.
-- Komugi no longer plays a move that lets you force mate in two moves starting with a check, and when it can mate you that way, it does so at once. Such mates often begin with a quiet-looking drop, which its search could overlook. A move takes a few milliseconds longer.
 
 ### Fixed
 

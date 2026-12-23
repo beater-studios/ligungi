@@ -62,6 +62,7 @@ import { Hub } from './hub.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
 import { AccountNetworks } from './networks.ts';
+import { KomugiTries } from './komugi-tries.ts';
 import { Notices, type NoticeDetails } from './notices.ts';
 import { PuzzleStore } from './puzzles.ts';
 import { Push } from './push.ts';
@@ -159,6 +160,7 @@ const createDeps = (config: ServerConfig) => {
   const twoFactor = new TwoFactor(db, config.now);
   const moderation = new Moderation(db, config.now);
   const networks = new AccountNetworks(db, config.ipHashKey ?? null, config.now);
+  const komugiTries = new KomugiTries(db, config.ipHashKey ?? null, config.now);
   const users = new Users(db, config.now);
   const emails = new Emails(db, {
     now: config.now,
@@ -765,6 +767,7 @@ const createDeps = (config: ServerConfig) => {
     twoFactor,
     moderation,
     networks,
+    komugiTries,
     users,
     emails,
     mailDomains,
@@ -937,8 +940,12 @@ export const createApp = (config: ServerConfig): App => {
       res.setHeader('content-security-policy', ENGINE_WORKER_PATH.test(url.pathname) ? engineCsp : embedded ? activityCsp : csp);
       // For browsers too old for frame-ancestors; the Activity's page is the one that Discord frames.
       if (!embedded) res.setHeader('x-frame-options', 'DENY');
-      // Best effort: the engine runs in the browser, which may already have its files.
-      if (isEngineFile(url.pathname) && deps.engineRest()?.stage === 'on') {
+      // Best effort: the engine runs in the browser, which may already have its files. The site does not ask for them
+      // during the rest, so a try is kept for the moderators.
+      const rest = isEngineFile(url.pathname) ? deps.engineRest() : null;
+      if (rest?.stage === 'on') {
+        const userId = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId ?? null;
+        deps.komugiTries.record(rest, clientIp(req, config.trustProxy), req.headers['user-agent'], userId);
         res.writeHead(503, { 'cache-control': 'no-store', 'retry-after': '600' }).end();
         return;
       }
@@ -1042,6 +1049,8 @@ export const createApp = (config: ServerConfig): App => {
     deps.emails.sweep();
     deps.chats.sweep();
     networks.sweep();
+    deps.komugiTries.sweep();
+    games.signals.sweep();
   };
   sweepAccounts();
   const sessionSweep = setInterval(sweepAccounts, SESSION_SWEEP_MS);

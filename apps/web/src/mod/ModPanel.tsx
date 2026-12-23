@@ -8,6 +8,7 @@ import { asSentence, formatDate, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { navigate } from '../core/router.ts';
 import { ModLog } from './ModLog.tsx';
+import { ModFairPlay } from './ModFairPlay.tsx';
 import { ModNetworks } from './ModNetworks.tsx';
 import { Field, Select, SubmitButton } from '../components/ui.tsx';
 
@@ -23,8 +24,8 @@ const ROUTES: Readonly<Record<Action, string>> = {
 };
 
 /**
- * A moderator's card on a player's profile: their standing, the actions on them, the accounts on the same network and
- * their moderation history.
+ * A moderator's card on a player's profile: their standing, the actions on them, the accounts on the same network, the
+ * fair play signals and their moderation history.
  * `onProfileCleared` lets the page drop the bio and links it shows.
  */
 export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCleared?: () => void }) => {
@@ -195,6 +196,7 @@ export const ModPanel = ({ name, onProfileCleared }: { name: string; onProfileCl
       )}
       {message && <p class={message.ok ? 'ligungi-success' : 'error'}>{message.text}</p>}
       <ModNetworks name={view.user.name} />
+      <ModFairPlay name={view.user.name} />
       <h3>{t.mod.history}</h3>
       <ModLog entries={view.log} />
     </section>

@@ -7,6 +7,7 @@ import {
   REPORT_REASONS,
   SUSPENSION_DAYS,
   type ModEmails,
+  type ModFairPlay,
   type ModHolidays,
   type ModPuzzles,
   type ModUserView,
@@ -37,8 +38,8 @@ const reasonOf = (value: unknown): string => {
 };
 
 /**
- * Reports, and what moderators do: reports, the log, sanctions, voided games and studies, the site's email sends and the
- * accounts seen on the same network.
+ * Reports, and what moderators do: reports, the log, sanctions, voided games and studies, the site's email sends, the
+ * accounts seen on the same network and the fair play signals.
  */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
   const {
@@ -57,6 +58,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     lobby,
     moderation,
     networks,
+    komugiTries,
     notice,
     publishGame,
     puzzles,
@@ -242,6 +244,12 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     .add('GET', '/api/mod/users/:name/networks', (ctx) => {
       requireModerator(ctx);
       sendJson(ctx.res, 200, networks.sharedWith(findUser(ctx.params.name!).id));
+    })
+    .add('GET', '/api/mod/users/:name/fair-play', (ctx) => {
+      requireModerator(ctx);
+      const { id } = findUser(ctx.params.name!);
+      const view: ModFairPlay = { games: games.signals.forPlayer(id), tries: komugiTries.forPlayer(id), networks: networks.configured };
+      sendJson(ctx.res, 200, view);
     })
     .add('POST', '/api/mod/users/:name/suspend', async (ctx) => {
       const moderator = requireModerator(ctx);

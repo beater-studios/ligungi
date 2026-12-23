@@ -4,6 +4,7 @@
 import type { ArenaView, EngineRest } from './arena.ts';
 import type { ChatLine, ChatView } from './chat.ts';
 import type { ErrorCode } from './errors.ts';
+import type { PageSignalsExemption } from './fairPlay.ts';
 import type { GameSummary, GameView, TvGame } from './games.ts';
 import type { ChallengeView, LobbyView } from './lobby.ts';
 import type { NoticeView } from './notices.ts';
@@ -26,9 +27,15 @@ export type ClientMessage =
   /** In an Arena game, before the player's first move: halves their clock and drops its increment for a bonus point on a win. */
   | { readonly t: 'berserk'; readonly game: string }
   /**
-   * The player left the page during their own turn in a rated game: counted for the moderators, as lichess's "blurs".
-   * Never shown to the players and never a penalty on its own.
+   * The page's fair play signals during the player's own turn in a rated live game, as totals for the whole game: how
+   * often the page lost the focus or was hidden (`leaves`), for how long in all (`awayMs`), and how many presses on the
+   * board a script made (`untrusted`, which the board ignores). Hints for the moderators, never shown to the players and
+   * never a penalty on their own.
    */
+  | { readonly t: 'signals'; readonly game: string; readonly leaves: number; readonly awayMs: number; readonly untrusted: number }
+  /** The player is left out of the page's signals in this game: the screen reader mode is on, or they typed a move. */
+  | { readonly t: 'signals'; readonly game: string; readonly exempt: PageSignalsExemption }
+  /** From pages loaded before `signals`: one page leave during the player's own turn. */
   | { readonly t: 'blur'; readonly game: string }
   /** Correspondence draft: the placements (and "done") to play on the sender's next turns, replacing any queue before. */
   | { readonly t: 'queue'; readonly game: string; readonly moves: readonly string[] }

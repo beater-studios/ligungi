@@ -133,15 +133,22 @@ describe('moderation', () => {
     b.send({ t: 'blur', game: id });
     await Promise.all([settle(a), settle(b)]);
     // Counted in memory only: nothing reaches the database until the game itself is saved, by the move below.
-    const stored = () => server!.app.db.prepare('select white_blurs, black_blurs from games where id = ?').get(id);
-    expect(stored()).toEqual({ white_blurs: 0, black_blurs: 0 });
+    const stored = (game: string) =>
+      Object.fromEntries(
+        (server!.app.db.prepare('select color, leaves from game_signals where game_id = ?').all(game) as Array<{ color: string; leaves: number }>).map(
+          (row) => [row.color, row.leaves],
+        ),
+      );
+    expect(stored(id)).toEqual({});
     view = await play(a, b, view);
-    expect(stored()).toEqual({ white_blurs: 2, black_blurs: 0 });
+    expect(stored(id)).toEqual({ white: 2, black: 0 });
     b.send({ t: 'blur', game: id });
     await settle(b);
     expect((await b.request('POST', '/api/reports', { username: 'ikalgo', reason: 'cheating', details: '', gameId: id })).status).toBe(200);
     const [report] = (await mod.request<ReportView[]>('GET', '/api/mod/reports')).data;
     expect(report).toMatchObject({ gameId: id, blurs: { target: 2, opponent: 1 } });
+    // A game aborted before both players moved keeps nothing, so Black moves before the game ends below.
+    view = await play(b, a, view);
 
     // A casual game counts nothing, and its report says so with no numbers at all.
     const casualGame = await startGame(a, b);
@@ -150,19 +157,19 @@ describe('moderation', () => {
     expect((await a.request('POST', '/api/reports', { username: 'welfin', reason: 'cheating', details: '', gameId: casualGame.id })).status).toBe(200);
     const reports = (await mod.request<ReportView[]>('GET', '/api/mod/reports')).data;
     expect(reports.find((r) => r.gameId === casualGame.id)).toMatchObject({ blurs: null });
-    expect(server!.app.db.prepare('select white_blurs, black_blurs from games where id = ?').get(casualGame.id)).toEqual({ white_blurs: 0, black_blurs: 0 });
+    expect(stored(casualGame.id)).toEqual({});
 
     // Each player's own counts are in their data download (only in rated games), and go with their account.
-    type Exported = { games: Array<{ id: string; pageLeaves: number | null }> };
+    type Exported = { games: Array<{ id: string; fairPlay: { pageLeaves: number } | null }> };
     const exported = (await a.request<Exported>('GET', '/api/account/export')).data.games;
-    expect(exported.find((g) => g.id === id)?.pageLeaves).toBe(2);
-    expect(exported.find((g) => g.id === casualGame.id)?.pageLeaves).toBeNull();
+    expect(exported.find((g) => g.id === id)?.fairPlay?.pageLeaves).toBe(2);
+    expect(exported.find((g) => g.id === casualGame.id)?.fairPlay).toBeNull();
     for (const game of [id, casualGame.id]) {
       b.send({ t: 'resign', game });
       await a.waitGame(game, (g) => g.status !== 'started');
     }
     expect((await a.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
-    expect(server!.app.db.prepare('select white_blurs, black_blurs from games where id = ?').get(id)).toEqual({ white_blurs: 0, black_blurs: 1 });
+    expect(stored(id)).toEqual({ black: 1 });
   });
 
   it('voids a rated game: the loser gets the points back and the result leaves the statistics', async () => {

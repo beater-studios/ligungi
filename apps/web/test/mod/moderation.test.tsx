@@ -7,6 +7,8 @@ import type {
   FirstMateReview,
   ModEmails,
   ModeStats,
+  ModFairPlay,
+  ModGameSignals,
   ModLogEntry,
   ModMailbox,
   ModNetworks,
@@ -299,7 +301,8 @@ describe("a moderator's card on a profile", () => {
       } satisfies PlayerArenas)
       .get('/api/studies', { studies: [], more: false } satisfies StudyList)
       .get('/api/mod/users/:name', view)
-      .get('/api/mod/users/:name/networks', { configured: true, networks: 0, accounts: [] } satisfies ModNetworks);
+      .get('/api/mod/users/:name/networks', { configured: true, networks: 0, accounts: [] } satisfies ModNetworks)
+      .get('/api/mod/users/:name/fair-play', { games: [], tries: [], networks: true } satisfies ModFairPlay);
   };
   const standing = (overrides: Partial<ModUserView> = {}): ModUserView => ({
     user: BOB,
@@ -440,6 +443,103 @@ describe("a moderator's card on a profile", () => {
     server.get('/api/mod/users/:name/networks', { configured: false, networks: 0, accounts: [] } satisfies ModNetworks);
     await openSite('/@/bob', { account: MOD, moderator: true });
     expect(find('.ligungi-mod-networks').textContent).toContain('This server does not record networks now (IP_HASH_KEY is not set).');
+  });
+
+  const signals = (overrides: Partial<ModGameSignals> = {}): ModGameSignals => ({
+    id: 'game0001',
+    endedAt: Date.UTC(2026, 11, 20),
+    mode: 'advanced',
+    timeControl: { initial: 600, increment: 5 },
+    color: 'white',
+    opponent: 'alice',
+    rhythm: null,
+    leaves: 0,
+    awayMs: 0,
+    untrusted: 0,
+    exempt: [],
+    ...overrides,
+  });
+
+  it('shows the fair play signals as hints, the unusual ones in words, the exemptions and the Komugi tries', async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name/fair-play', {
+      networks: true,
+      games: [
+        signals({
+          rhythm: { moves: 40, measured: 32, medianMs: 6_100, variation: 0.21, band: 0.78, correlation: 0.05, regular: true },
+          leaves: 7,
+          awayMs: 95_000,
+          untrusted: 2,
+        }),
+        signals({
+          id: 'game0002',
+          opponent: 'carol',
+          rhythm: { moves: 30, measured: 28, medianMs: 9_400, variation: 0.92, band: 0.2, correlation: 0.48, regular: false },
+          leaves: 1,
+          awayMs: 4_000,
+        }),
+        signals({
+          id: 'game0003',
+          rhythm: { moves: 8, measured: 6, medianMs: 3_000, variation: 0.5, band: 0.3, correlation: null, regular: null },
+          exempt: ['screenReader', 'typed'],
+        }),
+      ],
+      tries: [
+        { at: Date.UTC(2026, 11, 19, 18, 5), tournament: { kind: 'arena', id: 'arena001' }, browser: 'Chrome · Android', match: 'account', user: BOB },
+        { at: Date.UTC(2026, 11, 13, 18, 2), tournament: { kind: 'swiss', id: 'swiss001' }, browser: null, match: 'network', user: user('carol') },
+      ],
+    } satisfies ModFairPlay);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    const section = find('.ligungi-mod-fairplay');
+    expect(find('#mod-fairplay-title').textContent).toBe('Fair play signals');
+    expect(section.textContent).toContain('Signals, never proof: a moderator decides, with the games.');
+    expect(section.textContent).toContain('can be faked or hidden by a modified page');
+    const rows = findAll('.ligungi-mod-fairplay__games tbody tr');
+    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual(['/game0001', '/game0002', '/game0003']);
+    expect(rows[0]!.textContent).toContain('against alice');
+    // A regular rhythm and every unusual page number are said in words, not by color only.
+    expect([...rows[0]!.querySelectorAll('.ligungi-mod-fairplay__mark')].map((mark) => mark.textContent)).toEqual([
+      'Regular rhythm',
+      'left the page 7 times (unusual)',
+      '1:35 away (unusual)',
+      '2 presses on the board by a script (unusual)',
+    ]);
+    expect(rows[0]!.textContent).toContain('median 6.1 s · variation 0.21 · 78% near the median · follows the position 0.05 · 32 of 40 moves measured');
+    expect(rows[1]!.textContent).toContain('Varied rhythm');
+    expect(rows[1]!.querySelector('.ligungi-mod-fairplay__mark')).toBeNull();
+    expect(rows[1]!.textContent).toContain('left the page 1 time');
+    expect(rows[2]!.textContent).toContain('Too few moves to tell');
+    expect(rows[2]!.textContent).toContain('the positions never differed');
+    expect(rows[2]!.textContent).toContain('Left out (screen reader mode and typed moves): the page sends nothing');
+    const tries = findAll('.ligungi-mod-fairplay .ligungi-mod-log li');
+    expect(tries.map((entry) => entry.querySelector('a')?.getAttribute('href'))).toEqual(['/arena/arena001', '/swiss/swiss001']);
+    expect(tries[0]!.textContent).toContain('Signed in as this player');
+    expect(tries[0]!.textContent).toContain('Chrome · Android');
+    expect(tries[1]!.textContent).toContain('From a network this player used, signed in as carol');
+    expect(tries[1]!.textContent).toContain('Unknown browser');
+    expect(section.textContent).toContain('so these tries come from modified pages or tools that kept the address');
+    // The place of the comparison with Komugi, which comes next.
+    expect(section.textContent).toContain('Comparison with Komugi');
+    expect(server.callsTo('/api/mod/users/bob/fair-play')).toHaveLength(1);
+    const result = await axe.run(section, { rules: { 'color-contrast': { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+
+    await loadLanguage('pt');
+    await act(async () => updatePrefs({ lang: 'pt' }));
+    await settle();
+    expect(find('#mod-fairplay-title').textContent).toBe('Sinais de jogo limpo');
+    expect(find('.ligungi-mod-fairplay').textContent).toContain('saiu da página 7 vezes (fora do comum)');
+  });
+
+  it('says when there are no signals, and that without networks only the tries signed in count', async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name/fair-play', { games: [], tries: [], networks: false } satisfies ModFairPlay);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    const section = find('.ligungi-mod-fairplay');
+    expect(section.textContent).toContain('No rated live game with signals in that time.');
+    expect(section.textContent).toContain('No try in that time.');
+    expect(section.textContent).toContain('only the tries signed in as this player are listed');
+    expect(findAll('.ligungi-mod-fairplay table')).toEqual([]);
   });
 
   it('closes the form when the same action is picked again, starting the next one empty', async () => {

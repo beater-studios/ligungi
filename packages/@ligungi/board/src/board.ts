@@ -73,6 +73,7 @@ const DEFAULTS: Config = {
   onErase: null,
   drawMode: false,
   trustedInput: false,
+  onUntrusted: null,
 };
 
 const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
@@ -286,7 +287,11 @@ export class Board implements Api {
       this.#cleanup.push(() => target.removeEventListener(type, handler as EventListener));
     };
     // Every move starts with a press on the board, a hand or the action menu: that is where scripted presses stop.
-    const pressed = (event: PointerEvent): boolean => !this.#config.trustedInput || event.isTrusted;
+    const pressed = (event: PointerEvent): boolean => {
+      if (!this.#config.trustedInput || event.isTrusted) return true;
+      this.#config.onUntrusted?.();
+      return false;
+    };
     on(this.#board, 'pointerdown', (event) => pressed(event) && this.#onBoardDown(event));
     on(this.#board, 'pointerover', (event) => this.#onHover(event));
     // A finger lifting off the screen also fires pointerleave: only the mouse leaving clears the tower looked at, or a

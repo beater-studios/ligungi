@@ -19,6 +19,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     emails,
     games,
     moderation,
+    komugiTries,
     networks,
     notices,
     posts,
@@ -141,7 +142,14 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       .map(({ hash, firstSeen, lastSeen, seen }) => ({ fingerprint: hash, firstSeen: iso(firstSeen), lastSeen: iso(lastSeen), seen })),
     // The devices with notifications on while the site is closed: the browser's push service and when, never the keys.
     pushDevices: push.exportFor(userId).map(({ service, createdAt }) => ({ service, since: iso(createdAt) })),
-    games: games.history.exportFor(userId),
+    // Each game with the player's own fair play signals while they are kept (90 days after it ended): the think time of
+    // their moves, the rhythm measured from them and what their page reported during their own turns.
+    games: (() => {
+      const signals = games.signals.exportFor(userId);
+      return games.history.exportFor(userId).map((game) => ({ ...game, fairPlay: signals.get(game.id) ?? null }));
+    })(),
+    // Tries to load Komugi while the engines rested for a tournament, made signed in with this account, kept 30 days.
+    komugiTries: komugiTries.exportFor(userId).map(({ at, tournament, fingerprint, browser }) => ({ date: iso(at), tournament, fingerprint, browser })),
     // Only correspondence challenges and seeks are stored; the others live in memory for at most two hours.
     seeks: seekStore.forUser(userId).map((seek) => ({ id: seek.id, createdAt: iso(seek.createdAt), settings: seek.settings })),
     challenges: challengeStore.forUser(userId).map((challenge) => ({

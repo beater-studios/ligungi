@@ -135,6 +135,7 @@
     margin: 1.25rem 0 0.25rem;
     color: $c-font-clear;
     font-size: 1rem;
+    font-weight: 600;
   }
 }
 
@@ -281,4 +282,60 @@
   height: 0.5rem;
   border-radius: 2px;
   background: $c-primary;
+}
+
+.ligungi-mod-fairplay {
+  h4 {
+    margin: 1rem 0 0.25rem;
+    color: $c-font;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+}
+
+.ligungi-mod-fairplay__help {
+  color: $c-font-dim;
+  font-size: 0.9em;
+}
+
+.ligungi-mod-fairplay__scroll {
+  overflow-x: auto;
+}
+
+.ligungi-mod-fairplay__games {
+  width: 100%;
+
+  td {
+    vertical-align: top;
+  }
+
+  td:first-child {
+    white-space: nowrap;
+  }
+
+  td > a,
+  td > span,
+  td > strong,
+  td > small {
+    display: block;
+  }
+
+  small {
+    color: $c-font-dim;
+  }
+}
+
+.ligungi-mod-fairplay__page {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// The word says it; the background only helps the eye find it.
+.ligungi-mod-fairplay__mark {
+  width: fit-content;
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, #{$c-warn} 18%, #{$c-bg-zebra});
+  color: $c-font-clear;
 }

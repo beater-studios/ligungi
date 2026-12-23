@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { parseSquare } from '@ligungi/engine';
 import type { BookmarkView, Crosstable, GameView } from '@ligungi/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
@@ -168,16 +169,84 @@ describe('the other commands', () => {
     await click(find('button[title="Give your opponent 15 seconds"]'));
     expect(server.sent('moretime')).toEqual([{ t: 'moretime', game: 'abcd1234' }]);
   });
+});
 
-  it('counts leaving the page during the own turn of a live rated game once per time away', async () => {
-    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-    await openGame(beginner({ moves: ['d1d2', 'f9f8'], clock: { white: 200_000, black: 200_000, running: 'white' } }));
+describe("the page's fair play signals", () => {
+  const live = () => beginner({ moves: ['d1d2', 'f9f8'], clock: { white: 200_000, black: 200_000, running: 'white' } });
+  const square = (name: string) => find(`.gg-sq[data-square="${parseSquare(name)}"]`);
+
+  it('counts leaving the page once per time away during the own turn and a script pressing the board, sent right before the move', async () => {
+    let now = Date.UTC(2026, 11, 23, 12);
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    await openGame(gameView({ moves: ['M*e1', 'M*e9'], canAbort: false, clock: { white: 200_000, black: 200_000, running: 'white' } }));
+    focused.mockReturnValue(false);
     window.dispatchEvent(new Event('blur'));
     window.dispatchEvent(new Event('blur'));
-    expect(server.sent('blur')).toEqual([{ t: 'blur', game: 'abcd1234' }]);
+    now += 4_000;
+    focused.mockReturnValue(true);
     window.dispatchEvent(new Event('focus'));
+    focused.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('blur'));
-    expect(server.sent('blur')).toHaveLength(2);
+    now += 1_500;
+    focused.mockReturnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    // The board ignores a press made by a script, and the page counts it.
+    square('e2').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    expect(server.sent('signals')).toEqual([]);
+
+    await click(find('button.ligungi-done'));
+    expect(server.sent().filter((m) => m.t === 'signals' || m.t === 'move')).toEqual([
+      { t: 'signals', game: 'abcd1234', leaves: 2, awayMs: 5_500, untrusted: 1 },
+      { t: 'move', game: 'abcd1234', move: 'done', ply: 2 },
+    ]);
+    expect(server.sent('blur')).toEqual([]);
+  });
+
+  it('sends only the exemption once a move is typed', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    updatePrefs({ keyboardMove: true });
+    await openGame(live());
+    window.dispatchEvent(new Event('blur'));
+    await typeMove('d2d3');
+    expect(server.sent().filter((m) => m.t === 'signals' || m.t === 'move')).toEqual([
+      { t: 'signals', game: 'abcd1234', exempt: 'typed' },
+      { t: 'move', game: 'abcd1234', move: 'd2d3=', ply: 2 },
+    ]);
+  });
+
+  it('sends the totals on a timer while they change during the turn', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(Date.UTC(2026, 11, 23, 12));
+    const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    await openGame(live());
+    focused.mockReturnValue(false);
+    window.dispatchEvent(new Event('blur'));
+    vi.advanceTimersByTime(15_000);
+    expect(server.sent('signals')).toEqual([{ t: 'signals', game: 'abcd1234', leaves: 1, awayMs: 15_000, untrusted: 0 }]);
+    focused.mockReturnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    vi.advanceTimersByTime(30_000);
+    // Back on the page: the totals stopped changing, so nothing more is sent.
+    expect(server.sent('signals')).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it('sends only the exemption in the screen reader mode, and nothing in casual games or to spectators', async () => {
+    updatePrefs({ screenReader: true });
+    await openGame(live());
+    window.dispatchEvent(new Event('blur'));
+    expect(server.sent('signals')).toEqual([{ t: 'signals', game: 'abcd1234', exempt: 'screenReader' }]);
+
+    await resetSite();
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    await openGame(beginner({ moves: ['d1d2', 'f9f8'], rated: false, clock: { white: 200_000, black: 200_000, running: 'white' } }));
+    window.dispatchEvent(new Event('blur'));
+    await resetSite();
+    await openGame({ ...live(), you: null });
+    window.dispatchEvent(new Event('blur'));
+    expect(server.sent('signals')).toEqual([]);
   });
 });
 

@@ -24,8 +24,10 @@ import {
   EXTRA_TIME_SECONDS,
   isByoyomi,
   SWISS,
+  PAGE_SIGNALS,
   type ErrorCode,
   type GameStatus,
+  type PageSignalsExemption,
   type GameSummary,
   type GameView,
   type PlayerLook,
@@ -33,6 +35,7 @@ import {
   type TimeControl,
 } from '@ligungi/protocol';
 import { Clock } from './clock.ts';
+import { RHYTHM } from './rhythm.ts';
 
 export interface Seat {
   readonly sessionId: string;
@@ -74,8 +77,8 @@ export interface RoomInit {
   readonly swiss?: string | null;
   /** Arena games: who went berserk. */
   readonly berserk?: Readonly<Record<Color, boolean>> | null;
-  /** Page leaves during each player's own turn, as stored. */
-  readonly blurs?: Readonly<Record<Color, number>> | null;
+  /** The fair play signals kept so far, as stored (see `SeatSignals`). */
+  readonly signals?: Readonly<Record<Color, SeatSignals>> | null;
   /** When the last move was played (epoch ms), as stored. */
   readonly lastMoveAt?: number | null;
 }
@@ -99,6 +102,28 @@ export interface RoomHooks {
 
 export type Action = 'offer' | 'accept' | 'decline';
 
+/**
+ * One player's fair play signals in a rated live game, for the moderators: the think time of each of their moves in
+ * the play phase, as the server measured it, and what their page reported during their own turns.
+ */
+export interface SeatSignals {
+  /** `[ply, think time in ms, 1 when played in time trouble]`, in order. */
+  readonly times: Array<readonly [number, number, number]>;
+  leaves: number;
+  awayMs: number;
+  untrusted: number;
+  readonly exempt: Set<PageSignalsExemption>;
+}
+
+/** The page's report: its totals for the game, or that the player is left out of them. */
+export type PageReport = { readonly leaves: unknown; readonly awayMs: unknown; readonly untrusted: unknown } | { readonly exempt: unknown };
+
+const emptySignals = (): SeatSignals => ({ times: [], leaves: 0, awayMs: 0, untrusted: 0, exempt: new Set() });
+
+/** A count the page sent: a whole number, at least what was kept, at most `max`; anything else keeps what was kept. */
+const counted = (value: unknown, kept: number, max: number): number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? Math.max(kept, Math.min(value, max)) : kept;
+
 const REPLAY_ERROR = 'Stored game cannot be replayed';
 
 /**
@@ -112,8 +137,6 @@ export const UNTIMED_LIVE_MS = 10 * 60_000;
 
 /** setTimeout fires at once beyond this delay (about 24.8 days); later deadlines are reached in steps. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
-/** Where a page leave count stops: past it the number tells the moderators nothing more. */
-const MAX_BLURS = 10_000;
 
 export class GameRoom {
   readonly id: string;
@@ -161,14 +184,21 @@ export class GameRoom {
   readonly arena: string | null;
   /** The Swiss tournament that paired this game: no abort (a player who never moves forfeits) and no rematch. */
   readonly swiss: string | null;
-  /** Page leaves during each player's own turn in a rated game, for the moderators (see `blur`). */
-  readonly blurs: Record<Color, number>;
+  /**
+   * Fair play signals of each player, in rated live games only (`null` otherwise): kept in memory and saved with the game
+   * when `signalsChanged` says they changed.
+   */
+  readonly signals: Record<Color, SeatSignals> | null;
+  signalsChanged = false;
   /** When the last move was played, or the game created before any. */
   lastMoveAt: number;
   #movedAtPlies: number;
   readonly #absentSince: Record<Color, number | null>;
   readonly #hooks: RoomHooks;
   #turnStartedAt: number;
+  /** Whether `#turnStartedAt` is when the turn really started: not after a restart in the middle of it. */
+  #turnKnown: boolean;
+  readonly #pageReportAt: Record<Color, number> = { white: 0, black: 0 };
   #timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(init: RoomInit, hooks: RoomHooks) {
@@ -200,9 +230,13 @@ export class GameRoom {
     this.draftQueue = { white: [...(init.draftQueue?.white ?? [])], black: [...(init.draftQueue?.black ?? [])] };
     this.arena = init.arena ?? null;
     this.swiss = init.swiss ?? null;
-    this.blurs = { white: init.blurs?.white ?? 0, black: init.blurs?.black ?? 0 };
+    this.signals =
+      this.rated && (init.daysPerMove ?? null) === null && (init.status ?? 'started') === 'started'
+        ? { white: init.signals?.white ?? emptySignals(), black: init.signals?.black ?? emptySignals() }
+        : null;
     const now = hooks.now();
     this.#turnStartedAt = now;
+    this.#turnKnown = this.game.moves.length === 0;
     this.#absentSince = { white: now, black: now };
     this.lastMoveAt = init.lastMoveAt ?? init.createdAt;
     this.#movedAtPlies = this.game.moves.length;
@@ -309,6 +343,8 @@ export class GameRoom {
 
   /** Plays a move of `color` and moves the clocks on; false when the move is illegal. */
   #play(color: Color, move: NonNullable<ReturnType<typeof parseMove>>): boolean {
+    const ply = this.plies;
+    const phase = this.game.position.phase;
     try {
       this.game.play(move);
     } catch {
@@ -316,6 +352,12 @@ export class GameRoom {
     }
     const now = this.#hooks.now();
     const next = this.game.position.turn;
+    if (this.signals && phase === 'play' && this.#turnKnown) {
+      const trouble = this.clock !== null && (this.clock.timeLeft(color, now) < RHYTHM.timeTroubleMs || this.clock.overtime(color, now));
+      this.signals[color].times.push([ply, now - this.#turnStartedAt, trouble ? 1 : 0]);
+      this.signalsChanged = true;
+    }
+    this.#turnKnown = true;
     if (this.clock) {
       if (this.clock.running) this.clock.press(color, next, now);
       else if (this.plies >= 2) this.clock.start(next, now);
@@ -489,14 +531,45 @@ export class GameRoom {
     return !this.game.moves.some((_, i) => positions[i]!.turn === color);
   }
 
+  /** Whether the page of `color` may report now: a rated live game in progress, on their own turn. */
+  #mayReport(color: Color): SeatSignals | null {
+    return this.signals && this.status === 'started' && this.waitingOn().includes(color) ? this.signals[color] : null;
+  }
+
   /**
-   * Counts a page leave by `color` during their own turn in a rated game in progress; anything else is ignored. Only in
-   * memory: the count is saved with the game at its next change (a move, the end), so a flood of these never touches
-   * the database.
+   * What `color`'s page reports during their own turn in a rated live game; anything else is ignored. An exemption (the
+   * screen reader mode, a typed move) drops what their page sent and ignores the rest of the game's reports. Totals only
+   * grow, within bounds, and a player's reports count at most once every `PAGE_SIGNALS.minMs`. Only in memory: they are
+   * saved with the game at its next change (a move, the end), so a flood of them never touches the database.
    */
+  pageReport(color: Color, report: PageReport): void {
+    const signals = this.#mayReport(color);
+    if (!signals) return;
+    if ('exempt' in report) {
+      if (report.exempt !== 'screenReader' && report.exempt !== 'typed') return;
+      signals.exempt.add(report.exempt);
+      signals.leaves = 0;
+      signals.awayMs = 0;
+      signals.untrusted = 0;
+      this.signalsChanged = true;
+      return;
+    }
+    const now = this.#hooks.now();
+    if (signals.exempt.size > 0 || now - this.#pageReportAt[color] < PAGE_SIGNALS.minMs) return;
+    this.#pageReportAt[color] = now;
+    signals.leaves = counted(report.leaves, signals.leaves, PAGE_SIGNALS.maxCount);
+    signals.untrusted = counted(report.untrusted, signals.untrusted, PAGE_SIGNALS.maxCount);
+    // Time away can only be time the game has lasted.
+    signals.awayMs = counted(report.awayMs, signals.awayMs, Math.max(0, now - this.createdAt));
+    this.signalsChanged = true;
+  }
+
+  /** A page loaded before `pageReport` existed: one more page leave by `color` during their own turn. */
   blur(color: Color): void {
-    if (!this.rated || this.status !== 'started' || this.game.position.turn !== color) return;
-    this.blurs[color] = Math.min(this.blurs[color] + 1, MAX_BLURS);
+    const signals = this.#mayReport(color);
+    if (!signals || signals.exempt.size > 0) return;
+    signals.leaves = Math.min(signals.leaves + 1, PAGE_SIGNALS.maxCount);
+    this.signalsChanged = true;
   }
 
   goBerserk(color: Color): ErrorCode | null {

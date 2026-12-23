@@ -752,6 +752,53 @@ const MIGRATIONS = [
   create index account_networks_hash on account_networks(hash, last_seen);
   create index account_networks_seen on account_networks(last_seen);
   `,
+  // Fair play signals of rated live games, one row per game and player with an account: the think time of each of their
+  // moves in the play phase (`[ply, ms, time trouble]` as JSON) and, once the game ended, the rhythm measured from it,
+  // and what their page reported during their own turns. The page leaves counted in `games` until now move here, so
+  // every signal follows one retention: deleted 90 days after the game ended. And the tries to load Komugi while the
+  // engines rest for a tournament: the keyed hash of the network (as `account_networks`), a coarse browser family and
+  // the account, if any; deleted after 30 days.
+  `
+  create table game_signals (
+    game_id text not null references games(id) on delete cascade,
+    color text not null,
+    user_id text not null references users(id) on delete cascade,
+    ended_at integer,
+    move_times text not null default '[]',
+    moves integer,
+    measured integer,
+    median_ms integer,
+    variation real,
+    band real,
+    correlation real,
+    regular integer,
+    leaves integer not null default 0,
+    away_ms integer not null default 0,
+    untrusted integer not null default 0,
+    screen_reader integer not null default 0,
+    typed integer not null default 0,
+    primary key (game_id, color)
+  ) without rowid;
+  create index game_signals_user on game_signals(user_id, ended_at);
+  create index game_signals_ended on game_signals(ended_at);
+  insert into game_signals (game_id, color, user_id, ended_at, leaves)
+    select id, 'white', white_user, ended_at, white_blurs from games where rated = 1 and white_user is not null and white_blurs > 0 and status != 'aborted'
+    union all
+    select id, 'black', black_user, ended_at, black_blurs from games where rated = 1 and black_user is not null and black_blurs > 0 and status != 'aborted';
+  alter table games drop column white_blurs;
+  alter table games drop column black_blurs;
+  create table komugi_tries (
+    at integer not null,
+    tournament_kind text not null,
+    tournament_id text not null,
+    network text,
+    browser text,
+    user_id text references users(id) on delete cascade
+  );
+  create index komugi_tries_at on komugi_tries(at);
+  create index komugi_tries_user on komugi_tries(user_id);
+  create index komugi_tries_network on komugi_tries(network);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

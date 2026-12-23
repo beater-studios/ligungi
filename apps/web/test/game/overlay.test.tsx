@@ -40,10 +40,10 @@ describe('the streaming overlay', () => {
     expect(find('.ruser-top').textContent).toContain('alice');
     expect(findAll('.rclock')).toHaveLength(2);
     expect(document.querySelector('.board-view')).not.toBeNull();
-    // Nothing of the player's own view: no draft plan, no move list, no buttons, no page leave reports.
+    // Nothing of the player's own view: no draft plan, no move list, no buttons, no fair play signals.
     expect(document.querySelector('.ligungi-draft-queue, .rmoves, .rcontrols, .round__side')).toBeNull();
     expect(findAll('button')).toHaveLength(0);
-    expect(server.sent('blur')).toEqual([]);
+    expect(server.sent('signals')).toEqual([]);
   });
 
   it('keeps the last game on screen and moves to the next one once it starts', async () => {

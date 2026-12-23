@@ -94,9 +94,6 @@ export interface GameRow {
   swiss_id: string | null;
   /** Arena berserk: `w`, `b` or both; `null` when nobody went berserk. */
   berserk: string | null;
-  /** Page leaves during each player's own turn in a rated game, for the moderators. */
-  white_blurs: number;
-  black_blurs: number;
   updated_at: number;
   /** When the last move was played; `null` for games stored before it was kept. */
   last_move_at: number | null;
@@ -134,8 +131,6 @@ export interface GameExport {
   readonly ratingBefore: number | null;
   readonly ratingChange: number | null;
   readonly moves: readonly string[];
-  /** In a rated game: how often the player left the page during their own turn, as counted for the moderators. */
-  readonly pageLeaves: number | null;
 }
 
 export const rowOutcome = (row: GameRow): Outcome | null => {
@@ -264,7 +259,6 @@ export class GameHistory {
         ratingBefore: row[`${color}_rating`],
         ratingChange: row[`${color}_diff`],
         moves: row.moves ? row.moves.split(' ') : [],
-        pageLeaves: row.rated ? row[`${color}_blurs`] : null,
       };
     });
   }

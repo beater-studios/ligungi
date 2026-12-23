@@ -26,6 +26,7 @@ import { GameInfo } from './game/GameInfo.tsx';
 import { DraftQueue, draftPlan, queueWithDone } from './game/DraftQueue.tsx';
 import { useGameChat } from './game/useGameChat.ts';
 import { useGameSocket } from './game/useGameSocket.ts';
+import { usePageSignals } from './game/usePageSignals.ts';
 
 /**
  * The board keeps an option until it is given another, so leaving the draft plan passes no marks rather than leaving
@@ -186,13 +187,26 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     return legalMoves({ ...current, turn: you });
   }, [replay, view?.status, you, live]);
 
+  // The player's own turn in a live rated game: the page's fair play signals count it, for the moderators. Correspondence
+  // games are left for days by design.
+  const ownTurn = Boolean(view && you && view.rated && view.daysPerMove === null && view.status === 'started' && replay?.game.position.turn === you);
+  const signals = usePageSignals(view?.id ?? null, ownTurn);
+
   const send = useCallback(
     (move: Move) => {
       if (!view) return;
+      signals.beforeMove();
       const sent = socket.send({ t: 'move', game: view.id, move: moveToString(move), ply: view.moves.length });
       if (!sent) setNotice(getT().offline);
     },
     [view],
+  );
+  const sendTyped = useCallback(
+    (move: Move) => {
+      signals.typed();
+      send(move);
+    },
+    [send],
   );
 
   useEffect(() => setConfirming(null), [view?.moves.length, view?.status]);
@@ -237,32 +251,6 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       document.title = original;
     };
   }, [myTurn]);
-
-  // Leaving the page during one's own turn in a live rated game is counted for the moderators, as lichess's "blurs":
-  // once per time away, whether by switching tab or window. Correspondence games are left for days by design.
-  const ownTurn = Boolean(view && you && view.rated && view.daysPerMove === null && view.status === 'started' && replay?.game.position.turn === you);
-  useEffect(() => {
-    if (!ownTurn || !view) return;
-    const game = view.id;
-    let away = document.hidden || !document.hasFocus();
-    const leave = () => {
-      if (away) return;
-      away = true;
-      socket.send({ t: 'blur', game });
-    };
-    const back = () => {
-      if (!document.hidden && document.hasFocus()) away = false;
-    };
-    const visibility = () => (document.hidden ? leave() : back());
-    window.addEventListener('blur', leave);
-    window.addEventListener('focus', back);
-    document.addEventListener('visibilitychange', visibility);
-    return () => {
-      window.removeEventListener('blur', leave);
-      window.removeEventListener('focus', back);
-      document.removeEventListener('visibilitychange', visibility);
-    };
-  }, [ownTurn, view?.id]);
 
   useEffect(() => {
     if (!premove || !replay || !myTurn) return;
@@ -415,9 +403,10 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               premove,
               onPremove: setPremove,
               shapes: NO_SHAPES,
+              onUntrusted: signals.untrusted,
             }
       }
-      onTypedMove={plan ? (move: Move) => sendQueue([...plan.moves, move]) : send}
+      onTypedMove={plan ? (move: Move) => sendQueue([...plan.moves, move]) : sendTyped}
       {...(plan ? { played: replay.game.position } : {})}
       orientation={orientation}
       players={{ white: player('white'), black: player('black') }}

@@ -99,7 +99,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     // games already under way included (see `Emails.canAct`).
     const { userId } = client.player;
     if (message.t !== 'ping' && message.t !== 'sub' && message.t !== 'unsub' && userId && !emails.canAct(userId)) {
-      if (message.t === 'blur') return;
+      if (message.t === 'blur' || message.t === 'signals') return;
       error('emailUnverified');
       const room = 'game' in message && typeof message.game === 'string' ? games.get(message.game) : undefined;
       if (room) hub.send(client, { t: 'game', game: room.view(client.player.sessionId, userId) });
@@ -184,7 +184,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         const room = games.get(message.game);
         if (!room) return error('gameNotFound');
         const color = room.colorOf(client.player.sessionId, client.player.userId);
-        if (!color) return error('notAPlayer');
+        if (!color) return message.t === 'signals' || message.t === 'blur' ? undefined : error('notAPlayer');
         let result: ErrorCode | null;
         if (message.t === 'move') {
           result = typeof message.move === 'string' && Number.isInteger(message.ply) ? room.move(color, message.move, message.ply) : 'invalidMove';
@@ -193,9 +193,10 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         else if (message.t === 'claim') result = room.claim(color);
         else if (message.t === 'moretime') result = room.giveTime(color);
         else if (message.t === 'berserk') result = room.goBerserk(color);
-        else if (message.t === 'blur') {
-          // Counted quietly in the room: no reply, no game update and no database write until the game is saved.
-          room.blur(color);
+        else if (message.t === 'blur' || message.t === 'signals') {
+          // Kept quietly in the room: no reply, no game update and no database write until the game is saved.
+          if (message.t === 'blur') room.blur(color);
+          else room.pageReport(color, message);
           return;
         } else if (message.t === 'queue') {
           result = Array.isArray(message.moves) && message.moves.every((move) => typeof move === 'string') ? room.queue(color, message.moves) : 'invalidMove';

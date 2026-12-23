@@ -34,3 +34,4 @@ export * from './swiss.ts';
 export * from './push.ts';
 export * from './scheduled.ts';
 export * from './wrapped.ts';
+export * from './fairPlay.ts';

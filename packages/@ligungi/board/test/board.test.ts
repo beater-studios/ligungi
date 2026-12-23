@@ -90,12 +90,15 @@ describe('Gungiground', () => {
   });
 
   it('ignores scripted presses when only trusted input counts, as a browser extension clicking the board would make', () => {
-    const played = mount(build({ e5: 'S' }), { trustedInput: true });
+    let untrusted = 0;
+    const played = mount(build({ e5: 'S' }), { trustedInput: true, onUntrusted: () => untrusted++ });
     // Events made with dispatchEvent are untrusted, like those of a script on the page.
     click('e5');
     expect(root.querySelector('.gg-selected')).toBeNull();
     click('e6');
     expect(played).toEqual([]);
+    // Each ignored press is told to the page, which counts them for the moderators.
+    expect(untrusted).toBe(2);
   });
 
   it('deselects when the selected piece is clicked again', () => {

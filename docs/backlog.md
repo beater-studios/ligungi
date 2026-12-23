@@ -55,6 +55,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Kid mode: hides chat, messages and external links | Safer for young players. Back from the roadmap on 2026-12-05: it matters only once chat or private messages exist. The chat between players, built on 2026-12-15, has a setting of its own that turns it off, so this stays here until private messages go to the roadmap | S | Low | lichess |
 | Teams, forum and blog | Community spaces | L | Low | lichess, lidraughts, lishogi, lixiangqi |
 | Honorary titles shown next to the name (say, for Arena or season champions, or for players who helped the site) | Recognition beyond emblems, as lixiangqi's honorary title. Needs clear rules for who gets one and who decides | S | Low | lichess, lixiangqi |
+| Achievements for the puzzle of the day's streak: 7, 30 and 100 days in a row, each unlocking an emblem part | A reason to come back every day; today the streak, its best and the last 7 days show on the home page and the puzzle page but give nothing (only the holiday gift Opened Gift asks for the puzzle of the day, on any 3 days). Suggested on 2026-12-23. The streak already counts a day solved after any number of tries, never after a look at the solution; the new symbols or frames would follow the kamon style of the others | S | Medium | internal |
 
 ## Tools
 

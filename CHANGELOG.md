@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-23
+
 ### Fixed
 
 - The puzzles' solved count no longer goes down when you come back to the page: a puzzle you solve after a wrong first try now counts as solved on your account too, as it already did on screen, while your puzzle rating still moves only with the first try. Solving it again after showing the solution does not count, for the solved count or for the puzzle of the day's streak.
@@ -950,7 +952,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.27.1...HEAD
+[0.27.1]: https://github.com/beater-studios/ligungi/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/beater-studios/ligungi/compare/v0.26.1...v0.27.0
 [0.26.1]: https://github.com/beater-studios/ligungi/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/beater-studios/ligungi/compare/v0.25.0...v0.26.0

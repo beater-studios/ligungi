@@ -275,14 +275,22 @@ export class PuzzleStore {
     );
   }
 
-  /** Records a try. The first one moves both ratings; later ones change nothing and say so. */
+  /**
+   * Records a try. The first one moves both ratings; later ones change nothing and say so, except that solving a puzzle
+   * whose first try was lost keeps it as solved.
+   */
   attempt(userId: string, id: string, moves: readonly string[] | null): PuzzleAttemptResult {
     const win = moves !== null;
     const before = this.rating(userId);
     const uncounted = { win, rating: ratingView(before), change: 0, counted: false, invite: null };
-    if (this.#attempt(userId, id)) return { ...uncounted, timed: true };
     const entry = PUZZLE_BY_ID.get(id)!;
     if (moves && !solvesPuzzle(entry, moves)) throw new HttpError('invalidPuzzle');
+    const tried = this.#attempt(userId, id);
+    if (tried) {
+      if (moves && !tried.win)
+        this.#db.prepare('update puzzle_attempts set solved_at = ? where user_id = ? and puzzle_id = ? and solved_at is null').run(this.#now(), userId, id);
+      return { ...uncounted, timed: true };
+    }
     const timed = !moves || this.#timed(userId, id, moves.length);
     this.#close(userId, id);
     if (!timed) {
@@ -439,9 +447,9 @@ export class PuzzleStore {
   }
 
   solved(userId: string): string[] {
-    const rows = this.#db.prepare('select puzzle_id from puzzle_attempts where user_id = ? and win = 1 order by created_at, puzzle_id').all(userId) as Array<{
-      puzzle_id: string;
-    }>;
+    const rows = this.#db
+      .prepare('select puzzle_id from puzzle_attempts where user_id = ? and (win = 1 or solved_at is not null) order by created_at, puzzle_id')
+      .all(userId) as Array<{ puzzle_id: string }>;
     return rows.map((row) => row.puzzle_id);
   }
 

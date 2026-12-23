@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Fixed
+
+- The puzzles' solved count no longer goes down when you come back to the page: a puzzle you solve after a wrong first try now counts as solved on your account too, as it already did on screen, while your puzzle rating still moves only with the first try. Solving it again after showing the solution does not count, for the solved count or for the puzzle of the day's streak.
+
 ## [0.27.0] - 2026-12-23
 
 ### Added

@@ -95,13 +95,15 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const [flipped, setFlipped] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reported = useRef(false);
+  /** The puzzle whose solution was shown: solving it again afterwards does not make it solved. */
+  const peeked = useRef<string | null>(null);
   const solver = usePuzzleSolver({
     onCorrect: (finished, moves) => {
       if (!finished) return setMessage(t.puzzles.correct);
       setMessage(failed ? t.puzzles.solvedAfterFail : t.puzzles.solved);
       playSound('victory');
       report(moves);
-      solvedDaily(moves);
+      if (peeked.current !== current?.puzzle.id) solvedDaily(moves);
     },
     onWrong: (notCheck) => {
       setMessage(notCheck ? t.puzzles.notCheck : t.puzzles.wrong);
@@ -178,12 +180,13 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   }, [current?.puzzle.id]);
 
   /**
-   * The first try: won, with the moves that solved it, or lost (`null`). Signed in, it goes to the rating, once the server
-   * has checked the moves; without an account, to the browser.
+   * A try: won, with the moves that solved it, or lost (`null`). Signed in, the first one goes to the rating, once the
+   * server has checked the moves, and a later win keeps the puzzle as solved; without an account, the browser keeps it.
    */
   const report = (moves: readonly string[] | null) => {
     if (reported.current || !current) return;
     reported.current = true;
+    if (moves && peeked.current === current.puzzle.id) return;
     if (moves) markSolved(current.puzzle.id);
     if (user) {
       const puzzleId = current.puzzle.id;
@@ -231,6 +234,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     if (timer.current) clearTimeout(timer.current);
     solver.stop();
     report(null);
+    peeked.current = puzzle.id;
     setFailed(true);
     local.reset(
       start,

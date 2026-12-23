@@ -4,7 +4,7 @@
 import { longestDefense, mateSolutions } from '@ligungi/bot';
 import { applyMove, legalMoves, moveToString, parseFen, parseMove } from '@ligungi/engine';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import type { ModPuzzles, PuzzleAttemptResult, PuzzleView } from '@ligungi/protocol';
+import type { ModPuzzles, PuzzleAttemptResult, PuzzleDashboard, PuzzleView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { puzzleEntry } from '../src/puzzles.ts';
 import { solvesPuzzle } from '../src/puzzleJudge.ts';
@@ -88,6 +88,22 @@ describe('a try at a puzzle', () => {
     clock.now += 10_000;
     await openPuzzle(player, reopened!);
     expect((await attempt(reopened!.id, { win: true, moves: solutionOf(reopened!) })).data).toMatchObject({ counted: true, timed: true });
+  });
+
+  it('keeps a puzzle lost at the first try as solved once solved later, without touching the rating', async () => {
+    const { clock, player, attempt } = await setup();
+    await openPuzzle(player, MATE_IN_2);
+    clock.now += 10_000;
+    const lost = (await attempt(MATE_IN_2.id, { win: false })).data;
+    expect(lost).toMatchObject({ win: false, counted: true });
+    expect((await player.request<string[]>('GET', '/api/puzzles/solved')).data).toEqual([]);
+    expect((await attempt(MATE_IN_2.id, { win: true, moves: [solutionOf(MATE_IN_2)[0]] })).data.code).toBe('invalidPuzzle');
+    clock.now += 10_000;
+    const later = (await attempt(MATE_IN_2.id, { win: true, moves: solutionOf(MATE_IN_2) })).data;
+    expect(later).toMatchObject({ win: true, counted: false, timed: true, change: 0, rating: lost.rating });
+    expect((await player.request<string[]>('GET', '/api/puzzles/solved')).data).toEqual([MATE_IN_2.id]);
+    const dashboard = (await player.request<PuzzleDashboard>('GET', '/api/puzzles/dashboard')).data;
+    expect(dashboard.history).toMatchObject([{ id: MATE_IN_2.id, win: false }]);
   });
 
   it('counts for a puzzle that was open when the server restarted', async () => {

@@ -230,14 +230,38 @@ describe('a puzzle', () => {
     });
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: false });
 
-    // Starting over sends the new try too; the server decides whether it counts (only the first one does).
+    // Starting over sends the new try too: only the first one moves the rating, and a later win makes it solved.
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
     await click(findAll('button').find((button) => button.textContent === 'Start over'));
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain('Solved!');
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([
       { win: false },
       { win: true, moves: [MATE_IN_1.line[0]] },
     ]);
+  });
+
+  it('does not make a puzzle solved by playing it again after its solution was shown', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain('Solved!');
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ win: false }]);
   });
 
   it('takes a quiet move the puzzle lists, answers it with the defense and goes on to the mate', async () => {
@@ -383,6 +407,19 @@ describe('a puzzle', () => {
     await solveAfterWrongTry();
     expect(server.callsTo('/api/puzzles/daily/solved', 'POST')).toEqual([]);
     expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([today]);
+
+    // A look at the solution does not count, even when the puzzle is played again after it.
+    await resetSite();
+    server.get('/api/puzzles/daily', daily).get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles/daily');
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(5);
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain('Solved!');
+    await settle(5);
+    expect(localStorage.getItem('ligungi.dailyPuzzleDays')).toBeNull();
   });
 });
 

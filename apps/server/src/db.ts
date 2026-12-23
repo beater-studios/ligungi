@@ -799,6 +799,11 @@ const MIGRATIONS = [
   create index komugi_tries_user on komugi_tries(user_id);
   create index komugi_tries_network on komugi_tries(network);
   `,
+  // When a puzzle whose first try was lost was solved later, by trying again: it counts as solved for the player's
+  // progress, while the rating, the ranking and the yearly summary still go by the first try alone.
+  `
+  alter table puzzle_attempts add column solved_at integer;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

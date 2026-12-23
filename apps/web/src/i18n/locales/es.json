@@ -228,7 +228,7 @@
     "emailUnchanged": "Ese ya es el correo de tu cuenta.",
     "emailUnverified": "Confirma tu correo para usar tu cuenta. Abre el enlace que te enviamos o cambia la dirección en la página Cuenta.",
     "emailCooldown": "Acabamos de enviar un correo. Espera dos minutos antes de pedir otro.",
-    "mailUnavailable": "No podemos enviar correos ahora. Inténtalo de nuevo en unas horas.",
+    "mailUnavailable": "Llegamos al límite diario de correos. Inténtalo de nuevo en unas horas.",
     "nothingToConfirm": "No hay ningún correo esperando confirmación.",
     "invalidToken": "Este enlace no es válido, caducó o ya se usó."
   },
@@ -2121,6 +2121,30 @@
       "confirmed": "Confirmado: el premio es de {winner}.",
       "switch": "Fiestas en el sitio",
       "switchHelp": "Apagadas, las luces, los tableros y piezas de fiestas y su pantalla desaparecen para todos al momento, también en las páginas abiertas. Los regalos se siguen ganando, así que nadie pierde nada. De todos modos, solo aparece del 20 de diciembre al 7 de enero."
+    },
+    "emails": {
+      "tab": "Correos",
+      "intro": "Correos que el sitio envió desde cada uno de sus buzones, nunca a quién. Pasado el límite de un buzón, contado en las últimas 24 horas, se pide a los jugadores que lo intenten de nuevo en unas horas. Plan de correo: {plan}.",
+      "plans": {
+        "free": "gratuito",
+        "business": "business"
+      },
+      "flows": "Envía: {flows}",
+      "flowNames": {
+        "signup": "confirmación de cuenta",
+        "password": "restablecimiento de contraseña",
+        "email": "cambio de correo"
+      },
+      "sent": "{sent} de {cap} en las últimas 24 horas",
+      "near": "Cerca del límite",
+      "full": "En el límite: los correos nuevos esperan hasta que los más antiguos cumplan 24 horas",
+      "reserve": "Los últimos {n} se reservan para restablecer contraseñas, que usan este mismo buzón.",
+      "days": "Últimos 30 días",
+      "daysSummary": "{total, plural, one {# correo} other {# correos}}, como máximo {peak} en un día",
+      "daysNone": "Ningún correo en estos días",
+      "daysCaption": "Correos enviados cada día (UTC), del más reciente al más antiguo",
+      "day": "Día",
+      "count": "Correos"
     }
   },
   "editor": {

@@ -3,11 +3,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { initialPosition, toFen } from '@ligungi/engine';
-import type { FirstMateReview, ModeStats, ModLogEntry, ModUserView, PlayerArenas, ReportView, StudyChapter, StudyList, StudyView } from '@ligungi/protocol';
+import type {
+  FirstMateReview,
+  ModEmails,
+  ModeStats,
+  ModLogEntry,
+  ModMailbox,
+  ModUserView,
+  PlayerArenas,
+  ReportView,
+  StudyChapter,
+  StudyList,
+  StudyView,
+} from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
+import axe from 'axe-core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
+import { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameView, user, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
+import { loadLanguage } from '../../src/i18n/index.ts';
+import { updatePrefs } from '../../src/prefs/prefs.ts';
 
 beforeEach(resetSite);
 
@@ -178,6 +194,76 @@ describe('the moderation page', () => {
     await click(button('Confirm the first mate'));
     expect(find('.ligungi-mod .ligungi-notice').textContent).toBe('Confirmed: alice has the prize.');
     expect(button('Confirm the first mate')).toBeUndefined();
+  });
+
+  it("shows each mailbox's emails against its cap, in words as well as in color, and its last 30 days", async () => {
+    const days = (last: number) =>
+      Array.from({ length: 30 }, (_, index) => ({ day: new Date(Date.UTC(2026, 10, 23 + index)).toISOString().slice(0, 10), sent: index === 29 ? last : 1 }));
+    const mailbox = (address: string, flows: ModMailbox['flows'], sent: number, reserve = 0): ModMailbox => ({
+      address,
+      flows,
+      cap: 95,
+      reserve,
+      sent,
+      days: days(sent),
+    });
+    const view: ModEmails = {
+      plan: 'free',
+      mailboxes: [
+        mailbox('noreply-signup@ligungi.test', ['signup'], 80),
+        mailbox('noreply-password@ligungi.test', ['password'], 95),
+        mailbox('noreply@ligungi.test', ['email'], 3),
+      ],
+    };
+    server.get('/api/mod/reports', []).get('/api/mod/emails', view);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Emails'));
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('Email plan: free.');
+    const cards = findAll('.ligungi-mod-mail');
+    expect(cards.map((card) => card.querySelector('h2')!.textContent)).toEqual([
+      'noreply-signup@ligungi.test',
+      'noreply-password@ligungi.test',
+      'noreply@ligungi.test',
+    ]);
+    expect(cards.map((card) => card.querySelector('.ligungi-mod-mail__today')!.textContent)).toEqual([
+      '80 of 95 in the last 24 hoursClose to the cap',
+      '95 of 95 in the last 24 hoursAt the cap: new emails wait until older ones are 24 hours old',
+      '3 of 95 in the last 24 hours',
+    ]);
+    expect(cards.map((card) => card.className.replace('ligungi-card ligungi-mod__log ', ''))).toEqual([
+      'ligungi-mod-mail ligungi-mod-mail--near',
+      'ligungi-mod-mail ligungi-mod-mail--full',
+      'ligungi-mod-mail',
+    ]);
+    expect(cards[0]!.querySelector('.ligungi-mod-mail__flows')!.textContent).toBe('Sends: account confirmation');
+    expect(cards[0]!.querySelector('.ligungi-disclosure__note')!.textContent).toBe('109 emails, at most 80 in a day');
+    const rows = [...cards[0]!.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(30);
+    expect(rows[0]!.querySelectorAll('td')[1]!.textContent).toBe('80');
+    expect(rows[29]!.querySelectorAll('td')[1]!.textContent).toBe('1');
+    const result = await axe.run(find('.ligungi-mod'), { rules: { 'color-contrast': { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+  it('says which flows share a mailbox and the reserve kept for password resets, in Portuguese too', async () => {
+    const days = Array.from({ length: 30 }, (_, index) => ({ day: new Date(Date.UTC(2026, 10, 23 + index)).toISOString().slice(0, 10), sent: 0 }));
+    const view: ModEmails = {
+      plan: 'business',
+      mailboxes: [{ address: 'no-reply@ligungi.test', flows: ['signup', 'password', 'email'], cap: 980, reserve: 80, sent: 790, days }],
+    };
+    server.get('/api/mod/reports', []).get('/api/mod/emails', view);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Emails'));
+    expect(find('.ligungi-mod-mail__flows').textContent).toBe('Sends: account confirmation, password reset, and email change');
+    expect(find('.ligungi-mod-mail__note').textContent).toBe('The last 80 are kept for password resets, which share this mailbox.');
+    expect(find('.ligungi-mod-mail__today').textContent).toBe('790 of 980 in the last 24 hoursClose to the cap');
+    await loadLanguage('pt');
+    await act(async () => updatePrefs({ lang: 'pt' }));
+    await settle();
+    expect(find('.ligungi-mod-mail__flows').textContent).toBe('Envia: confirmação de conta, redefinição de senha e troca de e-mail');
+    expect(find('.ligungi-mod-mail__today').textContent).toBe('790 de 980 nas últimas 24 horasPerto do limite');
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('Plano de e-mail: business.');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('Nenhum e-mail nestes dias');
   });
 
   it('says so when the log is empty or the reports cannot be loaded', async () => {

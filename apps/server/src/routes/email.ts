@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { isValidEmail, normalizeEmail, type AccountEmail } from '@ligungi/protocol';
+import { isValidEmail, normalizeEmail, type AccountEmail, type MailFlow } from '@ligungi/protocol';
 import { hashPassword } from '../auth.ts';
+import { MAIL_FLOW_OF } from '../emails.ts';
 import { HttpError, sendJson, type Context, type Router } from '../http.ts';
 import { mailLang } from '../mail-texts.ts';
 import { requirePassword, requireUser } from './guards.ts';
@@ -34,9 +35,12 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
 
   const langOf = (ctx: Context, body: { lang?: unknown }) => mailLang(body.lang, ctx.req.headers['accept-language']);
 
-  /** The account and IP limits of an email asked from the site; the address's own limit is checked last. */
-  const allowSend = (ctx: Context, userId: string, address: string): void => {
-    if (!emails.available()) throw new HttpError('mailUnavailable');
+  /**
+   * Room for `count` emails in the daily cap of the flow's mailbox, then the account and IP limits; the address's own
+   * limit is checked last.
+   */
+  const allowSend = (ctx: Context, userId: string, address: string, flow: MailFlow, count = 1): void => {
+    if (!emails.available(flow, count)) throw new HttpError('mailUnavailable');
     if (!mailIpLimiter.allow(ctx.ip) || !mailAccountLimiter.allow(userId) || !mailTargetLimiter.allow(normalizeEmail(address))) {
       throw new HttpError('tooManyAttempts');
     }
@@ -68,9 +72,11 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       const address = parseEmail(body.email);
       if (emails.isCurrent(userId, address)) throw new HttpError('emailUnchanged');
       if (emails.taken(address, userId)) throw new HttpError('emailTaken');
-      allowSend(ctx, userId, address);
+      const verified = view(userId).verified;
+      // A change sends two emails: the link to the new address and the notice to the confirmed one.
+      allowSend(ctx, userId, address, MAIL_FLOW_OF[verified ? 'change' : 'verify'], verified ? 2 : 1);
       const lang = langOf(ctx, body);
-      if (view(userId).verified) {
+      if (verified) {
         // The confirmed address stays until the new one is confirmed, and hears of the change.
         emails.issue(userId, 'change', address, lang);
         emails.notice(userId, 'changeNotice', lang);
@@ -87,8 +93,9 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       const target = state.pending ?? (!state.verified ? state.address : null);
       if (!target) throw new HttpError('nothingToConfirm');
       if (!resendCooldown.allow(userId)) throw new HttpError('emailCooldown');
-      allowSend(ctx, userId, target);
-      emails.issue(userId, state.pending ? 'change' : 'verify', target, langOf(ctx, body));
+      const purpose = state.pending ? 'change' : 'verify';
+      allowSend(ctx, userId, target, MAIL_FLOW_OF[purpose]);
+      emails.issue(userId, purpose, target, langOf(ctx, body));
       sendJson(ctx.res, 200, view(userId));
     })
     .add('POST', '/api/account/email/verify', async (ctx) => {
@@ -108,8 +115,9 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       // The same answer whether or not the account exists or has a confirmed email, and the email goes out in the
       // background, so neither the answer nor its time tells anything.
       const account = emails.recoverable(login);
-      // Past the daily cap nothing is sent, with the same answer, which must not tell whether the account exists.
-      if (account && emails.available() && mailAccountLimiter.allow(account.id) && mailTargetLimiter.allow(normalizeEmail(account.email))) {
+      // Past the cap of its mailbox (resets keep a reserve of a shared one) nothing is sent, with the same answer, which
+      // must not tell whether the account exists.
+      if (account && emails.available('password') && mailAccountLimiter.allow(account.id) && mailTargetLimiter.allow(normalizeEmail(account.email))) {
         emails.issue(account.id, 'reset', account.email, langOf(ctx, body));
       }
       sendJson(ctx.res, 200, { ok: true });

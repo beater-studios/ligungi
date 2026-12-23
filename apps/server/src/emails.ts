@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createHash, randomBytes } from 'node:crypto';
-import { EMAIL_REQUIRED_FROM, normalizeEmail, type AccountEmail } from '@ligungi/protocol';
+import { EMAIL_REQUIRED_FROM, MAIL_FLOWS, normalizeEmail, type AccountEmail, type MailFlow, type MailPlan, type ModMailbox } from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import { composeMail, type MailKind, type MailLang } from './mail-texts.ts';
-import type { MailTransport } from './mail.ts';
+import type { MailRoutes } from './mail.ts';
 
 /** What a link sent by email does: confirm the first address, confirm a new one, or reset the password. */
 export type TokenPurpose = 'verify' | 'change' | 'reset';
@@ -34,21 +34,39 @@ interface TokenRow {
   readonly email: string;
 }
 
+/** The flow each kind of email belongs to: the flow's mailbox sends it and counts it against its cap. */
+export const MAIL_FLOW_OF: Readonly<Record<MailKind, MailFlow>> = { verify: 'signup', change: 'email', changeNotice: 'email', reset: 'password' };
+
+/** The flow that keeps a reserve of a mailbox it shares, so whoever forgot their password still gets the link on a busy day. */
+const RESERVED_FLOW: MailFlow = 'password';
+
+/**
+ * The caps of each plan of the mail provider, per mailbox and 24 hours, a little under its own limit (100 a day on the
+ * free plan, 1,000 on the business one), so a player is told to try later instead of being told a link was sent that
+ * the server would refuse.
+ */
+export const MAIL_PLAN_LIMITS: Readonly<Record<MailPlan, { readonly dailyCap: number; readonly resetReserve: number }>> = {
+  free: { dailyCap: 95, resetReserve: 10 },
+  business: { dailyCap: 980, resetReserve: 80 },
+};
+
 export interface EmailsOptions {
   readonly now: () => number;
-  readonly transport: MailTransport;
+  /** Each flow's mailbox and transport. */
+  readonly mail: MailRoutes;
   /** The site's own address, which every link starts with. Never taken from a request, so no one can point it elsewhere. */
   readonly origin: string;
-  /**
-   * Emails the site sends in 24 hours at most (`MAIL_DAILY_CAP`), under the mail server's own daily limit: past it, a
-   * player is told to try later instead of being told a link was sent that the server would refuse.
-   */
+  /** The mail provider's plan, `free` unless set: the caps below default to its own. */
+  readonly plan?: MailPlan;
+  /** Emails each mailbox sends in 24 hours at most (`MAIL_DAILY_CAP`). */
   readonly dailyCap?: number;
+  /** The last of the cap of a mailbox the password flow shares with others, kept for password resets. */
+  readonly resetReserve?: number;
 }
 
-/** The default `dailyCap`, under the 1,000 a day of the mailbox the site sends from. */
-export const MAIL_DAILY_CAP = 900;
-const DAY_MS = 24 * 60 * 60_000;
+const DAY_MS = 24 * HOUR_MS;
+/** How long each send is remembered: the moderators see the last 30 days. */
+const SENDS_KEPT_DAYS = 30;
 
 /**
  * The accounts' email: the address and whether it is confirmed, the one-use links sent to it (stored only as hashes)
@@ -58,13 +76,39 @@ const DAY_MS = 24 * 60 * 60_000;
 export class Emails {
   readonly #db: Db;
   readonly #options: EmailsOptions;
-  /** When each email of the last 24 hours went out, for `available`. Kept in memory: a restart only starts it over. */
-  #sent: number[] = [];
-  #warnedAt = Number.NEGATIVE_INFINITY;
+  readonly #cap: number;
+  readonly #reserve: number;
+  /** The flows of each mailbox, in the order of `MAIL_FLOWS`. */
+  readonly #mailboxes = new Map<string, MailFlow[]>();
+  /** When a refusal was last logged, per mailbox. */
+  readonly #warnedAt = new Map<string, number>();
 
   constructor(db: Db, options: EmailsOptions) {
     this.#db = db;
     this.#options = options;
+    const limits = MAIL_PLAN_LIMITS[options.plan ?? 'free'];
+    this.#cap = options.dailyCap ?? limits.dailyCap;
+    this.#reserve = options.resetReserve ?? limits.resetReserve;
+    for (const flow of MAIL_FLOWS) {
+      const { mailbox } = options.mail[flow];
+      this.#mailboxes.set(mailbox, [...(this.#mailboxes.get(mailbox) ?? []), flow]);
+    }
+  }
+
+  /** The reserve of a mailbox: only when the password flow shares it with others. */
+  #reserveOf(mailbox: string): number {
+    const flows = this.#mailboxes.get(mailbox) ?? [];
+    return flows.length > 1 && flows.includes(RESERVED_FLOW) ? Math.min(this.#reserve, this.#cap) : 0;
+  }
+
+  /** Emails a flow may send through its mailbox in 24 hours: the cap, less the reserve for the flows it does not keep. */
+  #limit(flow: MailFlow): number {
+    const { mailbox } = this.#options.mail[flow];
+    return flow === RESERVED_FLOW ? this.#cap : this.#cap - this.#reserveOf(mailbox);
+  }
+
+  #sentSince(mailbox: string, since: number): number {
+    return (this.#db.prepare('select count(*) as n from mail_sends where mailbox = ? and at > ?').get(mailbox, since) as { n: number }).n;
   }
 
   #row(userId: string): EmailRow | undefined {
@@ -153,24 +197,55 @@ export class Emails {
     if (row?.email && row.email_verified_at !== null) this.#deliver(kind, lang, row.email, row.username, null);
   }
 
-  /** Whether another email may go out now, under the daily cap; the first refusal of each hour is logged. */
-  available(): boolean {
+  /**
+   * Whether `count` more emails of `flow` may go out now, counting those its mailbox sent in the last 24 hours in the
+   * database, so a restart does not start over. A full mailbox stops only the flows it sends. The first refusal of
+   * each hour is logged, per mailbox.
+   */
+  available(flow: MailFlow, count = 1): boolean {
     const now = this.#options.now();
-    this.#sent = this.#sent.filter((at) => at > now - DAY_MS);
-    if (this.#sent.length < (this.#options.dailyCap ?? MAIL_DAILY_CAP)) return true;
-    if (now - this.#warnedAt >= 60 * 60_000) {
-      this.#warnedAt = now;
-      console.warn(`mail daily cap reached: ${this.#sent.length} emails in the last 24 hours`);
+    const { mailbox } = this.#options.mail[flow];
+    const sent = this.#sentSince(mailbox, now - DAY_MS);
+    if (sent + count <= this.#limit(flow)) return true;
+    if (now - (this.#warnedAt.get(mailbox) ?? Number.NEGATIVE_INFINITY) >= HOUR_MS) {
+      this.#warnedAt.set(mailbox, now);
+      console.warn(`mail daily cap reached for ${mailbox}: ${sent} emails in the last 24 hours (${flow})`);
     }
     return false;
+  }
+
+  /** Each mailbox's flows, cap and sends, for the moderators: counts only, never whom the emails went to. */
+  usage(): ModMailbox[] {
+    const now = this.#options.now();
+    const today = Math.floor(now / DAY_MS);
+    const first = today - SENDS_KEPT_DAYS + 1;
+    const rows = this.#db
+      .prepare('select mailbox, cast(at / ? as integer) as day, count(*) as n from mail_sends where at >= ? group by mailbox, day')
+      .all(DAY_MS, first * DAY_MS) as { mailbox: string; day: number; n: number }[];
+    return [...this.#mailboxes].map(([address, flows]) => {
+      const perDay = new Map(rows.filter((row) => row.mailbox === address).map((row) => [row.day, row.n]));
+      return {
+        address,
+        flows,
+        cap: this.#cap,
+        reserve: this.#reserveOf(address),
+        sent: this.#sentSince(address, now - DAY_MS),
+        days: Array.from({ length: SENDS_KEPT_DAYS }, (_, index) => ({
+          day: new Date((first + index) * DAY_MS).toISOString().slice(0, 10),
+          sent: perDay.get(first + index) ?? 0,
+        })),
+      };
+    });
   }
 
   /** Sends in the background: a slow or failing mail server never holds a request, and a failure is only logged. */
   #deliver(kind: MailKind, lang: MailLang, to: string, name: string, link: string | null): void {
     const message = composeMail(kind, lang, to, name, link, this.#options.origin);
-    this.#sent.push(this.#options.now());
+    const flow = MAIL_FLOW_OF[kind];
+    const { mailbox, transport } = this.#options.mail[flow];
+    this.#db.prepare('insert into mail_sends (at, flow, mailbox) values (?, ?, ?)').run(this.#options.now(), flow, mailbox);
     void Promise.resolve()
-      .then(() => this.#options.transport.send(message))
+      .then(() => transport.send(message))
       .catch((error: unknown) => console.error(`mail not sent (${kind}): ${error instanceof Error ? error.message : 'unknown error'}`));
   }
 
@@ -234,9 +309,10 @@ export class Emails {
     return row ?? null;
   }
 
-  /** Forgets the links that expired or were used over a day ago. */
+  /** Forgets the links that expired or were used over a day ago, and the sends older than the moderators see. */
   sweep(): void {
     const now = this.#options.now();
-    this.#db.prepare('delete from email_tokens where expires_at < ? or used_at < ?').run(now, now - 24 * HOUR_MS);
+    this.#db.prepare('delete from email_tokens where expires_at < ? or used_at < ?').run(now, now - DAY_MS);
+    this.#db.prepare('delete from mail_sends where at <= ?').run(now - SENDS_KEPT_DAYS * DAY_MS);
   }
 }

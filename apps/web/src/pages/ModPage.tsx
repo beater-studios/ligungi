@@ -1,11 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { REPORT_DETAILS_MAX, type FirstMateReview, type ModHolidays, type ModLogEntry, type ModPuzzles, type ReportView } from '@ligungi/protocol';
+import {
+  REPORT_DETAILS_MAX,
+  type FirstMateReview,
+  type ModEmails,
+  type ModHolidays,
+  type ModLogEntry,
+  type ModMailbox,
+  type ModPuzzles,
+  type ReportView,
+} from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { ModLog } from '../mod/ModLog.tsx';
-import { Field, SettingRow, SubmitButton, Toggle } from '../components/ui.tsx';
+import { Disclosure, Field, SettingRow, SubmitButton, Toggle } from '../components/ui.tsx';
 import { formatDate, useT } from '../i18n/index.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -178,15 +187,88 @@ const FirstMateCard = ({ review, onConfirmed }: { review: FirstMateReview | null
   );
 };
 
-/** The moderators' page: reports to handle (open or closed), what puzzles may need a look at and the log of every moderation action. */
+/** From this share of its cap on, a mailbox is shown as close to it. */
+const NEAR_CAP = 0.8;
+
+/** One mailbox the site sends from: the last 24 hours against its cap, and one number per day of the last 30. */
+const MailboxCard = ({ mailbox }: { mailbox: ModMailbox }) => {
+  const t = useT();
+  const e = t.mod.emails;
+  const { address, flows, cap, reserve, sent, days } = mailbox;
+  const state = sent >= cap ? 'full' : sent >= cap * NEAR_CAP ? 'near' : null;
+  const total = days.reduce((sum, day) => sum + day.sent, 0);
+  const peak = Math.max(0, ...days.map((day) => day.sent));
+  const flowList = new Intl.ListFormat(t.locale, { type: 'conjunction' }).format(flows.map((flow) => e.flowNames[flow]));
+  const dayLabel = (day: string) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(t.locale, { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' });
+  return (
+    <section class={`ligungi-card ligungi-mod__log ligungi-mod-mail${state ? ` ligungi-mod-mail--${state}` : ''}`}>
+      <h2 class="ligungi-mod-mail__address">{address}</h2>
+      <p class="ligungi-mod-mail__flows">{e.flows(flowList)}</p>
+      <div class="ligungi-mod-mail__today">
+        <p>
+          <strong>{e.sent(sent, cap)}</strong>
+          {state && <span class="ligungi-mod-mail__state">{e[state]}</span>}
+        </p>
+        <span class="ligungi-mod-mail__gauge" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, (sent / cap) * 100)}%` }} />
+        </span>
+      </div>
+      {reserve > 0 && <p class="ligungi-mod-mail__note">{e.reserve(reserve)}</p>}
+      <Disclosure title={e.days} summary={total === 0 ? e.daysNone : e.daysSummary(total, peak)}>
+        <table class="slist ligungi-mod-mail__days">
+          <caption>{e.daysCaption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{e.day}</th>
+              <th scope="col">{e.count}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...days].reverse().map(({ day, sent: count }) => (
+              <tr key={day}>
+                <td>{dayLabel(day)}</td>
+                <td>
+                  <span class="ligungi-mod-mail__count">
+                    <span class="ligungi-mod-mail__bar" aria-hidden="true" style={{ '--share': Math.min(1, count / cap) }} />
+                    {count}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Disclosure>
+    </section>
+  );
+};
+
+/** The mailboxes the site sends from, so the moderators see when the email plan needs to grow. */
+const EmailsReview = ({ view }: { view: ModEmails }) => {
+  const e = useT().mod.emails;
+  return (
+    <>
+      <p class="ligungi-card ligungi-mod__log ligungi-notice">{e.intro(e.plans[view.plan])}</p>
+      {view.mailboxes.map((mailbox) => (
+        <MailboxCard key={mailbox.address} mailbox={mailbox} />
+      ))}
+    </>
+  );
+};
+
+/**
+ * The moderators' page: reports to handle (open or closed), what puzzles may need a look at, the holidays, the site's
+ * email sends and the log of every moderation action.
+ */
 export const ModPage = () => {
   const t = useT();
   const { loaded, moderator } = useStore(session);
-  const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'holidays' | 'log'>('open');
+  const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'holidays' | 'emails' | 'log'>('open');
   const [holidays, setHolidays] = useState<ModHolidays | null>(null);
   const [reports, setReports] = useState<ReportView[] | null>(null);
   const [log, setLog] = useState<ModLogEntry[] | null>(null);
   const [puzzles, setPuzzles] = useState<ModPuzzles | null>(null);
+  const [emails, setEmails] = useState<ModEmails | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = () => {
@@ -200,6 +282,11 @@ export const ModPage = () => {
       api
         .get<ModPuzzles>('/api/mod/puzzles')
         .then(setPuzzles)
+        .catch((err: Error) => setError(err.message));
+    } else if (tab === 'emails') {
+      api
+        .get<ModEmails>('/api/mod/emails')
+        .then(setEmails)
         .catch((err: Error) => setError(err.message));
     } else if (tab === 'holidays') {
       api
@@ -231,6 +318,7 @@ export const ModPage = () => {
     ['closed', `${t.mod.reports}: ${t.mod.closed}`],
     ['puzzles', t.puzzles.title],
     ['holidays', t.mod.holidays.tab],
+    ['emails', t.mod.emails.tab],
     ['log', t.mod.log],
   ] as const;
 
@@ -255,6 +343,8 @@ export const ModPage = () => {
         )
       ) : tab === 'puzzles' ? (
         puzzles && <PuzzlesReview view={puzzles} />
+      ) : tab === 'emails' ? (
+        emails && <EmailsReview view={emails} />
       ) : tab === 'holidays' ? (
         holidays && (
           <>

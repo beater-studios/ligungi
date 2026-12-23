@@ -228,7 +228,7 @@
     "emailUnchanged": "That is already the email of your account.",
     "emailUnverified": "Confirm your email to use your account. Open the link we sent you, or change the address on the Account page.",
     "emailCooldown": "An email was just sent. Wait two minutes before asking for another.",
-    "mailUnavailable": "We cannot send emails right now. Try again in a few hours.",
+    "mailUnavailable": "We have reached today's email limit. Try again in a few hours.",
     "nothingToConfirm": "There is no email waiting for confirmation.",
     "invalidToken": "This link is invalid, expired or was already used."
   },
@@ -2121,6 +2121,30 @@
       "confirmed": "Confirmed: {winner} has the prize.",
       "switch": "Holidays on the site",
       "switchHelp": "Off, the lights, the holiday boards and pieces and their screen go away for everyone at once, also on open pages. Gifts go on being earned, so nobody loses any. Either way, it only shows from December 20 to January 7."
+    },
+    "emails": {
+      "tab": "Emails",
+      "intro": "Emails the site sent from each of its mailboxes, never whom they went to. Past a mailbox's cap, counted over the last 24 hours, players are asked to try again in a few hours. Email plan: {plan}.",
+      "plans": {
+        "free": "free",
+        "business": "business"
+      },
+      "flows": "Sends: {flows}",
+      "flowNames": {
+        "signup": "account confirmation",
+        "password": "password reset",
+        "email": "email change"
+      },
+      "sent": "{sent} of {cap} in the last 24 hours",
+      "near": "Close to the cap",
+      "full": "At the cap: new emails wait until older ones are 24 hours old",
+      "reserve": "The last {n} are kept for password resets, which share this mailbox.",
+      "days": "Last 30 days",
+      "daysSummary": "{total, plural, one {# email} other {# emails}}, at most {peak} in a day",
+      "daysNone": "No emails in these days",
+      "daysCaption": "Emails sent each day (UTC), the latest first",
+      "day": "Day",
+      "count": "Emails"
     }
   },
   "editor": {

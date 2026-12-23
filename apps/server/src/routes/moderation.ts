@@ -6,6 +6,7 @@ import {
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   SUSPENSION_DAYS,
+  type ModEmails,
   type ModHolidays,
   type ModPuzzles,
   type ModUserView,
@@ -35,14 +36,16 @@ const reasonOf = (value: unknown): string => {
   return reason;
 };
 
-/** Reports, and what moderators do: reports, the log, sanctions, voided games and studies. */
+/** Reports, and what moderators do: reports, the log, sanctions, voided games and studies, and the site's email sends. */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
   const {
     achievements,
     chats,
     closeSessionSockets,
     closeUserSockets,
+    config,
     discord,
+    emails,
     findUser,
     games,
     holidays,
@@ -209,6 +212,11 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       if (typeof game !== 'string' || !holidays.confirmFirstMate(game)) throw new HttpError('gameNotFound');
       moderation.log('firstMate', moderator.name, holidays.firstMate()!.winner, null, game);
       sendJson(ctx.res, 200, holidays.firstMate());
+    })
+    .add('GET', '/api/mod/emails', (ctx) => {
+      requireModerator(ctx);
+      const view: ModEmails = { plan: config.mailPlan, mailboxes: emails.usage() };
+      sendJson(ctx.res, 200, view);
     })
     .add('GET', '/api/mod/log', (ctx) => {
       requireModerator(ctx);

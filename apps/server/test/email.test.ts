@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EMAIL_REQUIRED_FROM, type AccountEmail, type ChallengeView, type Me } from '@ligungi/protocol';
+import { EMAIL_REQUIRED_FROM, type AccountEmail, type ChallengeView, type Me, type ModEmails } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { MAIL_IP_LIMITS } from '../src/limits.ts';
+import { MemoryTransport } from '../src/mail.ts';
 import { casual, emailOf, firstMove, linkToken, makeModerator, register, signup, startGame, useServer, type Client, type TestServer } from './helpers.ts';
 
 const { start, client } = useServer();
@@ -274,18 +275,73 @@ describe('a forgotten password', () => {
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 
-  it('stops sending past the daily cap, saying so, except where the answer must not tell anything', async () => {
-    const server = await start({ mailDailyCap: 2 });
+  it('stops sending past the daily cap, saying so, but keeps a reserve for forgotten passwords', async () => {
+    // A cap of 3, the last one kept for password resets: two confirmations, then only a reset.
+    const server = await start({ mailDailyCap: 3, mailResetReserve: 1 });
     await signup(client(), 'Kite');
+    await signup(client(), 'Kurapika');
     const before = server.outbox.length;
-    // The second email of the day goes out; then the cap is reached.
-    expect((await client().request('POST', '/api/account/password/forgot', { login: 'kite' })).status).toBe(200);
-    expect(server.outbox.length).toBe(before + 1);
-    const late = await signupOnly(client(), 'Kurapika');
+    const late = await signupOnly(client(), 'Leorio');
     expect([late.status, late.data.code]).toEqual([503, 'mailUnavailable']);
-    // "Forgot password" answers the same and sends nothing.
-    expect((await client().request('POST', '/api/account/password/forgot', { login: 'kite' })).status).toBe(200);
+    const forgot = () => client().request('POST', '/api/account/password/forgot', { login: 'kite' });
+    expect((await forgot()).status).toBe(200);
+    expect(server.outbox.slice(before).map((mail) => mail.subject)).toEqual(['Reset your ligungi password']);
+    // Past the whole cap, "forgot password" answers the same and sends nothing, which tells nothing about the account.
+    expect((await forgot()).status).toBe(200);
     expect(server.outbox.length).toBe(before + 1);
+  });
+});
+
+describe('a mailbox per flow', () => {
+  /** A server whose flows each send from their own mailbox, all into one outbox. */
+  const startSplit = (cap: number) => {
+    const transport = new MemoryTransport();
+    const route = (mailbox: string) => ({ mailbox, transport });
+    return start({
+      mailPlan: 'free',
+      mailDailyCap: cap,
+      mailResetReserve: 10,
+      mail: { signup: route('noreply-signup@ligungi.test'), password: route('noreply-password@ligungi.test'), email: route('noreply-email@ligungi.test') },
+    });
+  };
+
+  it('stops only the flow whose mailbox is full: password resets and email changes still go out', async () => {
+    const server = await startSplit(2);
+    const c = client();
+    await signup(c, 'Biscuit');
+    await signup(client(), 'Wing');
+    const late = await signupOnly(client(), 'Zushi');
+    expect([late.status, late.data.code]).toEqual([503, 'mailUnavailable']);
+    const before = server.outbox.length;
+    expect((await client().request('POST', '/api/account/password/forgot', { login: 'wing' })).status).toBe(200);
+    // A change sends two emails, the link and the notice to the old address, which fill the email mailbox.
+    expect((await c.request('POST', '/api/account/email', { email: 'bisky@example.com', password: 'segredo123' })).status).toBe(200);
+    expect(server.outbox.slice(before).map((mail) => mail.to)).toEqual([emailOf('Wing'), 'bisky@example.com', emailOf('Biscuit')]);
+    // No reserve in a mailbox of its own: the password flow has its whole cap.
+    expect((await client().request('POST', '/api/account/password/forgot', { login: 'biscuit' })).status).toBe(200);
+    expect(server.outbox.length).toBe(before + 4);
+    const resend = await c.request<{ code?: string }>('POST', '/api/account/email/resend', {});
+    expect([resend.status, resend.data.code]).toEqual([503, 'mailUnavailable']);
+  });
+
+  it("shows the moderators each mailbox's sends against its cap, and nothing about whom they went to", async () => {
+    const server = await startSplit(95);
+    const mod = client();
+    await signup(mod, 'Netero');
+    makeModerator(server, 'netero');
+    const player = client();
+    await signup(player, 'Beyond');
+    expect((await player.request<{ code: string }>('GET', '/api/mod/emails')).data.code).toBe('notModerator');
+    expect((await client().request<{ code: string }>('GET', '/api/mod/emails')).status).toBe(401);
+    const view = (await mod.request<ModEmails>('GET', '/api/mod/emails')).data;
+    expect(view.plan).toBe('free');
+    expect(view.mailboxes.map(({ address, flows, cap, reserve, sent }) => ({ address, flows, cap, reserve, sent }))).toEqual([
+      { address: 'noreply-signup@ligungi.test', flows: ['signup'], cap: 95, reserve: 0, sent: 2 },
+      { address: 'noreply-password@ligungi.test', flows: ['password'], cap: 95, reserve: 0, sent: 0 },
+      { address: 'noreply-email@ligungi.test', flows: ['email'], cap: 95, reserve: 0, sent: 0 },
+    ]);
+    expect(view.mailboxes[0]!.days.at(-1)).toEqual({ day: new Date().toISOString().slice(0, 10), sent: 2 });
+    expect(JSON.stringify(view)).not.toMatch(/netero@|beyond@|example\.com/i);
   });
 });
 

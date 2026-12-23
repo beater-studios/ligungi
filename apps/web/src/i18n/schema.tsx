@@ -184,6 +184,11 @@ export const SCHEMA = {
   'wrapped.guest.title': text<[next: number]>('next'),
   'mod.holidays.line': text<[winner: string, loser: string, moves: number]>('winner', 'loser', 'moves'),
   'mod.holidays.confirmed': text<[winner: string]>('winner'),
+  'mod.emails.intro': text<[plan: string]>('plan'),
+  'mod.emails.flows': text<[flows: string]>('flows'),
+  'mod.emails.sent': text<[sent: number, cap: number]>('sent', 'cap'),
+  'mod.emails.reserve': text<[n: number]>('n'),
+  'mod.emails.daysSummary': text<[total: number, peak: number]>('total', 'peak'),
   'seo.titles.insights': text<[name: string]>('name'),
 
   'account.bioHelp': text<[used: number, max: number]>('used', 'max'),

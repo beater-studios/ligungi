@@ -167,3 +167,118 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+// The Emails tab: each mailbox's last 24 hours against its cap, and its days. The state is also written in words.
+.ligungi-mod-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-left: 3px solid transparent;
+
+  p {
+    margin: 0;
+  }
+
+  .ligungi-disclosure {
+    margin: 0;
+  }
+}
+
+.ligungi-mod-mail--near {
+  border-left-color: $c-warn;
+}
+
+.ligungi-mod-mail--full {
+  border-left-color: $c-bad;
+}
+
+.ligungi-mod-mail__address {
+  margin: 0;
+  color: $c-font-clear;
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ligungi-mod-mail__flows,
+.ligungi-mod-mail__note {
+  color: $c-font-dim;
+}
+
+.ligungi-mod-mail__today {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.8rem;
+  }
+}
+
+.ligungi-mod-mail__state {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+
+  .ligungi-mod-mail--near & {
+    background: color-mix(in srgb, #{$c-warn} 18%, #{$c-bg-zebra});
+  }
+
+  .ligungi-mod-mail--full & {
+    background: $c-bad;
+    color: $c-over;
+  }
+}
+
+.ligungi-mod-mail__gauge {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: $c-bg-zebra;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $c-primary;
+  }
+
+  .ligungi-mod-mail--near & span {
+    background: $c-warn;
+  }
+
+  .ligungi-mod-mail--full & span {
+    background: $c-bad;
+  }
+}
+
+.ligungi-mod-mail__days {
+  caption {
+    padding: 0.3rem 0;
+    color: $c-font-dim;
+    text-align: start;
+  }
+
+  td {
+    padding-block: 0.3rem;
+  }
+}
+
+.ligungi-mod-mail__count {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ligungi-mod-mail__bar {
+  flex: 0 0 auto;
+  width: calc(10rem * var(--share));
+  height: 0.5rem;
+  border-radius: 2px;
+  background: $c-primary;
+}

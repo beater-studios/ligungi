@@ -173,7 +173,7 @@ export const ERROR_MESSAGES = {
   emailUnchanged: 'That is already the email of your account.',
   emailUnverified: 'Confirm your email to use your account. Open the link we sent you, or change the address on the Account page.',
   emailCooldown: 'An email was just sent. Wait two minutes before asking for another.',
-  mailUnavailable: 'We cannot send emails right now. Try again in a few hours.',
+  mailUnavailable: "We have reached today's email limit. Try again in a few hours.",
   nothingToConfirm: 'There is no email waiting for confirmation.',
   invalidToken: 'This link is invalid, expired or was already used.',
 } as const;

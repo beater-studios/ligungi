@@ -228,7 +228,7 @@
     "emailUnchanged": "Esse já é o e-mail da sua conta.",
     "emailUnverified": "Confirme seu e-mail para usar sua conta. Abra o link que enviamos ou troque o endereço na página Conta.",
     "emailCooldown": "Um e-mail acabou de ser enviado. Espere dois minutos antes de pedir outro.",
-    "mailUnavailable": "Não conseguimos enviar e-mails agora. Tente de novo daqui a algumas horas.",
+    "mailUnavailable": "Chegamos ao limite diário de e-mails. Tente de novo daqui a algumas horas.",
     "nothingToConfirm": "Não há nenhum e-mail esperando confirmação.",
     "invalidToken": "Este link é inválido, expirou ou já foi usado."
   },
@@ -2121,6 +2121,30 @@
       "confirmed": "Confirmado: o prêmio é de {winner}.",
       "switch": "Festas no site",
       "switchHelp": "Desligadas, as luzes, os tabuleiros e peças de festas e a tela delas somem para todos na hora, também nas páginas abertas. Os presentes continuam sendo ganhos, então ninguém perde nada. De todo jeito, só aparece de 20 de dezembro a 7 de janeiro."
+    },
+    "emails": {
+      "tab": "E-mails",
+      "intro": "E-mails que o site enviou de cada uma das suas caixas, nunca para quem foram. Passado o limite de uma caixa, contado nas últimas 24 horas, os jogadores são avisados para tentar de novo em algumas horas. Plano de e-mail: {plan}.",
+      "plans": {
+        "free": "gratuito",
+        "business": "business"
+      },
+      "flows": "Envia: {flows}",
+      "flowNames": {
+        "signup": "confirmação de conta",
+        "password": "redefinição de senha",
+        "email": "troca de e-mail"
+      },
+      "sent": "{sent} de {cap} nas últimas 24 horas",
+      "near": "Perto do limite",
+      "full": "No limite: novos e-mails esperam até os mais antigos completarem 24 horas",
+      "reserve": "Os últimos {n} ficam reservados para redefinições de senha, que usam esta mesma caixa.",
+      "days": "Últimos 30 dias",
+      "daysSummary": "{total, plural, one {# e-mail} other {# e-mails}}, no máximo {peak} em um dia",
+      "daysNone": "Nenhum e-mail nestes dias",
+      "daysCaption": "E-mails enviados por dia (UTC), do mais recente ao mais antigo",
+      "day": "Dia",
+      "count": "E-mails"
     }
   },
   "editor": {

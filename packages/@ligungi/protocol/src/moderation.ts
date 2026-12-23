@@ -104,3 +104,36 @@ export interface ModUserView {
   readonly openReports: number;
   readonly log: readonly ModLogEntry[];
 }
+
+/**
+ * The kinds of email the site sends, each through its own mailbox when the server sets one (`SMTP_<FLOW>_USER`):
+ * `signup` confirms the first address (at signup, when added later and sent again), `password` resets a forgotten
+ * password, `email` confirms a new address and tells the old one.
+ */
+export const MAIL_FLOWS = ['signup', 'password', 'email'] as const;
+export type MailFlow = (typeof MAIL_FLOWS)[number];
+
+/** The mail provider's plans the server has caps for (`MAIL_PLAN`). */
+export const MAIL_PLANS = ['free', 'business'] as const;
+export type MailPlan = (typeof MAIL_PLANS)[number];
+
+/** One mailbox the site sends from, as the moderators see it: counts only, never whom the emails went to. */
+export interface ModMailbox {
+  /** The account it sends as (the site's own address). */
+  readonly address: string;
+  readonly flows: readonly MailFlow[];
+  /** Emails it may send in any 24 hours. */
+  readonly cap: number;
+  /** Of the cap, the last ones kept for password resets, when the mailbox also sends other flows; 0 otherwise. */
+  readonly reserve: number;
+  /** Emails sent in the last 24 hours. */
+  readonly sent: number;
+  /** Emails sent each day (UTC) of the last 30, oldest first; `day` is `YYYY-MM-DD`. */
+  readonly days: readonly { readonly day: string; readonly sent: number }[];
+}
+
+/** `GET /api/mod/emails`. */
+export interface ModEmails {
+  readonly plan: MailPlan;
+  readonly mailboxes: readonly ModMailbox[];
+}

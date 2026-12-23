@@ -80,7 +80,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       if (users.findByName(username)) throw new HttpError('usernameTaken');
       if (emails.taken(address)) throw new HttpError('emailTaken');
       // Each signup sends an email: the IP's limit keeps a script from mailing strangers through new accounts.
-      if (!emails.available()) throw new HttpError('mailUnavailable');
+      if (!emails.available('signup')) throw new HttpError('mailUnavailable');
       if (!mailIpLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
       const user = users.create(username, await hashPassword(password));
       if (!user) throw new HttpError('usernameTaken');

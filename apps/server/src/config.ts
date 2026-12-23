@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DISCORD_TIERS, type DiscordTier } from '@ligungi/protocol';
-import { ConsoleTransport, parseSender, SmtpTransport, type MailTransport } from './mail.ts';
+import { DISCORD_TIERS, MAIL_FLOWS, MAIL_PLANS, type DiscordTier, type MailFlow, type MailPlan } from '@ligungi/protocol';
+import { MAIL_PLAN_LIMITS } from './emails.ts';
+import { ConsoleTransport, parseSender, SmtpTransport, type MailRoute, type MailRoutes } from './mail.ts';
 import { vapidKeys, type PushConfig } from './push.ts';
 
 /**
@@ -74,12 +75,19 @@ export interface ServerConfig {
   readonly arenas: boolean;
   /** How the server reaches Discord; tests replace it. */
   readonly fetch: typeof fetch;
-  /** Where emails go: an SMTP server when one is set, else the console (development); tests keep them in a list. */
-  readonly mail: MailTransport;
+  /**
+   * Where each flow's emails go and which mailbox they count against: an SMTP account when one is set, else the
+   * console (development); tests keep them in a list.
+   */
+  readonly mail: MailRoutes;
   /** The site's address, for the links in emails (`SITE_ORIGIN`). */
   readonly siteOrigin: string;
-  /** Emails sent in 24 hours at most (`MAIL_DAILY_CAP`), under the mail server's own limit. */
+  /** The mail provider's plan (`MAIL_PLAN`), which sets the caps below unless they are given. */
+  readonly mailPlan: MailPlan;
+  /** Emails each mailbox sends in 24 hours at most (`MAIL_DAILY_CAP`, else the plan's), under the provider's own limit. */
   readonly mailDailyCap: number;
+  /** The last of a mailbox's cap kept for password resets when it sends other flows too (the plan's). */
+  readonly mailResetReserve: number;
   /** Emails asked from one IP per hour and per day, signups included; the tests, all from one address, raise them. */
   readonly mailIpLimits?: readonly [perHour: number, perDay: number];
 }
@@ -132,27 +140,57 @@ const parsePush = (env: NodeJS.ProcessEnv): PushConfig | null => {
 
 /**
  * The SMTP server emails are sent through: `SMTP_HOST`, `SMTP_PORT` (465 by default), `SMTP_SECURITY` (`tls`, the
- * default on port 465, or `starttls`, the default on any other port), `SMTP_USER` and `SMTP_PASSWORD`, and the sender,
- * `MAIL_FROM`, and optionally `MAIL_REPLY_TO`, where replies go. Without `SMTP_HOST` the messages go to the console, for
- * development.
+ * default on port 465, or `starttls`, the default on any other port) and optionally `MAIL_REPLY_TO`, where replies go,
+ * shared by every flow. Each flow sends from its own account when `SMTP_<FLOW>_USER` and `SMTP_<FLOW>_PASSWORD` are
+ * set, else from the default one (`SMTP_USER`, `SMTP_PASSWORD`), as `MAIL_<FLOW>_FROM`, else `MAIL_FROM`. Without
+ * `SMTP_HOST` the messages go to the console, for development.
  */
-const parseMail = (env: NodeJS.ProcessEnv): MailTransport => {
-  const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: password, MAIL_FROM: from } = env;
-  if (!host) return new ConsoleTransport();
+const parseMail = (env: NodeJS.ProcessEnv): MailRoutes => {
+  const host = env.SMTP_HOST;
   const port = Number(env.SMTP_PORT ?? 465);
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('SMTP_PORT must be a port number');
   const security = env.SMTP_SECURITY ?? (port === 465 ? 'tls' : 'starttls');
-  if (security !== 'tls' && security !== 'starttls') throw new Error('SMTP_SECURITY must be tls or starttls');
-  if (!from) throw new Error('MAIL_FROM must be set with SMTP_HOST');
-  if (!env.SITE_ORIGIN) throw new Error('SITE_ORIGIN must be set with SMTP_HOST, for the links in emails');
   const replyTo = env.MAIL_REPLY_TO || null;
-  if (replyTo !== null && !parseSender(replyTo)) throw new Error('MAIL_REPLY_TO must be an address or Name <address>');
-  return new SmtpTransport({ host, port, security, user: user || null, password: password || null, from, replyTo });
+  if (host) {
+    if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('SMTP_PORT must be a port number');
+    if (security !== 'tls' && security !== 'starttls') throw new Error('SMTP_SECURITY must be tls or starttls');
+    if (!env.SITE_ORIGIN) throw new Error('SITE_ORIGIN must be set with SMTP_HOST, for the links in emails');
+    if (replyTo !== null && !parseSender(replyTo)) throw new Error('MAIL_REPLY_TO must be an address or Name <address>');
+  }
+  const consoleTransport = new ConsoleTransport();
+  const passwords = new Map<string, string | null>();
+  const route = (flow: MailFlow): MailRoute => {
+    const name = flow.toUpperCase();
+    const ownUser = env[`SMTP_${name}_USER`] || null;
+    const ownPassword = env[`SMTP_${name}_PASSWORD`] || null;
+    if (host && ownUser === null && ownPassword !== null) throw new Error(`SMTP_${name}_PASSWORD needs SMTP_${name}_USER`);
+    if (host && ownUser !== null && ownPassword === null) throw new Error(`SMTP_${name}_PASSWORD must be set with SMTP_${name}_USER`);
+    const user = ownUser ?? (env.SMTP_USER || null);
+    const password = ownUser !== null ? ownPassword : env.SMTP_PASSWORD || null;
+    const fromVariable = env[`MAIL_${name}_FROM`] ? `MAIL_${name}_FROM` : 'MAIL_FROM';
+    const from = env[fromVariable] || null;
+    const sender = from === null ? null : parseSender(from);
+    if (host && from === null) throw new Error(`MAIL_FROM (or MAIL_${name}_FROM) must be set with SMTP_HOST`);
+    if (host && sender === null) throw new Error(`${fromVariable} must be an email address, optionally as Name <address>`);
+    const mailbox = (user ?? sender?.address ?? 'console').toLowerCase();
+    if (!host) return { mailbox, transport: consoleTransport };
+    // Two flows on one account share its mailbox and its cap; with two passwords one of them could never send.
+    if (passwords.has(mailbox) && passwords.get(mailbox) !== password) throw new Error(`the flows sending as ${mailbox} must use the same password`);
+    passwords.set(mailbox, password);
+    return { mailbox, transport: new SmtpTransport({ host, port, security: security as 'tls' | 'starttls', user, password, from: from!, replyTo }) };
+  };
+  return Object.fromEntries(MAIL_FLOWS.map((flow) => [flow, route(flow)])) as Record<MailFlow, MailRoute>;
 };
 
-/** `MAIL_DAILY_CAP`: a positive whole number, 900 by default. */
-const parseCap = (value: string | undefined): number => {
-  const cap = Number(value ?? 900);
+/** `MAIL_PLAN`: `free` (the default) or `business`. */
+const parsePlan = (value: string | undefined): MailPlan => {
+  const plan = (value ?? 'free') as MailPlan;
+  if (!MAIL_PLANS.includes(plan)) throw new Error(`MAIL_PLAN must be one of: ${MAIL_PLANS.join(', ')}`);
+  return plan;
+};
+
+/** `MAIL_DAILY_CAP`: a positive whole number, the plan's cap when not set. */
+const parseCap = (value: string | undefined, plan: MailPlan): number => {
+  const cap = Number(value ?? MAIL_PLAN_LIMITS[plan].dailyCap);
   if (!Number.isInteger(cap) || cap < 1) throw new Error('MAIL_DAILY_CAP must be a positive whole number');
   return cap;
 };
@@ -166,22 +204,27 @@ const parseOrigin = (value: string | undefined): string => {
   return url.origin;
 };
 
-export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => ({
-  port: Number(env.PORT ?? 4000),
-  host: env.HOST ?? '0.0.0.0',
-  databasePath: env.DATABASE_PATH ?? 'data/ligungi.db',
-  staticDir: env.STATIC_DIR ?? null,
-  secureCookies: env.SECURE_COOKIES === 'true',
-  cloudflareWebAnalytics: env.CLOUDFLARE_WEB_ANALYTICS === 'true',
-  trustProxy: parseTrustProxy(env.TRUST_PROXY),
-  abortAfterMs: Number(env.ABORT_AFTER_MS ?? 60_000),
-  claimAfterMs: Number(env.CLAIM_AFTER_MS ?? 30_000),
-  now: Date.now,
-  discord: parseDiscord(env),
-  push: parsePush(env),
-  arenas: env.ARENAS !== 'off',
-  fetch: (input, init) => fetch(input, init),
-  mail: parseMail(env),
-  siteOrigin: parseOrigin(env.SITE_ORIGIN),
-  mailDailyCap: parseCap(env.MAIL_DAILY_CAP),
-});
+export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => {
+  const mailPlan = parsePlan(env.MAIL_PLAN);
+  return {
+    port: Number(env.PORT ?? 4000),
+    host: env.HOST ?? '0.0.0.0',
+    databasePath: env.DATABASE_PATH ?? 'data/ligungi.db',
+    staticDir: env.STATIC_DIR ?? null,
+    secureCookies: env.SECURE_COOKIES === 'true',
+    cloudflareWebAnalytics: env.CLOUDFLARE_WEB_ANALYTICS === 'true',
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    abortAfterMs: Number(env.ABORT_AFTER_MS ?? 60_000),
+    claimAfterMs: Number(env.CLAIM_AFTER_MS ?? 30_000),
+    now: Date.now,
+    discord: parseDiscord(env),
+    push: parsePush(env),
+    arenas: env.ARENAS !== 'off',
+    fetch: (input, init) => fetch(input, init),
+    mail: parseMail(env),
+    siteOrigin: parseOrigin(env.SITE_ORIGIN),
+    mailPlan,
+    mailDailyCap: parseCap(env.MAIL_DAILY_CAP, mailPlan),
+    mailResetReserve: MAIL_PLAN_LIMITS[mailPlan].resetReserve,
+  };
+};

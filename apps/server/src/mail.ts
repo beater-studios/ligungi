@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect, type ConnectionOptions } from 'node:tls';
-import { isValidEmail } from '@ligungi/protocol';
+import { isValidEmail, MAIL_FLOWS, type MailFlow } from '@ligungi/protocol';
 
 /** One email: plain text for every reader, and a minimal HTML version of the same words. */
 export interface MailMessage {
@@ -18,6 +18,21 @@ export interface MailMessage {
 export interface MailTransport {
   send(message: MailMessage): Promise<void>;
 }
+
+/**
+ * How one flow sends: the mailbox it counts against (the SMTP account, or the sender without one), whose daily cap it
+ * shares with every flow sending from that mailbox, and the transport.
+ */
+export interface MailRoute {
+  readonly mailbox: string;
+  readonly transport: MailTransport;
+}
+
+export type MailRoutes = Readonly<Record<MailFlow, MailRoute>>;
+
+/** Every flow through one transport and one mailbox: development without SMTP, and the tests. */
+export const oneMailbox = (transport: MailTransport, mailbox = 'default'): MailRoutes =>
+  Object.fromEntries(MAIL_FLOWS.map((flow) => [flow, { mailbox, transport }])) as Record<MailFlow, MailRoute>;
 
 export interface SmtpConfig {
   readonly host: string;
@@ -209,6 +224,11 @@ export class SmtpTransport implements MailTransport {
     if (!sender) throw new Error('MAIL_FROM must be an email address, optionally as Name <address>');
     this.#config = config;
     this.#sender = sender.address;
+  }
+
+  /** The address it sends as. */
+  get sender(): string {
+    return this.#sender;
   }
 
   #tlsOptions(): ConnectionOptions {

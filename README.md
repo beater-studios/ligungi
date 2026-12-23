@@ -81,13 +81,19 @@ Server environment variables:
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | (none) | The key pair that signs notifications sent with the site closed (Web Push), in base64url. Generate it once with `node src/cli.ts push keys` (in `apps/server`) and keep the private key secret. Without both (and the subject) the feature is off. Changing them makes every device turn the notifications on again. |
 | `VAPID_SUBJECT` | (none) | A contact for the browsers' push services, `mailto:` or `https:` (for example `https://ligungi.org`). |
 | `SITE_ORIGIN` | `http://localhost:5173` | The site's address (`https://<site>`), which the links in emails start with. Required with `SMTP_HOST`. |
-| `SMTP_HOST` | (none) | The SMTP server emails are sent through (account confirmation, password reset, security notices). Without it, each email is printed to the console with its link, for development. |
+| `SMTP_HOST` | (none) | The SMTP server emails are sent through (account confirmation, password reset, security notices), shared by every flow. Without it, each email is printed to the console with its link, for development. |
 | `SMTP_PORT` | `465` | The SMTP server's port. |
 | `SMTP_SECURITY` | `tls` on port 465, else `starttls` | `tls` encrypts from the first byte (implicit TLS); `starttls` upgrades the connection before anything else is sent and refuses a server that does not offer it. The server's certificate is always checked. |
-| `SMTP_USER`, `SMTP_PASSWORD` | (none) | The SMTP account (AUTH PLAIN or LOGIN). Keep the password secret. |
-| `MAIL_FROM` | (none) | The sender, `address` or `Name <address>`. Required with `SMTP_HOST`. |
-| `MAIL_REPLY_TO` | (none) | Where replies to the emails go, `address` or `Name <address>`, when the sender is an address nobody reads. |
-| `MAIL_DAILY_CAP` | `900` | Emails sent in 24 hours at most; past it, players are asked to try again later. Keep it under the mail server's own daily limit. |
+| `SMTP_USER`, `SMTP_PASSWORD` | (none) | The default SMTP account (AUTH PLAIN or LOGIN), for the flows without one of their own. Keep the password secret. |
+| `MAIL_FROM` | (none) | The default sender, `address` or `Name <address>`. Required with `SMTP_HOST` unless every flow has its own. |
+| `SMTP_SIGNUP_USER`, `SMTP_SIGNUP_PASSWORD`, `MAIL_SIGNUP_FROM` | the default account and sender | The account and sender of the account confirmation emails (at signup, when an address is added and sent again). The user and password go together; the sender falls back to `MAIL_FROM` on its own. |
+| `SMTP_PASSWORD_USER`, `SMTP_PASSWORD_PASSWORD`, `MAIL_PASSWORD_FROM` | the default account and sender | The same for the password reset emails. |
+| `SMTP_EMAIL_USER`, `SMTP_EMAIL_PASSWORD`, `MAIL_EMAIL_FROM` | the default account and sender | The same for the confirmation of a new address and the notice to the old one. |
+| `MAIL_REPLY_TO` | (none) | Where replies to the emails go, `address` or `Name <address>`, when the sender is an address nobody reads. Shared by every flow. |
+| `MAIL_PLAN` | `free` | The email provider's plan, which sets the cap of each mailbox: `free` sends 95 emails per mailbox in any 24 hours (for a provider limit of 100), `business` 980 (for 1,000). |
+| `MAIL_DAILY_CAP` | the plan's | Emails each mailbox sends in any 24 hours at most, in place of the plan's; past it, the flows of that mailbox ask players to try again later. Keep it under the provider's own limit. |
+
+Emails are sent in three flows (account confirmation, password reset, email change), each counted against the daily cap of the mailbox it sends from: two flows on the same account share one mailbox and its cap. A provider's limit is usually per mailbox, so on a small plan give each flow a mailbox of its own on the site's domain, for example `noreply-signup@`, `noreply-password@` and `noreply-email@`, so that one busy flow cannot stop the others. When the password flow shares a mailbox with other flows, the last emails of its cap are kept for password resets (10 on the free plan, 80 on the business one). The moderators see each mailbox's sends on the moderation page. See Email in [docs/architecture.md](docs/architecture.md#email).
 
 Linking accounts to Discord is optional: set the Discord variables above, add the redirect URI and the Linked Roles verification URL (`https://<site>/api/discord/link`) in the Discord application, then register the Linked Roles fields once with `node src/cli.ts discord metadata` (run in `apps/server`, with the same variables). The bot's role must sit above the rank roles. See Discord ranks in [docs/architecture.md](docs/architecture.md#discord-ranks).
 

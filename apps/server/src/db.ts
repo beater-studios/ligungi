@@ -723,6 +723,18 @@ const MIGRATIONS = [
   );
   create index email_tokens_user on email_tokens(user_id, purpose);
   `,
+  // When each email went out, of which flow and from which mailbox (the site's own sender), so each mailbox's daily cap
+  // counts across restarts and the moderators see the sends; nothing about whom it went to or what it said. Rows older
+  // than 30 days are deleted.
+  `
+  create table mail_sends (
+    at integer not null,
+    flow text not null,
+    mailbox text not null
+  );
+  create index mail_sends_mailbox on mail_sends(mailbox, at);
+  create index mail_sends_at on mail_sends(at);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

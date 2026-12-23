@@ -157,7 +157,14 @@ const createDeps = (config: ServerConfig) => {
   const twoFactor = new TwoFactor(db, config.now);
   const moderation = new Moderation(db, config.now);
   const users = new Users(db, config.now);
-  const emails = new Emails(db, { now: config.now, transport: config.mail, origin: config.siteOrigin, dailyCap: config.mailDailyCap });
+  const emails = new Emails(db, {
+    now: config.now,
+    mail: config.mail,
+    origin: config.siteOrigin,
+    plan: config.mailPlan,
+    dailyCap: config.mailDailyCap,
+    resetReserve: config.mailResetReserve,
+  });
   const notices = new Notices(db, config.now);
   const chats = new Chats(db, users, moderation, config.now);
   const hub = new Hub();

@@ -10,7 +10,7 @@ import { afterEach, expect } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp, type App } from '../src/app.ts';
 import type { ServerConfig } from '../src/config.ts';
-import { MemoryTransport, type MailMessage } from '../src/mail.ts';
+import { MemoryTransport, oneMailbox, type MailMessage } from '../src/mail.ts';
 import { Moderation, moderatorCommand } from '../src/moderation.ts';
 import { Users } from '../src/users.ts';
 
@@ -28,9 +28,11 @@ const outboxes = new Map<string, MailMessage[]>();
 export const startServer = async (overrides: Partial<ServerConfig> = {}): Promise<TestServer> => {
   const transport = new MemoryTransport();
   const app = createApp({
-    mail: transport,
+    mail: oneMailbox(transport),
     siteOrigin: 'https://ligungi.test',
-    mailDailyCap: 900,
+    mailPlan: 'business',
+    mailDailyCap: 980,
+    mailResetReserve: 80,
     // Every test client signs up from the same address: the real limit has its own test.
     mailIpLimits: [1000, 10_000],
     port: 0,
@@ -52,7 +54,9 @@ export const startServer = async (overrides: Partial<ServerConfig> = {}): Promis
   await new Promise<void>((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const { port } = app.server.address() as AddressInfo;
   const base = `http://127.0.0.1:${port}`;
-  const outbox = overrides.mail instanceof MemoryTransport ? overrides.mail.outbox : transport.outbox;
+  // A test that splits the mailboxes keeps one MemoryTransport for all of them, whose outbox is the server's.
+  const given = overrides.mail && Object.values(overrides.mail).find((route) => route.transport instanceof MemoryTransport)?.transport;
+  const outbox = given instanceof MemoryTransport ? given.outbox : transport.outbox;
   outboxes.set(base, outbox);
   return {
     app,

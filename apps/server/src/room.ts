@@ -21,6 +21,7 @@ import {
 import {
   DAY_MS,
   DRAFT_QUEUE_MAX,
+  queueLeft,
   EXTRA_TIME_SECONDS,
   isByoyomi,
   SWISS,
@@ -92,6 +93,8 @@ export interface RoomHooks {
   readonly look: (userId: string) => PlayerLook;
   /** Something visible changed: broadcast and persist. */
   readonly onChange: (room: GameRoom) => void;
+  /** `color` changed their draft queue and nothing was played: persist, and tell only them, since the queue is their secret. */
+  readonly onQueue: (room: GameRoom, color: Color) => void;
   /** The game just ended (not aborted): update ratings before the final broadcast. */
   readonly onEnd: (room: GameRoom) => void;
   /** Both players asked for a rematch: create it and return its id. */
@@ -175,9 +178,10 @@ export class GameRoom {
   /** A moderator voided this finished game (see `Games.voidGame`). */
   voided: boolean;
   /**
-   * Correspondence draft: each player's queued placements (machine notation), played by the server one per turn, so
-   * the draft goes on while they are away. Within the rulebook: the draft stays alternating and in the open, a queue
-   * only gives up reacting to the opponent's next placements. Emptied when the draft ends.
+   * The draft: each player's queued placements (machine notation), played by the server one per turn, so a queue
+   * outlives a page reload or a lost connection, and a correspondence draft goes on while they are away. Within the
+   * rulebook: the draft stays alternating and in the open, a queue only gives up reacting to the opponent's next
+   * placements. Emptied when the draft ends.
    */
   draftQueue: Record<Color, readonly string[]>;
   /** The Arena that paired this game: no rematch (the Arena pairs the next game). */
@@ -390,19 +394,20 @@ export class GameRoom {
     this.draftQueue = { white: [], black: [] };
   }
 
-  /** Placements can be queued during the draft of a correspondence game, and while a blind draft is built. */
-  canQueue(): boolean {
+  /** Placements can be queued until the player's draft is over, and while a blind draft is built. */
+  canQueue(color: Color): boolean {
     if (this.blindPending) return true;
-    return this.status === 'started' && this.daysPerMove !== null && this.game.position.phase === 'draft' && !this.game.outcome;
+    const { phase, draftDone } = this.game.position;
+    return this.status === 'started' && phase === 'draft' && !draftDone[color] && !this.game.outcome;
   }
 
   /**
    * Replaces `color`'s queue. Each entry is a placement or "done", and "done" (or a placement that declares it, where
    * done comes with the last placement) can only come last: after it the player places nothing more. On the player's
-   * own turn the first one is played at once.
+   * own turn the first one is played at once. `ply` is how many moves the player had seen when they made it.
    */
-  queue(color: Color, moves: readonly string[]): ErrorCode | null {
-    if (!this.canQueue()) return 'queueUnavailable';
+  queue(color: Color, moves: readonly string[], ply: number = this.plies): ErrorCode | null {
+    if (!this.canQueue(color)) return 'queueUnavailable';
     if (moves.length > DRAFT_QUEUE_MAX) return 'invalidMove';
     if (this.blindPending) return this.#blindQueue(color, moves);
     for (const [i, text] of moves.entries()) {
@@ -410,9 +415,13 @@ export class GameRoom {
       const declares = move?.kind === 'done' || (move?.kind === 'drop' && move.done === true);
       if (!move || move.kind === 'move' || (declares && i !== moves.length - 1)) return 'invalidMove';
     }
-    this.draftQueue[color] = [...moves];
+    if (ply < 0 || ply > this.plies) return 'staleMove';
+    const played = this.game.moves.slice(ply).filter((_, i) => this.game.positions[ply + i]!.turn === color);
+    this.draftQueue[color] = queueLeft(moves, played.map(moveToString));
+    const before = this.plies;
     this.#runQueue();
     if (this.game.outcome) this.#end(this.game.outcome);
+    else if (this.plies === before) this.#hooks.onQueue(this, color);
     else this.#changed();
     return null;
   }

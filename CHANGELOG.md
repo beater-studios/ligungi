@@ -7,10 +7,13 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - The Arena page tells you when you're not being paired because your connection dropped, with a button to reconnect. Before, it could go on saying you were waiting for a game.
+- Premoves in the draft of games with a clock, rated ones included: while your opponent thinks, pick your next piece and its square, and it is placed as soon as your turn comes, even if you reload the page meanwhile. Click the board to cancel it. If your opponent ends the draft first, the piece stays in your hand.
+- Preferences have a new Premoves choice: none, one (as until now) or several in the draft, which lines up as many pieces as you want in games with a clock. A list beside the board shows them in order, with buttons to undo the last one or clear them all. Declaring done is still up to you.
 
 ### Fixed
 
 - The Arena no longer pairs you with the opponent you just played while other players are free or about to be. It could happen when the other free players were left out of that round, and the same two met several times in a row.
+- The premove notice beside the board writes the move in the notation you chose, and goes away when the game ends before the premove is played.
 
 ## [0.28.0] - 2026-12-28
 

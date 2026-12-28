@@ -29,6 +29,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     lobbyView,
     publishArena,
     publishLobby,
+    queueLimiter,
     racers,
     scheduled,
     swiss,
@@ -202,7 +203,12 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           else room.pageReport(color, message);
           return;
         } else if (message.t === 'queue') {
-          result = Array.isArray(message.moves) && message.moves.every((move) => typeof move === 'string') ? room.queue(color, message.moves) : 'invalidMove';
+          // Pages from before `ply` leave it out: the queue then counts from the game as it is.
+          const { moves, ply = room.plies } = message;
+          const valid = Array.isArray(moves) && moves.every((move) => typeof move === 'string') && Number.isInteger(ply);
+          if (!valid) result = 'invalidMove';
+          else if (!queueLimiter.allow(userId ?? client.player.sessionId)) result = 'tooManyAttempts';
+          else result = room.queue(color, moves, ply);
         } else if (message.t === 'draw' || message.t === 'rematch' || message.t === 'takeback') {
           const action = message.action;
           if (action !== 'offer' && action !== 'accept' && action !== 'decline') result = 'invalidAction';

@@ -37,8 +37,11 @@ export type ClientMessage =
   | { readonly t: 'signals'; readonly game: string; readonly exempt: PageSignalsExemption }
   /** From pages loaded before `signals`: one page leave during the player's own turn. */
   | { readonly t: 'blur'; readonly game: string }
-  /** Correspondence draft: the placements (and "done") to play on the sender's next turns, replacing any queue before. */
-  | { readonly t: 'queue'; readonly game: string; readonly moves: readonly string[] }
+  /**
+   * The draft: the placements (and "done") to play on the sender's next turns, replacing any queue before. `ply` is how
+   * many moves the game had for the page that made it, so placements played meanwhile are not played again (`queueLeft`).
+   */
+  | { readonly t: 'queue'; readonly game: string; readonly moves: readonly string[]; readonly ply?: number }
   /** A move in a Puzzle Racer race, on the puzzle at `puzzle` in the race's list; `skip` gives up that puzzle once per race. */
   | { readonly t: 'raceMove'; readonly race: string; readonly puzzle: number; readonly move: string }
   | { readonly t: 'raceSkip'; readonly race: string; readonly puzzle: number }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { moveToString, opposite, type Move, type Outcome } from '@ligungi/engine';
+import { opposite, type Outcome } from '@ligungi/engine';
 import { speedOf, type GameView } from '@ligungi/protocol';
 import { ExportGame } from '../../game/ExportGame.tsx';
 import { BookmarkPanel } from '../../game/BookmarkPanel.tsx';
@@ -56,7 +56,8 @@ export const GameInfo = ({
 }: {
   view: GameView;
   notice: string | null;
-  premove: Move | null;
+  /** The queued premove, in the viewer's notation. */
+  premove: string | null;
   /** People watching besides the players; the line is left out at 0. */
   spectators?: number;
   /** The viewer has a chat with their opponent here, which a report takes along. */
@@ -77,7 +78,7 @@ export const GameInfo = ({
     view.partialBetrayal ? t.create.rules.betrayalPartialHelp : null,
     view.firstPlayer === 'black' ? t.game.blackStarts : null,
     notice,
-    premove ? t.game.premove(moveToString(premove)) : null,
+    premove ? t.game.premove(premove) : null,
   ].filter((text): text is string => text !== null);
   return (
     <section class="ligungi-card ligungi-game-info">

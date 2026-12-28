@@ -11,6 +11,7 @@ import {
   sameTimeControl,
   byoyomiState,
   formatTimeControl,
+  queueLeft,
   speedOf,
   gameFiltersQuery,
   parseClientMessage,
@@ -20,6 +21,14 @@ import {
 } from '../src/index.ts';
 
 describe('protocol', () => {
+  it('takes what was already played off a draft queue', () => {
+    expect(queueLeft(['P*e2', 'P*d2'], [])).toEqual(['P*e2', 'P*d2']);
+    expect(queueLeft(['P*e2', 'P*d2'], ['P*e2'])).toEqual(['P*d2']);
+    // The first placement had been replaced before the page saw it played.
+    expect(queueLeft(['P*f2'], ['P*e2'])).toEqual(['P*f2']);
+    expect(queueLeft([], ['P*e2'])).toEqual([]);
+  });
+
   it('names the speed of a game as lichess does, from its estimated length', () => {
     expect(TIME_PRESETS.map((tc) => speedOf(tc))).toEqual(['blitz', 'rapid', 'rapid', 'classical', 'classical', 'classical']);
     expect(speedOf({ initial: 60, increment: 1 })).toBe('bullet');

@@ -647,8 +647,8 @@ export const ComputerPage = () => {
         <>
           <div class="ricons">
             {doneAvailable && (
-              <button type="button" class="fbt text strong glowing ligungi-done" onClick={() => local.play({ kind: 'done' })}>
-                {t.done}
+              <button type="button" class="fbt glowing ligungi-ctl ligungi-done" data-icon={icons.Checkmark} onClick={() => local.play({ kind: 'done' })}>
+                <span>{t.done}</span>
               </button>
             )}
             <button

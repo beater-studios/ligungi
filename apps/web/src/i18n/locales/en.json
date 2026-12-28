@@ -151,7 +151,7 @@
     "discordDisabled": "Linking to Discord is not available on this site.",
     "discordNotLinked": "Your account is not linked to Discord.",
     "takebackUnavailable": "A takeback is not available now.",
-    "queueUnavailable": "Placements can only be queued during the draft of a correspondence game.",
+    "queueUnavailable": "Placements can only be queued during your draft.",
     "noTakebackOffer": "There is no takeback request.",
     "extraTimeUnavailable": "You cannot give time now.",
     "cannotChallengeSelf": "You cannot challenge yourself.",
@@ -801,7 +801,10 @@
       "note": "Played one per turn. If one can no longer be played, the rest is dropped and you place by hand.",
       "thenDone": "Then done",
       "undo": "Undo last",
-      "clear": "Clear"
+      "clear": "Clear",
+      "liveHint": "While your opponent places, line up your next pieces on the board.",
+      "premoveHint": "This piece will be placed when your turn comes. Click another square of the board to cancel. To line up more than one, or to turn this off, see Preferences.",
+      "premoveHintOk": "Got it"
     },
     "ctlTakeback": "Takeback",
     "ctlDraw": "Draw",
@@ -2490,6 +2493,13 @@
     "coordinates": "Board coordinates",
     "hoverReach": "Show reach on hover",
     "hoverReachHelp": "When you hover over any piece, including your opponent’s, the squares it can reach are marked.",
+    "premoves": "Premoves",
+    "premoveChoices": {
+      "off": "None",
+      "one": "One",
+      "several": "Several in the draft"
+    },
+    "premovesHelp": "In games with a clock, choose your next move while your opponent thinks: it is played as soon as your turn comes. In the draft you can also line up several pieces, placed one per turn, in order. You always declare done yourself.",
     "keyboardMove": "Type moves",
     "keyboardMoveHelp": "Adds a field under the board where you type moves, such as 6-6 samurai or 6-7 6-6. Typing anywhere on the page goes to it. Typed moves are sent at once, without the move confirmation.",
     "zen": "Zen mode",

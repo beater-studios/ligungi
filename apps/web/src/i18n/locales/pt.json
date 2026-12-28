@@ -156,7 +156,7 @@
     "rematchUnavailable": "Revanche indisponível.",
     "noRematchOffer": "Não há proposta de revanche.",
     "takebackUnavailable": "Voltar lance indisponível agora.",
-    "queueUnavailable": "Só dá para programar colocações durante o draft de uma partida por correspondência.",
+    "queueUnavailable": "Só dá para programar colocações durante o seu draft.",
     "noTakebackOffer": "Não há pedido para voltar lance.",
     "extraTimeUnavailable": "Não dá para dar tempo agora.",
     "invalidTopic": "Tópico inválido.",
@@ -801,7 +801,10 @@
       "note": "Jogadas uma por vez. Se uma deixar de ser possível, o resto é descartado e você coloca à mão.",
       "thenDone": "Depois, pronto",
       "undo": "Desfazer a última",
-      "clear": "Apagar"
+      "clear": "Apagar",
+      "liveHint": "Enquanto o adversário coloca, marque as suas próximas peças no tabuleiro.",
+      "premoveHint": "Esta peça será colocada quando chegar a sua vez. Clique em outra casa do tabuleiro para cancelar. Para marcar mais de uma, ou desligar isto, veja as Preferências.",
+      "premoveHintOk": "Entendi"
     },
     "ctlTakeback": "Voltar",
     "ctlDraw": "Empate",
@@ -2490,6 +2493,13 @@
     "coordinates": "Coordenadas no tabuleiro",
     "hoverReach": "Mostrar alcance ao passar o mouse",
     "hoverReachHelp": "Ao passar o mouse sobre qualquer peça, inclusive do adversário, as casas que ela alcança ficam marcadas.",
+    "premoves": "Pré-lances",
+    "premoveChoices": {
+      "off": "Nenhum",
+      "one": "Um",
+      "several": "Vários no draft"
+    },
+    "premovesHelp": "Nas partidas com relógio, escolha o seu próximo lance enquanto o adversário pensa: ele é jogado assim que chegar a sua vez. No draft, dá também para marcar várias peças, colocadas uma por vez, na ordem. Declarar pronto continua sendo com você.",
     "keyboardMove": "Digitar lances",
     "keyboardMoveHelp": "Mostra um campo abaixo do tabuleiro para digitar lances, como 6-6 samurai ou 6-7 6-6. Digitar em qualquer lugar da página leva a ele. Lances digitados são enviados na hora, sem a confirmação de lance.",
     "zen": "Modo zen",

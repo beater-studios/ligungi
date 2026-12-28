@@ -62,6 +62,11 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
    * bell, so following and unfollowing in a loop would flood it.
    */
   socialLimiter: new RateLimiter(30, 60_000, now),
+  /**
+   * Changes to a draft queue per player, over 20 seconds: each one is a database write. A player lining up their whole
+   * army sends one per piece, so this leaves room to undo and start again.
+   */
+  queueLimiter: new RateLimiter(60, 20_000, now),
   /** Chat messages per player and minute, and changes to the chat of a game. */
   chatLimiter: new RateLimiter(15, 60_000, now),
   /** Turning notifications with the site closed on or off per session: each page load of a device with them on checks in once. */

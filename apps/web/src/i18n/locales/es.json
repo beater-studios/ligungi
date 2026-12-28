@@ -151,7 +151,7 @@
     "discordDisabled": "La conexión con Discord no está disponible en este sitio.",
     "discordNotLinked": "Tu cuenta no está conectada a Discord.",
     "takebackUnavailable": "No se puede deshacer la jugada ahora.",
-    "queueUnavailable": "Solo se pueden programar colocaciones durante el draft de una partida por correspondencia.",
+    "queueUnavailable": "Solo se pueden programar colocaciones durante tu draft.",
     "noTakebackOffer": "No hay petición de deshacer.",
     "extraTimeUnavailable": "No se puede dar tiempo ahora.",
     "cannotChallengeSelf": "No puedes desafiarte a ti mismo.",
@@ -801,7 +801,10 @@
       "note": "Se juegan una por turno. Si una ya no se puede jugar, el resto se descarta y colocas a mano.",
       "thenDone": "Después, listo",
       "undo": "Deshacer la última",
-      "clear": "Borrar"
+      "clear": "Borrar",
+      "liveHint": "Mientras tu rival coloca, marca tus próximas piezas en el tablero.",
+      "premoveHint": "Esta pieza se colocará cuando llegue tu turno. Haz clic en otra casilla del tablero para cancelar. Para marcar más de una, o desactivar esto, mira las Preferencias.",
+      "premoveHintOk": "Entendido"
     },
     "ctlTakeback": "Deshacer",
     "ctlDraw": "Tablas",
@@ -2490,6 +2493,13 @@
     "coordinates": "Coordenadas del tablero",
     "hoverReach": "Mostrar alcance al pasar el ratón",
     "hoverReachHelp": "Al pasar el ratón sobre cualquier pieza, incluso del rival, se marcan las casillas que alcanza.",
+    "premoves": "Prejugadas",
+    "premoveChoices": {
+      "off": "Ninguna",
+      "one": "Una",
+      "several": "Varias en el draft"
+    },
+    "premovesHelp": "En las partidas con reloj, elige tu próxima jugada mientras tu rival piensa: se juega en cuanto llega tu turno. En el draft también puedes marcar varias piezas, que se colocan una por turno, en orden. Declarar listo sigue siendo cosa tuya.",
     "keyboardMove": "Escribir jugadas",
     "keyboardMoveHelp": "Muestra un campo bajo el tablero para escribir jugadas, como 6-6 samurái o 6-7 6-6. Escribir en cualquier lugar de la página lleva a él. Las jugadas escritas se envían al instante, sin la confirmación de jugada.",
     "zen": "Modo zen",

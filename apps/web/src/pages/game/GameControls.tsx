@@ -71,19 +71,20 @@ export const GameControls = ({
       {you && started && (
         <div class="ricons">
           {doneAvailable && (
-            <button type="button" class="fbt text strong glowing ligungi-done" onClick={onDone}>
-              {t.done}
+            <button type="button" class="fbt glowing ligungi-ctl ligungi-done" data-icon={icons.Checkmark} onClick={onDone}>
+              <span>{t.done}</span>
             </button>
           )}
           {doneNext && (
             <button
               type="button"
-              class={`fbt text strong ligungi-done${doneNext.armed ? ' active' : ' glowing'}`}
+              class={`fbt ligungi-ctl ligungi-done${doneNext.armed ? ' active' : ' glowing'}`}
               aria-pressed={doneNext.armed}
               title={t.game.doneNextHelp}
+              data-icon={icons.Checkmark}
               onClick={doneNext.toggle}
             >
-              {t.game.doneNext}
+              <span>{t.game.doneNext}</span>
             </button>
           )}
           {confirming ? (

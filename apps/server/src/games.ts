@@ -45,6 +45,8 @@ export interface GamesOptions {
   readonly abandonAfterMs?: number;
   /** Pushes the new state of a room to its subscribers. */
   readonly broadcast: (room: GameRoom) => void;
+  /** A player changed their draft queue, which only their own pages show. */
+  readonly queueChanged?: (room: GameRoom, color: Color) => void;
   /** Called after players' ratings change: a rated game ended or one was voided. */
   readonly ratingsChanged?: (userIds: readonly string[]) => void;
   /** A game is over, ended or aborted, after it was saved and broadcast. */
@@ -352,6 +354,10 @@ export class Games {
       onChange: (room: GameRoom) => {
         this.#persist(room);
         this.#options.broadcast(room);
+      },
+      onQueue: (room: GameRoom, color: Color) => {
+        this.#persist(room);
+        this.#options.queueChanged?.(room, color);
       },
       onEnd: (room: GameRoom) => {
         this.#rate(room);

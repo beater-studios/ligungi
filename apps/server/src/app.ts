@@ -192,6 +192,7 @@ const createDeps = (config: ServerConfig) => {
     lobbyLimiter,
     socialLimiter,
     pushLimiter,
+    queueLimiter,
     chatLimiter,
     mailAccountLimiter,
     mailIpLimiter,
@@ -316,6 +317,12 @@ const createDeps = (config: ServerConfig) => {
     abortAfterMs: config.abortAfterMs,
     claimAfterMs: config.claimAfterMs,
     broadcast: publishGame,
+    queueChanged: (room, color) => {
+      for (const client of hub.subscribers(`game:${room.id}`)) {
+        const { sessionId, userId } = client.player;
+        if (room.colorOf(sessionId, userId) === color) hub.send(client, { t: 'game', game: room.view(sessionId, userId) });
+      }
+    },
     ratingsChanged: (userIds) => discord.ratingsChanged(userIds),
     finished: (room) => {
       arenas.gameFinished(room);
@@ -777,6 +784,7 @@ const createDeps = (config: ServerConfig) => {
     holidays,
     milestones,
     wrapped,
+    queueLimiter,
     chatLimiter,
     sendChat,
     publishChatLine,

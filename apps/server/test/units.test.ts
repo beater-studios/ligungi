@@ -191,7 +191,7 @@ describe('board moves', () => {
   });
 });
 
-describe('correspondence draft queue', () => {
+describe('draft queue', () => {
   const setup = (daysPerMove: number | null = 3) => {
     const db = openDatabase(':memory:');
     const users = new Users(db, Date.now);
@@ -314,10 +314,66 @@ describe('correspondence draft queue', () => {
     });
   });
 
-  it('is only for the draft of a correspondence game, with done last and placements only', () => {
-    const live = setup(null);
-    expect(live.room.queue('black', blackPlacements(live.room.game.position, 1))).toBe('queueUnavailable');
-    live.db.close();
+  it('works in live games too, until the player is done', () => {
+    const { db, room } = setup(null);
+    const queued = blackPlacements(room.game.position, 2);
+    expect(room.queue('black', queued)).toBeNull();
+    whitePlays(room);
+    expect(room.game.moves.map(moveToString)[1]).toBe(queued[0]);
+    expect(room.queue('black', [])).toBeNull();
+    whitePlays(room);
+    expect(room.plies).toBe(3);
+    // Black's done, as the second player, ends the draft.
+    expect(room.queue('black', ['done'])).toBeNull();
+    expect(room.game.position.phase).toBe('play');
+    expect(room.queue('white', ['P*e2'])).toBe('queueUnavailable');
+    db.close();
+  });
+
+  it('drops what is queued when the opponent ends the draft, and refuses a queue from a player who is done', () => {
+    const { db, room } = setup(null);
+    for (const [color, move] of [
+      ['white', 'M*e1'],
+      ['black', 'M*e9'],
+      ['white', 'P*e2'],
+    ] as const)
+      expect(room.move(color, move, room.plies)).toBeNull();
+    expect(room.queue('white', ['P*d2', 'P*f2'])).toBeNull();
+    expect(room.move('black', 'done', room.plies)).toBeNull();
+    expect(room.game.position).toMatchObject({ phase: 'play', turn: 'white' });
+    expect(room.view('w', null).draftQueue).toEqual([]);
+    expect(room.game.moves).toHaveLength(4);
+    db.close();
+
+    const other = setup(null);
+    for (const [color, move] of [
+      ['white', 'M*e1'],
+      ['black', 'M*e9'],
+      ['white', 'done'],
+    ] as const)
+      expect(other.room.move(color, move, other.room.plies)).toBeNull();
+    expect(other.room.queue('white', ['P*e2'])).toBe('queueUnavailable');
+    other.db.close();
+  });
+
+  it('counts a change from the moves the player had seen, so nothing played meanwhile is played again', () => {
+    const { db, room } = setup(null);
+    const [first = '', second = '', third = ''] = blackPlacements(room.game.position, 3);
+    expect(room.queue('black', [first, second], 0)).toBeNull();
+    whitePlays(room);
+    // Black added a third placement before seeing the first one played.
+    expect(room.queue('black', [first, second, third], 0)).toBeNull();
+    expect(room.view('b', null).draftQueue).toEqual([second, third]);
+    // Undone too late: the first stays played, and nothing else is queued.
+    expect(room.queue('black', [first], 0)).toBeNull();
+    expect(room.view('b', null).draftQueue).toEqual([]);
+    // From before a takeback, or made up.
+    expect(room.queue('black', [second], 9)).toBe('staleMove');
+    expect(room.queue('black', [second], -1)).toBe('staleMove');
+    db.close();
+  });
+
+  it('takes done last and placements only', () => {
     const { db, room } = setup();
     expect(room.queue('black', ['done', ...blackPlacements(room.game.position, 1)])).toBe('invalidMove');
     expect(room.queue('black', ['e1e2'])).toBe('invalidMove');

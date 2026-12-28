@@ -16,7 +16,7 @@
     "@ligungi/content": "*",
     "@ligungi/engine": "*",
     "@ligungi/protocol": "*",
-    "ws": "8.23.3"
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

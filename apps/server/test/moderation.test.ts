@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { type GameView, type Me, type ModUserView, type ReportView, type UserProfile } from '@ligungi/protocol';
+import { type GameView, type Me, type ModRatings, type ModUserView, type ReportView, type UserProfile } from '@ligungi/protocol';
 import { Client, casual, makeModerator, play, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -10,6 +10,58 @@ let server: TestServer | undefined;
 
 describe('moderation', () => {
   const login = (c: Client, username: string) => c.request('POST', '/api/login', { username, password: 'segredo123' });
+
+  it('shows the moderators, and nobody else, who gained rating from accounts that play mostly against them', async () => {
+    const day = 86_400_000;
+    const now = Date.UTC(2026, 11, 20);
+    server = await startServer({ now: () => now });
+    const { db } = server.app;
+    const names = ['Netero', 'Killua', 'Alluka', 'Canary', 'Gotoh', 'Tsubone', 'Milluki'];
+    const players = names.map(() => client());
+    for (const [index, name] of names.entries()) await signup(players[index]!, name);
+    makeModerator(server, 'Netero');
+    const idOf = (name: string) => (db.prepare('select id from users where username = ?').get(name) as { id: string }).id;
+    let next = 0;
+    const store = (white: string, black: string, count: number, whiteDiff: number, { at = now - day, voided = 0, rated = 1, mode = 'advanced' } = {}) => {
+      for (let i = 0; i < count; i++)
+        db.prepare(
+          `insert into games (id, mode, rated, first_player, white_session, white_user, white_name, white_diff, black_session, black_user, black_name, black_diff,
+             status, winner, reason, voided, created_at, ended_at, updated_at)
+           values (?, ?, ?, 'white', 'w', ?, ?, ?, 'b', ?, ?, ?, 'ended', 'white', 'resign', ?, ?, ?, ?)`,
+        ).run(`rate${String(next++).padStart(4, '0')}`, mode, rated, idOf(white), white, whiteDiff, idOf(black), black, -whiteDiff, voided, at, at, at);
+    };
+    store('Killua', 'Alluka', 4, 10);
+    // From the other side of the board too, and an account with as many games against others.
+    store('Canary', 'Killua', 5, -8);
+    store('Canary', 'Tsubone', 5, 1, { mode: 'intermediate' });
+    // Left out: too few games, too few points, and the games that do not count (voided, too old, not rated).
+    store('Killua', 'Gotoh', 3, 40);
+    store('Milluki', 'Tsubone', 6, 5);
+    store('Killua', 'Alluka', 2, 30, { voided: 1 });
+    store('Killua', 'Alluka', 2, 30, { at: now - 91 * day });
+    store('Killua', 'Alluka', 2, 30, { rated: 0 });
+
+    const ratings = () => players[0]!.request<ModRatings>('GET', '/api/mod/ratings');
+    const account = (name: string) => ({ id: idOf(name), name });
+    expect((await ratings()).data).toEqual({
+      concentrated: [
+        {
+          user: account('Killua'),
+          points: 80,
+          games: 9,
+          total: 12,
+          sources: [
+            { user: account('Alluka'), games: 4, total: 4, points: 40 },
+            { user: account('Canary'), games: 5, total: 10, points: 40 },
+          ],
+        },
+      ],
+    });
+    // One more game with someone else, and Canary no longer plays mostly against Killua.
+    store('Canary', 'Tsubone', 1, 1, { mode: 'intermediate' });
+    expect((await ratings()).data).toEqual({ concentrated: [] });
+    expect((await players[1]!.request('GET', '/api/mod/ratings')).data).toMatchObject({ code: 'notModerator' });
+  });
 
   it('takes reports from players, and only moderators read and close them', async () => {
     server = await startServer();

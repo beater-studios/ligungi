@@ -2052,6 +2052,13 @@
     "noFastSolvers": "Ninguém resolveu puzzles rápido demais nos últimos 30 dias.",
     "fastSolvers": "Resolveram puzzles rápido demais nos últimos 30 dias. É um sinal, não uma prova: puzzles fáceis saem rápido para quem joga bem.",
     "fastRun": "{solved} puzzles resolvidos em {seconds} s",
+    "ratings": {
+      "tab": "Ratings",
+      "none": "Ninguém ganhou muitos pontos de rating, nos últimos 90 dias, de contas que jogam principalmente contra a mesma pessoa.",
+      "intro": "Ganharam muitos pontos de rating, nos últimos 90 dias, de contas que jogam principalmente contra eles. É um sinal, não uma prova: amigos que começam a jogar juntos aparecem do mesmo jeito.",
+      "gained": "+{points} pontos, em {games} das suas {total} partidas ranqueadas",
+      "source": "+{points} pontos, em {games} das {total} partidas ranqueadas desta conta"
+    },
     "noDislikedPuzzles": "Ninguém reprovou um puzzle ainda.",
     "dislikedPuzzles": "Puzzles de que jogadores não gostaram, os piores primeiro. Abra um para ver se ele deve sair.",
     "puzzleOpinion": "{down, plural, one {# jogador não gostou} other {# jogadores não gostaram}}, {up, plural, one {# gostou} other {# gostaram}}",

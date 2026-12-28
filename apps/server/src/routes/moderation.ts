@@ -10,6 +10,7 @@ import {
   type ModFairPlay,
   type ModHolidays,
   type ModPuzzles,
+  type ModRatings,
   type ModUserView,
   type ReportReason,
   type StudyRoot,
@@ -192,6 +193,11 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     .add('GET', '/api/mod/puzzles', (ctx) => {
       requireModerator(ctx);
       const view: ModPuzzles = { fast: puzzles.fastSolvers(), disliked: puzzles.disliked() };
+      sendJson(ctx.res, 200, view);
+    })
+    .add('GET', '/api/mod/ratings', (ctx) => {
+      requireModerator(ctx);
+      const view: ModRatings = { concentrated: users.rankings.concentratedRatings() };
       sendJson(ctx.res, 200, view);
     })
     .add('GET', '/api/mod/holidays', (ctx) => {

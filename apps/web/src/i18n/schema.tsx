@@ -449,6 +449,8 @@ export const SCHEMA = {
   'mod.reportedBy': text<[reporter: string, date: string]>('reporter', 'date'),
   'mod.blurs': text<[name: string, target: number, opponent: number]>('name', 'target', 'opponent'),
   'mod.puzzleOpinion': text<[down: number, up: number]>('down', 'up'),
+  'mod.ratings.gained': text<[points: number, games: number, total: number]>('points', 'games', 'total'),
+  'mod.ratings.source': text<[points: number, games: number, total: number]>('points', 'games', 'total'),
   'mod.fastRun': text<[solved: number, seconds: number]>('solved', 'seconds'),
   'mod.closedBy': text<[moderator: string, date: string]>('moderator', 'date'),
   'mod.suspendedUntil': text<[date: string]>('date'),

@@ -2052,6 +2052,13 @@
     "noFastSolvers": "Nobody solved puzzles unusually fast in the last 30 days.",
     "fastSolvers": "Solved puzzles unusually fast in the last 30 days. A hint, not proof: easy puzzles go fast for a strong player.",
     "fastRun": "{solved} puzzles solved in {seconds} s",
+    "ratings": {
+      "tab": "Ratings",
+      "none": "Nobody gained many rating points, in the last 90 days, from accounts that play mostly against them.",
+      "intro": "Gained many rating points, in the last 90 days, from accounts that play mostly against them. A hint, not proof: friends who start playing together look the same.",
+      "gained": "+{points} points, from {games} of their {total} rated games",
+      "source": "+{points} points, in {games} of the {total} rated games of this account"
+    },
     "noDislikedPuzzles": "Nobody disliked a puzzle yet.",
     "dislikedPuzzles": "Puzzles players did not like, the least liked first. Open one to see whether it should go.",
     "puzzleOpinion": "{down, plural, one {# player} other {# players}} did not like it, {up} did",

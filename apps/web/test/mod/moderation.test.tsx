@@ -12,6 +12,7 @@ import type {
   ModLogEntry,
   ModMailbox,
   ModNetworks,
+  ModRatings,
   ModUserView,
   PlayerArenas,
   ReportView,
@@ -156,6 +157,39 @@ describe('the moderation page', () => {
     expect(lines[0]!.textContent).toContain('Abuse in chat.');
     expect(lines[1]!.textContent).toContain('Game voided');
     expect(lines[1]!.querySelector('a[href="/game0001"]')).not.toBeNull();
+  });
+
+  it('lists who gained rating from accounts that play mostly against them, as a hint', async () => {
+    let concentrated: ModRatings['concentrated'] = [
+      {
+        user: { id: 'u2', name: 'bob' },
+        points: 192,
+        games: 14,
+        total: 26,
+        sources: [
+          { user: { id: 'u3', name: 'carol' }, games: 8, total: 8, points: 114 },
+          { user: { id: 'u4', name: 'dave' }, games: 6, total: 9, points: 78 },
+        ],
+      },
+    ];
+    server.get('/api/mod/reports', []).get('/api/mod/log', []);
+    server.get('/api/mod/ratings', () => ({ concentrated }) satisfies ModRatings);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Ratings'));
+    const line = find('.ligungi-mod-log a[href="/@/bob"]').closest('li')!;
+    expect(line.textContent).toContain('+192 points, from 14 of their 26 rated games');
+    expect([...line.querySelectorAll('small')].map((source) => source.textContent)).toEqual([
+      'carol: +114 points, in 8 of the 8 rated games of this account',
+      'dave: +78 points, in 6 of the 9 rated games of this account',
+    ]);
+    expect(line.querySelector('a[href="/@/carol"]')).not.toBeNull();
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('A hint, not proof');
+    concentrated = [];
+    await click(button('Log'));
+    await click(button('Ratings'));
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toBe(
+      'Nobody gained many rating points, in the last 90 days, from accounts that play mostly against them.',
+    );
   });
 
   it('lists who solved many puzzles in a very short time, as a hint', async () => {

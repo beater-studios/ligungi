@@ -93,6 +93,39 @@ export interface ModPuzzles {
   readonly disliked: readonly PuzzleOpinion[];
 }
 
+/** The rated games `ConcentratedRating` looks at: those that ended in the last days. */
+export const RATING_SOURCE_DAYS = 90;
+
+/** An account that plays mostly against one player, and what that player gained from it. */
+export interface RatingSource {
+  readonly user: UserRef;
+  /** Its rated games against the player. */
+  readonly games: number;
+  /** All its rated games. */
+  readonly total: number;
+  readonly points: number;
+}
+
+/**
+ * A player who gained many rating points, of all modes, from accounts that play mostly against them, as with a second account
+ * or arranged games. A hint, never proof: friends who start playing together look the same.
+ */
+export interface ConcentratedRating {
+  readonly user: UserRef;
+  readonly points: number;
+  /** The games those points came from. */
+  readonly games: number;
+  /** All the player's rated games. */
+  readonly total: number;
+  /** The accounts that gave the most points first. */
+  readonly sources: readonly RatingSource[];
+}
+
+/** `GET /api/mod/ratings`: the players who gained the most points that way first. */
+export interface ModRatings {
+  readonly concentrated: readonly ConcentratedRating[];
+}
+
 /** What a moderator sees about a player. */
 export interface ModUserView {
   readonly user: UserRef;

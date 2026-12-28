@@ -9,6 +9,7 @@ import {
   type ModLogEntry,
   type ModMailbox,
   type ModPuzzles,
+  type ModRatings,
   type ReportView,
 } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
@@ -137,6 +138,32 @@ const PuzzlesReview = ({ view }: { view: ModPuzzles }) => {
   );
 };
 
+/** Players who gained many points from accounts that play mostly against them: to look at, nothing happens on its own. */
+const RatingsReview = ({ view }: { view: ModRatings }) => {
+  const t = useT();
+  const r = t.mod.ratings;
+  return (
+    <section class="ligungi-card ligungi-mod__log">
+      <p class="ligungi-notice">{view.concentrated.length === 0 ? r.none : r.intro}</p>
+      <ol class="ligungi-mod-log">
+        {view.concentrated.map(({ user, points, games, total, sources }) => (
+          <li key={user.id}>
+            <span class="ligungi-mod-log__head">
+              <a href={`/@/${user.name}`}>{user.name}</a>
+            </span>
+            <span class="ligungi-mod-log__details">{r.gained(points, games, total)}</span>
+            {sources.map((source) => (
+              <small key={source.user.id}>
+                <a href={`/@/${source.user.name}`}>{source.user.name}</a>: {r.source(source.points, source.games, source.total)}
+              </small>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
 /** Turns what the site shows for the holidays off and on for everyone, at once and without a deploy. */
 const HolidaySwitch = ({ on, onChanged }: { on: boolean; onChanged: (view: ModHolidays) => void }) => {
   const h = useT().mod.holidays;
@@ -257,17 +284,18 @@ const EmailsReview = ({ view }: { view: ModEmails }) => {
 };
 
 /**
- * The moderators' page: reports to handle (open or closed), what puzzles may need a look at, the holidays, the site's
- * email sends and the log of every moderation action.
+ * The moderators' page: reports to handle (open or closed), what puzzles and ratings may need a look at, the holidays,
+ * the site's email sends and the log of every moderation action.
  */
 export const ModPage = () => {
   const t = useT();
   const { loaded, moderator } = useStore(session);
-  const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'holidays' | 'emails' | 'log'>('open');
+  const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'ratings' | 'holidays' | 'emails' | 'log'>('open');
   const [holidays, setHolidays] = useState<ModHolidays | null>(null);
   const [reports, setReports] = useState<ReportView[] | null>(null);
   const [log, setLog] = useState<ModLogEntry[] | null>(null);
   const [puzzles, setPuzzles] = useState<ModPuzzles | null>(null);
+  const [ratings, setRatings] = useState<ModRatings | null>(null);
   const [emails, setEmails] = useState<ModEmails | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -282,6 +310,11 @@ export const ModPage = () => {
       api
         .get<ModPuzzles>('/api/mod/puzzles')
         .then(setPuzzles)
+        .catch((err: Error) => setError(err.message));
+    } else if (tab === 'ratings') {
+      api
+        .get<ModRatings>('/api/mod/ratings')
+        .then(setRatings)
         .catch((err: Error) => setError(err.message));
     } else if (tab === 'emails') {
       api
@@ -317,6 +350,7 @@ export const ModPage = () => {
     ['open', `${t.mod.reports}: ${t.mod.open}`],
     ['closed', `${t.mod.reports}: ${t.mod.closed}`],
     ['puzzles', t.puzzles.title],
+    ['ratings', t.mod.ratings.tab],
     ['holidays', t.mod.holidays.tab],
     ['emails', t.mod.emails.tab],
     ['log', t.mod.log],
@@ -343,6 +377,8 @@ export const ModPage = () => {
         )
       ) : tab === 'puzzles' ? (
         puzzles && <PuzzlesReview view={puzzles} />
+      ) : tab === 'ratings' ? (
+        ratings && <RatingsReview view={ratings} />
       ) : tab === 'emails' ? (
         emails && <EmailsReview view={emails} />
       ) : tab === 'holidays' ? (

@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- Moderators see, in a new Ratings tab of the moderation page, the players who gained many rating points in the last 90 days from accounts that play mostly against them, with those accounts and what each one gave, to spot second accounts and arranged games. Only a hint, never proof: friends who start playing together look the same, and playing rated with friends is fine.
+
 ### Fixed
 
 - A puzzle you solve after a wrong move now counts as solved right away. Since 0.27.1 it counted only if you pressed "Start over" and solved it again; now the move comes back, you go on, and the puzzle is yours. Your puzzle rating still moves only with the first try.

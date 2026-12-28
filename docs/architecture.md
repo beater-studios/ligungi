@@ -141,6 +141,10 @@ So the moderators can tell when one person plays with several accounts (rating f
 - **Who sees what**: only the moderators, on a player's profile (the moderation card), through `GET /api/mod/users/:name/networks`: the other accounts seen in the last 30 days on a network the player also used in that time, each with how many networks they share and the first and last time they shared one, at most 100. Never the fingerprint, nor which network it is.
 - **Without the key**, nothing is recorded, the server starts normally and logs one line saying so, and the moderators' card says the server does not record networks. Changing the key starts over: fingerprints made with the old one match no new ones.
 
+### Ratings gained from few accounts
+
+The Ratings tab of `/mod` (`GET /api/mod/ratings`, `Rankings.concentratedRatings`) lists players who gained many points, in the last 90 days, from accounts that play mostly against them, as with a second account or arranged games: at least 4 rated games with the player, which are at least half of the account's, and 50 points in all, every mode counted together. It is worked out from the games each time, with nothing stored, and like the other signals it is a hint: nothing happens on its own, and friends who start playing together look the same. The rating has no rule of its own for repeated opponents: Glicko-2 already gives less for each win over a player it rates lower and lower.
+
 ### Fair play signals
 
 Komugi runs in the player's browser and its code is open, so the site cannot stop it being used elsewhere during a rated game; what the server can do is gather signals for the moderators. They are signals only, never a sanction or a mark on their own: a moderator decides, with the games. Every screen that shows them says so. The server-measured rhythm weighs more than what the page reports, which a modified page can fake or leave out; the site does not check that the page was not modified, since such a check would run in the same browser and could be removed with the rest. The comparison with Komugi runs on the moderator's side, so a player cannot change it either.

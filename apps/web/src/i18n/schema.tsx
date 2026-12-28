@@ -425,6 +425,7 @@ export const SCHEMA = {
 
   'puzzles.taskMate': text<[color: Color, n: number]>('color', 'n'),
   'puzzles.taskMaterial': text<[color: Color]>('color'),
+  'puzzles.taskDefense': text<[color: Color]>('color'),
   'puzzles.taskInMode': text<[mode: string, task: string]>('mode', 'task'),
   'puzzles.progress': text<[solved: number, total: number]>('solved', 'total'),
   'puzzles.ratingChange': text<[change: string, rating: number]>('change', 'rating'),

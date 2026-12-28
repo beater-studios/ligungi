@@ -80,9 +80,9 @@ const samePlayer = (a: Player, b: Player) => a.sessionId === b.sessionId || (a.u
 
 /**
  * Puzzle Racer races, in memory: their players, the moves they play and the score, checked here against each puzzle's
- * solution (as the puzzle page does: the stored line, or in mates any other move that still forces mate). Finished races
- * keep each player's result, which makes the records and brings players back as ghosts when a public race reuses the
- * same puzzles.
+ * solution (as the puzzle page does: the stored line, in mates any other move that still forces mate, or in defenses any
+ * that stops it). Finished races keep each player's result, which makes the records and brings players back as ghosts
+ * when a public race reuses the same puzzles.
  */
 export class Racers {
   readonly #races = new Map<string, Race>();

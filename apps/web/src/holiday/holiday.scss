@@ -271,6 +271,10 @@ html.light.ligungi-decor--christmas .ligungi-card:not(.ligungi-card .ligungi-car
 }
 
 /* ===== Snow and fireworks behind the page ===== */
+.ligungi-decor {
+  --ligungi-button-fill: #{$c-bg-box};
+}
+
 .ligungi-sky {
   position: fixed;
   z-index: -1;

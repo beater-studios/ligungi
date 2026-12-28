@@ -29,8 +29,9 @@ export const startPuzzle = (puzzle: Puzzle): PuzzleProgress => ({ position: pars
 
 /**
  * Judges a solver's move, the same way on the page and on the server: right on the stored line and, in mates, whenever it
- * still wins by force in the moves left, attacking the Marshal or not. The generator worked those moves out once
- * (`Puzzle.wins`), so nothing is searched here. `null` for a move that is not legal.
+ * still wins by force in the moves left, attacking the Marshal or not; in defenses, on any move that stops the mate. The
+ * generator worked those moves out once (`Puzzle.wins`, `Puzzle.saves`), so nothing is searched here. `null` for a move
+ * that is not legal.
  */
 export const judgeMove = (puzzle: Puzzle, { position, played, onLine, wins }: PuzzleProgress, text: string): JudgedMove | null => {
   const move = legalMoves(position).find((candidate) => moveToString(candidate) === text);
@@ -39,6 +40,7 @@ export const judgeMove = (puzzle: Puzzle, { position, played, onLine, wins }: Pu
   const stays = onLine && puzzle.line[played] === text;
   // Leaving the opponent without a legal move wins at once (docs/rules.md, section 9).
   if (puzzle.kind === 'mate' && !hasLegalMove(after)) return SOLVED;
+  if (puzzle.saves?.includes(text)) return SOLVED;
   const win = wins?.[text];
   if (!stays && !win) return WRONG;
   const reply = stays ? puzzle.line[played + 1] : win?.reply;

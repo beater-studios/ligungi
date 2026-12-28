@@ -16,7 +16,8 @@ import { icons } from '../icons.ts';
 import { addLocalDailyDay, utcToday } from '../puzzles/dailyDays.ts';
 import { lastRefusal, sendDailySolved, sendTry, type TryOutcome } from '../puzzles/pendingTries.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
-import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
+import { puzzleGoal, puzzleTask } from '../puzzles/puzzleGoal.ts';
+import { usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
@@ -76,9 +77,10 @@ const SourceGame = ({ source }: { source: PuzzleSource }) => {
 };
 
 /**
- * Puzzles: mates (won by force in a number of moves) and material wins, with a rating. The first try at a
- * puzzle counts: solved without a wrong move or a look at the solution wins, anything else loses. Mates accept any
- * other move that wins by force as fast; material puzzles take only the stored line.
+ * Puzzles: mates (won by force in a number of moves), material wins and defenses against a mate, with a rating. The first
+ * try at a puzzle counts: solved without a wrong move or a look at the solution wins, anything else loses. Mates accept
+ * any other move that wins by force as fast, and defenses any move that stops the mate; material puzzles take only the
+ * stored line.
  */
 export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolean }) => {
   const t = useT();
@@ -117,7 +119,8 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       if (peeked.current !== current?.puzzle.id) solvedDaily(moves);
     },
     onWrong: () => {
-      setMessage(current?.info.kind === 'mate' ? t.puzzles.wrongMate : t.puzzles.wrong);
+      const kind = current?.info.kind;
+      setMessage(kind === 'mate' ? t.puzzles.wrongMate : kind === 'defense' ? t.puzzles.wrongDefense : t.puzzles.wrong);
       setFailed(true);
       playSound('error');
       report(null);

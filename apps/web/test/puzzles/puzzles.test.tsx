@@ -28,6 +28,7 @@ const find_ = (test: (info: ReturnType<typeof puzzleInfo>) => boolean) => {
 };
 const MATE_IN_1 = find_((info) => info.kind === 'mate' && info.moves === 1);
 const MATE_IN_2 = find_((info) => info.kind === 'mate' && info.moves === 2);
+const DEFENSE = PUZZLES.find((puzzle) => puzzle.kind === 'defense' && puzzle.saves)!;
 const MATERIAL = find_((info) => info.kind === 'material');
 
 /** A legal first move of `puzzle` off its solution that does not attack the Marshal. */
@@ -269,6 +270,35 @@ describe('a puzzle', () => {
       win: true,
       moves: [MATE_IN_2.line[0], MATE_IN_2.line[2]],
     });
+  });
+
+  it('asks to stop the mate in a defense, says why a move fails and takes any move that saves', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${DEFENSE.id}`, { account: ALICE });
+    await settle(10);
+    expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskDefense(puzzleInfo(DEFENSE).color));
+    const loses = legalMoves(parseFen(DEFENSE.fen))
+      .map(moveToString)
+      .find((text) => !DEFENSE.saves!.includes(text))!;
+    await playOnBoard(loses);
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(pageText()).toContain(ENGLISH.puzzles.wrongDefense);
+    });
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    const other = DEFENSE.saves!.find((text) => text !== DEFENSE.line[0])!;
+    await playOnBoard(other);
+    expect(pageText()).toContain('Solved!');
+    expect(server.callsTo(`/api/puzzles/${DEFENSE.id}/attempt`, 'POST').at(-1)?.body).toEqual({ account: ALICE.id, win: true, moves: [other] });
   });
 
   it('refuses a move that does not win by force in a mate, and counts the try as lost', async () => {

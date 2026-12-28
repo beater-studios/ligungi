@@ -1818,12 +1818,14 @@
     "title": "Puzzles",
     "daily": "Puzzle do dia",
     "dashboard": "Painel de puzzles",
-    "intro": "Encontre o melhor lance: dê mate ou ganhe material. Cada puzzle tem rating, e o seu muda a cada primeira tentativa.",
+    "intro": "Encontre o melhor lance: dê mate, ganhe material ou evite um mate. Cada puzzle tem rating, e o seu muda a cada primeira tentativa.",
     "taskMate": "{color, select, white {Branco} other {Preto}} joga e dá mate em {n}",
     "taskMaterial": "{color, select, white {Branco} other {Preto}} joga e ganha material",
+    "taskDefense": "{color, select, white {Branco} other {Preto}} joga e evita o mate",
     "taskInMode": "{mode}: {task}",
     "correct": "Isso! O adversário responde...",
     "wrongMate": "Esse lance não força a vitória nos lances que restam. Tente outro.",
+    "wrongDefense": "Esse lance não evita o mate: o adversário ainda força a vitória. Tente outro.",
     "wrong": "Não é o melhor lance. Tente outro.",
     "solved": "Resolvido!",
     "solvedAfterFail": "Resolvido, mas não de primeira.",
@@ -1869,6 +1871,7 @@
       "mateIn2": "Mate em 2",
       "mateIn3": "Mate em 3",
       "material": "Ganhar material",
+      "defense": "Defesa",
       "capture": "Captura",
       "drop": "Peça da mão",
       "stack": "Empilhar",
@@ -3442,7 +3445,7 @@
       },
       "puzzles": {
         "title": "Puzzles de Gungi · ligungi",
-        "description": "Treine Gungi com puzzles de mate e de ganho de material, com rating, temas, puzzle do dia e painel pessoal."
+        "description": "Treine Gungi com puzzles de mate, de ganho de material e de defesa, com rating, temas, puzzle do dia e painel pessoal."
       },
       "tv": {
         "title": "Gungi ao vivo · ligungi TV",
@@ -3941,7 +3944,7 @@
         "steps": {
           "task": {
             "title": "O objetivo",
-            "text": "O que o puzzle pede (um mate em poucos lances, ganhar material) e quem joga."
+            "text": "O que o puzzle pede (um mate em poucos lances, ganhar material, evitar um mate) e quem joga."
           },
           "board": {
             "title": "Jogue a solução",

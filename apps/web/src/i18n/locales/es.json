@@ -1818,12 +1818,14 @@
     "title": "Puzzles",
     "daily": "Puzzle del día",
     "dashboard": "Panel de puzzles",
-    "intro": "Encuentra la mejor jugada: da mate o gana material. Cada puzzle tiene puntuación, y la tuya cambia con cada primer intento.",
+    "intro": "Encuentra la mejor jugada: da mate, gana material o evita un mate. Cada puzzle tiene puntuación, y la tuya cambia con cada primer intento.",
     "taskMate": "Juegan las {color, select, white {blancas} other {negras}} y dan mate en {n}",
     "taskMaterial": "Juegan las {color, select, white {blancas} other {negras}} y ganan material",
+    "taskDefense": "Juegan las {color, select, white {blancas} other {negras}} y evitan el mate",
     "taskInMode": "{mode}: {task}",
     "correct": "¡Bien! El rival responde...",
     "wrongMate": "Esa jugada no fuerza la victoria en las jugadas que quedan. Prueba otra.",
+    "wrongDefense": "Esa jugada no evita el mate: el rival todavía fuerza la victoria. Prueba otra.",
     "wrong": "No es la mejor jugada. Prueba otra.",
     "solved": "¡Resuelto!",
     "solvedAfterFail": "Resuelto, pero no al primer intento.",
@@ -1869,6 +1871,7 @@
       "mateIn2": "Mate en 2",
       "mateIn3": "Mate en 3",
       "material": "Ganar material",
+      "defense": "Defensa",
       "capture": "Captura",
       "drop": "Pieza en mano",
       "stack": "Apilar",
@@ -3442,7 +3445,7 @@
       },
       "puzzles": {
         "title": "Puzzles de Gungi · ligungi",
-        "description": "Entrena Gungi con puzzles de mate y de ganar material, con puntuación, temas, puzzle del día y panel personal."
+        "description": "Entrena Gungi con puzzles de mate, de ganar material y de defensa, con puntuación, temas, puzzle del día y panel personal."
       },
       "tv": {
         "title": "Gungi en vivo · ligungi TV",
@@ -3941,7 +3944,7 @@
         "steps": {
           "task": {
             "title": "El objetivo",
-            "text": "Lo que pide el puzzle (un mate en pocas jugadas, ganar material) y quién juega."
+            "text": "Lo que pide el puzzle (un mate en pocas jugadas, ganar material, evitar un mate) y quién juega."
           },
           "board": {
             "title": "Juega la solución",

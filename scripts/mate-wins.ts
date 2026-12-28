@@ -120,6 +120,16 @@ export const winningMoves = (position: Position, left: number, line: readonly st
   return expand(position, left, line);
 };
 
+/** Whether the side to move wins by force within `moves` moves, quiet ones included; `null` when the time runs out first. */
+export const winsWithin = (position: Position, moves: number, deadline: number): boolean | null => {
+  try {
+    return new WinSearch(deadline).wins(position, moves);
+  } catch (error) {
+    if (!(error instanceof OutOfTime)) throw error;
+    return null;
+  }
+};
+
 /** Whether the only way to win is the stored line, which then needs no list. */
 export const onlyLine = (wins: MateWins, line: readonly string[]): boolean => {
   const moves = Object.keys(wins);

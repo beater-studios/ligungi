@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { applyMove, hasLegalMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, type Position } from '@ligungi/engine';
+import { mateDistance } from '@ligungi/bot';
 import { describe, expect, it } from 'vitest';
 import { PUZZLES } from '../src/puzzle-data.ts';
 import { puzzleInfo, puzzlePositions, type MateWins } from '../src/puzzles.ts';
 
 describe('puzzles', () => {
-  it('has unique puzzles of both kinds', () => {
+  it('has unique puzzles of every kind', () => {
     expect(new Set(PUZZLES.map((puzzle) => puzzle.id)).size).toBe(PUZZLES.length);
     expect(new Set(PUZZLES.map((puzzle) => puzzle.fen)).size).toBe(PUZZLES.length);
     const kinds = new Set(PUZZLES.map((puzzle) => puzzleInfo(puzzle).kind));
-    expect(kinds).toEqual(new Set(['mate', 'material']));
+    expect(kinds).toEqual(new Set(['mate', 'material', 'defense']));
   });
 
   it('stores lines that are legal, end with the solver to have moved and keep to their kind', () => {
@@ -21,7 +22,7 @@ describe('puzzles', () => {
       const positions = puzzlePositions(puzzle);
       const info = puzzleInfo(puzzle);
       // The stored kind matches the line: a mate leaves the defender with no move.
-      expect(legalMoves(positions[positions.length - 1]!).length === 0 ? 'mate' : 'material', puzzle.id).toBe(puzzle.kind);
+      expect(legalMoves(positions[positions.length - 1]!).length === 0, puzzle.id).toBe(puzzle.kind === 'mate');
       expect(positions[0]!.phase, puzzle.id).toBe('play');
       expect(info.moves).toBeLessThanOrEqual(3);
       if (info.kind === 'mate') {
@@ -30,6 +31,9 @@ describe('puzzles', () => {
           expect(isMarshalAttacked(positions[index]!, opposite(info.color)), `${puzzle.id} move ${index}`).toBe(true);
         }
         expect(info.themes).toContain(`mateIn${info.moves}`);
+      } else if (info.kind === 'defense') {
+        expect(info.moves, puzzle.id).toBe(1);
+        expect(info.themes).toContain('defense');
       } else {
         // The material is won by the solver's last move.
         expect(
@@ -67,6 +71,29 @@ describe('puzzles', () => {
       check(puzzle.id, parseFen(puzzle.fen), puzzle.wins!, puzzleInfo(puzzle).moves);
     }
   }, 120_000);
+
+  // The generator proves every move, which takes minutes for all of them. Here the whole proof (every other move loses, no
+  // stored one does) runs on two quick puzzles; in the rest, no stored move may allow a mate in 1.
+  it('makes defenses where the stored moves stop the mate', () => {
+    const proved = ['403a5558', '6925818c'];
+    const defenses = PUZZLES.filter((puzzle) => puzzle.kind === 'defense');
+    expect(defenses.map((puzzle) => puzzle.id)).toEqual(expect.arrayContaining(proved));
+    for (const puzzle of defenses) {
+      const start = parseFen(puzzle.fen);
+      const moves = legalMoves(start);
+      const saves = puzzle.saves ?? puzzle.line;
+      expect(moves.length, puzzle.id).toBeGreaterThanOrEqual(8);
+      expect(saves.length, puzzle.id).toBeLessThanOrEqual(2);
+      expect(saves, puzzle.id).toContain(puzzle.line[0]);
+      expect(moves.map(moveToString), puzzle.id).toEqual(expect.arrayContaining([...saves]));
+      expect(mateDistance(start, 2), puzzle.id).toBeNull();
+      const depth = proved.includes(puzzle.id) ? 2 : 1;
+      const holding = (depth === 2 ? moves : moves.filter((move) => saves.includes(moveToString(move)))).filter(
+        (move) => mateDistance(applyMove(start, move), depth) === null,
+      );
+      expect(holding.map(moveToString), puzzle.id).toEqual(saves);
+    }
+  }, 60_000);
 
   it('reads the start rating from the kind and length', () => {
     const mateInOne = PUZZLES.map(puzzleInfo).find((info) => info.kind === 'mate' && info.moves === 1)!;

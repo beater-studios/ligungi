@@ -9,6 +9,7 @@ import { api } from '../../core/api.ts';
 import { MiniBoard } from '../../components/MiniBoard.tsx';
 import { useT } from '../../i18n/index.ts';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
+import { puzzleGoal } from '../../puzzles/puzzleGoal.ts';
 import { usePuzzleRuns } from '../../puzzles/puzzleRuns.ts';
 import { localDailyDays } from '../../puzzles/dailyDays.ts';
 import { icons } from '../../icons.ts';
@@ -86,12 +87,8 @@ export const DailyPuzzleCard = () => {
   const weekday = new Intl.DateTimeFormat(t.locale, { weekday: 'narrow', timeZone: 'UTC' });
   const recent = new Set(days?.recent ?? []);
   const color = daily?.color ?? 'white';
-  const kind = !daily || daily.kind === 'mate' ? t.home.dailyMate(daily?.moves ?? 1) : t.puzzles.themes.material;
-  const task = !daily
-    ? t.puzzles.taskMaterial('white')
-    : daily.kind === 'mate'
-      ? t.puzzles.taskMate(daily.color, daily.moves)
-      : t.puzzles.taskMaterial(daily.color);
+  const kind = !daily || daily.kind === 'mate' ? t.home.dailyMate(daily?.moves ?? 1) : t.puzzles.themes[daily.kind];
+  const task = daily ? puzzleGoal(t, daily) : t.puzzles.taskMaterial('white');
   const minutes = left === null ? 0 : Math.ceil(left / MINUTE_MS);
   const until = minutes >= 60 ? t.home.dailyHours(Math.floor(minutes / 60), minutes % 60) : t.home.dailyMinutes(minutes);
   // Until the puzzle arrives (and in the prerendered page), an empty board and hidden lines keep the card's place, so

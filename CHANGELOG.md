@@ -10,6 +10,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Premoves in the draft and with pieces from your hand, rated games included: while your opponent thinks, pick your next piece and its square, and it is placed as soon as your turn comes. Before, only a piece on the board could be premoved, and only after the draft. Click the board to cancel. A piece meant for the draft stays in your hand if your opponent ends the draft first.
 - Preferences have a new Premoves choice: none, one (as until now) or several, which lines up moves in order in games with a clock: as many pieces as you want in the draft, and up to 10 moves after it. The board shows them played, and a list beside it has buttons to undo the last one or clear them all. When one is no longer possible, it is dropped with the ones after it, and the page says so. Declaring done is still up to you.
 - Premoves are kept on the server: they are still there after you reload the page, and are played even if your connection drops.
+- Two new puzzles from games played on ligungi, suggested by a player: a mate in one and a material win.
+- Defense puzzles, asked for by a player: your opponent is about to mate, and only one or two moves stop it. They come from games played on ligungi and have their own theme on the puzzle page.
 
 ### Fixed
 
@@ -17,6 +19,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The premove notice beside the board writes the move in the notation you chose, and goes away when the game ends before the premove is played.
 - Once you have tried every puzzle, the ones you never solved come back, for no rating. Before, the page said there were none left with your filters, and the button to see every puzzle did nothing.
 - When the puzzles cannot be loaded, the page says so, with a button to try again, instead of saying there are none left.
+- During the holidays, buttons with only an outline, such as Play with a friend on the home page, are solid: the fireworks no longer show through them.
 
 ## [0.28.0] - 2026-12-28
 

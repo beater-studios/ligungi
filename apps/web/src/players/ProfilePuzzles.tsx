@@ -7,6 +7,7 @@ import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { useT } from '../i18n/index.ts';
+import { puzzleGoal } from '../puzzles/puzzleGoal.ts';
 import { readLocalSolved } from '../puzzles/puzzleProgress.ts';
 
 /** How many puzzles the profile shows before the button for all of them. */
@@ -50,7 +51,7 @@ export const ProfilePuzzles = ({ name }: { readonly name: string }) => {
         {puzzles.slice(0, all ? undefined : SHOWN).map((puzzle) => (
           <li key={puzzle.id}>
             <a href={`/puzzles/${puzzle.id}`}>
-              <strong>{puzzle.kind === 'mate' ? t.puzzles.taskMate(puzzle.color, puzzle.moves) : t.puzzles.taskMaterial(puzzle.color)}</strong>
+              <strong>{puzzleGoal(t, puzzle)}</strong>
               <span class="ligungi-profile-studies__meta">
                 <span>{t.modes[puzzle.mode]}</span>
                 <span>{puzzle.rating}</span>

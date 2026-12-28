@@ -6,17 +6,6 @@ import { judgeMove, puzzleInfo, startPuzzle, type Puzzle, type PuzzleInfo, type 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocalGame } from '../game/localGame.ts';
 import { moveSound } from '../blind/speech.ts';
-import type { Messages } from '../i18n/index.ts';
-
-/**
- * The task of a puzzle, with its mode first: the mode decides how high towers go and whether the Marshal stacks, so a
- * player must know it before the first move, not after.
- */
-export const puzzleTask = (t: Messages, info: PuzzleInfo): string => t.puzzles.taskInMode(t.modes[info.mode], puzzleGoal(t, info));
-
-/** The task without its mode, for the side card, whose heading already names the mode. */
-export const puzzleGoal = (t: Messages, info: PuzzleInfo): string =>
-  info.kind === 'mate' ? t.puzzles.taskMate(info.color, info.moves) : t.puzzles.taskMaterial(info.color);
 
 export interface PuzzleEntry {
   readonly puzzle: Puzzle;
@@ -65,8 +54,8 @@ const PLACEHOLDER = initialPosition('intro');
 
 /**
  * Solving one puzzle at a time on a local board. Each move is judged as the server judges it (`judgeMove`): the stored
- * line, and in mates any other move that still wins by force in the moves left. The opponent's replies come after
- * `answerDelay` ms. What a right or wrong move means is up to the page.
+ * line, in mates any other move that still wins by force in the moves left, and in defenses any that stops the mate.
+ * The opponent's replies come after `answerDelay` ms. What a right or wrong move means is up to the page.
  */
 export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
   const local = useLocalGame(PLACEHOLDER);

@@ -30,6 +30,15 @@ describe('the judge of puzzle moves', () => {
     expect(solvesPuzzle(MATE, ['h7g7=', moveToString(quiet)])).toBe(true);
   });
 
+  it('takes any move that stops the mate in a defense, and no other', () => {
+    const defense = PUZZLES.find((puzzle) => puzzle.kind === 'defense' && puzzle.saves)!;
+    const right = legalMoves(startPuzzle(defense).position)
+      .map(moveToString)
+      .filter((text) => solvesPuzzle(defense, [text]));
+    expect(right).toEqual(defense.saves);
+    expect(right.length).toBeGreaterThan(1);
+  });
+
   it('says what is wrong and what is not legal', () => {
     const start = startPuzzle(MATE);
     const wins = new Set([...Object.keys(MATE.wins!), MATE.line[0]!]);

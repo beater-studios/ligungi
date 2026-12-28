@@ -1818,12 +1818,14 @@
     "title": "Puzzles",
     "daily": "Puzzle of the day",
     "dashboard": "Puzzle dashboard",
-    "intro": "Find the best move: mate or win material. Every puzzle has a rating, and yours moves with each first try.",
+    "intro": "Find the best move: mate, win material or stop a mate. Every puzzle has a rating, and yours moves with each first try.",
     "taskMate": "{color, select, white {White} other {Black}} to play and mate in {n}",
     "taskMaterial": "{color, select, white {White} other {Black}} to play and win material",
+    "taskDefense": "{color, select, white {White} other {Black}} to play and stop the mate",
     "taskInMode": "{mode}: {task}",
     "correct": "Right! Your opponent answers...",
     "wrongMate": "That move does not win by force in the moves left. Try another one.",
+    "wrongDefense": "That move does not stop the mate: your opponent still wins by force. Try another one.",
     "wrong": "That is not the best move. Try another one.",
     "solved": "Solved!",
     "solvedAfterFail": "Solved, but not at the first try.",
@@ -1869,6 +1871,7 @@
       "mateIn2": "Mate in 2",
       "mateIn3": "Mate in 3",
       "material": "Win material",
+      "defense": "Defense",
       "capture": "Capture",
       "drop": "Piece in hand",
       "stack": "Stacking",
@@ -3442,7 +3445,7 @@
       },
       "puzzles": {
         "title": "Gungi puzzles · ligungi",
-        "description": "Train Gungi with mate and material puzzles, with a rating, themes, a puzzle of the day and a personal dashboard."
+        "description": "Train Gungi with mate, material and defense puzzles, with a rating, themes, a puzzle of the day and a personal dashboard."
       },
       "tv": {
         "title": "Gungi live · ligungi TV",
@@ -3941,7 +3944,7 @@
         "steps": {
           "task": {
             "title": "The goal",
-            "text": "What the puzzle asks (a mate in a few moves, winning material) and who plays."
+            "text": "What the puzzle asks (a mate in a few moves, winning material, stopping a mate) and who plays."
           },
           "board": {
             "title": "Play the solution",

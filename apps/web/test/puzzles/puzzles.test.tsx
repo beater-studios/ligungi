@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { longestDefense, mateSolutions } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove } from '@ligungi/engine';
 import { PUZZLE_THEMES, puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
@@ -53,6 +52,17 @@ const waitForReply = async () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
   });
   await settle();
+};
+
+/** Waits for the next puzzle of a run, when the board takes moves again. */
+const waitForNext = async () => {
+  await vi.waitFor(
+    async () => {
+      await settle(1);
+      expect(board.movable).not.toBeNull();
+    },
+    { timeout: 3000 },
+  );
 };
 
 /** Waits for a wrong move to be refused and taken back by the page, which then takes moves again. */
@@ -234,7 +244,7 @@ describe('a puzzle', () => {
     });
   });
 
-  it('refuses, with the mate checker, a move that does not attack the Marshal, and counts the try as lost', async () => {
+  it('refuses a move that does not win by force in a mate, and counts the try as lost', async () => {
     server
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
       .post('/api/puzzles/:id/attempt', {
@@ -250,7 +260,7 @@ describe('a puzzle', () => {
     await playOnBoard(quietMove(MATE_IN_1));
     await vi.waitFor(async () => {
       await settle(1);
-      expect(pageText()).toContain('In mates, every move must attack the Marshal');
+      expect(pageText()).toContain(ENGLISH.puzzles.wrongMate);
     });
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ account: ALICE.id, win: false });
 
@@ -330,22 +340,19 @@ describe('a puzzle', () => {
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ account: ALICE.id, win: false }]);
   });
 
-  it('takes a quiet move the puzzle lists, answers it with the defense and goes on to the mate', async () => {
-    const puzzle = PUZZLES.find((candidate) => candidate.quiet?.[1]?.length && puzzleInfo(candidate).mode === 'intro')!;
-    const quiet = puzzle.quiet![1]![0]!;
+  it('takes another move that wins by force, answers it and goes on to the end', async () => {
+    const puzzle = PUZZLES.find((candidate) => candidate.id === 'a3a122ae')!;
+    const [other, { reply }] = Object.entries(puzzle.wins!).find(([text]) => text !== puzzle.line[0])!;
     server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
     await openSite(`/puzzles/${puzzle.id}`, { account: ALICE });
     await settle(10);
-    await playOnBoard(puzzle.line[0]!);
+    // The puzzle's code is there from the start, to tell others about it.
+    expect(pageText()).toContain(`Puzzle #${puzzle.id}`);
+    await playOnBoard(other);
     await waitForReply();
-    await playOnBoard(quiet);
-    await settle(10);
-    await waitForReply();
-    expect(pageText()).not.toContain('every move must attack the Marshal');
-    let position = parseFen(puzzle.fen);
-    for (const text of [puzzle.line[0]!, puzzle.line[1]!, quiet]) position = applyMove(position, parseMove(text)!);
-    position = applyMove(position, longestDefense(position, 1)!);
-    await playOnBoard(moveToString(mateSolutions(position, 1)[0]!));
+    const position = [other, reply].reduce((at, text) => applyMove(at, parseMove(text)!), parseFen(puzzle.fen));
+    const last = legalMoves(position).find((move) => legalMoves(applyMove(position, move)).length === 0)!;
+    await playOnBoard(moveToString(last));
     expect(pageText()).toContain('Solved!');
   });
 
@@ -442,7 +449,7 @@ describe('a puzzle', () => {
       await playOnBoard(quietMove(MATE_IN_1));
       await vi.waitFor(async () => {
         await settle(1);
-        expect(pageText()).toContain('In mates, every move must attack the Marshal');
+        expect(pageText()).toContain(ENGLISH.puzzles.wrongMate);
       });
       await click(findAll('button').find((button) => button.textContent === 'Start over'));
       await playOnBoard(MATE_IN_1.line[0]!);
@@ -784,7 +791,7 @@ describe('Puzzle Streak', () => {
     await settle(10);
     expect(pageText()).toContain(`${ENGLISH.modes[puzzleInfo(MATE_IN_1).mode]}: `);
     await playOnBoard(MATE_IN_1.line[0]!);
-    await waitForReply();
+    await waitForNext();
     await playOnBoard(quietMove(MATE_IN_1));
     await waitForReply();
     expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 1 }] });
@@ -815,7 +822,7 @@ describe('Puzzle Streak', () => {
     expect(server.callsTo('/api/puzzles/sequence')).toHaveLength(2);
     expect(find('.ligungi-run__score strong').textContent).toBe('1');
     await playOnBoard(MATE_IN_1.line[0]!);
-    await waitForReply();
+    await waitForNext();
     await playOnBoard(quietMove(MATE_IN_2));
     await waitForReply();
     expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 2 }] });

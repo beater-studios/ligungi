@@ -6,19 +6,20 @@
  * game, and two kinds of positions become puzzles, each with its solution line.
  *
  * - Mate: the side to move mates in 1 to 3 moves (3 only with few pieces in hand, `MATE_IN_3_HAND`), every one attacking
- *   the Marshal (tsume), with a single first move.
+ *   the Marshal (tsume), with a single first move of that kind and few others that win (`WINNING_FIRST_MAX`).
  * - Material: one move wins material, clearly better than every other move at two search depths, and the line goes on
  *   while the solver keeps a single good move, until the material is won.
  *
- * Mates also store the quiet moves along their line (`Puzzle.quiet`): moves that do not attack the Marshal yet force mate
- * just as fast, which the pages accept although their search, kept to checks, cannot find them in time.
+ * Mates also store every other way to win by force as fast, attacking the Marshal or not (`Puzzle.wins`, worked out by
+ * scripts/mate-wins.ts), which the pages accept. A mate that takes longer than `WINS_MINUTES` to work out is left out,
+ * since the pages could mark a right move as wrong.
  *
  * Puzzles already in packages/@ligungi/content/src/puzzle-data.ts keep their ids, so running it again only adds new ones. The
  * file is written every few games, so a long run can be stopped without losing what it found.
  *
  *   node scripts/puzzles.ts [--games 100] [--seed 1] [--workers 4] [--komugi]
  *   node scripts/puzzles.ts --positions <file> [--komugi]
- *   node scripts/puzzles.ts --quiet [--workers 4]
+ *   node scripts/puzzles.ts --wins [--minutes 2] [--workers 4]
  *
  * --positions reads rows of { game, fen } (as `scripts/tune.ts selfplay` writes them), one game's positions in order,
  * such as the positions of games played on ligungi: they hold the mistakes people make, which self-play does not. A row
@@ -27,8 +28,9 @@
  * --komugi keeps a material puzzle only when its first move is also the move Komugi's network rates best, by a clear
  * margin (`scripts/komugi.ts`, on a developer machine), which leaves out the ones it cannot judge (every mode but
  * Advanced with the rulebook draft). Mates need no second opinion: the search proves them.
- * --quiet finds no new puzzles: it works out the quiet moves of the mates already in the file again. It is slow (a quiet
- * move in an Advanced mate in 3 can take minutes to prove), which is why the pages do not do it.
+ * --wins finds no new puzzles: it works out the winning moves of the mates already in the file again, and takes out those
+ * with too many. One that does not finish in --minutes stays as it is, since a longer run may have worked it out: the
+ * hardest took four hours of processor time.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -41,7 +43,6 @@ import {
   VALUE,
   chooseMove,
   evaluateForSideToMove,
-  isForcedMate,
   longestDefense,
   mateDistance,
   mateSolutions,
@@ -52,7 +53,6 @@ import {
   applyMove,
   findMarshal,
   handSize,
-  hasLegalMove,
   initialPosition,
   isMarshalAttacked,
   legalMoves,
@@ -66,6 +66,7 @@ import type { Color, Position } from '../packages/@ligungi/engine/src/index.ts';
 import { PUZZLES } from '../packages/@ligungi/content/src/puzzle-data.ts';
 import type { Puzzle, PuzzleSource } from '../packages/@ligungi/content/src/puzzles.ts';
 import { komugiChoices, komugiJudges, loadKomugi, type Komugi } from './komugi.ts';
+import { onlyLine, winningMoves } from './mate-wins.ts';
 
 const MAX_MATE = 3;
 /**
@@ -74,6 +75,9 @@ const MAX_MATE = 3;
  * minutes. With more, mates in 1 and 2 only.
  */
 const MATE_IN_3_HAND = 4;
+/** A mate with more winning first moves than this teaches little: nearly anything solves it. */
+const WINNING_FIRST_MAX = 3;
+const WINS_MINUTES = 2;
 const MAX_PLIES = 400;
 /** A material puzzle wins at least this much (a bit over two Soldiers), and its move beats the second best by as much. */
 const GAIN = 250;
@@ -109,37 +113,15 @@ const mateLine = (start: Position, moves: number): string[] => {
   return line;
 };
 
-/**
- * `Puzzle.quiet` for a mate line: at each solver move, the moves that do not attack the Marshal and do not leave the
- * defender without a move (both accepted already), yet force mate with checking moves in the moves left. Undefined when
- * there are none; trailing empty steps are left out.
- */
-const quietMoves = (fen: string, line: readonly string[]): string[][] | undefined => {
+/** A mate's stored fields, or why it is no puzzle: too many winning first moves (`many`), or not worked out in time (`late`). */
+const matePuzzle = (fen: string, line: readonly string[], minutes = WINS_MINUTES): Found | 'many' | 'late' => {
   const moves = Math.ceil(line.length / 2);
-  const steps: string[][] = [];
-  let position = parseFen(fen);
-  for (let step = 0; step < moves; step++) {
-    const left = moves - step;
-    const found: string[] = [];
-    if (left > 1) {
-      for (const move of legalMoves(position)) {
-        const next = applyMove(position, move);
-        if (isMarshalAttacked(next, opposite(position.turn)) || !hasLegalMove(next)) continue;
-        if (isForcedMate(next, left - 1)) found.push(moveToString(move));
-      }
-    }
-    steps.push(found);
-    if (left === 1) break;
-    position = applyMove(applyMove(position, parseMove(line[step * 2]!)!), parseMove(line[step * 2 + 1]!)!);
-  }
-  while (steps.length > 0 && steps[steps.length - 1]!.length === 0) steps.pop();
-  return steps.length > 0 ? steps : undefined;
-};
-
-/** A mate puzzle's stored fields, with its quiet moves. */
-const matePuzzle = (fen: string, line: string[]): Found => {
-  const quiet = quietMoves(fen, line);
-  return { fen, line, kind: 'mate', ...(quiet ? { quiet } : {}) };
+  const base = { fen, line, kind: 'mate' as const };
+  if (moves === 1) return base;
+  const { wins, open } = winningMoves(parseFen(fen), moves, line, Date.now() + minutes * 60_000);
+  if (Object.keys(wins).length > WINNING_FIRST_MAX) return 'many';
+  if (open.length > 0) return 'late';
+  return onlyLine(wins, line) ? base : { ...base, wins };
 };
 
 const material = (position: Position, color: Color): number => {
@@ -215,7 +197,10 @@ const scanner = (random: () => number, komugi: Komugi | null) => {
     const depth = handSize(position.hands.white) + handSize(position.hands.black) <= MATE_IN_3_HAND ? MAX_MATE : MAX_MATE - 1;
     const moves = mateDistance(position, depth);
     if (moves !== null) {
-      if (!mates.has(moves) && mateSolutions(position, moves).length === 1) mates.set(moves, matePuzzle(toFen(position), mateLine(position, moves)));
+      if (!mates.has(moves) && mateSolutions(position, moves).length === 1) {
+        const puzzle = matePuzzle(toFen(position), mateLine(position, moves));
+        if (typeof puzzle !== 'string') mates.set(moves, puzzle);
+      }
     } else if (ply - lastMaterial >= MATERIAL_SPACING && (!komugi || komugiJudges(position))) {
       const puzzle = await materialPuzzle(position, random, komugi ? () => komugiPick(komugi, position) : undefined);
       if (puzzle) {
@@ -274,12 +259,12 @@ const write = (puzzles: readonly Puzzle[]): void => {
   const modeOf = (puzzle: Puzzle) => MODES.indexOf(parseFen(puzzle.fen).mode);
   const sorted = [...puzzles].sort((a, b) => modeOf(a) - modeOf(b) || a.line.length - b.line.length || a.id.localeCompare(b.id));
   // The same field order for every puzzle, whichever way it was built.
-  const ordered = ({ id, fen, line, kind, quiet, source }: Puzzle): Puzzle => ({
+  const ordered = ({ id, fen, line, kind, wins, source }: Puzzle): Puzzle => ({
     id,
     fen,
     line,
     kind,
-    ...(quiet ? { quiet } : {}),
+    ...(wins ? { wins } : {}),
     ...(source ? { source } : {}),
   });
   const body = sorted.map((puzzle) => `  ${JSON.stringify(ordered(puzzle))},`).join('\n');
@@ -293,10 +278,12 @@ const write = (puzzles: readonly Puzzle[]): void => {
   );
 };
 
-/** --quiet: the quiet moves of every mate already in the file, worked out again, one puzzle at a time per worker. */
-const refreshQuiet = async (workers: number): Promise<void> => {
+/** --wins: the winning moves of every mate already in the file, worked out again, one puzzle at a time per worker. */
+const refreshWins = async (workers: number, minutes: number): Promise<void> => {
   const puzzles = new Map(PUZZLES.map((puzzle) => [puzzle.id, puzzle]));
   const mates = PUZZLES.filter((puzzle) => puzzle.kind === 'mate' && puzzle.line.length > 1);
+  const out: string[] = [];
+  const late: string[] = [];
   let next = 0;
   let done = 0;
   await Promise.all(
@@ -304,16 +291,21 @@ const refreshQuiet = async (workers: number): Promise<void> => {
       { length: Math.min(workers, mates.length) },
       () =>
         new Promise<void>((resolve, reject) => {
-          const thread = new Worker(new URL(import.meta.url), { workerData: { quiet: true } });
+          const thread = new Worker(new URL(import.meta.url), { workerData: { minutes } });
           const send = () => {
             if (next >= mates.length) return void thread.terminate().then(() => resolve());
             const { id, fen, line } = mates[next++]!;
             thread.postMessage({ id, fen, line });
           };
-          thread.on('message', (message: 'ready' | { id: string; quiet: string[][] | undefined }) => {
+          thread.on('message', (message: 'ready' | { id: string; found: ReturnType<typeof matePuzzle> }) => {
             if (message !== 'ready') {
-              const { quiet: _old, ...puzzle } = puzzles.get(message.id)!;
-              puzzles.set(message.id, { ...puzzle, ...(message.quiet ? { quiet: message.quiet } : {}) });
+              const { source } = puzzles.get(message.id)!;
+              if (message.found === 'late') late.push(message.id);
+              else if (message.found !== 'many') puzzles.set(message.id, { id: message.id, ...message.found, ...(source ? { source } : {}) });
+              else {
+                puzzles.delete(message.id);
+                out.push(message.id);
+              }
               done++;
               if (done % WRITE_EVERY === 0) write([...puzzles.values()]);
               process.stdout.write(`\r${done}/${mates.length} mates`);
@@ -325,8 +317,7 @@ const refreshQuiet = async (workers: number): Promise<void> => {
     ),
   );
   write([...puzzles.values()]);
-  const withQuiet = [...puzzles.values()].filter((puzzle) => puzzle.quiet).length;
-  process.stdout.write(`\n${withQuiet} mates have quiet moves.\n`);
+  process.stdout.write(`\nTaken out: ${out.join(' ') || 'none'}\nNot finished, kept as they were: ${late.join(' ') || 'none'}\n`);
 };
 
 if (isMainThread) {
@@ -337,11 +328,12 @@ if (isMainThread) {
       workers: { type: 'string' },
       positions: { type: 'string' },
       komugi: { type: 'boolean', default: false },
-      quiet: { type: 'boolean', default: false },
+      wins: { type: 'boolean', default: false },
+      minutes: { type: 'string', default: String(WINS_MINUTES) },
     },
   });
-  if (values.quiet) {
-    await refreshQuiet(Number(values.workers ?? Math.max(1, availableParallelism() - 1)));
+  if (values.wins) {
+    await refreshWins(Number(values.workers ?? Math.max(1, availableParallelism() - 1)), Number(values.minutes));
     process.exit(0);
   }
   const given = values.positions ? gamesOf(values.positions) : null;
@@ -383,9 +375,10 @@ if (isMainThread) {
   );
   write([...known.values()]);
   process.stdout.write(`\nWrote ${known.size} puzzles (${known.size - before} new).\n`);
-} else if ((workerData as { quiet?: boolean }).quiet) {
+} else if ((workerData as { minutes?: number }).minutes) {
+  const { minutes } = workerData as { minutes: number };
   parentPort!.on('message', ({ id, fen, line }: { id: string; fen: string; line: string[] }) => {
-    parentPort!.postMessage({ id, quiet: quietMoves(fen, line) });
+    parentPort!.postMessage({ id, found: matePuzzle(fen, line, minutes) });
   });
   parentPort!.postMessage('ready');
 } else {

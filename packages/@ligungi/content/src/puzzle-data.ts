@@ -176,7 +176,13 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'Npi7PbqH', ply: 10 },
   },
-  { id: '63532885', fen: '(Pg)8/P6m1/9/9/3Mn1(Fl)2/9/1(Nr)7/9/9 b - intro p w', line: ['g5e5=', 'd5c6', 'a9c7'], kind: 'mate', quiet: [['a9c7']] },
+  {
+    id: '63532885',
+    fen: '(Pg)8/P6m1/9/9/3Mn1(Fl)2/9/1(Nr)7/9/9 b - intro p w',
+    line: ['g5e5=', 'd5c6', 'a9c7'],
+    kind: 'mate',
+    wins: { 'g5e5=': { reply: 'd5c6' }, a9c7: { reply: 'a8a9=' } },
+  },
   { id: '6356472b', fen: '2m6/r6(yr)1/1j6p/3fn2(pf)1/6M2/P7l/2(FJ)1(PS)1F2/4(NL)4/9 b - intro p w', line: ['i4h4', 'g5f4', 'h4g3='], kind: 'mate' },
   {
     id: '655cbd72',
@@ -254,7 +260,13 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'UesJcnkz', ply: 33 },
   },
-  { id: 'cb8a276d', fen: '4m2N1/9/1(rj)7/(pg)8/2f1p4/2s(Jj)5/8(pl)/9/2M2(LR)3 b - intro p w', line: ['a6a1', 'c1c2', 'd4c3'], kind: 'mate', quiet: [['a6a2']] },
+  {
+    id: 'cb8a276d',
+    fen: '4m2N1/9/1(rj)7/(pg)8/2f1p4/2s(Jj)5/8(pl)/9/2M2(LR)3 b - intro p w',
+    line: ['a6a1', 'c1c2', 'd4c3'],
+    kind: 'mate',
+    wins: { a6a1: { reply: 'c1c2' }, a6a2: { reply: 'c1d1' } },
+  },
   {
     id: 'cb9d361c',
     fen: '2r1m4/1y2n2y1/p1js(pn)1f1p/5s3/9/6M2/P1(FJ)1Pr2(Pg)/1Y5Y1/2NR1p3 b NP intro p w',
@@ -263,7 +275,6 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'SJcHfA5A', ply: 55 },
   },
   { id: 'cd6c066c', fen: '9/1y1rn2y1/3(sj)r1f1(pp)/6j2/2F2m3/4P2F1/p7(PR)/1(YR)2(NG)M(PJ)2/n8 w - intro p w', line: ['e2g4', 'f5f6', 'g4g6='], kind: 'mate' },
-  { id: 'd0bdda29', fen: '2n6/9/l2n3m1/9/6(fj)2/9/9/4(Pg)4/8M b - intro p w', line: ['a7b8', 'i1h1', 'e2h2'], kind: 'mate', quiet: [['e2g2', 'g5g3', 'g5i3']] },
   {
     id: 'd181d608',
     fen: '3l1(gG)3/1y2n2y1/p1f1msf2/4(ps)3p/9/4(SS)3P/P1F1P1F2/1Y2N2Y1/4ML3 w 2J2N2RP2j2n2rp intro p w',
@@ -296,17 +307,10 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/1m7/9/9/2(nN)j4(pp)/M8/(PF)3(pG)4/1(YJ)6P/9 w - intro p w',
     line: ['e3e8', 'b8b7', 'e8c8', 'b7a6', 'c8c6'],
     kind: 'mate',
-    quiet: [[], ['a4a5', 'a4b5']],
-  },
-  {
-    id: '14c7e69e',
-    fen: '4m2N1/9/1(rj)7/9/2f1p4/p1(sg)(Jj)5/8(pl)/9/M2R1L3 b - intro p w',
-    line: ['c4a4=', 'a1b1', 'a4b4', 'b1c1', 'b4b2'],
-    kind: 'mate',
-    quiet: [
-      ['a4a3', 'c4c3', 'c4c2', 'c4c5=', 'c4b4', 'c4b3', 'c4b5', 'd4c3'],
-      ['a4a3', 'c4c3', 'c4b3'],
-    ],
+    wins: {
+      e3e8: { reply: 'b8b7', wins: { e8c8: { reply: 'b7a6' }, a4a5: { reply: 'e3e2' }, a4b5: { reply: 'e3e2' } } },
+      c5b6: { reply: 'b8b9', wins: { b6b7: { reply: 'b9a9' }, e3e8: { reply: 'e3e2' } } },
+    },
   },
   {
     id: '18893836',
@@ -326,7 +330,11 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/7y1/6g2/2r6/3(pl)1(fj)3/4p4/9/1Y1(PS)4m/1(FJ)2M4 b - intro p w',
     line: ['g7g1', 'e1e2', 'e4e3', 'd2e3x', 'd5f3'],
     kind: 'mate',
-    quiet: [['d5e4=', 'f5e4=']],
+    wins: {
+      g7g1: { reply: 'e1e2', wins: { e4e3: { reply: 'd2e3x' }, 'd5e4=': { reply: 'd2e3' }, f5f3: { reply: 'e2f3x' }, 'f5e4=': { reply: 'd2e3' } } },
+      'd5e4=': { reply: 'e1f1', wins: { g7g2: { reply: 'f1e1' } } },
+      'f5e4=': { reply: 'e1f1', wins: { g7g2: { reply: 'f1e1' } } },
+    },
   },
   {
     id: '38622505',
@@ -335,7 +343,13 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'Vrud3CMs', ply: 5 },
   },
-  { id: '46591ae1', fen: '9/3m4(pg)/5M2p/9/9/5(Pl)3/8(PR)/7(YR)1/2(jn)6 b - intro p w', line: ['i8h7', 'f7f8', 'f4d6', 'f8f9', 'h7h9'], kind: 'mate' },
+  {
+    id: '46591ae1',
+    fen: '9/3m4(pg)/5M2p/9/9/5(Pl)3/8(PR)/7(YR)1/2(jn)6 b - intro p w',
+    line: ['i8h7', 'f7f8', 'f4d6', 'f8f9', 'h7h9'],
+    kind: 'mate',
+    wins: { 'i8i7=': { reply: 'f7f8', wins: { f4d6: { reply: 'f8f9' } } }, i8h7: { reply: 'f7f8', wins: { f4d6: { reply: 'f8f9' } } } },
+  },
   {
     id: '4953d08b',
     fen: '3(lG)1g3/1y2nm1y1/p1f2sf2/4(ps)3p/9/4(SS)3P/P1F1P1F2/1Y2N2Y1/4ML3 w 2J2N2RP2j2n2rp intro p w',
@@ -348,6 +362,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/4(nl)2(yj)1/p1f(sr)(pj)(sn)(fr)2/7m(PN)/2y6/4(PJ)4/2FS1(FN)2P/1(YJ)1M(NG)2Y1/5(LR)3 w - intro p w',
     line: ['e2h2=', 'h6g5', 'h2i3=', 'g5h6', 'i3i5'],
     kind: 'mate',
+    wins: { 'e2h2=': { reply: 'h6g5', wins: { 'h2i3=': { reply: 'g5h6' }, f3g4: { reply: 'g5f6' }, e4g4: { reply: 'g5g6' } } } },
   },
   { id: '4f375438', fen: 'G8/9/8(pg)/3m2(pf)2/4p4/5F3/3j5/p8/2M2(LP)3 b - intro p w', line: ['i7c7', 'c1d1', 'c7c2', 'd1e1', 'c2d2'], kind: 'mate' },
   {
@@ -355,8 +370,15 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '2y(ln)5/4(ng)4/(pj)1(fr)(sn)(pj)(sp)f2/5m3/9/P3F3(PJ)/2(FN)(SP)(PR)4/1(YJ)M1(NG)2Y1/5(LR)3 w - intro p w',
     line: ['f1f4', 'f6g5', 'e2g2', 'g5h6', 'g2g7='],
     kind: 'mate',
+    wins: { f1f4: { reply: 'f6g5', wins: { e2g2: { reply: 'g5h6' }, e2g4: { reply: 'g5h6' } } } },
   },
-  { id: '7394617a', fen: '9/1(yn)7/5n3/2m1(fp)1(sg)2/1(lj)7/9/8P/1(YJ)2M4/9 b - intro p w', line: ['b5d3', 'e2f2', 'd3e2', 'f2f3', 'f7f5'], kind: 'mate' },
+  {
+    id: '7394617a',
+    fen: '9/1(yn)7/5n3/2m1(fp)1(sg)2/1(lj)7/9/8P/1(YJ)2M4/9 b - intro p w',
+    line: ['b5d3', 'e2f2', 'd3e2', 'f2f3', 'f7f5'],
+    kind: 'mate',
+    wins: { b5d3: { reply: 'e2f2', wins: { d3e2: { reply: 'f2f3' } } }, g6g2: { reply: 'e2e3', wins: { b5d3: { reply: 'e3f4' }, b5d5: { reply: 'b2b3' } } } },
+  },
   {
     id: '7c3cb0bd',
     fen: '3lmg3/1y5y1/p1f1ss2p/5f3/9/2F1(PS)4/P4F2P/1Y2N2Y1/3GML3 w 2J2N2RP2j2n2rp intro p w',
@@ -370,39 +392,75 @@ export const PUZZLES: readonly Puzzle[] = [
     line: ['e8c6', 'e4f5', 'e8f7', 'c3f6', 'd6f6='],
     kind: 'mate',
   },
-  { id: '9742ab9c', fen: '1m7/9/1M7/9/9/9/9/2(FL)5p/9 w - intro p w', line: ['c2f5', 'b9a9', 'f5f4', 'a9b9', 'f4b8'], kind: 'mate', quiet: [[], ['f5c8']] },
+  {
+    id: '9742ab9c',
+    fen: '1m7/9/1M7/9/9/9/9/2(FL)5p/9 w - intro p w',
+    line: ['c2f5', 'b9a9', 'f5f4', 'a9b9', 'f4b8'],
+    kind: 'mate',
+    wins: { c2f5: { reply: 'b9a9', wins: { f5f4: { reply: 'a9b9' }, f5e5: { reply: 'a9b9' }, f5c8: { reply: 'i2i1' } } } },
+  },
   {
     id: '9d4e2204',
     fen: '2r1m4/1y2n2y1/p1js(pn)sf1p/9/3(SS)5/9/P1(FJ)1P1(FR)1P/1YJ4Y1/2(Ng)RM4 b NPrp intro p w',
     line: ['c1d1=', 'e1f2', 'R*f1', 'f2g2', 'd1f1='],
     kind: 'mate',
+    wins: { 'c1d1=': { reply: 'e1f2', wins: { 'R*f1': { reply: 'f2g2' }, 'P*f1': { reply: 'f2g2' } } } },
     source: { game: 'SJcHfA5A', ply: 33 },
-  },
-  {
-    id: '9f7be4a1',
-    fen: '9/9/3(ff)5/p(py)2(pl)4/9/r6m1/5r2p/1(YR)7/5nM2 b - intro p w',
-    line: ['f3f1=', 'g1h2', 'e6h3', 'h2i1', 'h3i2'],
-    kind: 'mate',
-    quiet: [
-      ['h4h3', 'h4g3', 'e6g4', 'e6h3', 'e6e5', 'e6d6'],
-      ['i3i2', 'e6d5', 'e6g4', 'e6e4', 'e6c6'],
-    ],
   },
   {
     id: 'a74cc06c',
     fen: '7m1/9/7rp/4(ps)1(fg)2/4y(nn)2P/9/8M/1(YR)1(FL)N4/9 b - intro p w',
     line: ['g6g3', 'i3i2', 'g3g2', 'i2i3', 'g2h3'],
     kind: 'mate',
-    quiet: [['g6g2', 'g6h5']],
+    wins: {
+      g6g3: { reply: 'i3i2', wins: { g3g2: { reply: 'i2i3' }, g3h3: { reply: 'i2i1' }, f5h3: { reply: 'i2i3' } } },
+      g6g2: {
+        reply: 'b2b3',
+        wins: {
+          g2h1: { reply: 'b2c3' },
+          e5d4: { reply: 'b2c3' },
+          e5c3: { reply: 'b2c3x' },
+          e5f4: { reply: 'b2c3' },
+          e5g3: { reply: 'b2c3' },
+          e5d6: { reply: 'b2c3' },
+          e5c7: { reply: 'b2c3' },
+          e5f6: { reply: 'b2c3' },
+          e5g7: { reply: 'b2c3' },
+          f5g4: { reply: 'b2c3' },
+          f5h3: { reply: 'b2c3' },
+          'e6e5=': { reply: 'b2c3' },
+          e6d5: { reply: 'b2c3' },
+          e6c4: { reply: 'b2c3' },
+          e6e7: { reply: 'b2c3' },
+          e6e8: { reply: 'b2c3' },
+          h7h6: { reply: 'b2c3' },
+          h7h5: { reply: 'b2c3' },
+          h7h8: { reply: 'b2c3' },
+          h7g7: { reply: 'b2c3' },
+          'h7i7=': { reply: 'b2c3' },
+          i7i6: { reply: 'b2c3' },
+          i7i8: { reply: 'b2c3' },
+          h9g8: { reply: 'b2c3' },
+        },
+      },
+      g6h5: { reply: 'i3i2', wins: { f5h3: { reply: 'i2i3' }, h5h3: { reply: 'i2i1' }, e5g3: { reply: 'b2b3' } } },
+    },
   },
   {
     id: 'afd6b572',
     fen: '3lmg3/1y2n2y1/p1f3f1p/2s1p1s2/9/2S1PS3/P1F3F1P/1Y2N2Y1/3GML3 w 2J2N2RP2j2n2rp intro p w',
     line: ['d1d9=', 'e9f8', 'N*f6', 'J*f7', 'd9f9='],
     kind: 'mate',
+    wins: { 'd1d9=': { reply: 'e9f8', wins: { 'N*f6': { reply: 'J*f7' }, 'd9e8=': { reply: 'f8g9' } } } },
     source: { game: '8QR2Tkyk', ply: 6 },
   },
-  { id: 'd74e7cd6', fen: '9/M1m6/5(nl)3/9/9/9/9/9/3(rj)p4 b - intro p w', line: ['f7d5', 'a8a9', 'd5d6', 'a9a8', 'd6b8'], kind: 'mate' },
+  {
+    id: 'd74e7cd6',
+    fen: '9/M1m6/5(nl)3/9/9/9/9/9/3(rj)p4 b - intro p w',
+    line: ['f7d5', 'a8a9', 'd5d6', 'a9a8', 'd6b8'],
+    kind: 'mate',
+    wins: { f7d5: { reply: 'a8a9', wins: { d5d6: { reply: 'a9a8' }, d5e5: { reply: 'a9a8' } } } },
+  },
   {
     id: 'e16fabca',
     fen: '4mg3/1y5y1/plfsp1fnp/5s3/9/9/P1F1(nr)(SN)2P/1Y2(LG)2Y1/4M4 b 2J2N2RP2jnrp intro p w',
@@ -415,6 +473,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '3(pg)m4/3(Yn)(nl)4/3(sj)p1R2/5(NJ)2p/P5S2/9/2(FL)(SN)(PG)1F2/4M4/6Y2 w RP intro p w',
     line: ['f6g7=', 'e9f9', 'R*f6', 'e8f7', 'f6f7='],
     kind: 'mate',
+    wins: { 'f6g7=': { reply: 'e9f9', wins: { 'R*f6': { reply: 'e8f7' }, f6f8: { reply: 'e8f8x' } } } },
     source: { game: 'NeHFq6Uy', ply: 72 },
   },
   { id: 'e3d7aa31', fen: '5m3/9/4(py)4/2(fg)6/9/6l2/1M6j/1(YF)2(NL)4/1(JG)7 b - intro p w', line: ['g4e6', 'e2c4', 'e6c4=', 'b3a3', 'c6a6'], kind: 'mate' },
@@ -430,7 +489,11 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '1g5m1/1yf1(jN)4/4(sN)1G1p/(pR)2P1n3/9/2F5(PR)/P2SPSFL1/1Y2N2Y1/4M4 w rp intro p w',
     line: ['g7h7', 'h9i9', 'i4i7x', 'R*i8', 'h7i8x'],
     kind: 'mate',
-    quiet: [['i4i7x', 'i4i7=']],
+    wins: {
+      g7h7: { reply: 'h9i9', wins: { i4i7x: { reply: 'R*i8' }, 'i4i7=': { reply: 'R*i8' } } },
+      i4i7x: { reply: 'R*b6', wins: { g7h7: { reply: 'P*h8' }, g7h6: { reply: 'P*h7' }, i7h7: { reply: 'P*h8' }, g7f8: { reply: 'P*b6' } } },
+      'i4i7=': { reply: 'R*b6', wins: { g7h7: { reply: 'P*h8' }, g7h6: { reply: 'P*h7' }, i7h7: { reply: 'P*h8' }, g7f8: { reply: 'P*b6' } } },
+    },
     source: { game: 'ef2F6cqv', ply: 52 },
   },
   {
@@ -666,7 +729,13 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'huRT8ghA', ply: 45 },
   },
-  { id: '136e5e66', fen: '2Y6/m8/8(yp)/4(PG)4/8P/2F6/(PP)8/9/2M5R w - beginner p w', line: ['e6c8', 'a8a9', 'c8b8'], kind: 'mate', quiet: [['e6b6']] },
+  {
+    id: '136e5e66',
+    fen: '2Y6/m8/8(yp)/4(PG)4/8P/2F6/(PP)8/9/2M5R w - beginner p w',
+    line: ['e6c8', 'a8a9', 'c8b8'],
+    kind: 'mate',
+    wins: { e6c8: { reply: 'a8a9' }, e6b6: { reply: 'i7i6' } },
+  },
   {
     id: '1fa973cc',
     fen: '3lmg3/1r(aj)1n1ay1/p1f(sG)psf2/8p/9/9/P1FSPSF1P/1YA1N1AR1/4ML3 w 2J2NRYPj2nryp beginner p w',
@@ -726,15 +795,27 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'fgJFhFYT', ply: 41 },
   },
   { id: 'a7f46e2b', fen: '9/2a2ma(yj)1/6f2/p8/3(ry)5/2j1n3p/9/3MP2(FR)1/2(RY)3(JL)2 b - beginner p w', line: ['c4d3', 'd2d1', 'd3e2='], kind: 'mate' },
-  { id: 'aa3671be', fen: '9/6m1p/5(sf)3/6g2/1J6P/9/3n1(FP)3/9/4M4 b - beginner p w', line: ['g6g1', 'f3f1', 'g1f1='], kind: 'mate', quiet: [['g6g2']] },
+  {
+    id: 'aa3671be',
+    fen: '9/6m1p/5(sf)3/6g2/1J6P/9/3n1(FP)3/9/4M4 b - beginner p w',
+    line: ['g6g1', 'f3f1', 'g1f1='],
+    kind: 'mate',
+    wins: { g6g1: { reply: 'f3f1' }, g6g2: { reply: 'f3f4' } },
+  },
   {
     id: 'c0c54d45',
     fen: '8(yn)/2(ar)1(nl)ma2/(pj)2(sy)2(fp)2/2f4Mp/1(rj)7/9/(PJ)1(FY)1(PS)(NP)(FR)2/1(YJ)(AG)3(AL)1(NP)/9 b - beginner p w',
     line: ['i9i7', 'h6h7', 'g7g6'],
     kind: 'mate',
-    quiet: [['g8g9']],
+    wins: { i9i7: { reply: 'h6h7' }, g8g9: { reply: 'b2b3' } },
   },
-  { id: 'c11df45c', fen: '9/9/9/8(pj)/1(al)7/9/2m6/M8/F6p1 b - beginner p w', line: ['b5b3', 'a2b1', 'b3b2'], kind: 'mate', quiet: [['b5d3']] },
+  {
+    id: 'c11df45c',
+    fen: '9/9/9/8(pj)/1(al)7/9/2m6/M8/F6p1 b - beginner p w',
+    line: ['b5b3', 'a2b1', 'b3b2'],
+    kind: 'mate',
+    wins: { b5b3: { reply: 'a2b1' }, b5d3: { reply: 'a1b1' } },
+  },
   {
     id: 'c2ace4b2',
     fen: '9/2a1(ng)m(ap)y1/p3p1(fj)1p/3(jf)3n1/9/r2y(PJ)4/2(FN)2MFN(PR)/1(YJ)A1(NL)1(AR)2/9 b - beginner p w',
@@ -759,6 +840,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '4(pG)2N1/4P4/(pr)7(pn)/9/9/3(FJ)5/1m4(FS)2/6(AR)2/1M3(LJ)3 w - beginner p w',
     line: ['e9b9', 'a7b7', 'b9b7x', 'b3a3', 'b7b4'],
     kind: 'mate',
+    wins: { e9b9: { reply: 'a7b7', wins: { b9b7x: { reply: 'b3a3' }, 'b9b7=': { reply: 'b3a3' } } } },
   },
   {
     id: '0e4d98c8',
@@ -785,6 +867,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '3lm4/1r2n1A2/p3p3p/2g1p1(fs)2/9/6(Rs)2/(PY)1FS4(PY)/2AM5/6G2 b 2JNRPj2nry beginner p w',
     line: ['c6c3=', 'd2d1', 'c3c2=', 'd1e1', 'J*e2'],
     kind: 'mate',
+    wins: { 'c6c3=': { reply: 'd2d1', wins: { 'c3c2=': { reply: 'd1e1' }, 'c3d3=': { reply: 'J*d2' } } } },
     source: { game: 'Kj34DgZu', ply: 33 },
   },
   {
@@ -800,6 +883,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '1(py)1m5/6(aj)2/2Y(sn)4(pj)/p5f2/7s1/9/(PY)2F4(PR)/4(NG)P(AL)2/2M6 w - beginner p w',
     line: ['g2b7', 'd9c9', 'e2e9', 'd7d9', 'b7d9x'],
     kind: 'mate',
+    wins: { g2b7: { reply: 'd9c9', wins: { e2e9: { reply: 'd7d9' }, b7b8: { reply: 'c9d9' }, 'b7c7=': { reply: 'b9c8' } } } },
   },
   {
     id: '8eb944c3',
@@ -807,7 +891,13 @@ export const PUZZLES: readonly Puzzle[] = [
     line: ['i4i1', 'f1g2', 'g6g4', 'f3g4x', 'c8g4='],
     kind: 'mate',
   },
-  { id: 'c25dc8f7', fen: '1m7/9/2Y6/8(pj)/1(al)7/9/9/1MF6/7p1 b - beginner p w', line: ['b5b3', 'b2b1', 'b3c2=', 'b1a1', 'b5b3'], kind: 'mate' },
+  {
+    id: 'c25dc8f7',
+    fen: '1m7/9/2Y6/8(pj)/1(al)7/9/9/1MF6/7p1 b - beginner p w',
+    line: ['b5b3', 'b2b1', 'b3c2=', 'b1a1', 'b5b3'],
+    kind: 'mate',
+    wins: { b5b3: { reply: 'b2b1', wins: { 'b3c2=': { reply: 'b1a1' }, b5a3: { reply: 'b1c1' } } } },
+  },
   {
     id: 'c966f1d6',
     fen: '6(pa)2/2(ar)1n4/p(rn)1(sg)2f1m/8A/9/6(RJ)1P/P8/2(AL)1N4/(PY)3M4 w - beginner p w',
@@ -821,13 +911,12 @@ export const PUZZLES: readonly Puzzle[] = [
     kind: 'mate',
     source: { game: 'fgJFhFYT', ply: 39 },
   },
-  { id: 'd45efd0e', fen: '9/5R3/9/3(rY)5/3m1F2P/9/4M4/2(AF)1(NG)4/9 w - beginner p w', line: ['e2c4', 'd5e6', 'f5f6', 'e6f5', 'e2f3'], kind: 'mate' },
   {
-    id: 'e049cb56',
-    fen: '9/9/8m/(PJ)6(JR)1/9/9/9/3M5/9 w - beginner p w',
-    line: ['h6h7', 'i7i8', 'h6h7=', 'i8i9', 'h7h8'],
+    id: 'd45efd0e',
+    fen: '9/5R3/9/3(rY)5/3m1F2P/9/4M4/2(AF)1(NG)4/9 w - beginner p w',
+    line: ['e2c4', 'd5e6', 'f5f6', 'e6f5', 'e2f3'],
     kind: 'mate',
-    quiet: [[], ['h6g7']],
+    wins: { e2c4: { reply: 'd5e6', wins: { f5f6: { reply: 'e6f5' }, f5e5: { reply: 'e6d7' } } } },
   },
   { id: '005b8192', fen: '1Y7/7(AM)1/9/8m/p8/2(YF)4R1/9/8(PA)/9 w - intermediate p w', line: ['h4h6'], kind: 'mate' },
   {
@@ -1097,9 +1186,21 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '1(rl)2(rg)4/4(ap)2m1/1(fj)7/5(yj)3/7p1/9/4(FS)2sY/a1(PT)(CJ)(AP)1P2/3(YN)R2M1 b - intermediate p w',
     line: ['b9h3=', 'h1i1', 'h3i3=', 'i1h1', 'h3g2='],
     kind: 'mate',
-    quiet: [[], ['h3g2=', 'e9i9']],
+    wins: { 'b9h3=': { reply: 'h1i1', wins: { 'h3i3=': { reply: 'i1h1' }, 'h3g2=': { reply: 'e1f1' }, e9i9: { reply: 'e1f1' } } } },
   },
-  { id: '5e798821', fen: '9/9/(pr)mf5(sg)/4(kl)4/j1J6/9/p4n3/3P5/6M(TF)1 b - intermediate p w', line: ['i7g5', 'g1h2', 'g5h4', 'h2i1', 'h4i3'], kind: 'mate' },
+  {
+    id: '5e798821',
+    fen: '9/9/(pr)mf5(sg)/4(kl)4/j1J6/9/p4n3/3P5/6M(TF)1 b - intermediate p w',
+    line: ['i7g5', 'g1h2', 'g5h4', 'h2i1', 'h4i3'],
+    kind: 'mate',
+    wins: {
+      i7g5: { reply: 'g1h2', wins: { g5h4: { reply: 'h2i1' } } },
+      e6i2: {
+        reply: 'c5c6',
+        wins: { 'b7c7=': { reply: 'h1h2' }, b7c6x: { reply: 'h1h2' }, 'b7c6=': { reply: 'h1h2' }, c7c6x: { reply: 'h1h2' }, 'c7c6=': { reply: 'h1h2' } },
+      },
+    },
+  },
   {
     id: '6762f7d3',
     fen: '(yr)8/(aj)4(Nm)(cp)1N/(ft)(sn)6(jy)/2p2K3/5N3/n8/1(FJ)5P1/S(JL)1(AT)M(CF)3/(RR)6(YP)1 w - intermediate p w',
@@ -1117,7 +1218,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/3l5/2p6/1(yg)m6/9/6f2/M1n4(ar)1/9/(TJ)3(RS)4 b - intermediate p w',
     line: ['d8e7', 'a3a2', 'e7e6', 'a2a3', 'b6a5'],
     kind: 'mate',
-    quiet: [[], ['c3b2']],
+    wins: { d8e7: { reply: 'a3a2', wins: { e7e6: { reply: 'a2a3' }, e7f7: { reply: 'a2a3' }, c3b2: { reply: 'a1b2x' } } } },
   },
   { id: '02b83a83', fen: 'm8/5(af)2(kp)/1(ps)(pr)5f/6(pyt)2/3C3c1/9/(PY)8/(RA)1(KN)2(APJ)3/2M1(TPF)4 b - advanced p w', line: ['b7d5x'], kind: 'material' },
   {
@@ -1955,14 +2056,6 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'kBTsdoiH', ply: 83 },
   },
   {
-    id: '1df866c2',
-    fen: '2(rsn)t(pjm)p3/9/3(fc)p(fs)3/9/2p1r4/6g2/4k1l2/4n3M/9 b a advanced p w',
-    line: ['g4i4', 'i2h1', 'A*h3'],
-    kind: 'mate',
-    quiet: [['g4h5']],
-    source: { game: 'WC7oSszy', ply: 133 },
-  },
-  {
     id: '216ad6c5',
     fen: '9/6l2/9/1(tR)7/9/4(PPM)4/1F3P3/9/3m5 w - advanced p w',
     line: ['b3c2', 'd1c1', 'e4c2='],
@@ -2051,13 +2144,6 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'nYpbrDtj', ply: 95 },
   },
   {
-    id: '6b5aa890',
-    fen: '5rmY1/5r2p/P1(Na)1(Rn)4/1(fJ)1(Np)2T(fy)(Np)/6nR1/1F5(sl)1/aP1Pg4/9/8M b - advanced p w',
-    line: ['e3i3', 'i1h1', 'i3h2'],
-    kind: 'mate',
-    quiet: [['e3e2', 'e3g3', 'e3h3', 'e3f2', 'h4h3']],
-  },
-  {
     id: '6e7058a0',
     fen: '3mp4/3(ps)1s3/(pyl)2f(pra)f2(tr)/9/9/9/(PF)Y2(cR)(JM)(PC)Y(KPN)/3(SG)5/6F2 b LJSNR2Ag2j3nyak advanced p w',
     line: ['a7e3=', 'f3g2', 'e3d2x'],
@@ -2116,6 +2202,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/9/5My(sm)1/3(ffc)3p1/4r4/9/9/9/9 b - advanced p w',
     line: ['g7h6=', 'f7e8', 'e5e6'],
     kind: 'mate',
+    wins: { 'g7h6=': { reply: 'f7e8' }, 'h7g7=': { reply: 'f7e8' }, h6h5: { reply: 'f7e8' } },
     source: { game: 'PTtVjuDY', ply: 271 },
   },
   {
@@ -2143,7 +2230,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/4(Lr)4/4(Gn)1A2/p1s1N4/3(kRy)4(Kp)/1(sm)(PY)1y1(NFl)2/g8/2P6/T4MP2 b - advanced p w',
     line: ['b4c4=', 'f1f2', 'g4g1='],
     kind: 'mate',
-    quiet: [['a3e3', 'b4d2']],
+    wins: { 'b4c4=': { reply: 'f1f2' }, a3e3: { reply: 'a1b2' }, b4d2: { reply: 'a1b2' } },
   },
   {
     id: 'b5fcfef2',
@@ -2197,7 +2284,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '4l2(fya)m/3(fs)1(tL)(pck)2/2(pp)2(KG)(rj)2/9/9/7(FC)1/2RNP(PN)3/1Y1(TS)(PJJ)1R2/4MP3 w SNYF2Aj3nya advanced p w',
     line: ['Y*h8', 'i9i8', 'A*i6'],
     kind: 'mate',
-    quiet: [['N*i6', 'A*i6']],
+    wins: { 'Y*h8': { reply: 'i9i8' }, 'N*i6': { reply: 'J*a7' }, 'A*i6': { reply: 'J*a7' } },
     source: { game: 'HWHDpyH4', ply: 50 },
   },
   {
@@ -2273,7 +2360,12 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '8(rp)/3(ap)5/3p3T1/9/9/9/(al)4m3/2(pr)3F2/5M1(RC)1 b - advanced p w',
     line: ['f3g2=', 'f1e1', 'c2e2', 'e1d1', 'g2e2='],
     kind: 'mate',
-    quiet: [[], ['a3c1']],
+    wins: {
+      'f3g2=': {
+        reply: 'f1e1',
+        wins: { c2e2: { reply: 'e1d1' }, a3b4: { reply: 'e1d1' }, a3a5: { reply: 'e1d1' }, a3c3: { reply: 'e1d1' }, a3c1: { reply: 'h1h4' } },
+      },
+    },
   },
   {
     id: '0fb7e46a',
@@ -2290,17 +2382,11 @@ export const PUZZLES: readonly Puzzle[] = [
     source: { game: 'jFuBaHwZ', ply: 135 },
   },
   {
-    id: '1baf53e7',
-    fen: '9/9/4M1y(sm)1/3(ffc)3p1/3r5/9/9/9/9 b - advanced p w',
-    line: ['d5e5', 'e7e8', 'e5e6', 'e8f7', 'g7h6='],
-    kind: 'mate',
-    source: { game: 'PTtVjuDY', ply: 269 },
-  },
-  {
     id: '1c44ee78',
     fen: '1(ya)1m5/(as)1(rn)(fn)(kr)c2(jtg)/1pp1(pn)(py)1(fj)s/9/9/1(SP)1P4A/3(SJ)(NPP)1(FLG)N(FR)/1(AR)1(KY)1C3/(YN)2M3T1 w - advanced p w',
     line: ['g3g9', 'f8f9', 'g9f9x', 'e8e9', 'f9e9='],
     kind: 'mate',
+    wins: { g3g9: { reply: 'f8f9', wins: { g9f9x: { reply: 'e8e9' }, 'g9f9=': { reply: 'e8e9' } } } },
   },
   {
     id: '20a8990d',
@@ -2313,6 +2399,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '3mp4/3(ps)1s3/(py)2f(pr)f2N/9/9/9/(PF)Y2(cal)J(PC)Y(KP)/3S5/5MF2 b LJSNR2Ag2j3nya advanced p w',
     line: ['e3g1=', 'f1e2', 'G*e3', 'e2d1', 'e3d2='],
     kind: 'mate',
+    wins: { 'e3g1=': { reply: 'f1e2', wins: { 'G*e3': { reply: 'e2d1' }, 'J*e3': { reply: 'e2d1' } } } },
     source: { game: '4QMVnW9e', ply: 45 },
   },
   {
@@ -2332,6 +2419,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '1c1(tpa)5/7(pfr)1/(naj)1(sfj)6/6k1P/2y6/1s7/3y2m2/1(CT)K5(NA)/2(RPL)(RPY)M4 b - advanced p w',
     line: ['c5b4=', 'b2c3', 'b4c3x', 'c1d2', 'c3d2='],
     kind: 'mate',
+    wins: { 'c5b4=': { reply: 'b2c3', wins: { b4c3x: { reply: 'c1d2' }, 'b4c3=': { reply: 'c1d2' } } } },
   },
   {
     id: '3e2670a2',
@@ -2357,6 +2445,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/2y6/1pm6/1p2(nJ)4/3(pjM)s4/9/1FP2(ng)P2/9/3(ay)5 w SNRt advanced p+ w',
     line: ['d5b7=', 'c7d8', 'N*e7', 'd8d9', 'e6c8x'],
     kind: 'mate',
+    wins: { 'd5b7=': { reply: 'c7d8', wins: { 'N*e7': { reply: 'd8d9' }, 'b7c8=': { reply: 'd8e9' } } } },
     source: { game: 'WT58zvXV', ply: 130 },
   },
   {
@@ -2383,6 +2472,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: 'm6P1/2(pF)(YFM)5/2ar5/3(nr)3P1/3t5/9/7P1/9/9 w - advanced p w',
     line: ['d8c7=', 'a9b9', 'c8b8', 'b9a9', 'c7b8='],
     kind: 'mate',
+    wins: { 'd8c7=': { reply: 'a9b9', wins: { c8b8: { reply: 'b9a9' } } }, d8c9: { reply: 'd5c4', wins: { 'd8c8=': { reply: 'c4b3' } } } },
     source: { game: 'ckBZwxwC', ply: 214 },
   },
   {
@@ -2390,7 +2480,13 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '2(rsn)t(pjm)p3/9/3(fc)(pl)(fs)3/9/2p1r4/7A1/3n(kSg)4/4F2M1/4P4 b a advanced p w',
     line: ['e7h4=', 'h2h1', 'A*h4', 'h1i1', 'e3i3'],
     kind: 'mate',
-    quiet: [['e7h4x'], ['e3g3']],
+    wins: {
+      'e7h4=': {
+        reply: 'h2h1',
+        wins: { 'A*i3': { reply: 'h1i2' }, 'A*h4': { reply: 'h1i1' }, e3h3: { reply: 'h1i1' }, 'd3e2=': { reply: 'h1i1' }, e3g3: { reply: 'e1e2=' } },
+      },
+      e7h4x: { reply: 'e1e2=', wins: { 'A*h4': { reply: 'h2i1' }, 'e3e2=': { reply: 'h2h1' }, e3f2: { reply: 'h2h1' }, h4h3: { reply: 'h2h1' } } },
+    },
     source: { game: 'WC7oSszy', ply: 115 },
   },
   {
@@ -2404,6 +2500,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '2t3m1r/k1(paG)1a1(pjC)pj/1f2nspfn/2c3y1n/9/3R1r1S1/1P1(Ng)1y(FS)(lY)1/2(PP)A3R1/4(YM)4 w LJAs advanced p w',
     line: ['c8d9', 'e8e9', 'd9e9x', 'S*f9', 'e9f9='],
     kind: 'mate',
+    wins: { c8d9: { reply: 'e8e9', wins: { d9e9x: { reply: 'S*f9' }, 'd9e9=': { reply: 'S*f9' } } } },
   },
   {
     id: 'ad9b2f7b',
@@ -2416,13 +2513,39 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '4yr3/3(at)4(ppm)/y2J(Rn)(Yr)3/1fp3(Cn)(sf)1/P2(pg)N3N/5FRS1/1PN(PT)5/4M4/2l6 b a advanced p w',
     line: ['g6g4=', 'e2e1', 'A*g4', 'e1e2', 'd5d3='],
     kind: 'mate',
-    quiet: [['f7f4='], ['d5d3x', 'd5d3=', 'd5f3']],
+    wins: {
+      'd5d3=': {
+        reply: 'e2e1',
+        wins: {
+          'A*f1': { reply: 'b3b4' },
+          'A*d5': { reply: 'b3b4' },
+          'A*h6': { reply: 'e1f2' },
+          'c1f4=': { reply: 'b3b4' },
+          'g6g4=': { reply: 'e1f2' },
+          'f7f4=': { reply: 'b3b4' },
+        },
+      },
+      'g6g4=': { reply: 'e2e1', wins: { 'A*g4': { reply: 'e1e2' }, d5d3x: { reply: 'e1f1' }, 'd5d3=': { reply: 'e1f2' }, d5f3: { reply: 'b3b4' } } },
+      'f7f4=': {
+        reply: 'e2e1',
+        wins: {
+          'A*e3': { reply: 'e1e2' },
+          d5e5x: { reply: 'd3e4' },
+          'd5e5=': { reply: 'd3e4' },
+          d5d3x: { reply: 'b3b4' },
+          'd5d3=': { reply: 'b3b4' },
+          d5f3: { reply: 'b3b4' },
+          'e7e5=': { reply: 'b3b4' },
+        },
+      },
+    },
   },
   {
     id: 'b7d1f2eb',
     fen: '9/4(pG)4/2S2(fJ)2m/9/1l7/9/2(FRM)1TP3/2P4A1/8(PK) w - advanced p w',
     line: ['e8f7=', 'i7i6', 'f7h7', 'i6i5', 'i1i3'],
     kind: 'mate',
+    wins: { 'e8f7=': { reply: 'i7i6', wins: { f7h7: { reply: 'i6i5' }, f7g6: { reply: 'i6i5' } } } },
     source: { game: 'M2Tzzqbd', ply: 166 },
   },
   {
@@ -2430,14 +2553,18 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '2p6/2r1rj(cfm)2/pk1yss2(py)/4t4/1(JR)2(an)1j1g/1C3n3/G6MY/3PnF1(SP)1/1P3A2Y b - advanced p w',
     line: ['i5i3=', 'h3g2', 'i3h2=', 'g2f1=', 'f4f2='],
     kind: 'mate',
-    quiet: [[], ['f4f2=']],
+    wins: { 'i5i3=': { reply: 'h3g2', wins: { 'i3h2=': { reply: 'g2f1=' }, 'f4f2=': { reply: 'b1b2' } } } },
   },
   {
     id: 'd3e8d88e',
     fen: '9/9/9/9/9/6N2/2T2M(JC)2/p4F3/5J1m1 w - advanced p w',
     line: ['f2g1', 'h1h2', 'f1g1=', 'h2i2', 'f3g4='],
     kind: 'mate',
-    quiet: [[], ['f3g4=']],
+    wins: {
+      f2g1: { reply: 'h1h2', wins: { 'f1g1=': { reply: 'h2i2' }, 'f3g4=': { reply: 'a2a1' } } },
+      'f3g4=': { reply: 'h1h2', wins: { f2g1: { reply: 'a2a1' } } },
+      g3i3: { reply: 'h1h2', wins: { 'f3g3=': { reply: 'h2h1' } } },
+    },
     source: { game: 'aXDwBWkF', ply: 288 },
   },
   {
@@ -2445,7 +2572,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '9/3yfP3/3p2m2/3S(ppl)4/2a6/9/1g1(PP)K(RPj)J(NTj)1/3(CYN)G1F2/3MJ1S2 b - advanced p w',
     line: ['f3e2=', 'd1c1', 'c5c3', 'd2c3x', 'e2d2='],
     kind: 'mate',
-    quiet: [[], ['b3a2', 'e6b3=']],
+    wins: { 'f3e2=': { reply: 'd1c1', wins: { c5c3: { reply: 'd2c3x' }, b3a2: { reply: 'e1f2' }, 'e6b3=': { reply: 'e1f2' } } } },
     source: { game: '2eK2ofhW', ply: 101 },
   },
   {
@@ -2460,6 +2587,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fen: '2(jy)m2(ppk)(ppa)1/3s5/7r1/4N1f2/2N6/3Y5/1(PR)4(Ln)P1/2(PK)6/2A3PM1 b 2J2SNRY2FCATglj2nyfcat advanced p w',
     line: ['A*i3', 'h1i2', 'G*i3', 'i2h1', 'i3i1'],
     kind: 'mate',
+    wins: { 'A*i3': { reply: 'h1i2', wins: { 'G*i3': { reply: 'i2h1' }, 'L*i3': { reply: 'i2h1' }, 'J*i3': { reply: 'i2h1' } } } },
     source: { game: '35NZnSEm', ply: 41 },
   },
 ];

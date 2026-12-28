@@ -427,6 +427,7 @@ export const SCHEMA = {
   'puzzles.taskInMode': text<[mode: string, task: string]>('mode', 'task'),
   'puzzles.progress': text<[solved: number, total: number]>('solved', 'total'),
   'puzzles.ratingChange': text<[change: string, rating: number]>('change', 'rating'),
+  'puzzles.code': text<[id: string]>('id'),
   'puzzles.details': text<[id: string, rating: number, plays: number]>('id', 'rating', 'plays'),
   'puzzles.fromGame': rich<[game: ComponentChildren]>({}, 'game'),
   'puzzles.ratingSummary': text<[games: number, rate: number]>('games', 'rate'),

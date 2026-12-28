@@ -13,7 +13,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ligungi/bot": "*",
     "@ligungi/content": "*",
     "@ligungi/engine": "*",
     "@ligungi/protocol": "*",

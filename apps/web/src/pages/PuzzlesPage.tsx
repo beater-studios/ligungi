@@ -76,9 +76,9 @@ const SourceGame = ({ source }: { source: PuzzleSource }) => {
 };
 
 /**
- * Puzzles: mates (every move attacking the Marshal, as in tsume) and material wins, with a rating. The first try at a
+ * Puzzles: mates (won by force in a number of moves) and material wins, with a rating. The first try at a
  * puzzle counts: solved without a wrong move or a look at the solution wins, anything else loses. Mates accept any
- * other mating move, checked in the mate worker; material puzzles take only the stored line.
+ * other move that wins by force as fast; material puzzles take only the stored line.
  */
 export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolean }) => {
   const t = useT();
@@ -114,8 +114,8 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       report(moves);
       if (peeked.current !== current?.puzzle.id) solvedDaily(moves);
     },
-    onWrong: (notCheck) => {
-      setMessage(notCheck ? t.puzzles.notCheck : t.puzzles.wrong);
+    onWrong: () => {
+      setMessage(current?.info.kind === 'mate' ? t.puzzles.wrongMate : t.puzzles.wrong);
       setFailed(true);
       playSound('error');
       report(null);
@@ -321,7 +321,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
             title={puzzleGoal(t, info)}
             {...(finished && view
               ? { detail: `${t.puzzles.details(puzzle.id, view.rating, view.plays)} · ${info.themes.map((theme) => t.puzzles.themes[theme]).join(', ')}` }
-              : {})}
+              : { detail: t.puzzles.code(puzzle.id) })}
           >
             {solved?.has(puzzle.id) && (
               <p>

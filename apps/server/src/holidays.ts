@@ -19,9 +19,9 @@ import {
   type HolidayGift,
   type HolidaysView,
 } from '@ligungi/protocol';
+import { solvesPuzzle } from '@ligungi/content';
 import type { Db } from './db.ts';
 import { replayRow, type GameRow } from './game-history.ts';
-import { solvesPuzzle } from './puzzleJudge.ts';
 import { puzzleEntry, type PuzzleStore } from './puzzles.ts';
 import type { Users } from './users.ts';
 
@@ -270,7 +270,7 @@ export class Holidays {
     if (!holidaysOpen(now) || !entry) return;
     const day = CHRISTMAS_PUZZLES.findIndex((puzzle) => puzzle === id);
     const kinds = [...(this.#puzzles.daily(dayOf(now)).id === id ? ['daily'] : []), ...(day >= 0 && now >= puzzleOpensAt(day) ? ['calendar'] : [])];
-    if (kinds.length === 0 || !solvesPuzzle(entry, moves)) return;
+    if (kinds.length === 0 || !solvesPuzzle(entry.puzzle, moves)) return;
     const insert = this.#db.prepare('insert or ignore into holiday_puzzles (user_id, kind, puzzle_id, solved_at) values (?, ?, ?, ?)');
     for (const kind of kinds) insert.run(userId, kind, id, now);
     this.update(userId);

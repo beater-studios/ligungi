@@ -10,6 +10,9 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Changed
 
+- In mate puzzles, any move that wins by force in the moves left is now right, attacking the Marshal or not, down to leaving the opponent without a legal move. Before, a winning line could be marked wrong when it did not end in check. It holds for the puzzles, Streak, Storm, the Racer and the puzzle of the day.
+- Mate puzzles with too many ways to win are out of the collection: they taught little, and each marked most right answers as wrong.
+- A puzzle shows its code from the start, so it is easy to tell others about it.
 - On screens larger than 1920x1080, the text, the menu, the panels beside the board and the pages grow with the window, instead of staying as small as on a laptop. Up to that size nothing changes, and neither do the streaming overlays.
 
 ### Fixed
@@ -22,6 +25,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Security
 
+- The server no longer searches for mates to check a puzzle's solution, which a crafted request could make last many seconds, stopping the site for everyone meanwhile. It looks the answer up.
 - A WebSocket message the server refuses (too large or malformed) no longer stops the whole server, which interrupted every game and tournament until it restarted. Only the connection that sent it is closed now. Site operators should update: any visitor could do this, without an account.
 
 ## [0.27.1] - 2026-12-23

@@ -1813,7 +1813,7 @@
     "taskMaterial": "{color, select, white {White} other {Black}} to play and win material",
     "taskInMode": "{mode}: {task}",
     "correct": "Right! Your opponent answers...",
-    "notCheck": "In mates, every move must attack the Marshal, or leave the opponent no move at all. Try another one.",
+    "wrongMate": "That move does not win by force in the moves left. Try another one.",
     "wrong": "That is not the best move. Try another one.",
     "solved": "Solved!",
     "solvedAfterFail": "Solved, but not at the first try.",
@@ -1842,6 +1842,7 @@
       "up": "I liked it",
       "down": "I did not like it"
     },
+    "code": "Puzzle #{id}",
     "details": "Puzzle #{id} · rating {rating} · {plays, plural, one {# try} other {# tries}}",
     "train": "Train",
     "ratingSummary": "{games, plural, one {# puzzle · {rate}% solved} other {# puzzles · {rate}% solved}}",

@@ -29,12 +29,11 @@ import {
   type PuzzleVote,
   type PuzzleView,
 } from '@ligungi/protocol';
-import { puzzleInfo, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
+import { puzzleInfo, solvesPuzzle, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { Db } from './db.ts';
 import { HttpError } from './http.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
-import { solvesPuzzle, type PuzzleEntry } from './puzzleJudge.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, updateRating, type Rating } from './glicko.ts';
 
 /** How sure the rating of a puzzle nobody tried yet is: less than a new player's, since its start comes from its length. */
@@ -70,6 +69,11 @@ const RESTART_GRACE_MS = 30 * 60_000;
 const DISLIKED_SHOWN = 30;
 /** Solving this many puzzles within this time is shown to the moderators. */
 const BURST = { solved: 10, withinMs: 60_000 } as const;
+
+export interface PuzzleEntry {
+  readonly puzzle: Puzzle;
+  readonly info: PuzzleInfo;
+}
 
 const PUZZLE_BY_ID: ReadonlyMap<string, PuzzleEntry> = new Map(PUZZLES.map((puzzle) => [puzzle.id, { puzzle, info: puzzleInfo(puzzle) }]));
 
@@ -284,7 +288,7 @@ export class PuzzleStore {
     const before = this.rating(userId);
     const uncounted = { win, rating: ratingView(before), change: 0, counted: false, invite: null };
     const entry = PUZZLE_BY_ID.get(id)!;
-    if (moves && !solvesPuzzle(entry, moves)) throw new HttpError('invalidPuzzle');
+    if (moves && !solvesPuzzle(entry.puzzle, moves)) throw new HttpError('invalidPuzzle');
     const tried = this.#attempt(userId, id);
     if (tried) {
       if (moves && !tried.win)
@@ -607,7 +611,7 @@ export class PuzzleStore {
     const now = this.#now();
     const today = dayOf(now);
     const entry = PUZZLE_BY_ID.get(id);
-    if (!entry || this.daily(today).id !== id || !solvesPuzzle(entry, moves)) return false;
+    if (!entry || this.daily(today).id !== id || !solvesPuzzle(entry.puzzle, moves)) return false;
     this.#db.prepare('insert or ignore into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)').run(userId, today, id, now);
     return true;
   }

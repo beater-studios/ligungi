@@ -94,7 +94,7 @@ const LessonMap = ({ progress }: { progress: LessonProgress | null }) => {
 
 /**
  * One exercise: the goal, a hint, the moves made against the par, and the board. Outside mates the opponent stays
- * still; in mates the computer answers with the longest defense, checked in the mate worker like the mate puzzles.
+ * still; in mates the computer answers with the longest defense, checked in the mate worker.
  */
 const Exercise = ({
   stage,

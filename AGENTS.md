@@ -10,7 +10,7 @@ ligungi is a lichess-style site to play Gungi (the HUNTER×HUNTER board game) wi
 |---|---|
 | `packages/@ligungi/engine` | Rules engine, no dependencies. Shared by browser and server. |
 | `packages/@ligungi/board` | Framework-free DOM board (like chessground). |
-| `packages/@ligungi/bot` | Computer opponent, runs in a Web Worker; its mate search also checks Puzzle Racer moves on the server. |
+| `packages/@ligungi/bot` | Computer opponent, runs in a Web Worker, with a mate search for the lessons, the analysis and the puzzle generator. |
 | `packages/@ligungi/content` | Lessons, practice positions and puzzles, with the rules each one is judged by. |
 | `packages/@ligungi/protocol` | Types, validation and error codes shared by server and site. |
 | `apps/server` | Node 24 server: `node:http`, `ws`, `node:sqlite`. |

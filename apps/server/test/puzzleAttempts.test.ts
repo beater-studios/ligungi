@@ -1,57 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { longestDefense, mateSolutions } from '@ligungi/bot';
-import { applyMove, legalMoves, moveToString, parseFen, parseMove } from '@ligungi/engine';
+import { judgeMove, startPuzzle } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
+import { applyMove, hasLegalMove, legalMoves, moveToString } from '@ligungi/engine';
 import type { Me, ModPuzzles, PuzzleAttemptResult, PuzzleDashboard, PuzzleView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
-import { puzzleEntry } from '../src/puzzles.ts';
-import { solvesPuzzle } from '../src/puzzleJudge.ts';
 import { makeModerator, openPuzzle, signup, solutionOf, solvePuzzle, useServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 const HOUR_MS = 60 * 60_000;
-const solves = (id: string, moves: readonly string[]) => solvesPuzzle(puzzleEntry(id)!, moves);
 const MATE_IN_2 = PUZZLES.find((puzzle) => puzzle.kind === 'mate' && puzzle.line.length === 3)!;
-
-describe('the judge of puzzle solutions', () => {
-  it('takes the stored solution of every puzzle', () => {
-    expect(PUZZLES.filter((puzzle) => !solves(puzzle.id, solutionOf(puzzle))).map((puzzle) => puzzle.id)).toEqual([]);
-  });
-
-  it('refuses a solution cut short, with moves left over, with the replies in it, or with a wrong or illegal move', () => {
-    const solution = solutionOf(MATE_IN_2);
-    const other = legalMoves(parseFen(MATE_IN_2.fen)).map(moveToString);
-    expect(solves(MATE_IN_2.id, [])).toBe(false);
-    expect(solves(MATE_IN_2.id, solution.slice(0, 1))).toBe(false);
-    expect(solves(MATE_IN_2.id, [...solution, solution[0]!])).toBe(false);
-    expect(solves(MATE_IN_2.id, MATE_IN_2.line)).toBe(false);
-    expect(solves(MATE_IN_2.id, ['nonsense', solution[1]!])).toBe(false);
-    expect(other.filter((move) => solves(MATE_IN_2.id, [move]))).toEqual([]);
-  });
-
-  it('takes another mate, and a quiet move the puzzle lists', () => {
-    const [puzzle, mate] = PUZZLES.filter((candidate) => candidate.kind === 'mate' && candidate.line.length === 3)
-      .map((candidate) => {
-        const last = candidate.line.slice(0, 2).reduce((position, text) => applyMove(position, parseMove(text)!), parseFen(candidate.fen));
-        return [
-          candidate,
-          mateSolutions(last, 1)
-            .map(moveToString)
-            .find((text) => text !== candidate.line[2]),
-        ] as const;
-      })
-      .find(([, text]) => text !== undefined)!;
-    expect(solves(puzzle.id, [puzzle.line[0]!, mate!])).toBe(true);
-
-    const listed = PUZZLES.find((candidate) => candidate.line.length === 5 && candidate.quiet?.[1]?.length)!;
-    const quiet = listed.quiet![1]![0]!;
-    const after = [listed.line[0]!, listed.line[1]!, quiet].reduce((position, text) => applyMove(position, parseMove(text)!), parseFen(listed.fen));
-    const end = applyMove(after, longestDefense(after, 1)!);
-    expect(solves(listed.id, [listed.line[0]!, quiet, moveToString(mateSolutions(end, 1)[0]!)])).toBe(true);
-  });
-});
 
 describe('a try at a puzzle', () => {
   const setup = async () => {
@@ -72,6 +31,17 @@ describe('a try at a puzzle', () => {
     for (const body of [{ win: true }, { win: true, moves: [] }, { win: true, moves: [1] }, { win: true, moves: [solutionOf(MATE_IN_2)[0]] }])
       expect((await attempt(MATE_IN_2.id, body)).data.code).toBe('invalidPuzzle');
     expect((await attempt(MATE_IN_2.id, { win: true, moves: solutionOf(MATE_IN_2) })).data).toMatchObject({ win: true, counted: true, timed: true });
+  });
+
+  it('is won with another way to force the win, and answers at once however hard the mate', async () => {
+    const { clock, player, attempt } = await setup();
+    const puzzle = PUZZLES.find((candidate) => candidate.id === 'a3a122ae')!;
+    await openPuzzle(player, puzzle);
+    clock.now += 10_000;
+    expect((await attempt(puzzle.id, { win: true, moves: ['h7g7='] })).data.code).toBe('invalidPuzzle');
+    const judged = judgeMove(puzzle, startPuzzle(puzzle), 'h7g7=')!;
+    const last = legalMoves(judged.next!.position).find((move) => !hasLegalMove(applyMove(judged.next!.position, move)))!;
+    expect((await attempt(puzzle.id, { win: true, moves: ['h7g7=', moveToString(last)] })).data).toMatchObject({ win: true, counted: true });
   });
 
   it('is refused, and not recorded, when it was made with another account than the one signed in', async () => {

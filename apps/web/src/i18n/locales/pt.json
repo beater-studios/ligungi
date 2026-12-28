@@ -1813,7 +1813,7 @@
     "taskMaterial": "{color, select, white {Branco} other {Preto}} joga e ganha material",
     "taskInMode": "{mode}: {task}",
     "correct": "Isso! O adversário responde...",
-    "notCheck": "Nos mates, todo lance precisa atacar o Marechal ou deixar o adversário sem nenhum lance. Tente outro.",
+    "wrongMate": "Esse lance não força a vitória nos lances que restam. Tente outro.",
     "wrong": "Não é o melhor lance. Tente outro.",
     "solved": "Resolvido!",
     "solvedAfterFail": "Resolvido, mas não de primeira.",
@@ -1842,6 +1842,7 @@
       "up": "Gostei",
       "down": "Não gostei"
     },
+    "code": "Puzzle #{id}",
     "details": "Puzzle #{id} · rating {rating} · {plays, plural, =0 {# tentativas} one {# tentativa} other {# tentativas}}",
     "train": "Treinar",
     "ratingSummary": "{games, plural, =0 {# puzzles · {rate}% de acerto} one {# puzzle · {rate}% de acerto} other {# puzzles · {rate}% de acerto}}",

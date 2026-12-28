@@ -1813,7 +1813,7 @@
     "taskMaterial": "Juegan las {color, select, white {blancas} other {negras}} y ganan material",
     "taskInMode": "{mode}: {task}",
     "correct": "¡Bien! El rival responde...",
-    "notCheck": "En los mates, cada jugada debe atacar al Mariscal o dejar al rival sin ninguna jugada. Prueba otra.",
+    "wrongMate": "Esa jugada no fuerza la victoria en las jugadas que quedan. Prueba otra.",
     "wrong": "No es la mejor jugada. Prueba otra.",
     "solved": "¡Resuelto!",
     "solvedAfterFail": "Resuelto, pero no al primer intento.",
@@ -1842,6 +1842,7 @@
       "up": "Me gustó",
       "down": "No me gustó"
     },
+    "code": "Puzzle #{id}",
     "details": "Puzzle #{id} · puntuación {rating} · {plays, plural, one {# intento} other {# intentos}}",
     "train": "Entrenar",
     "ratingSummary": "{games, plural, one {# puzzle · {rate}% resueltos} other {# puzzles · {rate}% resueltos}}",

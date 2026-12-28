@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { isForcedMate } from '@ligungi/bot';
-import { applyMove, hasLegalMove, isMarshalAttacked, legalMoves, moveToString, opposite } from '@ligungi/engine';
+import { applyMove, hasLegalMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import { PUZZLES } from '../src/puzzle-data.ts';
-import { puzzleInfo, puzzlePositions } from '../src/puzzles.ts';
+import { puzzleInfo, puzzlePositions, type MateWins } from '../src/puzzles.ts';
 
 describe('puzzles', () => {
   it('has unique puzzles of both kinds', () => {
@@ -43,28 +42,29 @@ describe('puzzles', () => {
     // Replays every stored line with full move generation, which takes a while with hundreds of puzzles.
   }, 120_000);
 
-  // The pages take the listed quiet moves without searching, so each one must really be a quiet move that keeps the mate.
-  it('lists quiet moves only where they fit, and proves the Intro ones', () => {
-    const listed = PUZZLES.filter((puzzle) => puzzle.quiet);
+  // The pages take the listed moves without searching, so each must be a legal move whose answer leaves a win.
+  it('lists the other winning moves of the mates with an answer to each, down to the last move', () => {
+    const wins = (position: Position) => legalMoves(position).some((move) => !hasLegalMove(applyMove(position, move)));
+    const check = (id: string, position: Position, list: MateWins, left: number) => {
+      const legal = new Map(legalMoves(position).map((move) => [moveToString(move), move]));
+      expect(Object.keys(list).length, id).toBeGreaterThan(0);
+      for (const [text, { reply, wins: deeper }] of Object.entries(list)) {
+        expect(legal.has(text), `${id} ${text}`).toBe(true);
+        const next = applyMove(position, legal.get(text)!);
+        const answer = legalMoves(next).find((move) => moveToString(move) === reply);
+        expect(answer, `${id} ${text} ${reply}`).toBeDefined();
+        const after = applyMove(next, answer!);
+        expect(deeper !== undefined, `${id} ${text}`).toBe(left > 2);
+        if (deeper) check(`${id} ${text}`, after, deeper, left - 1);
+        else expect(wins(after), `${id} ${text} ${reply}`).toBe(true);
+      }
+    };
+    const listed = PUZZLES.filter((puzzle) => puzzle.wins);
     expect(listed.length).toBeGreaterThan(0);
     for (const puzzle of listed) {
-      const info = puzzleInfo(puzzle);
-      const positions = puzzlePositions(puzzle);
       expect(puzzle.kind, puzzle.id).toBe('mate');
-      expect(puzzle.quiet!.length, puzzle.id).toBeLessThan(info.moves);
-      expect(puzzle.quiet!.at(-1)!.length, puzzle.id).toBeGreaterThan(0);
-      puzzle.quiet!.forEach((moves, step) => {
-        const position = positions[step * 2]!;
-        for (const text of moves) {
-          const move = legalMoves(position).find((candidate) => moveToString(candidate) === text);
-          expect(move, `${puzzle.id} ${text}`).toBeDefined();
-          expect(text, puzzle.id).not.toBe(puzzle.line[step * 2]);
-          const next = applyMove(position, move!);
-          expect(isMarshalAttacked(next, opposite(info.color)), `${puzzle.id} ${text}`).toBe(false);
-          expect(hasLegalMove(next), `${puzzle.id} ${text}`).toBe(true);
-          if (info.mode === 'intro') expect(isForcedMate(next, info.moves - step - 1), `${puzzle.id} ${text}`).toBe(true);
-        }
-      });
+      expect(puzzle.wins![puzzle.line[0]!]?.reply, puzzle.id).toBe(puzzle.line[1]);
+      check(puzzle.id, parseFen(puzzle.fen), puzzle.wins!, puzzleInfo(puzzle).moves);
     }
   }, 120_000);
 

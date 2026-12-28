@@ -3575,6 +3575,8 @@
     "legend": "Laranja: vitória em dobro, depois de duas seguidas. Sublinhado: vitória com berserk (+1). Bolinha: verde jogando, azul na fila, cinza ausente.",
     "waitingBar": "Você está na fila. Sua próxima partida começa assim que houver alguém livre.",
     "pausedBar": "Você está pausado e não será pareado. Volte quando quiser.",
+    "unseenBar": "Você não está sendo pareado: sua conexão com a Arena caiu. Ela volta sozinha, ou você pode reconectar agora.",
+    "reconnect": "Reconectar",
     "playingBar": "Você está em uma partida.",
     "goToGame": "Ir para a partida",
     "notJoinedBar": "Entre para jogar nesta Arena.",

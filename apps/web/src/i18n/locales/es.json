@@ -3575,6 +3575,8 @@
     "legend": "Naranja: victoria doble, después de dos seguidas. Subrayado: victoria con berserk (+1). Punto: verde jugando, azul en la cola, gris ausente.",
     "waitingBar": "Estás en la cola. Tu próxima partida empieza en cuanto haya alguien libre.",
     "pausedBar": "Estás en pausa y no te emparejarán. Vuelve cuando quieras.",
+    "unseenBar": "No te están emparejando: se cayó tu conexión con la Arena. Vuelve sola, o puedes reconectar ahora.",
+    "reconnect": "Reconectar",
     "playingBar": "Estás jugando una partida.",
     "goToGame": "Ir a la partida",
     "notJoinedBar": "Entra para jugar en esta Arena.",

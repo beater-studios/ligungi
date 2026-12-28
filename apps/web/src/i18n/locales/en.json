@@ -3575,6 +3575,8 @@
     "legend": "Orange: a doubled win, after two in a row. Underlined: a berserk win (+1). Dot: green playing, blue waiting, grey away.",
     "waitingBar": "You're waiting for a game. The next one starts as soon as someone is free.",
     "pausedBar": "You're paused and won't be paired. Come back whenever you like.",
+    "unseenBar": "You're not being paired: your connection to the Arena dropped. It comes back on its own, or you can reconnect now.",
+    "reconnect": "Reconnect",
     "playingBar": "You're in a game.",
     "goToGame": "Go to your game",
     "notJoinedBar": "Join to play in this Arena.",

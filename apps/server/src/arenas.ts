@@ -185,63 +185,116 @@ export interface PairingWait {
   readonly elsewhere: number;
 }
 
+interface Pairing {
+  readonly white: string;
+  readonly black: string;
+}
+
+type Couple = readonly [PairingCandidate, PairingCandidate];
+
+const justMet = (a: PairingCandidate, b: PairingCandidate): boolean => a.lastOpponent === b.id || b.lastOpponent === a.id;
+
 /**
- * The free players who wait for the next round, and why. `repeat`: the only free opponent is the one they just played
- * and someone else is still in the Arena (`elsewhere`), so they wait for them, up to `ARENA.repeatWaitSeconds` after
- * their rest. `closer`: someone still playing is closer to their score than every free opponent they could get, so they
- * wait for them, up to `ARENA.pairingWaitSeconds`. Both are counted from the end of the last game, which leaving the
- * page and coming back does not change.
+ * Pairs `pool`, best placed first, each with the nearest player in the standings they did not just play. Players left
+ * with only their last opponent swap with a pair already made when that frees both; those still left play each other
+ * again only if `mayRepeat`.
  */
-export const pairingWaits = (candidates: readonly PairingCandidate[], { now, playing, elsewhere }: PairingWait): Map<string, ArenaPairingWait> => {
-  const waits = new Map<string, ArenaPairingWait>();
-  for (const candidate of candidates) {
-    const since = candidate.freeSince + REST_MS;
-    const others = candidates.filter((other) => other !== candidate);
-    const eligible = others.filter((other) => other.id !== candidate.lastOpponent && other.lastOpponent !== candidate.id);
-    const gap = (score: number) => Math.abs(score - candidate.score);
-    const until = (seconds: number) => since + seconds * 1000;
-    if (eligible.length === 0) {
-      if (others.length > 0 && elsewhere > 0 && now < until(ARENA.repeatWaitSeconds))
-        waits.set(candidate.id, { reason: 'repeat', since, until: until(ARENA.repeatWaitSeconds) });
-    } else if (
-      playing.length > 0 &&
-      now < until(ARENA.pairingWaitSeconds) &&
-      Math.min(...playing.map(gap)) < Math.min(...eligible.map((other) => gap(other.score)))
-    ) {
-      waits.set(candidate.id, { reason: 'closer', since, until: until(ARENA.pairingWaitSeconds) });
+const coupleUp = (
+  pool: readonly PairingCandidate[],
+  mayRepeat: (a: PairingCandidate, b: PairingCandidate) => boolean,
+): { readonly couples: readonly Couple[]; readonly left: readonly PairingCandidate[]; readonly repeats: number } => {
+  const couples: Couple[] = [];
+  const take = (from: readonly PairingCandidate[], allowed: (a: PairingCandidate, b: PairingCandidate) => boolean): PairingCandidate[] => {
+    const rest = [...from];
+    const left: PairingCandidate[] = [];
+    while (rest.length) {
+      const first = rest.shift()!;
+      const index = rest.findIndex((other) => allowed(first, other));
+      if (index < 0) left.push(first);
+      else couples.push([first, rest.splice(index, 1)[0]!]);
     }
-  }
-  return waits;
+    return left;
+  };
+  let left = take(pool, (a, b) => !justMet(a, b));
+  const swap = (x: PairingCandidate, y: PairingCandidate): boolean => {
+    // From the bottom of the standings, so the best placed keep their pairs.
+    for (let i = couples.length - 1; i >= 0; i--) {
+      const [p, q] = couples[i]!;
+      for (const [forX, forY] of [
+        [p, q],
+        [q, p],
+      ] as const) {
+        if (justMet(x, forX) || justMet(y, forY)) continue;
+        couples.splice(i, 1, [x, forX], [y, forY]);
+        return true;
+      }
+    }
+    return false;
+  };
+  while (left.length >= 2 && swap(left[0]!, left[1]!)) left = left.slice(2);
+  const fresh = couples.length;
+  left = take(left, mayRepeat);
+  return { couples, left, repeats: couples.length - fresh };
 };
 
 /**
- * Pairs the free players: the best placed first, each with the nearest player in the standings that is not the one
- * they just played (falling back to the nearest when no other is free). A player whose closest opponent in score is
- * finishing a game, or whose only free opponent is the one they just played, waits a little (`pairingWaits`). With an
- * odd number, the one who has been free the shortest time waits for the next round, so nobody is left out round after
- * round.
+ * One pairing round: the games to start, and the free players who wait for the next one, with why. A player waits for
+ * someone still playing who is closer to their score than every free opponent they could get (`closer`), up to
+ * `ARENA.pairingWaitSeconds` after their rest. The others are paired by the standings (`coupleUp`). The same two meet
+ * twice in a row only when nobody else is in the Arena, or once both waited `ARENA.repeatWaitSeconds` (`repeat`). With
+ * an odd number, the one free the shortest time sits out, so nobody is left out round after round, unless that would
+ * leave two who just met with only each other: then the next one free the shortest does. The waits are counted from the
+ * end of the last game, which leaving the page and coming back does not change.
  */
-export const pairCandidates = (
+export const pairRound = (
   candidates: readonly PairingCandidate[],
   random: () => number,
-  wait: PairingWait = { now: 0, playing: [], elsewhere: 0 },
-): Array<{ readonly white: string; readonly black: string }> => {
-  const waits = pairingWaits(candidates, wait);
-  let pool = candidates.filter((candidate) => !waits.has(candidate.id)).sort((a, b) => b.score - a.score || b.rating - a.rating || a.id.localeCompare(b.id));
-  if (pool.length % 2 === 1) {
-    const latest = pool.reduce((last, c) => (c.freeSince > last.freeSince ? c : last));
-    pool = pool.filter((c) => c !== latest);
+  { now, playing, elsewhere }: PairingWait = { now: 0, playing: [], elsewhere: 0 },
+): { readonly pairs: readonly Pairing[]; readonly waits: ReadonlyMap<string, ArenaPairingWait> } => {
+  const waits = new Map<string, ArenaPairingWait>();
+  const since = (candidate: PairingCandidate) => candidate.freeSince + REST_MS;
+  const until = (candidate: PairingCandidate, seconds: number) => since(candidate) + seconds * 1000;
+  const eligible = (candidate: PairingCandidate) => candidates.filter((other) => other !== candidate && !justMet(candidate, other));
+
+  for (const candidate of candidates) {
+    const gap = (score: number) => Math.abs(score - candidate.score);
+    const free = eligible(candidate).map((other) => gap(other.score));
+    if (free.length > 0 && playing.length > 0 && now < until(candidate, ARENA.pairingWaitSeconds) && Math.min(...playing.map(gap)) < Math.min(...free)) {
+      waits.set(candidate.id, { reason: 'closer', since: since(candidate), until: until(candidate, ARENA.pairingWaitSeconds) });
+    }
   }
-  const pairs: Array<{ white: string; black: string }> = [];
-  while (pool.length >= 2) {
-    const first = pool.shift()!;
-    let index = pool.findIndex((other) => other.id !== first.lastOpponent && other.lastOpponent !== first.id);
-    if (index < 0) index = 0;
-    const second = pool.splice(index, 1)[0]!;
+
+  const alone = candidates.length === 2 && elsewhere === 0;
+  const waited = (candidate: PairingCandidate) => now >= until(candidate, ARENA.repeatWaitSeconds);
+  const mayRepeat = (a: PairingCandidate, b: PairingCandidate) => alone || (waited(a) && waited(b));
+  const pool = candidates.filter((candidate) => !waits.has(candidate.id)).sort((a, b) => b.score - a.score || b.rating - a.rating || a.id.localeCompare(b.id));
+
+  let round = coupleUp(pool.length % 2 === 0 ? pool : [], mayRepeat);
+  let benched: PairingCandidate | null = null;
+  // Free the shortest first and, between two who just played each other, the lower placed.
+  const bench = pool.length % 2 === 1 ? pool.toReversed().sort((a, b) => b.freeSince - a.freeSince) : [];
+  for (const candidate of bench) {
+    const tried = coupleUp(
+      pool.filter((other) => other !== candidate),
+      mayRepeat,
+    );
+    if (benched && (tried.left.length - round.left.length || tried.repeats - round.repeats) >= 0) continue;
+    benched = candidate;
+    round = tried;
+    if (tried.left.length === 0 && tried.repeats === 0) break;
+  }
+
+  const unpaired = benched && (benched !== bench[0] || eligible(benched).length === 0) ? [...round.left, benched] : round.left;
+  for (const candidate of unpaired) {
+    if (candidates.length > 1 && !waited(candidate))
+      waits.set(candidate.id, { reason: 'repeat', since: since(candidate), until: until(candidate, ARENA.repeatWaitSeconds) });
+  }
+
+  const pairs = round.couples.map(([first, second]) => {
     const firstWhite = first.colorBalance < second.colorBalance || (first.colorBalance === second.colorBalance && random() < 0.5);
-    pairs.push(firstWhite ? { white: first.id, black: second.id } : { white: second.id, black: first.id });
-  }
-  return pairs;
+    return firstWhite ? { white: first.id, black: second.id } : { white: second.id, black: first.id };
+  });
+  return { pairs, waits };
 };
 
 /** What the standings compare after the points. */
@@ -335,7 +388,7 @@ export class Arenas {
   /** What `engineRest` last said, to tell a change. */
   #rest: EngineRest | null = null;
   /** Per Arena, the free players the last pairing round kept waiting, and why, for their page to show. */
-  readonly #waits = new Map<string, Map<string, ArenaPairingWait>>();
+  readonly #waits = new Map<string, ReadonlyMap<string, ArenaPairingWait>>();
   /** Per Arena, when each player was last seen on its page (or their game's), by the pairing rounds. */
   readonly #seen = new Map<string, Map<string, number>>();
 
@@ -818,8 +871,7 @@ export class Arenas {
         freeSince,
       });
     }
-    const pairs = pairCandidates(candidates, this.#options.random, { now, playing, elsewhere });
-    const waits = pairingWaits(candidates, { now, playing, elsewhere });
+    const { pairs, waits } = pairRound(candidates, this.#options.random, { now, playing, elsewhere });
     const waitsChanged = JSON.stringify([...waits]) !== JSON.stringify([...(this.#waits.get(row.id) ?? [])]);
     this.#waits.set(row.id, waits);
     for (const pair of pairs) {

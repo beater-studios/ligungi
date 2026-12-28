@@ -4,6 +4,14 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- The Arena page tells you when you're not being paired because your connection dropped, with a button to reconnect. Before, it could go on saying you were waiting for a game.
+
+### Fixed
+
+- The Arena no longer pairs you with the opponent you just played while other players are free or about to be. It could happen when the other free players were left out of that round, and the same two met several times in a row.
+
 ## [0.28.0] - 2026-12-28
 
 ### Added

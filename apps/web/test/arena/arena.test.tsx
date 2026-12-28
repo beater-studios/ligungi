@@ -6,6 +6,7 @@ import type { ArenaList, ArenaStanding, ArenaView } from '@ligungi/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, user } from '../support/fixtures.ts';
+import { socket } from '../../src/core/socket.ts';
 import { ENGLISH, playerName, refName } from '../../src/i18n/index.ts';
 
 beforeEach(resetSite);
@@ -190,6 +191,58 @@ describe('the Weekly Arena', () => {
     await settle();
     expect(find('.ligungi-arena__bar').textContent).toContain("You're waiting for a game.");
     expect(document.querySelector('.ligungi-arena__wait')).toBeNull();
+  });
+
+  it('tells a player whose connection dropped that they are not being paired, and reconnects', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      const now = Date.now();
+      const running = (state: ArenaStanding['state']) =>
+        arena({
+          status: 'started',
+          startedAt: now - 600_000,
+          endsAt: now + 6_000_000,
+          players: 2,
+          standings: [standing(1, ALICE, 4, { state }), standing(2, BOB, 0)],
+          you: { joined: true, paused: false, game: null, wait: null },
+        });
+      const pass = async (ms: number) => {
+        vi.advanceTimersByTime(ms);
+        await settle();
+      };
+      const bar = () => find('.ligungi-arena__bar').textContent;
+      server.get('/api/arena/:id', running('waiting'));
+      await openSite('/arena/arena001', { account: ALICE });
+      await pass(10_000);
+      expect(bar()).toContain("You're waiting for a game.");
+
+      // The server no longer sees the player: a moment is no news, longer is.
+      server.push({ t: 'arena', arena: running('away') });
+      await settle();
+      await pass(2000);
+      expect(bar()).toContain("You're waiting for a game.");
+      await pass(4000);
+      expect(bar()).toContain("You're not being paired");
+      expect(find('.ligungi-arena__bar').getAttribute('role')).toBe('status');
+
+      const { connection } = socket;
+      await click(button('Reconnect'));
+      expect(socket.connection).toBe(connection + 1);
+      server.push({ t: 'arena', arena: running('waiting') });
+      await settle();
+      expect(bar()).toContain("You're waiting for a game.");
+
+      // A dropped connection leaves the last view, which still says the player is waiting.
+      socket.status.set('closed');
+      await settle();
+      await pass(6000);
+      expect(bar()).toContain("You're not being paired");
+      socket.status.set('open');
+      await settle();
+      expect(bar()).toContain("You're waiting for a game.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('names the holiday Arenas and says what they give, on the page, the home page and the stream', async () => {

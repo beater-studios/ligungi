@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { KEEP_PAST_DAILY_DAYS } from './daily-history.ts';
 
 export type Db = DatabaseSync;
 
@@ -804,6 +805,7 @@ const MIGRATIONS = [
   `
   alter table puzzle_attempts add column solved_at integer;
   `,
+  KEEP_PAST_DAILY_DAYS,
 ];
 
 export const openDatabase = (path: string): Db => {

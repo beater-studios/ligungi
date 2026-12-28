@@ -177,6 +177,9 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
   const [progress, setProgress] = useState<ReviewProgress | null>(null);
   const [failure, setFailure] = useState<FailureReason | null>(null);
   const runs = useRef(0);
+  // The rule as it stands now, for a review that goes on while a game starts or moves on.
+  const blockedNow = useRef(evaluation.review.blocked);
+  blockedNow.current = evaluation.review.blocked;
 
   // What this browser kept of the game, read again whenever the game or the model changes.
   useEffect(() => {
@@ -202,8 +205,9 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     const over = outcome !== null;
     const judged = reviewable(positions, over);
     const value: (ReviewPoint | null)[] = points?.key === key ? [...points.value] : positions.map(() => null);
-    const keep = (done: boolean) => {
-      save({ v: STORED_VERSION, key, model, points: pack(value), done });
+    /** `later`: something was left out that another review can add, so it is not kept as finished. */
+    const keep = (done: boolean, later = false) => {
+      save({ v: STORED_VERSION, key, model, points: pack(value), done: done && !later });
       setPoints({ key, value: [...value], done });
     };
     /** Judges a position with one search, and says which move Komugi chooses there. */
@@ -228,9 +232,13 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
       if (legalMoves(position).length === 1) return { ...point, settled: 'forced' };
       return (await proveMate(position, ended.signal)) ? { chances: wonFor(position.turn), playouts: point.playouts, settled: 'mate' } : point;
     };
-    /** The position after Komugi's move from position `index`, judged as the one after the move played was. */
-    const lookAfterBest = async (index: number, best: string): Promise<Judged | 'stopped' | KomugiFailure> => {
+    /**
+     * The position after Komugi's move from position `index`, judged as the one after the move played was; `null` when
+     * fair play leaves it out: the game reviewed may be free while this other line comes near a game in progress.
+     */
+    const lookAfterBest = async (index: number, best: string): Promise<Judged | 'stopped' | KomugiFailure | null> => {
       const game = afterBest(start, moves, index, best);
+      if (blockedNow.current(game.positions)) return null;
       if (game.outcome) return { chances: resultOf(game.outcome), playouts: 0, settled: 'over' };
       const seen = await look({ position: game.position, start, moves: game.moves });
       if (typeof seen === 'string' || 'code' in seen) return seen;
@@ -252,6 +260,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
       }
       return 'done';
     };
+    let leftOut = false;
     void (async () => {
       const unseen = judged.flatMap((yes, index) => (yes && !searched(value[index], reviewPlayouts(positions[index]!)) ? [index] : []));
       let result = await each('look', unseen, (index) => look({ position: positions[index]!, start, moves: moves.slice(0, index) }));
@@ -259,11 +268,15 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
         result = await each('compare', toCompare({ positions, moves, points: value, outcome }), async (index) => {
           const point = value[index]!;
           const alternative = await lookAfterBest(index, point.best!);
+          if (!alternative) {
+            leftOut = true;
+            return point;
+          }
           return typeof alternative === 'string' || 'code' in alternative ? alternative : { ...point, alternative };
         });
       }
       if (!live()) return;
-      if (result === 'done') keep(true);
+      if (result === 'done') keep(true, leftOut);
       else if (typeof result === 'object') setFailure(failureReason(result));
       setRunning(false);
       setProgress(null);

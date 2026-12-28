@@ -13,7 +13,7 @@ import { PuzzleVoteButtons } from '../puzzles/PuzzleVoteButtons.tsx';
 import { RankingInvite } from '../puzzles/RankingInvite.tsx';
 import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
-import { addLocalDailyDay, utcToday } from '../puzzles/dailyDays.ts';
+import { addLocalDailyDay, dailyDayOf, utcToday } from '../puzzles/dailyDays.ts';
 import { lastRefusal, sendDailySolved, sendTry, type TryOutcome } from '../puzzles/pendingTries.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
 import { puzzleGoal, puzzleTask } from '../puzzles/puzzleGoal.ts';
@@ -233,14 +233,23 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   };
 
   /**
-   * Today's puzzle of the day counts for the streak however many tries it took, opened by its own address too; a look at
-   * the solution does not.
+   * Today's puzzle of the day counts for the streak however many tries it took; a look at the solution does not. Opened
+   * by its own address too: the server keeps the day of an account with the win itself, and a guest's browser needs to
+   * know which day the puzzle is of, which may still be on its way.
    */
   const solvedDaily = (moves: readonly string[]) => {
-    const day = daily ? dailyPuzzle?.day : view?.daily;
-    if (!current || !day || day !== utcToday()) return;
-    if (!user) return addLocalDailyDay(day);
-    void sendDailySolved(user.id, current.puzzle.id, moves, day);
+    if (!current) return;
+    const { id: puzzleId } = current.puzzle;
+    const today = utcToday();
+    if (daily) {
+      if (dailyPuzzle?.id !== puzzleId || dailyPuzzle.day !== today) return;
+      if (user) void sendDailySolved(user.id, puzzleId, moves, today);
+      else addLocalDailyDay(today);
+    } else if (!user) {
+      void (view ? Promise.resolve(view.daily) : dailyDayOf(puzzleId)).then((day) => {
+        if (day === today) addLocalDailyDay(today);
+      });
+    }
   };
 
   if (!entries || !current) {

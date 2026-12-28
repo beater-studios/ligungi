@@ -38,13 +38,18 @@ vi.mock('../../src/komugi/analyst.ts', async (importOriginal) => ({
 }));
 
 /** How many times the fair play rule went over the game's positions. */
-const fairPlay = vi.hoisted(() => ({ checks: 0 }));
+const fairPlay = vi.hoisted(() => ({
+  checks: 0,
+  /** A position near a game in progress, which the test's rule keeps out. */
+  near: null as string | null,
+}));
 vi.mock('../../src/game/fairPlay.ts', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../src/game/fairPlay.ts')>();
   return {
     ...original,
     evaluationBlocked: (...args: Parameters<typeof original.evaluationBlocked>) => {
       fairPlay.checks++;
+      if (fairPlay.near !== null && args[0].some((position) => toFen(position) === fairPlay.near)) return 'near';
       return original.evaluationBlocked(...args);
     },
   };
@@ -61,6 +66,7 @@ const {
   calibratedScore,
   endedEarly,
   markCounts,
+  markOf,
   nextMarked,
   reviewable,
   reviewMarks,
@@ -73,6 +79,7 @@ const {
 beforeEach(async () => {
   Object.assign(komugi, { assets: { ortAssets: {}, cardUrl: '/komugi/card-1.json' }, asked: [], stops: 0 });
   fairPlay.checks = 0;
+  fairPlay.near = null;
   localStorage.clear();
   await resetSite();
 });
@@ -166,6 +173,15 @@ describe("Komugi's review of a game", () => {
     expect(calibratedScore(0.97) - calibratedScore(0.94)).toBeGreaterThan(0.05);
     expect(from(0.97, 0.94).get(PLAY)).toBeUndefined();
     expect(from(0.97, 0.6).get(PLAY)).toBe('blunder');
+    // Exactly 5 points count, though 0.95 - 0.9 comes out a little less.
+    expect(from(0.95, 0.9).get(PLAY)).toBe('inaccuracy');
+    expect(from(0.95, 0.901).get(PLAY)).toBeUndefined();
+    expect(markOf(0.95 - 0.9)).toBe('inaccuracy');
+    // For Black too.
+    const black = POINTS.map((one, index) =>
+      index === PLAY + 1 ? { ...raw(0.05), best: 'other', alternative: raw(0.05) } : index === PLAY + 2 ? raw(1 - 0.9) : one,
+    );
+    expect(marksOf(black).get(PLAY + 1)).toBe('inaccuracy');
   });
 
   it('marks nothing from a first guess that could not be settled', () => {
@@ -333,6 +349,22 @@ describe('The review on the analysis board', () => {
     await open(true);
     expect(find('.ligungi-review__summary').textContent).toContain('1 blunder');
     expect(komugi.asked.slice(searches).some(reviewing)).toBe(false);
+  });
+
+  it("leaves out a line of Komugi's that comes near a game in progress, and judges the rest", async () => {
+    fairPlay.near = toFen(applyMove(POSITIONS[PLAY]!, OTHER(PLAY)));
+    await open(true);
+    await click(reviewButton());
+    await wait(0);
+    const { seen, compared } = await pass((index) => (index >= PLAY ? SCORES[index - PLAY]! : 0.5));
+    expect(seen.filter((index) => index >= PLAY)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
+    expect(compared).toEqual([PLAY + 2, PLAY + 3]);
+    expect(komugi.asked.some((search) => toFen(search.input.position) === fairPlay.near)).toBe(false);
+    const summary = find('.ligungi-review__summary').textContent;
+    expect(summary).toContain('1 blunder');
+    expect(summary).not.toContain('1 mistake');
+    // Not kept as finished: once that game is over, the review can go on and compare the move left out.
+    expect(JSON.parse(localStorage.getItem('ligungi.komugiReviews')!)[0].done).toBe(false);
   });
 
   it('starts over a review kept by an older version, which valued positions otherwise', async () => {

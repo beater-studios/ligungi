@@ -22,7 +22,7 @@ import {
 import { solvesPuzzle } from '@ligungi/content';
 import type { Db } from './db.ts';
 import { replayRow, type GameRow } from './game-history.ts';
-import { puzzleEntry, wasDaily, type PuzzleStore } from './puzzles.ts';
+import { puzzleEntry, type PuzzleStore } from './puzzles.ts';
 import type { Users } from './users.ts';
 
 /**
@@ -130,27 +130,15 @@ export class Holidays {
     }
   }
 
-  /**
-   * The days on which the player solved the puzzle of the day, that day. The ones kept were checked when solved;
-   * `puzzle_attempts` adds the first tries won before that, by the puzzle drawn at the time.
-   */
+  /** How many days of the holidays the player solved the puzzle of the day, that day. */
   #dailySolved(userId: string): number {
-    const at = (sql: string, ...bounds: number[]) => this.#db.prepare(sql).all(userId, ...bounds) as Array<{ puzzle_id: string; at: number }>;
-    const days = new Set(
-      at(
-        `select puzzle_id, solved_at as at from holiday_puzzles where user_id = ?1 and kind = 'daily'
-         union select puzzle_id, solved_at from daily_puzzle_days where user_id = ?1 and solved_at >= ?2 and solved_at < ?3`,
-        HOLIDAYS.from,
-        HOLIDAYS.to,
-      ).map((row) => dayOf(row.at)),
-    );
-    for (const row of at(
-      'select puzzle_id, created_at as at from puzzle_attempts where user_id = ? and win = 1 and created_at >= ? and created_at < ?',
-      HOLIDAYS.from,
-      HOLIDAYS.to,
-    ))
-      if (wasDaily(dayOf(row.at), row.puzzle_id)) days.add(dayOf(row.at));
-    return days.size;
+    const rows = this.#db
+      .prepare(
+        `select solved_at as at from holiday_puzzles where user_id = ?1 and kind = 'daily'
+         union select solved_at from daily_puzzle_days where user_id = ?1 and solved_at >= ?2 and solved_at < ?3`,
+      )
+      .all(userId, HOLIDAYS.from, HOLIDAYS.to) as Array<{ at: number }>;
+    return new Set(rows.map((row) => dayOf(row.at))).size;
   }
 
   /** The Christmas puzzles the player solved since each one opened. */

@@ -110,8 +110,11 @@ export const reviewScores = (points: ReviewPoints, outcome: Outcome | null): rea
 export const reviewable = (positions: readonly Position[], over: boolean): readonly boolean[] =>
   positions.map((position, index) => !(over && index === positions.length - 1) && komugiCanStart(position));
 
+/** Whether a loss reaches a mark, a loss of exactly that much included: 0.95 - 0.9 comes out a little under 0.05. */
+const reaches = (loss: number, mark: Mark): boolean => loss >= MARK_FROM[mark] - 1e-9;
+
 export const markOf = (loss: number): Mark | null =>
-  loss >= MARK_FROM.blunder ? 'blunder' : loss >= MARK_FROM.mistake ? 'mistake' : loss >= MARK_FROM.inaccuracy ? 'inaccuracy' : null;
+  reaches(loss, 'blunder') ? 'blunder' : reaches(loss, 'mistake') ? 'mistake' : reaches(loss, 'inaccuracy') ? 'inaccuracy' : null;
 
 /**
  * The mark of a move that left `after` instead of `before`, both White's expected score as Komugi says it. Near a
@@ -119,7 +122,7 @@ export const markOf = (loss: number): Mark | null =>
  */
 const markFor = (side: Color, before: number, after: number): Mark | null => {
   const sign = side === 'white' ? 1 : -1;
-  if (sign * (before - after) < MARK_FROM.inaccuracy) return null;
+  if (!reaches(sign * (before - after), 'inaccuracy')) return null;
   return markOf(sign * (calibratedScore(before) - calibratedScore(after)));
 };
 

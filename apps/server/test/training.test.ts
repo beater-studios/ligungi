@@ -15,7 +15,8 @@ import {
 } from '@ligungi/protocol';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import { PAST_DAILY_PUZZLES } from '../src/daily-history.ts';
+import { KEEP_PAST_DAILY_DAYS, PAST_DAILY_PUZZLES } from '../src/daily-history.ts';
+import { PuzzleStore } from '../src/puzzles.ts';
 import { signup, solutionOf, solvePuzzle, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -310,7 +311,7 @@ describe('puzzle of the day', () => {
     expect(server.app.db.prepare('select day, puzzle_id from daily_puzzle_days').all()).toEqual([{ day: '2027-02-01', puzzle_id: id }]);
   });
 
-  it('counts a first try won before the days were kept, by the puzzle drawn at the time', async () => {
+  it('keeps the first tries won before the days were kept, by the puzzle drawn at the time', async () => {
     server = await startServer({ now: () => Date.parse('2026-12-29T12:00:00Z') });
     const a = client();
     await signup(a, 'Gon');
@@ -319,7 +320,36 @@ describe('puzzle of the day', () => {
     insert.run(user, PAST_DAILY_PUZZLES['2026-12-01']![0]!, 1, Date.parse('2026-12-01T09:00:00Z'));
     insert.run(user, PAST_DAILY_PUZZLES['2026-12-02']![0]!, 0, Date.parse('2026-12-02T09:00:00Z'));
     insert.run(user, PAST_DAILY_PUZZLES['2026-12-05']![0]!, 1, Date.parse('2026-12-06T09:00:00Z'));
-    expect((await a.request<{ puzzles: { dailyDays: string[] } }>('GET', '/api/account/export')).data.puzzles.dailyDays).toEqual(['2026-12-01']);
+    // December 14 had two puzzles, one before that day's release and one after it.
+    insert.run(user, PAST_DAILY_PUZZLES['2026-12-14']![1]!, 1, Date.parse('2026-12-14T23:30:00Z'));
+    server.app.db.exec(KEEP_PAST_DAILY_DAYS);
+    expect((await a.request<{ puzzles: { dailyDays: string[] } }>('GET', '/api/account/export')).data.puzzles.dailyDays).toEqual(['2026-12-01', '2026-12-14']);
+  });
+
+  it("keeps the day of a win after a lost first try, sent as any puzzle's", async () => {
+    const clock = { now: Date.parse('2027-02-01T12:00:00Z') };
+    server = await startServer({ now: () => clock.now });
+    const a = client();
+    await signup(a, 'Gon');
+    const { id } = (await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data;
+    await a.request('POST', `/api/puzzles/${id}/attempt`, { win: false });
+    const days = async () => (await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data.mine;
+    expect(await days()).toMatchObject({ streak: 0 });
+    await a.request('POST', `/api/puzzles/${id}/attempt`, { win: true, moves: solutionOf(PUZZLES.find((entry) => entry.id === id)!) });
+    expect(await days()).toMatchObject({ streak: 1, recent: ['2027-02-01'] });
+  });
+
+  it('keeps the day it checked when midnight comes meanwhile', async () => {
+    server = await startServer();
+    const a = client();
+    await signup(a, 'Gon');
+    const { id: user } = server.app.db.prepare('select id from users').get() as { id: string };
+    let now = Date.parse('2027-02-01T23:59:59.999Z');
+    const store = new PuzzleStore(server.app.db, () => now++);
+    const { id } = store.daily('2027-02-01');
+    now = Date.parse('2027-02-01T23:59:59.999Z');
+    expect(store.solveDaily(user, id, solutionOf(PUZZLES.find((entry) => entry.id === id)!))).toBe(true);
+    expect(store.dailySolvedDays(user)).toEqual(['2027-02-01']);
   });
 
   it('refuses a body that is not an object, here and on every route', async () => {

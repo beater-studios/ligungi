@@ -547,6 +547,14 @@ describe('a puzzle', () => {
     await solveAfterWrongTry();
     expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([today]);
 
+    // Also when it is solved before the page knows which day it is of: the page asks again.
+    await resetSite();
+    let asked = 0;
+    server.get('/api/puzzles/:id', (_, { id = '' }) => (asked++ < 2 ? failure(503, 'internal') : { ...view(id), daily: today }));
+    await openSite(`/puzzles/${MATE_IN_1.id}`);
+    await solveAfterWrongTry();
+    await vi.waitFor(() => expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([today]));
+
     // A look at the solution does not count, even when the puzzle is played again after it.
     await resetSite();
     server.get('/api/puzzles/daily', daily).get('/api/puzzles/:id', (_, { id = '' }) => view(id));

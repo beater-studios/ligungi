@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DAILY_PUZZLE_WEEK, dailyStreak, dailyWeek, type DailyPuzzleDays } from '@ligungi/protocol';
+import { DAILY_PUZZLE_WEEK, dailyStreak, dailyWeek, type DailyPuzzleDays, type PuzzleView } from '@ligungi/protocol';
+import { api } from '../core/api.ts';
 import { localJson } from '../syncedProgress.ts';
 
 const store = localJson('ligungi.dailyPuzzleDays');
@@ -9,6 +10,22 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Today, in UTC, as the puzzle of the day counts days. */
 export const utcToday = (): string => new Date().toISOString().slice(0, 10);
+
+/** The waits before each try at asking the server which day a puzzle is of. */
+const ASK_AFTER_MS = [0, 5_000, 30_000];
+
+/** Today when the puzzle is the puzzle of the day; `null` when it is not, or when the server cannot be reached. */
+export const dailyDayOf = async (puzzle: string): Promise<string | null> => {
+  for (const wait of ASK_AFTER_MS) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      return (await api.get<PuzzleView>(`/api/puzzles/${puzzle}`)).daily;
+    } catch {
+      // Asked again below.
+    }
+  }
+  return null;
+};
 
 const read = (): string[] => {
   const value = store.read();

@@ -128,11 +128,15 @@ export const readJson = (req: IncomingMessage): Promise<unknown> =>
     });
     req.on('end', () => {
       if (chunks.length === 0) return resolvePromise({});
+      let body: unknown;
       try {
-        resolvePromise(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       } catch {
-        reject(new HttpError('invalidJson'));
+        return reject(new HttpError('invalidJson'));
       }
+      // Every route reads the fields of an object, which `null` would make throw.
+      if (typeof body !== 'object' || body === null) return reject(new HttpError('invalidJson'));
+      resolvePromise(body);
     });
     req.on('error', reject);
   });

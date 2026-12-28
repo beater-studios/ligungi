@@ -148,7 +148,14 @@ const answer = async () => {
       ? [root(played, own(0.6), 200), root(played + 1000, own(0.55), 60), root(played + 2000, own(0.5), 40)]
       : [root(played + 1000, own(0.6), 200), root(played + 2000, own(0.55), 60), root(played + 3000, own(0.52), 40), root(played, own(0.5), 30)];
   await act(async () => {
-    job.update({ chances: { white: 0.5, draw: 0, black: 0.5 }, playouts: COMPARE_PLAYOUTS, line: [], best: [], roots });
+    job.update({
+      chances: { white: 0.5, draw: 0, black: 0.5 },
+      value: { white: 0.5, draw: 0, black: 0.5 },
+      playouts: COMPARE_PLAYOUTS,
+      line: [],
+      best: [],
+      roots,
+    });
     job.settle('done');
   });
   await settle();
@@ -211,7 +218,7 @@ describe("the comparison of a player's moves with Komugi's", () => {
     expect(cells(0, 1)).toEqual(['alice', '1480', '0% (0 of 2)', '0% (0 of 2)', '10', '0%', '2 measured · 0 skipped']);
     expect(rows()[1]).toContain('Not compared yet.');
     const kept = JSON.parse(localStorage.getItem('ligungi.komugiCompare')!);
-    expect(kept).toMatchObject({ v: 1, model: '/komugi/card-1.json', games: [{ id: 'game0001', total: PLAN, done: false }] });
+    expect(kept).toMatchObject({ v: 2, model: '/komugi/card-1.json', games: [{ id: 'game0001', total: PLAN, done: false }] });
     expect(server.calls.filter((call) => call.method !== 'GET')).toEqual([]);
 
     // Taken up where it stopped, on to the end of the chosen games.
@@ -248,7 +255,7 @@ describe("the comparison of a player's moves with Komugi's", () => {
         return side === (game.color === 'white' ? 0 : 1) ? [ply, side, 1, 1, 0] : [ply, side, 0, 0, 0.1];
       }),
     }));
-    localStorage.setItem('ligungi.komugiCompare', JSON.stringify({ v: 1, model: '/komugi/card-1.json', games: done }));
+    localStorage.setItem('ligungi.komugiCompare', JSON.stringify({ v: 2, model: '/komugi/card-1.json', games: done }));
     fairPlay();
     await openSite('/@/bob', { account: MOD, moderator: true });
     expect(find('.ligungi-mod-komugi__totals th').textContent).toBe('The 5 games compared');
@@ -283,7 +290,7 @@ describe("the comparison of a player's moves with Komugi's", () => {
           games: [{ id: 'game0001', ratings: [1612, 1480], total: PLAN, done: false, checks: [[50, 0, 1, 1, 0]] }],
         }),
       );
-    kept(2);
+    kept(1);
     fairPlay(GAMES.slice(0, 1));
     games();
     await openSite('/@/bob', { account: MOD, moderator: true });
@@ -291,7 +298,7 @@ describe("the comparison of a player's moves with Komugi's", () => {
     expect(button('Compare with Komugi')).toBeDefined();
 
     await resetSite();
-    kept(1);
+    kept(2);
     komugi.assets = { ortAssets: {} as never, cardUrl: '/komugi/card-2.json' };
     fairPlay(GAMES.slice(0, 1));
     games();

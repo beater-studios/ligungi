@@ -13,12 +13,19 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Two new puzzles from games played on ligungi, suggested by a player: a mate in one and a material win.
 - Defense puzzles, asked for by a player: your opponent is about to mate, and only one or two moves stop it. They come from games played on ligungi and have their own theme on the puzzle page.
 
+### Changed
+
+- For moderators, Komugi's review of a game marks moves more fairly: a move that seems costly is compared with the one Komugi would play, each position with a search of its own, and small drops in a game already decided are no longer marked. Reviews kept in the browser start over.
+
 ### Fixed
 
 - The Arena no longer pairs you with the opponent you just played while other players are free or about to be. It could happen when the other free players were left out of that round, and the same two met several times in a row.
 - The premove notice beside the board writes the move in the notation you chose, and goes away when the game ends before the premove is played.
 - Once you have tried every puzzle, the ones you never solved come back, for no rating. Before, the page said there were none left with your filters, and the button to see every puzzle did nothing.
 - When the puzzles cannot be loaded, the page says so, with a button to try again, instead of saying there are none left.
+- The puzzle of the day on the home page changes when the day does and when you sign in or out, without reloading the page.
+- Today's puzzle also counts for your streak when you open it by its own link and solve it after a wrong try.
+- New puzzles no longer take away streak days from before the streak existed, and without an account a streak longer than 400 days is no longer cut.
 - During the holidays, buttons with only an outline, such as Play with a friend on the home page, are solid: the fireworks no longer show through them.
 
 ## [0.28.0] - 2026-12-28

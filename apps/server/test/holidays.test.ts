@@ -214,13 +214,15 @@ describe('the puzzles of the holidays', () => {
     await solve(ana, id);
     const { db } = server.app;
     const other = PUZZLES.find((puzzle) => puzzle.id !== id)!.id;
-    // The first try alone says it too, as long as it was that day's puzzle.
-    db.prepare('delete from holiday_puzzles').run();
+    // Either record of the day is enough, whatever puzzle that day would have now.
+    db.prepare('update holiday_puzzles set puzzle_id = ?').run(other);
+    db.prepare('update daily_puzzle_days set puzzle_id = ?').run(other);
     expect(await done(ana, 'openedGift')).toBe(1);
-    db.prepare('update puzzle_attempts set puzzle_id = ?').run(other);
+    db.exec('delete from holiday_puzzles');
+    expect(await done(ana, 'openedGift')).toBe(1);
+    // A puzzle solved that day is not enough.
+    db.exec('delete from daily_puzzle_days');
     expect(await done(ana, 'openedGift')).toBe(0);
-    db.prepare(`insert into holiday_puzzles (user_id, kind, puzzle_id, solved_at) select user_id, 'daily', puzzle_id, created_at from puzzle_attempts`).run();
-    expect(await done(ana, 'openedGift')).toBe(1);
   });
 
   it('count the puzzle of the day on three different days', async () => {

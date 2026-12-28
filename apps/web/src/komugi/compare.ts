@@ -8,11 +8,9 @@
 // Komugi would play there, whether it is among its three best, and how much expected score it gives up against that
 // move, from the mover's side.
 //
-// Komugi's choice is the root move the engine ranks first (`rankRootMoves` in @komugi-ai/engine, the order of the
-// search's root moves): by the lower confidence bound of its value among the moves searched enough, else by visits,
-// which is how it picks the move it plays. The review on the `feat/review-estimator` branch values a position by the
-// same move (`value` in its `analyst.ts`, the first of `topMoves`), so the two can share `komugiChoice` once it is
-// merged; that branch drops the analyst's `roots`, which this report needs to find the move played.
+// Komugi's choice is the first of the analyst's root moves: the move it plays, as in the review of a game (`value` in
+// `analyst.ts`). The others follow in the engine's ranking (`rankRootMoves` in @komugi-ai/engine): by the lower
+// confidence bound of their value among the moves searched enough, else by visits.
 
 import { legalMoves, type Color, type Move, type Position } from '@ligungi/engine';
 import { whiteScore, type Chances, type RootValue } from './analyst.ts';
@@ -63,7 +61,7 @@ export type MoveCheck = { readonly ply: number; readonly side: Color } & ({ read
 /** What a search said of the position a move was played from. */
 export interface CompareSearch {
   readonly playouts: number;
-  /** The root moves, in the engine's own ranking. */
+  /** The root moves, Komugi's choice first. */
   readonly roots: readonly RootValue[];
 }
 

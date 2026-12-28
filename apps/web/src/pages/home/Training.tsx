@@ -4,8 +4,10 @@
 import { dailyWeek, type DailyPuzzle, type PuzzleRatingView } from '@ligungi/protocol';
 import { LESSON_STAGES } from '@ligungi/content';
 import { initialPosition } from '@ligungi/engine';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
+import { session } from '../../core/session.ts';
+import { useStore } from '../../core/store.ts';
 import { MiniBoard } from '../../components/MiniBoard.tsx';
 import { useT } from '../../i18n/index.ts';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
@@ -48,19 +50,56 @@ const EMPTY_BOARD = initialPosition('advanced');
 
 const MINUTE_MS = 60_000;
 
-/** The time left until the next puzzle of the day, which comes at midnight UTC. */
-const useUntilNextDay = (): number | null => {
-  const [left, setLeft] = useState<number | null>(null);
+/** The time now, checked twice a minute; `null` until the page runs, since it is prerendered. */
+const useNow = (): number | null => {
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    const update = () => {
-      const now = Date.now();
-      setLeft(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1) - now);
-    };
+    const update = () => setNow(Date.now());
     update();
     const timer = setInterval(update, MINUTE_MS / 2);
     return () => clearInterval(timer);
   }, []);
-  return left;
+  return now;
+};
+
+/** The time left until the next puzzle of the day, which comes at midnight UTC. */
+const untilNextDay = (now: number): number => {
+  const date = new Date(now);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - now;
+};
+
+/**
+ * The puzzle of the day with the player's days, asked again when the day changes and when someone signs in or out.
+ * `undefined` while it is on its way; `null` when it could not be loaded.
+ */
+const useDailyPuzzle = (now: number | null): DailyPuzzle | null | undefined => {
+  const { loaded, user } = useStore(session);
+  const [daily, setDaily] = useState<DailyPuzzle | null | undefined>(undefined);
+  // A minute late, for a clock a little ahead of the server's.
+  const day = now === null ? null : new Date(now - MINUTE_MS).toISOString().slice(0, 10);
+  const viewer = loaded ? (user?.id ?? null) : undefined;
+  const asked = useRef<{ readonly day: string; readonly viewer: string | null | undefined; readonly number: number } | null>(null);
+  useEffect(() => {
+    if (day === null) return;
+    const before = asked.current;
+    const number = before?.number ?? 0;
+    // The first request leaves before the page knows who is signed in, but the server knows: its answer is theirs.
+    const sameViewer = !before || before.viewer === undefined || before.viewer === viewer;
+    if (before && before.day === day && sameViewer) {
+      asked.current = { day, viewer, number };
+      return;
+    }
+    if (!sameViewer) setDaily(undefined);
+    asked.current = { day, viewer, number: number + 1 };
+    const answer = (value: DailyPuzzle | null) => {
+      if (asked.current?.number === number + 1) setDaily(value);
+    };
+    api
+      .get<DailyPuzzle>('/api/puzzles/daily')
+      .then(answer)
+      .catch(() => answer(null));
+  }, [day, viewer]);
+  return daily;
 };
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -71,15 +110,10 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
  */
 export const DailyPuzzleCard = () => {
   const t = useT();
-  // undefined while it is on its way; null when it could not be loaded, which hides the card rather than show an empty one.
-  const [daily, setDaily] = useState<DailyPuzzle | null | undefined>(undefined);
-  const left = useUntilNextDay();
-  useEffect(() => {
-    api
-      .get<DailyPuzzle>('/api/puzzles/daily')
-      .then(setDaily)
-      .catch(() => setDaily(null));
-  }, []);
+  const now = useNow();
+  const left = now === null ? null : untilNextDay(now);
+  const daily = useDailyPuzzle(now);
+  // Hidden rather than shown empty.
   if (daily === null) return null;
   const days = daily ? (daily.mine ?? localDailyDays(daily.day)) : null;
   const solved = !!daily && !!days?.recent.includes(daily.day);

@@ -36,7 +36,7 @@ export const DEFAULT_REPORT_GAMES = 5;
 /** Kept in the moderator's browser only, never sent anywhere. */
 const STORAGE = 'ligungi.komugiCompare';
 /** The method's version: a change in how moves are judged, or in what is kept, starts over. */
-const REPORT_VERSION = 1;
+const REPORT_VERSION = 2;
 /** Games kept, the latest compared first. */
 const KEPT = 100;
 

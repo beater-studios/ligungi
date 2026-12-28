@@ -253,7 +253,15 @@ export class PuzzleStore {
     const stats = this.#puzzleRating(id);
     const attempt = userId ? this.#attempt(userId, id) : null;
     if (userId && !attempt) this.#open(userId, id);
-    return { id, rating: Math.round(stats.rating), plays: stats.games, attempt, vote: userId ? this.#vote(userId, id) : null };
+    const today = dayOf(this.#now());
+    return {
+      id,
+      rating: Math.round(stats.rating),
+      plays: stats.games,
+      attempt,
+      vote: userId ? this.#vote(userId, id) : null,
+      daily: this.daily(today).id === id ? today : null,
+    };
   }
 
   /** The puzzles made from a player's games, the ones of their latest games first. */
@@ -291,6 +299,8 @@ export class PuzzleStore {
     if (moves && !solvesPuzzle(entry.puzzle, moves)) throw new HttpError('invalidPuzzle');
     const tried = this.#attempt(userId, id);
     if (tried) {
+      // Today's puzzle counts for the streak after any number of tries.
+      if (moves) this.#keepDaily(userId, id, this.#now());
       if (moves && !tried.win)
         this.#db.prepare('update puzzle_attempts set solved_at = ? where user_id = ? and puzzle_id = ? and solved_at is null').run(this.#now(), userId, id);
       return { ...uncounted, timed: true };
@@ -324,6 +334,7 @@ export class PuzzleStore {
       this.#db
         .prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, ?, ?, ?, ?)')
         .run(userId, id, win ? 1 : 0, Math.round(after.rating), change, this.#now());
+      if (win) this.#keepDaily(userId, id, this.#now());
       this.#db.exec('commit');
     } catch (error) {
       this.#db.exec('rollback');
@@ -447,7 +458,7 @@ export class PuzzleStore {
       'insert or ignore into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, null, null, ?)',
     );
     const now = this.#now();
-    for (const id of ids) insert.run(userId, id, now);
+    for (const id of ids) if (insert.run(userId, id, now).changes > 0) this.#keepDaily(userId, id, now);
   }
 
   solved(userId: string): string[] {
@@ -578,29 +589,15 @@ export class PuzzleStore {
     return { ...puzzle, rating: Math.round(stats.rating), plays: stats.games, mine: userId ? this.dailyDays(userId, today) : null };
   }
 
-  /**
-   * Every day the player solved the puzzle of the day, that day. Besides the days kept since the streak exists, the
-   * holidays kept some, and a first try won on a day's puzzle counts for that day.
-   */
+  /** Every day the player solved the puzzle of the day, that day. The holidays kept some of their own. */
   dailySolvedDays(userId: string): string[] {
-    const days = new Set(
-      (
-        this.#db
-          .prepare(
-            `select day from daily_puzzle_days where user_id = ?1 union select date(solved_at / 1000, 'unixepoch') from holiday_puzzles where user_id = ?1 and kind = 'daily'`,
-          )
-          .all(userId) as Array<{ day: string }>
-      ).map((row) => row.day),
-    );
-    const won = this.#db.prepare('select puzzle_id, created_at from puzzle_attempts where user_id = ? and win = 1').all(userId) as Array<{
-      puzzle_id: string;
-      created_at: number;
-    }>;
-    for (const row of won) {
-      const day = dayOf(row.created_at);
-      if (!days.has(day) && this.daily(day).id === row.puzzle_id) days.add(day);
-    }
-    return [...days].sort();
+    const rows = this.#db
+      .prepare(
+        `select day from daily_puzzle_days where user_id = ?1
+         union select date(solved_at / 1000, 'unixepoch') from holiday_puzzles where user_id = ?1 and kind = 'daily' order by 1`,
+      )
+      .all(userId) as Array<{ day: string }>;
+    return rows.map((row) => row.day);
   }
 
   dailyDays(userId: string, today: string = dayOf(this.#now())): DailyPuzzleDays {
@@ -617,12 +614,22 @@ export class PuzzleStore {
 
   /** Keeps today as solved when the moves solve today's puzzle, after any number of tries. */
   solveDaily(userId: string, id: string, moves: readonly string[]): boolean {
+    // One reading of the clock: midnight can come while the moves are checked.
     const now = this.#now();
-    const today = dayOf(now);
     const entry = PUZZLE_BY_ID.get(id);
-    if (!entry || this.daily(today).id !== id || !solvesPuzzle(entry.puzzle, moves)) return false;
-    this.#db.prepare('insert or ignore into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)').run(userId, today, id, now);
+    if (!entry || this.daily(dayOf(now)).id !== id || !solvesPuzzle(entry.puzzle, moves)) return false;
+    this.#keepDaily(userId, id, now);
     return true;
+  }
+
+  /**
+   * Keeps the day of `now` as solved when `id` is its puzzle. The day is written down as it happens because the collection
+   * changes between releases, and a past date would then draw another puzzle.
+   */
+  #keepDaily(userId: string, id: string, now: number): void {
+    const today = dayOf(now);
+    if (this.daily(today).id !== id) return;
+    this.#db.prepare('insert or ignore into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)').run(userId, today, id, now);
   }
 
   dashboard(userId: string): PuzzleDashboard {

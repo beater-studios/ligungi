@@ -18,6 +18,8 @@ import { click, find, findAll, openSite, pageText, resetSite, server, settle } f
 import { ALICE, BOB, gameSummary, me, player, tvGame, NO_LOOK } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { navigate } from '../../src/core/router.ts';
+import { logout } from '../../src/core/session.ts';
+import { addLocalDailyDay, localDailyDays } from '../../src/puzzles/dailyDays.ts';
 
 beforeEach(resetSite);
 afterEach(() => vi.useRealTimers());
@@ -303,5 +305,46 @@ describe('the puzzle of the day card', () => {
     for (const text of ['Solved', 'Your puzzle rating 1452 +9', 'See it again', '5 days in a row', 'best 9']) expect(card()).toContain(text);
     expect(card()).not.toContain('4 tries');
     expect(findAll('.ligungi-home__daily-week li.is-on.is-today')).toHaveLength(1);
+  });
+
+  it("asks once as the page opens, and again when the player signs out, without the account's days", async () => {
+    let answer = daily({ recent: [today], streak: 5, best: 9, attempt: null });
+    server.get('/api/puzzles/daily', () => answer).post('/api/logout', {});
+    await openSite('/', { account: ALICE });
+    await settle(10);
+    expect(card()).toContain('5 days in a row');
+    expect(server.callsTo('/api/puzzles/daily')).toHaveLength(1);
+    answer = daily(null);
+    await act(logout);
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/daily')).toHaveLength(2);
+    expect(card()).not.toContain('5 days in a row');
+    expect(card()).toContain('Solve');
+  });
+
+  it('asks again when the day changes', async () => {
+    let answer = daily({ recent: [today], streak: 1, best: 1, attempt: null });
+    server.get('/api/puzzles/daily', () => answer);
+    const tick = vi.spyOn(globalThis, 'setInterval');
+    await openSite('/', { account: ALICE });
+    await settle(10);
+    expect(card()).toContain('See it again');
+    const tomorrow = Date.now() + 86_400_000 + 60_000;
+    answer = { ...answer, day: new Date(tomorrow).toISOString().slice(0, 10) };
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(tomorrow);
+    await act(async () => {
+      for (const [update, ms] of tick.mock.calls) if (ms === 30_000) (update as () => void)();
+    });
+    await settle(10);
+    clock.mockRestore();
+    tick.mockRestore();
+    expect(card()).not.toContain('See it again');
+  });
+
+  it('keeps every day solved in the browser, for a streak of any length', () => {
+    const days = Array.from({ length: 450 }, (_, back) => new Date(Date.parse(`${today}T12:00:00Z`) - (450 - back) * 86_400_000).toISOString().slice(0, 10));
+    localStorage.setItem('ligungi.dailyPuzzleDays', JSON.stringify(days));
+    addLocalDailyDay(today);
+    expect(localDailyDays(today)).toMatchObject({ streak: 451, best: 451 });
   });
 });

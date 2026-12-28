@@ -18,6 +18,8 @@ export interface PuzzleView {
   readonly attempt: { readonly win: boolean } | null;
   /** What the viewer thought of it; `null` without a vote. How others voted is never sent. */
   readonly vote: PuzzleVote | null;
+  /** Today (`YYYY-MM-DD`, in UTC) when this is today's puzzle of the day, `null` otherwise. */
+  readonly daily: string | null;
 }
 
 /** A player's opinion of a puzzle they tried. */

@@ -160,8 +160,8 @@
   font-size: 0.9em;
 }
 
-// Correspondence draft: the placements planned on the opponent's turn, under the board.
-.ligungi-draft-queue {
+// The moves a player lined up on the opponent's turn, under the board.
+.ligungi-move-queue {
   display: flex;
   flex-direction: column;
   gap: 0.4em;

@@ -26,9 +26,9 @@ export const DraftPremoveHint = () => {
     setHidden(true);
   };
   return (
-    <section class="ligungi-draft-queue">
-      <p class="ligungi-draft-queue__hint">{premoveHint}</p>
-      <div class="ligungi-draft-queue__actions">
+    <section class="ligungi-move-queue">
+      <p class="ligungi-move-queue__hint">{premoveHint}</p>
+      <div class="ligungi-move-queue__actions">
         <button type="button" class="button button-empty" onClick={close}>
           {premoveHintOk}
         </button>

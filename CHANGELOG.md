@@ -7,8 +7,9 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - The Arena page tells you when you're not being paired because your connection dropped, with a button to reconnect. Before, it could go on saying you were waiting for a game.
-- Premoves in the draft of games with a clock, rated ones included: while your opponent thinks, pick your next piece and its square, and it is placed as soon as your turn comes, even if you reload the page meanwhile. Click the board to cancel it. If your opponent ends the draft first, the piece stays in your hand.
-- Preferences have a new Premoves choice: none, one (as until now) or several in the draft, which lines up as many pieces as you want in games with a clock. A list beside the board shows them in order, with buttons to undo the last one or clear them all. Declaring done is still up to you.
+- Premoves in the draft and with pieces from your hand, rated games included: while your opponent thinks, pick your next piece and its square, and it is placed as soon as your turn comes. Before, only a piece on the board could be premoved, and only after the draft. Click the board to cancel. A piece meant for the draft stays in your hand if your opponent ends the draft first.
+- Preferences have a new Premoves choice: none, one (as until now) or several, which lines up moves in order in games with a clock: as many pieces as you want in the draft, and up to 10 moves after it. The board shows them played, and a list beside it has buttons to undo the last one or clear them all. When one is no longer possible, it is dropped with the ones after it, and the page says so. Declaring done is still up to you.
+- Premoves are kept on the server: they are still there after you reload the page, and are played even if your connection drops.
 
 ### Fixed
 

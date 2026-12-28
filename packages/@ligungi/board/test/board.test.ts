@@ -326,6 +326,22 @@ describe('Gungiground', () => {
       expect(played).toEqual([]);
     });
 
+    it('asks whether the Tactician betrays, and queues what was chosen', () => {
+      const position = build({ e1: 'M', e9: 'm', d2: 'sS' }, { turn: 'black', hands: { white: { tactician: 1, samurai: 1 } } });
+      const premoves: Array<string | null> = [];
+      mount(position, {
+        movableColor: 'white',
+        moves: legalMoves(position),
+        premoveMoves: legalMoves({ ...position, turn: 'white' }),
+        onPremove: (move) => premoves.push(move && moveToString(move)),
+      });
+      press(hand('tactician'));
+      click('d2');
+      expect(premoves).toEqual([]);
+      press([...root.querySelectorAll('.gg-chooser button')].find((button) => button.textContent!.includes('Betray'))!);
+      expect(premoves).toEqual(['T*d2^1']);
+    });
+
     it("keeps the picked piece when the opponent's move arrives, to be placed at once", () => {
       const { played, premoves } = waiting();
       press(hand('spy'));

@@ -271,14 +271,14 @@ describe('the correspondence draft', () => {
   it("plans placements on the opponent's turn, then undoes, adds done and clears them", async () => {
     updatePrefs({ keyboardMove: true });
     await openGame(drafting());
-    expect(find('.ligungi-draft-queue').textContent).toContain('Planned placements');
+    expect(find('.ligungi-move-queue').textContent).toContain('Planned placements');
 
     await typeMove('P*e2');
     expect(server.sent('queue')).toEqual([{ t: 'queue', game: 'abcd1234', moves: ['P*e2'], ply: 1 }]);
 
     await update(drafting({ draftQueue: ['P*e2'] }));
-    expect(findAll('.ligungi-draft-queue__list li')).toHaveLength(1);
-    const button = (label: string) => findAll('.ligungi-draft-queue__actions button').find((element) => element.textContent === label);
+    expect(findAll('.ligungi-move-queue__list li')).toHaveLength(1);
+    const button = (label: string) => findAll('.ligungi-move-queue__actions button').find((element) => element.textContent === label);
     await click(button('Then done'));
     expect(server.sent('queue').at(-1)).toEqual({ t: 'queue', game: 'abcd1234', moves: ['P*e2', 'done'], ply: 1 });
     await click(button('Undo last'));

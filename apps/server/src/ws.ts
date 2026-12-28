@@ -203,9 +203,8 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           else room.pageReport(color, message);
           return;
         } else if (message.t === 'queue') {
-          // Pages from before `ply` leave it out: the queue then counts from the game as it is.
-          const { moves, ply = room.plies } = message;
-          const valid = Array.isArray(moves) && moves.every((move) => typeof move === 'string') && Number.isInteger(ply);
+          const { moves, ply } = message;
+          const valid = Array.isArray(moves) && moves.every((move) => typeof move === 'string') && (ply === undefined || Number.isInteger(ply));
           if (!valid) result = 'invalidMove';
           else if (!queueLimiter.allow(userId ?? client.player.sessionId)) result = 'tooManyAttempts';
           else result = room.queue(color, moves, ply);

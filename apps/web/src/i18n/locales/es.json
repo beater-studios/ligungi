@@ -151,7 +151,7 @@
     "discordDisabled": "La conexión con Discord no está disponible en este sitio.",
     "discordNotLinked": "Tu cuenta no está conectada a Discord.",
     "takebackUnavailable": "No se puede deshacer la jugada ahora.",
-    "queueUnavailable": "Solo se pueden programar colocaciones durante tu draft.",
+    "queueUnavailable": "Ahora no se pueden programar jugadas.",
     "noTakebackOffer": "No hay petición de deshacer.",
     "extraTimeUnavailable": "No se puede dar tiempo ahora.",
     "cannotChallengeSelf": "No puedes desafiarte a ti mismo.",
@@ -803,6 +803,9 @@
       "undo": "Deshacer la última",
       "clear": "Borrar",
       "liveHint": "Mientras tu rival coloca, marca tus próximas piezas en el tablero.",
+      "playTitle": "Jugadas programadas",
+      "playHint": "Mientras tu rival piensa, marca tus próximas jugadas en el tablero.",
+      "dropped": "{n, plural, one {Tu prejugada ya no era posible y se descartó.} other {Una prejugada ya no era posible y se descartó con las que venían después.}}",
       "premoveHint": "Esta pieza se colocará cuando llegue tu turno. Haz clic en otra casilla del tablero para cancelar. Para marcar más de una, o desactivar esto, mira las Preferencias.",
       "premoveHintOk": "Entendido"
     },
@@ -2498,9 +2501,9 @@
     "premoveChoices": {
       "off": "Ninguna",
       "one": "Una",
-      "several": "Varias en el draft"
+      "several": "Varias"
     },
-    "premovesHelp": "En las partidas con reloj, elige tu próxima jugada mientras tu rival piensa: se juega en cuanto llega tu turno. En el draft también puedes marcar varias piezas, que se colocan una por turno, en orden. Declarar listo sigue siendo cosa tuya.",
+    "premovesHelp": "Elige tu próxima jugada mientras tu rival piensa: se juega en cuanto llega tu turno, si todavía es posible. Con varias, marca las jugadas en orden, una por turno, hasta 10 después del draft; cuando una deja de ser posible, se descarta con las que venían después. Una jugada puede seguir siendo posible y ya no ser buena, así que no pierdas de vista a tu rival. En las partidas con reloj, declarar listo es siempre cosa tuya, y las partidas por correspondencia aceptan una jugada a la vez después del draft.",
     "keyboardMove": "Escribir jugadas",
     "keyboardMoveHelp": "Muestra un campo bajo el tablero para escribir jugadas, como 6-6 samurái o 6-7 6-6. Escribir en cualquier lugar de la página lleva a él. Las jugadas escritas se envían al instante, sin la confirmación de jugada.",
     "zen": "Modo zen",

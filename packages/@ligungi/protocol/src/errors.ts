@@ -100,7 +100,7 @@ export const ERROR_MESSAGES = {
   rematchUnavailable: 'Rematch unavailable.',
   noRematchOffer: 'There is no rematch offer.',
   takebackUnavailable: 'A takeback is not available now.',
-  queueUnavailable: 'Placements can only be queued during your draft.',
+  queueUnavailable: 'Moves cannot be queued now.',
   noTakebackOffer: 'There is no takeback request.',
   extraTimeUnavailable: 'You cannot give time now.',
   invalidTopic: 'Invalid topic.',

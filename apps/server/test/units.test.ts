@@ -343,6 +343,9 @@ describe('draft queue', () => {
     expect(room.game.position).toMatchObject({ phase: 'play', turn: 'white' });
     expect(room.view('w', null).draftQueue).toEqual([]);
     expect(room.game.moves).toHaveLength(4);
+    // One that was on its way when the draft ended does not become a drop of the play phase.
+    expect(room.queue('white', ['P*d2'], 3)).toBe('queueUnavailable');
+    expect(room.game.moves).toHaveLength(4);
     db.close();
 
     const other = setup(null);
@@ -381,6 +384,118 @@ describe('draft queue', () => {
     const [first = '', second = ''] = blackPlacements(room.game.position, 2);
     expect(room.queue('black', [`${first}!`, second])).toBe('invalidMove');
     expect(room.queue('black', [...blackPlacements(room.game.position, 1), 'done'])).toBeNull();
+    db.close();
+  });
+});
+
+describe('premoves after the draft', () => {
+  const setup = (settings: { daysPerMove?: number; now?: () => number } = {}) => {
+    const db = openDatabase(':memory:');
+    const users = new Users(db, Date.now);
+    const now = settings.now ?? Date.now;
+    const options = { now, abortAfterMs: 60_000, claimAfterMs: 30_000, broadcast: () => {} };
+    const room = new Games(db, users, options).create({
+      mode: 'beginner',
+      rated: false,
+      timeControl: settings.daysPerMove ? null : { initial: 600, increment: 5 },
+      daysPerMove: settings.daysPerMove ?? null,
+      freeDraft: false,
+      players: { white: { sessionId: 'w', userId: null, name: 'White' }, black: { sessionId: 'b', userId: null, name: 'Black' } },
+    });
+    const play = (...moves: string[]) => {
+      for (const move of moves) expect(room.move(room.game.position.turn, move, room.plies)).toBeNull();
+    };
+    return { db, users, options, room, play, queue: () => room.view('w', null).draftQueue, moves: () => room.game.moves.map(moveToString) };
+  };
+
+  it('plays one per turn, a drop from the hand too, shows them only to the player and keeps them on a restart', () => {
+    const { db, users, options, room, play, queue } = setup();
+    play('d1d3=');
+    expect(room.queue('white', ['d3d7x', 'R*a2', 'i3i4'], 1)).toBeNull();
+    expect(room.view('b', null).draftQueue).toEqual([]);
+    play('a7a6');
+    expect(queue()).toEqual(['R*a2', 'i3i4']);
+    const restored = new Games(db, users, options).get(room.id)!;
+    expect(restored.view('w', null).draftQueue).toEqual(['R*a2', 'i3i4']);
+    expect(restored.move('black', 'e9f8', restored.plies)).toBeNull();
+    expect(restored.game.moves.map(moveToString)).toEqual(['d1d3=', 'a7a6', 'd3d7x', 'e9f8', 'R*a2']);
+    db.close();
+  });
+
+  it('drops them all when the next one is no longer possible, a capture with nothing left to take included', () => {
+    for (const reply of ['d7d6', 'd7c6']) {
+      const { db, room, play, queue, moves } = setup();
+      play('d1d3=');
+      expect(room.queue('white', ['d3d7x', 'i3i4'], 1)).toBeNull();
+      play(reply);
+      expect(moves()).toEqual(['d1d3=', reply]);
+      expect(queue()).toEqual([]);
+      db.close();
+    }
+  });
+
+  it('cuts the ones after a move that stopped being possible, without waiting for the turn', () => {
+    const { db, room, play, queue, moves } = setup();
+    play('d1d3=');
+    expect(room.queue('white', ['i3i4', 'd3d7x', 'a3a4'], 1)).toBeNull();
+    expect(queue()).toHaveLength(3);
+    play('d7d6');
+    expect(moves()).toEqual(['d1d3=', 'd7d6', 'i3i4']);
+    expect(queue()).toEqual([]);
+    db.close();
+  });
+
+  it('plays both queues in turn, each move on its own clock', () => {
+    const { db, room, play, moves } = setup({ now: () => 1_000_000 });
+    play('a3a4', 'a7a6');
+    expect(room.queue('black', ['i7i6', 'g7g6'], 2)).toBeNull();
+    expect(room.queue('white', ['i3i4', 'g3g4', 'a4a5'], 2)).toBeNull();
+    expect(moves()).toEqual(['a3a4', 'a7a6', 'i3i4', 'i7i6', 'g3g4', 'g7g6', 'a4a5']);
+    expect(room.view('w', null)).toMatchObject({ draftQueue: [], clock: { white: 615_000, black: 610_000, running: 'black' } });
+    db.close();
+  });
+
+  it('takes 10 at most, one in a correspondence game, and never done', () => {
+    const { db, room, play } = setup();
+    play('d1d3=');
+    expect(room.queue('white', Array<string>(11).fill('i3i4'), 1)).toBe('invalidMove');
+    expect(room.queue('white', ['done'], 1)).toBe('invalidMove');
+    expect(room.queue('white', ['R*a2!'], 1)).toBe('invalidMove');
+    expect(room.queue('white', ['i3i4'], 2)).toBe('staleMove');
+    // A page from before premoves were kept here says no ply: it only knows the queue of the draft.
+    expect(room.queue('white', ['i3i4'])).toBe('queueUnavailable');
+    db.close();
+
+    const days = setup({ daysPerMove: 3 });
+    days.play('d1d3=');
+    expect(days.room.queue('white', ['i3i4', 'a3a4'], 1)).toBe('invalidMove');
+    expect(days.room.queue('white', ['i3i4'], 1)).toBeNull();
+    expect(days.queue()).toEqual(['i3i4']);
+    days.db.close();
+  });
+
+  it('forgets them on a takeback and when the game ends', () => {
+    const { db, room, play, queue } = setup();
+    play('d1d3=', 'a7a6', 'i3i4');
+    expect(room.queue('white', ['a3a4'], 3)).toBeNull();
+    expect(room.takeback('white', 'offer')).toBeNull();
+    expect(room.takeback('black', 'accept')).toBeNull();
+    expect(queue()).toEqual([]);
+    play('i3i4');
+    expect(room.queue('white', ['a3a4'], 3)).toBeNull();
+    expect(room.resign('black')).toBeNull();
+    expect(queue()).toEqual([]);
+    expect(room.queue('white', ['a3a4'], 3)).toBe('queueUnavailable');
+    db.close();
+  });
+
+  it('does not save a player whose time ran out before their queue arrived', () => {
+    const clock = { now: 1_000_000 };
+    const { db, room, play } = setup({ now: () => clock.now });
+    play('d1d3=', 'a7a6');
+    clock.now += 700_000;
+    expect(room.queue('white', ['i3i4'], 2)).toBe('gameOver');
+    expect(room).toMatchObject({ status: 'ended', outcome: { winner: 'black', reason: 'timeout' } });
     db.close();
   });
 });

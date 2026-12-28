@@ -4,6 +4,8 @@
 import {
   Game,
   applyMove,
+  findMarshal,
+  isLegalMove,
   positionOptionsOf,
   handSize,
   initialPosition,
@@ -21,6 +23,7 @@ import {
 import {
   DAY_MS,
   DRAFT_QUEUE_MAX,
+  PREMOVES_MAX,
   queueLeft,
   EXTRA_TIME_SECONDS,
   isByoyomi,
@@ -93,7 +96,7 @@ export interface RoomHooks {
   readonly look: (userId: string) => PlayerLook;
   /** Something visible changed: broadcast and persist. */
   readonly onChange: (room: GameRoom) => void;
-  /** `color` changed their draft queue and nothing was played: persist, and tell only them, since the queue is their secret. */
+  /** `color` changed their queue of moves and nothing was played: persist, and tell only them, since the queue is their secret. */
   readonly onQueue: (room: GameRoom, color: Color) => void;
   /** The game just ended (not aborted): update ratings before the final broadcast. */
   readonly onEnd: (room: GameRoom) => void;
@@ -178,10 +181,10 @@ export class GameRoom {
   /** A moderator voided this finished game (see `Games.voidGame`). */
   voided: boolean;
   /**
-   * The draft: each player's queued placements (machine notation), played by the server one per turn, so a queue
-   * outlives a page reload or a lost connection, and a correspondence draft goes on while they are away. Within the
-   * rulebook: the draft stays alternating and in the open, a queue only gives up reacting to the opponent's next
-   * placements. Emptied when the draft ends.
+   * Each player's queued moves (machine notation), played by the server one per turn: placements during the draft,
+   * premoves after it. So they outlive a page reload or a lost connection, and a correspondence draft goes on while the
+   * player is away. Within the rulebook: the turns still alternate in the open, a queue only gives up reacting to the
+   * opponent's next moves. Emptied when the draft ends.
    */
   draftQueue: Record<Color, readonly string[]>;
   /** The Arena that paired this game: no rematch (the Arena pairs the next game). */
@@ -324,15 +327,7 @@ export class GameRoom {
 
   move(color: Color, text: string, ply: number): ErrorCode | null {
     if (this.status !== 'started') return 'gameOver';
-    // A move that arrives after the flag but before the timer fires must not save the player.
-    if (this.clock?.running === color && this.clock.timeLeft(color, this.#hooks.now()) <= 0) {
-      this.tick();
-      return 'gameOver';
-    }
-    if (this.deadline !== null && this.#hooks.now() >= this.deadline) {
-      this.tick();
-      return 'gameOver';
-    }
+    if (this.#outOfTime(color)) return 'gameOver';
     if (this.blindPending) return 'invalidMove';
     if (this.game.position.turn !== color) return 'notYourTurn';
     if (ply !== this.plies) return 'staleMove';
@@ -343,6 +338,15 @@ export class GameRoom {
     if (this.game.outcome) this.#end(this.game.outcome);
     else this.#changed();
     return null;
+  }
+
+  /** Ends the game when `color` ran out of time and the timer has not fired yet: a move arriving then must not save them. */
+  #outOfTime(color: Color): boolean {
+    const now = this.#hooks.now();
+    const flagged = this.clock?.running === color && this.clock.timeLeft(color, now) <= 0;
+    if (!flagged && (this.deadline === null || now < this.deadline)) return false;
+    this.tick();
+    return true;
   }
 
   /** Plays a move of `color` and moves the clocks on; false when the move is illegal. */
@@ -371,51 +375,78 @@ export class GameRoom {
     if (this.drawOffer && this.drawOffer !== color) this.drawOffer = null;
     // A takeback request is about the position it was made in; any move makes it moot.
     this.takebackOffer = null;
+    // A piece meant for the draft never becomes a drop of the play phase.
+    if (phase === 'draft' && this.game.position.phase === 'play') this.draftQueue = { white: [], black: [] };
     return true;
   }
 
   /**
-   * Plays queued placements while the player to move has one. A placement the opponent's moves made impossible (the
-   * square taken, the piece no longer allowed) drops the rest of that queue: the player takes over by hand.
+   * Plays queued moves while the player to move has one. A move the opponent made impossible (the square taken, the piece
+   * captured, the Marshal in danger) drops the rest of that queue: the player takes over by hand.
    */
   #runQueue(): void {
     if (this.blindPending) return;
-    while (this.status === 'started' && !this.game.outcome && this.game.position.phase === 'draft') {
+    while (this.status === 'started' && !this.game.outcome) {
       const color = this.game.position.turn;
       const [next, ...rest] = this.draftQueue[color];
-      if (next === undefined) return;
+      if (next === undefined) break;
       this.draftQueue[color] = rest;
       const move = parseMove(next);
       if (!move || !this.#play(color, move)) {
         this.draftQueue[color] = [];
-        return;
+        break;
       }
     }
-    this.draftQueue = { white: [], black: [] };
-  }
-
-  /** Placements can be queued until the player's draft is over, and while a blind draft is built. */
-  canQueue(color: Color): boolean {
-    if (this.blindPending) return true;
-    const { phase, draftDone } = this.game.position;
-    return this.status === 'started' && phase === 'draft' && !draftDone[color] && !this.game.outcome;
+    this.#pruneQueue(opposite(this.game.position.turn));
   }
 
   /**
-   * Replaces `color`'s queue. Each entry is a placement or "done", and "done" (or a placement that declares it, where
-   * done comes with the last placement) can only come last: after it the player places nothing more. On the player's
-   * own turn the first one is played at once. `ply` is how many moves the player had seen when they made it.
+   * After the draft, cuts the waiting player's premoves at the first one that could not be played even if the opponent
+   * did nothing, so the queue they see is the one that will be played.
    */
-  queue(color: Color, moves: readonly string[], ply: number = this.plies): ErrorCode | null {
+  #pruneQueue(color: Color): void {
+    const queue = this.draftQueue[color];
+    if (queue.length === 0 || this.game.outcome || this.game.position.phase !== 'play') return;
+    const kept: string[] = [];
+    let position: Position = { ...this.game.position, turn: color };
+    for (const text of queue) {
+      const move = parseMove(text);
+      if (!move || findMarshal(position, opposite(color)) === undefined || !isLegalMove(position, move)) break;
+      kept.push(text);
+      position = { ...applyMove(position, move), turn: color };
+    }
+    this.draftQueue[color] = kept;
+  }
+
+  /** Moves can be queued at any time but once the player is done with a draft that goes on. */
+  canQueue(color: Color): boolean {
+    if (this.blindPending) return true;
+    const { phase, draftDone } = this.game.position;
+    return this.status === 'started' && !this.game.outcome && (phase === 'play' || !draftDone[color]);
+  }
+
+  /**
+   * Replaces `color`'s queue. In the draft each entry is a placement or "done", and "done" (or a placement that declares
+   * it, where done comes with the last placement) can only come last: after it the player places nothing more. After the
+   * draft each is a move or a drop. On the player's own turn the first one is played at once. `seen` is how many moves the
+   * player had seen when they made it; pages from before it leave it out, and know only the queue of the draft.
+   */
+  queue(color: Color, moves: readonly string[], seen?: number): ErrorCode | null {
     if (!this.canQueue(color)) return 'queueUnavailable';
-    if (moves.length > DRAFT_QUEUE_MAX) return 'invalidMove';
+    const { phase, turn } = this.game.position;
+    const drafting = phase === 'draft';
+    const max = drafting ? DRAFT_QUEUE_MAX : this.daysPerMove === null ? PREMOVES_MAX : 1;
+    if (moves.length > max) return 'invalidMove';
     if (this.blindPending) return this.#blindQueue(color, moves);
+    if (turn === color && this.#outOfTime(color)) return 'gameOver';
+    const ply = seen ?? this.plies;
+    if (ply < 0 || ply > this.plies) return 'staleMove';
+    if (!drafting && (seen === undefined || this.game.positions[ply]!.phase === 'draft')) return 'queueUnavailable';
     for (const [i, text] of moves.entries()) {
       const move = parseMove(text);
       const declares = move?.kind === 'done' || (move?.kind === 'drop' && move.done === true);
-      if (!move || move.kind === 'move' || (declares && i !== moves.length - 1)) return 'invalidMove';
+      if (!move || (drafting ? move.kind === 'move' || (declares && i !== moves.length - 1) : declares)) return 'invalidMove';
     }
-    if (ply < 0 || ply > this.plies) return 'staleMove';
     const played = this.game.moves.slice(ply).filter((_, i) => this.game.positions[ply + i]!.turn === color);
     this.draftQueue[color] = queueLeft(moves, played.map(moveToString));
     const before = this.plies;

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { moveToString, type Move } from '@ligungi/engine';
+import { isLegalMove, moveToString, parseMove, type Color, type Move, type Position } from '@ligungi/engine';
 import { queueLeft, type GameView } from '@ligungi/protocol';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { socket } from '../../core/socket.ts';
@@ -18,12 +18,20 @@ interface Sent {
   readonly connection: number | null;
 }
 
+/** Whether the server drops the queue on arrival: it was made for the draft, now over, or its turn came and it is not legal. */
+const refused = (made: Position | undefined, now: Position, next: string | undefined, you: Color): boolean => {
+  if (made?.phase !== now.phase) return true;
+  if (next === undefined || now.turn !== you) return false;
+  const move = parseMove(next);
+  return !move || !isLegalMove(now, move);
+};
+
 /**
- * The viewer's draft queue, which the server keeps and plays: a premove of the draft is a queue of one. A change shows at
- * once, before the server's answer, so pieces can be lined up as fast as they are clicked, and is sent again if the
- * connection was lost under it.
+ * The viewer's queued moves, which the server keeps and plays: a premove is a queue of one. A change shows at once, before
+ * the server's answer, so moves can be lined up as fast as they are clicked, and is sent again if the connection was lost
+ * under it.
  */
-export const useDraftQueue = (view: GameView | null, replay: Replay | null) => {
+export const useMoveQueue = (view: GameView | null, replay: Replay | null) => {
   const [sent, setSent] = useState<Sent | null>(null);
   const kept = view?.draftQueue;
 
@@ -31,6 +39,7 @@ export const useDraftQueue = (view: GameView | null, replay: Replay | null) => {
     if (!sent || !view || !replay || !view.you || sent.game !== view.id || view.status !== 'started' || sent.ply > view.moves.length) return null;
     const played = view.moves.slice(sent.ply).filter((_, i) => replay.positions[sent.ply + i]?.turn === view.you);
     const left = queueLeft(sent.moves, played);
+    if (refused(replay.positions[sent.ply], replay.game.position, left[0], view.you)) return null;
     return left.join() === view.draftQueue.join() ? null : left;
   }, [sent, view, replay]);
 

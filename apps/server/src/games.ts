@@ -45,7 +45,7 @@ export interface GamesOptions {
   readonly abandonAfterMs?: number;
   /** Pushes the new state of a room to its subscribers. */
   readonly broadcast: (room: GameRoom) => void;
-  /** A player changed their draft queue, which only their own pages show. */
+  /** A player changed their queue of moves, which only their own pages show. */
   readonly queueChanged?: (room: GameRoom, color: Color) => void;
   /** Called after players' ratings change: a rated game ended or one was voided. */
   readonly ratingsChanged?: (userIds: readonly string[]) => void;
@@ -56,7 +56,7 @@ export interface GamesOptions {
 /** Finished games kept in memory after being loaded, for quick access (views, rematch offers). */
 const FINISHED_CACHE = 500;
 
-/** The stored draft queues; anything unreadable counts as no queue, so a bad row never blocks loading a game. */
+/** The stored queues of moves; anything unreadable counts as no queue, so a bad row never blocks loading a game. */
 const draftQueueFrom = (text: string | null): Record<Color, readonly string[]> | null => {
   if (!text) return null;
   try {

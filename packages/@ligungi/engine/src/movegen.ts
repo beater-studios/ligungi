@@ -3,6 +3,7 @@
 
 import { SQUARES, fileOf, forwardOf, onBoard, rankOf, relativeRank, squareAt } from './board.ts';
 import { MODE_RULES } from './modes.ts';
+import { moveToString } from './notation.ts';
 import { findMarshal, handSize, topOf } from './position.ts';
 import { MOVE_RULES, crossedCells } from './roles.ts';
 import { ROLES, opposite, type BoardAction, type Color, type Move, type Piece, type Position, type Role, type Square, type Tower } from './types.ts';
@@ -215,6 +216,13 @@ export const pseudoLegalMoves = (position: Position): Move[] => {
 export const legalMoves = (position: Position): Move[] => {
   const moves = pseudoLegalMoves(position);
   return position.phase === 'draft' ? moves : moves.filter(keepsMarshalSafe(position));
+};
+
+/** Whether `move` is one of `legalMoves(position)`, checking the safety of that move alone. */
+export const isLegalMove = (position: Position, move: Move): boolean => {
+  const key = moveToString(move);
+  const found = pseudoLegalMoves(position).find((candidate) => moveToString(candidate) === key);
+  return found !== undefined && (position.phase === 'draft' || keepsMarshalSafe(position)(found));
 };
 
 /**

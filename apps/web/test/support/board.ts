@@ -21,8 +21,8 @@ export type Drawn =
 
 /**
  * What the page last gave the board: who may move, which side is at the bottom, where the moves and drawings go, the
- * drawings shown, whether taps draw, the position as a FEN, and the premoves offered and the one queued (machine
- * notation).
+ * drawings shown, whether taps draw, the position as a FEN, and the moves and premoves offered and the premove queued
+ * (machine notation).
  */
 export const board = {
   onMove: null as ((move: Move) => void) | null,
@@ -34,6 +34,7 @@ export const board = {
   orientation: null as string | null,
   fen: null as string | null,
   onPremove: null as ((move: Move | null) => void) | null,
+  moves: [] as readonly string[],
   premoves: [] as readonly string[],
   premove: null as string | null,
 };
@@ -48,6 +49,7 @@ interface Props {
   readonly orientation?: string;
   readonly position?: Position;
   readonly onPremove?: ((move: Move | null) => void) | null;
+  readonly moves?: readonly Move[];
   readonly premoveMoves?: readonly Move[];
   readonly premove?: Move | null;
 }
@@ -66,6 +68,7 @@ export const stubBoardView = async <M extends object>(actual: M) => {
       board.orientation = props.orientation ?? null;
       board.fen = props.position ? toFen(props.position) : null;
       board.onPremove = props.onPremove ?? null;
+      board.moves = (props.moves ?? []).map(moveToString);
       board.premoves = (props.premoveMoves ?? []).map(moveToString);
       board.premove = props.premove ? moveToString(props.premove) : null;
       return h('div', { class: 'test-board' });

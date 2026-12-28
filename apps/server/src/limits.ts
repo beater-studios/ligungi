@@ -63,7 +63,7 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
    */
   socialLimiter: new RateLimiter(30, 60_000, now),
   /**
-   * Changes to a draft queue per player, over 20 seconds: each one is a database write. A player lining up their whole
+   * Changes to a queue of moves per player, over 20 seconds: each one is a database write. A player lining up their whole
    * army sends one per piece, so this leaves room to undo and start again.
    */
   queueLimiter: new RateLimiter(60, 20_000, now),

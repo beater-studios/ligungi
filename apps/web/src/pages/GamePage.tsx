@@ -3,7 +3,7 @@
 
 import type { Shape } from '@ligungi/board';
 import { applyMove, positionOptionsOf, legalMoves, moveToString, opposite, type Color, type Move, type Position } from '@ligungi/engine';
-import { DAY_MS, EXTRA_TIME_SECONDS, isByoyomi, type GameView } from '@ligungi/protocol';
+import { DAY_MS, EXTRA_TIME_SECONDS, isByoyomi, queueLeft, type GameView } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePresence } from '../presence.ts';
@@ -17,15 +17,15 @@ import { prefs } from '../prefs/prefs.ts';
 import { replayGame } from '../game/replay.ts';
 import { canDeclareWithPlacement, placementsFor } from '../game/doneNext.ts';
 import { socket } from '../core/socket.ts';
-import { playSound, playTurnSound } from '../sound.ts';
+import { playSound, playTurnSound, TURN_SOUND_DELAY_MS } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
 import { GameChat, openChat } from './game/GameChat.tsx';
 import { GameInfo } from './game/GameInfo.tsx';
 import { DraftPremoveHint } from './game/DraftPremoveHint.tsx';
-import { DraftQueue, draftPlan, queueWithDone } from './game/DraftQueue.tsx';
-import { useDraftQueue } from './game/useDraftQueue.ts';
+import { MoveQueue, movePlan, planNext, queueWithDone } from './game/MoveQueue.tsx';
+import { useMoveQueue } from './game/useMoveQueue.ts';
 import { useGameChat } from './game/useGameChat.ts';
 import { useGameSocket } from './game/useGameSocket.ts';
 import { useOutgoingMove } from './game/useOutgoingMove.ts';
@@ -43,7 +43,6 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const [notice, setNotice] = useState<string | null>(null);
   const [ply, setPly] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
-  const [premove, setPremove] = useState<Move | null>(null);
   /** A move made on the board that waits for Confirm (the move confirmation preference). */
   const [pending, setPending] = useState<Move | null>(null);
   const { confirmMove, premoves } = useStore(prefs);
@@ -60,7 +59,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
 
   useEffect(() => {
     setPly(null);
-    setPremove(null);
+    setDropped(0);
     setDeclined(null);
     previous.current = null;
     fromHash.current = true;
@@ -80,7 +79,11 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     [view?.id, view?.moves.length, view?.moves[view.moves.length - 1]],
   );
 
-  const draftQueue = useDraftQueue(view, replay);
+  const moveQueue = useMoveQueue(view, replay);
+  const queued = moveQueue.moves;
+  /** How many of the viewer's queued moves were just dropped, no longer possible: said until the next move. */
+  const [dropped, setDropped] = useState(0);
+  const planned = useRef<{ readonly moves: readonly string[]; readonly ply: number } | null>(null);
 
   useEffect(() => {
     if (!view || !replay) return;
@@ -107,15 +110,25 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       else if (view.drawOffer === me || view.takebackOffer === me || view.rematchOffer === me || !samePly) setDeclined(null);
     }
     if (view.moves.length < before.plies) {
-      // A takeback: a browsed move may be gone, and a queued premove was meant for the position that no longer is.
+      // A takeback: a browsed move may be gone.
       setPly(null);
-      setPremove(null);
     }
     if (view.moves.length > before.plies) {
       const last = replay.moves[replay.moves.length - 1];
       const played = replay.positions[replay.moves.length - 1];
-      if (last && played) moveSound(view.you ? 'online' : 'watching', played, last, !view.you ? 'other' : played.turn === view.you ? 'self' : 'opponent');
-      if (played && me && played.turn !== me && view.status === 'started' && !view.blindReady && replay.game.position.turn === me) playTurnSound();
+      // A premove comes together with the move it answers: both are heard, one after the other.
+      const from = Math.max(before.plies, replay.moves.length - 2);
+      replay.moves.slice(from).forEach((move, i) => {
+        const at = replay.positions[from + i];
+        if (!at) return;
+        const sound = () => moveSound(me ? 'online' : 'watching', at, move, !me ? 'other' : at.turn === me ? 'self' : 'opponent');
+        if (i === 0) sound();
+        else setTimeout(sound, TURN_SOUND_DELAY_MS);
+      });
+      if (played && me && played.turn !== me && view.status === 'started' && !view.blindReady && replay.game.position.turn === me) {
+        if (replay.moves.length - from > 1) setTimeout(playTurnSound, TURN_SOUND_DELAY_MS);
+        else playTurnSound();
+      }
       setNotice(null);
       // A correspondence game is announced by the `turns` message, on whatever page the player is.
       if (last && played && me && view.status === 'started' && view.daysPerMove === null && replay.game.position.turn === me) {
@@ -133,19 +146,30 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     }
   }, [view, replay]);
 
+  useEffect(() => {
+    const before = planned.current;
+    planned.current = view && replay ? { moves: queued, ply: view.moves.length } : null;
+    if (!before || !view || !replay || view.moves.length === before.ply) return;
+    // What a takeback, the end of the draft or the end of the game empties was not dropped for being impossible.
+    const goesOn = view.status === 'started' && view.moves.length > before.ply && replay.positions[before.ply]?.phase === replay.game.position.phase;
+    const played = view.moves.slice(before.ply).filter((_, i) => replay.positions[before.ply + i]?.turn === view.you);
+    setDropped(goesOn ? Math.max(0, queueLeft(before.moves, played).length - queued.length) : 0);
+  }, [view, replay, queued]);
+
   const live = ply === null;
   const you = view?.you ?? null;
   const position = replay ? (live ? replay.game.position : (replay.positions[ply] ?? replay.game.position)) : null;
   // A blind draft being built: nobody has a turn, each player builds their own army in the queue.
   const blindBuilding = Boolean(view?.blindReady);
-  // Until the viewer's draft is over: their queue of placements, kept by the server.
   const current = live && view?.status === 'started' ? (replay?.game.position ?? null) : null;
   const drafting = Boolean(current && you && current.phase === 'draft' && !current.draftDone[you]);
-  const queued = draftQueue.moves;
+  const inPlay = Boolean(current && you && current.phase === 'play');
+  // While the viewer can queue moves, which the server keeps and plays.
+  const planning = drafting || inPlay;
   // Queued just as the turn came: the server plays it on arrival.
   const arriving = useMemo(
-    () => (current && you && drafting && !blindBuilding && current.turn === you ? (draftPlan(current, queued.slice(0, 1), you).moves[0] ?? null) : null),
-    [current, you, drafting, blindBuilding, queued],
+    () => (current && you && planning && !blindBuilding && current.turn === you ? (movePlan(current, queued.slice(0, 1), you).moves[0] ?? null) : null),
+    [current, you, planning, blindBuilding, queued],
   );
   const myTurn = Boolean(view && you && view.status === 'started' && position?.turn === you && live && !blindBuilding && !outgoing.move && !arriving);
   // A move waiting for Confirm, or for the server, is shown played, and the board waits for the answer.
@@ -172,31 +196,38 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   useEffect(() => setDoneNext(false), [view?.id, view?.moves.length]);
   const armable = replay !== null && canDeclareWithPlacement(replay.game.position, moves);
   const boardMoves = useMemo(() => (replay ? placementsFor(replay.game.position, moves, doneNext && armable) : moves), [replay, moves, doneNext, armable]);
-  // The viewer plans several placements on the board: a blind draft being built or, on the opponent's turn, a
-  // correspondence draft and, for who turned it on, the draft of any other game. The others premove one at a time.
-  const several = premoves === 'several' || (view !== null && view.daysPerMove !== null) || queued.length > 1;
-  const queuing = drafting && (blindBuilding || (several && current?.turn !== you));
-  const plan = useMemo(() => (queuing && current && you ? draftPlan(current, queued, you) : null), [queuing, current, queued, you]);
-  const planMoves = useMemo(() => (plan && !plan.endsWithDone ? legalMoves(plan.position) : []), [plan]);
+  // The viewer plans several moves on the board: a blind draft being built or, on the opponent's turn, a correspondence
+  // draft and, for who turned it on, any game with a clock. The others premove one at a time.
+  const byDays = view !== null && view.daysPerMove !== null;
+  const several = queued.length > 1 || (drafting && byDays) || (premoves === 'several' && !byDays);
+  const queuing = planning && (blindBuilding || (several && current?.turn !== you));
+  const plan = useMemo(() => (queuing && current && you ? movePlan(current, queued, you) : null), [queuing, current, queued, you]);
+  const planMoves = useMemo(() => (plan ? planNext(plan) : []), [plan]);
   const planShapes = useMemo(
-    (): readonly Shape[] => plan?.moves.flatMap((m) => (m.kind === 'drop' ? [{ kind: 'square' as const, square: m.to, color: 'blue' }] : [])) ?? NO_SHAPES,
+    (): readonly Shape[] =>
+      plan?.moves.flatMap((m): Shape[] =>
+        m.kind === 'drop'
+          ? [{ kind: 'square', square: m.to, color: 'blue' }]
+          : m.kind === 'move'
+            ? [{ kind: 'arrow', from: m.from, to: m.to, color: 'blue' }]
+            : [],
+      ) ?? NO_SHAPES,
     [plan],
   );
   const sendQueue = useCallback(
     (moves: readonly Move[]) => {
-      if (view && !draftQueue.send(view, moves)) setNotice(getT().offline);
+      if (view && !moveQueue.send(view, moves)) setNotice(getT().offline);
     },
     [view],
   );
   const premoveMoves = useMemo(() => {
     if (!current || !you || current.turn === you || premoves === 'off') return [];
-    if (current.phase === 'play') return legalMoves({ ...current, turn: you }).filter((move) => move.kind === 'move');
-    if (queuing || !drafting) return [];
-    return placementsFor(current, legalMoves({ ...current, turn: you }), false).filter((move) => move.kind === 'drop');
-  }, [current, you, queuing, drafting, premoves]);
-  const draftPremove = useMemo(
-    () => (current && you && drafting && !queuing && current.turn !== you ? (draftPlan(current, queued, you).moves[0] ?? null) : null),
-    [current, you, drafting, queuing, queued],
+    if (queuing || !planning) return [];
+    return placementsFor(current, legalMoves({ ...current, turn: you }), false).filter((move) => move.kind !== 'done');
+  }, [current, you, queuing, planning, premoves]);
+  const premove = useMemo(
+    () => (current && you && planning && !queuing && current.turn !== you ? (movePlan(current, queued, you).moves[0] ?? null) : null),
+    [current, you, planning, queuing, queued],
   );
   const queueOne = useCallback((move: Move | null) => sendQueue(move ? [move] : []), [sendQueue]);
 
@@ -271,18 +302,6 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       document.title = original;
     };
   }, [myTurn]);
-
-  useEffect(() => {
-    if (!premove) return;
-    if (view?.status !== 'started') {
-      setPremove(null);
-      return;
-    }
-    if (!myTurn) return;
-    const key = moveToString(premove);
-    if (moves.some((m) => moveToString(m) === key)) send(premove);
-    setPremove(null);
-  }, [myTurn, premove, view?.status]);
 
   if (error) {
     return (
@@ -378,21 +397,22 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   // In a game with a clock the panel stays on the player's own turn, so what is under it does not jump at every move, and
   // done is left to the player: queued, it could end the draft before they see the opponent's last placements.
   const byHand = !blindBuilding && view.daysPerMove === null;
-  const panelPlan = plan ?? (drafting && premoves === 'several' && byHand && you ? draftPlan(position, [], you) : null);
+  const panelPlan = plan ?? (planning && premoves === 'several' && byHand && you ? movePlan(position, [], you) : null);
+  const droppedText = dropped > 0 ? t.game.queue.dropped(dropped) : null;
   const queuePanel = panelPlan ? (
-    <DraftQueue
+    <MoveQueue
       plan={panelPlan}
       withDone={byHand ? null : queueWithDone(panelPlan, planMoves)}
       onChange={sendQueue}
       steady={byHand}
+      dropped={droppedText}
       {...(blindBuilding ? { blind: { opponentReady } } : {})}
     />
-  ) : draftPremove ? (
+  ) : premove && drafting ? (
     <DraftPremoveHint />
   ) : null;
-  const shownPremove = premove ?? draftPremove;
-  const premoveText = shownPremove && you ? fullText({ ...replay.game.position, turn: you }, shownPremove) : null;
-  const info = <GameInfo view={view} notice={notice} premove={premoveText} spectators={spectators} chat={chat !== null} />;
+  const premoveText = premove && you ? fullText({ ...replay.game.position, turn: you }, premove) : null;
+  const info = <GameInfo view={view} notice={notice ?? droppedText} premove={premoveText} spectators={spectators} chat={chat !== null} />;
   // Between two accounts, their record so far, from the viewer's side when they play; reloaded when the game ends.
   const [whiteUser, blackUser] = [view.players.white.user, view.players.black.user];
   const crosstable =
@@ -425,13 +445,14 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       board={
         plan && you
           ? {
-              // The queued placements are shown placed, each square marked, and a move on the board adds one more.
+              // The queued moves are shown played, each one marked, and a move on the board adds one more.
               position: plan.position,
               movableColor: you,
               moves: placementsFor(plan.position, planMoves, false).filter((m) => m.kind !== 'done'),
               lastMove,
               onMove: (move: Move) => sendQueue([...plan.moves, move]),
               shapes: planShapes,
+              onUntrusted: signals.untrusted,
             }
           : {
               position: shownPosition ?? position,
@@ -440,8 +461,8 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               lastMove: shownMove ?? lastMove,
               onMove: onBoardMove,
               premoveMoves: shownMove ? [] : premoveMoves,
-              premove: shownPremove,
-              onPremove: drafting ? queueOne : setPremove,
+              premove,
+              onPremove: queueOne,
               shapes: NO_SHAPES,
               onUntrusted: signals.untrusted,
             }
@@ -472,7 +493,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               ? { draw: t.game.drawDeclined, takeback: t.game.takebackDeclined, rematch: t.game.rematchDeclined }[declined]
               : outgoing.late
                 ? t.game.sendingMove
-                : null
+                : droppedText
       }
       {...(you && started
         ? {

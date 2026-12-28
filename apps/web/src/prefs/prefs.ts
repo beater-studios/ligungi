@@ -111,8 +111,8 @@ export const CONFIRM_MOVES = ['never', 'correspondence', 'always'] as const;
 export type ConfirmMove = (typeof CONFIRM_MOVES)[number];
 
 /**
- * Moves chosen on the opponent's turn: none, one at a time, or one at a time and several placements in the draft. A
- * correspondence or blind draft is planned whatever this says.
+ * Moves chosen on the opponent's turn: none, one at a time, or several in order. A correspondence or blind draft is
+ * planned whatever this says, and after its draft a correspondence game takes one at a time.
  */
 export const PREMOVES = ['off', 'one', 'several'] as const;
 export type Premoves = (typeof PREMOVES)[number];

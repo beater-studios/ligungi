@@ -41,7 +41,7 @@ describe('the streaming overlay', () => {
     expect(findAll('.rclock')).toHaveLength(2);
     expect(document.querySelector('.board-view')).not.toBeNull();
     // Nothing of the player's own view: no draft plan, no move list, no buttons, no fair play signals.
-    expect(document.querySelector('.ligungi-draft-queue, .rmoves, .rcontrols, .round__side')).toBeNull();
+    expect(document.querySelector('.ligungi-move-queue, .rmoves, .rcontrols, .round__side')).toBeNull();
     expect(findAll('button')).toHaveLength(0);
     expect(server.sent('signals')).toEqual([]);
   });

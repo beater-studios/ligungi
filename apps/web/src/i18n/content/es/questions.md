@@ -73,7 +73,7 @@ No y no. El salto cae solo en las casillas de su diagrama: exactamente 3 casilla
 
 ## ¿Qué piezas bloquean al Arquero?
 
-La flecha vuela en línea recta desde el Arquero hasta la casilla de aterrizaje, y cualquier torre en esa línea más alta que el nivel en el que está el Arquero bloquea el tiro. En el nivel 1, una torre de 2 justo delante bloquea los tres saltos, mientras que una torre de 2 en una diagonal de delante bloquea solo el salto hacia ese lado.
+La flecha vuela en línea recta desde el Arquero hasta la casilla de aterrizaje, y cualquier torre en esa línea más alta que el nivel en el que está el Arquero bloquea el tiro. En el nivel 1, una torre de 2 justo delante bloquea los tres saltos, mientras que una torre de 2 en una diagonal de delante bloquea solo el salto hacia ese lado. [Pruébalo en una lección](/lessons/jumpers/5).
 
 ## Aprendí que el draft sigue hasta que los dos jugadores declaran 済み. ¿Es así?
 

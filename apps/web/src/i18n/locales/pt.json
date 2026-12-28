@@ -1334,7 +1334,7 @@
       },
       "jumpers": {
         "title": "Peças que saltam",
-        "intro": "Canhão, Mosqueteiro e Arqueiro saltam para frente por cima de torres da mesma altura deles ou mais baixas."
+        "intro": "Canhão, Mosqueteiro e Arqueiro saltam por cima de torres que não sejam mais altas que o nível em que estão, mas só para frente: os outros movimentos deles não saltam."
       },
       "betrayal": {
         "title": "Traição",
@@ -1455,12 +1455,16 @@
         "hint": "Depois do salto, volte pela diagonal."
       },
       "jumpers-archer": {
-        "instruction": "O Arqueiro salta duas casas para frente, reto ou de lado. Passe pelas duas estrelas.",
-        "hint": "O primeiro salto vai para a diagonal."
+        "instruction": "O Arqueiro salta duas linhas para frente e cai na mesma coluna ou uma coluna para o lado. Passe pelas duas estrelas.",
+        "hint": "O primeiro salto vai para o lado."
       },
       "jumpers-tall": {
         "instruction": "Uma torre mais alta que a peça bloqueia o salto. Suba o Canhão de nível e salte até a estrela.",
         "hint": "Empilhe o Canhão no Soldado ao lado dele."
+      },
+      "jumpers-arrow": {
+        "instruction": "A flecha do Arqueiro voa em linha reta. Para o lado, ela passa pela casa da frente e pela diagonal da frente, e uma torre mais alta em qualquer uma das duas a bloqueia. Contorne a torre de 2 e chegue à estrela.",
+        "hint": "Salte primeiro para frente e depois para o lado."
       },
       "betrayal-move": {
         "instruction": "Suba o Estrategista no Soldado inimigo e escolha trair: ele vira seu.",
@@ -2610,7 +2614,7 @@
       "fortress": "Para a frente, para os lados e nas diagonais de trás. Nunca para trás em linha reta nem nas diagonais da frente.",
       "soldier": "Só para a frente ou para trás em linha reta.",
       "cannon": "Salta para frente sobre torres de altura igual ou menor.",
-      "archer": "Atira em linha reta para frente e para as diagonais à frente, passando sobre torres de altura igual ou menor.",
+      "archer": "Atira para frente: reto ou inclinado para um dos lados. A flecha voa em linha reta até onde cai, passando sobre torres de altura igual ou menor.",
       "musketeer": "Salta para frente sobre torres de altura igual ou menor.",
       "tactician": "Pode trair: ao empilhar sobre peças adversárias, troca todas por peças iguais da sua mão."
     },

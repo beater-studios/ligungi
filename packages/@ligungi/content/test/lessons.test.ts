@@ -49,6 +49,11 @@ describe('lessons', () => {
     // Solves every exercise by search, which takes several seconds on a slower machine (as in CI, under coverage).
   }, 60_000);
 
+  it('blocks the Archer on the side of the tall tower in the exercise about its arrow', () => {
+    const start = parseFen(LESSON_EXERCISES.find((exercise) => exercise.id === 'jumpers-arrow')!.fen);
+    expect(legalMoves(start).map(moveToString).sort()).toEqual(['e1e3', 'e1f3']);
+  });
+
   // Mate exercises follow the tsume convention, but a move that leaves the defender no move at all wins at once, so the
   // exercise takes it too: mate-corner has two such moves that attack nothing.
   it('accepts in a mate exercise any move that leaves the defender no move, attacking the Marshal or not', () => {

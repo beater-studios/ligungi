@@ -13,6 +13,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - In mate puzzles, any move that wins by force in the moves left is now right, attacking the Marshal or not, down to leaving the opponent without a legal move. Before, a winning line could be marked wrong when it did not end in check. It holds for the puzzles, Streak, Storm, the Racer and the puzzle of the day.
 - Mate puzzles with too many ways to win are out of the collection: they taught little, and each marked most right answers as wrong.
 - A puzzle shows its code from the start, so it is easy to tell others about it.
+- The lessons and the rules explain better how the pieces that jump move: only forward, and the Archer's arrow flies in a straight line, so a taller tower right in front of it or on the forward diagonal blocks a jump to the side. A new exercise shows it.
 - On screens larger than 1920x1080, the text, the menu, the panels beside the board and the pages grow with the window, instead of staying as small as on a laptop. Up to that size nothing changes, and neither do the streaming overlays.
 
 ### Fixed

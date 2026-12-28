@@ -1334,7 +1334,7 @@
       },
       "jumpers": {
         "title": "Jumping pieces",
-        "intro": "The Cannon, Musketeer and Archer jump forward over towers as tall as they are, or shorter."
+        "intro": "The Cannon, Musketeer and Archer jump over towers no taller than the tier they stand on, but only forward: their other moves do not jump."
       },
       "betrayal": {
         "title": "Betrayal",
@@ -1455,12 +1455,16 @@
         "hint": "After the jump, come back diagonally."
       },
       "jumpers-archer": {
-        "instruction": "The Archer jumps two squares forward, straight or to the side. Go through both stars.",
+        "instruction": "The Archer jumps two rows forward, landing straight ahead or one file to the side. Go through both stars.",
         "hint": "The first jump goes to the side."
       },
       "jumpers-tall": {
         "instruction": "A tower taller than the piece blocks the jump. Raise the Cannon a tier and jump to the star.",
         "hint": "Stack the Cannon on the Soldier next to it."
+      },
+      "jumpers-arrow": {
+        "instruction": "The Archer's arrow flies in a straight line. To the side, it passes over the square in front and the one on the forward diagonal, and a taller tower on either blocks it. Get around the tower of 2 to the star.",
+        "hint": "Jump straight ahead first, then to the side."
       },
       "betrayal-move": {
         "instruction": "Climb the Tactician onto the enemy Soldier and choose to betray: it becomes yours.",
@@ -2610,7 +2614,7 @@
       "fortress": "Forward, sideways and the backward diagonals. Never straight back or along the forward diagonals.",
       "soldier": "Straight forward or straight back, nothing else.",
       "cannon": "Jumps forward over towers of equal or lower height.",
-      "archer": "Shoots straight ahead and along the forward diagonals, over towers of equal or lower height.",
+      "archer": "Shoots forward: straight ahead or angled to either side. The arrow flies in a straight line to where it lands, over towers of equal or lower height.",
       "musketeer": "Jumps forward over towers of equal or lower height.",
       "tactician": "Can betray: when stacking on enemy pieces, it swaps all of them for matching pieces from your hand."
     },

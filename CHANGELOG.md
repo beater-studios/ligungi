@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-28
+
 ### Added
 
 - Moderators see, in a new Ratings tab of the moderation page, the players who gained many rating points in the last 90 days from accounts that play mostly against them, with those accounts and what each one gave, to spot second accounts and arranged games. Only a hint, never proof: friends who start playing together look the same, and playing rated with friends is fine.
@@ -28,6 +30,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - The server no longer searches for mates to check a puzzle's solution, which a crafted request could make last many seconds, stopping the site for everyone meanwhile. It looks the answer up.
 - A WebSocket message the server refuses (too large or malformed) no longer stops the whole server, which interrupted every game and tournament until it restarted. Only the connection that sent it is closed now. Site operators should update: any visitor could do this, without an account.
+- The WebSocket library (`ws` 8.23.4) is up to date, with fixes for two flaws that let a client overload a server.
 
 ## [0.27.1] - 2026-12-23
 
@@ -977,7 +980,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.27.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/beater-studios/ligungi/compare/v0.27.1...v0.28.0
 [0.27.1]: https://github.com/beater-studios/ligungi/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/beater-studios/ligungi/compare/v0.26.1...v0.27.0
 [0.26.1]: https://github.com/beater-studios/ligungi/compare/v0.26.0...v0.26.1

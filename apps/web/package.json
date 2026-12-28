@@ -29,8 +29,8 @@
     "jsdom": "31.3.0",
     "preact-render-to-string": "6.8.4",
     "sass-embedded": "1.109.0",
-    "typescript": "7.0.2",
-    "vite": "8.4.4",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   }
 }

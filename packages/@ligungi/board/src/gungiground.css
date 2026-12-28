@@ -911,6 +911,11 @@
   background: var(--gg-premove);
 }
 
+/* The piece of a queued drop, not placed yet. */
+.gg-queued .gg-piece.gg-top {
+  opacity: 0.55;
+}
+
 .gg-sq.gg-dest.gg-pre::after {
   background: var(--gg-premove-dest);
 }

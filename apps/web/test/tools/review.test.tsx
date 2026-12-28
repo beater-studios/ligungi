@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { applyMove, fromRulebook, initialPosition, legalMoves, moveToString, toFen, type Move, type Position } from '@ligungi/engine';
+import { applyMove, fromRulebook, initialPosition, legalMoves, moveToString, parseMove, toFen, type Move, type Outcome, type Position } from '@ligungi/engine';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalysisInput, AnalysisResult, Chances, KomugiEvaluation } from '../../src/komugi/analyst.ts';
 import type { KomugiAssetsLookup } from '../../src/komugi/client.ts';
+import type { ReviewPoints } from '../../src/komugi/review.ts';
 
 vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
 
@@ -56,6 +57,7 @@ const {
   DRAFT_PLAYOUTS,
   REVIEW_PLAYOUTS,
   TEMPERATURE,
+  afterBest,
   calibratedScore,
   endedEarly,
   markCounts,
@@ -64,6 +66,7 @@ const {
   reviewMarks,
   reviewScores,
   searched,
+  toCompare,
   wonFor,
 } = await import('../../src/komugi/review.ts');
 
@@ -99,14 +102,22 @@ const white = (score: number): Chances => {
 };
 /** White's expected score in each position after the draft, as the test has Komugi say it. */
 const SCORES = [0.5, 0.38, 0.4, 0.2, 0.27];
-const point = (score: number) => ({ chances: white(score), playouts: REVIEW_PLAYOUTS });
+const judgedAt = (score: number) => ({ chances: white(score), playouts: REVIEW_PLAYOUTS });
+/** A position where Komugi would play another move, which would keep its value. */
+const point = (score: number) => ({ ...judgedAt(score), best: 'other', alternative: judgedAt(score) });
+/** The marks of the test's game. */
+const marksOf = (points: ReviewPoints, outcome: Outcome | null = null) => reviewMarks({ positions: POSITIONS, moves: GAME, points, outcome });
 const POINTS = POSITIONS.map((_, index) => (index >= PLAY ? point(SCORES[index - PLAY]!) : { chances: white(0.5), playouts: DRAFT_PLAYOUTS }));
+
+/** A legal move the game did not play from a position: what the test has Komugi choose. */
+const OTHER = (index: number): Move =>
+  legalMoves(POSITIONS[index]!).find((move) => move.kind !== 'done' && moveToString(move) !== moveToString(GAME[index] ?? move))!;
 
 describe("Komugi's review of a game", () => {
   it('marks the moves of the play phase by what they cost their player, and never the draft', () => {
     // A large swing inside the draft is not judged.
     const points = POINTS.map((one, index) => (index === 2 ? { ...point(0.05), playouts: DRAFT_PLAYOUTS } : one));
-    const marks = reviewMarks(POSITIONS, points, null);
+    const marks = marksOf(points);
     expect([...marks]).toEqual([
       [PLAY, 'mistake'],
       [PLAY + 2, 'blunder'],
@@ -123,17 +134,58 @@ describe("Komugi's review of a game", () => {
   it('judges a move by the positions before and after it, so a move and the reply to it rest on the same search', () => {
     // White's move gives up 8 points; Black's reply keeps them, and costs Black nothing.
     const noisy = POINTS.map((one, index) => (index === PLAY + 1 || index === PLAY + 2 ? point(0.42) : one));
-    const marks = reviewMarks(POSITIONS, noisy, null);
+    const marks = marksOf(noisy);
     expect(marks.get(PLAY)).toBe('inaccuracy');
     expect(marks.get(PLAY + 1)).toBeUndefined();
     // A move that gains is not marked.
-    expect(
-      reviewMarks(
-        POSITIONS,
-        POINTS.map((one, index) => (index === PLAY + 1 ? point(0.9) : one)),
-        null,
-      ).get(PLAY),
-    ).toBeUndefined();
+    expect(marksOf(POINTS.map((one, index) => (index === PLAY + 1 ? point(0.9) : one))).get(PLAY)).toBeUndefined();
+  });
+
+  it("judges a costly move against the position after Komugi's, and finds nothing in the move Komugi would play", () => {
+    const at = (index: number, change: object) => POINTS.map((one, ply) => (ply === index ? { ...one, ...change } : one));
+    const game = (points: ReviewPoints) => ({ positions: POSITIONS, moves: GAME, points, outcome: null });
+    // Three moves look costly: they are compared, once, and have no mark until then.
+    const looked = POINTS.map((one) => ({ ...one, alternative: undefined })).map(({ alternative: _, ...one }) => one);
+    expect(toCompare(game(looked))).toEqual([PLAY, PLAY + 2, PLAY + 3]);
+    expect(marksOf(looked).size).toBe(0);
+    expect(toCompare(game(POINTS))).toEqual([]);
+    // Komugi's move would leave 0.45, not the 0.5 its search hoped for: from 0.38, an inaccuracy instead of a mistake.
+    expect(marksOf(at(PLAY, { alternative: judgedAt(0.45) })).get(PLAY)).toBe('inaccuracy');
+    expect(marksOf(at(PLAY, { alternative: judgedAt(0.4) })).get(PLAY)).toBeUndefined();
+    expect(marksOf(at(PLAY, { alternative: judgedAt(0.6) })).get(PLAY)).toBe('blunder');
+    const played = at(PLAY, { best: moveToString(GAME[PLAY]!) });
+    expect(marksOf(played).get(PLAY)).toBeUndefined();
+    expect(toCompare(game(played))).toEqual([]);
+  });
+
+  it('leaves out a small drop in a game nearly decided, but not a win thrown away', () => {
+    const raw = (score: number) => ({ chances: { white: score, draw: 0, black: 1 - score }, playouts: REVIEW_PLAYOUTS });
+    const from = (before: number, after: number) =>
+      marksOf(POINTS.map((one, index) => (index === PLAY ? { ...raw(before), best: 'other', alternative: raw(before) } : index > PLAY ? raw(after) : one)));
+    // The temperature turns 3 points into 5.
+    expect(calibratedScore(0.97) - calibratedScore(0.94)).toBeGreaterThan(0.05);
+    expect(from(0.97, 0.94).get(PLAY)).toBeUndefined();
+    expect(from(0.97, 0.6).get(PLAY)).toBe('blunder');
+  });
+
+  it('marks nothing from a first guess that could not be settled', () => {
+    const guess = { chances: white(0.05), playouts: 0 };
+    // As the position before a move, after one, and past a forced reply.
+    const unsettled = marksOf(POINTS.map((one, index) => (index === PLAY + 1 ? guess : one)));
+    expect(unsettled.has(PLAY)).toBe(false);
+    expect(unsettled.has(PLAY + 1)).toBe(false);
+    expect(unsettled.has(PLAY + 2)).toBe(true);
+    const past = marksOf(POINTS.map((one, index) => (index === PLAY + 1 ? { ...guess, settled: 'forced' as const } : index === PLAY + 2 ? guess : one)));
+    expect(past.has(PLAY)).toBe(false);
+    // And when it is what Komugi's move leads to.
+    expect(marksOf(POINTS.map((one, index) => (index === PLAY ? { ...one, alternative: guess } : one))).has(PLAY)).toBe(false);
+  });
+
+  it("follows Komugi's move past the replies that leave no choice", () => {
+    const best = moveToString(OTHER(PLAY));
+    const after = afterBest(POSITIONS[0]!, GAME, PLAY, best);
+    expect(after.moves.slice(0, PLAY + 1).map(moveToString)).toEqual([...GAME.slice(0, PLAY).map(moveToString), best]);
+    expect(after.outcome !== undefined || after.legalMoves().length > 1).toBe(true);
   });
 
   it("softens Komugi's expected score by its temperature, and leaves a sure result sure", () => {
@@ -156,7 +208,7 @@ describe("Komugi's review of a game", () => {
     expect(searched(forced[PLAY + 1], REVIEW_PLAYOUTS)).toBe(true);
     expect(reviewScores(forced, null)[PLAY + 1]).toBeCloseTo(0.32);
     // White's move into it costs what the position after the forced reply says, and the forced reply itself costs nothing.
-    expect([...reviewMarks(POSITIONS, forced, null)]).toEqual([
+    expect([...marksOf(forced)]).toEqual([
       [PLAY, 'blunder'],
       [PLAY + 2, 'mistake'],
       [PLAY + 3, 'inaccuracy'],
@@ -167,7 +219,7 @@ describe("Komugi's review of a game", () => {
     const side = POSITIONS[PLAY + 1]!.turn;
     const mate = POINTS.map((one, index) => (index === PLAY + 1 ? { chances: wonFor(side), playouts: 0, settled: 'mate' as const } : one));
     expect(searched(mate[PLAY + 1], REVIEW_PLAYOUTS)).toBe(true);
-    const marks = reviewMarks(POSITIONS, mate, null);
+    const marks = marksOf(mate);
     // White's move let Black mate.
     expect(marks.get(PLAY)).toBe('blunder');
     // And Black did not: from a won position, any other move is a blunder.
@@ -177,7 +229,7 @@ describe("Komugi's review of a game", () => {
   it('takes the result of a finished game as its last position', () => {
     const calm = POINTS.map((one, index) => (index >= PLAY ? point(0.5) : one));
     // Black lost the game with the last move: from an even position, a blunder.
-    expect(reviewMarks(POSITIONS, calm, { winner: 'white', reason: 'resign' }).get(PLAY + 3)).toBe('blunder');
+    expect(marksOf(calm, { winner: 'white', reason: 'resign' }).get(PLAY + 3)).toBe('blunder');
     expect(reviewable(POSITIONS, true).at(-1)).toBe(false);
   });
 });
@@ -193,22 +245,33 @@ const reviewing = (search: { readonly ceiling: number } | undefined) => search?.
  * Answers the search under way with White's score as the value of the move Komugi chooses, its last word. The mean of
  * the search says otherwise, and the review must not listen to it.
  */
-const answer = async (score: number) => {
+const answer = async (score: number, best?: Move) => {
   const search = komugi.asked.at(-1)!;
-  await act(() => search.update({ chances: white(0.9), value: white(score), playouts: search.ceiling, line: [], best: [] }));
+  await act(() => search.update({ chances: white(0.9), value: white(score), playouts: search.ceiling, line: best ? [best] : [], best: [] }));
   await act(() => search.settle('done'));
   await settle();
 };
-/** Answers each search of the review as it comes, and says which positions it asked for. */
-const pass = async (score: (index: number) => number): Promise<number[]> => {
+/**
+ * Answers each search of the review as it comes: the positions of the game (`seen`), then the ones after the moves
+ * Komugi would have played (`compared`, by the index they were played from), which keep the value it hoped for.
+ */
+const pass = async (score: (index: number) => number): Promise<{ seen: number[]; compared: number[] }> => {
   const seen: number[] = [];
+  const compared: number[] = [];
   for (let at = komugi.asked.length - 1; reviewing(komugi.asked[at]); at++) {
-    const index = komugi.asked[at]!.input.moves.length;
-    expect(toFen(komugi.asked[at]!.input.position)).toBe(toFen(POSITIONS[index]!));
-    seen.push(index);
-    await answer(score(index));
+    const { position, moves } = komugi.asked[at]!.input;
+    const index = moves.length;
+    if (POSITIONS[index] && toFen(position) === toFen(POSITIONS[index])) {
+      seen.push(index);
+      await answer(score(index), OTHER(index));
+    } else {
+      const from = moves.findIndex((move, ply) => moveToString(move) !== moveToString(GAME[ply]!));
+      expect(moveToString(moves[from]!)).toBe(moveToString(OTHER(from)));
+      compared.push(from);
+      await answer(score(from));
+    }
   }
-  return seen;
+  return { seen, compared };
 };
 const open = async (moderator: boolean) => {
   server.get('/api/me', me(ALICE, { moderator }));
@@ -236,7 +299,7 @@ describe('The review on the analysis board', () => {
     expect(document.querySelector('.ligungi-review')).toBeNull();
   });
 
-  it('judges every position once, by the value of the move Komugi chooses, and marks the moves in the move list', async () => {
+  it('judges every position once, compares the costly moves with the ones Komugi chooses, and marks them in the move list', async () => {
     await open(true);
     // The position shown is being evaluated; starting the review takes Komugi from it.
     await click(reviewButton());
@@ -245,12 +308,14 @@ describe('The review on the analysis board', () => {
 
     const first = komugi.asked.length - 1;
     const score = (index: number) => (index >= PLAY ? SCORES[index - PLAY]! : 0.5);
-    const seen = await pass(score);
+    const { seen, compared } = await pass(score);
     // The draft's positions Komugi can play from, with a smaller search, then every position of the play phase.
     expect(seen.filter((index) => index >= PLAY)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
-    expect(komugi.asked.slice(first).map((search) => search.ceiling)).toEqual(
-      seen.map((index) => (POSITIONS[index]!.phase === 'play' ? REVIEW_PLAYOUTS : DRAFT_PLAYOUTS)),
-    );
+    expect(compared).toEqual([PLAY, PLAY + 2, PLAY + 3]);
+    expect(komugi.asked.slice(first).map((search) => search.ceiling)).toEqual([
+      ...seen.map((index) => (POSITIONS[index]!.phase === 'play' ? REVIEW_PLAYOUTS : DRAFT_PLAYOUTS)),
+      ...compared.map(() => REVIEW_PLAYOUTS),
+    ]);
 
     const summary = find('.ligungi-review__summary').textContent;
     expect(summary).toContain('1 mistake');
@@ -277,7 +342,7 @@ describe('The review on the analysis board', () => {
     await pass(() => 0.5);
     const kept = JSON.parse(localStorage.getItem('ligungi.komugiReviews')!) as { v: number }[];
     await resetSite();
-    localStorage.setItem('ligungi.komugiReviews', JSON.stringify(kept.map((one) => ({ ...one, v: 3 }))));
+    localStorage.setItem('ligungi.komugiReviews', JSON.stringify(kept.map((one) => ({ ...one, v: 4 }))));
     await open(true);
     expect(document.querySelector('.ligungi-review__summary')).toBeNull();
     expect(reviewButton()?.textContent).toBe('Review the game with Komugi');
@@ -299,6 +364,9 @@ describe('The review on the analysis board', () => {
         ' ',
       );
     const mating = moves.length - 1;
+    const played = moves.map((text) => parseMove(text)!);
+    const positions = played.reduce<Position[]>((all, move) => [...all, applyMove(all.at(-1)!, move)], [initialPosition('advanced')]);
+    const toMate = (search: (typeof komugi.asked)[number]) => toFen(search.input.position) === toFen(positions[mating]!);
     server.get('/api/me', me(ALICE, { moderator: true }));
     updatePrefs({ evaluation: true });
     await openSite(`/analysis?mode=advanced&first=white&moves=${moves.map(encodeURIComponent).join(',')}`, { account: ALICE, moderator: true });
@@ -314,13 +382,14 @@ describe('The review on the analysis board', () => {
         continue;
       }
       answered.add(search);
-      const playouts = search.input.moves.length === mating ? 0 : search.ceiling;
-      await act(() => search.update({ chances: white(0.5), value: white(0.5), playouts, line: [], best: [] }));
+      const playouts = toMate(search) ? 0 : search.ceiling;
+      const other = legalMoves(search.input.position).find((move) => move.kind !== 'done' && moveToString(move) !== moves[search.input.moves.length]);
+      await act(() => search.update({ chances: white(0.5), value: white(0.5), playouts, line: other ? [other] : [], best: [] }));
       await act(() => search.settle('done'));
       await settle();
     }
     // The mate, proven, is not searched again.
-    expect(komugi.asked.filter((search) => reviewing(search) && search.input.moves.length === mating)).toHaveLength(1);
+    expect(komugi.asked.filter((search) => reviewing(search) && toMate(search))).toHaveLength(1);
     const marked = findAll('.tview2 move').filter((move) => move.querySelector('glyph'));
     expect(marked.map((move) => move.getAttribute('aria-label')?.split(', ').at(-1))).toEqual(['Blunder']);
     expect(findAll('.tview2 move').indexOf(marked[0]!)).toBe(mating - 1);

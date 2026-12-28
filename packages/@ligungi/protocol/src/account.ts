@@ -58,6 +58,55 @@ export interface TwoFactorSetup {
   readonly uri: string;
 }
 
+/**
+ * From this moment (2027-02-01 00:00 UTC) an account without a confirmed email may only add and confirm one, sign out,
+ * download its data and delete itself; the server refuses everything else. Accounts created since emails were asked at
+ * signup are held to it from the start.
+ */
+export const EMAIL_REQUIRED_FROM = Date.UTC(2027, 1, 1);
+
+/** The longest address SMTP carries (RFC 5321: 64 for the local part, 254 in all). */
+export const EMAIL_MAX_LENGTH = 254;
+
+/** How two addresses are compared: one account per address, whatever the case or the spaces around it. */
+export const normalizeEmail = (value: string): string => value.trim().toLowerCase();
+
+const EMAIL_LOCAL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const EMAIL_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+
+/**
+ * A plain ASCII address (`local@domain.tld`), already trimmed: a dot-atom local part of up to 64 characters and a domain
+ * of at least two labels whose last one has letters only. No quoted local parts, IP literals or international
+ * addresses, which the server's mail client does not send.
+ */
+export const isValidEmail = (value: string): boolean => {
+  if (value.length > EMAIL_MAX_LENGTH) return false;
+  const at = value.lastIndexOf('@');
+  if (at <= 0) return false;
+  const local = value.slice(0, at);
+  const labels = value.slice(at + 1).split('.');
+  return (
+    local.length <= 64 &&
+    EMAIL_LOCAL.test(local) &&
+    labels.length >= 2 &&
+    labels.every((label) => EMAIL_LABEL.test(label)) &&
+    /^[A-Za-z]{2,63}$/.test(labels[labels.length - 1]!)
+  );
+};
+
+/** The account's email as its owner sees it, at `/api/me` and in the account settings. */
+export interface AccountEmail {
+  /** The address in use: the confirmed one, or the one waiting for its first confirmation; `null` before one is added. */
+  readonly address: string | null;
+  readonly verified: boolean;
+  /** A new address waiting for confirmation, while the confirmed one above stays in use. */
+  readonly pending: string | null;
+  /** When the account must have a confirmed email: `EMAIL_REQUIRED_FROM`, or its creation for newer accounts. */
+  readonly requiredFrom: number;
+  /** Nothing but the email, signing out, the data download and deleting the account is allowed until it is confirmed. */
+  readonly restricted: boolean;
+}
+
 export interface Me {
   readonly user: UserRef | null;
   readonly playing: readonly GameSummary[];
@@ -67,4 +116,6 @@ export interface Me {
   readonly puzzleRating: PuzzleRatingView | null;
   /** The site may dress up for the holidays when their dates come. The moderators can turn it off without a deploy. */
   readonly holidays: boolean;
+  /** The signed-in account's email; `null` without an account. */
+  readonly email: AccountEmail | null;
 }

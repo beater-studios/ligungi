@@ -29,12 +29,12 @@ import {
   type PuzzleVote,
   type PuzzleView,
 } from '@ligungi/protocol';
-import { puzzleInfo, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
+import { puzzleInfo, solvesPuzzle, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
+import { PAST_DAILY_PUZZLES } from './daily-history.ts';
 import type { Db } from './db.ts';
 import { HttpError } from './http.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
-import { solvesPuzzle, type PuzzleEntry } from './puzzleJudge.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, updateRating, type Rating } from './glicko.ts';
 
 /** How sure the rating of a puzzle nobody tried yet is: less than a new player's, since its start comes from its length. */
@@ -70,6 +70,11 @@ const RESTART_GRACE_MS = 30 * 60_000;
 const DISLIKED_SHOWN = 30;
 /** Solving this many puzzles within this time is shown to the moderators. */
 const BURST = { solved: 10, withinMs: 60_000 } as const;
+
+export interface PuzzleEntry {
+  readonly puzzle: Puzzle;
+  readonly info: PuzzleInfo;
+}
 
 const PUZZLE_BY_ID: ReadonlyMap<string, PuzzleEntry> = new Map(PUZZLES.map((puzzle) => [puzzle.id, { puzzle, info: puzzleInfo(puzzle) }]));
 
@@ -129,6 +134,9 @@ const DAILY_POOL = [...PUZZLE_BY_ID.values()]
 
 /** The puzzle of a day without what depends on who asks or on its tries. */
 export type DailyBase = Omit<DailyPuzzle, 'rating' | 'plays' | 'mine'>;
+
+/** Whether a puzzle was the one of a day from before the server kept the days solved. */
+export const wasDaily = (day: string, id: string): boolean => PAST_DAILY_PUZZLES[day]?.includes(id) ?? false;
 
 const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
@@ -249,7 +257,15 @@ export class PuzzleStore {
     const stats = this.#puzzleRating(id);
     const attempt = userId ? this.#attempt(userId, id) : null;
     if (userId && !attempt) this.#open(userId, id);
-    return { id, rating: Math.round(stats.rating), plays: stats.games, attempt, vote: userId ? this.#vote(userId, id) : null };
+    const today = dayOf(this.#now());
+    return {
+      id,
+      rating: Math.round(stats.rating),
+      plays: stats.games,
+      attempt,
+      vote: userId ? this.#vote(userId, id) : null,
+      daily: this.daily(today).id === id ? today : null,
+    };
   }
 
   /** The puzzles made from a player's games, the ones of their latest games first. */
@@ -275,14 +291,22 @@ export class PuzzleStore {
     );
   }
 
-  /** Records a try. The first one moves both ratings; later ones change nothing and say so. */
+  /**
+   * Records a try. The first one moves both ratings; later ones change nothing and say so, except that solving a puzzle
+   * whose first try was lost keeps it as solved.
+   */
   attempt(userId: string, id: string, moves: readonly string[] | null): PuzzleAttemptResult {
     const win = moves !== null;
     const before = this.rating(userId);
     const uncounted = { win, rating: ratingView(before), change: 0, counted: false, invite: null };
-    if (this.#attempt(userId, id)) return { ...uncounted, timed: true };
     const entry = PUZZLE_BY_ID.get(id)!;
-    if (moves && !solvesPuzzle(entry, moves)) throw new HttpError('invalidPuzzle');
+    if (moves && !solvesPuzzle(entry.puzzle, moves)) throw new HttpError('invalidPuzzle');
+    const tried = this.#attempt(userId, id);
+    if (tried) {
+      if (moves && !tried.win)
+        this.#db.prepare('update puzzle_attempts set solved_at = ? where user_id = ? and puzzle_id = ? and solved_at is null').run(this.#now(), userId, id);
+      return { ...uncounted, timed: true };
+    }
     const timed = !moves || this.#timed(userId, id, moves.length);
     this.#close(userId, id);
     if (!timed) {
@@ -312,6 +336,7 @@ export class PuzzleStore {
       this.#db
         .prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, ?, ?, ?, ?)')
         .run(userId, id, win ? 1 : 0, Math.round(after.rating), change, this.#now());
+      if (win) this.#keepDaily(userId, id);
       this.#db.exec('commit');
     } catch (error) {
       this.#db.exec('rollback');
@@ -435,36 +460,45 @@ export class PuzzleStore {
       'insert or ignore into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, 1, null, null, ?)',
     );
     const now = this.#now();
-    for (const id of ids) insert.run(userId, id, now);
+    for (const id of ids) if (insert.run(userId, id, now).changes > 0) this.#keepDaily(userId, id);
   }
 
   solved(userId: string): string[] {
-    const rows = this.#db.prepare('select puzzle_id from puzzle_attempts where user_id = ? and win = 1 order by created_at, puzzle_id').all(userId) as Array<{
-      puzzle_id: string;
-    }>;
+    const rows = this.#db
+      .prepare('select puzzle_id from puzzle_attempts where user_id = ? and (win = 1 or solved_at is not null) order by created_at, puzzle_id')
+      .all(userId) as Array<{ puzzle_id: string }>;
     return rows.map((row) => row.puzzle_id);
   }
 
   /**
    * A puzzle to try next: one of the closest to the player's rating among those of the theme and mode asked and not yet
-   * tried. Without an account, `exclude` lists what the browser already solved. `null` when nothing is left.
+   * tried. Once all were tried, any of the ones they never solved comes back, for no rating. Without an account, `exclude`
+   * lists what the browser already solved. `null` when everything is solved.
    */
   next(userId: string | null, filter: { theme: PuzzleTheme | null; mode: Mode | null }, exclude: readonly string[] = []): string | null {
-    const tried = new Set(exclude);
-    if (userId) {
-      const rows = this.#db.prepare('select puzzle_id from puzzle_attempts where user_id = ?').all(userId) as Array<{ puzzle_id: string }>;
-      for (const row of rows) tried.add(row.puzzle_id);
+    const skipped = new Set(exclude);
+    const asked = [...PUZZLE_BY_ID.values()].filter(
+      ({ puzzle, info }) => !skipped.has(puzzle.id) && (!filter.theme || info.themes.includes(filter.theme)) && (!filter.mode || info.mode === filter.mode),
+    );
+    const rows = userId
+      ? (this.#db.prepare('select puzzle_id, win = 1 or solved_at is not null as solved from puzzle_attempts where user_id = ?').all(userId) as Array<{
+          puzzle_id: string;
+          solved: number;
+        }>)
+      : [];
+    const tried = new Map(rows.map((row) => [row.puzzle_id, row.solved === 1]));
+    const untried = asked.filter(({ puzzle }) => !tried.has(puzzle.id));
+    if (untried.length === 0) {
+      // Among all of them, not the closest few: a player stuck on those would never see the others again.
+      const missed = asked.filter(({ puzzle }) => !tried.get(puzzle.id));
+      return missed[Math.floor(this.#random() * missed.length)]?.puzzle.id ?? null;
     }
     const target = userId ? this.rating(userId).rating : DEFAULT_RATING.rating - 300;
     const ratings = this.#liveRatings();
-    const candidates = [...PUZZLE_BY_ID.values()]
-      .filter(
-        ({ puzzle, info }) => !tried.has(puzzle.id) && (!filter.theme || info.themes.includes(filter.theme)) && (!filter.mode || info.mode === filter.mode),
-      )
+    const candidates = untried
       .map(({ puzzle }) => ({ id: puzzle.id, distance: Math.abs(ratings.get(puzzle.id)! - target) }))
       .sort((a, b) => a.distance - b.distance)
       .slice(0, NEXT_POOL);
-    if (candidates.length === 0) return null;
     return candidates[Math.floor(this.#random() * candidates.length)]!.id;
   }
 
@@ -559,7 +593,7 @@ export class PuzzleStore {
 
   /**
    * Every day the player solved the puzzle of the day, that day. Besides the days kept since the streak exists, the
-   * holidays kept some, and a first try won on a day's puzzle counts for that day.
+   * holidays kept some, and a first try won before then on a day's puzzle, as drawn at the time, counts for that day.
    */
   dailySolvedDays(userId: string): string[] {
     const days = new Set(
@@ -577,7 +611,7 @@ export class PuzzleStore {
     }>;
     for (const row of won) {
       const day = dayOf(row.created_at);
-      if (!days.has(day) && this.daily(day).id === row.puzzle_id) days.add(day);
+      if (wasDaily(day, row.puzzle_id)) days.add(day);
     }
     return [...days].sort();
   }
@@ -596,12 +630,22 @@ export class PuzzleStore {
 
   /** Keeps today as solved when the moves solve today's puzzle, after any number of tries. */
   solveDaily(userId: string, id: string, moves: readonly string[]): boolean {
+    const today = dayOf(this.#now());
+    const entry = PUZZLE_BY_ID.get(id);
+    if (!entry || this.daily(today).id !== id || !solvesPuzzle(entry.puzzle, moves)) return false;
+    this.#keepDaily(userId, id);
+    return true;
+  }
+
+  /**
+   * Keeps today as solved when `id` is today's puzzle. The day is written down as it happens because the collection
+   * changes between releases, and a past date would then draw another puzzle.
+   */
+  #keepDaily(userId: string, id: string): void {
     const now = this.#now();
     const today = dayOf(now);
-    const entry = PUZZLE_BY_ID.get(id);
-    if (!entry || this.daily(today).id !== id || !solvesPuzzle(entry, moves)) return false;
+    if (this.daily(today).id !== id) return;
     this.#db.prepare('insert or ignore into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)').run(userId, today, id, now);
-    return true;
   }
 
   dashboard(userId: string): PuzzleDashboard {

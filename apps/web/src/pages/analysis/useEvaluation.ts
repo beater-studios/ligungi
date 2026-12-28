@@ -37,7 +37,7 @@ const MATE_MS = 15_000;
 const KEPT = 300;
 
 /** Why there is no evaluation here: the kind of game, the position, the browser, the server, or fair play. */
-export type EvaluationUnavailable = 'format' | 'position' | 'missing' | 'unreachable' | 'arena' | EvaluationBlock | KomugiUnsupported;
+export type EvaluationUnavailable = 'format' | 'position' | 'missing' | 'unreachable' | 'rest' | EvaluationBlock | KomugiUnsupported;
 
 interface Judged {
   readonly evaluation: KomugiEvaluation;
@@ -135,7 +135,7 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet, 
     : !on
       ? null
       : resting
-        ? 'arena'
+        ? 'rest'
         : (blocked ?? (typeof assets === 'string' ? assets : !over && !judges ? 'position' : null));
   const active = on && judges && playing !== null && files !== null && unavailable === null;
 

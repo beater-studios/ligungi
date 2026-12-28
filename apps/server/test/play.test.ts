@@ -991,4 +991,31 @@ describe('persistence', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('tells only the player that their draft queue changed, and limits how fast it changes', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    const { id } = await startGame(a, b, { ...casual, mode: 'advanced' });
+    // Each player's page opening tells the other: let those updates arrive first.
+    for (const c of [b, a]) {
+      c.send({ t: 'ping' });
+      await c.waitFor((m) => m.t === 'pong');
+    }
+    const seen = a.messages.length;
+    b.send({ t: 'queue', game: id, moves: ['M*e9', 'P*e8'], ply: 0 });
+    await b.waitGame(id, (game) => game.draftQueue.length === 2);
+    a.send({ t: 'move', game: id, move: 'M*e1', ply: 0 });
+    const view = await a.waitGame(id, (game) => game.moves.length === 2);
+    expect(view.moves).toEqual(['M*e1', 'M*e9']);
+    expect(view.draftQueue).toEqual([]);
+    // White got one game update, the one with the moves: none for the queue itself.
+    expect(a.messages.slice(seen).filter((m) => m.t === 'game')).toHaveLength(1);
+
+    b.send({ t: 'queue', game: id, moves: ['P*e8'], ply: 1.5 });
+    await b.waitFor((m) => m.t === 'error' && m.code === 'invalidMove');
+    for (let i = 0; i < 60; i++) b.send({ t: 'queue', game: id, moves: i % 2 ? ['P*e8'] : [], ply: 2 });
+    await b.waitFor((m) => m.t === 'error' && m.code === 'tooManyAttempts');
+    expect((await b.waitGame(id)).moves).toHaveLength(2);
+  });
 });

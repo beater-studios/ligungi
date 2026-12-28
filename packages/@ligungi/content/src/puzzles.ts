@@ -12,13 +12,15 @@ export interface Puzzle {
   readonly fen: string;
   readonly line: readonly string[];
   /** Kept with the line so reading every puzzle needs no move generation; the tests check it. */
-  readonly kind: 'mate' | 'material';
+  readonly kind: 'mate' | 'material' | 'defense';
   /**
-   * Mates only: by solver move along the line, the moves that do not attack the Marshal yet still force mate in the moves
-   * left, which the pages accept too. The mate search keeps to checking moves to stay fast, so it cannot find them in
-   * time on its own; the generator does, once. Moves that leave the defender with no move are accepted without this.
+   * Mates only: every winning move while two or more are left, when there are others than the line's. The generator tries
+   * every move once (`scripts/mate-wins.ts`), which takes too long for a page. The last move needs no list: any one that
+   * leaves the opponent without a legal move wins.
    */
-  readonly quiet?: readonly (readonly string[])[];
+  readonly wins?: MateWins;
+  /** Defenses only: every move that stops the mate, the line's included, when there is more than one. */
+  readonly saves?: readonly string[];
   /** The game on ligungi the position comes from, shown once the puzzle is over; self-play puzzles have none. */
   readonly source?: PuzzleSource;
 }
@@ -29,12 +31,21 @@ export interface PuzzleSource {
   readonly ply: number;
 }
 
-export const PUZZLE_THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'material', 'capture', 'drop', 'stack', 'betrayal'] as const;
+/** A winning move that does not end the game yet: the opponent's answer, then the winning moves while two or more are left. */
+export interface MateWin {
+  readonly reply: string;
+  readonly wins?: MateWins;
+}
+export type MateWins = Readonly<Record<string, MateWin>>;
+
+export const PUZZLE_THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'material', 'defense', 'capture', 'drop', 'stack', 'betrayal'] as const;
 export type PuzzleTheme = (typeof PUZZLE_THEMES)[number];
 
 /**
- * What a puzzle is about. `mate`: the line ends with the opponent out of moves, every solver move attacking the Marshal
- * (the tsume convention). `material`: the line wins material, with a single good move at each step.
+ * What a puzzle is about. `mate`: the line ends with the opponent out of moves, every solver move attacking the Marshal,
+ * though any other move that wins by force as fast is right too (`Puzzle.wins`). `material`: the line wins material, with a single good move at each step.
+ * `defense`: one move, the only one (or one of those in `Puzzle.saves`) that leaves the opponent without a forced mate in
+ * 1 or 2.
  */
 export interface PuzzleInfo {
   readonly mode: Mode;
@@ -50,6 +61,7 @@ export interface PuzzleInfo {
 const START_RATINGS: Readonly<Record<PuzzleInfo['kind'], readonly number[]>> = {
   mate: [1000, 1300, 1600],
   material: [1100, 1400, 1700],
+  defense: [1200],
 };
 
 /** The positions along a puzzle's line, from the start to the end of the solution, checking every move is legal. */
@@ -73,7 +85,7 @@ export const puzzleInfo = (puzzle: Puzzle): PuzzleInfo => {
   const moves: Move[] = puzzle.line.map((text) => parseMove(text)!);
   const kind = puzzle.kind;
   const solverMoves = Math.ceil(puzzle.line.length / 2);
-  const themes = new Set<PuzzleTheme>(kind === 'mate' ? [`mateIn${Math.min(solverMoves, 3) as 1 | 2 | 3}`] : ['material']);
+  const themes = new Set<PuzzleTheme>(kind === 'mate' ? [`mateIn${Math.min(solverMoves, 3) as 1 | 2 | 3}`] : [kind]);
   moves.forEach((move, index) => {
     if (index % 2 === 1) return;
     if (move.kind === 'drop') themes.add('drop');

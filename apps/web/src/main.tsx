@@ -27,8 +27,12 @@ const root = document.getElementById('app')!;
 const lang = resolveLang(prefs.get().lang);
 // Opened without a connection (a page the service worker kept), the session is read again once the connection is back.
 watchConnection(window, () => {
-  socket.connect();
+  socket.probe();
   void loadSession().catch(() => undefined);
+});
+// A phone cuts the connections of a page left for another app, and may only find out minutes after coming back.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') socket.probe();
 });
 if (inActivity) document.body.classList.add('ligungi-discord');
 else recordVisit();

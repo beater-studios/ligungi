@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== Swiss tournament: what it adds to the Arena's look (the page reuses the ligungi-arena classes) ===== */
+
+// "Round 2 of 4" is longer than the Arena's countdown.
+.ligungi-swiss__clock strong {
+  font-size: 1.5rem;
+}
+
+.ligungi-swiss__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ligungi-swiss__table {
+  .is-withdrawn td {
+    color: $c-font-dim;
+  }
+
+  abbr {
+    text-decoration: none;
+    cursor: help;
+  }
+}
+
+// Each round's mark: the symbol shows the result, the color only repeats it.
+.ligungi-swiss__cell {
+  font-weight: 600;
+
+  a,
+  span {
+    display: inline-block;
+    min-width: 1.5rem;
+    color: inherit;
+  }
+
+  a:hover,
+  a:focus-visible {
+    text-decoration: underline;
+  }
+
+  &.is-win,
+  &.is-forfeitWin {
+    color: $c-good;
+  }
+
+  &.is-loss,
+  &.is-forfeitLoss {
+    color: $c-bad;
+  }
+
+  &.is-bye,
+  &.is-withdrawn,
+  &.is-playing {
+    color: $c-font-dim;
+  }
+}
+
+.ligungi-swiss__legend {
+  padding: 0.75rem 1.25rem;
+  border-top: $border;
+  color: $c-font-dim;
+  font-size: 0.85em;
+
+  h2 {
+    margin: 0 0 0.35rem;
+    color: $c-font;
+    font-size: 1em;
+    font-weight: 600;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.ligungi-swiss__mark {
+  display: inline-block;
+  min-width: 1rem;
+  color: $c-font-clear;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ligungi-swiss__pairings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+
+  h2 {
+    margin: 0;
+  }
+
+  h3 {
+    margin: 0 0 0.35rem;
+    color: $c-font-clear;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.45rem 0.5rem;
+    border-top: $border;
+
+    &:first-child {
+      border-top: none;
+    }
+  }
+}
+
+.ligungi-swiss__result {
+  color: $c-font-dim;
+  font-size: 0.9em;
+
+  .is-playing & {
+    color: $c-good;
+  }
+}
+
+.ligungi-home__swiss {
+  color: $c-font-dim;
+}

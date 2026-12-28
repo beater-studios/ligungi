@@ -16,13 +16,15 @@ import { HolidaySky } from './holiday/Sky.tsx';
 import { Header } from './layout/Header.tsx';
 import { SiteFooter } from './layout/SiteFooter.tsx';
 import { TourHost } from './tour/TourHost.tsx';
-
-const FULL_SCREEN = /^\/([A-Za-z0-9]{8}|computer|analysis)$/;
+import { EmailGate, gatedPath, useEmailGate } from './pages/account/EmailGate.tsx';
 
 export const App = () => {
   const { path } = useLocation();
   const t = useT();
-  const content = matchRoute(ROUTES, path);
+  const routed = matchRoute(ROUTES, path);
+  // The server refuses every action of an account that must confirm its email; the page says why instead of showing them.
+  const gated = useEmailGate() && gatedPath(path);
+  const content = gated ? <EmailGate /> : routed;
   useActivityChrome(path);
   useEffect(() => socket.watch(isOverlay(path)), [path]);
   const found = content !== undefined;
@@ -44,13 +46,13 @@ export const App = () => {
     <>
       {!inActivity && <HolidaySky />}
       <Header />
-      <div id="main-wrap" class={`is2d${FULL_SCREEN.test(path) ? ' full-screen-force' : ''}`}>
+      <div id="main-wrap" class="is2d">
         {content ?? <NotFound />}
       </div>
       {inActivity ? <ActivityFooter /> : <SiteFooter />}
       <CookieBanner />
       <ConnectionToast />
-      {!inActivity && <TourHost />}
+      {!inActivity && !gated && <TourHost />}
     </>
   );
 };

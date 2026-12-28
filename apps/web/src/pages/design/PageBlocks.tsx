@@ -5,9 +5,27 @@ import { ActivityHubView } from '../../discord/Hub.tsx';
 import { Countdown } from '../../events/EventCard.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
+import { EmailInviteCard } from '../account/EmailGate.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
+import { useT } from '../../i18n/index.ts';
 import { Example, Section } from './parts.tsx';
+
+const EmailStates = () => {
+  const e = useT().email;
+  return (
+    <div class="ligungi-email">
+      <p class="ligungi-email__current">
+        <strong>alice@example.com</strong>
+        <span class="ligungi-email__status is-confirmed">{e.confirmed}</span>
+      </p>
+      <p class="ligungi-email__current">
+        <strong>new@example.com</strong>
+        <span class="ligungi-email__status">{e.unconfirmed}</span>
+      </p>
+    </div>
+  );
+};
 
 export const PageBlocksSection = () => (
   <Section
@@ -328,6 +346,12 @@ export const PageBlocksSection = () => (
       <div style={{ maxWidth: '20rem' }}>
         <DiscordInviteCard onClose={() => undefined} />
       </div>
+    </Example>
+    <Example label="Invitation to add an email (home and account pages, at the top, until the date accounts need one): a strip with its action and Remind me later, which hides it until the browser's next session">
+      <EmailInviteCard added={false} date="01/02/2027" onClose={() => undefined} />
+    </Example>
+    <Example label="An email and its state (Account > Security, and the screen asking to confirm it): the address, then Confirmed with a check mark or Waiting for confirmation, as text in a bordered pill">
+      <EmailStates />
     </Example>
     <Example label="Support card (home, at the end of the first column): from the fifth day a browser visits the site, closed with the X until the next Arena season">
       <div style={{ maxWidth: '20rem' }}>

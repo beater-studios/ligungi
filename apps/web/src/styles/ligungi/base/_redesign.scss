@@ -132,6 +132,11 @@
   box-shadow: inset 0 0 0 1px $c-border;
 }
 
+// Solid while the holidays draw behind the page (`holiday.scss`), so the drawing does not show through the button.
+.button.button-empty:where(:not(.signin)) {
+  background: var(--ligungi-button-fill, none);
+}
+
 .button.button-empty:not(.signin, .button-red) {
   color: $c-font-clear;
 }
@@ -140,14 +145,14 @@
 // The selectors match lila's specificity so these rules, loaded later, win.
 .button.button-empty:not(.disabled, :disabled, [disabled]):not(.disabled):hover,
 .button.button-empty:not(.disabled, :disabled, [disabled]):not(.disabled):focus-visible {
-  background: color-mix(in srgb, #{$c-primary} 12%, transparent);
+  background: color-mix(in srgb, #{$c-primary} 12%, var(--ligungi-button-fill, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #{$c-primary} 45%, transparent);
   color: $c-primary;
 }
 
 .button.button-empty.button-red:not(.disabled, :disabled, [disabled]):not(.disabled):hover,
 .button.button-empty.button-red:not(.disabled, :disabled, [disabled]):not(.disabled):focus-visible {
-  background: color-mix(in srgb, #{$c-error} 12%, transparent);
+  background: color-mix(in srgb, #{$c-error} 12%, var(--ligungi-button-fill, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #{$c-error} 45%, transparent);
   color: $c-error;
 }

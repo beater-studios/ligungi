@@ -93,6 +93,39 @@ export interface ModPuzzles {
   readonly disliked: readonly PuzzleOpinion[];
 }
 
+/** The rated games `ConcentratedRating` looks at: those that ended in the last days. */
+export const RATING_SOURCE_DAYS = 90;
+
+/** An account that plays mostly against one player, and what that player gained from it. */
+export interface RatingSource {
+  readonly user: UserRef;
+  /** Its rated games against the player. */
+  readonly games: number;
+  /** All its rated games. */
+  readonly total: number;
+  readonly points: number;
+}
+
+/**
+ * A player who gained many rating points, of all modes, from accounts that play mostly against them, as with a second account
+ * or arranged games. A hint, never proof: friends who start playing together look the same.
+ */
+export interface ConcentratedRating {
+  readonly user: UserRef;
+  readonly points: number;
+  /** The games those points came from. */
+  readonly games: number;
+  /** All the player's rated games. */
+  readonly total: number;
+  /** The accounts that gave the most points first. */
+  readonly sources: readonly RatingSource[];
+}
+
+/** `GET /api/mod/ratings`: the players who gained the most points that way first. */
+export interface ModRatings {
+  readonly concentrated: readonly ConcentratedRating[];
+}
+
 /** What a moderator sees about a player. */
 export interface ModUserView {
   readonly user: UserRef;
@@ -103,4 +136,65 @@ export interface ModUserView {
   readonly chatSuspension: ChatSuspension | null;
   readonly openReports: number;
   readonly log: readonly ModLogEntry[];
+}
+
+/** How long the server keeps the networks an account was used from, counted from the last time it was seen on each. */
+export const NETWORK_DAYS = 30;
+
+/** Another account seen on a network a player also used, in the last `NETWORK_DAYS` days. */
+export interface SharedNetworkAccount {
+  readonly user: UserRef;
+  /** How many of the player's networks it was seen on. */
+  readonly networks: number;
+  /** When the second of the two accounts was first seen on one of those networks. */
+  readonly firstShared: number;
+  /** The latest time either account was seen on one of them. */
+  readonly lastShared: number;
+}
+
+/**
+ * `GET /api/mod/users/:name/networks`: the accounts seen on the same network as a player, never the network itself.
+ * `configured` is false when the server records no networks (no `IP_HASH_KEY`).
+ */
+export interface ModNetworks {
+  readonly configured: boolean;
+  /** How many networks the player was seen on. */
+  readonly networks: number;
+  /** The accounts sharing the most networks first, at most `SHARED_ACCOUNTS_MAX`. */
+  readonly accounts: readonly SharedNetworkAccount[];
+}
+
+export const SHARED_ACCOUNTS_MAX = 100;
+
+/**
+ * The kinds of email the site sends, each through its own mailbox when the server sets one (`SMTP_<FLOW>_USER`):
+ * `signup` confirms the first address (at signup, when added later and sent again), `password` resets a forgotten
+ * password, `email` confirms a new address and tells the old one.
+ */
+export const MAIL_FLOWS = ['signup', 'password', 'email'] as const;
+export type MailFlow = (typeof MAIL_FLOWS)[number];
+
+/** The mail provider's plans the server has caps for (`MAIL_PLAN`). */
+export const MAIL_PLANS = ['free', 'business'] as const;
+export type MailPlan = (typeof MAIL_PLANS)[number];
+
+/** One mailbox the site sends from, as the moderators see it: counts only, never whom the emails went to. */
+export interface ModMailbox {
+  /** The account it sends as (the site's own address). */
+  readonly address: string;
+  readonly flows: readonly MailFlow[];
+  /** Emails it may send in any 24 hours. */
+  readonly cap: number;
+  /** Of the cap, the last ones kept for password resets, when the mailbox also sends other flows; 0 otherwise. */
+  readonly reserve: number;
+  /** Emails sent in the last 24 hours. */
+  readonly sent: number;
+  /** Emails sent each day (UTC) of the last 30, oldest first; `day` is `YYYY-MM-DD`. */
+  readonly days: readonly { readonly day: string; readonly sent: number }[];
+}
+
+/** `GET /api/mod/emails`. */
+export interface ModEmails {
+  readonly plan: MailPlan;
+  readonly mailboxes: readonly ModMailbox[];
 }

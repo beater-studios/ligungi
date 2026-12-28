@@ -203,7 +203,9 @@ describe('choosing a look', () => {
   it('offers the parts of the holidays only during them, or to who earned one', async () => {
     await open({ ...account, holidays: true });
     expect([locked('symbol-tree'), locked('symbol-gift')]).toEqual([false, true]);
-    expect(input('symbol-gift').getAttribute('aria-label')).toBe('Gift. Locked: Solve the puzzle of the day on 3 days.');
+    expect(input('symbol-gift').getAttribute('aria-label')).toBe(
+      'Gift. Locked: Solve the puzzle of the day on 3 days. The 12 Christmas puzzles are counted separately.',
+    );
     await resetSite();
     await open({ ...account, achievements: [{ id: 'openedGift', at: AT, game: null }] });
     expect(document.querySelector('#emblem-symbol-tree')).toBeNull();

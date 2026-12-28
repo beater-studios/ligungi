@@ -105,14 +105,23 @@ describe('the player search in the header', () => {
 
 describe('the menu under the player name', () => {
   const open = () => click(find('.dasher .toggle'));
+  const links = () => findAll<HTMLAnchorElement>('.ligungi-dasher .links a').map((link) => link.getAttribute('href'));
+  // Outside every date the menu gains a link on: the holidays, and the year in review (which a moderator sees before it opens).
+  const ORDINARY_DAY = Date.UTC(2026, 11, 15);
+  const pinDate = (now: number) => {
+    // Only the date: timeouts keep running, so the page still settles.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+  };
+  afterEach(() => vi.useRealTimers());
 
   it('links to the profile, friends, settings and account, and signs out', async () => {
+    pinDate(ORDINARY_DAY);
     server.post('/api/logout', { ok: true });
     await openSite('/learn', { account: ALICE });
     expect(find('#user_tag').textContent).toBe('alice');
     await open();
-    const links = findAll<HTMLAnchorElement>('.ligungi-dasher .links a').map((link) => link.getAttribute('href'));
-    expect(links).toEqual(['/@/alice', '/friends', '/settings', '/account']);
+    expect(links()).toEqual(['/@/alice', '/friends', '/settings', '/account']);
     await click(button('Sign out'));
     expect(server.callsTo('/api/logout', 'POST')).toHaveLength(1);
     expect(window.location.pathname).toBe('/');
@@ -120,14 +129,34 @@ describe('the menu under the player name', () => {
   });
 
   it('adds the moderation page for a moderator, and offers a visitor only the settings', async () => {
+    pinDate(ORDINARY_DAY);
     await openSite('/learn', { account: ALICE, moderator: true });
     await open();
-    expect(findAll('.ligungi-dasher .links a').map((link) => link.getAttribute('href'))).toContain('/mod');
+    expect(links()).toContain('/mod');
 
     await resetSite();
     await openSite('/learn');
     await open();
-    expect(findAll('.ligungi-dasher .links a').map((link) => link.getAttribute('href'))).toEqual(['/settings']);
+    expect(links()).toEqual(['/settings']);
+  });
+
+  it('offers the year in review first in January, to a visitor too, and no longer in February', async () => {
+    pinDate(Date.UTC(2027, 0, 15));
+    await openSite('/learn', { account: ALICE });
+    await open();
+    expect(links()).toEqual(['/wrapped', '/@/alice', '/friends', '/settings', '/account']);
+    expect(find('.ligungi-dasher .links a').textContent).toBe('Your 2026 on ligungi');
+
+    await resetSite();
+    await openSite('/learn');
+    await open();
+    expect(links()).toEqual(['/wrapped', '/settings']);
+
+    vi.setSystemTime(Date.UTC(2027, 1, 1));
+    await resetSite();
+    await openSite('/learn');
+    await open();
+    expect(links()).toEqual(['/settings']);
   });
 
   it('changes the theme, board and pieces from its submenus, each with a way back', async () => {
@@ -250,6 +279,27 @@ describe('the notification bell', () => {
     server.post('/api/notices/read', { ok: true });
     await click(bell());
     expect(server.callsTo('/api/notices/read', 'POST')).toHaveLength(1);
+  });
+
+  it('tells of the Swiss: the reminder, each round and the result, each with its page', async () => {
+    await openSite('/learn', { account: ALICE });
+    server.push({
+      t: 'notices',
+      notices: [
+        notice(3, { kind: 'swissResult', actor: null, subject: '2/9', ref: 'swiss001' }),
+        notice(2, { kind: 'swissRound', actor: null, subject: '3', ref: 'game0003' }),
+        notice(1, { kind: 'swissSoon', actor: null, ref: 'swiss001' }),
+      ],
+    });
+    await settle();
+    await click(bell());
+    const items = findAll('.ligungi-bell__item--notice');
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('You finished 2nd of 9 in the Swiss tournament.'),
+      expect.stringContaining('Round 3 of the Swiss tournament: your game has started.'),
+      expect.stringContaining('The Swiss tournament starts in 10 minutes.'),
+    ]);
+    expect(items.map((item) => item.querySelector('a')?.getAttribute('href'))).toEqual(['/swiss/swiss001', '/game0003', '/swiss/swiss001']);
   });
 
   it('names the opponent of a blind draft being built, where the game waits on both players', async () => {

@@ -73,6 +73,7 @@ const DEFAULTS: Config = {
   onErase: null,
   drawMode: false,
   trustedInput: false,
+  onUntrusted: null,
 };
 
 const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
@@ -177,9 +178,17 @@ export class Board implements Api {
 
   set(config: Partial<Config>): void {
     const orientationChanged = config.orientation !== undefined && config.orientation !== this.#config.orientation;
+    // During the draft a piece picked from the hand stays picked when a placement arrives, the opponent's or a queued one.
+    const waiting = this.#selection?.kind === 'hand' && this.#config.position.phase === 'draft' ? this.#selection : null;
     this.#config = { ...this.#config, ...config };
     if (config.position || config.moves || config.movableColor !== undefined) {
-      this.#selection = null;
+      const keep =
+        waiting &&
+        this.#config.position.phase === 'draft' &&
+        this.#config.movableColor === waiting.color &&
+        this.#canSelect(waiting.color, 'drop') &&
+        this.#config.position.hands[waiting.color][waiting.role] > 0;
+      this.#selection = keep ? waiting : null;
       this.#chooser = null;
     }
     if (!this.#config.drawMode && !this.#rightDrawing) this.#drawStart = null;
@@ -229,13 +238,14 @@ export class Board implements Api {
     return movableColor === 'both' || movableColor === color;
   }
 
-  #canPremove(color: Color): boolean {
+  /** Whether `color` may queue a move of this kind: of a piece on the board, or a drop from the hand. */
+  #canPremove(color: Color, kind: 'move' | 'drop'): boolean {
     const { movableColor, position, premoveMoves } = this.#config;
-    return movableColor === color && position.turn !== color && position.phase === 'play' && premoveMoves.length > 0;
+    return movableColor === color && position.turn !== color && premoveMoves.some((move) => move.kind === kind);
   }
 
-  #canSelect(color: Color): boolean {
-    return this.#canMove(color) || this.#canPremove(color);
+  #canSelect(color: Color, kind: 'move' | 'drop'): boolean {
+    return this.#canMove(color) || this.#canPremove(color, kind);
   }
 
   #selectionColor(selection: Selection | null): Color | undefined {
@@ -286,7 +296,11 @@ export class Board implements Api {
       this.#cleanup.push(() => target.removeEventListener(type, handler as EventListener));
     };
     // Every move starts with a press on the board, a hand or the action menu: that is where scripted presses stop.
-    const pressed = (event: PointerEvent): boolean => !this.#config.trustedInput || event.isTrusted;
+    const pressed = (event: PointerEvent): boolean => {
+      if (!this.#config.trustedInput || event.isTrusted) return true;
+      this.#config.onUntrusted?.();
+      return false;
+    };
     on(this.#board, 'pointerdown', (event) => pressed(event) && this.#onBoardDown(event));
     on(this.#board, 'pointerover', (event) => this.#onHover(event));
     // A finger lifting off the screen also fires pointerleave: only the mouse leaving clears the tower looked at, or a
@@ -340,7 +354,7 @@ export class Board implements Api {
       return;
     }
     const top = topOf(this.#config.position.board[square]!);
-    if (top && this.#canSelect(top.color)) {
+    if (top && this.#canSelect(top.color, 'move')) {
       this.#startSelection({ kind: 'square', square }, event);
       return;
     }
@@ -359,7 +373,7 @@ export class Board implements Api {
     const color = item.dataset.color as Color;
     const role = item.dataset.role as Role;
     this.#chooser = null;
-    if (!this.#canMove(color)) {
+    if (!this.#canSelect(color, 'drop')) {
       this.#selection = null;
       this.#render();
       return;
@@ -520,7 +534,7 @@ export class Board implements Api {
   #complete(square: Square, viaDrag: boolean): void {
     const options: ChooserOption[] = (this.#destinations().get(square) ?? []).map((move) => ({ move }));
     const target = topOf(this.#config.position.board[square]!);
-    if (!viaDrag && target && target.color === this.#selectionColor(this.#selection) && this.#canSelect(target.color)) {
+    if (!viaDrag && target && target.color === this.#selectionColor(this.#selection) && this.#canSelect(target.color, 'move')) {
       options.push({ select: square });
     }
     const only = options.length === 1 ? options[0] : undefined;
@@ -598,10 +612,20 @@ export class Board implements Api {
     return `<div class="gg-piece gg-${color}${flipped}${layout ? ` ${layout}` : ''} ${top ? 'gg-top' : 'gg-under'}" style="--level:${safeInt(level)}"><span>${pieceGlyph(piece.role, pieceStyle, moveGuides, pieceNames)}</span></div>`;
   }
 
+  /** The drop queued as a premove onto this square, if any, as the piece it will place. */
+  #queuedDrop(square: Square): Piece | undefined {
+    const { premove, position, movableColor } = this.#config;
+    if (premove?.kind !== 'drop' || premove.to !== square) return undefined;
+    const color = opposite(position.turn);
+    return movableColor === color ? { role: premove.role, color } : undefined;
+  }
+
   #towerHtml(square: Square): string {
     const tower = this.#config.position.board[square]!;
-    if (tower.length === 0) return '';
-    const pieces = tower.map((piece, level) => this.#pieceHtml(piece, level === tower.length - 1, level)).join('');
+    const queued = this.#queuedDrop(square);
+    if (tower.length === 0 && !queued) return '';
+    const shown = queued ? [...tower, queued] : tower;
+    const pieces = shown.map((piece, level) => this.#pieceHtml(piece, level === shown.length - 1, level)).join('');
     const badge = tower.length > 1 ? `<span class="gg-height">${tower.length}</span>` : '';
     const mode = this.#config.towerContents === 'corners' ? 'corners' : 'stack';
     const contents =
@@ -611,7 +635,7 @@ export class Board implements Api {
             .map((piece, level) => this.#chipHtml(piece, level))
             .join('')}</span>`
         : '';
-    return `<div class="gg-tower" style="--height:${safeInt(tower.length)}">${pieces}${contents}${badge}</div>`;
+    return `<div class="gg-tower${queued ? ' gg-queued' : ''}" style="--height:${safeInt(shown.length)}">${pieces}${contents}${badge}</div>`;
   }
 
   /** One piece under the top, in a corner: upright, in the piece style without guides, level 0 being the base. */
@@ -739,7 +763,7 @@ export class Board implements Api {
   #renderHand(slot: 'top' | 'bottom', color: Color): void {
     const hand = this.#config.position.hands[color];
     const selection = this.#selection;
-    const active = this.#canMove(color);
+    const active = this.#canSelect(color, 'drop');
     const labels = this.#labels;
     const node = this.#hands[slot];
     node.dataset.color = color;

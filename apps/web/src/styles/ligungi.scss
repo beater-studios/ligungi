@@ -29,6 +29,7 @@
 @import 'ligungi/layout/consent';
 @import 'ligungi/pages/players';
 @import 'ligungi/pages/auth';
+@import 'ligungi/pages/email';
 @import 'ligungi/pages/settings';
 @import 'ligungi/pages/challenge';
 @import 'ligungi/pages/learn';
@@ -88,8 +89,10 @@
 @import 'ligungi/pages/blocked';
 @import 'ligungi/pages/arena';
 @import 'ligungi/pages/arena-overlay';
+@import 'ligungi/pages/swiss';
 @import 'ligungi/pages/scheduled';
 @import 'ligungi/pages/events';
 @import 'ligungi/pages/wrapped';
 @import 'ligungi/pages/sheet';
 @import 'ligungi/components/tour';
+@import 'ligungi/base/large-screens';

@@ -10,12 +10,15 @@ import {
   ROLES,
   ROLE_INFO,
   hasLegalMove,
+  isLegalMove,
   initialPosition,
   isMarshalAttacked,
   legalMoves,
   material,
+  moveToString,
   opposite,
   parseFen,
+  pseudoLegalMoves,
   toFen,
   type Position,
 } from '../src/index.ts';
@@ -41,6 +44,8 @@ const checkInvariants = (position: Position) => {
   expect(parseFen(toFen(position))).toEqual(position);
   // The early stop gives the answer of the full list, in every position a game reaches.
   expect(hasLegalMove(position)).toBe(legalMoves(position).length > 0);
+  const legal = new Set(legalMoves(position).map(moveToString));
+  for (const move of pseudoLegalMoves(position).filter((_, i) => i % 13 === 0)) expect(isLegalMove(position, move)).toBe(legal.has(moveToString(move)));
 };
 
 describe('random games', () => {

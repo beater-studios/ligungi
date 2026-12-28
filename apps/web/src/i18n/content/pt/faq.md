@@ -36,7 +36,7 @@ São graduações kyu e dan, como no go e no shogi: uma para cada 100 pontos de 
 
 ## Tem torneios?
 
-Tem: a [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), 3 horas no modo Avançado em 10+5, ranqueada. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. Os avisos e resultados saem no nosso [servidor do Discord](discord).
+Tem, dois a cada fim de semana, os dois no modo Avançado e ranqueados, com os relógios alternando: quando a Arena de sábado é em 10+5, o suíço de domingo é em 15+10, e no fim de semana seguinte é o contrário. A [Arena semanal](/arena), todo sábado às 18:00 UTC (15:00 em Brasília), dura 3 horas. Entre quando quiser e jogue quantas partidas conseguir: ao terminar uma, você é pareado de novo com alguém perto de você na classificação. Vitória vale 2 pontos (4 depois de duas vitórias seguidas) e empate 1, e usar o berserk antes do seu primeiro lance (metade do relógio) dá um ponto a mais na vitória. Os troféus vão para o seu perfil, e o campeão de cada temporada leva o troféu da temporada. O [torneio suíço](/swiss), todo domingo às 18:00 UTC (15:00 em Brasília), tem 4 rodadas: entre antes do início, e cada rodada pareia todo mundo que continua no torneio pela pontuação, nunca contra o mesmo adversário duas vezes. Os avisos e resultados dos dois saem no nosso [servidor do Discord](discord).
 
 ## Posso mostrar minhas partidas numa live?
 

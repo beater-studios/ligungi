@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
-import { Client, startServer, type TestServer } from './helpers.ts';
+import { Client, startServer, type TestServer, register } from './helpers.ts';
 
 let server: TestServer | undefined;
 const dirs: string[] = [];
@@ -73,7 +73,7 @@ describe('Discord Activity', () => {
     expect((await new Client(server.base).request('GET', '/api/activity/config')).data).toEqual({ clientId: 'app' });
 
     const owner = new Client(server.base);
-    await owner.request('POST', '/api/signup', { username: 'Gon', password: 'segredo123', birthDate: '1990-01-01' });
+    await register(owner, 'Gon', { password: 'segredo123', birthDate: '1990-01-01' });
     const gonId = (await owner.request<{ user: { id: string } }>('GET', '/api/me')).data.user.id;
     server.app.db
       .prepare('insert into discord_links (user_id, discord_id, discord_name, access_token, refresh_token, expires_at, linked_at) values (?, ?, ?, ?, ?, ?, ?)')

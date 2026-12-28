@@ -110,6 +110,7 @@ export const LESSON_STAGES: readonly LessonStage[] = [
       { id: 'jumpers-musketeer', fen: fenFromTowers({ e1: 'K', e2: 'p' }), goal: targets('e3', 'd2'), par: 2 },
       { id: 'jumpers-archer', fen: fenFromTowers({ e1: 'A', d2: 'p', e2: 'p', f2: 'p' }), goal: targets('d3', 'e5'), par: 2 },
       { id: 'jumpers-tall', fen: fenFromTowers({ e1: 'C', d1: 'P', d2: 'pp' }), goal: targets('d5'), par: 2 },
+      { id: 'jumpers-arrow', fen: fenFromTowers({ e1: 'A', e2: 'p', d2: 'pp', d4: 'p' }), goal: targets('d5'), par: 2 },
     ],
   },
   {

@@ -10,17 +10,80 @@ import { afterEach, expect } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp, type App } from '../src/app.ts';
 import type { ServerConfig } from '../src/config.ts';
+import { MemoryTransport, oneMailbox, type MailMessage } from '../src/mail.ts';
+import type { MailDnsResolver } from '../src/mail-domains.ts';
 import { Moderation, moderatorCommand } from '../src/moderation.ts';
 import { Users } from '../src/users.ts';
+
+/** What a domain answers to one record type: its records, or the code of a DNS error (`ENODATA`, `ESERVFAIL`...). */
+type FakeAnswer<T> = readonly T[] | string;
+
+/** A domain as the fake DNS knows it; a record type left out answers `ENODATA`. */
+export interface FakeDomain {
+  readonly mx?: FakeAnswer<{ readonly exchange: string; readonly priority: number }>;
+  readonly a?: FakeAnswer<string>;
+  readonly aaaa?: FakeAnswer<string>;
+}
+
+/**
+ * The DNS of the test servers, with no network: a domain it was not told about has an MX record, so every address
+ * receives mail unless a test says otherwise with `set`. `lookups` lists each query, as `type domain`.
+ */
+export class FakeMailDns implements MailDnsResolver {
+  readonly domains = new Map<string, FakeDomain>();
+  readonly lookups: string[] = [];
+
+  set(domain: string, answer: FakeDomain): this {
+    this.domains.set(domain, answer);
+    return this;
+  }
+
+  #answer<T>(type: 'mx' | 'a' | 'aaaa', domain: string, fallback: readonly T[]): Promise<readonly T[]> {
+    this.lookups.push(`${type} ${domain}`);
+    const known = this.domains.get(domain);
+    const answer = (known ? (known[type] ?? 'ENODATA') : fallback) as FakeAnswer<T>;
+    if (typeof answer === 'string') return Promise.reject(Object.assign(new Error(`${type} ${domain}: ${answer}`), { code: answer }));
+    return Promise.resolve(answer);
+  }
+
+  resolveMx(domain: string) {
+    return this.#answer('mx', domain, [{ exchange: `mx.${domain}`, priority: 10 }]);
+  }
+
+  resolve4(domain: string) {
+    return this.#answer<string>('a', domain, []);
+  }
+
+  resolve6(domain: string) {
+    return this.#answer<string>('aaaa', domain, []);
+  }
+}
 
 export interface TestServer {
   readonly app: App;
   readonly base: string;
+  /** Every email the server sent, newest last. */
+  readonly outbox: MailMessage[];
+  /** The DNS the server checks the domains of new addresses with, unless the test gave its own. */
+  readonly dns: FakeMailDns;
   close(): Promise<void>;
 }
 
+/** The outbox of each running test server, by its address, so `signup` can confirm the email it sent. */
+const outboxes = new Map<string, MailMessage[]>();
+
 export const startServer = async (overrides: Partial<ServerConfig> = {}): Promise<TestServer> => {
+  const transport = new MemoryTransport();
+  const dns = new FakeMailDns();
   const app = createApp({
+    mailDns: dns,
+    mail: oneMailbox(transport),
+    siteOrigin: 'https://ligungi.test',
+    mailPlan: 'business',
+    mailDailyCap: 980,
+    mailResetReserve: 80,
+    // Every test client signs up from the same address: the real limit has its own test.
+    mailIpLimits: [1000, 10_000],
     port: 0,
     host: '127.0.0.1',
     databasePath: ':memory:',
@@ -39,13 +102,29 @@ export const startServer = async (overrides: Partial<ServerConfig> = {}): Promis
   });
   await new Promise<void>((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const { port } = app.server.address() as AddressInfo;
-  return { app, base: `http://127.0.0.1:${port}`, close: () => app.close() };
+  const base = `http://127.0.0.1:${port}`;
+  // A test that splits the mailboxes keeps one MemoryTransport for all of them, whose outbox is the server's.
+  const given = overrides.mail && Object.values(overrides.mail).find((route) => route.transport instanceof MemoryTransport)?.transport;
+  const outbox = given instanceof MemoryTransport ? given.outbox : transport.outbox;
+  outboxes.set(base, outbox);
+  return {
+    app,
+    base,
+    outbox,
+    dns,
+    close: () => {
+      outboxes.delete(base);
+      return app.close();
+    },
+  };
 };
 
 /** A browser-like client: keeps the session cookie and an optional WebSocket. */
 export class Client {
   readonly base: string;
   cookie = '';
+  /** Sent with every request and the WebSocket, as a proxy in front of the server would add them. */
+  headers: Record<string, string> = {};
   socket: WebSocket | null = null;
   readonly messages: ServerMessage[] = [];
   #waiters: Array<{ match: (m: ServerMessage) => boolean; resolve: (m: ServerMessage) => void }> = [];
@@ -59,7 +138,7 @@ export class Client {
     if (method !== 'GET' && body === undefined) body = {};
     const init: RequestInit = {
       method,
-      headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), cookie: this.cookie },
+      headers: { ...this.headers, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), cookie: this.cookie },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     };
     const res = await fetch(this.base + path, init).catch(() => fetch(this.base + path, init));
@@ -76,7 +155,7 @@ export class Client {
   /** Opens the WebSocket; `watching` opens it as a streaming overlay does. */
   async connect({ watching = false }: { watching?: boolean } = {}): Promise<void> {
     if (!this.cookie) await this.request('GET', '/api/me');
-    const socket = new WebSocket(this.base.replace('http', 'ws') + (watching ? '/ws?watch=1' : '/ws'), { headers: { cookie: this.cookie } });
+    const socket = new WebSocket(this.base.replace('http', 'ws') + (watching ? '/ws?watch=1' : '/ws'), { headers: { ...this.headers, cookie: this.cookie } });
     this.socket = socket;
     socket.on('message', (data) => {
       const message = JSON.parse(data.toString()) as ServerMessage;
@@ -168,8 +247,34 @@ export const useServer = () => {
   };
 };
 
+/** The token of the latest link emailed to `to`, read from the message as the player would open it. */
+export const linkToken = (outbox: readonly MailMessage[], to: string): string => {
+  const message = outbox.findLast((entry) => entry.to.toLowerCase() === to.toLowerCase());
+  const token = message ? /[?&]token=([\w-]+)/.exec(message.text)?.[1] : undefined;
+  if (!token) throw new Error(`No link emailed to ${to}`);
+  return token;
+};
+
+/** The address `signup` gives an account. */
+export const emailOf = (username: string): string => `${username.toLowerCase()}@example.com`;
+
+/**
+ * Signs up through the API with an email, as the site does, and confirms it with the link the server sent, so the new
+ * account can play. `body` adds or replaces fields of the signup.
+ */
+export const register = async (c: Client, username: string, body: Record<string, unknown> = {}) => {
+  const fields = { username, password: 'segredo123', birthDate: '1990-01-01', email: emailOf(username), ...body };
+  const res = await c.request<{ user: { id: string; name: string } }>('POST', '/api/signup', fields);
+  if (res.status !== 200) return res;
+  const outbox = outboxes.get(c.base);
+  if (!outbox) throw new Error('No test server at this address');
+  const confirmed = await c.request('POST', '/api/account/email/verify', { token: linkToken(outbox, String(fields.email)) });
+  expect(confirmed.status).toBe(200);
+  return res;
+};
+
 export const signup = async (c: Client, username: string) => {
-  const res = await c.request('POST', '/api/signup', { username, password: 'segredo123', birthDate: '1990-01-01' });
+  const res = await register(c, username);
   expect(res.status).toBe(200);
 };
 

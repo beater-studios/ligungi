@@ -19,10 +19,10 @@ import {
   type HolidayGift,
   type HolidaysView,
 } from '@ligungi/protocol';
+import { solvesPuzzle } from '@ligungi/content';
 import type { Db } from './db.ts';
 import { replayRow, type GameRow } from './game-history.ts';
-import { solvesPuzzle } from './puzzleJudge.ts';
-import { puzzleEntry, type PuzzleStore } from './puzzles.ts';
+import { puzzleEntry, wasDaily, type PuzzleStore } from './puzzles.ts';
 import type { Users } from './users.ts';
 
 /**
@@ -131,8 +131,8 @@ export class Holidays {
   }
 
   /**
-   * The days on which the player solved the puzzle of the day, that day. The ones kept in `holiday_puzzles` were checked
-   * when solved and stay even if new puzzles change which one a past day has; `puzzle_attempts` adds the rest.
+   * The days on which the player solved the puzzle of the day, that day. The ones kept were checked when solved;
+   * `puzzle_attempts` adds the first tries won before that, by the puzzle drawn at the time.
    */
   #dailySolved(userId: string): number {
     const at = (sql: string, ...bounds: number[]) => this.#db.prepare(sql).all(userId, ...bounds) as Array<{ puzzle_id: string; at: number }>;
@@ -144,14 +144,12 @@ export class Holidays {
         HOLIDAYS.to,
       ).map((row) => dayOf(row.at)),
     );
-    const tried = new Map<string, Set<string>>();
     for (const row of at(
       'select puzzle_id, created_at as at from puzzle_attempts where user_id = ? and win = 1 and created_at >= ? and created_at < ?',
       HOLIDAYS.from,
       HOLIDAYS.to,
     ))
-      tried.set(dayOf(row.at), (tried.get(dayOf(row.at)) ?? new Set()).add(row.puzzle_id));
-    for (const [day, ids] of tried) if (!days.has(day) && ids.has(this.#puzzles.daily(day).id)) days.add(day);
+      if (wasDaily(dayOf(row.at), row.puzzle_id)) days.add(dayOf(row.at));
     return days.size;
   }
 
@@ -270,7 +268,7 @@ export class Holidays {
     if (!holidaysOpen(now) || !entry) return;
     const day = CHRISTMAS_PUZZLES.findIndex((puzzle) => puzzle === id);
     const kinds = [...(this.#puzzles.daily(dayOf(now)).id === id ? ['daily'] : []), ...(day >= 0 && now >= puzzleOpensAt(day) ? ['calendar'] : [])];
-    if (kinds.length === 0 || !solvesPuzzle(entry, moves)) return;
+    if (kinds.length === 0 || !solvesPuzzle(entry.puzzle, moves)) return;
     const insert = this.#db.prepare('insert or ignore into holiday_puzzles (user_id, kind, puzzle_id, solved_at) values (?, ?, ?, ?)');
     for (const kind of kinds) insert.run(userId, kind, id, now);
     this.update(userId);

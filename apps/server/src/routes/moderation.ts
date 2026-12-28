@@ -6,8 +6,11 @@ import {
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   SUSPENSION_DAYS,
+  type ModEmails,
+  type ModFairPlay,
   type ModHolidays,
   type ModPuzzles,
+  type ModRatings,
   type ModUserView,
   type ReportReason,
   type StudyRoot,
@@ -35,14 +38,19 @@ const reasonOf = (value: unknown): string => {
   return reason;
 };
 
-/** Reports, and what moderators do: reports, the log, sanctions, voided games and studies. */
+/**
+ * Reports, and what moderators do: reports, the log, sanctions, voided games and studies, the site's email sends, the
+ * accounts seen on the same network and the fair play signals.
+ */
 export const registerModerationRoutes = (router: Router, deps: AppDeps): void => {
   const {
     achievements,
     chats,
     closeSessionSockets,
     closeUserSockets,
+    config,
     discord,
+    emails,
     findUser,
     games,
     holidays,
@@ -50,6 +58,8 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     milestones,
     lobby,
     moderation,
+    networks,
+    komugiTries,
     notice,
     publishGame,
     puzzles,
@@ -185,6 +195,11 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const view: ModPuzzles = { fast: puzzles.fastSolvers(), disliked: puzzles.disliked() };
       sendJson(ctx.res, 200, view);
     })
+    .add('GET', '/api/mod/ratings', (ctx) => {
+      requireModerator(ctx);
+      const view: ModRatings = { concentrated: users.rankings.concentratedRatings() };
+      sendJson(ctx.res, 200, view);
+    })
     .add('GET', '/api/mod/holidays', (ctx) => {
       requireModerator(ctx);
       const view: ModHolidays = { on: holidays.on, firstMate: holidays.firstMate() };
@@ -210,6 +225,11 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       moderation.log('firstMate', moderator.name, holidays.firstMate()!.winner, null, game);
       sendJson(ctx.res, 200, holidays.firstMate());
     })
+    .add('GET', '/api/mod/emails', (ctx) => {
+      requireModerator(ctx);
+      const view: ModEmails = { plan: config.mailPlan, mailboxes: emails.usage() };
+      sendJson(ctx.res, 200, view);
+    })
     .add('GET', '/api/mod/log', (ctx) => {
       requireModerator(ctx);
       sendJson(ctx.res, 200, moderation.entries());
@@ -225,6 +245,16 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
         openReports: moderation.openReportsAbout(user.id),
         log: moderation.entries(user.id, 50),
       };
+      sendJson(ctx.res, 200, view);
+    })
+    .add('GET', '/api/mod/users/:name/networks', (ctx) => {
+      requireModerator(ctx);
+      sendJson(ctx.res, 200, networks.sharedWith(findUser(ctx.params.name!).id));
+    })
+    .add('GET', '/api/mod/users/:name/fair-play', (ctx) => {
+      requireModerator(ctx);
+      const { id } = findUser(ctx.params.name!);
+      const view: ModFairPlay = { games: games.signals.forPlayer(id), tries: komugiTries.forPlayer(id), networks: networks.configured };
       sendJson(ctx.res, 200, view);
     })
     .add('POST', '/api/mod/users/:name/suspend', async (ctx) => {

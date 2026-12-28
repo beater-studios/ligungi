@@ -18,6 +18,7 @@ import {
   BOARD_VIEWS,
   BYOYOMI_COUNTS,
   CONFIRM_MOVES,
+  PREMOVES,
   KANJI_FONTS,
   LANGS,
   OPPONENT_PIECES,
@@ -386,6 +387,12 @@ export const SettingsPage = () => {
             s.confirmMove,
             CONFIRM_MOVES.map((value) => [value, s.confirmMoves[value]]),
             { help: s.confirmMoveHelp },
+          )}
+          {choice(
+            'premoves',
+            s.premoves,
+            PREMOVES.map((value) => [value, s.premoveChoices[value]]),
+            { help: s.premovesHelp },
           )}
           {toggle('keyboardMove', s.keyboardMove, s.keyboardMoveHelp)}
           {toggle('zen', s.zen, s.zenHelp)}

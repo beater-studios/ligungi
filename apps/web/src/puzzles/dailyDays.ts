@@ -5,8 +5,6 @@ import { DAILY_PUZZLE_WEEK, dailyStreak, dailyWeek, type DailyPuzzleDays } from 
 import { localJson } from '../syncedProgress.ts';
 
 const store = localJson('ligungi.dailyPuzzleDays');
-/** Enough for the longest streak anyone keeps in a browser, without growing for ever. */
-const KEPT = 400;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Today, in UTC, as the puzzle of the day counts days. */
@@ -17,8 +15,11 @@ const read = (): string[] => {
   return Array.isArray(value) ? value.filter((day): day is string => typeof day === 'string' && DAY.test(day)) : [];
 };
 
-/** Without an account, the browser keeps the days its player solved the puzzle of the day. */
-export const addLocalDailyDay = (day: string): void => store.write([...new Set([...read(), day])].sort().slice(-KEPT));
+/**
+ * Without an account, the browser keeps the days its player solved the puzzle of the day: all of them, about 5 KB a
+ * year, since the current and the longest streaks are counted from them.
+ */
+export const addLocalDailyDay = (day: string): void => store.write([...new Set([...read(), day])].sort());
 
 /** The days kept in this browser, shaped as the server gives an account's. */
 export const localDailyDays = (today: string): DailyPuzzleDays => {

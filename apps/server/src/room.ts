@@ -4,6 +4,8 @@
 import {
   Game,
   applyMove,
+  findMarshal,
+  isLegalMove,
   positionOptionsOf,
   handSize,
   initialPosition,
@@ -21,10 +23,15 @@ import {
 import {
   DAY_MS,
   DRAFT_QUEUE_MAX,
+  PREMOVES_MAX,
+  queueLeft,
   EXTRA_TIME_SECONDS,
   isByoyomi,
+  SWISS,
+  PAGE_SIGNALS,
   type ErrorCode,
   type GameStatus,
+  type PageSignalsExemption,
   type GameSummary,
   type GameView,
   type PlayerLook,
@@ -32,6 +39,7 @@ import {
   type TimeControl,
 } from '@ligungi/protocol';
 import { Clock } from './clock.ts';
+import { RHYTHM } from './rhythm.ts';
 
 export interface Seat {
   readonly sessionId: string;
@@ -69,10 +77,12 @@ export interface RoomInit {
   readonly draftQueue?: Readonly<Record<Color, readonly string[]>> | null;
   /** The Arena that paired this game, if any. */
   readonly arena?: string | null;
+  /** The Swiss tournament that paired this game, if any. */
+  readonly swiss?: string | null;
   /** Arena games: who went berserk. */
   readonly berserk?: Readonly<Record<Color, boolean>> | null;
-  /** Page leaves during each player's own turn, as stored. */
-  readonly blurs?: Readonly<Record<Color, number>> | null;
+  /** The fair play signals kept so far, as stored (see `SeatSignals`). */
+  readonly signals?: Readonly<Record<Color, SeatSignals>> | null;
   /** When the last move was played (epoch ms), as stored. */
   readonly lastMoveAt?: number | null;
 }
@@ -86,6 +96,8 @@ export interface RoomHooks {
   readonly look: (userId: string) => PlayerLook;
   /** Something visible changed: broadcast and persist. */
   readonly onChange: (room: GameRoom) => void;
+  /** `color` changed their queue of moves and nothing was played: persist, and tell only them, since the queue is their secret. */
+  readonly onQueue: (room: GameRoom, color: Color) => void;
   /** The game just ended (not aborted): update ratings before the final broadcast. */
   readonly onEnd: (room: GameRoom) => void;
   /** Both players asked for a rematch: create it and return its id. */
@@ -95,6 +107,28 @@ export interface RoomHooks {
 }
 
 export type Action = 'offer' | 'accept' | 'decline';
+
+/**
+ * One player's fair play signals in a rated live game, for the moderators: the think time of each of their moves in
+ * the play phase, as the server measured it, and what their page reported during their own turns.
+ */
+export interface SeatSignals {
+  /** `[ply, think time in ms, 1 when played in time trouble]`, in order. */
+  readonly times: Array<readonly [number, number, number]>;
+  leaves: number;
+  awayMs: number;
+  untrusted: number;
+  readonly exempt: Set<PageSignalsExemption>;
+}
+
+/** The page's report: its totals for the game, or that the player is left out of them. */
+export type PageReport = { readonly leaves: unknown; readonly awayMs: unknown; readonly untrusted: unknown } | { readonly exempt: unknown };
+
+const emptySignals = (): SeatSignals => ({ times: [], leaves: 0, awayMs: 0, untrusted: 0, exempt: new Set() });
+
+/** A count the page sent: a whole number, at least what was kept, at most `max`; anything else keeps what was kept. */
+const counted = (value: unknown, kept: number, max: number): number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? Math.max(kept, Math.min(value, max)) : kept;
 
 const REPLAY_ERROR = 'Stored game cannot be replayed';
 
@@ -109,8 +143,6 @@ export const UNTIMED_LIVE_MS = 10 * 60_000;
 
 /** setTimeout fires at once beyond this delay (about 24.8 days); later deadlines are reached in steps. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
-/** Where a page leave count stops: past it the number tells the moderators nothing more. */
-const MAX_BLURS = 10_000;
 
 export class GameRoom {
   readonly id: string;
@@ -149,21 +181,31 @@ export class GameRoom {
   /** A moderator voided this finished game (see `Games.voidGame`). */
   voided: boolean;
   /**
-   * Correspondence draft: each player's queued placements (machine notation), played by the server one per turn, so
-   * the draft goes on while they are away. Within the rulebook: the draft stays alternating and in the open, a queue
-   * only gives up reacting to the opponent's next placements. Emptied when the draft ends.
+   * Each player's queued moves (machine notation), played by the server one per turn: placements during the draft,
+   * premoves after it. So they outlive a page reload or a lost connection, and a correspondence draft goes on while the
+   * player is away. Within the rulebook: the turns still alternate in the open, a queue only gives up reacting to the
+   * opponent's next moves. Emptied when the draft ends.
    */
   draftQueue: Record<Color, readonly string[]>;
   /** The Arena that paired this game: no rematch (the Arena pairs the next game). */
   readonly arena: string | null;
-  /** Page leaves during each player's own turn in a rated game, for the moderators (see `blur`). */
-  readonly blurs: Record<Color, number>;
+  /** The Swiss tournament that paired this game: no abort (a player who never moves forfeits) and no rematch. */
+  readonly swiss: string | null;
+  /**
+   * Fair play signals of each player, in rated live games only (`null` otherwise): kept in memory and saved with the game
+   * when `signalsChanged` says they changed.
+   */
+  readonly signals: Record<Color, SeatSignals> | null;
+  signalsChanged = false;
   /** When the last move was played, or the game created before any. */
   lastMoveAt: number;
   #movedAtPlies: number;
   readonly #absentSince: Record<Color, number | null>;
   readonly #hooks: RoomHooks;
   #turnStartedAt: number;
+  /** Whether `#turnStartedAt` is when the turn really started: not after a restart in the middle of it. */
+  #turnKnown: boolean;
+  readonly #pageReportAt: Record<Color, number> = { white: 0, black: 0 };
   #timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(init: RoomInit, hooks: RoomHooks) {
@@ -194,9 +236,14 @@ export class GameRoom {
     this.voided = init.voided ?? false;
     this.draftQueue = { white: [...(init.draftQueue?.white ?? [])], black: [...(init.draftQueue?.black ?? [])] };
     this.arena = init.arena ?? null;
-    this.blurs = { white: init.blurs?.white ?? 0, black: init.blurs?.black ?? 0 };
+    this.swiss = init.swiss ?? null;
+    this.signals =
+      this.rated && (init.daysPerMove ?? null) === null && (init.status ?? 'started') === 'started'
+        ? { white: init.signals?.white ?? emptySignals(), black: init.signals?.black ?? emptySignals() }
+        : null;
     const now = hooks.now();
     this.#turnStartedAt = now;
+    this.#turnKnown = this.game.moves.length === 0;
     this.#absentSince = { white: now, black: now };
     this.lastMoveAt = init.lastMoveAt ?? init.createdAt;
     this.#movedAtPlies = this.game.moves.length;
@@ -235,7 +282,7 @@ export class GameRoom {
   }
 
   canAbort(): boolean {
-    return this.status === 'started' && this.plies < 2;
+    return this.swiss === null && this.status === 'started' && this.plies < 2;
   }
 
   /** A blind draft still being built: no move is played yet, and each player works on their own. */
@@ -280,15 +327,7 @@ export class GameRoom {
 
   move(color: Color, text: string, ply: number): ErrorCode | null {
     if (this.status !== 'started') return 'gameOver';
-    // A move that arrives after the flag but before the timer fires must not save the player.
-    if (this.clock?.running === color && this.clock.timeLeft(color, this.#hooks.now()) <= 0) {
-      this.tick();
-      return 'gameOver';
-    }
-    if (this.deadline !== null && this.#hooks.now() >= this.deadline) {
-      this.tick();
-      return 'gameOver';
-    }
+    if (this.#outOfTime(color)) return 'gameOver';
     if (this.blindPending) return 'invalidMove';
     if (this.game.position.turn !== color) return 'notYourTurn';
     if (ply !== this.plies) return 'staleMove';
@@ -301,8 +340,19 @@ export class GameRoom {
     return null;
   }
 
+  /** Ends the game when `color` ran out of time and the timer has not fired yet: a move arriving then must not save them. */
+  #outOfTime(color: Color): boolean {
+    const now = this.#hooks.now();
+    const flagged = this.clock?.running === color && this.clock.timeLeft(color, now) <= 0;
+    if (!flagged && (this.deadline === null || now < this.deadline)) return false;
+    this.tick();
+    return true;
+  }
+
   /** Plays a move of `color` and moves the clocks on; false when the move is illegal. */
   #play(color: Color, move: NonNullable<ReturnType<typeof parseMove>>): boolean {
+    const ply = this.plies;
+    const phase = this.game.position.phase;
     try {
       this.game.play(move);
     } catch {
@@ -310,6 +360,12 @@ export class GameRoom {
     }
     const now = this.#hooks.now();
     const next = this.game.position.turn;
+    if (this.signals && phase === 'play' && this.#turnKnown) {
+      const trouble = this.clock !== null && (this.clock.timeLeft(color, now) < RHYTHM.timeTroubleMs || this.clock.overtime(color, now));
+      this.signals[color].times.push([ply, now - this.#turnStartedAt, trouble ? 1 : 0]);
+      this.signalsChanged = true;
+    }
+    this.#turnKnown = true;
     if (this.clock) {
       if (this.clock.running) this.clock.press(color, next, now);
       else if (this.plies >= 2) this.clock.start(next, now);
@@ -319,52 +375,84 @@ export class GameRoom {
     if (this.drawOffer && this.drawOffer !== color) this.drawOffer = null;
     // A takeback request is about the position it was made in; any move makes it moot.
     this.takebackOffer = null;
+    // A piece meant for the draft never becomes a drop of the play phase.
+    if (phase === 'draft' && this.game.position.phase === 'play') this.draftQueue = { white: [], black: [] };
     return true;
   }
 
   /**
-   * Plays queued placements while the player to move has one. A placement the opponent's moves made impossible (the
-   * square taken, the piece no longer allowed) drops the rest of that queue: the player takes over by hand.
+   * Plays queued moves while the player to move has one. A move the opponent made impossible (the square taken, the piece
+   * captured, the Marshal in danger) drops the rest of that queue: the player takes over by hand.
    */
   #runQueue(): void {
     if (this.blindPending) return;
-    while (this.status === 'started' && !this.game.outcome && this.game.position.phase === 'draft') {
+    while (this.status === 'started' && !this.game.outcome) {
       const color = this.game.position.turn;
       const [next, ...rest] = this.draftQueue[color];
-      if (next === undefined) return;
+      if (next === undefined) break;
       this.draftQueue[color] = rest;
       const move = parseMove(next);
       if (!move || !this.#play(color, move)) {
         this.draftQueue[color] = [];
-        return;
+        break;
       }
     }
-    this.draftQueue = { white: [], black: [] };
-  }
-
-  /** Placements can be queued during the draft of a correspondence game, and while a blind draft is built. */
-  canQueue(): boolean {
-    if (this.blindPending) return true;
-    return this.status === 'started' && this.daysPerMove !== null && this.game.position.phase === 'draft' && !this.game.outcome;
+    this.#pruneQueue(opposite(this.game.position.turn));
   }
 
   /**
-   * Replaces `color`'s queue. Each entry is a placement or "done", and "done" (or a placement that declares it, where
-   * done comes with the last placement) can only come last: after it the player places nothing more. On the player's
-   * own turn the first one is played at once.
+   * After the draft, cuts the waiting player's premoves at the first one that could not be played even if the opponent
+   * did nothing, so the queue they see is the one that will be played.
    */
-  queue(color: Color, moves: readonly string[]): ErrorCode | null {
-    if (!this.canQueue()) return 'queueUnavailable';
-    if (moves.length > DRAFT_QUEUE_MAX) return 'invalidMove';
+  #pruneQueue(color: Color): void {
+    const queue = this.draftQueue[color];
+    if (queue.length === 0 || this.game.outcome || this.game.position.phase !== 'play') return;
+    const kept: string[] = [];
+    let position: Position = { ...this.game.position, turn: color };
+    for (const text of queue) {
+      const move = parseMove(text);
+      if (!move || findMarshal(position, opposite(color)) === undefined || !isLegalMove(position, move)) break;
+      kept.push(text);
+      position = { ...applyMove(position, move), turn: color };
+    }
+    this.draftQueue[color] = kept;
+  }
+
+  /** Moves can be queued at any time but once the player is done with a draft that goes on. */
+  canQueue(color: Color): boolean {
+    if (this.blindPending) return true;
+    const { phase, draftDone } = this.game.position;
+    return this.status === 'started' && !this.game.outcome && (phase === 'play' || !draftDone[color]);
+  }
+
+  /**
+   * Replaces `color`'s queue. In the draft each entry is a placement or "done", and "done" (or a placement that declares
+   * it, where done comes with the last placement) can only come last: after it the player places nothing more. After the
+   * draft each is a move or a drop. On the player's own turn the first one is played at once. `seen` is how many moves the
+   * player had seen when they made it; pages from before it leave it out, and know only the queue of the draft.
+   */
+  queue(color: Color, moves: readonly string[], seen?: number): ErrorCode | null {
+    if (!this.canQueue(color)) return 'queueUnavailable';
+    const { phase, turn } = this.game.position;
+    const drafting = phase === 'draft';
+    const max = drafting ? DRAFT_QUEUE_MAX : this.daysPerMove === null ? PREMOVES_MAX : 1;
+    if (moves.length > max) return 'invalidMove';
     if (this.blindPending) return this.#blindQueue(color, moves);
+    if (turn === color && this.#outOfTime(color)) return 'gameOver';
+    const ply = seen ?? this.plies;
+    if (ply < 0 || ply > this.plies) return 'staleMove';
+    if (!drafting && (seen === undefined || this.game.positions[ply]!.phase === 'draft')) return 'queueUnavailable';
     for (const [i, text] of moves.entries()) {
       const move = parseMove(text);
       const declares = move?.kind === 'done' || (move?.kind === 'drop' && move.done === true);
-      if (!move || move.kind === 'move' || (declares && i !== moves.length - 1)) return 'invalidMove';
+      if (!move || (drafting ? move.kind === 'move' || (declares && i !== moves.length - 1) : declares)) return 'invalidMove';
     }
-    this.draftQueue[color] = [...moves];
+    const played = this.game.moves.slice(ply).filter((_, i) => this.game.positions[ply + i]!.turn === color);
+    this.draftQueue[color] = queueLeft(moves, played.map(moveToString));
+    const before = this.plies;
     this.#runQueue();
     if (this.game.outcome) this.#end(this.game.outcome);
+    else if (this.plies === before) this.#hooks.onQueue(this, color);
     else this.#changed();
     return null;
   }
@@ -483,14 +571,45 @@ export class GameRoom {
     return !this.game.moves.some((_, i) => positions[i]!.turn === color);
   }
 
+  /** Whether the page of `color` may report now: a rated live game in progress, on their own turn. */
+  #mayReport(color: Color): SeatSignals | null {
+    return this.signals && this.status === 'started' && this.waitingOn().includes(color) ? this.signals[color] : null;
+  }
+
   /**
-   * Counts a page leave by `color` during their own turn in a rated game in progress; anything else is ignored. Only in
-   * memory: the count is saved with the game at its next change (a move, the end), so a flood of these never touches
-   * the database.
+   * What `color`'s page reports during their own turn in a rated live game; anything else is ignored. An exemption (the
+   * screen reader mode, a typed move) drops what their page sent and ignores the rest of the game's reports. Totals only
+   * grow, within bounds, and a player's reports count at most once every `PAGE_SIGNALS.minMs`. Only in memory: they are
+   * saved with the game at its next change (a move, the end), so a flood of them never touches the database.
    */
+  pageReport(color: Color, report: PageReport): void {
+    const signals = this.#mayReport(color);
+    if (!signals) return;
+    if ('exempt' in report) {
+      if (report.exempt !== 'screenReader' && report.exempt !== 'typed') return;
+      signals.exempt.add(report.exempt);
+      signals.leaves = 0;
+      signals.awayMs = 0;
+      signals.untrusted = 0;
+      this.signalsChanged = true;
+      return;
+    }
+    const now = this.#hooks.now();
+    if (signals.exempt.size > 0 || now - this.#pageReportAt[color] < PAGE_SIGNALS.minMs) return;
+    this.#pageReportAt[color] = now;
+    signals.leaves = counted(report.leaves, signals.leaves, PAGE_SIGNALS.maxCount);
+    signals.untrusted = counted(report.untrusted, signals.untrusted, PAGE_SIGNALS.maxCount);
+    // Time away can only be time the game has lasted.
+    signals.awayMs = counted(report.awayMs, signals.awayMs, Math.max(0, now - this.createdAt));
+    this.signalsChanged = true;
+  }
+
+  /** A page loaded before `pageReport` existed: one more page leave by `color` during their own turn. */
   blur(color: Color): void {
-    if (!this.rated || this.status !== 'started' || this.game.position.turn !== color) return;
-    this.blurs[color] = Math.min(this.blurs[color] + 1, MAX_BLURS);
+    const signals = this.#mayReport(color);
+    if (!signals || signals.exempt.size > 0) return;
+    signals.leaves = Math.min(signals.leaves + 1, PAGE_SIGNALS.maxCount);
+    this.signalsChanged = true;
   }
 
   goBerserk(color: Color): ErrorCode | null {
@@ -519,7 +638,7 @@ export class GameRoom {
   }
 
   rematch(color: Color, action: Action): ErrorCode | null {
-    if (this.status !== 'ended' || this.rematchId || this.arena) return 'rematchUnavailable';
+    if (this.status !== 'ended' || this.rematchId || this.arena || this.swiss) return 'rematchUnavailable';
     const opponentOffered = this.rematchOffer === opposite(color);
     if ((action === 'offer' || action === 'accept') && opponentOffered) {
       this.rematchOffer = null;
@@ -533,6 +652,16 @@ export class GameRoom {
     }
     this.#changed();
     return null;
+  }
+
+  /** Whether a player has the game open now (a socket of theirs on it). */
+  present(color: Color): boolean {
+    return this.#absentSince[color] === null;
+  }
+
+  /** How long a game nobody really started waits for a move: longer in a Swiss, whose rounds start without the players. */
+  #abortAfterMs(): number {
+    return this.swiss === null ? this.#hooks.abortAfterMs : SWISS.firstMoveMinutes * 60_000;
   }
 
   /** Called by the hub whenever a player's sockets connect to or leave the game. */
@@ -568,7 +697,7 @@ export class GameRoom {
       return;
     }
     // Building a blind draft takes a while: no abort for not moving until it is revealed.
-    if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#hooks.abortAfterMs) {
+    if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#abortAfterMs()) {
       this.#finish('aborted', null);
       return;
     }
@@ -677,6 +806,7 @@ export class GameRoom {
       canGiveTime: you !== null && this.canGiveTime(you),
       draftQueue: you ? this.draftQueue[you] : [],
       arena: this.arena,
+      swiss: this.swiss,
       berserk: this.berserk,
       canBerserk: you !== null && this.canBerserk(you),
       createdAt: this.createdAt,
@@ -780,7 +910,7 @@ export class GameRoom {
     if (running) deadlines.push(now + this.clock!.timeLeft(running, now));
     if (this.deadline !== null) deadlines.push(this.deadline);
     if (this.daysPerMove === null) {
-      if (this.plies < 2 && !this.blindPending) deadlines.push(this.#turnStartedAt + this.#hooks.abortAfterMs);
+      if (this.plies < 2 && !this.blindPending) deadlines.push(this.#turnStartedAt + this.#abortAfterMs());
       for (const color of ['white', 'black'] as const) {
         const since = this.#absentSince[color];
         if (since !== null && this.plies >= 2) {

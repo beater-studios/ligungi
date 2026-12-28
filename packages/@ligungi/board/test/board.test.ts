@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { ROLES, initialPosition, legalMoves, moveToString, type Move, type Position } from '@ligungi/engine';
+import { ROLES, applyMove, initialPosition, legalMoves, moveToString, parseMove, type Move, type Position } from '@ligungi/engine';
 import { Gungiground, JAPANESE_PIECE_NAMES, PIECE_ICONS, guidesSvg, type Api, type Shape } from '../src/index.ts';
 import { build, sq } from '../../engine/test/helpers.ts';
 import { safeInt } from '../src/escape.ts';
@@ -90,12 +90,15 @@ describe('Gungiground', () => {
   });
 
   it('ignores scripted presses when only trusted input counts, as a browser extension clicking the board would make', () => {
-    const played = mount(build({ e5: 'S' }), { trustedInput: true });
+    let untrusted = 0;
+    const played = mount(build({ e5: 'S' }), { trustedInput: true, onUntrusted: () => untrusted++ });
     // Events made with dispatchEvent are untrusted, like those of a script on the page.
     click('e5');
     expect(root.querySelector('.gg-selected')).toBeNull();
     click('e6');
     expect(played).toEqual([]);
+    // Each ignored press is told to the page, which counts them for the moderators.
+    expect(untrusted).toBe(2);
   });
 
   it('deselects when the selected piece is clicked again', () => {
@@ -293,6 +296,70 @@ describe('Gungiground', () => {
     click('a5');
     expect(premoves).toEqual(['e5e6', null]);
     expect(root.querySelector('.gg-premove')).toBeNull();
+  });
+
+  describe('a premove from the hand', () => {
+    const drafting = ['M*e1', 'M*e9', 'P*e2'].reduce((position, move) => applyMove(position, parseMove(move)!), initialPosition('advanced'));
+    const placements = legalMoves({ ...drafting, turn: 'white' }).filter((move) => move.kind === 'drop');
+    const hand = (role: string) => root.querySelector(`.gg-hand-bottom [data-role="${role}"]`)!;
+    const waiting = (premoveMoves: readonly Move[] = placements) => {
+      const premoves: Array<string | null> = [];
+      const played = mount(drafting, {
+        movableColor: 'white',
+        moves: legalMoves(drafting),
+        premoveMoves,
+        onPremove: (move) => premoves.push(move && moveToString(move)),
+      });
+      return { played, premoves };
+    };
+
+    it('queues a placement, shows its piece on the square and cancels it with a click, on a piece of the player too', () => {
+      const { played, premoves } = waiting();
+      press(hand('spy'));
+      click('d3');
+      expect(premoves).toEqual(['Y*d3']);
+      expect(squareEl('d3').classList.contains('gg-premove')).toBe(true);
+      expect(squareEl('d3').querySelector('.gg-queued .gg-piece.gg-white.gg-top')).not.toBeNull();
+      click('e2');
+      expect(premoves.at(-1)).toBeNull();
+      expect(root.querySelector('.gg-queued')).toBeNull();
+      expect(played).toEqual([]);
+    });
+
+    it('asks whether the Tactician betrays, and queues what was chosen', () => {
+      const position = build({ e1: 'M', e9: 'm', d2: 'sS' }, { turn: 'black', hands: { white: { tactician: 1, samurai: 1 } } });
+      const premoves: Array<string | null> = [];
+      mount(position, {
+        movableColor: 'white',
+        moves: legalMoves(position),
+        premoveMoves: legalMoves({ ...position, turn: 'white' }),
+        onPremove: (move) => premoves.push(move && moveToString(move)),
+      });
+      press(hand('tactician'));
+      click('d2');
+      expect(premoves).toEqual([]);
+      press([...root.querySelectorAll('.gg-chooser button')].find((button) => button.textContent!.includes('Betray'))!);
+      expect(premoves).toEqual(['T*d2^1']);
+    });
+
+    it("keeps the picked piece when the opponent's move arrives, to be placed at once", () => {
+      const { played, premoves } = waiting();
+      press(hand('spy'));
+      const next = applyMove(drafting, parseMove('P*e8')!);
+      api!.set({ position: next, moves: legalMoves(next), premoveMoves: [] });
+      click('d3');
+      expect(played.map(moveToString)).toEqual(['Y*d3']);
+      expect(premoves).toEqual([]);
+    });
+
+    it('leaves the hand alone when no drop can be queued', () => {
+      const { premoves } = waiting([]);
+      press(hand('spy'));
+      expect(root.querySelector('.gg-hand-piece.gg-selected')).toBeNull();
+      expect(root.querySelector('.gg-hand-bottom')!.classList.contains('gg-hand-active')).toBe(false);
+      click('d3');
+      expect(premoves).toEqual([]);
+    });
   });
 
   it('reports the tower being looked at, for a fixed side panel', () => {

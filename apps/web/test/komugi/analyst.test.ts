@@ -77,7 +77,7 @@ describe('the analyst', () => {
     const result = analyst.analyse(input, 400, (evaluation) => heard.push(evaluation));
     const worker = await started();
     const search = await searched();
-    expect(search).toMatchObject({ analyze: true, topN: 3, nodeCeiling: 400, rules: 'ligungi', history: expect.any(Array) });
+    expect(search).toMatchObject({ analyze: true, topN: 10_000, nodeCeiling: 400, rules: 'ligungi', history: expect.any(Array) });
     expect(search).not.toHaveProperty('maxMs');
 
     const fen = search.fen;
@@ -123,6 +123,28 @@ describe('the analyst', () => {
       chances: { white: 0.4, draw: 0.2, black: 0.4 },
       value: { white: 0.2, draw: 0.1, black: 0.7 },
     });
+  });
+
+  it('takes the move the engine plays in the end, even when it dropped its first for it', async () => {
+    const { analyst, started, searched } = setup();
+    const heard: KomugiEvaluation[] = [];
+    const result = analyst.analyse(game([marshal(5, 9)]), 400, (evaluation) => heard.push(evaluation), true);
+    const worker = await started();
+    const search = await searched();
+    const first = judged(search.fen, 'D:marshal@1-5', 300, [0.7, 0.1, 0.2]);
+    const second = judged(search.fen, 'D:marshal@1-4', 90, [0.5, 0.3, 0.2]);
+    const third = judged(search.fen, 'D:marshal@1-6', 5, [0.4, 0.3, 0.3]);
+    reply(worker, search, 'D:marshal@1-4', [0.6, 0.2, 0.2], [first, second, third]);
+    expect(await result).toBe('done');
+    const last = heard.at(-1)!;
+    expect(last.value).toEqual({ white: 0.2, draw: 0.3, black: 0.5 });
+    expect(last.line).toEqual([marshal(4, 1)]);
+    expect(last.best.map(({ moves }) => moves)).toEqual([[marshal(4, 1)], [marshal(5, 1)], [marshal(6, 1)]]);
+    expect(last.roots!.map(({ action, visits }) => [action, visits])).toEqual([
+      [second.action, 90],
+      [first.action, 300],
+      [third.action, 5],
+    ]);
   });
 
   it('drops the search under way for another position without losing its worker', async () => {

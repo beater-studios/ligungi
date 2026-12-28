@@ -6,7 +6,7 @@ import type { NoticeView, ReportView, ServerMessage, UserProfile } from '@ligung
 import { afterEach, describe, expect, it } from 'vitest';
 import { Moderation, moderatorCommand } from '../src/moderation.ts';
 import { Users } from '../src/users.ts';
-import { Client, startServer, type TestServer } from './helpers.ts';
+import { Client, startServer, type TestServer, register } from './helpers.ts';
 
 let server: TestServer | undefined;
 afterEach(async () => {
@@ -16,7 +16,7 @@ afterEach(async () => {
 
 const signup = async (name: string): Promise<Client> => {
   const c = new Client(server!.base);
-  expect((await c.request('POST', '/api/signup', { username: name, password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
+  expect((await register(c, name, { password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
   return c;
 };
 

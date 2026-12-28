@@ -6,12 +6,86 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Added
 
-- The puzzle of the day card on the home page shows what the puzzle asks (side to move, kind, rating and tries) and your days in a row with it solved, with the last 7 days and your best run. A day counts once you solve it, however many tries it took. Once solved, the board says so, with your puzzle rating change, and the time left until the next puzzle shows below. Kept on your account, or in the browser without one.
-- A new mate puzzle from a game played on ligungi, sent in by a player.
+- The Arena page tells you when you're not being paired because your connection dropped, with a button to reconnect. Before, it could go on saying you were waiting for a game.
+- Premoves in the draft and with pieces from your hand, rated games included: while your opponent thinks, pick your next piece and its square, and it is placed as soon as your turn comes. Before, only a piece on the board could be premoved, and only after the draft. Click the board to cancel. A piece meant for the draft stays in your hand if your opponent ends the draft first.
+- Preferences have a new Premoves choice: none, one (as until now) or several, which lines up moves in order in games with a clock: as many pieces as you want in the draft, and up to 10 moves after it. The board shows them played, and a list beside it has buttons to undo the last one or clear them all. When one is no longer possible, it is dropped with the ones after it, and the page says so. Declaring done is still up to you.
+- Premoves are kept on the server: they are still there after you reload the page, and are played even if your connection drops.
+- Two new puzzles from games played on ligungi, suggested by a player: a mate in one and a material win.
+- Defense puzzles, asked for by a player: your opponent is about to mate, and only one or two moves stop it. They come from games played on ligungi and have their own theme on the puzzle page.
 
 ### Changed
 
+- For moderators, Komugi's review of a game marks moves more fairly: a move that seems costly is compared with the one Komugi would play, each position with a search of its own, and small drops in a game already decided are no longer marked. Reviews kept in the browser start over.
+
+### Fixed
+
+- The Arena no longer pairs you with the opponent you just played while other players are free or about to be. It could happen when the other free players were left out of that round, and the same two met several times in a row.
+- The premove notice beside the board writes the move in the notation you chose, and goes away when the game ends before the premove is played.
+- Once you have tried every puzzle, the ones you never solved come back, for no rating. Before, the page said there were none left with your filters, and the button to see every puzzle did nothing.
+- When the puzzles cannot be loaded, the page says so, with a button to try again, instead of saying there are none left.
+- The puzzle of the day on the home page changes when the day does and when you sign in or out, without reloading the page.
+- Today's puzzle also counts for your streak when you open it by its own link and solve it after a wrong try.
+- New puzzles no longer take away streak days from before the streak existed, and without an account a streak longer than 400 days is no longer cut.
+- During the holidays, buttons with only an outline, such as Play with a friend on the home page, are solid: the fireworks no longer show through them.
+
+## [0.28.0] - 2026-12-28
+
+### Added
+
+- Moderators see, in a new Ratings tab of the moderation page, the players who gained many rating points in the last 90 days from accounts that play mostly against them, with those accounts and what each one gave, to spot second accounts and arranged games. Only a hint, never proof: friends who start playing together look the same, and playing rated with friends is fine.
+
+### Changed
+
+- In mate puzzles, any move that wins by force in the moves left is now right, attacking the Marshal or not, down to leaving the opponent without a legal move. Before, a winning line could be marked wrong when it did not end in check. It holds for the puzzles, Streak, Storm, the Racer and the puzzle of the day.
+- Mate puzzles with too many ways to win are out of the collection: they taught little, and each marked most right answers as wrong.
+- A puzzle shows its code from the start, so it is easy to tell others about it.
+- The lessons and the rules explain better how the pieces that jump move: only forward, and the Archer's arrow flies in a straight line, so a taller tower right in front of it or on the forward diagonal blocks a jump to the side. A new exercise shows it.
+- On screens larger than 1920x1080, the text, the menu, the panels beside the board and the pages grow with the window, instead of staying as small as on a laptop. Up to that size nothing changes, and neither do the streaming overlays.
+
+### Fixed
+
+- A move played while the connection fails, common on phones after switching apps, no longer leaves the board stuck with your clock running. The page shows it is still sending your move, sends it again as soon as the connection is back, and gives the turn back if the server refuses it. The site also notices much sooner that a connection died, and checks it when you come back to the page.
+- A puzzle you solve after a wrong move now counts as solved right away. Since 0.27.1 it counted only if you pressed "Start over" and solved it again; now the move comes back, you go on, and the puzzle is yours. Your puzzle rating still moves only with the first try.
+- A puzzle result that cannot reach the server (with no connection, for example) is no longer lost. It waits in your browser, the page says so, and it is sent when the connection is back or when you return to the puzzles, in the order you played. The puzzle of the day is kept the same way while its day lasts.
+- The Opened Gift of the holidays now says that the 12 Christmas puzzles are counted separately: it asks for the puzzle of the day.
+- The game, the analysis board and the games against the computer are centered on wide screens: from 1920 pixels on, they stayed on the left with a wide empty strip beside them.
+
+### Security
+
+- The server no longer searches for mates to check a puzzle's solution, which a crafted request could make last many seconds, stopping the site for everyone meanwhile. It looks the answer up.
+- A WebSocket message the server refuses (too large or malformed) no longer stops the whole server, which interrupted every game and tournament until it restarted. Only the connection that sent it is closed now. Site operators should update: any visitor could do this, without an account.
+- The WebSocket library (`ws` 8.23.4) is up to date, with fixes for two flaws that let a client overload a server.
+
+## [0.27.1] - 2026-12-23
+
+### Fixed
+
+- The puzzles' solved count no longer goes down when you come back to the page: a puzzle you solve after a wrong first try now counts as solved on your account too, as it already did on screen, while your puzzle rating still moves only with the first try. Solving it again after showing the solution does not count, for the solved count or for the puzzle of the day's streak.
+
+## [0.27.0] - 2026-12-23
+
+### Added
+
+- The puzzle of the day card on the home page shows what the puzzle asks (side to move, kind, rating and tries) and your days in a row with it solved, with the last 7 days and your best run. A day counts once you solve it, however many tries it took. Once solved, the board says so, with your puzzle rating change, and the time left until the next puzzle shows below. Kept on your account, or in the browser without one.
+- A new mate puzzle from a game played on ligungi, sent in by a player.
+- An email on every account, only to confirm it, recover it and tell you about its security: never shown to anyone, the moderators included, and never used for newsletters. Signing up asks for one, and a link sent to it confirms the account before you play. "Forgot your password?" on the sign-in page sends a link (valid for 1 hour) to a confirmed email, by username or email; the new password signs the account out everywhere. Account > Security shows your email and changes it with your password: the new address is confirmed by a link, the current one is told and stays until then. Accounts created before have until February 1, 2027 to add and confirm one, with a reminder on the home and account pages; from then on, an account without a confirmed email can only confirm it, sign out, download its data or be deleted, until it does. An address whose domain cannot receive emails is refused, and the email field suggests a fix for a mistyped domain ("Did you mean gon@gmail.com?").
+- A Swiss tournament every Sunday at 18:00 UTC, from 10 January 2027: Advanced, rated, 4 rounds, at `/swiss`, its clock taking turns with the Arena's (15+10 when the Saturday Arena is 10+5, and 10+5 when it is 15+10). Join before the start; every round pairs everyone still in by score, never against the same opponent twice, and takes you to your game with a notice. A win is 1 point, a draw a half, a bye 1; a game you don't start within 3 minutes is lost by forfeit and withdraws you, and when neither player shows up, both lose. Ties go to Buchholz, then Sonneborn-Berger, wins and rating. The standings show each round's result with its game, and the pairings of every round. Komugi and the computer from set-up positions rest during it, as during the Arena.
+- Moderators see on the moderation page how many emails each of the site's mailboxes sent in the last 24 hours, against its daily cap, and on each of the last 30 days.
+- Moderators see, on a player's profile, the other accounts used from the same network in the last 30 days, with how many networks they share and when, to spot one person playing with several accounts. Only a hint, never proof: a school, a family or a café share one network too.
+- Moderators see, on a player's profile, a "Fair play signals" section: in the player's latest rated live games, the rhythm of their moves as the server measured it (a think time almost the same on every move, whatever the position, is pointed out), how often their page lost the focus and for how long during their turns, and presses on the board made by a script; and the tries to load Komugi while the engines rested for a tournament, signed in as the player or from a network they used. Signals only, never proof: a moderator decides, with the games. Players in the screen reader mode or who type their moves are left out of the page's signals.
+- Moderators can compare, on a player's profile, the player's moves with Komugi's choices in their latest rated live games, next to their opponents' in the same games: how often they played Komugi's first choice or one of its three best moves, and what they gave up per move. It runs in the moderator's browser and is kept there only; a signal to look at the games, never proof, since strong honest players match Komugi often too.
+
+### Changed
+
+- The Weekly Arena's clock takes turns each week, 10+5 one Saturday and 15+10 the next, from the weekend of 9 and 10 January 2027, when the Arena is 10+5 and the Sunday Swiss 15+10; each weekend, the Swiss plays the other clock. Players asked both for more time to think and for a faster pace; every Arena counts the same for the rating and the season. The Christmas and New Year Arenas stay at 10+5, and the final standings wait up to 90 minutes instead of 60 for the games still running at the end.
 - The Christmas and New Year Arenas start with 2 players instead of 4, so their gifts can be earned even in a quiet week. A champion trophy still needs 4 players.
+- Privacy: for fair play, each account now keeps for 30 days a fingerprint of the networks it is used from (a keyed code made from the IP address, never the address), which only the moderators compare, never see, and which is in your data download and deleted with your account.
+- Privacy: for fair play, rated live games now keep for 90 days the time you took for each move and, during your turns, how often the page lost the focus, for how long, and presses on the board made by a script; tries to load Komugi during a tournament are kept for 30 days with the network fingerprint and the browser family. Only the moderators see them, never as proof alone, and they are in your data download.
+- A puzzle's analysis board button appears only once the puzzle is over, so Komugi's evaluation cannot be looked at before the first try counts.
+
+### Fixed
+
+- A Puzzle Streak left midway, by leaving the page or when a phone closes the tab in the background, goes on where it stopped when you come back, instead of being lost; it stays in your browser, for the account that played it, until it ends.
 
 ## [0.26.1] - 2026-12-19
 
@@ -930,7 +1004,10 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.26.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/beater-studios/ligungi/compare/v0.27.1...v0.28.0
+[0.27.1]: https://github.com/beater-studios/ligungi/compare/v0.27.0...v0.27.1
+[0.27.0]: https://github.com/beater-studios/ligungi/compare/v0.26.1...v0.27.0
 [0.26.1]: https://github.com/beater-studios/ligungi/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/beater-studios/ligungi/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/beater-studios/ligungi/compare/v0.24.1...v0.25.0

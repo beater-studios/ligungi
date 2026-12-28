@@ -17,7 +17,7 @@ const MATE_1B = { id: '15b08ef7', line: ['e6b3'] };
 const MATE_2 = { id: '233c9982', line: ['e5e2', 'f1g1', 'e2e1'] };
 const SEQUENCE = [MATERIAL.id, MATE_1.id, MATE_2.id, MATE_1B.id, ...Array.from({ length: 60 }, () => MATE_1.id)];
 // A mate in 3 where, after the first move and its answer, a move that does not attack the Marshal leaves it no move at all,
-// and another one (listed with the puzzle) shuts it in for a mate next move.
+// and another one (`Puzzle.wins`) shuts it in for a mate next move.
 const MATE_3_QUIET_WIN = { id: '9742ab9c', line: ['c2f5', 'b9a9'], win: 'f5i2x', quiet: 'f5c8' };
 
 const setup = (randoms: number[] = [], sequence: readonly string[] = SEQUENCE) => {
@@ -134,7 +134,7 @@ describe('Puzzle Racer', () => {
     expect(racers.view(id, me)!.you).toMatchObject({ index: 1, score: 2, combo: 2 });
   });
 
-  it('counts a quiet move the puzzle lists as solving its part of a mate', () => {
+  it('counts another move that wins by force as solving its part of a mate', () => {
     const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
     const me = guest(1);
     const id = racers.create(me, 'friends');

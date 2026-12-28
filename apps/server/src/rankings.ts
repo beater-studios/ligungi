@@ -2,7 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, type Mode } from '@ligungi/engine';
-import { DAY_MS, LEADERBOARD_ACTIVE_DAYS, toCountry, type Country, type UserRef } from '@ligungi/protocol';
+import {
+  DAY_MS,
+  LEADERBOARD_ACTIVE_DAYS,
+  RATING_SOURCE_DAYS,
+  toCountry,
+  type ConcentratedRating,
+  type Country,
+  type RatingSource,
+  type UserRef,
+} from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
@@ -18,6 +27,11 @@ const RANKED = `select ratings.user_id, users.username, users.username_key, user
   from ratings join users on users.id = ratings.user_id
   where ratings.mode = ?1 and ratings.games > 0 and ratings.deviation <= ?2 and ratings.played_at >= ?3
     and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})`;
+
+/** An account counts as playing mostly against one player from these many rated games with them, at least half of all its own. */
+const SOURCE_GAMES = 4;
+/** Fewer points than this from such accounts are left out: too little to change a rating. */
+const SOURCE_POINTS = 50;
 
 export interface LeaderRow {
   readonly user: UserRef;
@@ -161,5 +175,58 @@ export class Rankings {
       )
       .get(mode, PROVISIONAL_DEVIATION, since, own.rating) as { above: number };
     return row.above + 1;
+  }
+
+  /**
+   * Players who gained many points, in the last days, from accounts that play mostly against them. A hint for the
+   * moderators, never proof. Voided games do not count, and banned players are left out.
+   */
+  concentratedRatings(): ConcentratedRating[] {
+    const rows = this.#db
+      .prepare(
+        `with ended as (
+           select white_user, black_user, white_diff, black_diff from games
+           where status = 'ended' and rated = 1 and voided = 0 and ended_at >= ?1
+         ), sides as (
+           select white_user as player, black_user as opponent, white_diff as diff from ended where white_user is not null
+           union all
+           select black_user, white_user, black_diff from ended where black_user is not null
+         ), totals as (
+           select player, count(*) as games from sides group by player
+         ), pairs as (
+           select player, opponent, count(*) as games, sum(diff) as points from sides where opponent is not null group by player, opponent
+         )
+         select pairs.games, pairs.points, theirs.games as their_total, mine.games as my_total,
+           player.id as player_id, player.username as player_name, opponent.id as opponent_id, opponent.username as opponent_name
+         from pairs
+           join totals theirs on theirs.player = pairs.opponent
+           join totals mine on mine.player = pairs.player
+           join users player on player.id = pairs.player
+           join users opponent on opponent.id = pairs.opponent
+         where pairs.games >= ?2 and pairs.games * 2 >= theirs.games and pairs.points > 0
+           and (player.suspended_until is null or player.suspended_until < ${PERMANENT_SUSPENSION})
+         order by pairs.points desc, opponent.username_key`,
+      )
+      .all(this.#now() - RATING_SOURCE_DAYS * DAY_MS, SOURCE_GAMES) as unknown as Array<{
+      games: number;
+      points: number;
+      their_total: number;
+      my_total: number;
+      player_id: string;
+      player_name: string;
+      opponent_id: string;
+      opponent_name: string;
+    }>;
+    const players = new Map<string, { user: UserRef; total: number; sources: RatingSource[] }>();
+    for (const row of rows) {
+      const entry = players.get(row.player_id) ?? { user: { id: row.player_id, name: row.player_name }, total: row.my_total, sources: [] };
+      players.set(row.player_id, entry);
+      entry.sources.push({ user: { id: row.opponent_id, name: row.opponent_name }, games: row.games, total: row.their_total, points: row.points });
+    }
+    const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+    return [...players.values()]
+      .map((entry) => ({ ...entry, games: sum(entry.sources.map((source) => source.games)), points: sum(entry.sources.map((source) => source.points)) }))
+      .filter((entry) => entry.points >= SOURCE_POINTS)
+      .sort((a, b) => b.points - a.points);
   }
 }

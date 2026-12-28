@@ -19,6 +19,7 @@ import {
   type PuzzleAttemptResult,
 } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
+import { PAST_DAILY_PUZZLES } from '../src/daily-history.ts';
 import { CHRISTMAS_PUZZLES } from '../src/holidays.ts';
 import { makeModerator, signup, useServer, type Client, type TestServer } from './helpers.ts';
 
@@ -214,8 +215,10 @@ describe('the puzzles of the holidays', () => {
     await solve(ana, id);
     const { db } = server.app;
     const other = PUZZLES.find((puzzle) => puzzle.id !== id)!.id;
-    // The first try alone says it too, as long as it was that day's puzzle.
-    db.prepare('delete from holiday_puzzles').run();
+    // The first try alone says it too, as long as it was that day's puzzle at the time.
+    db.exec('delete from holiday_puzzles; delete from daily_puzzle_days');
+    const day = new Date(HOLIDAYS.from + HOUR).toISOString().slice(0, 10);
+    db.prepare('update puzzle_attempts set puzzle_id = ?').run(PAST_DAILY_PUZZLES[day]![0]!);
     expect(await done(ana, 'openedGift')).toBe(1);
     db.prepare('update puzzle_attempts set puzzle_id = ?').run(other);
     expect(await done(ana, 'openedGift')).toBe(0);

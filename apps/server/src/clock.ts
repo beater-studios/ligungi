@@ -41,6 +41,11 @@ export class Clock {
     return Math.max(0, this.remaining[color] - (this.running === color ? now - this.#since : 0));
   }
 
+  /** Byo-yomi: `color`'s main time is spent and they play on their periods. */
+  overtime(color: Color, now: number): boolean {
+    return this.#period > 0 && this.timeLeft(color, now) <= this.#period * this.#periods;
+  }
+
   start(color: Color, now: number): void {
     this.running = color;
     this.#since = now;

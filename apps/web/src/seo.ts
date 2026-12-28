@@ -49,6 +49,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/editor', 'editor'],
     ['/tv', 'tv'],
     ['/arena', 'arena'],
+    ['/swiss', 'swiss'],
     ['/players', 'players'],
     ['/ranking', 'ranking'],
     ['/achievements', 'achievements'],
@@ -135,6 +136,7 @@ const SECTIONS: ReadonlyArray<readonly [RegExp, PageKey]> = [
   [/^\/study\//, 'studies'],
   [/^\/racer\//, 'racer'],
   [/^\/arena\/[A-Za-z0-9]{8}$/, 'arena'],
+  [/^\/swiss\/[A-Za-z0-9]{8}$/, 'swiss'],
 ];
 
 /** Routes kept out of search results still get a title of their own, so a tab or a history entry says what it is (WCAG 2.4.2). */
@@ -144,6 +146,9 @@ const TITLES: ReadonlyArray<readonly [RegExp, (t: Messages, match: RegExpExecArr
   [/^\/wrapped$/, (t) => t.seo.titles.wrapped],
   [/^\/login$/, (t) => t.seo.titles.login],
   [/^\/signup$/, (t) => t.seo.titles.signup],
+  [/^\/account\/forgot$/, (t) => t.seo.titles.forgot],
+  [/^\/account\/reset$/, (t) => t.seo.titles.reset],
+  [/^\/account\/verify$/, (t) => t.seo.titles.verify],
   [/^\/account(\/[a-z]+)?$/, (t) => t.seo.titles.account],
   [/^\/friends$/, (t) => t.seo.titles.friends],
   [/^\/arena(\/[A-Za-z0-9]{8})?\/overlay$/, (t) => `${t.arenaOverlay.title} · ligungi`],

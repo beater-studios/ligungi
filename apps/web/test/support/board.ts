@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { parseMove, type Move } from '@ligungi/engine';
+import { moveToString, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import { act } from 'preact/test-utils';
 
 /**
@@ -21,7 +21,8 @@ export type Drawn =
 
 /**
  * What the page last gave the board: who may move, which side is at the bottom, where the moves and drawings go, the
- * drawings shown, and whether taps draw.
+ * drawings shown, whether taps draw, the position as a FEN, and the moves and premoves offered and the premove queued
+ * (machine notation).
  */
 export const board = {
   onMove: null as ((move: Move) => void) | null,
@@ -31,6 +32,11 @@ export const board = {
   drawMode: false,
   movable: null as string | null,
   orientation: null as string | null,
+  fen: null as string | null,
+  onPremove: null as ((move: Move | null) => void) | null,
+  moves: [] as readonly string[],
+  premoves: [] as readonly string[],
+  premove: null as string | null,
 };
 
 interface Props {
@@ -41,6 +47,11 @@ interface Props {
   readonly drawMode?: boolean;
   readonly movableColor?: string | null;
   readonly orientation?: string;
+  readonly position?: Position;
+  readonly onPremove?: ((move: Move | null) => void) | null;
+  readonly moves?: readonly Move[];
+  readonly premoveMoves?: readonly Move[];
+  readonly premove?: Move | null;
 }
 
 export const stubBoardView = async <M extends object>(actual: M) => {
@@ -55,6 +66,11 @@ export const stubBoardView = async <M extends object>(actual: M) => {
       board.drawMode = props.drawMode ?? false;
       board.movable = props.movableColor ?? null;
       board.orientation = props.orientation ?? null;
+      board.fen = props.position ? toFen(props.position) : null;
+      board.onPremove = props.onPremove ?? null;
+      board.moves = (props.moves ?? []).map(moveToString);
+      board.premoves = (props.premoveMoves ?? []).map(moveToString);
+      board.premove = props.premove ? moveToString(props.premove) : null;
       return h('div', { class: 'test-board' });
     },
   };
@@ -66,6 +82,17 @@ export const playOnBoard = async (text: string): Promise<void> => {
   if (!move || !board.onMove) throw new Error(`The board takes no move now (${text})`);
   const onMove = board.onMove;
   await act(() => onMove(move));
+  const { settle } = await import('./site.tsx');
+  await settle();
+};
+
+/** Queues `text` (machine notation) as a premove, one of those the page offers, or cancels the one queued with null. */
+export const premoveOnBoard = async (text: string | null): Promise<void> => {
+  const move = text === null ? null : parseMove(text);
+  if (move === undefined || !board.onPremove || (text !== null && !board.premoves.includes(text)))
+    throw new Error(`The board takes no such premove now (${text})`);
+  const onPremove = board.onPremove;
+  await act(() => onPremove(move));
   const { settle } = await import('./site.tsx');
   await settle();
 };

@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+@use 'sass:math';
+
+/* ===== Screens larger than 1920x1080 ===== */
+// lila sizes everything from a 14px text whatever the screen, which looks small at 1440p and up. Here the text of the
+// page grows with the window, and what lila and ligungi give in px follows it. Up to 1920px nothing changes.
+
+/// A length in px at the usual text size, growing with it.
+@function grown($px) {
+  @return math.div($px, 14px) * 1rem;
+}
+
+$grown-side: minmax(#{$col3-uniboard-side-min}, #{grown(350px)});
+$grown-table: minmax(#{$col3-uniboard-table-min}, #{grown(400px)});
+
+@media (min-width: 1921px) {
+  // A slope, not a share of the window, so zooming in the browser still makes the text larger. The smaller of the two
+  // sides counts: a wide but short window has no more room for the panels beside the board.
+  html {
+    font-size: clamp(14px, min(14px + (100vw - 1920px) * 0.004, 14px + (100vh - 950px) * 0.0074), 20.5px);
+  }
+
+  // What takes the focus still stops below the header (see layout/_header.scss).
+  @include mq-sticky-header {
+    html {
+      scroll-padding-top: calc(#{grown($site-header-tall-height)} + 0.5rem);
+    }
+  }
+
+  // The streaming overlays are sized by who streams.
+  html:has(body.ligungi-overlay) {
+    font-size: 14px;
+  }
+
+  body {
+    ---site-header-height: #{grown($site-header-tall-height)};
+    ---site-header-sticky-padding: calc((100vw - #{grown($site-header-sticky-max-width)}) / 2);
+  }
+
+  .site-title {
+    font-size: grown(30px);
+  }
+
+  #topnav {
+    ---nav-section: #{grown(53px)};
+  }
+
+  #main-wrap:has(> main.ligungi-page) {
+    ---main-max-width: #{grown(1180px)};
+  }
+
+  #main-wrap:has(> main.ligungi-home) {
+    ---main-max-width: #{grown(1400px)};
+  }
+
+  #main-wrap:has(> main.page-menu) {
+    ---main-max-width: #{grown($main-max-width)};
+  }
+
+  main.page-small {
+    max-width: grown(1000px);
+  }
+
+  .ligungi-footer {
+    max-width: grown(1200px);
+  }
+
+  .round {
+    grid-template-columns: $grown-side var(---col3-uniboard-width) $grown-table;
+
+    &__app {
+      grid-template-columns: var(---col3-uniboard-width) $grown-table;
+    }
+  }
+
+  // Zen mode's board leaves the width of the players' column free.
+  body:is(.ligungi-zen, .ligungi-overlay) {
+    --ligungi-zen-board: min(calc(100vh - 2 * #{$block-gap} - var(--ligungi-zen-under, 0px)), calc(100vw - #{grown(400px)} - 4 * #{$block-gap}));
+  }
+
+  .analyse {
+    grid-template-columns:
+      $grown-side $block-gap var(---col3-uniboard-width) var(---analyse-gauge-col)
+      minmax(calc(#{$col3-uniboard-table-min} - var(---analyse-gauge-offset)), calc(#{grown(400px)} - var(---analyse-gauge-offset)));
+  }
+}

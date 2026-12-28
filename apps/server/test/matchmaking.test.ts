@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
 import { SEEK_GRACE_MS } from '../src/lobby.ts';
 import { POST_INTERVAL_MS, POST_KEPT_MS } from '../src/matchmaking.ts';
-import { casual, useServer, type Client, type TestServer } from './helpers.ts';
+import { casual, useServer, type Client, type TestServer, register } from './helpers.ts';
 
 const { start, client } = useServer();
 const HOUR = 3_600_000;
@@ -69,7 +69,7 @@ const setup = async ({ matchmaking = true } = {}) => {
   const server = await start({ now: () => clock.now, discord: discordConfig(matchmaking), fetch: channel.fetch });
   const player = async (name: string, discordId: string | null) => {
     const c = client();
-    expect((await c.request('POST', '/api/signup', { username: name, password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
+    expect((await register(c, name, { password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
     const id = (await c.request<Me>('GET', '/api/me')).data.user!.id;
     if (discordId)
       server.app.db

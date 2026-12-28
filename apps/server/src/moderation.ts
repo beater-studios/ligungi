@@ -80,12 +80,16 @@ const toEntry = (row: LogRow): ModLogEntry => ({
   createdAt: row.created_at,
 });
 
-// The page leaves of the reported player and of their opponent, from the color the reported player had in the game.
+// The page leaves of the reported player and of their opponent, from the color the reported player had in the game, as
+// long as the game's signals are kept (see `GameSignals`).
 const REPORT_SELECT = `select reports.*, reporter.username as reporter_name, target.username as target_name, game.rated as game_rated,
-    case when game.white_user = reports.target_id then game.white_blurs else game.black_blurs end as target_blurs,
-    case when game.white_user = reports.target_id then game.black_blurs else game.white_blurs end as opponent_blurs
+    target_signals.leaves as target_blurs, opponent_signals.leaves as opponent_blurs
   from reports join users reporter on reporter.id = reports.reporter_id join users target on target.id = reports.target_id
-  left join games game on game.id = reports.game_id`;
+  left join games game on game.id = reports.game_id
+  left join game_signals target_signals on target_signals.game_id = reports.game_id
+    and target_signals.color = case when game.white_user = reports.target_id then 'white' else 'black' end
+  left join game_signals opponent_signals on opponent_signals.game_id = reports.game_id
+    and opponent_signals.color = case when game.white_user = reports.target_id then 'black' else 'white' end`;
 
 /**
  * Moderation records: who moderates, account suspensions, player reports and the log of every moderator action. The

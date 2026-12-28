@@ -335,7 +335,7 @@ describe("Komugi's evaluation on the analysis board", () => {
 
 describe('the mate search', () => {
   it('finds the shortest mate, with the longest defense in between', () => {
-    const mates = PUZZLES.filter((puzzle) => puzzle.kind === 'mate' && parseFen(puzzle.fen).mode === 'advanced' && !puzzle.quiet);
+    const mates = PUZZLES.filter((puzzle) => puzzle.kind === 'mate' && parseFen(puzzle.fen).mode === 'advanced' && !puzzle.wins);
     for (const length of [1, 3]) {
       const puzzle = mates.find((candidate) => candidate.line.length === length)!;
       const position = parseFen(puzzle.fen);

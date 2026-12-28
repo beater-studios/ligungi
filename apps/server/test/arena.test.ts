@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARENA,
+  TOURNAMENT_CLOCKS,
   defaultEmblem,
+  tournamentClock,
   type AccountLook,
   type ArenaPlayerLook,
   type ArenaView,
@@ -12,9 +14,10 @@ import {
   type NoticeView,
   type PlayerArenas,
   type ServerMessage,
+  type TimeControl,
   type UserProfile,
 } from '@ligungi/protocol';
-import { pairCandidates, pairingWaits, rankArena, type RankingEntry } from '../src/arenas.ts';
+import { pairRound, rankArena, type PairingCandidate, type PairingWait, type RankingEntry } from '../src/arenas.ts';
 import { Looks } from '../src/looks.ts';
 import { arenaMessage } from '../src/arena-announce.ts';
 import { firstMove, signup, useServer, type Client } from './helpers.ts';
@@ -30,6 +33,10 @@ describe('arena pairing', () => {
     colorBalance,
     freeSince,
   });
+
+  const pairCandidates = (free: PairingCandidate[], random: () => number, wait?: PairingWait) => pairRound(free, random, wait).pairs;
+  const pairingWaits = (free: PairingCandidate[], wait: PairingWait) => pairRound(free, () => 0, wait).waits;
+  const met = (free: PairingCandidate[], wait?: PairingWait) => pairCandidates(free, () => 0, wait).map((p) => [p.white, p.black].sort().join(' '));
 
   it('pairs neighbours in the standings and benches whoever has been free the shortest', () => {
     const pairs = pairCandidates(
@@ -97,6 +104,60 @@ describe('arena pairing', () => {
     // Nobody else in the Arena: they play again at once.
     expect(pairCandidates(justPlayed, () => 0, { now: rested, playing: [], elsewhere: 0 })).toHaveLength(1);
   });
+
+  // The Christmas Arena of 2026, where the same two met four times in a row while others were free.
+  it('benches one of the two who just played when benching the last to finish would pair them again', () => {
+    const second = 1000;
+    const free = [candidate('first', 6, 'second', 0, 0), candidate('second', 2, 'first', 0, 0), candidate('third', 2, 'other', 0, 100 * second)];
+    const wait = { now: 109 * second, playing: [2, 0, 0], elsewhere: 4 };
+    expect(met(free, wait)).toEqual(['first third']);
+    expect(pairingWaits(free, wait).get('second')?.reason).toBe('repeat');
+    // Without a repeat to avoid, the last to finish sits out, with no wait to show.
+    const strangers = [candidate('first', 6), candidate('second', 2), candidate('third', 2, 'other', 0, 100 * second)];
+    expect(met(strangers, wait)).toEqual(['first second']);
+    expect(pairingWaits(strangers, wait).size).toBe(0);
+  });
+
+  it('keeps the two who just played waiting when the other free players wait for someone closer', () => {
+    const second = 1000;
+    const free = [candidate('a', 6, 'b', 0, 0), candidate('b', 4, 'a', 0, 0), candidate('c', 2, 'd', 0, 68 * second), candidate('d', 0, 'c', 0, 68 * second)];
+    const wait = { now: 78 * second, playing: [0, 2, 2, 4], elsewhere: 4 };
+    expect(met(free, wait)).toEqual([]);
+    expect([...pairingWaits(free, wait)].map(([id, { reason }]) => [id, reason])).toEqual([
+      ['c', 'closer'],
+      ['d', 'closer'],
+      ['a', 'repeat'],
+      ['b', 'repeat'],
+    ]);
+    // As soon as the others stop waiting, the four play, none against their last opponent.
+    expect(met(free, { ...wait, now: 96 * second })).toEqual(['a c', 'b d']);
+  });
+
+  it('changes a pair already made rather than leave the last two with only each other', () => {
+    expect(met([candidate('a', 8), candidate('b', 6), candidate('c', 4, 'd'), candidate('d', 2, 'c')])).toEqual(['a c', 'b d']);
+  });
+
+  it('never pairs the same two again while someone else is around, and leaves nobody out without need', () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
+    for (let round = 0; round < 500; round++) {
+      const count = 3 + Math.floor(random() * 12);
+      const last = new Map<string, string>();
+      const ids = Array.from({ length: count }, (_, i) => `p${i}`);
+      for (let game = 0; game < count * 2; game++) {
+        const [x, y] = [ids[Math.floor(random() * count)]!, ids[Math.floor(random() * count)]!];
+        if (x !== y) last.set(x, y).set(y, x);
+      }
+      const free = ids.map((id) => candidate(id, Math.floor(random() * 10), last.get(id) ?? null, 0, Math.floor(random() * 50)));
+      const pairs = pairCandidates(free, random, { now: 10_000, playing: [], elsewhere: 2 });
+      const players = pairs.flatMap((p) => [p.white, p.black]);
+      expect(new Set(players).size).toBe(players.length);
+      for (const p of pairs) expect(last.get(p.white) === p.black || last.get(p.black) === p.white).toBe(false);
+      // Whoever is left could only play their last opponent.
+      const left = free.filter((c) => !players.includes(c.id));
+      for (const a of left) for (const b of left) if (a !== b) expect(last.get(a.id) === b.id || last.get(b.id) === a.id).toBe(true);
+    }
+  });
 });
 
 describe('arena ties', () => {
@@ -159,11 +220,15 @@ describe('arena ties', () => {
 describe('arena announcements', () => {
   it('mentions linked players and the role, and names the others', () => {
     const linked = (id: string) => (id === 'u1' ? '111' : null);
-    const soon = arenaMessage({ kind: 'soon', arena: 'abc', startsAt: 1_800_000_000_000, joined: 5 }, 'https://ligungi.org', '999', linked);
+    const soonAt = (timeControl: TimeControl) =>
+      arenaMessage({ kind: 'soon', arena: 'abc', startsAt: 1_800_000_000_000, timeControl, joined: 5 }, 'https://ligungi.org', '999', linked);
+    const soon = soonAt(TOURNAMENT_CLOCKS.fast);
     expect(soon.content).toContain('<@&999>');
     expect(soon.content).toContain('<t:1800000000:t>');
     expect(soon.content).toContain('https://ligungi.org/arena/abc');
+    // The clock stored with that Arena.
     expect(soon.content).toContain('Advanced · 10+5 · 3 hours · rated.');
+    expect(soonAt(TOURNAMENT_CLOCKS.slow).content).toContain('Advanced · 15+10 · 3 hours · rated.');
     expect(soon.roles).toEqual(['999']);
     const done = arenaMessage(
       {
@@ -340,7 +405,7 @@ describe('weekly arena', () => {
     expect(arenas.engineRest()).toBeNull();
     clock += 1;
     arenas.tick();
-    expect(await rest()).toEqual({ stage: 'soon', arena: id, startsAt });
+    expect(await rest()).toEqual({ stage: 'soon', kind: 'arena', id, startsAt });
     // Too few players yet: it waits, so it has not started.
     clock = startsAt + 60_000;
     arenas.tick();
@@ -348,7 +413,7 @@ describe('weekly arena', () => {
     for (const c of players) await c.request('POST', `/api/arena/${id}/join`);
     const redirects = players.map((c) => c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect').then((m) => m.path.slice(1)));
     arenas.tick();
-    expect(await rest()).toEqual({ stage: 'on', arena: id, startsAt });
+    expect(await rest()).toEqual({ stage: 'on', kind: 'arena', id, startsAt });
     // Someone who opens the site now is told too.
     const late = client();
     await late.connect();
@@ -570,7 +635,7 @@ describe('weekly arena', () => {
     expect(views[0]!.canBerserk).toBe(true);
     white.send({ t: 'berserk', game: gameId });
     const after = await white.waitGame(gameId, (g) => g.berserk.white);
-    const half = (ARENA.timeControl.initial * 1000) / 2;
+    const half = (views[0]!.timeControl!.initial * 1000) / 2;
     expect(after.clock?.white).toBe(half);
     expect(after.canBerserk).toBe(false);
     // White moves; Black may still go berserk, but not once Black has moved.
@@ -723,6 +788,30 @@ describe('weekly arena', () => {
     const list = server.app.arenas.list(null);
     expect(list.current?.startsAt).toBe(Date.UTC(2026, 11, 5, 18, 0));
     expect(list.current?.season).toBe('S0');
+    expect(list.current?.timeControl).toEqual(TOURNAMENT_CLOCKS.fast);
+  });
+
+  it("creates each Arena with its week's clock: 10+5 until the rotation starts, then in turn with 15+10", async () => {
+    let clock = Date.UTC(2026, 11, 22, 12);
+    const server = await start({ now: () => clock, arenas: true });
+    const { arenas, db } = server.app;
+    const next = () => arenas.list(null).current!;
+    const expected: Array<[number, TimeControl]> = [
+      // The Christmas and New Year Arenas stay at 10+5.
+      [Date.UTC(2026, 11, 26, 18), TOURNAMENT_CLOCKS.fast],
+      [Date.UTC(2027, 0, 2, 18), TOURNAMENT_CLOCKS.fast],
+      // The first weekend of the rotation, then the second and the third.
+      [Date.UTC(2027, 0, 9, 18), TOURNAMENT_CLOCKS.fast],
+      [Date.UTC(2027, 0, 16, 18), TOURNAMENT_CLOCKS.slow],
+      [Date.UTC(2027, 0, 23, 18), TOURNAMENT_CLOCKS.fast],
+    ];
+    for (const [startsAt, timeControl] of expected) {
+      const arena = next();
+      expect([arena.startsAt, arena.timeControl]).toEqual([startsAt, timeControl]);
+      db.prepare(`update arenas set status = 'canceled', finished_at = ? where id = ?`).run(startsAt, arena.id);
+      clock = startsAt + 60_000;
+      arenas.tick();
+    }
   });
 
   it('moves the scheduled Arena to a new weekly clock and length, keeping who joined', async () => {
@@ -736,8 +825,12 @@ describe('weekly arena', () => {
     server.app.arenas.tick();
     const view = server.app.arenas.list(null).current!;
     expect(view.id).toBe(id);
-    expect(view.timeControl).toEqual(ARENA.timeControl);
+    expect(view.timeControl).toEqual(tournamentClock('arena', view.startsAt));
     expect(view.durationMinutes).toBe(ARENA.durationMinutes);
     expect(server.app.db.prepare('select count(*) as n from arena_players where arena_id = ?').get(id)).toEqual({ n: 1 });
+    // One that falls on a 15+10 week but was stored at 10+5 takes its week's clock.
+    server.app.db.prepare('update arenas set starts_at = ?, clock_initial = 600, clock_increment = 5 where id = ?').run(Date.UTC(2027, 0, 16, 18), id);
+    server.app.arenas.tick();
+    expect(server.app.arenas.list(null).current!.timeControl).toEqual(TOURNAMENT_CLOCKS.slow);
   });
 });

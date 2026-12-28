@@ -2,20 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { longestDefense, mateSolutions } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove } from '@ligungi/engine';
 import { PUZZLE_THEMES, puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import type { DailyPuzzle, PuzzleAttemptResult, PuzzleDashboard, PuzzleRunsView, PuzzleView } from '@ligungi/protocol';
+import type { DailyPuzzle, DailyPuzzleDays, PuzzleAttemptResult, PuzzleDashboard, PuzzleRunsView, PuzzleView } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The board refuses presses a script makes, so the stand-in in support/board.ts takes its place.
 vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
 
-const { playOnBoard } = await import('../support/board.ts');
+const { board, playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
-const { ALICE, gameView } = await import('../support/fixtures.ts');
+const { failure, unreachable } = await import('../support/server.ts');
+const { ALICE, BOB, gameView } = await import('../support/fixtures.ts');
+const { session } = await import('../../src/core/session.ts');
 const { ENGLISH } = await import('../../src/i18n/messages.ts');
 
 beforeEach(resetSite);
@@ -27,6 +28,7 @@ const find_ = (test: (info: ReturnType<typeof puzzleInfo>) => boolean) => {
 };
 const MATE_IN_1 = find_((info) => info.kind === 'mate' && info.moves === 1);
 const MATE_IN_2 = find_((info) => info.kind === 'mate' && info.moves === 2);
+const DEFENSE = PUZZLES.find((puzzle) => puzzle.kind === 'defense' && puzzle.saves)!;
 const MATERIAL = find_((info) => info.kind === 'material');
 
 /** A legal first move of `puzzle` off its solution that does not attack the Marshal. */
@@ -40,7 +42,10 @@ const quietMove = (puzzle: (typeof PUZZLES)[number]) => {
   return moveToString(move);
 };
 
-const view = (id: string, rating = 1500): PuzzleView => ({ id, rating, plays: 12, attempt: null, vote: null });
+/** Where the browser keeps the tries of an account that could not be sent. */
+const PENDING = 'ligungi.puzzleTriesPending';
+
+const view = (id: string, rating = 1500): PuzzleView => ({ id, rating, plays: 12, attempt: null, vote: null, daily: null });
 
 /** Waits for the computer's reply in a longer puzzle (it waits a moment before answering). */
 const waitForReply = async () => {
@@ -50,10 +55,63 @@ const waitForReply = async () => {
   await settle();
 };
 
+/** Waits for the next puzzle of a run, when the board takes moves again. */
+const waitForNext = async () => {
+  await vi.waitFor(
+    async () => {
+      await settle(1);
+      expect(board.movable).not.toBeNull();
+    },
+    { timeout: 3000 },
+  );
+};
+
+/** Waits for a wrong move to be refused and taken back by the page, which then takes moves again. */
+const waitForMoveBack = async () => {
+  await vi.waitFor(async () => {
+    await settle(1);
+    expect(find('.ligungi-drill__feedback').className).toContain('error');
+  });
+  await vi.waitFor(
+    async () => {
+      await settle(1);
+      expect(board.movable).not.toBeNull();
+    },
+    { timeout: 3000 },
+  );
+};
+
 describe('a puzzle', () => {
   it('on /puzzles, asks for one near the player and puts it in the address', async () => {
     server.get('/api/puzzles/next', { id: MATE_IN_1.id }).get('/api/puzzles/:id', (_, { id = '' }) => view(id));
     await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    expect(window.location.pathname).toBe(`/puzzles/${MATE_IN_1.id}`);
+  });
+
+  it('says every puzzle is solved without offering to clear filters nobody set, and offers it with one set', async () => {
+    server.get('/api/puzzles/next', failure(404, 'noPuzzleLeft'));
+    await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    expect(pageText()).toContain(ENGLISH.puzzles.allSolved);
+    expect(findAll('.ligungi-drill-loading a.button').map((link) => link.getAttribute('href'))).toEqual(['/streak']);
+    await openSite('/puzzles?theme=mateIn1', { account: ALICE });
+    await settle(10);
+    expect(pageText()).toContain(ENGLISH.errors.noPuzzleLeft);
+    expect(findAll('.ligungi-drill-loading a.button').map((link) => link.getAttribute('href'))).toEqual(['/puzzles']);
+  });
+
+  it('says the puzzles could not be loaded, and asks again when told to', async () => {
+    let online = false;
+    server
+      .get('/api/puzzles/next', (...args: Parameters<typeof unreachable>) => (online ? { id: MATE_IN_1.id } : unreachable(...args)))
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    expect(pageText()).toContain(ENGLISH.connection.pageText);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.allSolved);
+    online = true;
+    await click(find('.ligungi-drill-loading button.button'));
     await settle(10);
     expect(window.location.pathname).toBe(`/puzzles/${MATE_IN_1.id}`);
   });
@@ -71,17 +129,16 @@ describe('a puzzle', () => {
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
-    // The mode comes with the task from the start: it decides how high towers go and whether the Marshal stacks.
     const info = puzzleInfo(MATE_IN_1);
-    const analysis = new URL(find<HTMLAnchorElement>('a.fbt.analysis').href).searchParams;
-    expect([analysis.get('fen'), analysis.get('color')]).toEqual([MATE_IN_1.fen, info.color]);
     // The heading names the mode, which changes how high towers go and whether the Marshal stacks, and the task follows.
     expect(find('.ligungi-drill .ligungi-game-info__setup').textContent).toBe(ENGLISH.modes[info.mode]);
     expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskMate(info.color, 1));
     await playOnBoard(MATE_IN_1.line[0]!);
-    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true, moves: [MATE_IN_1.line[0]] });
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] });
     expect(pageText()).toContain('Solved!');
     expect(pageText()).toContain('Puzzle rating: 1512 (+12)');
+    const analysis = new URL(find<HTMLAnchorElement>('a.fbt.analysis').href).searchParams;
+    expect([analysis.get('fen'), analysis.get('color')]).toEqual([MATE_IN_1.fen, info.color]);
   });
 
   it('asks whoever would be in the top 10 whether they want to be on the ranking, after the solution', async () => {
@@ -208,10 +265,43 @@ describe('a puzzle', () => {
     expect(findAll('.rmoves z7yx:not(.empty)')).toHaveLength(2);
     await playOnBoard(MATE_IN_2.line[2]!);
     expect(pageText()).toContain('Solved!');
-    expect(server.callsTo(`/api/puzzles/${MATE_IN_2.id}/attempt`, 'POST')[0]?.body).toEqual({ win: true, moves: [MATE_IN_2.line[0], MATE_IN_2.line[2]] });
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_2.id}/attempt`, 'POST')[0]?.body).toEqual({
+      account: ALICE.id,
+      win: true,
+      moves: [MATE_IN_2.line[0], MATE_IN_2.line[2]],
+    });
   });
 
-  it('refuses, with the mate checker, a move that does not attack the Marshal, and counts the try as lost', async () => {
+  it('asks to stop the mate in a defense, says why a move fails and takes any move that saves', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${DEFENSE.id}`, { account: ALICE });
+    await settle(10);
+    expect(find('.ligungi-drill .ligungi-game-info__status').textContent).toBe(ENGLISH.puzzles.taskDefense(puzzleInfo(DEFENSE).color));
+    const loses = legalMoves(parseFen(DEFENSE.fen))
+      .map(moveToString)
+      .find((text) => !DEFENSE.saves!.includes(text))!;
+    await playOnBoard(loses);
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(pageText()).toContain(ENGLISH.puzzles.wrongDefense);
+    });
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    const other = DEFENSE.saves!.find((text) => text !== DEFENSE.line[0])!;
+    await playOnBoard(other);
+    expect(pageText()).toContain('Solved!');
+    expect(server.callsTo(`/api/puzzles/${DEFENSE.id}/attempt`, 'POST').at(-1)?.body).toEqual({ account: ALICE.id, win: true, moves: [other] });
+  });
+
+  it('refuses a move that does not win by force in a mate, and counts the try as lost', async () => {
     server
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
       .post('/api/puzzles/:id/attempt', {
@@ -227,36 +317,99 @@ describe('a puzzle', () => {
     await playOnBoard(quietMove(MATE_IN_1));
     await vi.waitFor(async () => {
       await settle(1);
-      expect(pageText()).toContain('In mates, every move must attack the Marshal');
+      expect(pageText()).toContain(ENGLISH.puzzles.wrongMate);
     });
-    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ win: false });
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST')[0]?.body).toEqual({ account: ALICE.id, win: false });
 
-    // Starting over sends the new try too; the server decides whether it counts (only the first one does).
+    // Starting over sends the new try too: only the first one moves the rating, and a later win makes it solved.
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
     await click(findAll('button').find((button) => button.textContent === 'Start over'));
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain('Solved!');
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
     expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([
-      { win: false },
-      { win: true, moves: [MATE_IN_1.line[0]] },
+      { account: ALICE.id, win: false },
+      { account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] },
     ]);
   });
 
-  it('takes a quiet move the puzzle lists, answers it with the defense and goes on to the mate', async () => {
-    const puzzle = PUZZLES.find((candidate) => candidate.quiet?.[1]?.length && puzzleInfo(candidate).mode === 'intro')!;
-    const quiet = puzzle.quiet![1]![0]!;
+  it('keeps as solved, on the account, a puzzle solved after a wrong move that came back by itself', async () => {
+    const answer = (win: boolean): PuzzleAttemptResult => ({
+      win,
+      rating: { rating: 1490, provisional: false, games: 20 },
+      change: win ? 0 : -10,
+      counted: !win,
+      timed: true,
+      invite: null,
+    });
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', (call) => answer((call.body as { win: boolean }).win));
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
+    await playOnBoard(quietMove(MATE_IN_1));
+    await waitForMoveBack();
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    expect(pageText()).toContain(ENGLISH.puzzles.solvedAfterFail);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([
+      { account: ALICE.id, win: false },
+      { account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] },
+    ]);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+    // The first try is the one the rating line tells about.
+    expect(pageText()).toContain('Puzzle rating: 1490 (-10)');
+    expect(pageText()).not.toContain(ENGLISH.puzzles.alreadyTried);
+  });
+
+  it('keeps as solved, in the browser, a puzzle a visitor solved after a wrong move that came back by itself', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite(`/puzzles/${MATE_IN_1.id}`);
+    await settle(10);
+    await playOnBoard(quietMove(MATE_IN_1));
+    await waitForMoveBack();
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain(ENGLISH.puzzles.solvedAfterFail);
+    expect(JSON.parse(localStorage.getItem('ligungi.puzzlesSolved') ?? '[]')).toEqual([MATE_IN_1.id]);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`)).toEqual([]);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+  });
+
+  it('does not make a puzzle solved by playing it again after its solution was shown', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain('Solved!');
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
+    expect(server.callsTo(`/api/puzzles/${MATE_IN_1.id}/attempt`, 'POST').map((call) => call.body)).toEqual([{ account: ALICE.id, win: false }]);
+  });
+
+  it('takes another move that wins by force, answers it and goes on to the end', async () => {
+    const puzzle = PUZZLES.find((candidate) => candidate.id === 'a3a122ae')!;
+    const [other, { reply }] = Object.entries(puzzle.wins!).find(([text]) => text !== puzzle.line[0])!;
     server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
     await openSite(`/puzzles/${puzzle.id}`, { account: ALICE });
     await settle(10);
-    await playOnBoard(puzzle.line[0]!);
+    // The puzzle's code is there from the start, to tell others about it.
+    expect(pageText()).toContain(`Puzzle #${puzzle.id}`);
+    await playOnBoard(other);
     await waitForReply();
-    await playOnBoard(quiet);
-    await settle(10);
-    await waitForReply();
-    expect(pageText()).not.toContain('every move must attack the Marshal');
-    let position = parseFen(puzzle.fen);
-    for (const text of [puzzle.line[0]!, puzzle.line[1]!, quiet]) position = applyMove(position, parseMove(text)!);
-    position = applyMove(position, longestDefense(position, 1)!);
-    await playOnBoard(moveToString(mateSolutions(position, 1)[0]!));
+    const position = [other, reply].reduce((at, text) => applyMove(at, parseMove(text)!), parseFen(puzzle.fen));
+    const last = legalMoves(position).find((move) => legalMoves(applyMove(position, move)).length === 0)!;
+    await playOnBoard(moveToString(last));
     expect(pageText()).toContain('Solved!');
   });
 
@@ -284,6 +437,26 @@ describe('a puzzle', () => {
     expect(find(`a[href="${href}"]`).textContent).toBe('alice × bob');
     expect(pageText()).toContain('From the game alice × bob');
     expect(server.callsTo(`/api/games/${sourced.source.game}`)).toHaveLength(1);
+  });
+
+  it('opens the analysis board, where Komugi could give the answer away, only once the puzzle is over', async () => {
+    const puzzle = PUZZLES[0]!;
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: false,
+        rating: { rating: 1490, provisional: false, games: 20 },
+        change: -10,
+        counted: true,
+        timed: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${puzzle.id}`, { account: ALICE });
+    await settle(10);
+    expect(document.querySelector('a.analysis')).toBeNull();
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(10);
+    expect(find('a.analysis').getAttribute('href')).toContain('evaluation=off');
   });
 
   it('refuses a move off the line of a material puzzle at once', async () => {
@@ -333,7 +506,7 @@ describe('a puzzle', () => {
       await playOnBoard(quietMove(MATE_IN_1));
       await vi.waitFor(async () => {
         await settle(1);
-        expect(pageText()).toContain('In mates, every move must attack the Marshal');
+        expect(pageText()).toContain(ENGLISH.puzzles.wrongMate);
       });
       await click(findAll('button').find((button) => button.textContent === 'Start over'));
       await playOnBoard(MATE_IN_1.line[0]!);
@@ -355,7 +528,9 @@ describe('a puzzle', () => {
     await openSite('/puzzles/daily', { account: ALICE });
     expect(find('.ligungi-drill h1').textContent).not.toBe('');
     await solveAfterWrongTry();
-    expect(server.callsTo('/api/puzzles/daily/solved', 'POST').map((call) => call.body)).toEqual([{ id: MATE_IN_1.id, moves: [MATE_IN_1.line[0]] }]);
+    expect(server.callsTo('/api/puzzles/daily/solved', 'POST').map((call) => call.body)).toEqual([
+      { account: ALICE.id, id: MATE_IN_1.id, moves: [MATE_IN_1.line[0]] },
+    ]);
     expect(localStorage.getItem('ligungi.dailyPuzzleDays')).toBeNull();
 
     await resetSite();
@@ -364,6 +539,305 @@ describe('a puzzle', () => {
     await solveAfterWrongTry();
     expect(server.callsTo('/api/puzzles/daily/solved', 'POST')).toEqual([]);
     expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([today]);
+
+    // Opened by its own address, today's puzzle counts the same.
+    await resetSite();
+    server.get('/api/puzzles/:id', (_, { id = '' }) => ({ ...view(id), daily: today }));
+    await openSite(`/puzzles/${MATE_IN_1.id}`);
+    await solveAfterWrongTry();
+    expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([today]);
+
+    // A look at the solution does not count, even when the puzzle is played again after it.
+    await resetSite();
+    server.get('/api/puzzles/daily', daily).get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles/daily');
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await settle(5);
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain('Solved!');
+    await settle(5);
+    expect(localStorage.getItem('ligungi.dailyPuzzleDays')).toBeNull();
+  });
+});
+
+describe('a try that does not reach the account', () => {
+  const attempt = `/api/puzzles/${MATE_IN_1.id}/attempt`;
+  const won: PuzzleAttemptResult = { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, invite: null };
+  const lost: PuzzleAttemptResult = {
+    win: false,
+    rating: { rating: 1490, provisional: false, games: 20 },
+    change: -10,
+    counted: true,
+    timed: true,
+    invite: null,
+  };
+  const later: PuzzleAttemptResult = {
+    win: true,
+    rating: { rating: 1490, provisional: false, games: 20 },
+    change: 0,
+    counted: false,
+    timed: true,
+    invite: null,
+  };
+  const pending = (): unknown[] => JSON.parse(localStorage.getItem(PENDING) ?? '[]') as unknown[];
+  const backOnline = async () => {
+    await act(() => void window.dispatchEvent(new Event('online')));
+    await settle(10);
+  };
+  /** The server as it answers again: every try it takes, in the order they arrive. */
+  const answering = () => {
+    const taken: unknown[] = [];
+    let solved = false;
+    server
+      .get('/api/puzzles/solved', () => (solved ? [MATE_IN_1.id] : []))
+      .post('/api/puzzles/:id/attempt', (call) => {
+        const { win } = call.body as { win: boolean };
+        const first = taken.length === 0;
+        taken.push(call.body);
+        solved ||= win;
+        return win ? (first ? won : later) : lost;
+      });
+    return taken;
+  };
+
+  it('is kept in the browser, says so, and is sent when the connection is back', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', unreachable);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    expect(pageText()).toContain('Solved!');
+    expect(findAll('[role="status"]').map((element) => element.textContent)).toContain(ENGLISH.puzzles.unsent);
+    expect(pageText()).not.toContain('Puzzle rating:');
+    expect(pending()).toMatchObject([{ user: ALICE.id, kind: 'try', puzzle: MATE_IN_1.id, moves: [MATE_IN_1.line[0]], day: null }]);
+    expect(server.callsTo(attempt, 'POST')).toHaveLength(1);
+
+    // Still no connection: it goes on waiting.
+    await backOnline();
+    expect(server.callsTo(attempt, 'POST')).toHaveLength(2);
+    expect(pageText()).toContain(ENGLISH.puzzles.unsent);
+    expect(pending()).toHaveLength(1);
+
+    const taken = answering();
+    await backOnline();
+    expect(taken).toEqual([{ account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] }]);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+  });
+
+  it('counts as solved when the page is opened again, and is sent then if the server answers', async () => {
+    server
+      .get('/api/puzzles/solved', [])
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', failure(503, 'unavailable'));
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    expect(pending()).toHaveLength(1);
+
+    // Opened again while the server still fails: the account does not have it, the browser does.
+    await openSite('/', { account: ALICE });
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(server.callsTo(attempt, 'POST')).toHaveLength(2);
+    expect(find('.ligungi-drill .ligungi-tag').textContent).toBe(ENGLISH.puzzles.solvedTag);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+    expect(pageText()).toContain(ENGLISH.puzzles.unsent);
+    expect(pending()).toHaveLength(1);
+
+    // Without a connection the account's list does not come either.
+    server.get('/api/puzzles/solved', unreachable).post('/api/puzzles/:id/attempt', unreachable);
+    await openSite('/', { account: ALICE });
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(find('.ligungi-drill .ligungi-tag').textContent).toBe(ENGLISH.puzzles.solvedTag);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+
+    const taken = answering();
+    await openSite('/', { account: ALICE });
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(taken).toEqual([{ account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] }]);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+  });
+
+  it('sends a lost try that was kept before the win that came after it', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', unreachable);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(quietMove(MATE_IN_1));
+    await waitForMoveBack();
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    expect(pending()).toMatchObject([
+      { kind: 'try', moves: null },
+      { kind: 'try', moves: [MATE_IN_1.line[0]] },
+    ]);
+    // The win waits behind the lost try: only that one was asked again.
+    expect(server.callsTo(attempt, 'POST').map((call) => call.body)).toEqual([
+      { account: ALICE.id, win: false },
+      { account: ALICE.id, win: false },
+    ]);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+
+    const taken = answering();
+    await backOnline();
+    expect(taken).toEqual([
+      { account: ALICE.id, win: false },
+      { account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] },
+    ]);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+  });
+
+  it('is not kept when the server refuses it for good, and the page says why', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .get('/api/puzzles/solved', [])
+      .post('/api/puzzles/:id/attempt', failure(400, 'invalidPuzzle'));
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(10);
+    expect(findAll('[role="status"]').map((element) => element.textContent)).toContain(ENGLISH.errors.invalidPuzzle);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+    expect(server.callsTo(attempt, 'POST')).toHaveLength(1);
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
+
+    // Starting over is another try: what the earlier one was told goes away.
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    expect(pageText()).not.toContain(ENGLISH.errors.invalidPuzzle);
+  });
+
+  it('says so too when the server refuses it only later, and no longer counts it as solved', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .get('/api/puzzles/solved', [])
+      .post('/api/puzzles/:id/attempt', unreachable);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+
+    server.post('/api/puzzles/:id/attempt', failure(400, 'invalidPuzzle'));
+    await backOnline();
+    expect(findAll('[role="status"]').map((element) => element.textContent)).toContain(ENGLISH.errors.invalidPuzzle);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+    expect(pageText()).toMatch(/(?<!\d)0 of \d+ solved/);
+  });
+
+  it('shows nothing about what waits of another puzzle or another account', async () => {
+    const entry = { user: ALICE.id, kind: 'try', puzzle: MATE_IN_2.id, moves: [MATE_IN_1.line[0]], day: null, at: Date.now() };
+    localStorage.setItem(PENDING, JSON.stringify([entry, { ...entry, user: BOB.id, puzzle: MATE_IN_1.id }]));
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .get('/api/puzzles/solved', [])
+      .post('/api/puzzles/:id/attempt', unreachable);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+    expect(document.querySelector('.ligungi-drill .ligungi-tag')).toBeNull();
+    expect(pageText()).toMatch(/(?<!\d)1 of \d+ solved/);
+    expect(server.callsTo(attempt, 'POST')).toEqual([]);
+    expect(pending()).toHaveLength(2);
+  });
+
+  it('sends the wrong move made before the account was known, ahead of the win', async () => {
+    const taken = answering();
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite(`/puzzles/${MATE_IN_1.id}`);
+    await settle(10);
+    await playOnBoard(quietMove(MATE_IN_1));
+    await waitForMoveBack();
+    expect(taken).toEqual([]);
+    await act(() => session.set({ loaded: true, user: ALICE, moderator: false }));
+    await settle(5);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(10);
+    expect(taken).toEqual([
+      { account: ALICE.id, win: false },
+      { account: ALICE.id, win: true, moves: [MATE_IN_1.line[0]] },
+    ]);
+    expect(pageText()).toContain('Puzzle rating: 1490 (-10)');
+  });
+
+  it('is sent again when the player comes back to the page', async () => {
+    server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', failure(503, 'unavailable'));
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    const taken = answering();
+    await act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await settle(10);
+    expect(taken).toHaveLength(1);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+  });
+
+  it('keeps the puzzle of the day solved while it cannot be sent, and sends it the same day', async () => {
+    const info = puzzleInfo(MATE_IN_1);
+    const today = new Date().toISOString().slice(0, 10);
+    const days: DailyPuzzleDays = { recent: [], streak: 0, best: 0, attempt: null };
+    const daily: DailyPuzzle = {
+      id: MATE_IN_1.id,
+      day: today,
+      fen: MATE_IN_1.fen,
+      color: info.color,
+      kind: info.kind,
+      moves: info.moves,
+      rating: 1100,
+      plays: 3,
+      mine: days,
+    };
+    const solvedDays: unknown[] = [];
+    server
+      .get('/api/puzzles/daily', daily)
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', won)
+      .post('/api/puzzles/daily/solved', failure(429, 'tooManyAttempts'));
+    await openSite('/puzzles/daily', { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await settle(5);
+    // The try went through, so its rating line is shown; the day waits.
+    expect(pageText()).toContain('Puzzle rating: 1512 (+12)');
+    expect(pageText()).toContain(ENGLISH.puzzles.unsent);
+    expect(pending()).toMatchObject([{ user: ALICE.id, kind: 'daily', puzzle: MATE_IN_1.id, moves: [MATE_IN_1.line[0]], day: today }]);
+
+    server.post(
+      '/api/puzzles/daily/solved',
+      (call) => (solvedDays.push(call.body), { ...days, recent: [today], streak: 1, best: 1 } satisfies DailyPuzzleDays),
+    );
+    await backOnline();
+    expect(solvedDays).toEqual([{ account: ALICE.id, id: MATE_IN_1.id, moves: [MATE_IN_1.line[0]] }]);
+    expect(localStorage.getItem(PENDING)).toBeNull();
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+  });
+
+  it('does not show on another try an answer that came after the player started over', async () => {
+    let release: (answer: PuzzleAttemptResult) => void = () => undefined;
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', () => new Promise<PuzzleAttemptResult>((resolve) => (release = resolve)));
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await click(findAll('button').find((button) => button.textContent === 'Show solution'));
+    await click(findAll('button').find((button) => button.textContent === 'Start over'));
+    expect(server.callsTo(attempt, 'POST').map((call) => call.body)).toEqual([{ account: ALICE.id, win: false }]);
+    // On its way for the first time: nothing says it could not be sent.
+    expect(pageText()).not.toContain(ENGLISH.puzzles.unsent);
+    await act(() => release(lost));
+    await settle(5);
+    expect(pageText()).not.toContain('Puzzle rating:');
+    expect(localStorage.getItem(PENDING)).toBeNull();
   });
 });
 
@@ -381,10 +855,42 @@ describe('Puzzle Streak', () => {
     await settle(10);
     expect(pageText()).toContain(`${ENGLISH.modes[puzzleInfo(MATE_IN_1).mode]}: `);
     await playOnBoard(MATE_IN_1.line[0]!);
-    await waitForReply();
+    await waitForNext();
     await playOnBoard(quietMove(MATE_IN_1));
     await waitForReply();
     expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 1 }] });
+  });
+
+  it('goes on where it stopped after the player leaves the page, and forgets the run once it is over', async () => {
+    let saved: unknown = null;
+    server
+      .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id, MATE_IN_1.id, MATE_IN_2.id] })
+      .get('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 0 } } satisfies PuzzleRunsView)
+      .post('/api/puzzles/runs', (call) => {
+        saved = call.body;
+        return { runs: [], best: { streak: 2, storm: 0 } } satisfies PuzzleRunsView;
+      });
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await waitForReply();
+    // Another account in the same browser starts its own.
+    await openSite('/', { account: ALICE });
+    await openSite('/streak', { account: { ...ALICE, id: 'someone-else', name: 'carol' } });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/sequence')).toHaveLength(2);
+    expect(find('.ligungi-run__score strong').textContent).toBe('0');
+    await openSite('/', { account: ALICE });
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/sequence')).toHaveLength(2);
+    expect(find('.ligungi-run__score strong').textContent).toBe('1');
+    await playOnBoard(MATE_IN_1.line[0]!);
+    await waitForNext();
+    await playOnBoard(quietMove(MATE_IN_2));
+    await waitForReply();
+    expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 2 }] });
+    expect(localStorage.getItem('ligungi.streakRun')).toBeNull();
   });
 });
 

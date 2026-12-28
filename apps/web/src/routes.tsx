@@ -8,6 +8,7 @@ import { AnalysisPage } from './pages/AnalysisPage.tsx';
 import { ArenaOverlayPage } from './pages/ArenaOverlayPage.tsx';
 import { ArenaPage } from './pages/ArenaPage.tsx';
 import { SeasonPage } from './pages/SeasonPage.tsx';
+import { SwissPage } from './pages/SwissPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { ChallengePage } from './pages/ChallengePage.tsx';
 import { ScheduledPage } from './pages/ScheduledPage.tsx';
@@ -42,6 +43,7 @@ import { RankingPage } from './pages/RankingPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { StudiesPage } from './pages/StudiesPage.tsx';
 import { StudyPage } from './pages/StudyPage.tsx';
+import { ForgotPage, ResetPage, VerifyPage } from './pages/EmailPages.tsx';
 import { AccountPage } from './pages/AccountPage.tsx';
 import { AchievementsPage } from './pages/AchievementsPage.tsx';
 import { ModPage } from './pages/ModPage.tsx';
@@ -115,6 +117,8 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/arena\/season$/, render: () => <SeasonPage /> },
   { pattern: /^\/arena\/season\/(S0|\d{4}-Q[1-4])$/, render: ([id]) => <SeasonPage key={id} id={id!} /> },
   { pattern: /^\/arena\/([A-Za-z0-9]{8})$/, render: ([id]) => <ArenaPage key={id} id={id!} /> },
+  { pattern: /^\/swiss$/, render: () => <SwissPage /> },
+  { pattern: /^\/swiss\/([A-Za-z0-9]{8})$/, render: ([id]) => <SwissPage key={id} id={id!} /> },
   { pattern: /^\/racer$/, render: () => <RacerPage /> },
   { pattern: /^\/racer\/([A-Za-z0-9]{8})$/, render: ([id]) => <RacePage key={id} id={id!} /> },
   { pattern: /^\/puzzles\/daily$/, render: () => <PuzzlesPage daily /> },
@@ -129,6 +133,9 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: /^\/holidays$/, render: () => <HolidayPage /> },
   { pattern: /^\/wrapped$/, render: () => <WrappedPage /> },
   { pattern: /^\/account$/, render: () => <AccountPage section="profile" /> },
+  { pattern: /^\/account\/forgot$/, render: () => <ForgotPage /> },
+  { pattern: /^\/account\/reset$/, render: () => <ResetPage /> },
+  { pattern: /^\/account\/verify$/, render: () => <VerifyPage /> },
   {
     pattern: /^\/account\/(privacy|security|data)$/,
     render: ([section]) => <AccountPage section={section === 'security' ? 'security' : section === 'data' ? 'data' : 'privacy'} />,

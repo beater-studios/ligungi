@@ -13,17 +13,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ligungi/bot": "*",
     "@ligungi/content": "*",
     "@ligungi/engine": "*",
     "@ligungi/protocol": "*",
-    "ws": "8.23.2"
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
     "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "5.1.2",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

@@ -101,6 +101,8 @@ Game results say little about a single position, and a few thousand games are no
 
 Sending the full view on every change is simpler than sending diffs and solves reconnection for free: on reconnect, the client subscribes again and receives the current state.
 
+A phone can lose a connection without the browser saying so for minutes. `core/socket.ts` pings every 25 seconds and takes a connection that stays silent for 10 seconds after it for dead, opening another at once; when the page is shown again or the network returns, it checks right away and waits 4 seconds. A move goes through `pages/game/useOutgoingMove.ts`: it is shown played until the game comes back with it, the connection is replaced when no answer comes in 6 seconds (longer at each try), and it is sent again when the game arrives over a new connection without it. The ply sent with it keeps the server from playing it twice, and an error from the server gives the turn back.
+
 ### Game chat
 
 The two players of a game talk in it when both have an account (`chat.ts`, `routes/chat.ts`, `GameChat.tsx`). Messages are written over HTTP, so they go through the same origin and JSON checks as every write, get their own rate limit and answer with an error code the card shows in place, and are read over the WebSocket the page already follows the game with.

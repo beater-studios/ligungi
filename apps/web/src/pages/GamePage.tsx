@@ -26,6 +26,7 @@ import { GameInfo } from './game/GameInfo.tsx';
 import { DraftQueue, draftPlan, queueWithDone } from './game/DraftQueue.tsx';
 import { useGameChat } from './game/useGameChat.ts';
 import { useGameSocket } from './game/useGameSocket.ts';
+import { useOutgoingMove } from './game/useOutgoingMove.ts';
 import { usePageSignals } from './game/usePageSignals.ts';
 
 /**
@@ -52,6 +53,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
   const { view, receivedAt, error, spectators } = useGameSocket(id, setNotice);
+  const outgoing = useOutgoingMove(view);
   const { chat, setChat, addLine, unread, markSeen } = useGameChat(id, view?.you ?? null);
 
   useEffect(() => {
@@ -132,7 +134,10 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const position = replay ? (live ? replay.game.position : (replay.positions[ply] ?? replay.game.position)) : null;
   // A blind draft being built: nobody has a turn, each player builds their own army in the queue.
   const blindBuilding = Boolean(view?.blindReady);
-  const myTurn = Boolean(view && you && view.status === 'started' && position?.turn === you && live && !blindBuilding);
+  const myTurn = Boolean(view && you && view.status === 'started' && position?.turn === you && live && !blindBuilding && !outgoing.move);
+  // A move waiting for Confirm, or for the server, is shown played, and the board waits for the answer.
+  const shownMove = pending ?? (live ? outgoing.move : null);
+  const shownPosition = useMemo(() => (position && shownMove ? applyMove(position, shownMove) : position), [position, shownMove]);
   usePresence(
     view && {
       kind: 'game',
@@ -196,8 +201,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     (move: Move) => {
       if (!view) return;
       signals.beforeMove();
-      const sent = socket.send({ t: 'move', game: view.id, move: moveToString(move), ply: view.moves.length });
-      if (!sent) setNotice(getT().offline);
+      if (!outgoing.send(view, move)) setNotice(getT().offline);
     },
     [view],
   );
@@ -291,6 +295,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       look: p.look,
       first: view.firstPlayer === color,
       berserk: view.berserk[color],
+      ...(you === color && outgoing.late ? { byline: t.game.sendingMove } : {}),
       ...(opponent === color && unread > 0 ? { messages: { count: unread, open: openChat } } : {}),
     };
   };
@@ -393,13 +398,12 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               shapes: planShapes,
             }
           : {
-              // A move waiting for Confirm is shown played, and the board waits for the answer.
-              position: pending ? applyMove(position, pending) : position,
-              movableColor: live && started && you && !pending ? you : null,
-              moves: pending ? [] : boardMoves,
-              lastMove: pending ?? lastMove,
+              position: shownPosition ?? position,
+              movableColor: live && started && you && !shownMove ? you : null,
+              moves: shownMove ? [] : boardMoves,
+              lastMove: shownMove ?? lastMove,
               onMove: onBoardMove,
-              premoveMoves: pending ? [] : premoveMoves,
+              premoveMoves: shownMove ? [] : premoveMoves,
               premove,
               onPremove: setPremove,
               shapes: NO_SHAPES,
@@ -430,7 +434,9 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
             ? t.game.opponentProposesTakeback
             : declined
               ? { draw: t.game.drawDeclined, takeback: t.game.takebackDeclined, rematch: t.game.rematchDeclined }[declined]
-              : null
+              : outgoing.late
+                ? t.game.sendingMove
+                : null
       }
       {...(you && started
         ? {

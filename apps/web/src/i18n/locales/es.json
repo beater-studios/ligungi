@@ -827,6 +827,7 @@
     "drawPending": "Tablas ofrecidas. Esperando al rival.",
     "takebackPending": "Petición de deshacer enviada. Esperando al rival.",
     "drawDeclined": "El rival rechazó las tablas.",
+    "sendingMove": "Enviando tu jugada...",
     "takebackDeclined": "El rival rechazó deshacer la jugada.",
     "rematchDeclined": "El rival rechazó la revancha.",
     "giveTime": "Dar {seconds} segundos al rival",

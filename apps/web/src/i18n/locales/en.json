@@ -827,6 +827,7 @@
     "drawPending": "Draw offered. Waiting for your opponent.",
     "takebackPending": "Takeback proposed. Waiting for your opponent.",
     "drawDeclined": "Your opponent declined the draw.",
+    "sendingMove": "Sending your move...",
     "takebackDeclined": "Your opponent declined the takeback.",
     "rematchDeclined": "Your opponent declined the rematch.",
     "giveTime": "Give your opponent {seconds} seconds",

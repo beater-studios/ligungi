@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { parseMove, type Move } from '@ligungi/engine';
+import { parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import { act } from 'preact/test-utils';
 
 /**
@@ -21,7 +21,7 @@ export type Drawn =
 
 /**
  * What the page last gave the board: who may move, which side is at the bottom, where the moves and drawings go, the
- * drawings shown, and whether taps draw.
+ * drawings shown, whether taps draw, and the position as a FEN.
  */
 export const board = {
   onMove: null as ((move: Move) => void) | null,
@@ -31,6 +31,7 @@ export const board = {
   drawMode: false,
   movable: null as string | null,
   orientation: null as string | null,
+  fen: null as string | null,
 };
 
 interface Props {
@@ -41,6 +42,7 @@ interface Props {
   readonly drawMode?: boolean;
   readonly movableColor?: string | null;
   readonly orientation?: string;
+  readonly position?: Position;
 }
 
 export const stubBoardView = async <M extends object>(actual: M) => {
@@ -55,6 +57,7 @@ export const stubBoardView = async <M extends object>(actual: M) => {
       board.drawMode = props.drawMode ?? false;
       board.movable = props.movableColor ?? null;
       board.orientation = props.orientation ?? null;
+      board.fen = props.position ? toFen(props.position) : null;
       return h('div', { class: 'test-board' });
     },
   };

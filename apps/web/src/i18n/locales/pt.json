@@ -827,6 +827,7 @@
     "drawPending": "Empate proposto. Aguardando o adversário.",
     "takebackPending": "Pedido para voltar o lance enviado. Aguardando o adversário.",
     "drawDeclined": "O adversário recusou o empate.",
+    "sendingMove": "Enviando o seu lance...",
     "takebackDeclined": "O adversário recusou voltar o lance.",
     "rematchDeclined": "O adversário recusou a revanche.",
     "giveTime": "Dar {seconds} segundos ao adversário",

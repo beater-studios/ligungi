@@ -4,7 +4,7 @@
 import { longestDefense, mateSolutions } from '@ligungi/bot';
 import { applyMove, legalMoves, moveToString, parseFen, parseMove } from '@ligungi/engine';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import type { ModPuzzles, PuzzleAttemptResult, PuzzleDashboard, PuzzleView } from '@ligungi/protocol';
+import type { Me, ModPuzzles, PuzzleAttemptResult, PuzzleDashboard, PuzzleView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { puzzleEntry } from '../src/puzzles.ts';
 import { solvesPuzzle } from '../src/puzzleJudge.ts';
@@ -72,6 +72,19 @@ describe('a try at a puzzle', () => {
     for (const body of [{ win: true }, { win: true, moves: [] }, { win: true, moves: [1] }, { win: true, moves: [solutionOf(MATE_IN_2)[0]] }])
       expect((await attempt(MATE_IN_2.id, body)).data.code).toBe('invalidPuzzle');
     expect((await attempt(MATE_IN_2.id, { win: true, moves: solutionOf(MATE_IN_2) })).data).toMatchObject({ win: true, counted: true, timed: true });
+  });
+
+  it('is refused, and not recorded, when it was made with another account than the one signed in', async () => {
+    const { player, attempt } = await setup();
+    const other = client();
+    await signup(other, 'Wing');
+    const accountOf = async (who: typeof player) => (await who.request<Me>('GET', '/api/me')).data.user!.id;
+    const [mine, theirs] = [await accountOf(player), await accountOf(other)];
+    await openPuzzle(player, MATE_IN_2);
+    expect((await attempt(MATE_IN_2.id, { account: theirs, win: false })).data.code).toBe('loginRequired');
+    const daily = { account: theirs, id: MATE_IN_2.id, moves: solutionOf(MATE_IN_2) };
+    expect((await player.request('POST', '/api/puzzles/daily/solved', daily)).status).toBe(401);
+    expect((await attempt(MATE_IN_2.id, { account: mine, win: false })).data).toMatchObject({ win: false, counted: true });
   });
 
   it('is kept without rating when solved faster than anyone could, or never opened', async () => {

@@ -1006,6 +1006,10 @@ export const createApp = (config: ServerConfig): App => {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 
   server.on('upgrade', (req, socket, head) => {
+    // The socket comes with no error listener, and an error nobody listens to ends the process; ws adds its own once
+    // it takes the socket over.
+    const onSocketError = () => socket.destroy();
+    socket.on('error', onSocketError);
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const session = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)));
@@ -1022,6 +1026,7 @@ export const createApp = (config: ServerConfig): App => {
       }
       if (session.userId) networks.sessionUsed(session.id, session.userId, clientIp(req, config.trustProxy));
       const watching = url.searchParams.get('watch') === '1';
+      socket.removeListener('error', onSocketError);
       wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), watching));
     } catch (error) {
       console.error(error);

@@ -1834,6 +1834,7 @@
     "ratingChange": "Puzzle rating: {rating} ({change})",
     "alreadyTried": "You had tried this puzzle before: only the first try counts for the rating.",
     "untimed": "This one does not count for the rating: the time it took could not be confirmed.",
+    "unsent": "Your result could not be sent yet. It will be sent again later.",
     "voteQuestion": "Did you like this puzzle?",
     "voteThanks": "Thanks for your vote.",
     "votes": {

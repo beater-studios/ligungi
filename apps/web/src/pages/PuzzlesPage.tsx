@@ -14,6 +14,7 @@ import { RankingInvite } from '../puzzles/RankingInvite.tsx';
 import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { addLocalDailyDay, utcToday } from '../puzzles/dailyDays.ts';
+import { lastRefusal, sendDailySolved, sendTry, type TryOutcome } from '../puzzles/pendingTries.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
 import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { navigate, useLocation } from '../core/router.ts';
@@ -94,7 +95,15 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const [result, setResult] = useState<PuzzleAttemptResult | null>(null);
   const [flipped, setFlipped] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reported = useRef(false);
+  const refusal = useStore(lastRefusal);
+  /** The refusals already known when the try in progress began: they are not about it. */
+  const [oldRefusals, setOldRefusals] = useState(0);
+  /** What the try in progress already sent: after a loss only the win that solves the puzzle follows, after a win nothing. */
+  const sent = useRef<'nothing' | 'loss' | 'win'>('nothing');
+  /** The account the lost try went to: it can still be loading when the wrong move is made. */
+  const lossAccount = useRef<string | null>(null);
+  /** Counts the tries begun, so an answer that comes late is not shown on another try or another puzzle. */
+  const tryNumber = useRef(0);
   /** The puzzle whose solution was shown: solving it again afterwards does not make it solved. */
   const peeked = useRef<string | null>(null);
   const solver = usePuzzleSolver({
@@ -132,7 +141,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   }, [daily]);
 
   const known = useMemo(() => (entries ? new Set(entries.map((entry) => entry.puzzle.id)) : null), [entries]);
-  const { solved, markSolved } = useSolvedPuzzles(known);
+  const { solved, markSolved, unsent } = useSolvedPuzzles(known);
   const currentId = daily ? (dailyPuzzle?.id ?? null) : (id ?? null);
   const current = entries?.find((entry) => entry.puzzle.id === currentId) ?? null;
   const filtered = useMemo(
@@ -163,16 +172,19 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
 
   const begin = (entry: PuzzleEntry) => {
     if (timer.current) clearTimeout(timer.current);
-    reported.current = false;
+    sent.current = 'nothing';
+    lossAccount.current = null;
+    const number = ++tryNumber.current;
     solver.begin(entry);
     setMessage(null);
     setRevealed(false);
     setFailed(false);
     setResult(null);
+    setOldRefusals(lastRefusal.get()?.count ?? 0);
     setView(null);
     api
       .get<PuzzleView>(`/api/puzzles/${entry.puzzle.id}`)
-      .then(setView)
+      .then((next) => number === tryNumber.current && setView(next))
       .catch(() => {});
   };
   useEffect(() => {
@@ -180,32 +192,43 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   }, [current?.puzzle.id]);
 
   /**
-   * A try: won, with the moves that solved it, or lost (`null`). Signed in, the first one goes to the rating, once the
-   * server has checked the moves, and a later win keeps the puzzle as solved; without an account, the browser keeps it.
+   * A try: won, with the moves that solved it, or lost (`null`). Signed in, the first thing sent goes to the rating, once
+   * the server has checked the moves, and its answer is the result shown; a win after a wrong move of the same try is
+   * sent too, which keeps the puzzle as solved. Without an account, the browser keeps it. Everything goes through the
+   * queue of `pendingTries.ts`, in the order it happened, and waits there when it cannot be sent.
    */
   const report = (moves: readonly string[] | null) => {
-    if (reported.current || !current) return;
-    reported.current = true;
-    if (moves && peeked.current === current.puzzle.id) return;
-    if (moves) markSolved(current.puzzle.id);
-    if (user) {
-      const puzzleId = current.puzzle.id;
+    if (!current || sent.current === 'win' || (!moves && sent.current === 'loss')) return;
+    const puzzleId = current.puzzle.id;
+    if (moves && peeked.current === puzzleId) return;
+    const lostBefore = sent.current === 'loss';
+    sent.current = moves ? 'win' : 'loss';
+    if (moves) markSolved(puzzleId);
+    if (!user) return;
+    const number = tryNumber.current;
+    const showAnswer = (outcome: TryOutcome) => {
+      if (number !== tryNumber.current || outcome.status !== 'sent' || !outcome.answer) return;
+      setResult(outcome.answer);
+      // The try moved the puzzle's rating and count too.
       api
-        .post<PuzzleAttemptResult>(`/api/puzzles/${puzzleId}/attempt`, moves ? { win: true, moves } : { win: false })
-        .then((answer) => {
-          setResult(answer);
-          // The try moved the puzzle's rating and count too.
-          return api.get<PuzzleView>(`/api/puzzles/${puzzleId}`).then(setView);
-        })
+        .get<PuzzleView>(`/api/puzzles/${puzzleId}`)
+        .then((next) => number === tryNumber.current && setView(next))
         .catch(() => {});
+    };
+    if (!moves || (lostBefore && lossAccount.current !== user.id)) {
+      lossAccount.current = user.id;
+      void sendTry(user.id, puzzleId, null).then(showAnswer);
     }
+    if (!moves) return;
+    const win = sendTry(user.id, puzzleId, moves);
+    if (!lostBefore) void win.then(showAnswer);
   };
 
   /** Today's puzzle of the day counts for the streak however many tries it took; a look at the solution does not. */
   const solvedDaily = (moves: readonly string[]) => {
     if (!daily || !dailyPuzzle || current?.puzzle.id !== dailyPuzzle.id || dailyPuzzle.day !== utcToday()) return;
-    if (user) api.post('/api/puzzles/daily/solved', { id: dailyPuzzle.id, moves }).catch(() => {});
-    else addLocalDailyDay(dailyPuzzle.day);
+    if (!user) return addLocalDailyDay(dailyPuzzle.day);
+    void sendDailySolved(user.id, dailyPuzzle.id, moves, dailyPuzzle.day);
   };
 
   if (!entries || !current) {
@@ -225,6 +248,8 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   }
 
   const { puzzle, info, start } = current;
+  const refused =
+    refusal && refusal.count > oldRefusals && refusal.entry.puzzle === puzzle.id && refusal.entry.user === user?.id ? refusal.error.message : null;
   const solverColor: Color = info.color;
   const { replay } = local;
   const position = local.position;
@@ -316,6 +341,17 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
               ) : (
                 <p class="ligungi-drill__intro">{result.timed ? t.puzzles.alreadyTried : t.puzzles.untimed}</p>
               ))}
+            {refused ? (
+              <p class="ligungi-puzzle__change is-down" role="status">
+                {refused}
+              </p>
+            ) : (
+              unsent.some((entry) => entry.puzzle === puzzle.id) && (
+                <p class="ligungi-drill__intro" role="status">
+                  {t.puzzles.unsent}
+                </p>
+              )
+            )}
             {finished && result && result.invite !== null && <RankingInvite place={result.invite} />}
             {finished && puzzle.source && <SourceGame source={puzzle.source} />}
             {finished && user && view?.id === puzzle.id && view.attempt && <PuzzleVoteButtons key={puzzle.id} id={puzzle.id} saved={view.vote} />}

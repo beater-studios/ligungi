@@ -11,6 +11,14 @@ export const requireUser = (ctx: Context): string => {
   return ctx.session.userId;
 };
 
+/**
+ * Refuses, as if signed out, what the page made as `account` when the session is now someone else's: another tab may have
+ * signed in as another account. A request that names no account is taken as the session's.
+ */
+export const requireAccount = (userId: string, account: unknown): void => {
+  if (account !== undefined && account !== userId) throw new HttpError('loginRequired');
+};
+
 /** The signed-in user, once `password` is their current password; otherwise the request is refused with `wrongPassword`. */
 export const requirePassword = async (users: Users, userId: string, password: unknown): Promise<UserRecord> => {
   const user = users.findById(userId);

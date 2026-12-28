@@ -1834,6 +1834,7 @@
     "ratingChange": "Rating de puzzle: {rating} ({change})",
     "alreadyTried": "Você já tinha tentado este puzzle: só a primeira tentativa conta para o rating.",
     "untimed": "Este não conta para o rating: o tempo de solução não pôde ser confirmado.",
+    "unsent": "Ainda não foi possível enviar o seu resultado. Ele será enviado de novo mais tarde.",
     "voteQuestion": "Gostou deste puzzle?",
     "voteThanks": "Obrigado pelo voto.",
     "votes": {

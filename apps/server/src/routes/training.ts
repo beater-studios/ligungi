@@ -16,7 +16,7 @@ import {
 } from '@ligungi/protocol';
 import { PUZZLE_THEMES } from '@ligungi/content';
 import { HttpError, sendJson, type Router } from '../http.ts';
-import { requireUser } from './guards.ts';
+import { requireAccount, requireUser } from './guards.ts';
 import { isPuzzle, PUZZLE_COUNT } from '../puzzles.ts';
 
 /** Training: lessons, practice, the draft explorer, puzzles, puzzle runs and Puzzle Racer. */
@@ -73,7 +73,8 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
     .add('POST', '/api/puzzles/daily/solved', async (ctx) => {
       const userId = requireUser(ctx);
       if (!puzzleLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
-      const { id, moves } = (await ctx.body()) as { id?: unknown; moves?: unknown };
+      const { account, id, moves } = (await ctx.body()) as { account?: unknown; id?: unknown; moves?: unknown };
+      requireAccount(userId, account);
       if (typeof id !== 'string' || !Array.isArray(moves) || moves.length === 0 || !moves.every((move) => typeof move === 'string'))
         throw new HttpError('invalidPuzzle');
       if (!puzzles.solveDaily(userId, id, moves as string[])) throw new HttpError('invalidPuzzle');
@@ -134,7 +135,8 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       const userId = requireUser(ctx);
       if (!isPuzzle(ctx.params.id!)) throw new HttpError('puzzleNotFound');
       if (!puzzleLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
-      const { win, moves } = (await ctx.body()) as { win?: unknown; moves?: unknown };
+      const { account, win, moves } = (await ctx.body()) as { account?: unknown; win?: unknown; moves?: unknown };
+      requireAccount(userId, account);
       if (typeof win !== 'boolean') throw new HttpError('invalidPuzzle');
       if (win && !(Array.isArray(moves) && moves.length > 0 && moves.every((move) => typeof move === 'string'))) throw new HttpError('invalidPuzzle');
       const result = puzzles.attempt(userId, ctx.params.id!, win ? (moves as string[]) : null);

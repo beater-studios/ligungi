@@ -13,13 +13,22 @@ import {
   type SeekView,
 } from '@ligungi/protocol';
 import { act } from 'preact/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, me, player, tvGame, NO_LOOK } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
 import { navigate } from '../../src/core/router.ts';
 
 beforeEach(resetSite);
+afterEach(() => vi.useRealTimers());
+
+// After the dates the fixtures use and outside every date the site dresses up for or points to the year in review on.
+const ORDINARY_DAY = Date.UTC(2026, 11, 15);
+const pinDate = (now: number) => {
+  // Only the date: timeouts keep running, so the page still settles.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(now);
+};
 
 const settings = (overrides: Partial<GameSettings> = {}): GameSettings => ({
   mode: 'advanced',
@@ -169,6 +178,7 @@ describe('the home page', () => {
   });
 
   it("lists the player's games in progress, those waiting for their move first", async () => {
+    pinDate(ORDINARY_DAY);
     server.get('/api/lobby', lobby([]));
     // Signed in on another page first: opening the site answers /api/me with an account and no games.
     await openSite('/learn', { account: ALICE });
@@ -197,6 +207,21 @@ describe('the home page', () => {
     expect(strips[0]!.classList.contains('is-my-turn')).toBe(true);
     expect(strips[0]!.textContent).toContain('1:00:00 left');
     expect(strips[1]!.textContent).toContain("opponent's turn");
+  });
+
+  it('invites to the year in review in January, after the games in progress', async () => {
+    pinDate(Date.UTC(2027, 0, 15));
+    server.get('/api/lobby', lobby([]));
+    await openSite('/learn', { account: ALICE });
+    server.get(
+      '/api/me',
+      me(ALICE, { playing: [gameSummary({ id: 'mine0002', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3 })] }),
+    );
+    await act(() => navigate('/'));
+    await settle();
+    const strips = findAll('.ligungi-live-strip');
+    expect(strips.map((strip) => strip.querySelector('a')?.getAttribute('href'))).toEqual(['/mine0002', '/wrapped']);
+    expect(strips[1]!.classList.contains('ligungi-wrapped-strip')).toBe(true);
   });
 
   it('says "your turn" to both players while they build a blind draft, until each confirms', async () => {

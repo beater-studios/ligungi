@@ -4,6 +4,15 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Fixed
+
+- A puzzle you solve after a wrong move now counts as solved right away. Since 0.27.1 it counted only if you pressed "Start over" and solved it again; now the move comes back, you go on, and the puzzle is yours. Your puzzle rating still moves only with the first try.
+- A puzzle result that cannot reach the server (with no connection, for example) is no longer lost. It waits in your browser, the page says so, and it is sent when the connection is back or when you return to the puzzles, in the order you played. The puzzle of the day is kept the same way while its day lasts.
+
+### Security
+
+- A WebSocket message the server refuses (too large or malformed) no longer stops the whole server, which interrupted every game and tournament until it restarted. Only the connection that sent it is closed now. Site operators should update: any visitor could do this, without an account.
+
 ## [0.27.1] - 2026-12-23
 
 ### Fixed

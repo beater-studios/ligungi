@@ -62,6 +62,9 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     hub.add(client);
     if (!watching) lobby.ownerBack(player.sessionId);
     socket.on('pong', () => (client.alive = true));
+    // ws emits `error` once it has refused a frame (too big, invalid text, a protocol violation) and begun closing the
+    // connection with the matching status code; with no listener Node would end the process. `close` does the cleanup.
+    socket.on('error', () => {});
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;
       const message = parseClientMessage(data.toString());

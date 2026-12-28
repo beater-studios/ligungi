@@ -105,14 +105,23 @@ describe('the player search in the header', () => {
 
 describe('the menu under the player name', () => {
   const open = () => click(find('.dasher .toggle'));
+  const links = () => findAll<HTMLAnchorElement>('.ligungi-dasher .links a').map((link) => link.getAttribute('href'));
+  // Outside every date the menu gains a link on: the holidays, and the year in review (which a moderator sees before it opens).
+  const ORDINARY_DAY = Date.UTC(2026, 11, 15);
+  const pinDate = (now: number) => {
+    // Only the date: timeouts keep running, so the page still settles.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+  };
+  afterEach(() => vi.useRealTimers());
 
   it('links to the profile, friends, settings and account, and signs out', async () => {
+    pinDate(ORDINARY_DAY);
     server.post('/api/logout', { ok: true });
     await openSite('/learn', { account: ALICE });
     expect(find('#user_tag').textContent).toBe('alice');
     await open();
-    const links = findAll<HTMLAnchorElement>('.ligungi-dasher .links a').map((link) => link.getAttribute('href'));
-    expect(links).toEqual(['/@/alice', '/friends', '/settings', '/account']);
+    expect(links()).toEqual(['/@/alice', '/friends', '/settings', '/account']);
     await click(button('Sign out'));
     expect(server.callsTo('/api/logout', 'POST')).toHaveLength(1);
     expect(window.location.pathname).toBe('/');
@@ -120,14 +129,34 @@ describe('the menu under the player name', () => {
   });
 
   it('adds the moderation page for a moderator, and offers a visitor only the settings', async () => {
+    pinDate(ORDINARY_DAY);
     await openSite('/learn', { account: ALICE, moderator: true });
     await open();
-    expect(findAll('.ligungi-dasher .links a').map((link) => link.getAttribute('href'))).toContain('/mod');
+    expect(links()).toContain('/mod');
 
     await resetSite();
     await openSite('/learn');
     await open();
-    expect(findAll('.ligungi-dasher .links a').map((link) => link.getAttribute('href'))).toEqual(['/settings']);
+    expect(links()).toEqual(['/settings']);
+  });
+
+  it('offers the year in review first in January, to a visitor too, and no longer in February', async () => {
+    pinDate(Date.UTC(2027, 0, 15));
+    await openSite('/learn', { account: ALICE });
+    await open();
+    expect(links()).toEqual(['/wrapped', '/@/alice', '/friends', '/settings', '/account']);
+    expect(find('.ligungi-dasher .links a').textContent).toBe('Your 2026 on ligungi');
+
+    await resetSite();
+    await openSite('/learn');
+    await open();
+    expect(links()).toEqual(['/wrapped', '/settings']);
+
+    vi.setSystemTime(Date.UTC(2027, 1, 1));
+    await resetSite();
+    await openSite('/learn');
+    await open();
+    expect(links()).toEqual(['/settings']);
   });
 
   it('changes the theme, board and pieces from its submenus, each with a way back', async () => {

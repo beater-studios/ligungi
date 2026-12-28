@@ -18,8 +18,6 @@ import { SiteFooter } from './layout/SiteFooter.tsx';
 import { TourHost } from './tour/TourHost.tsx';
 import { EmailGate, gatedPath, useEmailGate } from './pages/account/EmailGate.tsx';
 
-const FULL_SCREEN = /^\/([A-Za-z0-9]{8}|computer|analysis)$/;
-
 export const App = () => {
   const { path } = useLocation();
   const t = useT();
@@ -48,7 +46,7 @@ export const App = () => {
     <>
       {!inActivity && <HolidaySky />}
       <Header />
-      <div id="main-wrap" class={`is2d${FULL_SCREEN.test(path) ? ' full-screen-force' : ''}`}>
+      <div id="main-wrap" class="is2d">
         {content ?? <NotFound />}
       </div>
       {inActivity ? <ActivityFooter /> : <SiteFooter />}

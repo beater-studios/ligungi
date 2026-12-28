@@ -174,10 +174,9 @@ $dressed: '.ligungi-decor body:not(.ligungi-zen, .ligungi-overlay, .ligungi-disc
     position: absolute;
     z-index: 1;
     top: -30px;
-    left: 50%;
-    width: 100vw;
+    left: 0;
+    width: 100%;
     height: 32px;
-    transform: translateX(-50%);
     background: center top / auto 32px repeat-x;
     pointer-events: none;
   }

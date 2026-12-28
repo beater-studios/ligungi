@@ -8,12 +8,17 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Moderators see, in a new Ratings tab of the moderation page, the players who gained many rating points in the last 90 days from accounts that play mostly against them, with those accounts and what each one gave, to spot second accounts and arranged games. Only a hint, never proof: friends who start playing together look the same, and playing rated with friends is fine.
 
+### Changed
+
+- On screens larger than 1920x1080, the text, the menu, the panels beside the board and the pages grow with the window, instead of staying as small as on a laptop. Up to that size nothing changes, and neither do the streaming overlays.
+
 ### Fixed
 
 - A move played while the connection fails, common on phones after switching apps, no longer leaves the board stuck with your clock running. The page shows it is still sending your move, sends it again as soon as the connection is back, and gives the turn back if the server refuses it. The site also notices much sooner that a connection died, and checks it when you come back to the page.
 - A puzzle you solve after a wrong move now counts as solved right away. Since 0.27.1 it counted only if you pressed "Start over" and solved it again; now the move comes back, you go on, and the puzzle is yours. Your puzzle rating still moves only with the first try.
 - A puzzle result that cannot reach the server (with no connection, for example) is no longer lost. It waits in your browser, the page says so, and it is sent when the connection is back or when you return to the puzzles, in the order you played. The puzzle of the day is kept the same way while its day lasts.
 - The Opened Gift of the holidays now says that the 12 Christmas puzzles are counted separately: it asks for the puzzle of the day.
+- The game, the analysis board and the games against the computer are centered on wide screens: from 1920 pixels on, they stayed on the left with a wide empty strip beside them.
 
 ### Security
 

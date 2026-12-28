@@ -88,6 +88,33 @@ describe('a puzzle', () => {
     expect(window.location.pathname).toBe(`/puzzles/${MATE_IN_1.id}`);
   });
 
+  it('says every puzzle is solved without offering to clear filters nobody set, and offers it with one set', async () => {
+    server.get('/api/puzzles/next', failure(404, 'noPuzzleLeft'));
+    await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    expect(pageText()).toContain(ENGLISH.puzzles.allSolved);
+    expect(findAll('.ligungi-drill-loading a.button').map((link) => link.getAttribute('href'))).toEqual(['/streak']);
+    await openSite('/puzzles?theme=mateIn1', { account: ALICE });
+    await settle(10);
+    expect(pageText()).toContain(ENGLISH.errors.noPuzzleLeft);
+    expect(findAll('.ligungi-drill-loading a.button').map((link) => link.getAttribute('href'))).toEqual(['/puzzles']);
+  });
+
+  it('says the puzzles could not be loaded, and asks again when told to', async () => {
+    let online = false;
+    server
+      .get('/api/puzzles/next', (...args: Parameters<typeof unreachable>) => (online ? { id: MATE_IN_1.id } : unreachable(...args)))
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    await openSite('/puzzles', { account: ALICE });
+    await settle(10);
+    expect(pageText()).toContain(ENGLISH.connection.pageText);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.allSolved);
+    online = true;
+    await click(find('.ligungi-drill-loading button.button'));
+    await settle(10);
+    expect(window.location.pathname).toBe(`/puzzles/${MATE_IN_1.id}`);
+  });
+
   it('is solved by the mating move, and the first try moves the rating', async () => {
     server
       .get('/api/puzzles/:id', (_, { id = '' }) => view(id))

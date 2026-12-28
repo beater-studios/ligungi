@@ -459,24 +459,33 @@ export class PuzzleStore {
 
   /**
    * A puzzle to try next: one of the closest to the player's rating among those of the theme and mode asked and not yet
-   * tried. Without an account, `exclude` lists what the browser already solved. `null` when nothing is left.
+   * tried. Once all were tried, any of the ones they never solved comes back, for no rating. Without an account, `exclude`
+   * lists what the browser already solved. `null` when everything is solved.
    */
   next(userId: string | null, filter: { theme: PuzzleTheme | null; mode: Mode | null }, exclude: readonly string[] = []): string | null {
-    const tried = new Set(exclude);
-    if (userId) {
-      const rows = this.#db.prepare('select puzzle_id from puzzle_attempts where user_id = ?').all(userId) as Array<{ puzzle_id: string }>;
-      for (const row of rows) tried.add(row.puzzle_id);
+    const skipped = new Set(exclude);
+    const asked = [...PUZZLE_BY_ID.values()].filter(
+      ({ puzzle, info }) => !skipped.has(puzzle.id) && (!filter.theme || info.themes.includes(filter.theme)) && (!filter.mode || info.mode === filter.mode),
+    );
+    const rows = userId
+      ? (this.#db.prepare('select puzzle_id, win = 1 or solved_at is not null as solved from puzzle_attempts where user_id = ?').all(userId) as Array<{
+          puzzle_id: string;
+          solved: number;
+        }>)
+      : [];
+    const tried = new Map(rows.map((row) => [row.puzzle_id, row.solved === 1]));
+    const untried = asked.filter(({ puzzle }) => !tried.has(puzzle.id));
+    if (untried.length === 0) {
+      // Among all of them, not the closest few: a player stuck on those would never see the others again.
+      const missed = asked.filter(({ puzzle }) => !tried.get(puzzle.id));
+      return missed[Math.floor(this.#random() * missed.length)]?.puzzle.id ?? null;
     }
     const target = userId ? this.rating(userId).rating : DEFAULT_RATING.rating - 300;
     const ratings = this.#liveRatings();
-    const candidates = [...PUZZLE_BY_ID.values()]
-      .filter(
-        ({ puzzle, info }) => !tried.has(puzzle.id) && (!filter.theme || info.themes.includes(filter.theme)) && (!filter.mode || info.mode === filter.mode),
-      )
+    const candidates = untried
       .map(({ puzzle }) => ({ id: puzzle.id, distance: Math.abs(ratings.get(puzzle.id)! - target) }))
       .sort((a, b) => a.distance - b.distance)
       .slice(0, NEXT_POOL);
-    if (candidates.length === 0) return null;
     return candidates[Math.floor(this.#random() * candidates.length)]!.id;
   }
 

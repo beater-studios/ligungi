@@ -1838,6 +1838,7 @@
     "failedTag": "Fallado",
     "notFound": "Puzzle no encontrado.",
     "clearFilters": "Ver todos los puzzles",
+    "allSolved": "¡Resolviste todos los puzzles! De vez en cuando se añaden nuevos.",
     "loginToRate": "Entra para tener una puntuación de puzzles y guardar el progreso en tu cuenta.",
     "ratingChange": "Puntuación de puzzles: {rating} ({change})",
     "alreadyTried": "Ya habías intentado este puzzle: solo el primer intento cuenta para la puntuación.",

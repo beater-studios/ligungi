@@ -14,6 +14,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - The Arena no longer pairs you with the opponent you just played while other players are free or about to be. It could happen when the other free players were left out of that round, and the same two met several times in a row.
 - The premove notice beside the board writes the move in the notation you chose, and goes away when the game ends before the premove is played.
+- Once you have tried every puzzle, the ones you never solved come back, for no rating. Before, the page said there were none left with your filters, and the button to see every puzzle did nothing.
+- When the puzzles cannot be loaded, the page says so, with a button to try again, instead of saying there are none left.
 
 ## [0.28.0] - 2026-12-28
 

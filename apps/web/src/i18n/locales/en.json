@@ -1838,6 +1838,7 @@
     "failedTag": "Missed",
     "notFound": "Puzzle not found.",
     "clearFilters": "See every puzzle",
+    "allSolved": "You solved every puzzle! New ones are added from time to time.",
     "loginToRate": "Sign in to get a puzzle rating and keep your progress on your account.",
     "ratingChange": "Puzzle rating: {rating} ({change})",
     "alreadyTried": "You had tried this puzzle before: only the first try counts for the rating.",

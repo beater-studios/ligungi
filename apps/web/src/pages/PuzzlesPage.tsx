@@ -5,7 +5,7 @@ import { MODES, opposite, parseMove, type Color, type Mode } from '@ligungi/engi
 import { type DailyPuzzle, type GameView, type PuzzleAttemptResult, type PuzzleView } from '@ligungi/protocol';
 import { PUZZLE_THEMES, type PuzzleSource, type PuzzleTheme } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../core/api.ts';
+import { api, ApiError } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
 import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../components/SideCard.tsx';
@@ -88,7 +88,9 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const entries = usePuzzleEntries()?.list ?? null;
   const [dailyPuzzle, setDailyPuzzle] = useState<DailyPuzzle | null>(null);
   const [view, setView] = useState<PuzzleView | null>(null);
-  const [none, setNone] = useState(false);
+  /** Why there is no puzzle to show: every one is solved, or the request failed. */
+  const [problem, setProblem] = useState<'allSolved' | { readonly text: string } | null>(null);
+  const [asked, setAsked] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -132,13 +134,16 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     [],
   );
 
+  const refuse = (error: unknown) => {
+    if (error instanceof ApiError && error.code === 'noPuzzleLeft') return setProblem('allSolved');
+    setProblem({ text: error instanceof ApiError ? error.message : t.connection.pageText });
+  };
+
   useEffect(() => {
-    if (daily)
-      api
-        .get<DailyPuzzle>('/api/puzzles/daily')
-        .then(setDailyPuzzle)
-        .catch(() => setNone(true));
-  }, [daily]);
+    if (!daily) return;
+    setProblem(null);
+    api.get<DailyPuzzle>('/api/puzzles/daily').then(setDailyPuzzle).catch(refuse);
+  }, [daily, asked]);
 
   const known = useMemo(() => (entries ? new Set(entries.map((entry) => entry.puzzle.id)) : null), [entries]);
   const { solved, markSolved, unsent } = useSolvedPuzzles(known);
@@ -161,14 +166,14 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   // On /puzzles, ask for a puzzle near the player's rating and put it in the address, so it can be shared.
   useEffect(() => {
     if (daily || id || !loaded || !entries) return;
-    setNone(false);
+    setProblem(null);
     const params = new URLSearchParams(filterQuery(filter).slice(1));
     if (!user) params.set('exclude', readLocalSolved().join(','));
     api
       .get<{ id: string }>(`/api/puzzles/next?${params.toString()}`)
       .then((next) => navigate(`/puzzles/${next.id}${filterQuery(filter)}`, true))
-      .catch(() => setNone(true));
-  }, [daily, id, loaded, user?.id, entries !== null, search]);
+      .catch(refuse);
+  }, [daily, id, loaded, user?.id, entries !== null, search, asked]);
 
   const begin = (entry: PuzzleEntry) => {
     if (timer.current) clearTimeout(timer.current);
@@ -232,16 +237,38 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   };
 
   if (!entries || !current) {
-    const notFound = (entries && id && !current) || none;
+    const missing = Boolean(entries && id);
+    const shown = missing ? null : problem;
+    const isFiltered = filter.theme !== null || filter.mode !== null;
     return (
       <main class="ligungi-page ligungi-drill-loading">
         <h1>{daily ? t.puzzles.daily : t.puzzles.title}</h1>
         <p>{t.puzzles.intro}</p>
-        <p class="ligungi-notice">{notFound ? (none && !id ? errorText(t, 'noPuzzleLeft') : t.puzzles.notFound) : t.common.loading}</p>
-        {none && !id && (
-          <a class="button button-empty" href="/puzzles">
-            {t.puzzles.clearFilters}
-          </a>
+        <p class="ligungi-notice">
+          {missing
+            ? t.puzzles.notFound
+            : shown === null
+              ? t.common.loading
+              : shown !== 'allSolved'
+                ? shown.text
+                : isFiltered
+                  ? errorText(t, 'noPuzzleLeft')
+                  : t.puzzles.allSolved}
+        </p>
+        {shown === 'allSolved' &&
+          (isFiltered ? (
+            <a class="button button-empty" href="/puzzles">
+              {t.puzzles.clearFilters}
+            </a>
+          ) : (
+            <a class="button button-empty" href="/streak">
+              {t.puzzleRuns.streak}
+            </a>
+          ))}
+        {shown !== null && shown !== 'allSolved' && (
+          <button type="button" class="button button-empty" onClick={() => setAsked((n) => n + 1)}>
+            {t.connection.retry}
+          </button>
         )}
       </main>
     );

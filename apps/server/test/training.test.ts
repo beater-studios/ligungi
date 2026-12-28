@@ -66,6 +66,24 @@ describe('puzzles', () => {
     expect((await a.request<PuzzleDashboard>('GET', '/api/puzzles/dashboard')).data.rating.games).toBe(2);
     expect((await a.request<{ puzzles: { solved: string[] } }>('GET', '/api/account/export')).data.puzzles.solved).toEqual([first!.id]);
   });
+
+  it('brings back the puzzles never solved once all were tried, until every one is solved', async () => {
+    server = await startServer();
+    const a = client();
+    await signup(a, 'Knuckle');
+    const { id: userId } = server.app.db.prepare('select id from users').get() as { id: string };
+    const [missed, late, ...rest] = PUZZLES;
+    const insert = server.app.db.prepare('insert into puzzle_attempts (user_id, puzzle_id, win, created_at, solved_at) values (?, ?, ?, 1, ?)');
+    for (const puzzle of rest) insert.run(userId, puzzle.id, 1, null);
+    insert.run(userId, late!.id, 0, 2);
+    const next = () => a.request<{ id: string; code?: string }>('GET', '/api/puzzles/next');
+    expect((await next()).data.id).toBe(missed!.id);
+    insert.run(userId, missed!.id, 0, null);
+    expect((await next()).data.id).toBe(missed!.id);
+    await a.request('GET', `/api/puzzles/${missed!.id}`);
+    expect((await a.request('POST', `/api/puzzles/${missed!.id}/attempt`, { win: true, moves: solutionOf(missed!) })).data).toMatchObject({ counted: false });
+    expect(await next()).toMatchObject({ status: 404, data: { code: 'noPuzzleLeft' } });
+  });
 });
 
 describe('lessons', () => {

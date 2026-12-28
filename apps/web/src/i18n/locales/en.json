@@ -2908,7 +2908,7 @@
       },
       "openedGift": {
         "title": "Opened Gift",
-        "how": "Solve the puzzle of the day on 3 days.",
+        "how": "Solve the puzzle of the day on 3 days. The 12 Christmas puzzles are counted separately.",
         "reward": "the Gift symbol"
       },
       "festiveSpirit": {

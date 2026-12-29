@@ -60,6 +60,8 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       game,
       ...(levels ? { levels: levels.map(({ level, at: reached }) => ({ level, date: iso(reached) })) } : {}),
     })),
+    // The contributor mark on the profile, given by the maintainers.
+    contributions: users.contributors.exportFor(userId).map(({ area, at }) => ({ area, date: iso(at) })),
     puzzles: (() => {
       const { rating, history } = puzzles.dashboard(userId);
       const { best } = puzzles.runs(userId);

@@ -806,6 +806,15 @@ const MIGRATIONS = [
   alter table puzzle_attempts add column solved_at integer;
   `,
   KEEP_PAST_DAILY_DAYS,
+  // What each player helped build the site with (contributors.ts).
+  `
+  create table contributions (
+    user_id text not null references users(id) on delete cascade,
+    area text not null,
+    at integer not null,
+    primary key (user_id, area)
+  ) without rowid;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

@@ -47,6 +47,10 @@ export interface ModeStats {
   readonly byLength: readonly ModeRecord[];
 }
 
+/** What a player can have helped build the site with: the contributor mark on their profile, given only by the server command. */
+export const CONTRIBUTION_AREAS = ['code', 'rules', 'translations'] as const;
+export type ContributionArea = (typeof CONTRIBUTION_AREAS)[number];
+
 export interface UserProfile {
   readonly user: UserRef;
   readonly createdAt: number;
@@ -70,6 +74,8 @@ export interface UserProfile {
   readonly details: ProfileDetails;
   readonly look: PlayerLook;
   readonly achievements: readonly AchievementView[];
+  /** What they helped build the site with; empty for nearly everyone. */
+  readonly contributions: readonly ContributionArea[];
   readonly playing: readonly GameSummary[];
   readonly recent: readonly GameSummary[];
 }

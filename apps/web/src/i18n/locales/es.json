@@ -1112,6 +1112,12 @@
     "aboutLabel": "Sobre el jugador",
     "socialTitle": "Redes sociales",
     "otherGamesTitle": "Perfiles en otros juegos",
+    "contributes": "Colabora con ligungi: {areas}",
+    "contributionAreas": {
+      "code": "código",
+      "rules": "reglas",
+      "translations": "traducciones"
+    },
     "memberSince": "Miembro desde {date}",
     "noGames": "Todavía no hay partidas terminadas.",
     "result": "Resultado",

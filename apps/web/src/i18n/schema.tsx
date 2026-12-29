@@ -355,6 +355,7 @@ export const SCHEMA = {
   'profile.waitingOn': text<[n: number, name: string]>('n', 'name'),
   'profile.waitingOnYou': text<[n: number]>('n'),
   'profile.puzzlesAll': text<[n: number]>('n'),
+  'profile.contributes': text<[areas: string]>('areas'),
   'profile.memberSince': text<[date: string]>('date'),
   'profile.followers': text<[n: number]>('n'),
   'profile.lengthUpTo': text<[n: number]>('n'),

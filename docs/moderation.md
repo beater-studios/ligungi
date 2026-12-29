@@ -16,6 +16,22 @@ Set `DATABASE_PATH` as for the server. In the Docker image the command is `node 
 
 Moderators get a Moderation link in the account menu (the `/mod` page), a moderation card on other players' profiles, a button to void games and a moderation box on other players' studies. Moderators cannot act on other moderators, themselves included: only the server command changes them.
 
+## Contributor mark
+
+A thank you on the profile of the players who helped build the site, with what they helped with. It is not a role: it gives no access and nothing on the site depends on it. Like the moderator role, it is given only with the server command, which works at once, without a deploy:
+
+```sh
+npm run cli -w @ligungi/server -- contributor add <username> <code|rules|translations>
+npm run cli -w @ligungi/server -- contributor remove <username> <code|rules|translations>
+npm run cli -w @ligungi/server -- contributor list
+```
+
+- `code`: had a pull request merged.
+- `rules`: pointed out a rule correction, with its source, that went into the site.
+- `translations`: translated or reviewed texts that went into the site.
+
+Ideas, bug reports and donations do not give it. Ask the player first, since it ties their account to their work in public, and remove it when they ask. It does not expire, is part of the player's data download and is deleted with the account. It does not go to the moderation log.
+
 ## Reports
 
 Any signed-in player can report another from their profile or from a game against them, with a reason (cheating, offensive name or profile, behavior, other) and up to 500 characters. A study is reported from its page, for offensive content or another reason; the report names its author and links the study at the chapter and move the reporter was on, since each drawing belongs to a move. One open report per reporter and player at a time (a report about a study counts apart), and at most 10 reports per hour. Open reports are listed on `/mod`; a moderator closes one with a note on how it was resolved. When `DISCORD_REPORTS_CHANNEL_ID` is set, the bot also posts each new report in that Discord channel, with its links, so the moderators hear of it at once; the player's text is shown as typed, without formatting, mentions or link previews.

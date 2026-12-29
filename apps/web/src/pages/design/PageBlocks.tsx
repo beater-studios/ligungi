@@ -9,6 +9,7 @@ import { EmailInviteCard } from '../account/EmailGate.tsx';
 import { NewsCardView } from '../../news/NewsCard.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
+import { ContributorMark } from '../../players/ContributorMark.tsx';
 import { useT } from '../../i18n/index.ts';
 import { Example, Section } from './parts.tsx';
 
@@ -42,6 +43,9 @@ export const PageBlocksSection = () => (
         <Avatar name="Anonymous" look={null} />
         <span>A box on the page background, with the shadow and corners of every card.</span>
       </div>
+    </Example>
+    <Example label="Contributor mark, on the profile only (players/ContributorMark.tsx)">
+      <ContributorMark areas={['code', 'translations']} />
     </Example>
     <Example label="Countdown to an event (events/EventCard.tsx)">
       <Countdown ms={216_305_000} />

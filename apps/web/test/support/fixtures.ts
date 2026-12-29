@@ -155,6 +155,7 @@ export const userProfile = (account: UserRef = BOB, overrides: Partial<UserProfi
   details: { bio: '', country: null, links: {} },
   look: NO_LOOK,
   achievements: [],
+  contributions: [],
   playing: [],
   recent: [],
   ...overrides,

@@ -19,6 +19,7 @@ import { api } from '../core/api.ts';
 import { CreateGame } from '../game/CreateGame.tsx';
 import { Flag } from '../players/Flag.tsx';
 import { Avatar, PlayerTitle } from '../players/Avatar.tsx';
+import { ContributorMark } from '../players/ContributorMark.tsx';
 import { ProfileAchievements } from '../players/ProfileAchievements.tsx';
 import { RankName } from '../players/Rank.tsx';
 import { ModPanel } from '../mod/ModPanel.tsx';
@@ -508,6 +509,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
               {profile.user.name} <Flag country={profile.details.country} />
             </h1>
             <PlayerTitle look={profile.look} />
+            <ContributorMark areas={profile.contributions} />
             <p class="ligungi-profile__since">
               {profile.details.country && <>{countryName(t, profile.details.country)} · </>}
               <span class={profile.online ? 'ligungi-profile__online' : ''}>{profile.online ? t.common.online : t.common.offline}</span> ·{' '}

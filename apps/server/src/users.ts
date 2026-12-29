@@ -12,6 +12,7 @@ import {
   type RatingView,
   type UserRef,
 } from '@ligungi/protocol';
+import { Contributors } from './contributors.ts';
 import type { Db } from './db.ts';
 import { Looks } from './looks.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, type Rating } from './glicko.ts';
@@ -56,6 +57,7 @@ export interface StoredRating extends Rating {
 export class Users {
   readonly #db: Db;
   readonly #now: () => number;
+  readonly contributors: Contributors;
   readonly social: Social;
   readonly rankings: Rankings;
   readonly training: Training;
@@ -65,6 +67,7 @@ export class Users {
   constructor(db: Db, now: () => number) {
     this.#db = db;
     this.#now = now;
+    this.contributors = new Contributors(db, now);
     this.social = new Social(db, now);
     this.rankings = new Rankings(db, now);
     this.training = new Training(db, now);
@@ -187,6 +190,7 @@ export class Users {
       this.#db.prepare('delete from game_bookmarks where user_id = ?').run(userId);
       this.#db.prepare('delete from study_likes where user_id = ?').run(userId);
       this.#db.prepare('delete from studies where owner_id = ?').run(userId);
+      this.#db.prepare('delete from contributions where user_id = ?').run(userId);
       this.#db.prepare('delete from discord_links where user_id = ?').run(userId);
       // In finished Arenas the player stays in the standings as a deleted account, with the same random key in all of
       // them, so every place and every season stays as it was played; an Arena not over yet just loses them.

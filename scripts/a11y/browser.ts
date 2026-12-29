@@ -13,7 +13,7 @@
 // - Form fields (1.4.11): the boundary of each text field and select at 3:1 against what is behind it.
 // - Dialogs (2.4.3): the create game dialog keeps Tab inside and gives the focus back when it closes.
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -216,9 +216,10 @@ if (!existsSync(join(DIST, 'index.html'))) throw new Error('No build in apps/web
 const data = mkdtempSync(join(tmpdir(), 'ligungi-a11y-data-'));
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
+const env = { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data, 'ligungi.db'), STATIC_DIR: DIST };
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'apps/server/src/main.ts'], {
   cwd: ROOT,
-  env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data, 'ligungi.db'), STATIC_DIR: DIST },
+  env,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 // Without an SMTP server the server prints each email, with its link, which the players below open to confirm theirs.
@@ -258,6 +259,8 @@ try {
     json(await api(page, 'POST', '/api/account/email/verify', { token: await confirmLink(email) }), 'confirm email');
     players.push(page);
   }
+  // The contributor mark, which only the server command gives.
+  execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'apps/server/src/cli.ts', 'contributor', 'add', ally, 'code'], { cwd: ROOT, env });
   // A third player who has not confirmed the email yet, for the screen that asks to.
   const waiting = { page: await browser.page() };
   await waiting.page.goto(`${base}/`);

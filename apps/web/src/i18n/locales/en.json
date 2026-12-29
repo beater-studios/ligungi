@@ -1112,6 +1112,12 @@
     "aboutLabel": "About the player",
     "socialTitle": "Social networks",
     "otherGamesTitle": "Profiles on other game sites",
+    "contributes": "Contributes to ligungi: {areas}",
+    "contributionAreas": {
+      "code": "code",
+      "rules": "rules",
+      "translations": "translations"
+    },
     "memberSince": "Member since {date}",
     "noGames": "No finished games yet.",
     "result": "Result",

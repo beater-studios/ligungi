@@ -17,6 +17,7 @@ import { useStore } from '../core/store.ts';
 import { NextEventCard } from '../events/EventCard.tsx';
 import { HolidayCard } from '../holiday/HolidayCard.tsx';
 import { NewYearStrip } from '../holiday/NewYearStrip.tsx';
+import { NewsCard } from '../news/NewsCard.tsx';
 import { WrappedStrip } from '../wrapped/WrappedStrip.tsx';
 import { DiscordInvite } from './home/DiscordInvite.tsx';
 import { SupportCard } from './home/SupportCard.tsx';
@@ -181,6 +182,7 @@ export const HomePage = () => {
         <div class="ligungi-home__aside">
           <DailyPuzzleCard />
           <Live lobby={lobby} />
+          <NewsCard />
           <DiscordInvite />
           <SupportCard />
         </div>

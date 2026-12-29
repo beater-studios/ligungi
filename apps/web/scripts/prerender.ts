@@ -294,6 +294,7 @@ The site works like lichess: rated and casual games with Glicko-2 ratings, live 
 ## About
 
 - [About](${en('/about')}): the project and the rule sources
+- [What's new](${en('/news')}): what changed in each version, in a few words
 - [FAQ](${en('/faq')}): common questions about the rules and the site
 - [Contact](${en('/contact')})
 - [Friendly sites](${en('/sites')}): other free board game sites built on lila (lichess, lishogi, lidraughts, PlayStrategy) and libaduk for go

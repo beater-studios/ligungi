@@ -55,6 +55,7 @@ const MAIN_PAGES: readonly Page[] = (
     ['/achievements', 'achievements'],
     ['/events', 'events'],
     ['/about', 'about'],
+    ['/news', 'news'],
     ['/faq', 'faq'],
     ['/contact', 'contact'],
     ['/sites', 'sites'],

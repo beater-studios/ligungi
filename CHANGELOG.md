@@ -4,6 +4,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- What's new, at `/news` and in the Community menu: what changed in each version, in a few words and in English, Portuguese and Spanish, with links to try it. The home page shows the latest in a small card; close it, or open the page, and it stays away until the next news.
+
 ## [0.29.0] - 2026-12-29
 
 ### Added

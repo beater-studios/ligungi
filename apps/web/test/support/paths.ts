@@ -42,6 +42,7 @@ export const PATHS: readonly string[] = [
   '/account/reset',
   '/account/verify',
   '/about',
+  '/news',
   '/faq',
   '/contact',
   '/sites',

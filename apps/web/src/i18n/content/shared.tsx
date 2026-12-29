@@ -16,6 +16,7 @@ export const LINKS = {
   spec: `${REPO}/blob/main/docs/rules.md`,
   conformance: `${REPO}/blob/main/docs/accessibility-conformance.md`,
   issues: `${REPO}/issues`,
+  changelog: `${REPO}/blob/main/CHANGELOG.md`,
   contributing: `${REPO}/blob/main/CONTRIBUTING.md`,
   security: `${REPO}/security/advisories/new`,
   lila: 'https://github.com/lichess-org/lila',

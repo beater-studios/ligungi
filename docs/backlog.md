@@ -77,7 +77,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
-| What's new page on the site, from `CHANGELOG.md` | Players see what changed without going to GitHub or Discord | S | Medium | lixiangqi |
 | Costs page: what hosting the site costs each month, next to the support link | Makes donations easier to trust and shows what they pay for | S | Low | lichess, lixiangqi |
 | Lag page: the connection delay players have to the server, by region | Answers "is it me or the site?" when moves feel slow | S | Low | lichess, lixiangqi |
 | Public API with personal tokens (and OAuth for third-party apps) | Lets the community build tools, bots and integrations | L | Medium | lichess |

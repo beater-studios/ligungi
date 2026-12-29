@@ -68,6 +68,7 @@ export const SiteFooter = () => {
       title: t.footer.siteTitle,
       links: [
         ['/about', t.nav.about],
+        ['/news', t.nav.news],
         ['/faq', t.nav.faq],
         ['/contact', t.nav.contact],
         [LINKS.support, t.nav.support],

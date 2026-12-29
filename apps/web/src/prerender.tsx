@@ -13,6 +13,7 @@ import { loadAllPages, pageSource } from './i18n/content/index.ts';
 import { faqItems, Markdown } from './i18n/content/markdown.tsx';
 import { loadAllLanguages, messagesFor } from './i18n/index.ts';
 import { localeOf } from './i18n/languages.ts';
+import { loadNews, RELEASES } from './news/news.ts';
 import { LANGS, prefs, type Lang } from './prefs/prefs.ts';
 import { navigate } from './core/router.ts';
 import { PAGES, headHtml, pageUrl, type Page } from './seo.ts';
@@ -21,7 +22,7 @@ import { SITE_URL, SOURCE_URL } from './source.ts';
 export { LANGS, PAGES, SITE_URL, SOURCE_URL, localeOf, pageUrl };
 
 /** Loads every language's messages; call it before rendering. */
-export const ready = (): Promise<unknown> => Promise.all([loadAllLanguages(), loadAllPages()]);
+export const ready = (): Promise<unknown> => Promise.all([loadAllLanguages(), loadAllPages(), ...LANGS.map((lang) => loadNews(lang, RELEASES))]);
 
 // Crawlers never answer the cookie notice; keep it out of the indexed text.
 consent.set('rejected');

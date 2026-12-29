@@ -9,14 +9,14 @@ import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
  * a section is for), `- ` and `1. ` lists (one item per line), tables (`| a | b |` lines, the second one `|---|---|`, with the
  * first row and the first column as headers), `**bold**`, links and three placeholders, `{email}` (the
  * contact address), `{sources}` (a block with the rule sources) and `{assets}` (the press kit's images). A link goes to
- * a page of the site (`[how to play](/learn)`) or names an external address of `LINKS` (`[lila](lila)`), so the
+ * a page of the site (`[how to play](/learn)`, with one parameter at most, `/puzzles?theme=defense`) or names an external address of `LINKS` (`[lila](lila)`), so the
  * addresses stay in code and a translation cannot add links of its own.
  */
 
 /** External addresses a page can link to by name. */
 export const LINK_TARGETS: Readonly<Record<string, string>> = { ...LINKS, studio: STUDIO, repo: REPO };
 
-const INTERNAL = /^\/[a-z0-9/-]*$/;
+const INTERNAL = /^\/[a-z0-9/-]*(\?[a-z]+=[a-z0-9-]+)?$/;
 const PLACEHOLDERS = ['email', 'sources', 'assets'] as const;
 const INLINE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\{email\}/g;
 

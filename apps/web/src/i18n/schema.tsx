@@ -4,7 +4,7 @@
 import type { Color } from '@ligungi/engine';
 import type { ComponentChildren, VNode } from 'preact';
 import { LESSON_STAGE_IDS } from '@ligungi/content';
-import { STUDIO } from './content/shared.tsx';
+import { LINKS, STUDIO } from './content/shared.tsx';
 
 /**
  * What the code needs to know about the messages that are not plain text: the arguments of each message, in the order
@@ -391,6 +391,8 @@ export const SCHEMA = {
   'friends.summary': rich<[n: number, online: number]>({ strong, online: onlineCount }, 'n', 'online'),
 
   'create.rules.active': text<[n: number]>('n'),
+  'news.intro': rich<[]>({ changelog: external(LINKS.changelog) }),
+  'news.version': text<[date: string, version: string]>('date', 'version'),
   'info.updated': text<[date: string]>('date'),
   'press.downloadLabel': text<[name: string, size: string]>('name', 'size'),
   'press.themed': text<[name: string, theme: string]>('name', 'theme'),

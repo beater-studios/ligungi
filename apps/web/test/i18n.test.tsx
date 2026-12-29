@@ -159,6 +159,7 @@ describe('long pages', () => {
     expect(html('## Title\n\nSome **bold** and [a page](/learn).\n\n- one\n- [two](lila)\n\n1. first\n2. second\n\n{sources}\n\nWrite to {email}.')).toBe(
       '<h2>Title</h2><p>Some <b>bold</b> and <a href="/learn">a page</a>.</p><ul><li>one</li><li><a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener noreferrer">two</a></li></ul><ol><li>first</li><li>second</li></ol><p>S</p><p>Write to <a href="mailto:contato@ligungi.org">contato@ligungi.org</a>.</p>',
     );
+    expect(html('[defense](/puzzles?theme=defense), [out](https://example.com)')).toBe('<p><a href="/puzzles?theme=defense">defense</a>, out</p>');
     expect(faqItems('## Q1?\n\nA1.\n\n## Q2?\n\nA2.\n\n- x')).toEqual([
       { q: 'Q1?', a: 'A1.' },
       { q: 'Q2?', a: 'A2.\n\n- x' },

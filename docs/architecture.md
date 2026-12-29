@@ -346,6 +346,10 @@ The server picks the file for each request (`serveStatic` in `apps/server/src/ht
 
 The app replaces the prerendered markup when it starts, so what the prerender draws must match the app's first render, or the page moves under the reader (layout shift, a Core Web Vital). Two rules keep it still. Cards that load their data keep their place until it arrives: the next Arena and the puzzle of the day render with their fixed parts and hidden lines (`ligungi-home__pending`), and the newcomer hint shows for a signed-out visitor until their lesson progress is read. And a page whose content depends on who is signed in (`PERSONAL_PAGES` in `http.ts`, the home page only) is sent as the shell to a signed-in session, since its prerendered HTML is the signed-out page; the response varies on `Cookie` then. Search engines, which have no session, still get the full page.
 
+### What's new
+
+`/news` (`apps/web/src/news/`) tells players what changed in each version, in their words; `CHANGELOG.md` keeps the whole list. `RELEASES` in `news.ts` lists the versions, newest first, and each text is a Markdown file per language (`src/i18n/content/<lang>/news/<version>.md`), loaded on its own when shown, in English when the language has none. The page opens with the 10 newest and a button for the older ones. The home page shows the latest in a card until this browser closes it or opens the page (`ligungi.news` in `localStorage` keeps the version seen), so only the next news brings it back; a version with only small fixes gets no text and does not. `main.tsx` waits for the card's text before the first render, so nothing below it moves.
+
 ### Browser integrations
 
 Pages tell browser integrations what the player is doing through `data-activity-*` attributes on `<html>` (`src/presence.ts`), so an integration such as a PreMiD activity, which shows it on the player's Discord profile, reads machine values instead of the translated text or the layout. Other pages leave them out and are told apart by their address.

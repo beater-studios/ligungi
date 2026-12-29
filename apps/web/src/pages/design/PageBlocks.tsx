@@ -6,6 +6,7 @@ import { Countdown } from '../../events/EventCard.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
 import { EmailInviteCard } from '../account/EmailGate.tsx';
+import { NewsCardView } from '../../news/NewsCard.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
 import { useT } from '../../i18n/index.ts';
@@ -341,6 +342,18 @@ export const PageBlocksSection = () => (
         onInvite={() => undefined}
         onRace={async () => undefined}
       />
+    </Example>
+    <Example label="Latest news (home, under the live game): one version at a time, the whole card opens the news page; closed with the X, or by opening that page, until the next news">
+      <div style={{ maxWidth: '20rem' }}>
+        <NewsCardView
+          date="2026-12-29"
+          text={{
+            title: 'Premoves in the draft and defense puzzles',
+            summary: "Line up your moves from the draft on, and practice stopping your opponent's mate.",
+          }}
+          onClose={() => undefined}
+        />
+      </div>
     </Example>
     <Example label="Invitation to the Discord server (home, under the live game): Discord's color for its button, closed with the X for good in this browser">
       <div style={{ maxWidth: '20rem' }}>

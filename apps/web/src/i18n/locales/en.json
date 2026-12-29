@@ -353,6 +353,7 @@
     "pieces": "Pieces",
     "moreLooks": "More options in Settings",
     "about": "About",
+    "news": "What's new",
     "faq": "FAQ",
     "contact": "Contact",
     "support": "Support ligungi",
@@ -1297,6 +1298,13 @@
   "info": {
     "pages": "Pages",
     "updated": "Last updated: {date}."
+  },
+  "news": {
+    "intro": "What changed on ligungi, in a few words. The full list is in the <changelog>changelog</changelog>.",
+    "version": "{date} · version {version}",
+    "open": "See what changed",
+    "older": "Show older news",
+    "failed": "Some of the news could not be loaded."
   },
   "lessons": {
     "title": "Lessons",
@@ -3354,6 +3362,10 @@
       "about": {
         "title": "About ligungi",
         "description": "ligungi is a free and open source site to play Gungi with the official 2022 rules. See the rule sources and who maintains the project."
+      },
+      "news": {
+        "title": "What's new · ligungi",
+        "description": "What changed on ligungi in each version, in a few words: new puzzles, tournaments, ways to play and fixes, with links to try them."
       },
       "faq": {
         "title": "Gungi frequently asked questions · ligungi",

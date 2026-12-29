@@ -165,6 +165,37 @@ export const toCompare = (game: ReviewedGame): readonly number[] =>
     return point.settled || point.best === undefined || playedBest(game, index) || searched(point.alternative, REVIEW_PLAYOUTS) ? [] : [index];
   });
 
+/**
+ * The part of the moves expected to look costly before the game itself says: in people's games, about 40 of 100 ended up
+ * marked (measured in December 2026), and a few more look costly at first.
+ */
+const COSTLY_SHARE = 0.5;
+/** How many moves of the game itself weigh as much as that expectation. */
+const SHARE_WEIGHT = 4;
+
+/**
+ * How many simulations a review still needs: the positions left to look at (`left`), the moves waiting to be compared
+ * (`waiting`), and the comparisons to expect among the moves not known yet, at the pace the game has had them so far.
+ */
+export const playoutsLeft = ({ positions, points }: ReviewedGame, left: readonly number[], waiting: readonly number[]): number => {
+  const unseen = new Set(left);
+  const compared = new Set(waiting);
+  let known = 0;
+  let costlyKnown = 0;
+  let unknown = 0;
+  for (const [index, position] of positions.slice(0, -1).entries()) {
+    if (position.phase !== 'play') continue;
+    if (unseen.has(index) || unseen.has(index + 1)) unknown++;
+    else {
+      known++;
+      if (points[index]?.alternative || compared.has(index)) costlyKnown++;
+    }
+  }
+  const share = (costlyKnown + COSTLY_SHARE * SHARE_WEIGHT) / (known + SHARE_WEIGHT);
+  const looks = left.reduce((sum, index) => sum + reviewPlayouts(positions[index]!), 0);
+  return looks + (waiting.length + unknown * share) * REVIEW_PLAYOUTS;
+};
+
 /** The game after Komugi's move from position `index`, and after the replies that leave no choice: the position to judge. */
 export const afterBest = (start: Position, moves: readonly Move[], index: number, best: string): Game => {
   const game = new Game(start);

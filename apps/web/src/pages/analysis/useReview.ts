@@ -13,6 +13,7 @@ import {
   afterBest,
   endedEarly,
   markCounts,
+  playoutsLeft,
   resultOf,
   reviewable,
   reviewMarks,
@@ -63,6 +64,10 @@ const SETTLED: readonly (Settled | null)[] = [null, 'mate', 'forced', 'over'];
 const MATE_DEPTH = 2;
 /** A mate search that takes longer than this proves nothing. */
 const MATE_MS = 15_000;
+
+/** The time left follows the pace of the last searches, since the computer may get busier or freer; before `PACE_FROM` there is none. */
+const PACE_OVER = 10;
+const PACE_FROM = 3;
 
 /**
  * Whether the side to move has a forced mate within `MATE_DEPTH` moves, searched apart from the page and Komugi; a
@@ -144,10 +149,11 @@ const save = (review: StoredReview): void => {
 };
 
 export interface ReviewProgress {
-  /** Every position gets a look; then the moves that look costly are compared with Komugi's. */
-  readonly stage: 'look' | 'compare';
+  /** The positions looked at, of all the ones Komugi judges. */
   readonly done: number;
   readonly total: number;
+  /** The minutes left, 0 for less than one; `null` until there is a pace to tell them from. */
+  readonly minutes: number | null;
 }
 
 export interface ReviewInput {
@@ -202,19 +208,27 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     const run = ++runs.current;
     const live = () => runs.current === run;
     const ended = new AbortController();
-    const over = outcome !== null;
-    const judged = reviewable(positions, over);
+    const judged = reviewable(positions, outcome !== null);
     const value: (ReviewPoint | null)[] = points?.key === key ? [...points.value] : positions.map(() => null);
     /** `later`: something was left out that another review can add, so it is not kept as finished. */
     const keep = (done: boolean, later = false) => {
       save({ v: STORED_VERSION, key, model, points: pack(value), done: done && !later });
       setPoints({ key, value: [...value], done });
     };
+    const pace: { readonly ms: number; readonly playouts: number }[] = [];
+    const minutesLeft = (playouts: number): number | null => {
+      if (pace.length < PACE_FROM) return null;
+      const last = pace.slice(-PACE_OVER);
+      const perPlayout = last.reduce((sum, { ms }) => sum + ms, 0) / last.reduce((sum, one) => sum + one.playouts, 0);
+      const ms = playouts * perPlayout;
+      return ms < 60_000 ? 0 : Math.round(ms / 60_000);
+    };
     /** Judges a position with one search, and says which move Komugi chooses there. */
     const look = async (input: AnalysisInput): Promise<ReviewPoint | 'stopped' | KomugiFailure> => {
       const analyst = evaluation.review.analyst();
       if (!analyst) return 'stopped';
       const playouts = reviewPlayouts(input.position);
+      const from = performance.now();
       let last: ReviewPoint | null = null;
       const result = await analyst.analyse(input, playouts, (seen) => {
         const best = seen.line[0];
@@ -224,6 +238,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
       if (typeof result === 'object') return result;
       if (result === 'cancelled' || !last) return 'stopped';
       const point = await settle(input.position, last, playouts);
+      pace.push({ ms: performance.now() - from, playouts });
       return live() ? point : 'stopped';
     };
     // Komugi played at once (a single move, or a mate it sees): its value there is only a guess.
@@ -245,36 +260,43 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
       const { best: _reply, ...judged } = seen;
       return judged;
     };
-    /** Takes the positions one by one, keeping each point as it comes; whatever is not a point ends the review there. */
-    const each = async (
-      stage: ReviewProgress['stage'],
-      todo: readonly number[],
-      judge: (index: number) => Promise<ReviewPoint | 'stopped' | KomugiFailure>,
-    ): Promise<'done' | 'stopped' | KomugiFailure> => {
-      for (const [done, index] of todo.entries()) {
-        setProgress({ stage, done, total: todo.length });
-        const point = await judge(index);
+    let leftOut = false;
+    /** A costly move, with the position after Komugi's own move judged too. */
+    const compare = async (index: number): Promise<ReviewPoint | 'stopped' | KomugiFailure> => {
+      const point = value[index]!;
+      const alternative = await lookAfterBest(index, point.best!);
+      if (!alternative) {
+        leftOut = true;
+        return point;
+      }
+      return typeof alternative === 'string' || 'code' in alternative ? alternative : { ...point, alternative };
+    };
+    /**
+     * Looks at the positions in order, and compares each costly move as soon as it is known to be one, so the marks
+     * come along the way. Each point is kept as it comes; whatever is not a point ends the review there.
+     */
+    const goOver = async (): Promise<'done' | 'stopped' | KomugiFailure> => {
+      const total = judged.filter(Boolean).length;
+      const left = judged.flatMap((yes, index) => (yes && !searched(value[index], reviewPlayouts(positions[index]!)) ? [index] : []));
+      // Once each: one left out, or whose search settled nothing, would come back forever.
+      const compared = new Set<number>();
+      for (;;) {
+        const game = { positions, moves, points: value, outcome };
+        const waiting = toCompare(game).filter((index) => !compared.has(index));
+        const costly = waiting[0];
+        const index = costly ?? left[0];
+        if (index === undefined) return 'done';
+        setProgress({ done: total - left.length, total, minutes: minutesLeft(playoutsLeft(game, left, waiting)) });
+        const point = await (costly === undefined ? look({ position: positions[index]!, start, moves: moves.slice(0, index) }) : compare(index));
         if (typeof point === 'string' || 'code' in point) return point as 'stopped' | KomugiFailure;
+        if (costly === undefined) left.shift();
+        else compared.add(index);
         value[index] = point;
         keep(false);
       }
-      return 'done';
     };
-    let leftOut = false;
     void (async () => {
-      const unseen = judged.flatMap((yes, index) => (yes && !searched(value[index], reviewPlayouts(positions[index]!)) ? [index] : []));
-      let result = await each('look', unseen, (index) => look({ position: positions[index]!, start, moves: moves.slice(0, index) }));
-      if (result === 'done') {
-        result = await each('compare', toCompare({ positions, moves, points: value, outcome }), async (index) => {
-          const point = value[index]!;
-          const alternative = await lookAfterBest(index, point.best!);
-          if (!alternative) {
-            leftOut = true;
-            return point;
-          }
-          return typeof alternative === 'string' || 'code' in alternative ? alternative : { ...point, alternative };
-        });
-      }
+      const result = await goOver();
       if (!live()) return;
       if (result === 'done') keep(true, leftOut);
       else if (typeof result === 'object') setFailure(failureReason(result));
@@ -304,7 +326,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
 
   const shown = points?.key === key ? points : null;
   const marks = useMemo(
-    () => (shown?.done ? reviewMarks({ positions, moves, points: shown.value, outcome }) : new Map<number, Mark>()),
+    () => (shown ? reviewMarks({ positions, moves, points: shown.value, outcome }) : new Map<number, Mark>()),
     [shown, positions, moves, outcome],
   );
   return {
@@ -320,8 +342,9 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     partial: Boolean(shown && !shown.done && shown.value.some(Boolean)),
     done: Boolean(shown?.done),
     scores: shown ? reviewScores(shown.value, outcome) : null,
+    /** The marks found so far: a move has its own once it is compared. */
     marks,
-    counts: shown?.done ? markCounts(positions, marks) : null,
+    counts: shown && (shown.done || marks.size > 0) ? markCounts(positions, marks) : null,
     start: () => {
       setFailure(null);
       if (!evaluation.on) evaluation.setOn(true);

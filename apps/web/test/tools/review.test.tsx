@@ -68,6 +68,7 @@ const {
   markCounts,
   markOf,
   nextMarked,
+  playoutsLeft,
   reviewable,
   reviewMarks,
   reviewScores,
@@ -195,6 +196,20 @@ describe("Komugi's review of a game", () => {
     expect(past.has(PLAY)).toBe(false);
     // And when it is what Komugi's move leads to.
     expect(marksOf(POINTS.map((one, index) => (index === PLAY ? { ...one, alternative: guess } : one))).has(PLAY)).toBe(false);
+  });
+
+  it('counts what is left: the positions to look at, the moves to compare, and the comparisons to expect', () => {
+    const none = POSITIONS.map(() => null);
+    const game = (points: ReviewPoints) => ({ positions: POSITIONS, moves: GAME, points, outcome: null });
+    const play = [PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4];
+    // Nothing known yet: half of the four moves are expected to look costly.
+    expect(playoutsLeft(game(none), [PLAY - 1, ...play], [])).toBe(DRAFT_PLAYOUTS + 5 * REVIEW_PLAYOUTS + 2 * REVIEW_PLAYOUTS);
+    // Two calm moves known: fewer are expected among the other two.
+    const calm = POINTS.map(({ chances, playouts }) => ({ chances, playouts }));
+    expect(playoutsLeft(game(calm), play.slice(3), [])).toBeCloseTo((2 + 2 * (2 / 6)) * REVIEW_PLAYOUTS);
+    // All looked at: only the ones waiting, and at the end nothing.
+    expect(playoutsLeft(game(calm), [], [PLAY])).toBe(REVIEW_PLAYOUTS);
+    expect(playoutsLeft(game(POINTS), [], [])).toBe(0);
   });
 
   it("follows Komugi's move past the replies that leave no choice", () => {
@@ -329,9 +344,10 @@ describe('The review on the analysis board', () => {
     expect(seen.filter((index) => index >= PLAY)).toEqual([PLAY, PLAY + 1, PLAY + 2, PLAY + 3, PLAY + 4]);
     expect(compared).toEqual([PLAY, PLAY + 2, PLAY + 3]);
     expect(komugi.asked.slice(first).map((search) => search.ceiling)).toEqual([
-      ...seen.map((index) => (POSITIONS[index]!.phase === 'play' ? REVIEW_PLAYOUTS : DRAFT_PLAYOUTS)),
-      ...compared.map(() => REVIEW_PLAYOUTS),
+      ...seen.filter((index) => index < PLAY).map(() => DRAFT_PLAYOUTS),
+      ...[...seen.filter((index) => index >= PLAY), ...compared].map(() => REVIEW_PLAYOUTS),
     ]);
+    expect(find('.ligungi-review__note').textContent).toContain('not a verdict');
 
     const summary = find('.ligungi-review__summary').textContent;
     expect(summary).toContain('1 mistake');
@@ -349,6 +365,40 @@ describe('The review on the analysis board', () => {
     await open(true);
     expect(find('.ligungi-review__summary').textContent).toContain('1 blunder');
     expect(komugi.asked.slice(searches).some(reviewing)).toBe(false);
+  });
+
+  it('marks each costly move as soon as it is compared, and says how long is left', async () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      await open(true);
+      await click(reviewButton());
+      await wait(0);
+      const progress = () => find('.ligungi-review__progress p').textContent;
+      // Half a minute per search of the play phase, and as much per simulation in the draft.
+      const step = async (score: number, best?: Move) => {
+        now += (komugi.asked.at(-1)!.ceiling / REVIEW_PLAYOUTS) * 30_000;
+        await answer(score, best);
+      };
+      expect(progress()).toMatch(/^Looking at the positions: 0 of \d+$/);
+      while (komugi.asked.at(-1)!.input.moves.length <= PLAY) {
+        const index = komugi.asked.at(-1)!.input.moves.length;
+        expect(document.querySelector('.ligungi-review__summary')).toBeNull();
+        await step(0.5, OTHER(index));
+      }
+      // Four positions to look at, and about half of the four moves to compare: six searches.
+      expect(progress()).toMatch(/ · about 3 minutes left$/);
+      // White's first move is costly: Komugi's own is judged next, before the rest of the game.
+      await step(SCORES[1]!, OTHER(PLAY + 1));
+      expect(moveToString(komugi.asked.at(-1)!.input.moves[PLAY]!)).toBe(moveToString(OTHER(PLAY)));
+      await step(0.5);
+      expect(find('.ligungi-review__summary').textContent).toContain('1 mistake');
+      expect(find('.ligungi-review__note').textContent).toContain('Marks so far');
+      expect(findAll('.tview2 move').filter((move) => move.querySelector('glyph'))).toHaveLength(1);
+      expect(komugi.asked.at(-1)!.input.moves).toHaveLength(PLAY + 2);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("leaves out a line of Komugi's that comes near a game in progress, and judges the rest", async () => {

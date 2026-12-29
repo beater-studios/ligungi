@@ -12,6 +12,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Changed
 
 - The home page's invitation to the year in review is now a banner with your emblem and the pieces around it, instead of a plain line. Once you open it, it goes back to a line.
+- For moderators, Komugi's review of a game says about how long is left, and marks each inaccuracy, mistake and blunder as soon as it finds it, instead of all at the end.
 
 ### Fixed
 

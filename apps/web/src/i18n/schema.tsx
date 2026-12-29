@@ -352,7 +352,7 @@ export const SCHEMA = {
   'analysis.evaluation.mate': text<[side: Color, moves: number]>('side', 'moves'),
   'analysis.evaluation.play': text<[move: string]>('move'),
   'analysis.review.look': text<[done: number, total: number]>('done', 'total'),
-  'analysis.review.compare': text<[done: number, total: number]>('done', 'total'),
+  'analysis.review.left': text<[minutes: number]>('minutes'),
   'analysis.review.counts.inaccuracy': text<[count: number]>('count'),
   'analysis.review.counts.mistake': text<[count: number]>('count'),
   'analysis.review.counts.blunder': text<[count: number]>('count'),

@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-29
+
 ### Added
 
 - What's new, at `/news` and in the Community menu: what changed in each version, in a few words and in English, Portuguese and Spanish, with links to try it. The home page shows the latest in a small card; close it, or open the page, and it stays away until the next news.
@@ -1025,7 +1027,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/beater-studios/ligungi/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/beater-studios/ligungi/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/beater-studios/ligungi/compare/v0.27.1...v0.28.0
 [0.27.1]: https://github.com/beater-studios/ligungi/compare/v0.27.0...v0.27.1

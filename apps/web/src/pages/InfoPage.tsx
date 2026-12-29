@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect } from 'preact/hooks';
+import { COSTS_UPDATED, CostsSupport, CostsTable } from '../costs/Costs.tsx';
 import { CookiePreferences } from '../layout/Consent.tsx';
 import { ACCESSIBILITY_UPDATED, LEGAL_UPDATED, usePage } from '../i18n/content/index.ts';
 import { faqItems, Markdown } from '../i18n/content/markdown.tsx';
@@ -10,10 +11,18 @@ import { LagPanel, LagRegions } from '../lag/Lag.tsx';
 import { NewsList } from '../news/NewsList.tsx';
 import { PressAssets } from './PressKit.tsx';
 
-export const INFO_KINDS = ['about', 'news', 'faq', 'contact', 'lag', 'sites', 'mentions', 'press', 'terms', 'privacy', 'accessibility'] as const;
+export const INFO_KINDS = ['about', 'news', 'faq', 'contact', 'costs', 'lag', 'sites', 'mentions', 'press', 'terms', 'privacy', 'accessibility'] as const;
 export type InfoKind = (typeof INFO_KINDS)[number];
 
 export const isInfoKind = (value: string): value is InfoKind => (INFO_KINDS as readonly string[]).includes(value);
+
+/** The pages that say when they were last updated. */
+const UPDATED: Partial<Record<InfoKind, string>> = {
+  terms: LEGAL_UPDATED,
+  privacy: LEGAL_UPDATED,
+  accessibility: ACCESSIBILITY_UPDATED,
+  costs: COSTS_UPDATED,
+};
 
 const LongPageBody = ({ kind }: { kind: Exclude<InfoKind, 'news'> }) => {
   const source = usePage(kind);
@@ -35,15 +44,16 @@ const LongPageBody = ({ kind }: { kind: Exclude<InfoKind, 'news'> }) => {
       source={source}
       sources={sources !== null && <Markdown source={sources} />}
       assets={kind === 'press' && <PressAssets />}
+      costs={kind === 'costs' && <CostsTable />}
       {...(kind === 'sites' || kind === 'mentions' ? { listClass: 'ligungi-sites' } : {})}
     />
   );
 };
 
-/** About, what's new, FAQ, contact, the connection, friendly sites, mentions, the press kit, legal pages and the accessibility statement: a menu between them beside (on phones above) the article. */
+/** About, what's new, FAQ, contact, the costs, the connection, friendly sites, mentions, the press kit, legal pages and the accessibility statement: a menu between them beside (on phones above) the article. */
 export const InfoPage = ({ kind }: { kind: InfoKind }) => {
   const t = useT();
-  const updated = kind === 'terms' || kind === 'privacy' ? LEGAL_UPDATED : kind === 'accessibility' ? ACCESSIBILITY_UPDATED : null;
+  const updated = UPDATED[kind];
   // On phones the menu is a row that scrolls sideways: centre the current page's chip by scrolling the row only, never the page.
   useEffect(() => {
     const menu = document.querySelector<HTMLElement>('.ligungi-info__menu');
@@ -71,6 +81,7 @@ export const InfoPage = ({ kind }: { kind: InfoKind }) => {
           {kind === 'lag' && <LagPanel />}
           {kind === 'news' ? <NewsList /> : <LongPageBody kind={kind} />}
           {kind === 'lag' && <LagRegions />}
+          {kind === 'costs' && <CostsSupport />}
           {kind === 'privacy' && <CookiePreferences />}
         </div>
       </article>

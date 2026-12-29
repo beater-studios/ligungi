@@ -10,6 +10,7 @@ export const LONG_PAGES = [
   'about',
   'faq',
   'contact',
+  'costs',
   'lag',
   'sites',
   'mentions',

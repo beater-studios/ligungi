@@ -393,6 +393,7 @@ export const SCHEMA = {
   'friends.summary': rich<[n: number, online: number]>({ strong, online: onlineCount }, 'n', 'online'),
 
   'create.rules.active': text<[n: number]>('n'),
+  'costs.dollars': text<[month: number, year: number]>('month', 'year'),
   'lag.ms': text<[n: number]>('n'),
   'lag.connectionMs': rich<[n: number]>({ strong }, 'n'),
   'lag.serverMs': rich<[n: number]>({ strong }, 'n'),

@@ -7,8 +7,8 @@ import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
 /**
  * The Markdown of the long pages: `## ` and `### ` headings, paragraphs, `> ` notes (a paragraph set apart, such as who
  * a section is for), `- ` and `1. ` lists (one item per line), tables (`| a | b |` lines, the second one `|---|---|`, with the
- * first row and the first column as headers), `**bold**`, links and three placeholders, `{email}` (the
- * contact address), `{sources}` (a block with the rule sources) and `{assets}` (the press kit's images). A link goes to
+ * first row and the first column as headers), `**bold**`, links and four placeholders, `{email}` (the
+ * contact address), `{sources}` (a block with the rule sources), `{assets}` (the press kit's images) and `{costs}` (the table of costs). A link goes to
  * a page of the site (`[how to play](/learn)`, with one parameter at most, `/puzzles?theme=defense`) or names an external address of `LINKS` (`[lila](lila)`), so the
  * addresses stay in code and a translation cannot add links of its own.
  */
@@ -17,7 +17,7 @@ import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
 export const LINK_TARGETS: Readonly<Record<string, string>> = { ...LINKS, studio: STUDIO, repo: REPO };
 
 const INTERNAL = /^\/[a-z0-9/-]*(\?[a-z]+=[a-z0-9-]+)?$/;
-const PLACEHOLDERS = ['email', 'sources', 'assets'] as const;
+const PLACEHOLDERS = ['email', 'sources', 'assets', 'costs'] as const;
 const INLINE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\{email\}/g;
 
 type Block =
@@ -29,7 +29,8 @@ type Block =
   | { readonly kind: 'ol'; readonly items: readonly string[] }
   | { readonly kind: 'table'; readonly head: readonly string[]; readonly rows: ReadonlyArray<readonly string[]> }
   | { readonly kind: 'sources' }
-  | { readonly kind: 'assets' };
+  | { readonly kind: 'assets' }
+  | { readonly kind: 'costs' };
 
 const TABLE_RULE = /^\|(\s*:?-+:?\s*\|)+$/;
 const cells = (line: string): string[] =>
@@ -48,6 +49,7 @@ const parse = (source: string): Block[] =>
       const lines = chunk.split('\n').map((line) => line.trim());
       if (chunk === '{sources}') return { kind: 'sources' };
       if (chunk === '{assets}') return { kind: 'assets' };
+      if (chunk === '{costs}') return { kind: 'costs' };
       if (lines.length === 1 && chunk.startsWith('## ')) return { kind: 'h2', text: chunk.slice(3) };
       if (lines.length === 1 && chunk.startsWith('### ')) return { kind: 'h3', text: chunk.slice(4) };
       if (lines.every((line) => line.startsWith('> '))) return { kind: 'note', text: lines.map((line) => line.slice(2)).join(' ') };
@@ -96,10 +98,12 @@ interface MarkdownProps {
   readonly sources?: ComponentChildren;
   /** Rendered where the page has `{assets}`. */
   readonly assets?: ComponentChildren;
+  /** Rendered where the page has `{costs}`. */
+  readonly costs?: ComponentChildren;
   readonly listClass?: string;
 }
 
-export const Markdown = ({ source, sources, assets, listClass }: MarkdownProps) => (
+export const Markdown = ({ source, sources, assets, costs, listClass }: MarkdownProps) => (
   <>
     {parse(source).map((block, index) => {
       if (block.kind === 'h2') return <h2 key={index}>{inline(block.text)}</h2>;
@@ -113,6 +117,7 @@ export const Markdown = ({ source, sources, assets, listClass }: MarkdownProps) 
         );
       if (block.kind === 'sources') return <Fragment key={index}>{sources}</Fragment>;
       if (block.kind === 'assets') return <Fragment key={index}>{assets}</Fragment>;
+      if (block.kind === 'costs') return <Fragment key={index}>{costs}</Fragment>;
       if (block.kind === 'table')
         return (
           // Wider than a phone, it scrolls sideways on its own, which the keyboard must reach too.

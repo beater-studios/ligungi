@@ -11,6 +11,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - A seal beside the result when a game ends, in games between players and against the computer: 詰み for mate, 投了 for a resignation, 時間切れ for running out of time, 千日手 for repetition and 引き分け for the other draws. It comes from a player's idea. The text beside it still says how the game ended.
 - A contributor mark on the profile of the players who helped build ligungi with code, rule corrections or translations. It says what they helped with and leads to the About page. The maintainers give it, always asking first, and it brings no advantage. It comes from a player's idea.
 - The delay of your connection, at the bottom of the account menu (the gear, without an account): the round trip to ligungi, how much of it is our server, and signal bars. It leads to a new page, Connection, that says in words whether the delay is on your side or ours, what to do about it, what it costs on the clock and what to expect in each region. Nothing measured is kept.
+- A Costs page: what it costs to keep ligungi online, item by item, in reais and roughly in dollars, and who pays for it. Supporting ligungi still gives no advantage in the game.
 
 ### Changed
 

@@ -83,7 +83,7 @@ const REGIONS = [
 export const LagRegions = () => {
   const t = useT();
   return (
-    <table class="ligungi-lag__regions">
+    <table class="ligungi-figures ligungi-lag__regions">
       <thead>
         <tr>
           <th scope="col">{t.lag.from}</th>

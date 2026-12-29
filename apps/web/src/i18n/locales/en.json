@@ -356,6 +356,7 @@
     "news": "What's new",
     "faq": "FAQ",
     "contact": "Contact",
+    "costs": "Costs",
     "lag": "Connection",
     "support": "Support ligungi",
     "discord": "Discord",
@@ -1306,6 +1307,18 @@
   "info": {
     "pages": "Pages",
     "updated": "Last updated: {date}."
+  },
+  "costs": {
+    "item": "What",
+    "month": "A month",
+    "year": "A year",
+    "total": "Total",
+    "items": {
+      "server": "Server (ligungi's part)",
+      "domain": "The ligungi.org domain",
+      "free": "Other services"
+    },
+    "dollars": "That is about US$ {month} a month, or US$ {year} a year."
   },
   "lag": {
     "connection": "Connection",
@@ -3418,6 +3431,10 @@
       "contact": {
         "title": "Contact · ligungi",
         "description": "Get in touch with the ligungi team: questions, suggestions and mistakes in the rules or the site."
+      },
+      "costs": {
+        "title": "What ligungi costs · ligungi",
+        "description": "What it costs to keep ligungi online, item by item, and who pays for it. ligungi is free, with no ads, and supporting it gives no advantage in the game."
       },
       "lag": {
         "title": "Connection delay to ligungi · ligungi",

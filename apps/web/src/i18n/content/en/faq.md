@@ -72,4 +72,4 @@ Post it in #feedback on our [Discord server](discord), open an [issue on GitHub]
 
 ## Can I help?
 
-Yes. The code is open and welcomes contributions: rule corrections backed by a source, translations, code and bug reports. Start at the [repository](repo), or say hello in #development or #translations on our [Discord server](discord).
+Yes. The code is open and welcomes contributions: rule corrections backed by a source, translations, code and bug reports. Start at the [repository](repo), or say hello in #development on our [Discord server](discord).

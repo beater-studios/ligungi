@@ -72,4 +72,4 @@ Publícalo en #feedback de nuestro [servidor de Discord](discord), abre un [issu
 
 ## ¿Puedo ayudar?
 
-Sí. El código es abierto y acepta contribuciones: correcciones de reglas con fuente, traducciones, código y reportes de errores. Empieza por el [repositorio](repo), o saluda en #development o #translations de nuestro [servidor de Discord](discord).
+Sí. El código es abierto y acepta contribuciones: correcciones de reglas con fuente, traducciones, código y reportes de errores. Empieza por el [repositorio](repo), o saluda en #development de nuestro [servidor de Discord](discord).

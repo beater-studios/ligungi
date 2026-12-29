@@ -72,4 +72,4 @@ Poste no #feedback do nosso [servidor do Discord](discord), abra uma [issue no G
 
 ## Posso ajudar?
 
-Pode. O código é aberto e aceita contribuições: correções de regras com fonte, traduções, código e relatos de erro. Comece pelo [repositório](repo), ou dê um oi no #development ou no #translations do nosso [servidor do Discord](discord).
+Pode. O código é aberto e aceita contribuições: correções de regras com fonte, traduções, código e relatos de erro. Comece pelo [repositório](repo), ou dê um oi no #development do nosso [servidor do Discord](discord).

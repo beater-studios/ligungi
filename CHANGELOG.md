@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-29
+
 ### Added
 
 - The Arena page tells you when you're not being paired because your connection dropped, with a button to reconnect. Before, it could go on saying you were waiting for a game.
@@ -27,6 +29,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Today's puzzle also counts for your streak when you open it by its own link and solve it after a wrong try.
 - New puzzles no longer take away streak days from before the streak existed, and without an account a streak longer than 400 days is no longer cut.
 - During the holidays, buttons with only an outline, such as Play with a friend on the home page, are solid: the fireworks no longer show through them.
+- The − and + of the pieces in hand in the board editor, and the page numbers of the ranking, are centered in their buttons.
 
 ## [0.28.0] - 2026-12-28
 
@@ -1004,7 +1007,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/beater-studios/ligungi/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/beater-studios/ligungi/compare/v0.27.1...v0.28.0
 [0.27.1]: https://github.com/beater-studios/ligungi/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/beater-studios/ligungi/compare/v0.26.1...v0.27.0

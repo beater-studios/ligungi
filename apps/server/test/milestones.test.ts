@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DAY_MS, type AccountLook, type AchievementId, type AchievementView } from '@ligungi/protocol';
+import { PUZZLES } from '@ligungi/content/puzzles';
+import { DAY_MS, type AccountLook, type AchievementId, type AchievementView, type DailyPuzzle } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
-import { signup, useServer, type Client, type TestServer } from './helpers.ts';
+import { signup, solutionOf, solvePuzzle, useServer, type Client, type TestServer } from './helpers.ts';
 
 const { start, client } = useServer();
 const HOUR = 3_600_000;
@@ -41,7 +42,7 @@ const milestones = async (c: Client & { readonly name: string }): Promise<Achiev
   await c.request('POST', '/api/login', { username: c.name, password: 'segredo123' });
   await c.request('GET', '/api/me');
   const { achievements } = (await c.request<AccountLook>('GET', '/api/account/look')).data;
-  return achievements.filter(({ id }) => (['pioneer', 'seasonZero', 'veteran', 'ligungiBirthday'] as AchievementId[]).includes(id));
+  return achievements.filter(({ id }) => (['pioneer', 'seasonZero', 'veteran', 'ligungiBirthday', 'dayByDay'] as AchievementId[]).includes(id));
 };
 const levelsOf = async (c: Client & { readonly name: string }, id: AchievementId) =>
   (await milestones(c)).find((view) => view.id === id)?.levels?.map(({ level, at }) => [level, at]);
@@ -145,5 +146,59 @@ describe("ligungi's Birthday", () => {
       [1, Date.UTC(2028, 10, 18, 23)],
       [2, Date.UTC(2030, 10, 12, 2)],
     ]);
+  });
+});
+
+describe('Day by Day', () => {
+  const start = Date.UTC(2027, 2, 1, 12);
+  const notices = (server: TestServer) =>
+    (server.app.db.prepare(`select subject from notices where kind = 'achievement' order by id`).all() as Array<{ subject: string }>).map(
+      ({ subject }) => subject,
+    );
+  /** Days solved straight in the database, from `from` on. */
+  const solveDays = (server: TestServer, from: number, count: number) => {
+    const { db } = server.app;
+    const { id } = db.prepare('select id from users').get() as { id: string };
+    const insert = db.prepare('insert into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)');
+    for (let at = from; at < from + count * DAY_MS; at += DAY_MS) insert.run(id, new Date(at).toISOString().slice(0, 10), PUZZLES[0]!.id, at);
+  };
+  const today = async (player: Client) => {
+    const { id } = (await player.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data;
+    return PUZZLES.find((puzzle) => puzzle.id === id)!;
+  };
+  const crane = { emblem: { symbol: 'paperCrane', color: 'indigo', pattern: 'plain', frame: 'plain' }, title: 'dayByDay' };
+
+  it('comes as the seventh day in a row is solved, at the first try or after others, and is told once', async () => {
+    const { server, clock, players } = await setUp(['ana'], start, start + 6 * DAY_MS);
+    const ana = players[0]!;
+    solveDays(server, start, 6);
+    expect((await ana.request('POST', '/api/account/look', crane)).data).toMatchObject({ code: 'lookLocked' });
+    const puzzle = await today(ana);
+    // A wrong first try does not count, the solution after it does.
+    await ana.request('POST', `/api/puzzles/${puzzle.id}/attempt`, { win: false });
+    expect(notices(server)).toEqual([]);
+    expect((await ana.request('POST', '/api/puzzles/daily/solved', { id: puzzle.id, moves: solutionOf(puzzle) })).status).toBe(200);
+    expect(notices(server)).toEqual(['dayByDay']);
+    expect((await ana.request<AccountLook>('POST', '/api/account/look', crane)).data).toMatchObject(crane);
+    clock.now += DAY_MS;
+    await solvePuzzle(ana, clock, await today(ana));
+    expect(notices(server)).toEqual(['dayByDay']);
+  });
+
+  it('goes up at 30 and 100 days, on the day of each, and stays when the streak ends', async () => {
+    const { server, clock, players } = await setUp(['ana'], start, start + 29 * DAY_MS);
+    const ana = players[0]!;
+    solveDays(server, start, 29);
+    await solvePuzzle(ana, clock, await today(ana));
+    const thirtieth = clock.now;
+    expect(notices(server)).toEqual(['dayByDay', 'dayByDay/2']);
+    solveDays(server, start + 30 * DAY_MS, 70);
+    clock.now = start + 200 * DAY_MS;
+    expect(await levelsOf(ana, 'dayByDay')).toEqual([
+      [1, start + 6 * DAY_MS],
+      [2, thirtieth],
+      [3, start + 99 * DAY_MS],
+    ]);
+    expect(notices(server)).toEqual(['dayByDay', 'dayByDay/2', 'dayByDay/3']);
   });
 });

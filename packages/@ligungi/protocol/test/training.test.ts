@@ -6,9 +6,11 @@ import { LESSON_EXERCISES, LESSON_STARS_MAX, PRACTICE_POSITIONS, stormBonus } fr
 import {
   LESSON_PROGRESS_BATCH,
   PUZZLE_RUN_BATCH,
+  dailyLevelDays,
   dailyStreak,
   dailyWeek,
   discordTier,
+  nextDailyLevel,
   parseGameSearch,
   parseLessonProgress,
   parsePracticeProgress,
@@ -89,6 +91,24 @@ describe('puzzle of the day', () => {
     expect(dailyStreak(days, '2027-01-03')).toEqual({ streak: 0, best: 3 });
     expect(dailyStreak(['2026-12-30'], '2026-12-31')).toEqual({ streak: 1, best: 1 });
     expect(dailyStreak([], '2026-12-31')).toEqual({ streak: 0, best: 0 });
+  });
+
+  it('dates each level by the day that first completed it, whatever came after', () => {
+    const run = (from: string, length: number) =>
+      Array.from({ length }, (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
+    expect(dailyLevelDays([])).toEqual([]);
+    expect(dailyLevelDays(run('2026-12-28', 6))).toEqual([]);
+    // Two weeks apart do not add up, and a second week gives nothing more.
+    expect(dailyLevelDays([...run('2027-02-01', 7), ...run('2026-12-28', 7)])).toEqual(['2027-01-03']);
+    expect(dailyLevelDays([...run('2027-01-01', 8), ...run('2027-02-01', 100)])).toEqual(['2027-01-07', '2027-03-02', '2027-05-11']);
+  });
+
+  it('counts the days left for the next level from the current streak, past the ones already reached', () => {
+    expect(nextDailyLevel({ streak: 0, best: 0 })).toEqual({ level: 1, left: 7 });
+    expect(nextDailyLevel({ streak: 5, best: 6 })).toEqual({ level: 1, left: 2 });
+    expect(nextDailyLevel({ streak: 3, best: 7 })).toEqual({ level: 2, left: 27 });
+    expect(nextDailyLevel({ streak: 99, best: 99 })).toEqual({ level: 3, left: 1 });
+    expect(nextDailyLevel({ streak: 0, best: 100 })).toBeNull();
   });
 
   it('lists the last seven days up to today, across months and years', () => {

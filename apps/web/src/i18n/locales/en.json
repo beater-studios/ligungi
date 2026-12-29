@@ -588,6 +588,7 @@
     "dailyStreak": "{n, plural, =0 {No days in a row yet} one {# day in a row} other {# days in a row}}",
     "dailyBest": "best {n}",
     "dailyWeek": "{n, plural, =0 {None of the last 7 days solved} one {# of the last 7 days solved} other {# of the last 7 days solved}}",
+    "dailyLevel": "{n, plural, one {# day} other {# days}} to your {level, plural, =1 {first} =2 {second} other {third}} paper crane",
     "dailyNext": "New puzzle in {time}",
     "dailyHours": "{h} h {m} min",
     "dailyMinutes": "{m} min",
@@ -2710,7 +2711,8 @@
       "firstStar": "First star",
       "sprout": "Sprout",
       "torii": "Torii",
-      "cake": "Cake"
+      "cake": "Cake",
+      "paperCrane": "Paper crane"
     },
     "colors": {
       "indigo": "Indigo",
@@ -3015,6 +3017,11 @@
         "title": "ligungi's Birthday",
         "how": "Play a game of at least 20 moves on the board against another account in the week of ligungi's birthday, from November 12, with an account at least a month old. One level for each birthday.",
         "reward": "the Cake symbol"
+      },
+      "dayByDay": {
+        "title": "Day by Day",
+        "how": "Solve the puzzle of the day 7 days in a row. It goes up a level at 30 and at 100.",
+        "reward": "the Paper crane symbol, with one more at each level"
       }
     },
     "milestones": "Milestones",

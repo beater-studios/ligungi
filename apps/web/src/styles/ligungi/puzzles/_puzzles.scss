@@ -329,6 +329,19 @@
   }
 }
 
+.ligungi-home__daily-level {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+  color: $c-font;
+  font-size: 0.9em;
+
+  &:hover {
+    color: $c-primary;
+  }
+}
+
 .ligungi-home__daily-next {
   color: $c-font-dim;
   font-size: 0.9em;

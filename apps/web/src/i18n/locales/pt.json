@@ -588,6 +588,7 @@
     "dailyStreak": "{n, plural, =0 {Nenhum dia seguido ainda} one {# dia seguido} other {# dias seguidos}}",
     "dailyBest": "recorde {n}",
     "dailyWeek": "{n, plural, =0 {Nenhum dos últimos 7 dias resolvido} one {# dos últimos 7 dias resolvido} other {# dos últimos 7 dias resolvidos}}",
+    "dailyLevel": "{n, plural, one {Falta # dia} other {Faltam # dias}} para o {level, plural, =1 {primeiro} =2 {segundo} other {terceiro}} tsuru",
     "dailyNext": "Novo puzzle em {time}",
     "dailyHours": "{h} h {m} min",
     "dailyMinutes": "{m} min",
@@ -2710,7 +2711,8 @@
       "firstStar": "Primeira estrela",
       "sprout": "Broto",
       "torii": "Torii",
-      "cake": "Bolo"
+      "cake": "Bolo",
+      "paperCrane": "Tsuru"
     },
     "colors": {
       "indigo": "Índigo",
@@ -3015,6 +3017,11 @@
         "title": "Aniversário do ligungi",
         "how": "Jogar uma partida de pelo menos 20 lances no tabuleiro contra outra conta na semana do aniversário do ligungi, a partir de 12 de novembro, com conta de pelo menos um mês. Um nível por aniversário.",
         "reward": "o símbolo Bolo"
+      },
+      "dayByDay": {
+        "title": "Dia a dia",
+        "how": "Resolver o puzzle do dia por 7 dias seguidos. Sobe de nível com 30 e com 100.",
+        "reward": "o símbolo Tsuru, com mais um a cada nível"
       }
     },
     "milestones": "Marcos",

@@ -331,6 +331,12 @@ describe('the parts that show a level', () => {
     expect(draw(cake, { ligungiBirthday: 3 }).querySelector('text')).toBeNull();
   });
 
+  it('folds one more paper crane at each level', () => {
+    const crane: Emblem = { symbol: 'paperCrane', color: 'indigo', pattern: 'plain', frame: 'plain' };
+    const cranes = (levels?: EmblemLevels) => draw(crane, levels).querySelectorAll('path.fb').length / 5;
+    expect([cranes(), cranes({ dayByDay: 2 }), cranes({ dayByDay: 3 })]).toEqual([1, 2, 3]);
+  });
+
   it('gives the Veteran frame a mark a year, and from the fifth a second ring and a gem', () => {
     const marks = (box: HTMLElement) => box.querySelectorAll('path[stroke-width="1.3"]').length;
     const rings = (box: HTMLElement) => box.querySelectorAll('rect[fill="none"]').length;

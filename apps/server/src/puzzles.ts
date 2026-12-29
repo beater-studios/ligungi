@@ -581,6 +581,10 @@ export class PuzzleStore {
     return { id: puzzle.id, day, fen: puzzle.fen, color: info.color, kind: info.kind, moves: info.moves };
   }
 
+  isDaily(id: string): boolean {
+    return this.daily(dayOf(this.#now())).id === id;
+  }
+
   /** Today's puzzle, with its live rating and, for a player, their days with the puzzle of the day. */
   dailyView(userId: string | null): DailyPuzzle {
     const today = dayOf(this.#now());
@@ -589,15 +593,21 @@ export class PuzzleStore {
     return { ...puzzle, rating: Math.round(stats.rating), plays: stats.games, mine: userId ? this.dailyDays(userId, today) : null };
   }
 
-  /** Every day the player solved the puzzle of the day, that day. The holidays kept some of their own. */
-  dailySolvedDays(userId: string): string[] {
+  /** Every day the player solved the puzzle of the day, that day, with when they did, oldest first. The holidays kept some of their own. */
+  dailySolvedTimes(userId: string): Map<string, number> {
     const rows = this.#db
       .prepare(
-        `select day from daily_puzzle_days where user_id = ?1
-         union select date(solved_at / 1000, 'unixepoch') from holiday_puzzles where user_id = ?1 and kind = 'daily' order by 1`,
+        `select day, min(solved_at) as at from (
+           select day, solved_at from daily_puzzle_days where user_id = ?1
+           union all select date(solved_at / 1000, 'unixepoch'), solved_at from holiday_puzzles where user_id = ?1 and kind = 'daily'
+         ) group by day order by day`,
       )
-      .all(userId) as Array<{ day: string }>;
-    return rows.map((row) => row.day);
+      .all(userId) as Array<{ day: string; at: number }>;
+    return new Map(rows.map(({ day, at }) => [day, at]));
+  }
+
+  dailySolvedDays(userId: string): string[] {
+    return [...this.dailySolvedTimes(userId).keys()];
   }
 
   dailyDays(userId: string, today: string = dayOf(this.#now())): DailyPuzzleDays {

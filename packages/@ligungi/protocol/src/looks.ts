@@ -29,7 +29,7 @@ export const EMBLEM_GROUPS = {
     'sheep',
     'firstStar',
   ],
-  milestones: ['sprout', 'torii', 'cake'],
+  milestones: ['sprout', 'torii', 'cake', 'paperCrane'],
 } as const;
 export type EmblemGroup = keyof typeof EMBLEM_GROUPS;
 export type EmblemSymbol = (typeof EMBLEM_GROUPS)[EmblemGroup][number];
@@ -113,12 +113,12 @@ export const ACHIEVEMENTS = [
 /** The ones of the holidays, which can only be had during them. */
 export const HOLIDAY_ACHIEVEMENTS = [...HOLIDAY_GIFTS, ...HOLIDAY_HONORS] as const;
 /** Milestones: for being here, not for how one plays, so they are kept apart from the others and out of their count. */
-export const MILESTONE_ACHIEVEMENTS = ['pioneer', 'seasonZero', 'veteran', 'ligungiBirthday'] as const;
+export const MILESTONE_ACHIEVEMENTS = ['pioneer', 'seasonZero', 'veteran', 'ligungiBirthday', 'dayByDay'] as const;
 export const ALL_ACHIEVEMENTS = [...ACHIEVEMENTS, ...HOLIDAY_ACHIEVEMENTS, ...MILESTONE_ACHIEVEMENTS] as const;
 export type AchievementId = (typeof ALL_ACHIEVEMENTS)[number];
 
 /** The ones that go up a level at a time instead of being had once; each level keeps the date it came. */
-export const LEVELED_ACHIEVEMENTS: readonly AchievementId[] = ['veteran', 'ligungiBirthday'];
+export const LEVELED_ACHIEVEMENTS: readonly AchievementId[] = ['veteran', 'ligungiBirthday', 'dayByDay'];
 export const isLeveled = (id: AchievementId): boolean => LEVELED_ACHIEVEMENTS.includes(id);
 
 /** `giantSlayer`: how far above the winner the loser's rating has to be, both established. */
@@ -155,6 +155,7 @@ export const UNLOCKS: Readonly<Record<AchievementId, Partial<Emblem>>> = {
   seasonZero: { symbol: 'torii' },
   veteran: { frame: 'veteran' },
   ligungiBirthday: { symbol: 'cake' },
+  dayByDay: { symbol: 'paperCrane' },
 };
 
 /** The achievement an emblem part comes from, `null` for the ones open to everyone. */
@@ -193,7 +194,7 @@ export const parseEmblem = (input: unknown): Emblem | ErrorCode => {
 };
 
 /** How a player shows beside their name. */
-/** The level reached of each achievement that has levels, for the emblem parts they draw (the cake's candles, the Veteran frame). */
+/** The level reached of each achievement that has levels, for the emblem parts they draw (the cake's candles, the paper cranes, the Veteran frame). */
 export type EmblemLevels = Readonly<Partial<Record<AchievementId, number>>>;
 
 export interface PlayerLook {

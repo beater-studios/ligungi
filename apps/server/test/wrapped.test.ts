@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { applyMove, initialPosition, legalMoves, moveToString, type Position } from '@ligungi/engine';
-import { WRAPPED, type StyleTrait, type WrappedView } from '@ligungi/protocol';
+import { WRAPPED, type AccountLook, type StyleTrait, type WrappedView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { pickProfile, PROFILE_RULES, type ProfileInput } from '../src/wrapped.ts';
 import { makeModerator, signup, useServer, type Client, type TestServer } from './helpers.ts';
@@ -147,6 +147,21 @@ describe('GET /api/wrapped', () => {
     expect(player!.pieces.length).toBeGreaterThan(0);
     expect(player!.pieces.some(({ role }) => role === 'marshal')).toBe(false);
     expect(player!.style.traits.night).toEqual({ mine: 0, average: null });
+  });
+
+  it('leaves out of the milestones of the year the streak of the puzzle of the day, which any year can give', async () => {
+    const { server, players } = await setUp(['ana', 'bia']);
+    const day = Date.UTC(2026, 11, 1, 12);
+    for (let i = 0; i < 6; i++) store(server, 'ana', 'bia', day + i * HOUR);
+    const { db } = server.app;
+    const { id } = db.prepare(`select id from users where username = 'ana'`).get() as { id: string };
+    const solved = db.prepare('insert into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)');
+    for (let i = 0; i < 7; i++) solved.run(id, `2026-12-0${i + 1}`, 'seeded', day + i * 24 * HOUR);
+    await players[0]!.request('GET', '/api/me');
+    expect((await players[0]!.request<AccountLook>('GET', '/api/account/look')).data.achievements.map((one) => one.id).sort()).toEqual(['dayByDay', 'pioneer']);
+    const { player } = (await wrappedOf(players[0]!)).data;
+    expect(player!.milestones).toEqual(['pioneer']);
+    expect(player!.achievements).toEqual([]);
   });
 
   it('counts the time at the board, how far the pieces moved, where the games came from, the opponents met most and the puzzles', async () => {

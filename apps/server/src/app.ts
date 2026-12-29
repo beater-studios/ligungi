@@ -459,15 +459,15 @@ const createDeps = (config: ServerConfig) => {
     notice(userId, 'achievement', { subject: id, ...(game ? { ref: game } : {}) });
   const achievements: Achievements = new Achievements(db, games, users, { now: config.now, earned });
   achievements.catchUp();
+  const puzzles = new PuzzleStore(db, config.now);
   // A level past the first says so, as `<achievement>/<level>`.
-  const milestones: Milestones = new Milestones(db, users, {
+  const milestones: Milestones = new Milestones(db, users, puzzles, {
     now: config.now,
     earned: (userId, id, level) => notice(userId, 'achievement', { subject: level > 1 ? `${id}/${level}` : id }),
   });
   milestones.catchUp();
 
   const tv = new Tv(games, config.now);
-  const puzzles = new PuzzleStore(db, config.now);
   const holidays: Holidays = new Holidays(db, users, puzzles, { now: config.now, earned });
   const wrapped = new Wrapped(db, users, { now: config.now });
   const racers: Racers = new Racers(db, {

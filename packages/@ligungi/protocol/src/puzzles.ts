@@ -76,6 +76,34 @@ export const dailyStreak = (days: Iterable<string>, today: string): { readonly s
   return { streak, best };
 };
 
+/** `dayByDay`: the days in a row with the puzzle of the day solved that reach each of its levels. */
+export const DAILY_STREAK_LEVELS = [7, 30, 100] as const;
+
+/** The day each level of `DAILY_STREAK_LEVELS` was first reached, the first level first; only the ones reached. */
+export const dailyLevelDays = (days: Iterable<string>): string[] => {
+  const reached: string[] = [];
+  let run = 0;
+  let last = '';
+  for (const day of [...new Set(days)].sort()) {
+    run = previousDay(day) === last ? run + 1 : 1;
+    last = day;
+    if (run === DAILY_STREAK_LEVELS[reached.length]) reached.push(day);
+  }
+  return reached;
+};
+
+/** The next level for a player with this streak and record, and how many more days in a row it takes; `null` past the last one. */
+export const nextDailyLevel = ({
+  streak,
+  best,
+}: {
+  readonly streak: number;
+  readonly best: number;
+}): { readonly level: number; readonly left: number } | null => {
+  const index = DAILY_STREAK_LEVELS.findIndex((days) => days > best);
+  return index < 0 ? null : { level: index + 1, left: DAILY_STREAK_LEVELS[index]! - streak };
+};
+
 /** The last `DAILY_PUZZLE_WEEK` days up to today, oldest first. */
 export const dailyWeek = (today: string): string[] => {
   const days = [today];

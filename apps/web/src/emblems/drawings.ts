@@ -5,7 +5,8 @@ import type { Emblem, EmblemSymbol } from '@ligungi/protocol';
 
 /*
  * The emblem symbols, drawn for ligungi on a 100 by 100 grid as one-color silhouettes. Shapes of class `f` take the
- * symbol's color and those of class `b` cut it out with the background's; `fs` and `bs` are the same, as strokes.
+ * symbol's color and those of class `b` cut it out with the background's; `fs` and `bs` are the same, as strokes, and
+ * `fb` is `f` edged with the background's color.
  */
 const f = (d: string) => `<path class="f" d="${d}"/>`;
 const b = (d: string) => `<path class="b" d="${d}"/>`;
@@ -68,6 +69,19 @@ export const cake = (candles: number): string =>
     const x = 50 + (i - (candles - 1) / 2) * 15;
     return f(`M${x - 1.5} 24H${x + 1.5}Q${x + 2.5} 24 ${x + 2.5} 25V40H${x - 2.5}V25Q${x - 2.5} 24 ${x - 1.5} 24Z`) + fe(x, 17, 3.6, 5.6);
   }).join('');
+
+/** An origami crane: tail, far wing, neck and head, body and near wing, parted by gaps of the background. */
+const CRANE = ['58 62 99 22 70 78', '42 58 30 4 66 52', '44 60 19 19 11 18 -2 37 13 31 30 74', '27 69 50 60 75 69 52 94', '34 67 76 -2 72 67'];
+const craneAt = (x: number, y: number, scale: number, gap: number): string =>
+  `<g transform="translate(${x} ${y}) scale(${scale}) translate(-48.5 -46)">${CRANE.map((corners) => `<path class="fb" stroke-width="${gap}" d="M${corners}Z"/>`).join('')}</g>`;
+
+/** One, two or three paper cranes. */
+export const paperCranes = (count: number): string =>
+  count <= 1
+    ? craneAt(50, 50, 1, 3)
+    : count === 2
+      ? craneAt(30, 31, 0.66, 4) + craneAt(69, 70, 0.66, 4)
+      : craneAt(50, 24, 0.56, 4.5) + craneAt(23, 73, 0.56, 4.5) + craneAt(77, 73, 0.56, 4.5);
 
 export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
   fox:
@@ -406,6 +420,7 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
       'M23.5 86H38.5Q40 86 40 87.5V90.5Q40 92 38.5 92H23.5Q22 92 22 90.5V87.5Q22 86 23.5 86ZM61.5 86H76.5Q78 86 78 87.5V90.5Q78 92 76.5 92H61.5Q60 92 60 90.5V87.5Q60 86 61.5 86Z',
     ),
   cake: cake(1),
+  paperCrane: paperCranes(1),
   firstStar: star(50, 54, 42) + starCut(50, 54, 29) + star(50, 54, 22) + m(star(15, 17, 9) + star(30, 8, 5)),
 };
 

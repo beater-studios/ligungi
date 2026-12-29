@@ -307,6 +307,32 @@ describe('the puzzle of the day card', () => {
     expect(findAll('.ligungi-home__daily-week li.is-on.is-today')).toHaveLength(1);
   });
 
+  it('says how many days are left for the next paper crane, only to an account and only until the last one', async () => {
+    const line = () => document.querySelector('.ligungi-home__daily-level');
+    let mine: DailyPuzzle['mine'] = { recent: [previousDay(today)], streak: 5, best: 5, attempt: null };
+    const open = async () => {
+      await resetSite();
+      server.get('/api/puzzles/daily', () => daily(mine));
+      await openSite('/', { account: ALICE });
+      await settle(10);
+    };
+    await open();
+    expect(line()!.textContent).toBe('2 days to your first paper crane');
+    expect(line()!.getAttribute('href')).toBe('/achievements');
+    mine = { ...mine, streak: 29, best: 29 };
+    await open();
+    expect(line()!.textContent).toBe('1 day to your second paper crane');
+    mine = { ...mine, streak: 2, best: 100 };
+    await open();
+    expect(line()).toBeNull();
+    await resetSite();
+    server.get('/api/puzzles/daily', daily(null));
+    await openSite('/');
+    await settle(10);
+    expect(card()).toContain('White to play');
+    expect(line()).toBeNull();
+  });
+
   it("asks once as the page opens, and again when the player signs out, without the account's days", async () => {
     let answer = daily({ recent: [today], streak: 5, best: 9, attempt: null });
     server.get('/api/puzzles/daily', () => answer).post('/api/logout', {});

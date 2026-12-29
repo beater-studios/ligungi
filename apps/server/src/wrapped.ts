@@ -589,7 +589,8 @@ export class Wrapped {
         best: bestArena ? { id: bestArena.id, rank: bestArena.rank!, startsAt: bestArena.startsAt, games: bestArena.games } : null,
       },
       achievements: earned.filter((id) => !milestone(id)),
-      milestones: earned.filter(milestone),
+      // The page presents them as had only in that year, which a streak can be in any.
+      milestones: earned.filter((id) => milestone(id) && id !== 'dayByDay'),
     };
     return { snapshot, zone: clock.zone };
   }

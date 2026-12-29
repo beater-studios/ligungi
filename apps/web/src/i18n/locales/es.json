@@ -588,6 +588,7 @@
     "dailyStreak": "{n, plural, =0 {Ningún día seguido aún} one {# día seguido} other {# días seguidos}}",
     "dailyBest": "récord {n}",
     "dailyWeek": "{n, plural, =0 {Ninguno de los últimos 7 días resuelto} one {# de los últimos 7 días resuelto} other {# de los últimos 7 días resueltos}}",
+    "dailyLevel": "{n, plural, one {Falta # día} other {Faltan # días}} para la {level, plural, =1 {primera} =2 {segunda} other {tercera}} grulla",
     "dailyNext": "Nuevo puzzle en {time}",
     "dailyHours": "{h} h {m} min",
     "dailyMinutes": "{m} min",
@@ -2710,7 +2711,8 @@
       "firstStar": "Primera estrella",
       "sprout": "Brote",
       "torii": "Torii",
-      "cake": "Pastel"
+      "cake": "Pastel",
+      "paperCrane": "Grulla de papel"
     },
     "colors": {
       "indigo": "Índigo",
@@ -3015,6 +3017,11 @@
         "title": "Cumpleaños de ligungi",
         "how": "Jugar una partida de al menos 20 jugadas en el tablero contra otra cuenta en la semana del cumpleaños de ligungi, desde el 12 de noviembre, con una cuenta de al menos un mes. Un nivel por cada cumpleaños.",
         "reward": "el símbolo Pastel"
+      },
+      "dayByDay": {
+        "title": "Día a día",
+        "how": "Resolver el puzzle del día 7 días seguidos. Sube de nivel con 30 y con 100.",
+        "reward": "el símbolo Grulla de papel, con una más en cada nivel"
       }
     },
     "milestones": "Hitos",

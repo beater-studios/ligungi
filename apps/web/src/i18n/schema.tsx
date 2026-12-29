@@ -255,6 +255,7 @@ export const SCHEMA = {
   'home.dailyStreak': text<[n: number]>('n'),
   'home.dailyBest': text<[n: number]>('n'),
   'home.dailyWeek': text<[n: number]>('n'),
+  'home.dailyLevel': text<[n: number, level: number]>('n', 'level'),
   'home.dailyNext': text<[time: string]>('time'),
   'home.dailyHours': text<[h: number, m: number]>('h', 'm'),
   'home.dailyMinutes': text<[m: number]>('m'),

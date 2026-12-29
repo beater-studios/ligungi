@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { dailyWeek, type DailyPuzzle, type PuzzleRatingView } from '@ligungi/protocol';
+import { dailyWeek, nextDailyLevel, type DailyPuzzle, type PuzzleRatingView } from '@ligungi/protocol';
 import { LESSON_STAGES } from '@ligungi/content';
 import { initialPosition } from '@ligungi/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -9,7 +9,9 @@ import { api } from '../../core/api.ts';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
 import { MiniBoard } from '../../components/MiniBoard.tsx';
+import { EmblemPicture } from '../../emblems/Emblem.tsx';
 import { useT } from '../../i18n/index.ts';
+import { ACHIEVEMENT_PICTURES } from '../../players/Achievement.tsx';
 import { useLessonProgress } from '../../learn/lessonProgress.ts';
 import { puzzleGoal } from '../../puzzles/puzzleGoal.ts';
 import { usePuzzleRuns } from '../../puzzles/puzzleRuns.ts';
@@ -113,10 +115,13 @@ export const DailyPuzzleCard = () => {
   const now = useNow();
   const left = now === null ? null : untilNextDay(now);
   const daily = useDailyPuzzle(now);
+  const { user } = useStore(session);
   // Hidden rather than shown empty.
   if (daily === null) return null;
   const days = daily ? (daily.mine ?? localDailyDays(daily.day)) : null;
   const solved = !!daily && !!days?.recent.includes(daily.day);
+  // Only an account has achievements. While its days are on their way, the line keeps its place.
+  const next = daily ? daily.mine && nextDailyLevel(daily.mine) : user && nextDailyLevel({ streak: 0, best: 0 });
   const week = dailyWeek(daily?.day ?? '2026-01-01');
   const weekday = new Intl.DateTimeFormat(t.locale, { weekday: 'narrow', timeZone: 'UTC' });
   const recent = new Set(days?.recent ?? []);
@@ -186,6 +191,12 @@ export const DailyPuzzleCard = () => {
           ))}
         </ol>
         <span class="ligungi-sr-only">{t.home.dailyWeek(recent.size)}</span>
+        {next && (
+          <a class="ligungi-home__daily-level" href="/achievements">
+            <EmblemPicture emblem={ACHIEVEMENT_PICTURES.dayByDay} size={24} levels={{ dayByDay: next.level }} />
+            {t.home.dailyLevel(next.left, next.level)}
+          </a>
+        )}
       </div>
       <p class={`ligungi-home__daily-next${pending || left === null ? ' ligungi-home__pending' : ''}`} data-icon={icons.Clock}>
         {' '}

@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Added
 
 - What's new, at `/news` and in the Community menu: what changed in each version, in a few words and in English, Portuguese and Spanish, with links to try it. The home page shows the latest in a small card; close it, or open the page, and it stays away until the next news.
+- A new milestone, Day by Day, for solving the puzzle of the day 7, 30 and 100 days in a row. It unlocks the Paper crane symbol for your emblem, with one more crane at each level, and the puzzle of the day card on the home page says how many days are left for the next one. Your best streak counts, even one from before.
 
 ## [0.29.0] - 2026-12-29
 

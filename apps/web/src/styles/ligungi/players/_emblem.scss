@@ -13,6 +13,7 @@
   }
 
   .f,
+  .fb,
   .pf {
     fill: currentColor;
   }
@@ -27,6 +28,7 @@
     fill: none;
   }
 
+  .fb,
   .fs,
   .bs {
     stroke-linecap: round;
@@ -38,6 +40,7 @@
     stroke: currentColor;
   }
 
+  .fb,
   .bs {
     stroke: var(--emblem-ground);
   }

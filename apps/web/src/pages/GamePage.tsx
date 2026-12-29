@@ -22,7 +22,7 @@ import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
 import { GameChat, openChat } from './game/GameChat.tsx';
-import { GameInfo } from './game/GameInfo.tsx';
+import { GameInfo, GameResult, useResultAbove } from './game/GameInfo.tsx';
 import { DraftPremoveHint } from './game/DraftPremoveHint.tsx';
 import { MoveQueue, movePlan, planNext, queueWithDone } from './game/MoveQueue.tsx';
 import { useMoveQueue } from './game/useMoveQueue.ts';
@@ -46,6 +46,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   /** A move made on the board that waits for Confirm (the move confirmation preference). */
   const [pending, setPending] = useState<Move | null>(null);
   const { confirmMove, premoves } = useStore(prefs);
+  const resultAbove = useResultAbove();
   const listedMove = useMoveText();
   const [confirming, setConfirming] = useState<'resign' | 'draw' | null>(null);
   const previous = useRef<(Pick<GameView, 'status' | 'drawOffer' | 'takebackOffer' | 'rematchOffer'> & { plies: number }) | null>(null);
@@ -507,6 +508,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
       controls={
         <>
           {queuePanel}
+          {resultAbove && <GameResult key={view.id} view={view} />}
           {controls}
         </>
       }

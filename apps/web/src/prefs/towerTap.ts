@@ -4,10 +4,7 @@
 import { useHiddenPieces, type Training } from './pieceVisibility.ts';
 import { prefs } from './prefs.ts';
 import { useStore } from '../core/store.ts';
-import { useMediaQuery } from '../core/useMediaQuery.ts';
-
-/** lila's one column layout (`mq-is-col1`): a phone held upright, where the side panel ends up below the game. */
-const ONE_COLUMN = '(max-width: 799.98px) and (orientation: portrait)';
+import { ONE_COLUMN, useMediaQuery } from '../core/useMediaQuery.ts';
 
 /**
  * How a tapped tower is shown on a phone, from the preference: a balloon next to the square or a strip under the

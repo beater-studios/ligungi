@@ -39,7 +39,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Rating range filter for seeks | Find opponents of similar strength | S | Low | lichess, lishogi |
 | Bot accounts through a bot API (engines play on the site, list of online bots) | Lets engine authors join, gives players more opponents | L | Low | lichess, lishogi |
 | Simultaneous exhibitions | Strong players against many at once | L | Low | lichess, lidraughts, lishogi |
-| Seals for how a game ended, beside the result: 詰み (mate), 投了 (resignation), 時間切れ (out of time), always with the translated text | From a player's set of seals (2026-12-24): a touch of Gungi's own look at the end of a game. Off the board, where they could pass for pieces; drawn as SVG in the site's style | S | Low | |
 
 ## Watch
 
@@ -59,7 +58,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Kid mode: hides chat, messages and external links | Safer for young players. Back from the roadmap on 2026-12-05: it matters only once chat or private messages exist. The chat between players, built on 2026-12-15, has a setting of its own that turns it off, so this stays here until private messages go to the roadmap | S | Low | lichess |
 | Teams, forum and blog | Community spaces | L | Low | lichess, lidraughts, lishogi, lixiangqi |
 | Honorary titles shown next to the name (say, for Arena or season champions, or for players who helped the site) | Recognition beyond emblems, as lixiangqi's honorary title. Needs clear rules for who gets one and who decides | S | Low | lichess, lixiangqi |
-| Contributor mark on the profile, for the people who helped build the site (code, rules, translations) | Asked by a player on 2026-12-28, after the developer icon on lishogi's profiles. Thanks contributors where everyone sees it. Given only by the maintainers, from the server's command line like the moderator role, never claimed by the player. Discreet and with its text, so nobody takes it for a moderator's mark or for an achievement, which are earned by playing | S | Low | lichess, lishogi |
 
 ## Tools
 

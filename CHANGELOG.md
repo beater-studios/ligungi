@@ -8,6 +8,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - What's new, at `/news` and in the Community menu: what changed in each version, in a few words and in English, Portuguese and Spanish, with links to try it. The home page shows the latest in a small card; close it, or open the page, and it stays away until the next news.
 - A new milestone, Day by Day, for solving the puzzle of the day 7, 30 and 100 days in a row. It unlocks the Paper crane symbol for your emblem, with one more crane at each level, and the puzzle of the day card on the home page says how many days are left for the next one. Your best streak counts, even one from before.
+- A seal beside the result when a game ends, in games between players and against the computer: 詰み for mate, 投了 for a resignation, 時間切れ for running out of time, 千日手 for repetition and 引き分け for the other draws. It comes from a player's idea. The text beside it still says how the game ended.
+
+### Changed
+
+- On a phone, who won and how the game ended show right above the rematch button. Before, you had to scroll down to the game's card.
 
 ## [0.29.0] - 2026-12-29
 

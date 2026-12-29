@@ -67,7 +67,7 @@ import { useLocation } from '../core/router.ts';
 import { playSound, playTurnSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { ExportGame } from '../game/ExportGame.tsx';
-import { OutcomeBlock } from './game/GameInfo.tsx';
+import { OutcomeBlock, useResultAbove } from './game/GameInfo.tsx';
 import { session } from '../core/session.ts';
 import { SITE_URL } from '../source.ts';
 
@@ -93,6 +93,7 @@ type TurnResult = { readonly moves: readonly Move[]; readonly failure: KomugiFai
 export const ComputerPage = () => {
   const t = useT();
   const { search } = useLocation();
+  const resultAbove = useResultAbove();
   const custom = useMemo(() => startFrom(search), [search]);
   const [opponent, setOpponent] = useState<Opponent>('builtin');
   // From a set-up position the computer could play one of the player's rated games for them: the same rule as the
@@ -687,6 +688,7 @@ export const ComputerPage = () => {
               </button>
             </div>
           )}
+          {resultAbove && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
           {outcome && (
             <div class="follow-up">
               <button type="button" class="fbt" onClick={newGame}>
@@ -724,7 +726,7 @@ export const ComputerPage = () => {
               )}
             </div>
           )}
-          {outcome && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
+          {!resultAbove && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
           <div class="ligungi-game-info__block ligungi-game-info__actions">
             {/* Once the game is over, a new one is what comes next. */}
             <button type="button" class={`button text${outcome ? '' : ' button-empty'}`} data-icon={icons.PlusButton} onClick={newGame}>

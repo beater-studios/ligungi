@@ -14,7 +14,7 @@ import { watchIncoming } from './game/challenges.ts';
 import { watchConnection } from './core/connection.ts';
 import { inActivity, startActivity } from './discord/activity.ts';
 import { startHolidays } from './holiday/holiday.ts';
-import { loadPages } from './i18n/content/index.ts';
+import { loadPages, opensLongPage } from './i18n/content/index.ts';
 import { loadLanguage } from './i18n/index.ts';
 import { LATEST, loadNews, newsSeen, RELEASES } from './news/news.ts';
 import { NEWS_SHOWN } from './news/NewsList.tsx';
@@ -45,7 +45,7 @@ if (import.meta.env.PROD && !inActivity) {
   prefs.subscribe(() => rememberOfflineLang(resolveLang(prefs.get().lang)));
 }
 // The long pages are loaded when first shown; the ones opened directly are waited for, like the language.
-const longPage = /^\/(about|faq|contact|sites|terms|privacy|learn)$/.test(window.location.pathname);
+const longPage = opensLongPage(window.location.pathname);
 // The news page's texts too, and the home page's card, so nothing under it moves when it shows.
 const { pathname } = window.location;
 const news = pathname === '/news' ? RELEASES.slice(0, NEWS_SHOWN) : pathname === '/' && !newsSeen() ? [LATEST] : null;

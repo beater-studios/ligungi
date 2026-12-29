@@ -20,6 +20,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Fixed
 
 - On a phone held sideways, the site's header was missing on every page, and with it the menu, the search, the notifications and your account.
+- In Portuguese and Spanish, the text of Mentions, the Press kit and Accessibility disappeared for a moment when you opened them straight from a link.
 
 ## [0.29.0] - 2026-12-29
 

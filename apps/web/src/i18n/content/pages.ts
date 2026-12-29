@@ -23,6 +23,9 @@ export const LONG_PAGES = [
 ] as const;
 export type LongPage = (typeof LONG_PAGES)[number];
 
+/** Whether an address opens a long page, so its text is waited for before the first render: the learn page shows two of them. */
+export const opensLongPage = (pathname: string): boolean => pathname === '/learn' || LONG_PAGES.some((page) => pathname === `/${page}`);
+
 /** Date of the terms and privacy policy in force, shown at their top. */
 export const LEGAL_UPDATED = '2026-12-29';
 

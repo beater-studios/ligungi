@@ -12,7 +12,7 @@ export type FollowPolicy = (typeof FOLLOW_POLICIES)[number];
  * (`reportClosed`), and the weekly Arena: `arenaSoon` (it starts in a few minutes, for those who joined), `arenaStarted`
  * (it started, for those who joined but do not have its page open, since only players on the page are paired) and
  * `arenaResult` (their place, with `subject` as `place/players` or `place/players/trophy`), and `seasonChampion` (they won
- * the season named in `subject`). The Swiss: `swissSoon` (it starts in a few minutes, `ref` the Swiss, for those who
+ * the season named in `subject`). `wrapped`: their year in review is ready, `subject` the year. The Swiss: `swissSoon` (it starts in a few minutes, `ref` the Swiss, for those who
  * joined), `swissRound` (their game of a round started, `ref` the game and `subject` the round) and `swissResult` (their
  * place, `ref` the Swiss and `subject` as `place/players`). `achievement`: they earned the achievement named in `subject`, in the game in `ref` if
  * it was one. Scheduled games, with `ref` as the scheduled game: `scheduledJoined` and `scheduledLeft`
@@ -41,6 +41,7 @@ export const NOTICE_KINDS = [
   'swissRound',
   'swissResult',
   'achievement',
+  'wrapped',
   'scheduledJoined',
   'scheduledLeft',
   'scheduledCanceled',

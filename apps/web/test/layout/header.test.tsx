@@ -142,7 +142,7 @@ describe('the menu under the player name', () => {
 
   it('offers the year in review first in January, to a visitor too, and no longer in February', async () => {
     pinDate(Date.UTC(2027, 0, 15));
-    await openSite('/learn', { account: ALICE });
+    await openSite('/learn', { account: ALICE, wrapped: { own: true, look: NO_LOOK } });
     await open();
     expect(links()).toEqual(['/wrapped', '/@/alice', '/friends', '/settings', '/account']);
     expect(find('.ligungi-dasher .links a').textContent).toBe('Your 2026 on ligungi');
@@ -151,6 +151,7 @@ describe('the menu under the player name', () => {
     await openSite('/learn');
     await open();
     expect(links()).toEqual(['/wrapped', '/settings']);
+    expect(find('.ligungi-dasher .links a').textContent).toBe('Wrapped 2026');
 
     vi.setSystemTime(Date.UTC(2027, 1, 1));
     await resetSite();

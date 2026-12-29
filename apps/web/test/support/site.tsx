@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { AccountEmail, UserRef } from '@ligungi/protocol';
+import type { AccountEmail, UserRef, WrappedInvite } from '@ligungi/protocol';
 import { me } from './fixtures.ts';
 import { FakeServer, FakeWebSocket } from './server.ts';
 
@@ -123,7 +123,7 @@ const { h, render } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { App } = await import('../../src/app.tsx');
 const { navigate } = await import('../../src/core/router.ts');
-const { accountEmail, session } = await import('../../src/core/session.ts');
+const { accountEmail, session, wrappedInvite } = await import('../../src/core/session.ts');
 const { socket } = await import('../../src/core/socket.ts');
 const { prefs } = await import('../../src/prefs/prefs.ts');
 const { engineRest } = await import('../../src/game/engineRest.ts');
@@ -156,6 +156,7 @@ export const resetSite = async (): Promise<void> => {
   for (const opened of FakeWebSocket.opened) opened.sent.length = 0;
   session.set({ loaded: true, user: null, moderator: false });
   accountEmail.set(null);
+  wrappedInvite.set(null);
   localStorage.clear();
   sessionStorage.clear();
   prefs.set(DEFAULT_PREFS);
@@ -171,12 +172,18 @@ export const resetSite = async (): Promise<void> => {
 /** Shows `path` as `account` (signed out when null), with the routes the test set before. */
 export const openSite = async (
   path: string,
-  { account = null, moderator = false, email }: { account?: UserRef | null; moderator?: boolean; email?: AccountEmail } = {},
+  {
+    account = null,
+    moderator = false,
+    email,
+    wrapped = null,
+  }: { account?: UserRef | null; moderator?: boolean; email?: AccountEmail; wrapped?: WrappedInvite | null } = {},
 ): Promise<HTMLElement> => {
-  const mine = me(account, { moderator, ...(email ? { email } : {}) });
+  const mine = me(account, { moderator, wrapped, ...(email ? { email } : {}) });
   if (account) server.get('/api/me', mine);
   session.set({ loaded: true, user: account, moderator });
   accountEmail.set(mine.email);
+  wrappedInvite.set(mine.wrapped);
   navigate(path);
   if (!mounted) {
     mounted = true;

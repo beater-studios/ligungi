@@ -4,6 +4,20 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- In January, the bell tells you once that your year in review is ready, if you played enough games in 2026 to have one.
+- Your year in review also shows how your games ended, with the seal of each way, the days you solved the puzzle of the day, with your paper cranes and your best run, and your Puzzle Storm and Puzzle Streak records. The community's screen says how many games ended in checkmate.
+
+### Changed
+
+- The home page's invitation to the year in review is now a banner with your emblem and the pieces around it, instead of a plain line. Once you open it, it goes back to a line.
+
+### Fixed
+
+- The invitation to the year in review promised your own games and player profile to everyone. Visitors and players with fewer than 5 games in 2026, who see the community's year, are now told so.
+- On a computer, the kanji of the pieces in the year in review were drawn much bigger than the pieces.
+
 ## [0.30.0] - 2026-12-29
 
 ### Added

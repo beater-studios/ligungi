@@ -3102,6 +3102,7 @@
     "swissResult": "Terminaste en el puesto {place}.º de {players} en el torneo suizo.",
     "achievement": "Ganaste el logro {title}. El título y lo que desbloqueó están en la página de tu cuenta.",
     "achievementLevel": "Tu logro {title} llegó al nivel {level}. Míralo en la página de tu cuenta.",
+    "wrapped": "Tu {year} en ligungi está listo: tus partidas, tus piezas y tu perfil de jugador.",
     "scheduledJoined": "{name} se inscribió en tu partida programada.",
     "scheduledLeft": "{name} dejó tu partida programada. Vuelve a estar abierta.",
     "scheduledCanceled": "{name} canceló la partida programada en la que te inscribiste.",
@@ -4144,7 +4145,10 @@
     "shareFailed": "No se pudo generar la imagen en este dispositivo.",
     "strip": "Tu {year} en ligungi está listo",
     "stripText": "Tus partidas, tus piezas y tu perfil de jugador, en unas pocas pantallas.",
-    "stripGuest": "El {year} de la comunidad de ligungi, en unas pocas pantallas.",
+    "stripGuest": "El {year} de ligungi está listo",
+    "stripGuestText": "Las partidas, los mates y los países de la comunidad, en unas pocas pantallas.",
+    "openMine": "Ver mi año",
+    "openGuest": "Ver el año",
     "open": "Abrir",
     "intro": {
       "title": "Tu {year} en ligungi",
@@ -4163,6 +4167,26 @@
       "streak": "Mejor racha: <b>{n, plural, one {# victoria} other {# victorias}}</b>",
       "perDay": "Partidas por día",
       "perWeek": "Partidas por semana"
+    },
+    "endings": {
+      "kicker": "Cómo terminaron tus partidas",
+      "most": {
+        "mate": "por <b>jaque mate</b>",
+        "resign": "por <b>abandono</b>",
+        "timeout": "por <b>tiempo</b>",
+        "repetition": "por <b>repetición</b>",
+        "agreement": "en <b>tablas</b>"
+      },
+      "names": {
+        "mate": "jaque mate",
+        "resign": "abandono",
+        "timeout": "tiempo",
+        "repetition": "repetición",
+        "agreement": "tablas"
+      },
+      "mates": "Diste {won} y recibiste {lost}",
+      "decided": "Ganaste {won} y perdiste {lost}",
+      "other": "{n, plural, one {y # más que terminó de otra forma} other {y # más que terminaron de otra forma}}"
     },
     "time": {
       "kicker": "Tiempo en el tablero",
@@ -4263,7 +4287,9 @@
       "kicker": "En el entrenamiento",
       "lessons": "{n, plural, one {ejercicio de lección} other {ejercicios de lecciones}}",
       "rating": "Tu rating de puzzles",
-      "ratingLine": "De <b>{first}</b> a un máximo de <b>{peak}</b>"
+      "ratingLine": "De <b>{first}</b> a un máximo de <b>{peak}</b>",
+      "storm": "récord en Puzzle Storm",
+      "streak": "récord en Puzzle Streak"
     },
     "puzzles": {
       "kicker": "Puzzles",
@@ -4272,6 +4298,15 @@
       "later": "no a la primera",
       "firstLine": "<b>{n}</b> resueltos a la primera",
       "votes": "{n, plural, one {Gracias por tu voto en un puzzle: los votos ayudan a elegir los mejores.} other {Gracias por tus # votos en los puzzles: ayudan a elegir los mejores.}}"
+    },
+    "daily": {
+      "kicker": "Puzzle del día",
+      "run": "{n, plural, one {día seguido} other {días seguidos}}",
+      "solved": "{n, plural, one {día resuelto en el año} other {días resueltos en el año}}",
+      "total": "y <b>{n, plural, one {# día} other {# días}}</b> {n, plural, one {resuelto} other {resueltos}} en el año",
+      "day": "resuelto",
+      "best": "mejor racha: {n, plural, one {# día} other {# días}}",
+      "first": "Con {days} días seguidos, llega la primera grulla de papel."
     },
     "achievements": {
       "kicker": "Tus logros de {year}",
@@ -4290,6 +4325,8 @@
       "moves": "jugadas en el tablero",
       "puzzles": "puzzles resueltos",
       "accounts": "cuentas creadas",
+      "checkmates": "{n, plural, one {<b>#</b> terminó} other {<b>#</b> terminaron}} en jaque mate",
+      "checkmatesShare": "{p}% de las partidas",
       "countries": "Jugadores de <b>{n, plural, one {# país} other {# países}}</b>",
       "more": "y {n} más",
       "mates": "Más mates: <b>{piece}</b> ({n})",

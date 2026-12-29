@@ -36,6 +36,7 @@ const NOTICE_LOOK: Record<NoticeView['kind'], { readonly icon: string; readonly 
   swissRound: { icon: icons.Trophy, tone: 'arena' },
   swissResult: { icon: icons.Trophy, tone: 'arena' },
   achievement: { icon: icons.Trophy, tone: 'arena' },
+  wrapped: { icon: icons.PlayTriangle, tone: 'arena' },
   scheduledJoined: { icon: icons.Clock, tone: 'scheduled' },
   scheduledLeft: { icon: icons.Clock, tone: 'scheduled' },
   scheduledCanceled: { icon: icons.Clock, tone: 'scheduled' },

@@ -6,6 +6,7 @@ import type { ChallengePolicy } from './lobby.ts';
 import type { FollowPolicy } from './notices.ts';
 import type { PuzzleRatingView } from './puzzles.ts';
 import type { UserRef } from './users.ts';
+import type { WrappedInvite } from './wrapped.ts';
 
 /**
  * The youngest age to create an account. Younger players play as guests, with no account and no profile: the ECA Digital
@@ -118,4 +119,6 @@ export interface Me {
   readonly holidays: boolean;
   /** The signed-in account's email; `null` without an account. */
   readonly email: AccountEmail | null;
+  /** The year in review, while the site points to it; `null` at other times and without an account. */
+  readonly wrapped: WrappedInvite | null;
 }

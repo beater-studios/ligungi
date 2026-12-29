@@ -39,6 +39,7 @@ export const me = (account: UserRef | null, overrides: Partial<Me> = {}): Me => 
   puzzleRating: null,
   holidays: true,
   email: account ? accountEmail(account) : null,
+  wrapped: null,
   ...overrides,
 });
 

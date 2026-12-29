@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { type Archetype, type Emblem, type ErrorCode, type WrappedView } from '@ligungi/protocol';
+import type { Outcome } from '@ligungi/engine';
+import { DAILY_PUZZLE_FROM, WRAPPED, type Archetype, type Emblem, type ErrorCode, type WrappedPlayer, type WrappedView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api, ApiError } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
+import { END_SEALS } from '../game/endSeals.ts';
 
 export type WrappedState = { readonly view: WrappedView } | { readonly error: ErrorCode | null } | null;
 
@@ -94,4 +96,41 @@ export const mosaic = (tried: number, solved: number): { cols: number; wins: boo
   const won = tried > 0 ? Math.round((solved / tried) * cells) : 0;
   const wins = Array.from({ length: cells }, (_, i) => Math.floor(((i + 1) * won) / cells) > Math.floor((i * won) / cells));
   return { cols: cells > 120 ? 20 : cells > 48 ? 12 : Math.max(1, Math.min(8, cells)), wins };
+};
+
+/** The seals a game can end with, by the reason that stands for each; both kinds of draw share one. */
+const SEALED = ['mate', 'resign', 'timeout', 'repetition', 'agreement'] as const satisfies ReadonlyArray<Outcome['reason']>;
+
+/** How the games ended, by seal, the most common first, and how many ended in a way that has none. */
+export const sealedEndings = (endings: WrappedPlayer['endings']) => {
+  const seals = SEALED.map((reason) => {
+    const same = endings.filter((one) => END_SEALS[one.reason]?.word === END_SEALS[reason]!.word);
+    const sum = (key: 'games' | 'won' | 'lost') => same.reduce((total, one) => total + one[key], 0);
+    return { reason, games: sum('games'), won: sum('won'), lost: sum('lost') };
+  })
+    .filter(({ games }) => games > 0)
+    .sort((a, b) => b.games - a.games);
+  const other = endings.filter(({ reason }) => !END_SEALS[reason]).reduce((total, { games }) => total + games, 0);
+  return { seals, other };
+};
+
+/**
+ * The year's calendar of the puzzle of the day, in weeks from Sunday, from the week of the first one ever: `null` before
+ * it, else whether the day was solved, and whether it is part of the longest run (the latest one, when tied).
+ */
+export const dailyCalendar = (solved: readonly string[]): { readonly best: number; readonly cells: Array<'solved' | 'best' | 'missed' | null> } => {
+  const days = new Set(solved.map(dayAt));
+  let best = { length: 0, end: 0 };
+  let length = 0;
+  const first = Math.max(dayAt(DAILY_PUZZLE_FROM), WRAPPED.yearStart);
+  for (let day = first; day < WRAPPED.yearEnd; day += DAY) {
+    length = days.has(day) ? length + 1 : 0;
+    if (length > 0 && length >= best.length) best = { length, end: day };
+  }
+  const cells: Array<'solved' | 'best' | 'missed' | null> = Array.from({ length: new Date(first).getUTCDay() }, () => null);
+  for (let day = first; day < WRAPPED.yearEnd; day += DAY) {
+    const inBest = best.length > 1 && day <= best.end && day > best.end - best.length * DAY;
+    cells.push(inBest ? 'best' : days.has(day) ? 'solved' : 'missed');
+  }
+  return { best: best.length, cells };
 };

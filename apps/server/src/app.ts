@@ -8,6 +8,7 @@ import {
   ERROR_MESSAGES,
   SHORT_LINKS,
   TV_RECENT_MOVES,
+  WRAPPED,
   type AchievementId,
   type ChatLine,
   type EngineRest,
@@ -471,7 +472,11 @@ const createDeps = (config: ServerConfig) => {
 
   const tv = new Tv(games, config.now);
   const holidays: Holidays = new Holidays(db, users, puzzles, { now: config.now, earned });
-  const wrapped = new Wrapped(db, users, { now: config.now });
+  const wrapped = new Wrapped(db, users, {
+    now: config.now,
+    ready: (userId) => notice(userId, 'wrapped', { subject: String(WRAPPED.year) }),
+    dailyDays: (userId) => puzzles.dailySolvedDays(userId),
+  });
   const racers: Racers = new Racers(db, {
     now: config.now,
     random: Math.random,

@@ -3102,6 +3102,7 @@
     "swissResult": "Você terminou em {place}º de {players} no torneio suíço.",
     "achievement": "Você ganhou a conquista {title}. O título e o que ela desbloqueou estão na página da conta.",
     "achievementLevel": "Sua conquista {title} chegou ao nível {level}. Veja na página da sua conta.",
+    "wrapped": "Seu {year} no ligungi está pronto: suas partidas, suas peças e seu perfil de jogador.",
     "scheduledJoined": "{name} se inscreveu na sua partida agendada.",
     "scheduledLeft": "{name} saiu da sua partida agendada. Ela está aberta de novo.",
     "scheduledCanceled": "{name} cancelou a partida agendada em que você se inscreveu.",
@@ -4144,7 +4145,10 @@
     "shareFailed": "Não foi possível gerar a imagem neste aparelho.",
     "strip": "Seu {year} no ligungi está pronto",
     "stripText": "Suas partidas, suas peças e seu perfil de jogador, em algumas telas.",
-    "stripGuest": "O {year} da comunidade do ligungi, em algumas telas.",
+    "stripGuest": "O {year} do ligungi está pronto",
+    "stripGuestText": "As partidas, os mates e os países da comunidade, em algumas telas.",
+    "openMine": "Ver o meu ano",
+    "openGuest": "Ver o ano",
     "open": "Abrir",
     "intro": {
       "title": "Seu {year} no ligungi",
@@ -4163,6 +4167,26 @@
       "streak": "Melhor sequência: <b>{n, plural, one {# vitória} other {# vitórias}}</b>",
       "perDay": "Partidas por dia",
       "perWeek": "Partidas por semana"
+    },
+    "endings": {
+      "kicker": "Como suas partidas terminaram",
+      "most": {
+        "mate": "em <b>xeque-mate</b>",
+        "resign": "por <b>abandono</b>",
+        "timeout": "por <b>tempo</b>",
+        "repetition": "por <b>repetição</b>",
+        "agreement": "em <b>empate</b>"
+      },
+      "names": {
+        "mate": "xeque-mate",
+        "resign": "abandono",
+        "timeout": "tempo",
+        "repetition": "repetição",
+        "agreement": "empate"
+      },
+      "mates": "Você deu {won} e levou {lost}",
+      "decided": "Você ganhou {won} e perdeu {lost}",
+      "other": "{n, plural, one {e mais # que terminou de outro jeito} other {e mais # que terminaram de outro jeito}}"
     },
     "time": {
       "kicker": "Tempo no tabuleiro",
@@ -4263,7 +4287,9 @@
       "kicker": "No treino",
       "lessons": "{n, plural, one {exercício de lição} other {exercícios de lições}}",
       "rating": "Seu rating de puzzle",
-      "ratingLine": "De <b>{first}</b> a um pico de <b>{peak}</b>"
+      "ratingLine": "De <b>{first}</b> a um pico de <b>{peak}</b>",
+      "storm": "recorde no Puzzle Storm",
+      "streak": "recorde no Puzzle Streak"
     },
     "puzzles": {
       "kicker": "Puzzles",
@@ -4272,6 +4298,15 @@
       "later": "não de primeira",
       "firstLine": "<b>{n}</b> resolvidos de primeira",
       "votes": "{n, plural, one {Obrigado pelo seu voto num puzzle: os votos ajudam a escolher os melhores.} other {Obrigado pelos seus # votos nos puzzles: eles ajudam a escolher os melhores.}}"
+    },
+    "daily": {
+      "kicker": "Puzzle do dia",
+      "run": "{n, plural, one {dia seguido} other {dias seguidos}}",
+      "solved": "{n, plural, one {dia resolvido no ano} other {dias resolvidos no ano}}",
+      "total": "e <b>{n, plural, one {# dia} other {# dias}}</b> {n, plural, one {resolvido} other {resolvidos}} no ano",
+      "day": "resolvido",
+      "best": "melhor sequência: {n, plural, one {# dia} other {# dias}}",
+      "first": "Com {days} dias seguidos, vem o primeiro tsuru."
     },
     "achievements": {
       "kicker": "Suas conquistas de {year}",
@@ -4290,6 +4325,8 @@
       "moves": "lances no tabuleiro",
       "puzzles": "puzzles resolvidos",
       "accounts": "contas criadas",
+      "checkmates": "{n, plural, one {<b>#</b> terminou} other {<b>#</b> terminaram}} em xeque-mate",
+      "checkmatesShare": "{p}% das partidas",
       "countries": "Jogadores de <b>{n, plural, one {# país} other {# países}}</b>",
       "more": "e mais {n}",
       "mates": "Mais mates: <b>{piece}</b> ({n})",

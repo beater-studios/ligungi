@@ -32,6 +32,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     toPlayer,
     twoFactor,
     users,
+    wrapped,
   } = deps;
 
   /**
@@ -62,6 +63,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
         puzzleRating: ctx.session.userId ? puzzles.ratingView(ctx.session.userId) : null,
         holidays: holidays.on,
         email: ctx.session.userId ? emails.state(ctx.session.userId) : null,
+        wrapped: ctx.session.userId ? wrapped.visited(ctx.session.userId) : null,
       };
       sendJson(ctx.res, 200, me);
     })

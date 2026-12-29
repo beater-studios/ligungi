@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { AccountEmail, Me, UserRef } from '@ligungi/protocol';
+import type { AccountEmail, Me, UserRef, WrappedInvite } from '@ligungi/protocol';
 import { rememberPlaying } from '../game/playing.ts';
 import { api } from './api.ts';
 import { socket } from './socket.ts';
@@ -16,10 +16,14 @@ export const session = createStore<{ loaded: boolean; user: UserRef | null; mode
  */
 export const accountEmail = createStore<AccountEmail | null>(null);
 
+/** The signed-in player's invitation to the year in review, while there is one. */
+export const wrappedInvite = createStore<WrappedInvite | null>(null);
+
 export const loadSession = async (): Promise<Me> => {
   const me = await api.get<Me>('/api/me');
   session.set({ loaded: true, user: me.user, moderator: me.moderator });
   accountEmail.set(me.email);
+  wrappedInvite.set(me.wrapped);
   rememberPlaying(me.playing);
   return me;
 };
@@ -54,5 +58,6 @@ export const logout = async (): Promise<void> => {
   rememberPlaying([]);
   session.set({ loaded: true, user: null, moderator: false });
   accountEmail.set(null);
+  wrappedInvite.set(null);
   socket.reset();
 };

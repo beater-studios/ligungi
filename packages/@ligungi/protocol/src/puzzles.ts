@@ -55,6 +55,9 @@ export interface DailyPuzzleDays {
 /** How many days the puzzle of the day card shows, today included. */
 export const DAILY_PUZZLE_WEEK = 7;
 
+/** The first puzzle of the day. */
+export const DAILY_PUZZLE_FROM = '2026-11-16';
+
 /** The day before a `YYYY-MM-DD` day. */
 export const previousDay = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 

@@ -3102,6 +3102,7 @@
     "swissResult": "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {players} in the Swiss tournament.",
     "achievement": "You earned the {title} achievement. Its title and what it unlocked are on your account page.",
     "achievementLevel": "Your {title} achievement reached level {level}. See it on your account page.",
+    "wrapped": "Your {year} on ligungi is ready: your games, your pieces and your player profile.",
     "scheduledJoined": "{name} signed up for your scheduled game.",
     "scheduledLeft": "{name} left your scheduled game. It is open again.",
     "scheduledCanceled": "{name} cancelled the scheduled game you signed up for.",
@@ -4144,7 +4145,10 @@
     "shareFailed": "The image could not be made on this device.",
     "strip": "Your {year} on ligungi is ready",
     "stripText": "Your games, your pieces and your player profile, in a few screens.",
-    "stripGuest": "The {year} of the ligungi community, in a few screens.",
+    "stripGuest": "ligungi's {year} is ready",
+    "stripGuestText": "The community's games, mates and countries, in a few screens.",
+    "openMine": "See my year",
+    "openGuest": "See the year",
     "open": "Open",
     "intro": {
       "title": "Your {year} on ligungi",
@@ -4163,6 +4167,26 @@
       "streak": "Best streak: <b>{n, plural, one {# win} other {# wins}}</b>",
       "perDay": "Games per day",
       "perWeek": "Games per week"
+    },
+    "endings": {
+      "kicker": "How your games ended",
+      "most": {
+        "mate": "in <b>checkmate</b>",
+        "resign": "by <b>resignation</b>",
+        "timeout": "on <b>time</b>",
+        "repetition": "by <b>repetition</b>",
+        "agreement": "in a <b>draw</b>"
+      },
+      "names": {
+        "mate": "checkmate",
+        "resign": "resignation",
+        "timeout": "time",
+        "repetition": "repetition",
+        "agreement": "draw"
+      },
+      "mates": "{won} by you, {lost} against you",
+      "decided": "You won {won} and lost {lost}",
+      "other": "{n, plural, one {and # more that ended another way} other {and # more that ended another way}}"
     },
     "time": {
       "kicker": "Time at the board",
@@ -4263,7 +4287,9 @@
       "kicker": "In training",
       "lessons": "{n, plural, one {lesson exercise} other {lesson exercises}}",
       "rating": "Your puzzle rating",
-      "ratingLine": "From <b>{first}</b> to a peak of <b>{peak}</b>"
+      "ratingLine": "From <b>{first}</b> to a peak of <b>{peak}</b>",
+      "storm": "Puzzle Storm record",
+      "streak": "Puzzle Streak record"
     },
     "puzzles": {
       "kicker": "Puzzles",
@@ -4272,6 +4298,15 @@
       "later": "not at the first try",
       "firstLine": "<b>{n}</b> solved at the first try",
       "votes": "{n, plural, one {Thank you for your vote on a puzzle: votes help pick the best ones.} other {Thank you for your # votes on puzzles: they help pick the best ones.}}"
+    },
+    "daily": {
+      "kicker": "Puzzle of the day",
+      "run": "{n, plural, one {day in a row} other {days in a row}}",
+      "solved": "{n, plural, one {day solved in the year} other {days solved in the year}}",
+      "total": "and <b>{n, plural, one {# day} other {# days}}</b> solved in the year",
+      "day": "solved",
+      "best": "best run: {n, plural, one {# day} other {# days}}",
+      "first": "With {days} days in a row, the first paper crane comes."
     },
     "achievements": {
       "kicker": "Your achievements of {year}",
@@ -4290,6 +4325,8 @@
       "moves": "moves on the board",
       "puzzles": "puzzles solved",
       "accounts": "accounts created",
+      "checkmates": "<b>{n}</b> ended in checkmate",
+      "checkmatesShare": "{p}% of the games",
       "countries": "Players from <b>{n, plural, one {# country} other {# countries}}</b>",
       "more": "and {n} more",
       "mates": "Most mates: <b>{piece}</b> ({n})",

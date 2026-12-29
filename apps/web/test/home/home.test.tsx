@@ -222,8 +222,8 @@ describe('the home page', () => {
     await act(() => navigate('/'));
     await settle();
     const strips = findAll('.ligungi-live-strip');
-    expect(strips.map((strip) => strip.querySelector('a')?.getAttribute('href'))).toEqual(['/mine0002', '/wrapped']);
-    expect(strips[1]!.classList.contains('ligungi-wrapped-strip')).toBe(true);
+    expect(strips.map((strip) => strip.querySelector('a')?.getAttribute('href'))).toEqual(['/mine0002']);
+    expect(strips[0]!.nextElementSibling?.querySelector('a')?.getAttribute('href')).toBe('/wrapped');
   });
 
   it('says "your turn" to both players while they build a blind draft, until each confirms', async () => {

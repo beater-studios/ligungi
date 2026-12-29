@@ -12,6 +12,7 @@ import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
 import { ContributorMark } from '../../players/ContributorMark.tsx';
 import { useT } from '../../i18n/index.ts';
+import { WrappedBanner } from '../../wrapped/WrappedStrip.tsx';
 import { Example, Section } from './parts.tsx';
 
 const EmailStates = () => {
@@ -354,6 +355,10 @@ export const PageBlocksSection = () => (
         onInvite={() => undefined}
         onRace={async () => undefined}
       />
+    </Example>
+    <Example label="Invitation to the year in review (home, in January): the player's own, or the community's; a .ligungi-live-strip once opened">
+      <WrappedBanner player={{ name: 'Gon', look: { emblem: null, title: null } }} />
+      <WrappedBanner player={null} />
     </Example>
     <Example label="Latest news (home, under the live game): one version at a time, the whole card opens the news page; closed with the X, or by opening that page, until the next news">
       <div style={{ maxWidth: '20rem' }}>

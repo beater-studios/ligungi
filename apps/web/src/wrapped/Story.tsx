@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { captureSlide, shareFiles, SLIDE } from './capture.ts';
-import { COUNT_MS, Drift, SlideNow, type Slide } from './slides.tsx';
+import { Drift } from './pieces.tsx';
+import { COUNT_MS, SlideNow, type Slide } from './slides.tsx';
 
 /** How long a screen stays before the next one, unless paused. */
 const SLIDE_MS = 9000;

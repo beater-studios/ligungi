@@ -6,6 +6,7 @@ import { Countdown } from '../../events/EventCard.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
 import { EmailInviteCard } from '../account/EmailGate.tsx';
+import { Signal } from '../../lag/Lag.tsx';
 import { NewsCardView } from '../../news/NewsCard.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
@@ -46,6 +47,13 @@ export const PageBlocksSection = () => (
     </Example>
     <Example label="Contributor mark, on the profile only (players/ContributorMark.tsx)">
       <ContributorMark areas={['code', 'translations']} />
+    </Example>
+    <Example label="Delay of the connection (lag/Lag.tsx): lila's signal bars, from great to poor and with no connection; LagStatus is the menu's last line and LagPanel the top of /lag">
+      <div class="ligungi-ds__row">
+        {[40, 250, 600, 900, null].map((ping) => (
+          <Signal key={ping} ping={ping} />
+        ))}
+      </div>
     </Example>
     <Example label="Countdown to an event (events/EventCard.tsx)">
       <Countdown ms={216_305_000} />

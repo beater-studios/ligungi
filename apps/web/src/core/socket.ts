@@ -6,15 +6,25 @@ import { createStore } from './store.ts';
 
 export type SocketStatus = 'connecting' | 'open' | 'closed';
 
+/** The delay of the connection, in milliseconds: the round trip to the server, and how much of it the server takes to answer. */
+export interface Lag {
+  readonly ping: number;
+  readonly server: number;
+}
+
 const PING_MS = 25_000;
 /** A connection that says nothing for this long after a ping, or that takes this long to open, is dead: the browser may not notice for minutes. */
 const SILENCE_MS = 10_000;
 /** The same after coming back to the page or to the network, when the player is about to use it. */
 const PROBE_MS = 4_000;
+/** Round trips kept: the delay shown is the median, so a single slow one does not make it jump. */
+const TRIPS = 5;
 
 /** Single WebSocket for the whole app, with reconnection and topic subscriptions. */
 class Socket {
   readonly status = createStore<SocketStatus>('closed');
+  /** `null` until a ping of the connection in use is answered. */
+  readonly lag = createStore<Lag | null>(null);
   #ws: WebSocket | null = null;
   readonly #topics = new Map<Topic, number>();
   readonly #listeners = new Set<(message: ServerMessage) => void>();
@@ -23,6 +33,9 @@ class Socket {
   #silence: ReturnType<typeof setTimeout> | null = null;
   #watching = false;
   #connection = 0;
+  /** When each ping still to be answered was sent: the answers come in the same order. */
+  #pinged: number[] = [];
+  #trips: number[] = [];
 
   /** Counts the connections opened, to tell whether something was sent on the one in use. */
   get connection(): number {
@@ -47,6 +60,7 @@ class Socket {
     ws.onmessage = (event) => {
       this.#heard();
       const message = JSON.parse(String(event.data)) as ServerMessage;
+      if (message.t === 'pong') this.#answered(message.server);
       for (const listener of this.#listeners) listener(message);
     };
     ws.onclose = () => {
@@ -68,7 +82,22 @@ class Socket {
   }
 
   #check(ms: number): void {
-    if (this.#raw({ t: 'ping' })) this.#expect(ms);
+    if (!this.#raw({ t: 'ping' })) return;
+    this.#pinged.push(performance.now());
+    this.#expect(ms);
+  }
+
+  #answered(server: number): void {
+    const sent = this.#pinged.shift();
+    if (sent === undefined) return;
+    this.#trips = [...this.#trips, performance.now() - sent].slice(-TRIPS);
+    const sorted = [...this.#trips].sort((a, b) => a - b);
+    this.lag.set({ ping: Math.max(1, Math.round(sorted[(sorted.length - 1) >> 1]!)), server });
+  }
+
+  /** Measures the delay now, for whoever shows it; one ping at a time, so a connection gone silent is still noticed. */
+  measure(): void {
+    if (this.#pinged.length === 0) this.#check(SILENCE_MS);
   }
 
   #drop(): void {
@@ -76,6 +105,9 @@ class Socket {
     if (this.#ping) clearInterval(this.#ping);
     this.#ping = null;
     this.#ws = null;
+    this.#pinged = [];
+    this.#trips = [];
+    this.lag.set(null);
     this.status.set('closed');
   }
 

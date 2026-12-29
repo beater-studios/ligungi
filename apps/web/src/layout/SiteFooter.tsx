@@ -75,6 +75,7 @@ export const SiteFooter = () => {
         ['/sites', t.nav.sites],
         ['/mentions', t.nav.mentions],
         ['/press', t.nav.press],
+        ['/lag', t.nav.lag],
         [LINKS.status, t.nav.status],
         [SOURCE_URL, t.footer.sourceCode],
         [LINKS.lila, t.footer.basedOnLila],

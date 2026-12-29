@@ -24,7 +24,7 @@ describe('the WebSocket of the site', () => {
     const before = opened();
     for (let i = 0; i < 4; i++) {
       await vi.advanceTimersByTimeAsync(25_000);
-      latest().receive({ t: 'pong' });
+      latest().receive({ t: 'pong', server: 1 });
     }
     expect([opened(), pings()]).toEqual([before, 4]);
     expect(socket.status.get()).toBe('open');
@@ -45,7 +45,7 @@ describe('the WebSocket of the site', () => {
     // Nothing the dead one still delivers reaches the page.
     const heard = vi.fn();
     const off = socket.on(heard);
-    dead.receive({ t: 'pong' });
+    dead.receive({ t: 'pong', server: 1 });
     expect(heard).not.toHaveBeenCalled();
     off();
     leave();
@@ -55,7 +55,7 @@ describe('the WebSocket of the site', () => {
     const before = opened();
     socket.probe();
     expect(pings()).toBe(1);
-    latest().receive({ t: 'pong' });
+    latest().receive({ t: 'pong', server: 1 });
     await vi.advanceTimersByTimeAsync(4_000);
     expect(opened()).toBe(before);
 
@@ -71,5 +71,32 @@ describe('the WebSocket of the site', () => {
     // The retry the close had scheduled finds the connection made.
     await vi.advanceTimersByTimeAsync(1_000);
     expect(opened()).toBe(before + 2);
+  });
+
+  it('measures the round trip of its pings: the median of the last ones, one at a time, and nothing once it drops', async () => {
+    expect(socket.lag.get()).toBeNull();
+    const trip = async (ms: number, server = 1) => {
+      socket.measure();
+      await vi.advanceTimersByTimeAsync(ms);
+      latest().receive({ t: 'pong', server });
+    };
+    await trip(40);
+    expect(socket.lag.get()).toEqual({ ping: 40, server: 1 });
+    await trip(900);
+    await trip(50, 7);
+    expect(socket.lag.get()).toEqual({ ping: 50, server: 7 });
+
+    const before = pings();
+    socket.measure();
+    socket.measure();
+    expect(pings()).toBe(before + 1);
+    // Left unanswered, measuring on does not keep the silent connection alive.
+    const connections = opened();
+    for (let i = 0; i < 5; i++) {
+      await vi.advanceTimersByTimeAsync(2_000);
+      socket.measure();
+    }
+    expect(opened()).toBe(connections + 1);
+    expect(socket.lag.get()).toBeNull();
   });
 });

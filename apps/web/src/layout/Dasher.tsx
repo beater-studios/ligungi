@@ -11,6 +11,7 @@ import { useDropdown } from '../core/useDropdown.ts';
 import { Swatch, boardFaces, boardThemeLabel, paletteFaces, paletteLabel, shapeLabel, styleLabel } from '../prefs/appearanceOptions.tsx';
 import { BOARD_THEMES, LANGS, OPPONENT_PIECES, PIECE_PALETTES, PIECE_SHAPES, THEMES, prefs, resolveLang, updatePrefs } from '../prefs/prefs.ts';
 import { HOLIDAY_BOARD_FACES, HOLIDAY_PIECE_FACES, holidayName, useHolidayLooks } from '../holiday/looks.ts';
+import { LagStatus } from '../lag/Lag.tsx';
 import { navigate, useLocation } from '../core/router.ts';
 import { logout, session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -139,6 +140,7 @@ export const Dasher = () => {
                   <span class="ligungi-dasher__value">{current.pieceStyle === 'kanji' ? s.pieceStyleKanjiShort : styleLabel(s, current.pieceStyle)}</span>
                 </button>
               </div>
+              <LagStatus />
             </>
           )}
           {view === 'language' && (

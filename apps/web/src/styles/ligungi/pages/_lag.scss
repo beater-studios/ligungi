@@ -1,0 +1,96 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The delay of the connection: its page and the last line of the account menu (lag/Lag.tsx) ===== */
+.ligungi-dasher#dasher_app .ligungi-dasher__lag {
+  color: $c-font;
+
+  &:hover {
+    color: $c-link;
+  }
+}
+
+.ligungi-lag {
+  &__now {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    signal {
+      flex: none;
+      font-size: 2.4rem;
+      line-height: 1;
+    }
+
+    // Over the margins of the long pages' paragraphs.
+    .ligungi-lag__state {
+      margin: 0;
+      color: $c-font-clear;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+  }
+
+  &__numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.8rem;
+    margin: 1.2rem 0 1.6rem;
+
+    > div {
+      padding: 0.9rem 1.1rem;
+      border: $border;
+      border-radius: 8px;
+    }
+
+    dt,
+    .ligungi-lag__note {
+      color: $c-font-dim;
+      font-size: 0.95em;
+      font-weight: normal;
+    }
+
+    dd {
+      margin: 0;
+      color: $c-font-clear;
+      font-size: 1.9rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+
+    .ligungi-lag__note {
+      line-height: 1.4;
+    }
+  }
+
+  &__regions {
+    width: 100%;
+    max-width: 26rem;
+    margin-top: 1rem;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 0.55rem 1.5rem 0.55rem 0;
+      border-bottom: $border;
+      text-align: start;
+    }
+
+    th {
+      color: $c-font-clear;
+      font-weight: 600;
+    }
+
+    td span {
+      display: inline-block;
+      min-width: 5rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    signal {
+      font-size: 1.2rem;
+      vertical-align: -0.1em;
+    }
+  }
+}

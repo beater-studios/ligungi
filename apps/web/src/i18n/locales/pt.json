@@ -356,6 +356,7 @@
     "news": "Novidades",
     "faq": "FAQ",
     "contact": "Contato",
+    "lag": "Conexão",
     "support": "Apoie o ligungi",
     "discord": "Discord",
     "reportProblem": "Reportar um problema",
@@ -1305,6 +1306,36 @@
   "info": {
     "pages": "Páginas",
     "updated": "Última atualização: {date}."
+  },
+  "lag": {
+    "connection": "Conexão",
+    "server": "Servidor",
+    "ms": "{n} ms",
+    "connectionMs": "Conexão <strong>{n}</strong> ms",
+    "serverMs": "Servidor <strong>{n}</strong> ms",
+    "connectionNote": "ida e volta entre você e o ligungi",
+    "serverNote": "tempo para responder a um lance",
+    "from": "De",
+    "states": {
+      "great": "Sua conexão está ótima",
+      "good": "Sua conexão está boa",
+      "slow": "Sua conexão está lenta",
+      "poor": "Sua conexão está muito lenta",
+      "server": "A demora está no nosso servidor",
+      "measuring": "Medindo a sua conexão...",
+      "down": "Sem conexão. Tentando reconectar..."
+    },
+    "cities": {
+      "saoPaulo": "São Paulo",
+      "buenosAires": "Buenos Aires",
+      "newYork": "Nova York",
+      "losAngeles": "Los Angeles",
+      "london": "Londres",
+      "tokyo": "Tóquio",
+      "lagos": "Lagos",
+      "mumbai": "Mumbai",
+      "sydney": "Sydney"
+    }
   },
   "news": {
     "intro": "O que mudou no ligungi, em poucas palavras. A lista completa, em inglês, está no <changelog>changelog</changelog>.",
@@ -3387,6 +3418,10 @@
       "contact": {
         "title": "Contato · ligungi",
         "description": "Fale com a equipe do ligungi: dúvidas, sugestões e erros nas regras ou no site."
+      },
+      "lag": {
+        "title": "Demora da conexão com o ligungi · ligungi",
+        "description": "Veja ao vivo a demora entre você e o ligungi: se é a sua conexão ou o nosso servidor, o que fazer e o que esperar em cada região."
       },
       "sites": {
         "title": "Sites amigos · ligungi",

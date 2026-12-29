@@ -59,6 +59,7 @@ import { Games, type Player } from './games.ts';
 import { randomId } from './ids.ts';
 import { clientIp, type Context, HttpError, isEngineFile, readJson, redirect, Router, sendError, sendText, serveStatic } from './http.ts';
 import { Hub } from './hub.ts';
+import { ServerLag } from './lag.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
 import { AccountNetworks } from './networks.ts';
@@ -174,6 +175,7 @@ const createDeps = (config: ServerConfig) => {
   const notices = new Notices(db, config.now);
   const chats = new Chats(db, users, moderation, config.now);
   const hub = new Hub();
+  const lag = new ServerLag();
   const {
     authLimiter,
     loginFailures,
@@ -790,6 +792,7 @@ const createDeps = (config: ServerConfig) => {
     publishChatLine,
     refreshChats,
     hub,
+    lag,
     authLimiter,
     loginFailures,
     sessionLimiter,
@@ -876,8 +879,24 @@ export const createApp = (config: ServerConfig): App => {
   const deps = createDeps(config);
   // Live seeks do not survive a restart: their Discord posts are closed.
   deps.posts.reconcileSeeks();
-  const { activityCsp, activityOrigin, csp, db, engineCsp, discord, fromActivity, games, hub, lobby, networks, sessionLimiter, sessions, toPlayer, twoFactor } =
-    deps;
+  const {
+    activityCsp,
+    activityOrigin,
+    csp,
+    db,
+    engineCsp,
+    discord,
+    fromActivity,
+    games,
+    hub,
+    lag,
+    lobby,
+    networks,
+    sessionLimiter,
+    sessions,
+    toPlayer,
+    twoFactor,
+  } = deps;
   let closing = false;
   const router = new Router();
   registerAuthRoutes(router, deps);
@@ -1055,6 +1074,7 @@ export const createApp = (config: ServerConfig): App => {
     }
   }, HEARTBEAT_MS);
   heartbeat.unref();
+  lag.start();
 
   const sweepAccounts = () => {
     sessions.sweep();
@@ -1116,6 +1136,7 @@ export const createApp = (config: ServerConfig): App => {
       new Promise<void>((resolve) => {
         closing = true;
         clearInterval(heartbeat);
+        lag.stop();
         clearInterval(sessionSweep);
         clearInterval(challengeSweep);
         clearInterval(postSweep);

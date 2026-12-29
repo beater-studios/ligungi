@@ -21,6 +21,14 @@ body:has(main.ligungi-auth) #clinput {
   display: none;
 }
 
+// The same stylesheet hides the header in a very short window, to make room for the keyboard. Elsewhere that is a phone
+// held sideways, which needs it. `:where` keeps this weaker than the rules that hide it on purpose, like zen mode's.
+@media (max-height: at-most($x-short)) {
+  body:where(:not(:has(main.ligungi-auth))) #top {
+    display: flex;
+  }
+}
+
 .ligungi-dasher {
   // Wide enough for the longest theme and piece names beside their labels (lila sets 240px on the id).
   &#dasher_app {

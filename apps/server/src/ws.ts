@@ -25,6 +25,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     games,
     holidays,
     hub,
+    lag,
     lobby,
     lobbyView,
     publishArena,
@@ -111,7 +112,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     }
     switch (message.t) {
       case 'ping':
-        hub.send(client, { t: 'pong' });
+        hub.send(client, { t: 'pong', server: lag.ms });
         return;
       case 'sub': {
         const topic = message.topic;
@@ -191,7 +192,9 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         if (!color) return message.t === 'signals' || message.t === 'blur' ? undefined : error('notAPlayer');
         let result: ErrorCode | null;
         if (message.t === 'move') {
+          const start = performance.now();
           result = typeof message.move === 'string' && Number.isInteger(message.ply) ? room.move(color, message.move, message.ply) : 'invalidMove';
+          if (!result) lag.worked(performance.now() - start);
         } else if (message.t === 'resign') result = room.resign(color);
         else if (message.t === 'abort') result = room.abort(color);
         else if (message.t === 'claim') result = room.claim(color);

@@ -74,7 +74,6 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more), **XL**
 | Item | Why | Size | Priority | Seen on |
 |---|---|---|---|---|
 | Costs page: what hosting the site costs each month, next to the support link | Makes donations easier to trust and shows what they pay for | S | Low | lichess, lixiangqi |
-| Lag page: the connection delay players have to the server, by region | Answers "is it me or the site?" when moves feel slow | S | Low | lichess, lixiangqi |
 | Public API with personal tokens (and OAuth for third-party apps) | Lets the community build tools, bots and integrations | L | Medium | lichess |
 | Donations or patrons | Funding for the hosting. The first step is done: a "Support ligungi" link in the footer and the about page, and a card on the home page for returning players, lead to the studio's Ko-fi, whose goal shows the yearly cost. Still to consider: a Ko-fi of ligungi's own, set in the repository's own `.github/FUNDING.yml` (it takes precedence over the organization's); and, once the project has traction, Open Collective, which shows every donation and expense publicly (Open Source Collective takes 10% and has asked for some traction, about 100 stars, case by case). Any patron badge stays a thank-you with no advantage in play, and nothing tied to HUNTER×HUNTER is ever sold | S | Low | lichess, lidraughts, lishogi |
 

@@ -86,7 +86,8 @@ export type ServerMessage =
   | { readonly t: 'holidays'; readonly on: boolean }
   | { readonly t: 'redirect'; readonly path: string }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
-  | { readonly t: 'pong' };
+  /** `server`: how long the server takes to answer a move now, in milliseconds, for the connection page. */
+  | { readonly t: 'pong'; readonly server: number };
 
 export const parseClientMessage = (raw: string): ClientMessage | undefined => {
   try {

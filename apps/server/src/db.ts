@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { KEEP_PAST_DAILY_DAYS } from './daily-history.ts';
 
 export type Db = DatabaseSync;
 
@@ -639,6 +640,180 @@ const MIGRATIONS = [
   `,
   `
   alter table discord_posts add column changed_at integer;
+  `,
+  // The days a player solved the puzzle of the day, that day, after any number of tries (puzzle_attempts keeps only the first).
+  `
+  create table daily_puzzle_days (
+    user_id text not null references users(id) on delete cascade,
+    day text not null,
+    puzzle_id text not null,
+    solved_at integer not null,
+    primary key (user_id, day)
+  );
+  `,
+  // The Swiss tournament: its players (a deleted account kept as `ghost` once it started) and its boards, a bye being a
+  // board without a game or a Black player. Points are half points.
+  `
+  create table swiss (
+    id text primary key,
+    status text not null,
+    mode text not null,
+    clock_initial integer not null,
+    clock_increment integer not null,
+    rounds integer not null,
+    min_players integer not null,
+    starts_at integer not null,
+    started_at integer,
+    finished_at integer,
+    round integer not null default 0,
+    next_round_at integer,
+    announced integer not null default 0,
+    reminded integer not null default 0,
+    created_at integer not null
+  );
+  create index swiss_status on swiss(status, starts_at);
+  create table swiss_players (
+    swiss_id text not null references swiss(id),
+    user_id text references users(id),
+    ghost text,
+    rating integer not null,
+    withdrawn integer not null default 0,
+    rank integer,
+    joined_at integer not null,
+    primary key (swiss_id, user_id)
+  );
+  create index swiss_players_user on swiss_players(user_id);
+  create table swiss_pairings (
+    id integer primary key,
+    swiss_id text not null references swiss(id),
+    round integer not null,
+    game_id text,
+    white_user text,
+    white_ghost text,
+    black_user text,
+    black_ghost text,
+    status text not null,
+    winner text,
+    white_points integer not null default 0,
+    black_points integer not null default 0,
+    created_at integer not null,
+    ended_at integer
+  );
+  create index swiss_pairings_swiss on swiss_pairings(swiss_id, round);
+  create index swiss_pairings_game on swiss_pairings(game_id);
+  alter table games add column swiss_id text;
+  `,
+  // The account's email: `email` is the address in use (confirmed, or waiting for its first confirmation), `email_key`
+  // its comparison form, set only once confirmed, so one confirmed address belongs to one account. `email_at_signup`
+  // marks accounts that gave one at signup, held to it from the start. The links sent by email are stored only as the
+  // SHA-256 of their token.
+  `
+  alter table users add column email text;
+  alter table users add column email_key text;
+  alter table users add column email_verified_at integer;
+  alter table users add column email_at_signup integer not null default 0;
+  create unique index users_email_key on users(email_key) where email_key is not null;
+  create table email_tokens (
+    hash text primary key,
+    user_id text not null references users(id) on delete cascade,
+    purpose text not null,
+    email text not null,
+    created_at integer not null,
+    expires_at integer not null,
+    used_at integer
+  );
+  create index email_tokens_user on email_tokens(user_id, purpose);
+  `,
+  // When each email went out, of which flow and from which mailbox (the site's own sender), so each mailbox's daily cap
+  // counts across restarts and the moderators see the sends; nothing about whom it went to or what it said. Rows older
+  // than 30 days are deleted.
+  `
+  create table mail_sends (
+    at integer not null,
+    flow text not null,
+    mailbox text not null
+  );
+  create index mail_sends_mailbox on mail_sends(mailbox, at);
+  create index mail_sends_at on mail_sends(at);
+  `,
+  // The networks each account was used from, as an HMAC of the address under a key kept outside the database (an IPv6
+  // address by its /64), never the address. One row per account and network, updated in place; rows not seen for 30
+  // days are deleted.
+  `
+  create table account_networks (
+    user_id text not null references users(id) on delete cascade,
+    hash text not null,
+    first_seen integer not null,
+    last_seen integer not null,
+    signup integer not null default 0,
+    login integer not null default 0,
+    session integer not null default 0,
+    primary key (user_id, hash)
+  ) without rowid;
+  create index account_networks_hash on account_networks(hash, last_seen);
+  create index account_networks_seen on account_networks(last_seen);
+  `,
+  // Fair play signals of rated live games, one row per game and player with an account: the think time of each of their
+  // moves in the play phase (`[ply, ms, time trouble]` as JSON) and, once the game ended, the rhythm measured from it,
+  // and what their page reported during their own turns. The page leaves counted in `games` until now move here, so
+  // every signal follows one retention: deleted 90 days after the game ended. And the tries to load Komugi while the
+  // engines rest for a tournament: the keyed hash of the network (as `account_networks`), a coarse browser family and
+  // the account, if any; deleted after 30 days.
+  `
+  create table game_signals (
+    game_id text not null references games(id) on delete cascade,
+    color text not null,
+    user_id text not null references users(id) on delete cascade,
+    ended_at integer,
+    move_times text not null default '[]',
+    moves integer,
+    measured integer,
+    median_ms integer,
+    variation real,
+    band real,
+    correlation real,
+    regular integer,
+    leaves integer not null default 0,
+    away_ms integer not null default 0,
+    untrusted integer not null default 0,
+    screen_reader integer not null default 0,
+    typed integer not null default 0,
+    primary key (game_id, color)
+  ) without rowid;
+  create index game_signals_user on game_signals(user_id, ended_at);
+  create index game_signals_ended on game_signals(ended_at);
+  insert into game_signals (game_id, color, user_id, ended_at, leaves)
+    select id, 'white', white_user, ended_at, white_blurs from games where rated = 1 and white_user is not null and white_blurs > 0 and status != 'aborted'
+    union all
+    select id, 'black', black_user, ended_at, black_blurs from games where rated = 1 and black_user is not null and black_blurs > 0 and status != 'aborted';
+  alter table games drop column white_blurs;
+  alter table games drop column black_blurs;
+  create table komugi_tries (
+    at integer not null,
+    tournament_kind text not null,
+    tournament_id text not null,
+    network text,
+    browser text,
+    user_id text references users(id) on delete cascade
+  );
+  create index komugi_tries_at on komugi_tries(at);
+  create index komugi_tries_user on komugi_tries(user_id);
+  create index komugi_tries_network on komugi_tries(network);
+  `,
+  // When a puzzle whose first try was lost was solved later, by trying again: it counts as solved for the player's
+  // progress, while the rating, the ranking and the yearly summary still go by the first try alone.
+  `
+  alter table puzzle_attempts add column solved_at integer;
+  `,
+  KEEP_PAST_DAILY_DAYS,
+  // What each player helped build the site with (contributors.ts).
+  `
+  create table contributions (
+    user_id text not null references users(id) on delete cascade,
+    area text not null,
+    at integer not null,
+    primary key (user_id, area)
+  ) without rowid;
   `,
 ];
 

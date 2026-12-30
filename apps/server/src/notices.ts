@@ -33,11 +33,17 @@ export class Notices {
 
   /**
    * Returns false when nothing was added: a player is told only once that someone follows them, so following and
-   * unfollowing over and over cannot be used to pester.
+   * unfollowing over and over cannot be used to pester. The same for a year in review, looked at on every visit.
    */
   add(userId: string, kind: NoticeKind, details: NoticeDetails = {}): boolean {
     const actorId = details.actorId ?? null;
     if (kind === 'follow' && this.#db.prepare(`select 1 from notices where user_id = ? and kind = 'follow' and actor_id = ?`).get(userId, actorId)) {
+      return false;
+    }
+    if (
+      kind === 'wrapped' &&
+      this.#db.prepare(`select 1 from notices where user_id = ? and kind = 'wrapped' and subject = ?`).get(userId, details.subject ?? '')
+    ) {
       return false;
     }
     this.#db

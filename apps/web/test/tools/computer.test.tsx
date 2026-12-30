@@ -108,6 +108,8 @@ describe('a game against the computer', () => {
     await settle();
     expect(find('.ligungi-game-info__status').textContent).toBe('Black wins');
     expect(find('.ligungi-game-info__reason').textContent).toContain('by timeout');
+    // It ended here, so its seal is stamped.
+    expect(find('.ligungi-end-seal.is-stamped').title).toBe('時間切れ (jikangire)');
     expect(findAll('.follow-up button').map((element) => element.textContent)).toEqual(['New game']);
     expect(computer.requests).toEqual([]);
   });

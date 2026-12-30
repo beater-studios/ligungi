@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The mark of a player who helped build the site (players/ContributorMark.tsx), under the name on their profile ===== */
+.ligungi-contributor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.25em 0.8em;
+  border: 1px solid currentColor;
+  border-radius: 1.2em;
+  color: $c-font-dim;
+  font-size: 0.85em;
+  line-height: 1.3;
+  text-align: start;
+
+  &:hover {
+    color: $c-link;
+  }
+}

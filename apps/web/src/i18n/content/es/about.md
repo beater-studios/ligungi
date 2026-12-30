@@ -12,7 +12,7 @@ Todo el código de ligungi está en [GitHub](repo), bajo la licencia [GNU AGPL-3
 
 ## Apoya
 
-ligungi es gratis y lo seguirá siendo, sin anuncios. Si te gusta, puedes ayudar a pagar el servidor y el dominio. ligungi lo hace Beater Studios, así que el apoyo pasa por el [Ko-fi del estudio](support), donde la meta muestra para qué es y cuánto ya está cubierto.
+ligungi es gratis y lo seguirá siendo, sin anuncios. Si te gusta, puedes ayudar a pagar el servidor y el dominio. ligungi lo hace Beater Studios, así que el apoyo pasa por el [Ko-fi del estudio](support), donde la meta muestra para qué es y cuánto ya está cubierto. La [página de costos](/costs) dice cuánto cuesta cada cosa.
 
 ## Créditos
 

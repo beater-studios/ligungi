@@ -10,6 +10,7 @@
   --wrapped-dim: #c3beb6;
   --wrapped-muted: #9b968e;
   --wrapped-gold: #f3cd5b;
+  --wrapped-solved: #7fb4e6;
   --wrapped-win: #7bc96f;
   --wrapped-draw: #c9c4bd;
   --wrapped-loss: #e0685e;
@@ -140,6 +141,12 @@
   }
   &.is-games {
     --wrapped-bg: radial-gradient(circle at 30% 20%, #1d4a3a, #101a17 70%);
+  }
+  &.is-endings {
+    --wrapped-bg: radial-gradient(circle at 50% 30%, #45403a, #141210 72%);
+  }
+  &.is-daily {
+    --wrapped-bg: radial-gradient(circle at 50% 28%, #1f4a72, #0b1622 72%);
   }
   &.is-piece {
     --wrapped-bg: radial-gradient(circle at 70% 25%, #5a3219, #1a120d 70%);
@@ -341,9 +348,10 @@
   .gg-mini-piece {
     position: relative;
     inset: auto;
-    display: block;
     width: 100%;
     height: 100%;
+    // The mini board's own size follows its width; here the piece says how big it is.
+    font-size: calc(var(--size) * 0.57);
   }
 }
 
@@ -987,6 +995,12 @@
   --wrapped-glow: radial-gradient(circle at 50% 30%, #2e2a4f, #12111f 70%);
 }
 
+.ligungi-wrapped.is-endings {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #45403a, #141210 70%);
+}
+.ligungi-wrapped.is-daily {
+  --wrapped-glow: radial-gradient(circle at 50% 30%, #1f4a72, #0b1622 70%);
+}
 .ligungi-wrapped.is-share {
   --wrapped-glow: radial-gradient(circle at 50% 30%, #2c2a6b, #0f0e22 70%);
 }
@@ -1086,7 +1100,105 @@
   }
 }
 
+// The seals of how the games ended, at the size of each place instead of the game card's.
+.ligungi-wrapped__stamp,
+.ligungi-wrapped__seals,
+.ligungi-wrapped__checkmates {
+  .ligungi-end-seal {
+    height: var(--seal);
+    margin: 0;
+  }
+}
+
+.ligungi-wrapped__stamp {
+  --seal: 160px;
+  display: flex;
+  margin: 8px 0 4px;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.ligungi-wrapped__seals {
+  --seal: 60px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  b {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  li > span:last-child {
+    font-size: 12px;
+    color: var(--wrapped-dim);
+  }
+}
+
+.ligungi-wrapped__checkmates {
+  --seal: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 17px;
+  line-height: 1.3;
+  text-align: left;
+
+  .ligungi-wrapped__dim {
+    display: block;
+  }
+}
+
+.ligungi-wrapped__calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 5px;
+
+  span {
+    font-size: 10.5px;
+    color: var(--wrapped-dim);
+  }
+
+  i {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+
+  .is-missed {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .is-solved {
+    background: var(--wrapped-solved);
+  }
+
+  .is-best {
+    background: var(--wrapped-gold);
+  }
+}
+
 .ligungi-wrapped__legend i {
+  &.is-solved {
+    background: var(--wrapped-solved);
+  }
+  &.is-run {
+    background: var(--wrapped-gold);
+  }
   &.is-first {
     background: var(--wrapped-win);
   }
@@ -1291,7 +1403,7 @@
     position: absolute;
     left: 0;
     top: 0;
-    transform: rotate(var(--a)) translateX(114px) rotate(calc(-1 * var(--a)));
+    transform: rotate(var(--a)) translateX(var(--radius, 114px)) rotate(calc(-1 * var(--a)));
   }
 
   > span > span {
@@ -1400,6 +1512,18 @@
     animation: wrapped-pop 0.4s ease-out calc(var(--i) * 15ms + 0.3s) both !important;
   }
 
+  .ligungi-wrapped__stamp .ligungi-end-seal {
+    animation: wrapped-stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.45s both !important;
+  }
+
+  .ligungi-wrapped__seals li {
+    animation: wrapped-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 120ms + 0.9s) both !important;
+  }
+
+  .ligungi-wrapped__calendar i {
+    animation: wrapped-pop 0.3s ease-out calc(var(--i) * 12ms + 0.4s) both !important;
+  }
+
   .ligungi-wrapped__mosaic i {
     animation: wrapped-pop 0.3s ease-out calc(var(--i) * 6ms + 0.2s) both !important;
   }
@@ -1464,6 +1588,13 @@
   from {
     opacity: 0;
     translate: 0 18px;
+  }
+}
+
+@keyframes wrapped-stamp {
+  from {
+    opacity: 0;
+    scale: 1.7;
   }
 }
 
@@ -1570,5 +1701,94 @@
   from {
     opacity: 0;
     transform: scale(0.3);
+  }
+}
+
+// The invitation on the home page, until it is opened: the first screen's look, in both themes. Nothing in it moves.
+.ligungi-wrapped-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  margin-bottom: 1rem;
+  padding: 1.25rem 1.75rem;
+  border-radius: 6px;
+  background: radial-gradient(circle at 78% 40%, #5a3a78, #2b2140 45%, #16131f 85%);
+  color: #eceae6;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+
+  > :not(.ligungi-wrapped__drift) {
+    position: relative;
+  }
+
+  h2 {
+    margin: 0.15rem 0 0.3rem;
+    color: #fff;
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  p {
+    margin: 0;
+    color: #c3beb6;
+  }
+
+  &__hero {
+    --radius: 51px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 132px;
+    height: 132px;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ligungi-wrapped-banner__kicker {
+    color: #f3cd5b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__open {
+    display: inline-block;
+    margin-top: 0.85rem;
+    padding: 0.6em 1.4em;
+    border-radius: 6px;
+    background: #f3cd5b;
+    color: #241c08;
+    font-weight: 700;
+
+    &:hover,
+    &:focus {
+      background: #ffdf7e;
+      color: #241c08;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+  }
+
+  @media (max-width: 500px) {
+    gap: 0.9rem;
+    padding: 1rem;
+
+    h2 {
+      font-size: 1.3rem;
+    }
+
+    &__hero {
+      width: 116px;
+      margin-left: -0.25rem;
+    }
   }
 }

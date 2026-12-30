@@ -70,6 +70,7 @@ export const Header = () => {
               <a href="/?create=friend">{t.nav.playFriend}</a>
               <a href="/computer">{t.nav.playComputer}</a>
               <a href="/arena">{t.nav.arena}</a>
+              <a href="/swiss">{t.nav.swiss}</a>
             </div>
           </section>
           <section>
@@ -100,6 +101,7 @@ export const Header = () => {
               <a href="/ranking">{t.nav.players}</a>
               <a href="/achievements">{t.achievements.title}</a>
               <a href="/events">{t.events.title}</a>
+              <a href="/news">{t.nav.news}</a>
               <a href="/friends">{t.nav.friends}</a>
               <a href={LINKS.discord} target="_blank" rel="noopener noreferrer">
                 {t.nav.discord}

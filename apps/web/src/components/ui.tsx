@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { EMAIL_MAX_LENGTH, isValidEmail, suggestEmail } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
+import { useRef, useState } from 'preact/hooks';
 
 /**
  * Shared form building blocks. Every screen uses these instead of raw markup, so spacing, alignment and states
@@ -13,11 +15,13 @@ interface FieldProps {
   /** Id of the control the label points to. Without it the label is plain text (for option groups). */
   readonly htmlFor?: string;
   readonly help?: ComponentChildren;
+  /** Marks the control in red (lila's `is-invalid`), with the error said under it. */
+  readonly invalid?: boolean;
   readonly children: ComponentChildren;
 }
 
-export const Field = ({ label, htmlFor, help, children }: FieldProps) => (
-  <div class="form-group ligungi-field">
+export const Field = ({ label, htmlFor, help, invalid = false, children }: FieldProps) => (
+  <div class={`form-group ligungi-field${invalid ? ' is-invalid' : ''}`}>
     {label !== undefined &&
       (htmlFor ? (
         <label class="form-label" for={htmlFor}>
@@ -461,4 +465,135 @@ export const SettingRow = ({ title, help, htmlFor, stacked = false, children }: 
     </div>
     <div class="ligungi-setting__control">{children}</div>
   </div>
+);
+
+/** What an EmailField says, in the page's language. */
+export interface EmailFieldTexts {
+  /** The address is not one the server takes: the same text as its `invalidEmail` error. */
+  readonly invalid: string;
+  /** The sentence around the button with the suggested address. */
+  readonly didYouMean: (fix: ComponentChildren) => ComponentChildren;
+  /** The name of that button. */
+  readonly use: (address: string) => string;
+}
+
+/** How long a suggestion is on screen before a submit may go ahead without it. */
+const FIX_READ_MS = 1000;
+
+/** The state of an EmailField, kept by its form: `ready()` in the form's submit says whether to send it. */
+export interface EmailFieldState {
+  readonly value: string;
+  /** The address is checked and found invalid: shown once the player left the field or submitted. */
+  readonly invalid: boolean;
+  /** A fix for a mistyped domain, shown after the player left the field or submitted. */
+  readonly fix: string | null;
+  readonly input: (value: string) => void;
+  readonly leave: () => void;
+  readonly apply: (address: string) => void;
+  readonly reset: () => void;
+  /**
+   * False when the form must not be sent yet: an invalid address (which the server would refuse), or a suggestion the
+   * player has not had time to read, which a second submit then lets through.
+   */
+  readonly ready: () => boolean;
+  readonly ref: { current: HTMLInputElement | null };
+}
+
+export const useEmailField = (): EmailFieldState => {
+  const [value, setValue] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [hint, setHint] = useState(false);
+  const shown = useRef<{ fix: string; at: number } | null>(null);
+  const ref = useRef<HTMLInputElement | null>(null);
+  const address = value.trim();
+  const fix = hint ? suggestEmail(address) : null;
+  const show = () => {
+    const next = suggestEmail(address);
+    if (next && shown.current?.fix !== next) shown.current = { fix: next, at: Date.now() };
+    setHint(true);
+  };
+  return {
+    value,
+    invalid: touched && address !== '' && !isValidEmail(address),
+    fix,
+    input: (next) => {
+      setValue(next);
+      setHint(false);
+    },
+    leave: () => {
+      if (address !== '') setTouched(true);
+      show();
+    },
+    apply: (next) => {
+      setValue(next);
+      setHint(false);
+      ref.current?.focus();
+    },
+    reset: () => {
+      setValue('');
+      setTouched(false);
+      setHint(false);
+      shown.current = null;
+    },
+    ready: () => {
+      setTouched(true);
+      if (!isValidEmail(address)) {
+        ref.current?.focus();
+        return false;
+      }
+      const next = suggestEmail(address);
+      const seen = shown.current;
+      show();
+      return next === null || (seen?.fix === next && Date.now() - seen.at >= FIX_READ_MS);
+    },
+    ref,
+  };
+};
+
+interface EmailFieldProps {
+  readonly id: string;
+  readonly label: ComponentChildren;
+  readonly help?: ComponentChildren;
+  readonly state: EmailFieldState;
+  readonly texts: EmailFieldTexts;
+}
+
+/**
+ * An email address, checked by the server's own rule (`isValidEmail`) once the player leaves it, and with a fix for a
+ * mistyped domain (`gmial.com`) that one click puts in place. The suggestion never stops the form for good.
+ */
+export const EmailField = ({ id, label, help, state, texts }: EmailFieldProps) => (
+  <Field label={label} htmlFor={id} invalid={state.invalid} {...(help !== undefined ? { help } : {})}>
+    <input
+      ref={state.ref}
+      id={id}
+      type="email"
+      class="form-control"
+      autoComplete="email"
+      required
+      maxLength={EMAIL_MAX_LENGTH}
+      spellcheck={false}
+      value={state.value}
+      aria-invalid={state.invalid ? 'true' : undefined}
+      aria-describedby={state.invalid ? `${id}-error` : undefined}
+      onInput={(event) => state.input((event.target as HTMLInputElement).value)}
+      onBlur={state.leave}
+    />
+    <div class="ligungi-email-field" aria-live="polite">
+      {state.invalid && (
+        <p id={`${id}-error`} class="error">
+          {texts.invalid}
+        </p>
+      )}
+      {state.fix && (
+        <p class="ligungi-email-field__fix">
+          {texts.didYouMean(
+            <button type="button" class="ligungi-link-button" aria-label={texts.use(state.fix)} onClick={() => state.apply(state.fix!)}>
+              {state.fix}
+            </button>,
+          )}
+        </p>
+      )}
+    </div>
+  </Field>
 );

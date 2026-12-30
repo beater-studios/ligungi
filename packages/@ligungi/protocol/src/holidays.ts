@@ -32,6 +32,15 @@ export const holidayArena = (startsAt: number): HolidayArena | null => {
   return on(HOLIDAYS.christmasArena) ? 'christmas' : on(HOLIDAYS.newYearArena) ? 'newYear' : null;
 };
 
+/**
+ * Players needed to start a holiday Arena: fewer than a weekly one, so that its gift (3 games in it) stays within reach
+ * in a quiet week. Its trophies still follow `arenaPrizes`, so a champion still needs `ARENA.minPlayers`.
+ */
+export const HOLIDAY_ARENA_MIN_PLAYERS = 2;
+
+/** The players needed to start an Arena that starts at `startsAt`, given the number stored with it. */
+export const arenaMinPlayers = (startsAt: number, stored: number): number => (holidayArena(startsAt) ? Math.min(stored, HOLIDAY_ARENA_MIN_PLAYERS) : stored);
+
 /** The gifts, in the order shown. Each is an achievement, with its title and a part for the emblem. */
 export const HOLIDAY_GIFTS = ['openedGift', 'festiveSpirit', 'snowman', 'christmasArena', 'firstSun', 'fireworks', 'yearOfTheSheep', 'allGifts'] as const;
 export type HolidayGift = (typeof HOLIDAY_GIFTS)[number];

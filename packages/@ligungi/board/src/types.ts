@@ -112,6 +112,8 @@ export interface Config {
    * go through the board, so neither is affected.
    */
   trustedInput: boolean;
+  /** Called for each press `trustedInput` ignored, so the page can count them (the fair play signals of a rated game). */
+  onUntrusted: (() => void) | null;
 }
 
 export interface Api {

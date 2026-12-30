@@ -17,7 +17,7 @@ import {
   type UserProfile,
 } from '@ligungi/protocol';
 import { base32Decode, hotp, TOTP_STEP_MS } from '../src/totp.ts';
-import { Client, makeModerator, signup, startGame, useServer, type TestServer } from './helpers.ts';
+import { Client, makeModerator, signup, startGame, useServer, type TestServer, register } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 let server: TestServer | undefined;
@@ -30,7 +30,7 @@ describe('accounts', () => {
     const me = (await c.request<Me>('GET', '/api/me')).data;
     expect(me.user?.name).toBe('Komugi');
     expect(me.puzzleRating).toEqual({ rating: 1500, provisional: true, games: 0 });
-    expect((await c.request('POST', '/api/signup', { username: 'komugi', password: 'outrasenha', birthDate: '1990-01-01' })).status).toBe(409);
+    expect((await register(c, 'komugi', { password: 'outrasenha', birthDate: '1990-01-01' })).status).toBe(409);
     await c.request('POST', '/api/logout', {});
     expect((await c.request<Me>('GET', '/api/me')).data).toMatchObject({ user: null, puzzleRating: null });
     expect((await c.request('POST', '/api/login', { username: 'komugi', password: 'errada123' })).status).toBe(401);
@@ -43,7 +43,12 @@ describe('accounts', () => {
     const yearsAgo = (years: number, days = 0) =>
       new Date(Date.UTC(today.getUTCFullYear() - years, today.getUTCMonth(), today.getUTCDate() + days)).toISOString().slice(0, 10);
     const attempt = (username: string, birthDate?: unknown) =>
-      client().request<{ code?: string }>('POST', '/api/signup', { username, password: 'segredo123', ...(birthDate === undefined ? {} : { birthDate }) });
+      client().request<{ code?: string }>('POST', '/api/signup', {
+        username,
+        password: 'segredo123',
+        email: `${username}@example.com`,
+        ...(birthDate === undefined ? {} : { birthDate }),
+      });
 
     const young = await attempt('Kalluto', yearsAgo(16, 1));
     expect([young.status, young.data.code]).toEqual([403, 'tooYoungForAccount']);
@@ -105,7 +110,7 @@ describe('account', () => {
     expect(game.players.white).toMatchObject({ name: 'Deleted account', user: null });
     expect(game.players.black.user?.name).toBe('Pouf');
     expect((await client().request('POST', '/api/login', { username: 'pitou', password: 'segredo123' })).status).toBe(401);
-    expect((await client().request('POST', '/api/signup', { username: 'Pitou', password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
+    expect((await register(client(), 'Pitou', { password: 'segredo123', birthDate: '1990-01-01' })).status).toBe(200);
   });
 
   it('keeps a deleted account in the standings of the Arenas it played, and the season as it was', async () => {

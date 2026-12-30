@@ -5,9 +5,31 @@ import { ActivityHubView } from '../../discord/Hub.tsx';
 import { Countdown } from '../../events/EventCard.tsx';
 import { icons } from '../../icons.ts';
 import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
+import { EmailInviteCard } from '../account/EmailGate.tsx';
+import { Signal } from '../../lag/Lag.tsx';
+import { NewsCardView } from '../../news/NewsCard.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
+import { ContributorMark } from '../../players/ContributorMark.tsx';
+import { useT } from '../../i18n/index.ts';
+import { WrappedBanner } from '../../wrapped/WrappedStrip.tsx';
 import { Example, Section } from './parts.tsx';
+
+const EmailStates = () => {
+  const e = useT().email;
+  return (
+    <div class="ligungi-email">
+      <p class="ligungi-email__current">
+        <strong>alice@example.com</strong>
+        <span class="ligungi-email__status is-confirmed">{e.confirmed}</span>
+      </p>
+      <p class="ligungi-email__current">
+        <strong>new@example.com</strong>
+        <span class="ligungi-email__status">{e.unconfirmed}</span>
+      </p>
+    </div>
+  );
+};
 
 export const PageBlocksSection = () => (
   <Section
@@ -22,6 +44,16 @@ export const PageBlocksSection = () => (
         <PlayerTitle look={{ emblem: null, title: 'dragon' }} />
         <Avatar name="Anonymous" look={null} />
         <span>A box on the page background, with the shadow and corners of every card.</span>
+      </div>
+    </Example>
+    <Example label="Contributor mark, on the profile only (players/ContributorMark.tsx)">
+      <ContributorMark areas={['code', 'translations']} />
+    </Example>
+    <Example label="Delay of the connection (lag/Lag.tsx): lila's signal bars, from great to poor and with no connection; LagStatus is the menu's last line and LagPanel the top of /lag">
+      <div class="ligungi-ds__row">
+        {[40, 250, 600, 900, null].map((ping) => (
+          <Signal key={ping} ping={ping} />
+        ))}
       </div>
     </Example>
     <Example label="Countdown to an event (events/EventCard.tsx)">
@@ -324,10 +356,32 @@ export const PageBlocksSection = () => (
         onRace={async () => undefined}
       />
     </Example>
+    <Example label="Invitation to the year in review (home, in January): the player's own, or the community's; a .ligungi-live-strip once opened">
+      <WrappedBanner player={{ name: 'Gon', look: { emblem: null, title: null } }} />
+      <WrappedBanner player={null} />
+    </Example>
+    <Example label="Latest news (home, under the live game): one version at a time, the whole card opens the news page; closed with the X, or by opening that page, until the next news">
+      <div style={{ maxWidth: '20rem' }}>
+        <NewsCardView
+          date="2026-12-29"
+          text={{
+            title: 'Premoves in the draft and defense puzzles',
+            summary: "Line up your moves from the draft on, and practice stopping your opponent's mate.",
+          }}
+          onClose={() => undefined}
+        />
+      </div>
+    </Example>
     <Example label="Invitation to the Discord server (home, under the live game): Discord's color for its button, closed with the X for good in this browser">
       <div style={{ maxWidth: '20rem' }}>
         <DiscordInviteCard onClose={() => undefined} />
       </div>
+    </Example>
+    <Example label="Invitation to add an email (home and account pages, at the top, until the date accounts need one): a strip with its action and Remind me later, which hides it until the browser's next session">
+      <EmailInviteCard added={false} date="01/02/2027" onClose={() => undefined} />
+    </Example>
+    <Example label="An email and its state (Account > Security, and the screen asking to confirm it): the address, then Confirmed with a check mark or Waiting for confirmation, as text in a bordered pill">
+      <EmailStates />
     </Example>
     <Example label="Support card (home, at the end of the first column): from the fifth day a browser visits the site, closed with the X until the next Arena season">
       <div style={{ maxWidth: '20rem' }}>

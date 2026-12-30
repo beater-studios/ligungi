@@ -5,7 +5,7 @@ import { MODES, opposite, parseMove, type Color, type Mode } from '@ligungi/engi
 import { type DailyPuzzle, type GameView, type PuzzleAttemptResult, type PuzzleView } from '@ligungi/protocol';
 import { PUZZLE_THEMES, type PuzzleSource, type PuzzleTheme } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../core/api.ts';
+import { api, ApiError } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
 import { SideBlock, SideCard, SideHead, SideLinks, SideProgress, SideTask } from '../components/SideCard.tsx';
@@ -13,8 +13,11 @@ import { PuzzleVoteButtons } from '../puzzles/PuzzleVoteButtons.tsx';
 import { RankingInvite } from '../puzzles/RankingInvite.tsx';
 import { errorText, playerName, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
+import { addLocalDailyDay, dailyDayOf, utcToday } from '../puzzles/dailyDays.ts';
+import { lastRefusal, sendDailySolved, sendTry, type TryOutcome } from '../puzzles/pendingTries.ts';
 import { readLocalSolved, useSolvedPuzzles } from '../puzzles/puzzleProgress.ts';
-import { puzzleGoal, puzzleTask, usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
+import { puzzleGoal, puzzleTask } from '../puzzles/puzzleGoal.ts';
+import { usePuzzleEntries, usePuzzleSolver, type PuzzleEntry } from '../puzzles/puzzleSolver.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
@@ -74,9 +77,10 @@ const SourceGame = ({ source }: { source: PuzzleSource }) => {
 };
 
 /**
- * Puzzles: mates (every move attacking the Marshal, as in tsume) and material wins, with a rating. The first try at a
- * puzzle counts: solved without a wrong move or a look at the solution wins, anything else loses. Mates accept any
- * other mating move, checked in the mate worker; material puzzles take only the stored line.
+ * Puzzles: mates (won by force in a number of moves), material wins and defenses against a mate, with a rating. The first
+ * try at a puzzle counts: solved without a wrong move or a look at the solution wins, anything else loses. Mates accept
+ * any other move that wins by force as fast, and defenses any move that stops the mate; material puzzles take only the
+ * stored line.
  */
 export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolean }) => {
   const t = useT();
@@ -86,23 +90,37 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const entries = usePuzzleEntries()?.list ?? null;
   const [dailyPuzzle, setDailyPuzzle] = useState<DailyPuzzle | null>(null);
   const [view, setView] = useState<PuzzleView | null>(null);
-  const [none, setNone] = useState(false);
+  /** Why there is no puzzle to show: every one is solved, or the request failed. */
+  const [problem, setProblem] = useState<'allSolved' | { readonly text: string } | null>(null);
+  const [asked, setAsked] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [result, setResult] = useState<PuzzleAttemptResult | null>(null);
   const [flipped, setFlipped] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reported = useRef(false);
+  const refusal = useStore(lastRefusal);
+  /** The refusals already known when the try in progress began: they are not about it. */
+  const [oldRefusals, setOldRefusals] = useState(0);
+  /** What the try in progress already sent: after a loss only the win that solves the puzzle follows, after a win nothing. */
+  const sent = useRef<'nothing' | 'loss' | 'win'>('nothing');
+  /** The account the lost try went to: it can still be loading when the wrong move is made. */
+  const lossAccount = useRef<string | null>(null);
+  /** Counts the tries begun, so an answer that comes late is not shown on another try or another puzzle. */
+  const tryNumber = useRef(0);
+  /** The puzzle whose solution was shown: solving it again afterwards does not make it solved. */
+  const peeked = useRef<string | null>(null);
   const solver = usePuzzleSolver({
     onCorrect: (finished, moves) => {
       if (!finished) return setMessage(t.puzzles.correct);
       setMessage(failed ? t.puzzles.solvedAfterFail : t.puzzles.solved);
       playSound('victory');
       report(moves);
+      if (peeked.current !== current?.puzzle.id) solvedDaily(moves);
     },
-    onWrong: (notCheck) => {
-      setMessage(notCheck ? t.puzzles.notCheck : t.puzzles.wrong);
+    onWrong: () => {
+      const kind = current?.info.kind;
+      setMessage(kind === 'mate' ? t.puzzles.wrongMate : kind === 'defense' ? t.puzzles.wrongDefense : t.puzzles.wrong);
       setFailed(true);
       playSound('error');
       report(null);
@@ -119,16 +137,19 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     [],
   );
 
+  const refuse = (error: unknown) => {
+    if (error instanceof ApiError && error.code === 'noPuzzleLeft') return setProblem('allSolved');
+    setProblem({ text: error instanceof ApiError ? error.message : t.connection.pageText });
+  };
+
   useEffect(() => {
-    if (daily)
-      api
-        .get<DailyPuzzle>('/api/puzzles/daily')
-        .then(setDailyPuzzle)
-        .catch(() => setNone(true));
-  }, [daily]);
+    if (!daily) return;
+    setProblem(null);
+    api.get<DailyPuzzle>('/api/puzzles/daily').then(setDailyPuzzle).catch(refuse);
+  }, [daily, asked]);
 
   const known = useMemo(() => (entries ? new Set(entries.map((entry) => entry.puzzle.id)) : null), [entries]);
-  const { solved, markSolved } = useSolvedPuzzles(known);
+  const { solved, markSolved, unsent } = useSolvedPuzzles(known);
   const currentId = daily ? (dailyPuzzle?.id ?? null) : (id ?? null);
   const current = entries?.find((entry) => entry.puzzle.id === currentId) ?? null;
   const filtered = useMemo(
@@ -148,27 +169,30 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   // On /puzzles, ask for a puzzle near the player's rating and put it in the address, so it can be shared.
   useEffect(() => {
     if (daily || id || !loaded || !entries) return;
-    setNone(false);
+    setProblem(null);
     const params = new URLSearchParams(filterQuery(filter).slice(1));
     if (!user) params.set('exclude', readLocalSolved().join(','));
     api
       .get<{ id: string }>(`/api/puzzles/next?${params.toString()}`)
       .then((next) => navigate(`/puzzles/${next.id}${filterQuery(filter)}`, true))
-      .catch(() => setNone(true));
-  }, [daily, id, loaded, user?.id, entries !== null, search]);
+      .catch(refuse);
+  }, [daily, id, loaded, user?.id, entries !== null, search, asked]);
 
   const begin = (entry: PuzzleEntry) => {
     if (timer.current) clearTimeout(timer.current);
-    reported.current = false;
+    sent.current = 'nothing';
+    lossAccount.current = null;
+    const number = ++tryNumber.current;
     solver.begin(entry);
     setMessage(null);
     setRevealed(false);
     setFailed(false);
     setResult(null);
+    setOldRefusals(lastRefusal.get()?.count ?? 0);
     setView(null);
     api
       .get<PuzzleView>(`/api/puzzles/${entry.puzzle.id}`)
-      .then(setView)
+      .then((next) => number === tryNumber.current && setView(next))
       .catch(() => {});
   };
   useEffect(() => {
@@ -176,43 +200,99 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   }, [current?.puzzle.id]);
 
   /**
-   * The first try: won, with the moves that solved it, or lost (`null`). Signed in, it goes to the rating, once the server
-   * has checked the moves; without an account, to the browser.
+   * A try: won, with the moves that solved it, or lost (`null`). Signed in, the first thing sent goes to the rating, once
+   * the server has checked the moves, and its answer is the result shown; a win after a wrong move of the same try is
+   * sent too, which keeps the puzzle as solved. Without an account, the browser keeps it. Everything goes through the
+   * queue of `pendingTries.ts`, in the order it happened, and waits there when it cannot be sent.
    */
   const report = (moves: readonly string[] | null) => {
-    if (reported.current || !current) return;
-    reported.current = true;
-    if (moves) markSolved(current.puzzle.id);
-    if (user) {
-      const puzzleId = current.puzzle.id;
+    if (!current || sent.current === 'win' || (!moves && sent.current === 'loss')) return;
+    const puzzleId = current.puzzle.id;
+    if (moves && peeked.current === puzzleId) return;
+    const lostBefore = sent.current === 'loss';
+    sent.current = moves ? 'win' : 'loss';
+    if (moves) markSolved(puzzleId);
+    if (!user) return;
+    const number = tryNumber.current;
+    const showAnswer = (outcome: TryOutcome) => {
+      if (number !== tryNumber.current || outcome.status !== 'sent' || !outcome.answer) return;
+      setResult(outcome.answer);
+      // The try moved the puzzle's rating and count too.
       api
-        .post<PuzzleAttemptResult>(`/api/puzzles/${puzzleId}/attempt`, moves ? { win: true, moves } : { win: false })
-        .then((answer) => {
-          setResult(answer);
-          // The try moved the puzzle's rating and count too.
-          return api.get<PuzzleView>(`/api/puzzles/${puzzleId}`).then(setView);
-        })
+        .get<PuzzleView>(`/api/puzzles/${puzzleId}`)
+        .then((next) => number === tryNumber.current && setView(next))
         .catch(() => {});
+    };
+    if (!moves || (lostBefore && lossAccount.current !== user.id)) {
+      lossAccount.current = user.id;
+      void sendTry(user.id, puzzleId, null).then(showAnswer);
+    }
+    if (!moves) return;
+    const win = sendTry(user.id, puzzleId, moves);
+    if (!lostBefore) void win.then(showAnswer);
+  };
+
+  /**
+   * Today's puzzle of the day counts for the streak however many tries it took; a look at the solution does not. Opened
+   * by its own address too: the server keeps the day of an account with the win itself, and a guest's browser needs to
+   * know which day the puzzle is of, which may still be on its way.
+   */
+  const solvedDaily = (moves: readonly string[]) => {
+    if (!current) return;
+    const { id: puzzleId } = current.puzzle;
+    const today = utcToday();
+    if (daily) {
+      if (dailyPuzzle?.id !== puzzleId || dailyPuzzle.day !== today) return;
+      if (user) void sendDailySolved(user.id, puzzleId, moves, today);
+      else addLocalDailyDay(today);
+    } else if (!user) {
+      void (view ? Promise.resolve(view.daily) : dailyDayOf(puzzleId)).then((day) => {
+        if (day === today) addLocalDailyDay(today);
+      });
     }
   };
 
   if (!entries || !current) {
-    const notFound = (entries && id && !current) || none;
+    const missing = Boolean(entries && id);
+    const shown = missing ? null : problem;
+    const isFiltered = filter.theme !== null || filter.mode !== null;
     return (
       <main class="ligungi-page ligungi-drill-loading">
         <h1>{daily ? t.puzzles.daily : t.puzzles.title}</h1>
         <p>{t.puzzles.intro}</p>
-        <p class="ligungi-notice">{notFound ? (none && !id ? errorText(t, 'noPuzzleLeft') : t.puzzles.notFound) : t.common.loading}</p>
-        {none && !id && (
-          <a class="button button-empty" href="/puzzles">
-            {t.puzzles.clearFilters}
-          </a>
+        <p class="ligungi-notice">
+          {missing
+            ? t.puzzles.notFound
+            : shown === null
+              ? t.common.loading
+              : shown !== 'allSolved'
+                ? shown.text
+                : isFiltered
+                  ? errorText(t, 'noPuzzleLeft')
+                  : t.puzzles.allSolved}
+        </p>
+        {shown === 'allSolved' &&
+          (isFiltered ? (
+            <a class="button button-empty" href="/puzzles">
+              {t.puzzles.clearFilters}
+            </a>
+          ) : (
+            <a class="button button-empty" href="/streak">
+              {t.puzzleRuns.streak}
+            </a>
+          ))}
+        {shown !== null && shown !== 'allSolved' && (
+          <button type="button" class="button button-empty" onClick={() => setAsked((n) => n + 1)}>
+            {t.connection.retry}
+          </button>
         )}
       </main>
     );
   }
 
   const { puzzle, info, start } = current;
+  const refused =
+    refusal && refusal.count > oldRefusals && refusal.entry.puzzle === puzzle.id && refusal.entry.user === user?.id ? refusal.error.message : null;
   const solverColor: Color = info.color;
   const { replay } = local;
   const position = local.position;
@@ -222,6 +302,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     if (timer.current) clearTimeout(timer.current);
     solver.stop();
     report(null);
+    peeked.current = puzzle.id;
     setFailed(true);
     local.reset(
       start,
@@ -253,7 +334,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       ply={local.ply}
       onPly={local.setPly}
       onFlip={() => setFlipped((f) => !f)}
-      analysisHref={`/analysis?fen=${encodeURIComponent(puzzle.fen)}&evaluation=off`}
+      {...(finished ? { analysisHref: `/analysis?fen=${encodeURIComponent(puzzle.fen)}&evaluation=off` } : {})}
       myTurn={yourTurn}
       status={message ?? task}
       gameKey={puzzle.id}
@@ -283,7 +364,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
             title={puzzleGoal(t, info)}
             {...(finished && view
               ? { detail: `${t.puzzles.details(puzzle.id, view.rating, view.plays)} · ${info.themes.map((theme) => t.puzzles.themes[theme]).join(', ')}` }
-              : {})}
+              : { detail: t.puzzles.code(puzzle.id) })}
           >
             {solved?.has(puzzle.id) && (
               <p>
@@ -303,6 +384,17 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
               ) : (
                 <p class="ligungi-drill__intro">{result.timed ? t.puzzles.alreadyTried : t.puzzles.untimed}</p>
               ))}
+            {refused ? (
+              <p class="ligungi-puzzle__change is-down" role="status">
+                {refused}
+              </p>
+            ) : (
+              unsent.some((entry) => entry.puzzle === puzzle.id) && (
+                <p class="ligungi-drill__intro" role="status">
+                  {t.puzzles.unsent}
+                </p>
+              )
+            )}
             {finished && result && result.invite !== null && <RankingInvite place={result.invite} />}
             {finished && puzzle.source && <SourceGame source={puzzle.source} />}
             {finished && user && view?.id === puzzle.id && view.attempt && <PuzzleVoteButtons key={puzzle.id} id={puzzle.id} saved={view.vote} />}

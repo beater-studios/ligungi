@@ -59,6 +59,8 @@ export interface LobbyOptions {
   readonly seekStore?: SeekStore;
   /** A player kept out of rated games for a while (a no-show in a rated scheduled game). */
   readonly ratedBlocked?: (userId: string) => boolean;
+  /** An account kept out of new games until it confirms its email: its seeks are not paired and its challenges not accepted. */
+  readonly sidelined?: (userId: string) => boolean;
   /** A seek became a game: someone accepted it, or a matching seek paired with it. */
   readonly onSeekStarted?: (seekId: string, gameId: string) => void;
 }
@@ -99,6 +101,10 @@ export class Lobby {
     this.#options.onChallengeChange(challenge);
   }
 
+  #sidelined(player: Player): boolean {
+    return player.userId !== null && (this.#options.sidelined?.(player.userId) ?? false);
+  }
+
   #ratedBlocked(player: Player, settings: GameSettings): boolean {
     return settings.rated && player.userId !== null && (this.#options.ratedBlocked?.(player.userId) ?? false);
   }
@@ -130,7 +136,7 @@ export class Lobby {
     if (this.#ratedBlocked(owner, settings)) return 'ratedBlocked';
     this.sweep();
     const match = [...this.#seeks.values()].find(
-      (seek) => !samePerson(seek.owner, owner) && !this.#apart(seek.owner, owner) && compatible(seek.settings, settings),
+      (seek) => !samePerson(seek.owner, owner) && !this.#apart(seek.owner, owner) && !this.#sidelined(seek.owner) && compatible(seek.settings, settings),
     );
     if (match) {
       this.#dropSeek(match);
@@ -156,7 +162,7 @@ export class Lobby {
 
   acceptSeek(id: string, player: Player): { gameId: string } | ErrorCode {
     const seek = this.#seeks.get(id);
-    if (!seek) return 'seekUnavailable';
+    if (!seek || this.#sidelined(seek.owner)) return 'seekUnavailable';
     if (samePerson(seek.owner, player)) return 'ownSeek';
     if (this.#apart(seek.owner, player)) return 'blockedPlayer';
     if (seek.settings.daysPerMove && !player.userId) return 'correspondenceNeedsAccount';
@@ -252,7 +258,7 @@ export class Lobby {
 
   seekViews(viewer: Player): SeekView[] {
     return [...this.#seeks.values()]
-      .filter((seek) => !this.#apart(seek.owner, viewer))
+      .filter((seek) => !this.#apart(seek.owner, viewer) && (samePerson(seek.owner, viewer) || !this.#sidelined(seek.owner)))
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((seek) => ({
         id: seek.id,
@@ -295,7 +301,7 @@ export class Lobby {
   acceptChallenge(id: string, player: Player): { gameId: string } | ErrorCode {
     this.sweep();
     const challenge = this.#challenges.get(id);
-    if (!challenge || challenge.status !== 'open') return 'challengeUnavailable';
+    if (!challenge || challenge.status !== 'open' || this.#sidelined(challenge.owner)) return 'challengeUnavailable';
     if (samePerson(challenge.owner, player)) return 'ownChallenge';
     if (challenge.destination && challenge.destination.id !== player.userId) return 'notYourChallenge';
     if (this.#apart(challenge.owner, player)) return 'blockedPlayer';

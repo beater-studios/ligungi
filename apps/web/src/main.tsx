@@ -14,8 +14,10 @@ import { watchIncoming } from './game/challenges.ts';
 import { watchConnection } from './core/connection.ts';
 import { inActivity, startActivity } from './discord/activity.ts';
 import { startHolidays } from './holiday/holiday.ts';
-import { loadPages } from './i18n/content/index.ts';
+import { loadPages, opensLongPage } from './i18n/content/index.ts';
 import { loadLanguage } from './i18n/index.ts';
+import { LATEST, loadNews, newsSeen, RELEASES } from './news/news.ts';
+import { NEWS_SHOWN } from './news/NewsList.tsx';
 import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
 import { watchPush } from './push.ts';
 import { recordVisit } from './pages/home/SupportCard.tsx';
@@ -27,8 +29,12 @@ const root = document.getElementById('app')!;
 const lang = resolveLang(prefs.get().lang);
 // Opened without a connection (a page the service worker kept), the session is read again once the connection is back.
 watchConnection(window, () => {
-  socket.connect();
+  socket.probe();
   void loadSession().catch(() => undefined);
+});
+// A phone cuts the connections of a page left for another app, and may only find out minutes after coming back.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') socket.probe();
 });
 if (inActivity) document.body.classList.add('ligungi-discord');
 else recordVisit();
@@ -39,7 +45,10 @@ if (import.meta.env.PROD && !inActivity) {
   prefs.subscribe(() => rememberOfflineLang(resolveLang(prefs.get().lang)));
 }
 // The long pages are loaded when first shown; the ones opened directly are waited for, like the language.
-const longPage = /^\/(about|faq|contact|sites|terms|privacy|learn)$/.test(window.location.pathname);
+const longPage = opensLongPage(window.location.pathname);
+// The news page's texts too, and the home page's card, so nothing under it moves when it shows.
+const { pathname } = window.location;
+const news = pathname === '/news' ? RELEASES.slice(0, NEWS_SHOWN) : pathname === '/' && !newsSeen() ? [LATEST] : null;
 
 // Without the server (offline) the page still opens, as signed out: the computer, the lessons and the analysis board
 // need no account, and lesson stars go to the browser until the account is back.
@@ -54,6 +63,7 @@ Promise.all([
   opening.then((me) => startHolidays(me?.holidays ?? true)),
   loadLanguage(lang),
   longPage ? loadPages(lang) : undefined,
+  news ? loadNews(lang, news) : undefined,
 ])
   .catch(() => undefined)
   .finally(() => {

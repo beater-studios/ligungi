@@ -5,7 +5,7 @@ import { LESSON_STAGE_IDS, PRACTICE_POSITIONS } from '@ligungi/content';
 
 /**
  * Every screen of the site, as checked for accessibility: by axe in jsdom (test/a11y.test.tsx) and in a real browser
- * (scripts/a11y/browser.ts). `abcd1234` stands for a game, an Arena or a scheduled game and `someone` for a player; the browser check puts
+ * (scripts/a11y/browser.ts). `abcd1234` stands for a game, an Arena, a Swiss or a scheduled game and `someone` for a player; the browser check puts
  * real ones in their place.
  */
 export const PATHS: readonly string[] = [
@@ -38,9 +38,15 @@ export const PATHS: readonly string[] = [
   '/account',
   '/login',
   '/signup',
+  '/account/forgot',
+  '/account/reset',
+  '/account/verify',
   '/about',
+  '/news',
   '/faq',
   '/contact',
+  '/costs',
+  '/lag',
   '/sites',
   '/mentions',
   '/press',
@@ -53,6 +59,8 @@ export const PATHS: readonly string[] = [
   '/arena/overlay',
   '/arena/season',
   '/arena/season/S0',
+  '/swiss',
+  '/swiss/abcd1234',
   '/scheduled/abcd1234',
   '/abcd1234',
   '/@/someone',

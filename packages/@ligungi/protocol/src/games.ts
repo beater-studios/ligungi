@@ -72,12 +72,14 @@ export interface GameView {
   /** Whether the viewer may give the opponent extra time now (a game with a clock, in progress). */
   readonly canGiveTime: boolean;
   /**
-   * Correspondence draft: the viewer's own queued placements (machine notation), played one per turn by the server.
-   * Empty for everyone else: the queue is the player's plan, never shown to the opponent.
+   * The viewer's own queued moves (machine notation), played one per turn by the server: placements during the draft,
+   * premoves after it. Empty for everyone else: the queue is the player's plan, never shown to the opponent.
    */
   readonly draftQueue: readonly string[];
   /** The Arena this game was paired in, if any. */
   readonly arena: string | null;
+  /** The Swiss tournament this game was paired in, if any. */
+  readonly swiss: string | null;
   /** Arena games: who went berserk (half the clock, no increment). */
   readonly berserk: Readonly<Record<Color, boolean>>;
   /** Whether the viewer may go berserk now (an Arena game, before their first move). */
@@ -174,3 +176,13 @@ export interface Crosstable {
 
 /** How many of the latest games between two players a crosstable lists. */
 export const CROSSTABLE_RECENT = 10;
+
+/**
+ * What is left of a queue of moves once its player has played `played` since it was made: each of those moves takes the
+ * next queued one off when it is the same, so a queue changed just as its first placement was played stays right.
+ */
+export const queueLeft = (queue: readonly string[], played: readonly string[]): readonly string[] => {
+  let next = 0;
+  for (const move of played) if (queue[next] === move) next++;
+  return queue.slice(next);
+};

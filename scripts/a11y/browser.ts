@@ -13,7 +13,7 @@
 // - Form fields (1.4.11): the boundary of each text field and select at 3:1 against what is behind it.
 // - Dialogs (2.4.3): the create game dialog keeps Tab inside and gives the focus back when it closes.
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -216,11 +216,23 @@ if (!existsSync(join(DIST, 'index.html'))) throw new Error('No build in apps/web
 const data = mkdtempSync(join(tmpdir(), 'ligungi-a11y-data-'));
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
+const env = { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data, 'ligungi.db'), STATIC_DIR: DIST };
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'apps/server/src/main.ts'], {
   cwd: ROOT,
-  env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data, 'ligungi.db'), STATIC_DIR: DIST },
-  stdio: ['ignore', 'ignore', 'inherit'],
+  env,
+  stdio: ['ignore', 'pipe', 'inherit'],
 });
+// Without an SMTP server the server prints each email, with its link, which the players below open to confirm theirs.
+let printed = '';
+server.stdout!.on('data', (chunk: Buffer) => (printed += chunk.toString('utf8')));
+const confirmLink = async (address: string): Promise<string> => {
+  for (let tries = 0; tries < 50; tries++) {
+    const token = [...printed.matchAll(/\[mail\] to (\S+):[^\n]*\n[\s\S]*?token=([\w-]+)/g)].findLast((match) => match[1] === address)?.[2];
+    if (token) return token;
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error(`No confirmation email for ${address}`);
+};
 const browser = await launch();
 try {
   for (let tries = 0; ; tries++) {
@@ -240,9 +252,27 @@ try {
   for (const name of [ally, bert]) {
     const page = await browser.page();
     await page.goto(`${base}/`);
-    json(await api(page, 'POST', '/api/signup', { username: name, password: 'correct horse battery', birthDate: '1990-01-01' }), 'signup');
+    // The server checks that the domain receives mail (example.com says it does not), and sends nothing here: it only
+    // prints the emails.
+    const email = `${name}@ligungi.org`;
+    json(await api(page, 'POST', '/api/signup', { username: name, password: 'correct horse battery', birthDate: '1990-01-01', email }), 'signup');
+    json(await api(page, 'POST', '/api/account/email/verify', { token: await confirmLink(email) }), 'confirm email');
     players.push(page);
   }
+  // The contributor mark, which only the server command gives.
+  execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'apps/server/src/cli.ts', 'contributor', 'add', ally, 'code'], { cwd: ROOT, env });
+  // A third player who has not confirmed the email yet, for the screen that asks to.
+  const waiting = { page: await browser.page() };
+  await waiting.page.goto(`${base}/`);
+  json(
+    await api(waiting.page, 'POST', '/api/signup', {
+      username: `cleo${suffix}`,
+      password: 'correct horse battery',
+      birthDate: '1990-01-01',
+      email: `cleo${suffix}@ligungi.org`,
+    }),
+    'signup',
+  );
   const [first, second] = players as [Page, Page];
   const settings = { mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 }, daysPerMove: null, color: 'white', freeDraft: false };
   const { seekId } = json<{ seekId: string }>(await api(first, 'POST', '/api/seeks', settings), 'seek');
@@ -252,6 +282,7 @@ try {
   const challenge = json<{ id: string }>(await api(first, 'POST', '/api/challenges', { ...settings, mode: 'beginner', timeControl: null }), 'challenge');
   await api(first, 'POST', `/api/users/${bert}/follow`);
   const arena = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/arena'), 'arena').current;
+  const swiss = json<{ current: { id: string } | null }>(await api(first, 'GET', '/api/swiss'), 'swiss').current;
   const scheduled = json<{ id: string }>(await api(first, 'POST', '/api/scheduled', { ...settings, startsAt: Date.now() + 2 * 3_600_000 }), 'scheduled');
 
   const real = (path: string) =>
@@ -263,9 +294,13 @@ try {
           ? arena
             ? `/arena/${arena.id}`
             : null
-          : path === '/scheduled/abcd1234'
-            ? `/scheduled/${scheduled.id}`
-            : path;
+          : path === '/swiss/abcd1234'
+            ? swiss
+              ? `/swiss/${swiss.id}`
+              : null
+            : path === '/scheduled/abcd1234'
+              ? `/scheduled/${scheduled.id}`
+              : path;
   const visitor = { page: await browser.page() };
   await visitor.page.goto(`${base}/`);
   const player = { page: first };
@@ -290,6 +325,8 @@ try {
     for (const path of PATHS.filter(only).map(real)) if (path) await checkPage(visitor, browser, base, path, theme, 'visitor');
     await setTheme(player.page, theme);
     for (const path of signedIn) if (only(path)) await checkPage(player, browser, base, path, theme, ally);
+    await setTheme(waiting.page, theme);
+    for (const path of ['/', '/account/data']) if (only(path)) await checkPage(waiting, browser, base, path, theme, `cleo${suffix}`);
   }
   await checkDialog(player.page, base);
 } finally {

@@ -851,17 +851,12 @@
   z-index: 15;
   min-width: 10rem;
   padding: 0.4rem 0.5rem;
-  margin: 0 0.3rem;
   background: var(--gg-panel);
   color: var(--gg-panel-ink);
   border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   font-size: 0.85rem;
   pointer-events: none;
-}
-
-.gg-inspector.gg-left {
-  transform: translateX(-100%);
 }
 
 .gg-inspector-title {
@@ -909,6 +904,11 @@
 
 .gg-sq.gg-premove {
   background: var(--gg-premove);
+}
+
+/* The piece of a queued drop, not placed yet. */
+.gg-queued .gg-piece.gg-top {
+  opacity: 0.55;
 }
 
 .gg-sq.gg-dest.gg-pre::after {

@@ -4,28 +4,36 @@
 // Komugi's review of a whole game: what it thinks of every position, and the moves of the play phase that cost the
 // player who made them a clear part of their expected score. Pure: the search is done elsewhere.
 //
-// A move is judged inside one search, the one of the position it was played from: the value of that position against
-// the value the search gave the move played. Two searches of the positions before and after it disagree too often in
-// exchanges: right after a capture, before the recapture, the position looks won for the side that captured.
+// Every position gets one search of the same size, and its value is that of the move Komugi chooses there (not the
+// mean over every move the search tried, which the moves it rejects drag down). These values draw the chart, and find
+// the moves that look costly: the value of the position before the move minus that of the one after it, both from the
+// mover's side.
+//
+// That difference flatters nobody evenly: each search picks the move that looks best to it, so it is a little too
+// hopeful for its own side to move, and before minus after adds both hopes up. A move that looks costly is therefore
+// judged again, by two positions of the same kind: the one after Komugi's move and the one after the move played, each
+// with a search of its own. A move Komugi would have played costs nothing.
 //
 // Komugi plays at once, without searching, when it has a single move or a mate it can see. Its value there is only its
 // network's first guess, so the review settles such a position itself: a forced move is worth the position after it,
-// and a mate the site proves is won for the side to move.
+// and a mate the site proves is won for the side to move. A guess that could not be settled marks nothing.
 
-import type { Color, Outcome, Position } from '@ligungi/engine';
+import { Game, moveToString, type Color, type Move, type Outcome, type Position } from '@ligungi/engine';
 import { whiteScore, type Chances } from './analyst.ts';
 import { komugiCanStart } from './bridge.ts';
 
-/** The first pass: enough for the chart, not to blame a move on its own. */
-export const QUICK_PLAYOUTS = 100;
-/** The second pass, around the moves the first one finds suspect. */
-export const CLOSE_PLAYOUTS = 800;
-/** A drop this large after the first pass sends the move to the second. */
-export const SUSPECT = 0.04;
-/** The search must have looked at the move played this many times for its value to stand; else the position after it is searched. */
-export const MIN_VISITS = 10;
-/** How many times the second pass goes over the moves that became suspect on the way, at most. */
-const CLOSE_ROUNDS = 3;
+/** The search of each position of the play phase, where moves are judged. */
+export const REVIEW_PLAYOUTS = 400;
+/** The draft is never judged: its searches only draw the chart. */
+export const DRAFT_PLAYOUTS = 100;
+
+/**
+ * Komugi's network learned from its own games, whose results follow its values more closely than people's do: its
+ * expected score is softened by this temperature (a logistic of the score's logit divided by it). Fitted in December
+ * 2026 on 490 positions of 103 rated games of the site against their results: 2.2, or 1.7 without the games lost on
+ * time; 1 would leave the score as it is.
+ */
+export const TEMPERATURE = 2;
 
 export const MARKS = ['inaccuracy', 'mistake', 'blunder'] as const;
 export type Mark = (typeof MARKS)[number];
@@ -36,36 +44,57 @@ export const MARK_FROM: Readonly<Record<Mark, number>> = { inaccuracy: 0.05, mis
 /** How a mark is written after the move, as in chess. */
 export const MARK_SYMBOL: Readonly<Record<Mark, string>> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
-/** A position Komugi did not search, settled by the review: a single legal move, or a mate for the side to move. */
-export type Settled = 'forced' | 'mate';
+/**
+ * A position Komugi did not search, settled by the review: a single legal move, a mate for the side to move, or, after
+ * a move of Komugi's, a game that is over.
+ */
+export type Settled = 'forced' | 'mate' | 'over';
 
-/** What Komugi thinks of one position: White's chances, how many simulations say so, and the move played from it. */
-export interface ReviewPoint {
+/** What Komugi thinks of one position: White's chances (the value of the move it chooses) and how many simulations say so. */
+export interface Judged {
   readonly chances: Chances;
   readonly playouts: number;
-  /** The move played from here, as the same search saw it; `null` when it did not look at it (or there is none). */
-  readonly played?: { readonly chances: Chances; readonly visits: number } | null;
   /** Set when the review settled the position instead (see the top of this file); a forced one's chances are not used. */
   readonly settled?: Settled;
 }
 
+/** A position of the game, judged. */
+export interface ReviewPoint extends Judged {
+  /** The move Komugi chooses there, in machine notation. */
+  readonly best?: string;
+  /** The position that move leads to, judged only when the move played instead looked costly. */
+  readonly alternative?: Judged;
+}
+
+/** How many simulations the review gives a position. */
+export const reviewPlayouts = (position: Position): number => (position.phase === 'play' ? REVIEW_PLAYOUTS : DRAFT_PLAYOUTS);
+
 /** Whether a position got a search of `playouts`, or needs none: the engine stops a simulation or so short of its ceiling. */
-export const searched = (point: ReviewPoint | null | undefined, playouts: number): boolean =>
+export const searched = (point: Judged | null | undefined, playouts: number): boolean =>
   point?.settled !== undefined || (point?.playouts ?? 0) >= playouts * 0.95;
 
 /** Whether Komugi answered without searching, which leaves the position for the review to settle. */
-export const endedEarly = (point: ReviewPoint, playouts: number): boolean => point.playouts < playouts / 2;
+export const endedEarly = (point: Judged, playouts: number): boolean => point.playouts < playouts / 2;
 
 /** The chances of a position won for `side`. */
 export const wonFor = (side: Color): Chances => (side === 'white' ? { white: 1, draw: 0, black: 0 } : { white: 0, draw: 0, black: 1 });
 
+/** The chances of a game that is over. */
+export const resultOf = ({ winner }: Outcome): Chances => (winner === null ? { white: 0, draw: 1, black: 0 } : wonFor(winner));
+
 /** One point per position, from the start to the end of the game; `null` where Komugi was not asked. */
 export type ReviewPoints = readonly (ReviewPoint | null)[];
 
-/** White's expected score in each position: the result in the last one when the game is over. */
-export const reviewScores = (points: ReviewPoints, outcome: Outcome | null): readonly (number | null)[] => {
+/** White's expected score as the review counts it: Komugi's, softened by `TEMPERATURE`. A sure result stays sure. */
+export const calibratedScore = (score: number, temperature = TEMPERATURE): number => {
+  if (temperature === 1 || score <= 0 || score >= 1) return score;
+  return 1 / (1 + ((1 - score) / score) ** (1 / temperature));
+};
+
+/** White's expected score in each position, as Komugi says it: the result in the last one when the game is over. */
+const komugiScores = (points: ReviewPoints, outcome: Outcome | null): readonly (number | null)[] => {
   const scores = points.map((point, index) => {
-    if (outcome && index === points.length - 1) return outcome.winner === null ? 0.5 : outcome.winner === 'white' ? 1 : 0;
+    if (outcome && index === points.length - 1) return whiteScore(resultOf(outcome));
     return point ? whiteScore(point.chances) : null;
   });
   // A forced move changes nothing: the position is worth the one after it.
@@ -73,83 +102,122 @@ export const reviewScores = (points: ReviewPoints, outcome: Outcome | null): rea
   return scores;
 };
 
+/** White's expected score in each position, as the review counts it. */
+export const reviewScores = (points: ReviewPoints, outcome: Outcome | null): readonly (number | null)[] =>
+  komugiScores(points, outcome).map((score) => (score === null ? null : calibratedScore(score)));
+
 /** The positions Komugi judges: those it can play from, except the last one of a game that is over. */
 export const reviewable = (positions: readonly Position[], over: boolean): readonly boolean[] =>
   positions.map((position, index) => !(over && index === positions.length - 1) && komugiCanStart(position));
 
-interface Loss {
-  readonly loss: number;
-  /** The positions whose searches the loss rests on. */
-  readonly uses: readonly number[];
-}
-
-/** How much the move from position `index` cost the player who made it, from 0 to 1; `null` when it is not judged. */
-const lossAt = (positions: readonly Position[], points: ReviewPoints, scores: readonly (number | null)[], index: number): Loss | null => {
-  const position = positions[index]!;
-  const point = points[index];
-  // The draft is not judged: Komugi's opinion of it is too unsure there. A forced move costs nothing.
-  if (position.phase !== 'play' || !point || point.settled === 'forced') return null;
-  const own = (score: number) => (position.turn === 'white' ? score : 1 - score);
-  const before = whiteScore(point.chances);
-  if (point.played && point.played.visits >= MIN_VISITS) return { loss: own(before) - own(whiteScore(point.played.chances)), uses: [index] };
-  // A move the search barely looked at: what the search of the position after it says, or of the first one after it
-  // that is not forced.
-  const after = scores[index + 1];
-  if (after === null || after === undefined) return null;
-  const uses = [index];
-  for (let next = index + 1; next < points.length && points[next]; next++) {
-    uses.push(next);
-    if (points[next]!.settled !== 'forced') break;
-  }
-  return { loss: own(before) - own(after), uses };
-};
-
-/** The positions the second pass looks at again, those of every move whose drop looks large enough to matter. */
-export const suspects = (positions: readonly Position[], points: ReviewPoints, outcome: Outcome | null): readonly number[] => {
-  const scores = reviewScores(points, outcome);
-  const wanted = new Set<number>();
-  for (let index = 0; index < positions.length - 1; index++) {
-    const found = lossAt(positions, points, scores, index);
-    if (found && found.loss >= SUSPECT) for (const at of found.uses) wanted.add(at);
-  }
-  return [...wanted].sort((a, b) => a - b);
-};
-
-/**
- * The second pass, until no suspect move rests on a position it has not searched closely: a closer look can make another
- * move suspect. `search` says whether the position got its closer look (a forced move, say, ends its search at once).
- */
-export const closeRounds = async (
-  positions: readonly Position[],
-  points: ReviewPoints,
-  outcome: Outcome | null,
-  search: (indices: readonly number[]) => Promise<boolean>,
-): Promise<boolean> => {
-  const tried = new Set<number>();
-  for (let round = 0; round < CLOSE_ROUNDS; round++) {
-    const todo = suspects(positions, points, outcome).filter((index) => !tried.has(index) && !searched(points[index], CLOSE_PLAYOUTS));
-    if (todo.length === 0) return true;
-    for (const index of todo) tried.add(index);
-    if (!(await search(todo))) return false;
-  }
-  return true;
-};
+/** Whether a loss reaches a mark, a loss of exactly that much included: 0.95 - 0.9 comes out a little under 0.05. */
+const reaches = (loss: number, mark: Mark): boolean => loss >= MARK_FROM[mark] - 1e-9;
 
 export const markOf = (loss: number): Mark | null =>
-  loss >= MARK_FROM.blunder ? 'blunder' : loss >= MARK_FROM.mistake ? 'mistake' : loss >= MARK_FROM.inaccuracy ? 'inaccuracy' : null;
+  reaches(loss, 'blunder') ? 'blunder' : reaches(loss, 'mistake') ? 'mistake' : reaches(loss, 'inaccuracy') ? 'inaccuracy' : null;
 
-/** The mark of each move (by its index in the game), once the second pass is over. */
-export const reviewMarks = (positions: readonly Position[], points: ReviewPoints, outcome: Outcome | null): ReadonlyMap<number, Mark> => {
-  const scores = reviewScores(points, outcome);
-  const marks = new Map<number, Mark>();
-  for (let index = 0; index < positions.length - 1; index++) {
-    const found = lossAt(positions, points, scores, index);
-    // Only on what the second pass looked at closely: a search of 100 simulations blames too easily.
-    if (!found || found.uses.some((at) => !searched(points[at], CLOSE_PLAYOUTS))) continue;
-    const mark = markOf(found.loss);
-    if (mark) marks.set(index, mark);
+/**
+ * The mark of a move that left `after` instead of `before`, both White's expected score as Komugi says it. Near a
+ * decided game the temperature makes a small drop look larger, so the drop must also reach the smallest mark without it.
+ */
+const markFor = (side: Color, before: number, after: number): Mark | null => {
+  const sign = side === 'white' ? 1 : -1;
+  if (!reaches(sign * (before - after), 'inaccuracy')) return null;
+  return markOf(sign * (calibratedScore(before) - calibratedScore(after)));
+};
+
+/** The game a review is of. `points` has one point per position. */
+export interface ReviewedGame {
+  readonly positions: readonly Position[];
+  readonly moves: readonly Move[];
+  readonly points: ReviewPoints;
+  readonly outcome: Outcome | null;
+}
+
+/** Whether a position's score rests on a search or on something sure, and not on a first guess. */
+const sure = ({ positions, points, outcome }: ReviewedGame, index: number): boolean => {
+  let at = index;
+  while (points[at]?.settled === 'forced' && at < points.length - 1) at++;
+  if (outcome && at === points.length - 1) return true;
+  return points[at]?.settled !== 'forced' && searched(points[at], reviewPlayouts(positions[at]!));
+};
+
+/** The moves that look costly from the positions before and after them, by index, with the mark they would get. */
+const costly = (game: ReviewedGame, scores: readonly (number | null)[]): readonly (readonly [number, Mark])[] =>
+  game.positions.slice(0, -1).flatMap((position, index) => {
+    // The draft is not judged: Komugi's opinion of it is too unsure there. A forced move costs nothing.
+    if (position.phase !== 'play' || game.points[index]?.settled === 'forced') return [];
+    const before = scores[index];
+    const after = scores[index + 1];
+    if (before === null || before === undefined || after === null || after === undefined) return [];
+    if (!sure(game, index) || !sure(game, index + 1)) return [];
+    const mark = markFor(position.turn, before, after);
+    return mark ? [[index, mark] as const] : [];
+  });
+
+/** Whether the move played from position `index` is the one Komugi chooses there. */
+const playedBest = ({ points, moves }: ReviewedGame, index: number): boolean => points[index]?.best === moveToString(moves[index]!);
+
+/** The positions whose move looks costly and is still to be compared with Komugi's, by index. */
+export const toCompare = (game: ReviewedGame): readonly number[] =>
+  costly(game, komugiScores(game.points, game.outcome)).flatMap(([index]) => {
+    const point = game.points[index]!;
+    return point.settled || point.best === undefined || playedBest(game, index) || searched(point.alternative, REVIEW_PLAYOUTS) ? [] : [index];
+  });
+
+/**
+ * The part of the moves expected to look costly before the game itself says: in people's games, about 40 of 100 ended up
+ * marked (measured in December 2026), and a few more look costly at first.
+ */
+const COSTLY_SHARE = 0.5;
+/** How many moves of the game itself weigh as much as that expectation. */
+const SHARE_WEIGHT = 4;
+
+/**
+ * How many simulations a review still needs: the positions left to look at (`left`), the moves waiting to be compared
+ * (`waiting`), and the comparisons to expect among the moves not known yet, at the pace the game has had them so far.
+ */
+export const playoutsLeft = ({ positions, points }: ReviewedGame, left: readonly number[], waiting: readonly number[]): number => {
+  const unseen = new Set(left);
+  const compared = new Set(waiting);
+  let known = 0;
+  let costlyKnown = 0;
+  let unknown = 0;
+  for (const [index, position] of positions.slice(0, -1).entries()) {
+    if (position.phase !== 'play') continue;
+    if (unseen.has(index) || unseen.has(index + 1)) unknown++;
+    else {
+      known++;
+      if (points[index]?.alternative || compared.has(index)) costlyKnown++;
+    }
   }
-  return marks;
+  const share = (costlyKnown + COSTLY_SHARE * SHARE_WEIGHT) / (known + SHARE_WEIGHT);
+  const looks = left.reduce((sum, index) => sum + reviewPlayouts(positions[index]!), 0);
+  return looks + (waiting.length + unknown * share) * REVIEW_PLAYOUTS;
+};
+
+/** The game after Komugi's move from position `index`, and after the replies that leave no choice: the position to judge. */
+export const afterBest = (start: Position, moves: readonly Move[], index: number, best: string): Game => {
+  const game = new Game(start);
+  for (const move of moves.slice(0, index)) game.play(move);
+  game.play(best);
+  for (let legal = game.legalMoves(); legal.length === 1; legal = game.legalMoves()) game.play(legal[0]!);
+  return game;
+};
+
+/** The mark of each move (by its index in the game). A costly move not compared with Komugi's yet has none. */
+export const reviewMarks = (game: ReviewedGame): ReadonlyMap<number, Mark> => {
+  const scores = komugiScores(game.points, game.outcome);
+  return new Map(
+    costly(game, scores).flatMap(([index, mark]) => {
+      const { settled, alternative } = game.points[index]!;
+      // A mate let go: the position before the move is won, not judged by a search.
+      if (settled) return [[index, mark] as const];
+      if (playedBest(game, index) || !alternative || !searched(alternative, REVIEW_PLAYOUTS)) return [];
+      const compared = markFor(game.positions[index]!.turn, whiteScore(alternative.chances), scores[index + 1]!);
+      return compared ? [[index, compared] as const] : [];
+    }),
+  );
 };
 
 export type MarkCounts = Readonly<Record<Mark, number>>;

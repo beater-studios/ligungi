@@ -73,9 +73,10 @@ export const PuzzleCalendar = ({ view }: { readonly view: HolidaysView }) => {
           return (
             <li key={opensAt} class={solved ? 'is-solved' : id ? 'is-open' : undefined}>
               {id ? (
-                <a href={`/puzzles/${id}`} aria-label={solved ? `${name}, ${h.puzzleSolved}` : name}>
-                  <strong>{index + 1}</strong>
-                  <small>{solved ? h.puzzleSolved : date}</small>
+                <a href={`/puzzles/${id}`}>
+                  <span class="ligungi-sr-only">{`${name}, ${solved ? h.puzzleSolved : date}`}</span>
+                  <strong aria-hidden="true">{index + 1}</strong>
+                  <small aria-hidden="true">{solved ? h.puzzleSolved : date}</small>
                 </a>
               ) : (
                 <span role="img" aria-label={`${name}, ${h.puzzleOpens(date)}`}>

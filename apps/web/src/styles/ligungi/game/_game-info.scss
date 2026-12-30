@@ -131,6 +131,16 @@
   }
 }
 
+// On a phone, above the buttons instead of in the card.
+.rcontrols > .ligungi-game-info__result {
+  background: $c-bg-box;
+  text-align: start;
+
+  p {
+    margin: 0;
+  }
+}
+
 // What the other screens' cards add to the game's (components/SideCard.tsx).
 .ligungi-side {
   &__task {

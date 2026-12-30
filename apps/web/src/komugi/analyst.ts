@@ -35,12 +35,19 @@ export interface RootValue {
 }
 
 export interface KomugiEvaluation {
+  /** The mean over every move the search tried, weighted by its visits. */
   readonly chances: Chances;
+  /**
+   * The position's value: that of the move Komugi chooses, the first of `best`, or the root's mean while it has looked
+   * into no move.
+   */
+  readonly value: Chances;
   readonly playouts: number;
-  /** The line Komugi expects from here. */
+  /** The line Komugi expects from here; once the search is over, it starts with the move Komugi chooses. */
   readonly line: readonly Move[];
+  /** Its best moves, the one it chooses first. */
   readonly best: readonly JudgedMove[];
-  /** Every move the search looked at, when asked for (`roots` in `analyse`). */
+  /** Every move the search looked at, the one Komugi chooses first, when asked for (`roots` in `analyse`). */
   readonly roots?: readonly RootValue[];
 }
 
@@ -54,8 +61,10 @@ export interface AnalysisInput {
 /** `done`: the search reached its ceiling. `cancelled`: another position took its place, or the analysis stopped. */
 export type AnalysisResult = 'done' | 'cancelled' | KomugiFailure;
 
-/** How many of the best moves are asked for. */
+/** How many of the best moves are shown. */
 export const BEST_MOVES = 3;
+/** More root moves than any position has, so a search gives them all: the one Komugi plays in the end can be any of them. */
+const ALL_ROOTS = 10_000;
 const PROGRESS_MS = 500;
 
 interface Job {
@@ -92,13 +101,23 @@ const reader = (position: KomugiPosition) => {
       .slice(0, BEST_MOVES)
       .map(({ action, visits, wdlMean }) => ({ moves: moves(action), chances: visits > 0 ? chances(wdlMean) : null }))
       .filter((judged) => judged.moves.length > 0);
+  const value = (rootWdl: Wdl, stats: readonly RootMoveStat[]): Chances => {
+    const chosen = stats[0];
+    return chances(chosen && chosen.visits > 0 ? chosen.wdlMean : rootWdl);
+  };
   const roots = (stats: readonly RootMoveStat[]): readonly RootValue[] =>
     stats.map(({ action, visits, wdlMean }) => ({ action, visits, chances: chances(wdlMean) }));
-  return { chances, line, moves, best, roots };
+  return { chances, line, moves, best, value, roots };
 };
 
-/** As many root moves as a search can have: every one of them. */
-const ALL_ROOTS = 1000;
+/**
+ * The root moves with the one Komugi plays first. The engine ranks them as it picks that one, but at the very end it
+ * can still drop its first for another, when it sees a reply that wins at once: only the reply's action says so.
+ */
+const chosenFirst = (stats: readonly RootMoveStat[], action: number): readonly RootMoveStat[] => {
+  const chosen = stats.find((one) => one.action === action);
+  return chosen && chosen !== stats[0] ? [chosen, ...stats.filter((one) => one !== chosen)] : stats;
+};
 
 /**
  * Judges one position at a time: asking for another one drops the search under way, which ends on its own instead of
@@ -188,14 +207,14 @@ export class KomugiAnalyst {
       let line: readonly Move[] = [];
       const onProgress = ({ rootWdl, playouts, pv, topMoves = [] }: WorkerProgressEvent) => {
         line = read.line(pv);
-        job.onUpdate({ chances: read.chances(rootWdl), playouts, line, best: read.best(topMoves) });
+        job.onUpdate({ chances: read.chances(rootWdl), value: read.value(rootWdl, topMoves), playouts, line, best: read.best(topMoves) });
       };
       this.#searching = { job, onProgress };
       const result = await client.analyze({
         ...search,
         rules: KOMUGI_RULES,
         batch: ready.info.batch,
-        topN: job.roots ? ALL_ROOTS : BEST_MOVES,
+        topN: ALL_ROOTS,
         nodeCeiling: job.ceiling,
         progressEveryMs: PROGRESS_MS,
       });
@@ -203,16 +222,18 @@ export class KomugiAnalyst {
       if (!live()) return 'cancelled';
       if (result.status === 'failed') return { code: result.failure.code, message: result.failure.message };
       if (result.status === 'stopped') return 'cancelled';
-      const { stats, topMoves = [] } = result.reply;
+      const { stats, topMoves = [], action } = result.reply;
+      const ranked = chosenFirst(topMoves, action);
       // The reply has no line of its own: the last one heard stands while it still starts with the move chosen.
-      const chosen = read.moves(result.reply.action);
+      const chosen = read.moves(action);
       const follows = chosen.length > 0 && chosen.every((move, index) => JSON.stringify(line[index]) === JSON.stringify(move));
       job.onUpdate({
         chances: read.chances(stats.rootWdl),
+        value: read.value(stats.rootWdl, ranked),
         playouts: stats.playouts,
         line: follows ? line : chosen,
-        best: read.best(topMoves),
-        ...(job.roots ? { roots: read.roots(topMoves) } : {}),
+        best: read.best(ranked),
+        ...(job.roots ? { roots: read.roots(ranked) } : {}),
       });
       return 'done';
     } catch (error) {

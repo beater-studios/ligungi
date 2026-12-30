@@ -17,7 +17,9 @@ export type PushPayload =
   /** A scheduled game starts soon: within the hour, or "I'm here" just opened. */
   | { readonly kind: 'scheduled'; readonly path: string; readonly name: string | null; readonly mode: Mode; readonly when: 'hour' | 'soon' }
   /** The weekly Arena started, for a player who joined it and does not have its page open. */
-  | { readonly kind: 'arena'; readonly path: string; readonly name: null; readonly mode: Mode };
+  | { readonly kind: 'arena'; readonly path: string; readonly name: null; readonly mode: Mode }
+  /** A Swiss round paired the player: `path` is the game, `name` the opponent. */
+  | { readonly kind: 'swiss'; readonly path: string; readonly name: string | null; readonly mode: Mode };
 
 /** `publicKey` is the server's VAPID key (base64url), null when the server runs without push. */
 export interface PushInfo {

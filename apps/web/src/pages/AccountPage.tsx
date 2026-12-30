@@ -13,6 +13,8 @@ import { DiscordLink } from './account/DiscordLink.tsx';
 import { BlockedPlayers, PrivacySettings } from './account/Privacy.tsx';
 import { ProfileEditor } from './account/ProfileEditor.tsx';
 import { PasswordForm, Sessions, TwoFactorSettings } from './account/Security.tsx';
+import { EmailInvite } from './account/EmailGate.tsx';
+import { EmailSettings } from './account/EmailSettings.tsx';
 
 export type AccountSection = Exclude<SettingsSection, 'settings'>;
 
@@ -51,6 +53,7 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
         </section>
       ) : section === 'profile' ? (
         <>
+          <EmailInvite />
           {user && look && <ProfileEditor name={user.name} saved={look} onSaved={setLook} />}
           <DiscordLink />
         </>
@@ -65,6 +68,10 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
         </>
       ) : section === 'security' ? (
         <>
+          <section id="email" class="ligungi-card ligungi-settings__card">
+            <h2>{t.email.title}</h2>
+            <EmailSettings />
+          </section>
           <section class="ligungi-card ligungi-settings__card">
             <h2>{t.account.passwordTitle}</h2>
             <PasswordForm />

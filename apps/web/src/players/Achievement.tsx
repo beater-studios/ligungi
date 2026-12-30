@@ -34,6 +34,7 @@ export const ACHIEVEMENT_PICTURES: Readonly<Record<AchievementId, Emblem>> = {
   seasonZero: { symbol: 'torii', color: 'vermilion', pattern: 'plain', frame: 'plain' },
   veteran: { symbol: 'pine', color: 'indigo', pattern: 'plain', frame: 'veteran' },
   ligungiBirthday: { symbol: 'cake', color: 'rose', pattern: 'plain', frame: 'plain' },
+  dayByDay: { symbol: 'paperCrane', color: 'indigo', pattern: 'plain', frame: 'plain' },
 };
 
 interface AchievementProps {

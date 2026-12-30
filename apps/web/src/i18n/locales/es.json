@@ -151,7 +151,7 @@
     "discordDisabled": "La conexión con Discord no está disponible en este sitio.",
     "discordNotLinked": "Tu cuenta no está conectada a Discord.",
     "takebackUnavailable": "No se puede deshacer la jugada ahora.",
-    "queueUnavailable": "Solo se pueden programar colocaciones durante el draft de una partida por correspondencia.",
+    "queueUnavailable": "Ahora no se pueden programar jugadas.",
     "noTakebackOffer": "No hay petición de deshacer.",
     "extraTimeUnavailable": "No se puede dar tiempo ahora.",
     "cannotChallengeSelf": "No puedes desafiarte a ti mismo.",
@@ -188,6 +188,9 @@
     "arenaNotFound": "Arena no encontrada.",
     "arenaOver": "Esta Arena ya terminó.",
     "berserkUnavailable": "El berserk solo se puede usar en una partida de la Arena, antes de tu primera jugada.",
+    "swissNotFound": "Torneo suizo no encontrado.",
+    "swissStarted": "Este suizo ya empezó: las inscripciones están cerradas.",
+    "swissOver": "Este suizo ya terminó.",
     "seasonNotFound": "Temporada no encontrada.",
     "pushDisabled": "Este servidor no envía notificaciones con el sitio cerrado.",
     "invalidPushSubscription": "El navegador envió una suscripción de notificaciones no válida.",
@@ -219,7 +222,16 @@
     "invalidEmblem": "Emblema o título no válido.",
     "lookLocked": "Ese elemento aún no está desbloqueado.",
     "invalidHolidays": "Indica si las fiestas están encendidas o apagadas.",
-    "wrappedClosed": "El resumen del año abre el 1 de enero."
+    "wrappedClosed": "El resumen del año abre el 1 de enero.",
+    "invalidEmail": "Escribe una dirección de correo válida.",
+    "emailDomain": "Ese dominio no recibe correos. Revisa la dirección.",
+    "emailTaken": "Ese correo ya lo usa otra cuenta.",
+    "emailUnchanged": "Ese ya es el correo de tu cuenta.",
+    "emailUnverified": "Confirma tu correo para usar tu cuenta. Abre el enlace que te enviamos o cambia la dirección en la página Cuenta.",
+    "emailCooldown": "Acabamos de enviar un correo. Espera dos minutos antes de pedir otro.",
+    "mailUnavailable": "Llegamos al límite diario de correos. Inténtalo de nuevo en unas horas.",
+    "nothingToConfirm": "No hay ningún correo esperando confirmación.",
+    "invalidToken": "Este enlace no es válido, caducó o ya se usó."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
   "offline": "Sin conexión. Intentando reconectar...",
@@ -341,8 +353,11 @@
     "pieces": "Piezas",
     "moreLooks": "Más opciones en Configuración",
     "about": "Acerca de",
+    "news": "Novedades",
     "faq": "FAQ",
     "contact": "Contacto",
+    "costs": "Costos",
+    "lag": "Conexión",
     "support": "Apoya ligungi",
     "discord": "Discord",
     "reportProblem": "Reportar un problema",
@@ -357,7 +372,8 @@
     "privacy": "Privacidad",
     "accessibility": "Accesibilidad",
     "status": "Estado",
-    "arena": "Arena semanal"
+    "arena": "Arena semanal",
+    "swiss": "Torneo suizo"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -507,7 +523,7 @@
     "twoFactorDisableText": "El inicio de sesión volverá a pedir solo la contraseña. Confirma con la contraseña y un código de la app o de recuperación.",
     "codeOrRecovery": "Código de la app o de recuperación",
     "recoveryTitle": "Códigos de recuperación",
-    "recoveryText": "Guarda estos códigos en un lugar seguro, fuera del móvil. Si pierdes el móvil, cada uno sirve una vez en lugar del código de la app. El sitio no tiene correo, así que sin ellos no hay forma de recuperar la cuenta. No se mostrarán de nuevo.",
+    "recoveryText": "Guarda estos códigos en un lugar seguro, fuera del móvil. Si pierdes el móvil, cada uno sirve una vez en lugar del código de la app. Restablecer la contraseña por correo no desactiva la verificación en dos pasos, así que sin ellos no hay forma de recuperar la cuenta. No se mostrarán de nuevo.",
     "recoveryCopy": "Copiar",
     "recoveryCopied": "Copiados",
     "recoveryDownload": "Descargar archivo",
@@ -564,6 +580,23 @@
   "home": {
     "dailyPuzzle": "Puzzle del día",
     "solveDaily": "Resolver",
+    "dailyToPlay": "Juegan {color, select, white {blancas} other {negras}}",
+    "dailyMate": "Mate en {n}",
+    "dailyRating": "Rating",
+    "dailyTries": "{n, plural, =0 {Ningún intento} one {# intento} other {# intentos}}",
+    "dailySolved": "Resuelto",
+    "dailyAgain": "Verlo de nuevo",
+    "dailyYourRating": "Tu rating de puzzles",
+    "dailyStreak": "{n, plural, =0 {Ningún día seguido aún} one {# día seguido} other {# días seguidos}}",
+    "dailyBest": "récord {n}",
+    "dailyWeek": "{n, plural, =0 {Ninguno de los últimos 7 días resuelto} one {# de los últimos 7 días resuelto} other {# de los últimos 7 días resueltos}}",
+    "dailyLevel": "{n, plural, one {Falta # día} other {Faltan # días}} para la {level, plural, =1 {primera} =2 {segunda} other {tercera}} grulla",
+    "dailyNext": "Nuevo puzzle en {time}",
+    "dailyHours": "{h} h {m} min",
+    "dailyMinutes": "{m} min",
+    "dailyStreakLink": "Streak",
+    "dailyStormLink": "Storm",
+    "dailyRacerLink": "Racer",
     "intro": "El juego de tablero de HUNTER×HUNTER con las reglas oficiales publicadas por Universal Music (2022). Gratis, sin anuncios, sin necesidad de cuenta.",
     "learnRules": "Aprende las reglas",
     "accountPitch": "Crea una cuenta gratis para jugar partidas puntuables, entrar en la clasificación y seguir a tus amigos.",
@@ -757,10 +790,9 @@
     "pitchTitle": "Juega gratis, con o sin cuenta",
     "pitchIntro": "Sin cuenta juegas partidas casuales. Con una cuenta:",
     "pitchItems": "Partidas puntuables y puntuación en cada modo\nUn lugar en la clasificación e historial de partidas\nSeguir a jugadores y desafiarlos desde su perfil",
-    "pitchNote": "Sin correo y sin anuncios.",
+    "pitchNote": "Sin anuncios, y tu correo nunca se muestra a nadie.",
     "code": "Código de verificación",
     "codeHelp": "Abre tu app de autenticación y escribe el código de 6 dígitos. Sin el móvil, usa un código de recuperación.",
-    "noRecovery": "Guarda bien tu contraseña: el sitio no pide correo, así que no se puede recuperar.",
     "suspended": "Esta cuenta está suspendida hasta el {until}. Motivo: {reason}",
     "suspendedForever": "Esta cuenta fue suspendida de forma permanente. Motivo: {reason}",
     "contest": "Para impugnarlo, usa la página de contacto.",
@@ -773,7 +805,13 @@
       "note": "Se juegan una por turno. Si una ya no se puede jugar, el resto se descarta y colocas a mano.",
       "thenDone": "Después, listo",
       "undo": "Deshacer la última",
-      "clear": "Borrar"
+      "clear": "Borrar",
+      "liveHint": "Mientras tu rival coloca, marca tus próximas piezas en el tablero.",
+      "playTitle": "Jugadas programadas",
+      "playHint": "Mientras tu rival piensa, marca tus próximas jugadas en el tablero.",
+      "dropped": "{n, plural, one {Tu prejugada ya no era posible y se descartó.} other {Una prejugada ya no era posible y se descartó con las que venían después.}}",
+      "premoveHint": "Esta pieza se colocará cuando llegue tu turno. Haz clic en otra casilla del tablero para cancelar. Para marcar más de una, o desactivar esto, mira las Preferencias.",
+      "premoveHintOk": "Entendido"
     },
     "ctlTakeback": "Deshacer",
     "ctlDraw": "Tablas",
@@ -799,6 +837,7 @@
     "drawPending": "Tablas ofrecidas. Esperando al rival.",
     "takebackPending": "Petición de deshacer enviada. Esperando al rival.",
     "drawDeclined": "El rival rechazó las tablas.",
+    "sendingMove": "Enviando tu jugada...",
     "takebackDeclined": "El rival rechazó deshacer la jugada.",
     "rematchDeclined": "El rival rechazó la revancha.",
     "giveTime": "Dar {seconds} segundos al rival",
@@ -899,7 +938,7 @@
       "4": "Calcula más a fondo, hasta 1 s.",
       "5": "Piensa hasta 3 s por jugada."
     },
-    "clockHelp": "Solo corre tu reloj: la computadora se toma el tiempo de siempre. Buena práctica para el 10+5 de la Arena.",
+    "clockHelp": "Solo corre tu reloj: la computadora se toma el tiempo de siempre. Buena práctica para el 10+5 y el 15+10 de los torneos.",
     "start": "Empezar",
     "bot": "Computadora · nivel {level}",
     "opponent": "Rival",
@@ -914,11 +953,12 @@
     "komugiBy": "por chessai",
     "komugiDownload": "Komugi funciona en tu navegador. Su primera partida descarga su red y su entorno de ejecución, unos 20 MB.",
     "rest": {
-      "position": "Durante la Arena, la computadora no juega desde posiciones preparadas. Inténtalo cuando termine, o juega una partida normal.",
-      "paused": "Partida en pausa: hay una Arena en curso",
-      "pausedHelp": "La computadora descansa durante la Arena. Esta partida se guarda en tu navegador y sigue cuando la Arena termine.",
-      "soon": "La Arena empieza a las {time}. Si esta partida no ha terminado para entonces, se pausa y sigue cuando la Arena termine.",
-      "arena": "Ver la Arena"
+      "position": "Mientras se juega un torneo (la Arena o el suizo), la computadora no juega desde posiciones preparadas. Inténtalo cuando termine, o juega una partida normal.",
+      "paused": "Partida en pausa: hay un torneo en curso",
+      "pausedHelp": "La computadora descansa mientras se juega un torneo. Esta partida se guarda en tu navegador y sigue cuando el torneo termine.",
+      "soon": "{kind, select, swiss {El suizo empieza} other {La Arena empieza}} a las {time}. Si esta partida no ha terminado para entonces, se pausa y sigue cuando el torneo termine.",
+      "arena": "Ver la Arena",
+      "swiss": "Ver el suizo"
     },
     "kept": {
       "title": "Partida sin terminar.",
@@ -927,7 +967,7 @@
       "discard": "Descartar"
     },
     "komugiUnavailable": {
-      "arena": "Komugi descansa durante la Arena: vuelve cuando termine la última partida.",
+      "rest": "Komugi descansa mientras se juega un torneo: vuelve cuando termine su última partida.",
       "mode": "Komugi solo juega Avanzado, con el draft del reglamento y las blancas empezando.",
       "freeDraft": "Komugi solo juega con el draft del reglamento, sin la opción de arriba.",
       "missing": "La red de Komugi no está instalada en este servidor, así que solo pueden jugar los niveles integrados.",
@@ -978,9 +1018,9 @@
       "play": "Jugar {move}",
       "failed": "Komugi no pudo evaluar esta posición.",
       "paused": "Komugi está analizando la partida entera: esta posición espera hasta que termine.",
-      "restsSoon": "Komugi descansa durante la Arena, que empieza a las {time}: la evaluación se detiene a esa hora.",
+      "restsSoon": "Komugi descansa durante {kind, select, swiss {el suizo} other {la Arena}}, que empieza a las {time}: la evaluación se detiene a esa hora.",
       "unavailable": {
-        "arena": "Komugi descansa durante la Arena: la evaluación vuelve cuando termine la última partida.",
+        "rest": "Komugi descansa mientras se juega un torneo: la evaluación vuelve cuando termine su última partida.",
         "format": "Komugi solo evalúa el modo Avanzado, con el draft del reglamento y las blancas empezando.",
         "position": "Komugi no puede evaluar esta posición.",
         "missing": "La red de Komugi no está instalada en este servidor.",
@@ -996,10 +1036,11 @@
       "title": "Análisis de la partida por Komugi",
       "start": "Analizar la partida con Komugi",
       "resume": "Continuar el análisis",
-      "intro": "Komugi mira cada posición de la partida y después, con más calma, las jugadas que parecen costar más. Tarda unos minutos y funciona en tu navegador; puedes seguir estudiando mientras tanto.",
+      "intro": "Komugi mira cada posición de la partida, compara las jugadas que parecen costosas con las que él haría, y marca las que bajan la puntuación esperada de quien las hizo. Tarda unos minutos y funciona en tu navegador; las marcas aparecen a medida que las encuentra, y puedes seguir estudiando mientras tanto. El resultado se guarda solo en este navegador.",
       "waiting": "Empieza en cuanto Komugi esté listo.",
-      "quick": "Primera mirada: {done} de {total} posiciones",
-      "close": "Mirando de cerca las jugadas costosas: {done} de {total} posiciones",
+      "look": "Mirando las posiciones: {done} de {total}",
+      "left": "{minutes, plural, =0 {falta menos de un minuto} one {falta cerca de # minuto} other {faltan cerca de # minutos}}",
+      "soFar": "Marcas hasta ahora: el análisis no ha terminado, así que puede haber más.",
       "stop": "Detener",
       "failed": "Komugi no pudo terminar el análisis.",
       "near": "Esta partida pasa por una de tus partidas en curso, o cerca de donde está, así que no se analiza hasta que esa partida termine.",
@@ -1074,6 +1115,12 @@
     "aboutLabel": "Sobre el jugador",
     "socialTitle": "Redes sociales",
     "otherGamesTitle": "Perfiles en otros juegos",
+    "contributes": "Colabora con ligungi: {areas}",
+    "contributionAreas": {
+      "code": "código",
+      "rules": "reglas",
+      "translations": "traducciones"
+    },
     "memberSince": "Miembro desde {date}",
     "noGames": "Todavía no hay partidas terminadas.",
     "result": "Resultado",
@@ -1262,6 +1309,55 @@
     "pages": "Páginas",
     "updated": "Última actualización: {date}."
   },
+  "costs": {
+    "item": "Qué",
+    "month": "Al mes",
+    "year": "Al año",
+    "total": "Total",
+    "items": {
+      "server": "Servidor (la parte de ligungi)",
+      "domain": "Dominio ligungi.org",
+      "free": "Otros servicios"
+    },
+    "dollars": "Son unos US$ {month} al mes, o US$ {year} al año."
+  },
+  "lag": {
+    "connection": "Conexión",
+    "server": "Servidor",
+    "ms": "{n} ms",
+    "connectionMs": "Conexión <strong>{n}</strong> ms",
+    "serverMs": "Servidor <strong>{n}</strong> ms",
+    "connectionNote": "ida y vuelta entre tú y ligungi",
+    "serverNote": "tiempo para responder a una jugada",
+    "from": "Desde",
+    "states": {
+      "great": "Tu conexión es excelente",
+      "good": "Tu conexión es buena",
+      "slow": "Tu conexión es lenta",
+      "poor": "Tu conexión es muy lenta",
+      "server": "La demora está en nuestro servidor",
+      "measuring": "Midiendo tu conexión...",
+      "down": "Sin conexión. Intentando reconectar..."
+    },
+    "cities": {
+      "saoPaulo": "São Paulo",
+      "buenosAires": "Buenos Aires",
+      "newYork": "Nueva York",
+      "losAngeles": "Los Ángeles",
+      "london": "Londres",
+      "tokyo": "Tokio",
+      "lagos": "Lagos",
+      "mumbai": "Bombay",
+      "sydney": "Sídney"
+    }
+  },
+  "news": {
+    "intro": "Qué cambió en ligungi, en pocas palabras. La lista completa, en inglés, está en el <changelog>changelog</changelog>.",
+    "version": "{date} · versión {version}",
+    "open": "Ver qué cambió",
+    "older": "Mostrar más antiguas",
+    "failed": "No se pudo cargar parte de las novedades."
+  },
   "lessons": {
     "title": "Lecciones",
     "intro": "Aprende Gungi jugando: doce etapas cortas, de las piezas a los problemas de mate. Cada ejercicio vale hasta 3 estrellas, según el número de jugadas.",
@@ -1304,7 +1400,7 @@
       },
       "jumpers": {
         "title": "Piezas que saltan",
-        "intro": "El Cañón, el Mosquetero y el Arquero saltan hacia adelante por encima de torres de su misma altura o más bajas."
+        "intro": "El Cañón, el Mosquetero y el Arquero saltan por encima de torres que no sean más altas que el nivel en el que están, pero solo hacia adelante: sus otros movimientos no saltan."
       },
       "betrayal": {
         "title": "Traición",
@@ -1425,12 +1521,16 @@
         "hint": "Después del salto, vuelve por la diagonal."
       },
       "jumpers-archer": {
-        "instruction": "El Arquero salta dos casillas hacia adelante, recto o de lado. Pasa por las dos estrellas.",
+        "instruction": "El Arquero salta dos filas hacia adelante y cae en la misma columna o una columna al lado. Pasa por las dos estrellas.",
         "hint": "El primer salto va hacia el lado."
       },
       "jumpers-tall": {
         "instruction": "Una torre más alta que la pieza bloquea el salto. Sube el Cañón de nivel y salta hasta la estrella.",
         "hint": "Apila el Cañón en el Soldado de al lado."
+      },
+      "jumpers-arrow": {
+        "instruction": "La flecha del Arquero vuela en línea recta. Hacia el lado, pasa por la casilla de delante y por la diagonal de delante, y una torre más alta en cualquiera de las dos la bloquea. Rodea la torre de 2 y llega a la estrella.",
+        "hint": "Salta primero hacia adelante y después hacia el lado."
       },
       "betrayal-move": {
         "instruction": "Sube el Estratega al Soldado enemigo y elige traicionar: pasa a ser tuyo.",
@@ -1778,12 +1878,14 @@
     "title": "Puzzles",
     "daily": "Puzzle del día",
     "dashboard": "Panel de puzzles",
-    "intro": "Encuentra la mejor jugada: da mate o gana material. Cada puzzle tiene puntuación, y la tuya cambia con cada primer intento.",
+    "intro": "Encuentra la mejor jugada: da mate, gana material o evita un mate. Cada puzzle tiene puntuación, y la tuya cambia con cada primer intento.",
     "taskMate": "Juegan las {color, select, white {blancas} other {negras}} y dan mate en {n}",
     "taskMaterial": "Juegan las {color, select, white {blancas} other {negras}} y ganan material",
+    "taskDefense": "Juegan las {color, select, white {blancas} other {negras}} y evitan el mate",
     "taskInMode": "{mode}: {task}",
     "correct": "¡Bien! El rival responde...",
-    "notCheck": "En los mates, cada jugada debe atacar al Mariscal o dejar al rival sin ninguna jugada. Prueba otra.",
+    "wrongMate": "Esa jugada no fuerza la victoria en las jugadas que quedan. Prueba otra.",
+    "wrongDefense": "Esa jugada no evita el mate: el rival todavía fuerza la victoria. Prueba otra.",
     "wrong": "No es la mejor jugada. Prueba otra.",
     "solved": "¡Resuelto!",
     "solvedAfterFail": "Resuelto, pero no al primer intento.",
@@ -1801,16 +1903,19 @@
     "failedTag": "Fallado",
     "notFound": "Puzzle no encontrado.",
     "clearFilters": "Ver todos los puzzles",
+    "allSolved": "¡Resolviste todos los puzzles! De vez en cuando se añaden nuevos.",
     "loginToRate": "Entra para tener una puntuación de puzzles y guardar el progreso en tu cuenta.",
     "ratingChange": "Puntuación de puzzles: {rating} ({change})",
     "alreadyTried": "Ya habías intentado este puzzle: solo el primer intento cuenta para la puntuación.",
     "untimed": "Este no cuenta para la puntuación: no se pudo confirmar el tiempo de la solución.",
+    "unsent": "Todavía no se pudo enviar tu resultado. Se enviará de nuevo más tarde.",
     "voteQuestion": "¿Te gustó este puzzle?",
     "voteThanks": "Gracias por tu voto.",
     "votes": {
       "up": "Me gustó",
       "down": "No me gustó"
     },
+    "code": "Puzzle #{id}",
     "details": "Puzzle #{id} · puntuación {rating} · {plays, plural, one {# intento} other {# intentos}}",
     "train": "Entrenar",
     "ratingSummary": "{games, plural, one {# puzzle · {rate}% resueltos} other {# puzzles · {rate}% resueltos}}",
@@ -1826,6 +1931,7 @@
       "mateIn2": "Mate en 2",
       "mateIn3": "Mate en 3",
       "material": "Ganar material",
+      "defense": "Defensa",
       "capture": "Captura",
       "drop": "Pieza en mano",
       "stack": "Apilar",
@@ -2022,6 +2128,13 @@
     "noFastSolvers": "Nadie resolvió puzzles demasiado rápido en los últimos 30 días.",
     "fastSolvers": "Resolvieron puzzles demasiado rápido en los últimos 30 días. Es una señal, no una prueba: los puzzles fáciles salen rápido a quien juega bien.",
     "fastRun": "{solved} puzzles resueltos en {seconds} s",
+    "ratings": {
+      "tab": "Ratings",
+      "none": "Nadie ganó muchos puntos de rating, en los últimos 90 días, de cuentas que juegan principalmente contra la misma persona.",
+      "intro": "Ganaron muchos puntos de rating, en los últimos 90 días, de cuentas que juegan principalmente contra ellos. Es una señal, no una prueba: los amigos que empiezan a jugar juntos aparecen igual.",
+      "gained": "+{points} puntos, en {games} de sus {total} partidas puntuadas",
+      "source": "+{points} puntos, en {games} de las {total} partidas puntuadas de esta cuenta"
+    },
     "noDislikedPuzzles": "A nadie le ha disgustado un puzzle todavía.",
     "dislikedPuzzles": "Puzzles que no gustaron a los jugadores, los peores primero. Abre uno para ver si debe salir.",
     "puzzleOpinion": "{down, plural, one {No le gustó a # jugador} other {No les gustó a # jugadores}}, sí a {up}",
@@ -2093,6 +2206,128 @@
       "confirmed": "Confirmado: el premio es de {winner}.",
       "switch": "Fiestas en el sitio",
       "switchHelp": "Apagadas, las luces, los tableros y piezas de fiestas y su pantalla desaparecen para todos al momento, también en las páginas abiertas. Los regalos se siguen ganando, así que nadie pierde nada. De todos modos, solo aparece del 20 de diciembre al 7 de enero."
+    },
+    "emails": {
+      "tab": "Correos",
+      "intro": "Correos que el sitio envió desde cada uno de sus buzones, nunca a quién. Pasado el límite de un buzón, contado en las últimas 24 horas, se pide a los jugadores que lo intenten de nuevo en unas horas. Plan de correo: {plan}.",
+      "plans": {
+        "free": "gratuito",
+        "business": "business"
+      },
+      "flows": "Envía: {flows}",
+      "flowNames": {
+        "signup": "confirmación de cuenta",
+        "password": "restablecimiento de contraseña",
+        "email": "cambio de correo"
+      },
+      "sent": "{sent} de {cap} en las últimas 24 horas",
+      "near": "Cerca del límite",
+      "full": "En el límite: los correos nuevos esperan hasta que los más antiguos cumplan 24 horas",
+      "reserve": "Los últimos {n} se reservan para restablecer contraseñas, que usan este mismo buzón.",
+      "days": "Últimos 30 días",
+      "daysSummary": "{total, plural, one {# correo} other {# correos}}, como máximo {peak} en un día",
+      "daysNone": "Ningún correo en estos días",
+      "daysCaption": "Correos enviados cada día (UTC), del más reciente al más antiguo",
+      "day": "Día",
+      "count": "Correos"
+    },
+    "networks": {
+      "title": "Cuentas en la misma red",
+      "help": "Otras cuentas vistas en una red que este jugador usó en los últimos {days, plural, one {# día} other {# días}}, comparadas por una huella de la dirección, nunca por la dirección. Es una señal entre otras, nunca una prueba por sí sola: una escuela, una familia, un café o una operadora móvil ponen a mucha gente en la misma red.",
+      "off": "Este servidor no registra redes ahora (IP_HASH_KEY no está definida).",
+      "none": "{networks, plural, =0 {Ninguna red registrada para este jugador en ese período.} one {Visto en # red, que ninguna otra cuenta usó.} other {Visto en # redes, que ninguna otra cuenta usó.}}",
+      "count": "{networks, plural, one {Visto en # red.} other {Visto en # redes.}}",
+      "shared": "{n, plural, one {# red en común} other {# redes en común}}",
+      "when": "En común desde {first}, última vez el {last}"
+    },
+    "fairPlay": {
+      "title": "Señales de juego limpio",
+      "intro": "Señales, nunca prueba: decide un moderador, con las partidas. El ritmo de las jugadas lo mide el servidor; lo que informa la página (salir de ella, pulsaciones hechas por un script) puede falsificarse u ocultarse con una página modificada, así que solo es un indicio. Los demás jugadores nunca ven nada de esto; cada jugador recibe los suyos en la descarga de sus datos.",
+      "gamesTitle": "Últimas partidas puntuables en vivo",
+      "gamesHelp": "Hasta {games} partidas, guardadas {days, plural, one {# día} other {# días}} después de terminar. Un ritmo regular es casi el mismo tiempo de reflexión en la mayoría de las jugadas, sea cual sea la posición: encaja con quien copia las jugadas de otro programa, pero también con un jugador constante, así que mira las partidas. Las jugadas con poco tiempo en el reloj y las respondidas en menos de medio segundo quedan fuera de la medida, y los jugadores en el modo para lectores de pantalla o que escribieron una jugada quedan fuera de las señales de la página.",
+      "gamesNone": "Ninguna partida puntuable en vivo con señales en ese período.",
+      "caption": "Señales de las últimas partidas puntuables en vivo, de la más reciente a la más antigua",
+      "game": "Partida",
+      "rhythm": "Ritmo de las jugadas (medido por el servidor)",
+      "page": "Página durante su turno (indicio)",
+      "against": "contra {name}",
+      "regular": "Ritmo regular",
+      "varied": "Ritmo variado",
+      "fewMoves": "Pocas jugadas para saberlo",
+      "notMeasured": "Sin medir",
+      "median": "mediana {seconds} s",
+      "variation": "variación {value}",
+      "band": "{share} cerca de la mediana",
+      "correlation": "sigue la posición {value}",
+      "correlationNone": "las posiciones nunca cambiaron",
+      "measured": "{measured} de {moves, plural, one {# jugada medida} other {# jugadas medidas}}",
+      "leaves": "{n, plural, one {salió de la página # vez} other {salió de la página # veces}}",
+      "away": "{time} fuera",
+      "untrusted": "{n, plural, one {# pulsación en el tablero hecha por un script} other {# pulsaciones en el tablero hechas por un script}}",
+      "unusual": "{text} (fuera de lo común)",
+      "nothing": "Nada informado",
+      "exempt": "Fuera de las señales ({reasons}): la página no envía nada",
+      "exemptScreenReader": "modo para lectores de pantalla",
+      "exemptTyped": "jugadas escritas",
+      "triesTitle": "Intentos de cargar Komugi durante torneos",
+      "triesHelp": "El sitio no pide los archivos de Komugi mientras los motores descansan por un torneo, así que estos intentos vienen de páginas modificadas o de herramientas que guardaron la dirección; uno solo, justo al empezar el descanso, puede ser una página que aún no lo sabía. Aparecen aquí: los intentos con la cuenta de este jugador y los hechos desde una red que este jugador usó, durante un torneo en el que entró. Se guardan {days, plural, one {# día} other {# días}}.",
+      "triesNoNetworks": "Este servidor no registra redes ahora (IP_HASH_KEY no está definida): solo aparecen los intentos con la cuenta de este jugador.",
+      "triesNone": "Ningún intento en ese período.",
+      "tryAccount": "Con la cuenta de este jugador",
+      "tryNetwork": "Desde una red que este jugador usó, sin cuenta",
+      "tryNetworkAs": "Desde una red que este jugador usó, con la cuenta {name}",
+      "unknownBrowser": "Navegador desconocido",
+      "komugiTitle": "Comparación con Komugi",
+      "komugi": {
+        "intro": "Komugi, el rival computadora que ofrece el sitio, busca la posición antes de cada jugada de la fase de juego ({playouts} simulaciones, unos 5 segundos en un portátil, así que varios minutos por partida) aquí en tu navegador, y el informe compara la jugada hecha con la que Komugi elegiría, para el jugador y para su rival. Los resultados se guardan solo en este navegador: no se envía nada al servidor.",
+        "caution": "Señales, nunca prueba: un jugador fuerte y honesto también coincide a menudo con Komugi, así que estos números dicen más junto a los del rival en las mismas partidas y junto al rating del jugador. Quien decide es un moderador, con las partidas.",
+        "noGames": "Ninguna partida puntuable en vivo para comparar en ese período.",
+        "games": "Últimas partidas a comparar",
+        "gamesOption": "{n, plural, one {# partida} other {# partidas}}",
+        "start": "Comparar con Komugi",
+        "resume": "Continuar la comparación",
+        "complete": "Todas las partidas elegidas están comparadas.",
+        "stop": "Detener",
+        "preparing": "Preparando a Komugi.",
+        "loading": "Partida {game} de {games}: cargándola.",
+        "progress": "Partida {game} de {games}: {done} de {total} jugadas",
+        "rest": "Komugi descansa mientras se juega un torneo, y el servidor rechaza sus archivos mientras tanto: el informe puede hacerse después del torneo, cuando termine su última partida.",
+        "failed": "La comparación se detuvo.",
+        "blocked": "Tienes una partida en curso contra otro jugador: la comparación puede hacerse cuando termine.",
+        "load": "No se pudo cargar una partida. Inténtalo de nuevo.",
+        "caption": "Las jugadas del jugador y las de su rival frente a las elecciones de Komugi, por partida, y luego en todas las partidas comparadas",
+        "player": "Jugador",
+        "rating": "Rating en la partida",
+        "first": "Primera elección de Komugi",
+        "top": "Entre sus {n} mejores",
+        "lossTitle": "Pérdida media (puntos)",
+        "close": "Perdiendo menos de {points} puntos",
+        "moves": "Jugadas",
+        "rate": "{share} ({count} de {total})",
+        "none": "sin medir",
+        "measured": "{n, plural, one {# medida} other {# medidas}}",
+        "skipped": "{n, plural, one {# dejada fuera} other {# dejadas fuera}}",
+        "unknown": "{n} sin valor",
+        "unrated": "sin rating",
+        "average": "{rating} de media",
+        "unsupported": "Komugi juega solo el Avanzado con el draft del reglamento y las Blancas empezando: esta partida no se compara.",
+        "nothing": "Ninguna jugada de la fase de juego para comparar.",
+        "notYet": "Aún sin comparar.",
+        "partial": "{done} de {total} jugadas hasta ahora",
+        "totals": "{n, plural, one {La # partida comparada} other {Las # partidas comparadas}}",
+        "opponents": "Rivales",
+        "unusualFirst": "Fuera de lo común: el jugador coincide con la primera elección de Komugi mucho más a menudo que sus rivales en las mismas partidas ({mine} frente a {theirs}). Mira las partidas antes de decidir nada.",
+        "nothingUnusual": "Nada fuera de lo común junto a los rivales en estas partidas.",
+        "fewMoves": "Muy pocas jugadas para llamar algo fuera de lo común: hacen falta al menos {n} jugadas medidas de cada lado.",
+        "howTitle": "Cómo leerlo",
+        "firstHelp": "Cuántas veces la jugada hecha es la que Komugi haría después de su búsqueda.",
+        "topHelp": "Cuántas veces la jugada hecha está entre las {n} mejores jugadas de Komugi.",
+        "lossHelp": "Cuánto de la puntuación esperada (sobre 100: una victoria vale 100, un empate 50) cede la jugada hecha frente a la elección de Komugi, según el propio juicio de Komugi; 0 cuando es su elección. Cuanto menor, más cerca de Komugi. Solo cuentan las jugadas que Komugi miró lo suficiente para darles un valor, cerca de la mitad, y se inclinan hacia las que le gustaron: por eso parece menor de lo que es, para los dos lados, y no sirve para decir que algo es fuera de lo común.",
+        "closeHelp": "La parte de las jugadas que ceden menos de {points} puntos.",
+        "movesHelp": "Jugadas medidas y jugadas dejadas fuera: el draft nunca se compara, ni las jugadas forzadas (una sola jugada legal), las jugadas que el servidor cronometró con poco tiempo en el reloj (menos de 30 segundos, o en byo-yomi; una jugada que no cronometró, tras un reinicio en mitad de un turno, se compara) ni las posiciones en que Komugi responde sin buscar (un mate que ve). Una jugada que Komugi apenas miró no tiene valor: cuenta para las tasas, no para la pérdida.",
+        "unusualTitle": "Fuera de lo común",
+        "unusualHelp": "Con al menos {moves} jugadas medidas de cada lado, una tasa de primera elección {first} puntos por encima de la de los rivales. Conservador a propósito: dice dónde mirar, no qué pasó. La pérdida media no se usa aquí: mira su nota."
+      }
     }
   },
   "editor": {
@@ -2325,6 +2560,13 @@
     "coordinates": "Coordenadas del tablero",
     "hoverReach": "Mostrar alcance al pasar el ratón",
     "hoverReachHelp": "Al pasar el ratón sobre cualquier pieza, incluso del rival, se marcan las casillas que alcanza.",
+    "premoves": "Prejugadas",
+    "premoveChoices": {
+      "off": "Ninguna",
+      "one": "Una",
+      "several": "Varias"
+    },
+    "premovesHelp": "Elige tu próxima jugada mientras tu rival piensa: se juega en cuanto llega tu turno, si todavía es posible. Con varias, marca las jugadas en orden, una por turno, hasta 10 después del draft; cuando una deja de ser posible, se descarta con las que venían después. Una jugada puede seguir siendo posible y ya no ser buena, así que no pierdas de vista a tu rival. En las partidas con reloj, declarar listo es siempre cosa tuya, y las partidas por correspondencia aceptan una jugada a la vez después del draft.",
     "keyboardMove": "Escribir jugadas",
     "keyboardMoveHelp": "Muestra un campo bajo el tablero para escribir jugadas, como 6-6 samurái o 6-7 6-6. Escribir en cualquier lugar de la página lleva a él. Las jugadas escritas se envían al instante, sin la confirmación de jugada.",
     "zen": "Modo zen",
@@ -2449,7 +2691,7 @@
       "fortress": "Hacia delante, hacia los lados y en las diagonales de atrás. Nunca hacia atrás en línea recta ni en las diagonales delanteras.",
       "soldier": "Solo hacia delante o hacia atrás en línea recta.",
       "cannon": "Salta hacia adelante sobre torres de altura igual o menor.",
-      "archer": "Dispara en línea recta hacia adelante y por las diagonales delanteras, por encima de torres de altura igual o menor.",
+      "archer": "Dispara hacia adelante: recto o inclinado hacia un lado. La flecha vuela en línea recta hasta donde cae, por encima de torres de altura igual o menor.",
       "musketeer": "Salta hacia adelante sobre torres de altura igual o menor.",
       "tactician": "Puede traicionar: al apilar sobre piezas rivales, las cambia todas por piezas iguales de tu mano."
     },
@@ -2520,7 +2762,8 @@
       "firstStar": "Primera estrella",
       "sprout": "Brote",
       "torii": "Torii",
-      "cake": "Pastel"
+      "cake": "Pastel",
+      "paperCrane": "Grulla de papel"
     },
     "colors": {
       "indigo": "Índigo",
@@ -2748,7 +2991,7 @@
       },
       "openedGift": {
         "title": "Regalo Abierto",
-        "how": "Resuelve el puzzle del día en 3 días.",
+        "how": "Resuelve el puzzle del día en 3 días. Los 12 puzzles de Navidad se cuentan aparte.",
         "reward": "el símbolo Regalo"
       },
       "festiveSpirit": {
@@ -2825,6 +3068,11 @@
         "title": "Cumpleaños de ligungi",
         "how": "Jugar una partida de al menos 20 jugadas en el tablero contra otra cuenta en la semana del cumpleaños de ligungi, desde el 12 de noviembre, con una cuenta de al menos un mes. Un nivel por cada cumpleaños.",
         "reward": "el símbolo Pastel"
+      },
+      "dayByDay": {
+        "title": "Día a día",
+        "how": "Resolver el puzzle del día 7 días seguidos. Sube de nivel con 30 y con 100.",
+        "reward": "el símbolo Grulla de papel, con una más en cada nivel"
       }
     },
     "milestones": "Hitos",
@@ -2850,8 +3098,12 @@
     "arenaResult": "Terminaste en el puesto {place}.º de {players} en la Arena semanal.",
     "arenaTrophy": "Terminaste en el puesto {place}.º de {players} en la Arena semanal y ganaste un trofeo.",
     "seasonChampion": "¡Eres el campeón de la temporada: {season}! El trofeo está en tu perfil.",
+    "swissSoon": "El torneo suizo empieza en 10 minutos. Cada ronda te lleva a tu partida.",
+    "swissRound": "Ronda {round} del torneo suizo: tu partida empezó.",
+    "swissResult": "Terminaste en el puesto {place}.º de {players} en el torneo suizo.",
     "achievement": "Ganaste el logro {title}. El título y lo que desbloqueó están en la página de tu cuenta.",
     "achievementLevel": "Tu logro {title} llegó al nivel {level}. Míralo en la página de tu cuenta.",
+    "wrapped": "Tu {year} en ligungi está listo: tus partidas, tus piezas y tu perfil de jugador.",
     "scheduledJoined": "{name} se inscribió en tu partida programada.",
     "scheduledLeft": "{name} dejó tu partida programada. Vuelve a estar abierta.",
     "scheduledCanceled": "{name} canceló la partida programada en la que te inscribiste.",
@@ -2872,7 +3124,8 @@
     "lastMove": "Última jugada: {move}",
     "scheduledHour": "Tu partida programada contra {name} empieza en una hora",
     "scheduledSoon": "Tu partida programada contra {name} empieza en 10 minutos",
-    "arenaStarted": "La Arena semanal empezó"
+    "arenaStarted": "La Arena semanal empezó",
+    "swissRound": "Tu partida del suizo contra {name} empezó"
   },
   "speech": {
     "move": "{piece}, {to}.",
@@ -3169,6 +3422,10 @@
         "title": "Acerca de ligungi",
         "description": "ligungi es un sitio libre y de código abierto para jugar Gungi con las reglas oficiales de 2022. Consulta las fuentes de las reglas y quién mantiene el proyecto."
       },
+      "news": {
+        "title": "Novedades · ligungi",
+        "description": "Qué cambió en ligungi en cada versión, en pocas palabras: puzzles, torneos, formas de jugar y correcciones, con enlaces para probarlas."
+      },
       "faq": {
         "title": "Preguntas frecuentes sobre Gungi · ligungi",
         "description": "¿El Gungi es un juego real? Respuestas sobre las reglas oficiales, la app, cuentas, puntuaciones y torneos en ligungi."
@@ -3176,6 +3433,14 @@
       "contact": {
         "title": "Contacto · ligungi",
         "description": "Escribe al equipo de ligungi: dudas, sugerencias y errores en las reglas o en el sitio."
+      },
+      "costs": {
+        "title": "Cuánto cuesta ligungi · ligungi",
+        "description": "Cuánto cuesta mantener ligungi en línea, punto por punto, y quién lo paga. ligungi es gratis, sin anuncios, y apoyarlo no da ninguna ventaja en el juego."
+      },
+      "lag": {
+        "title": "Demora de la conexión con ligungi · ligungi",
+        "description": "Mira en vivo la demora entre tú y ligungi: si es tu conexión o nuestro servidor, qué hacer y qué esperar en cada región."
       },
       "sites": {
         "title": "Sitios amigos · ligungi",
@@ -3259,7 +3524,7 @@
       },
       "puzzles": {
         "title": "Puzzles de Gungi · ligungi",
-        "description": "Entrena Gungi con puzzles de mate y de ganar material, con puntuación, temas, puzzle del día y panel personal."
+        "description": "Entrena Gungi con puzzles de mate, de ganar material y de defensa, con puntuación, temas, puzzle del día y panel personal."
       },
       "tv": {
         "title": "Gungi en vivo · ligungi TV",
@@ -3279,7 +3544,11 @@
       },
       "arena": {
         "title": "Arena semanal · ligungi",
-        "description": "Cada sábado a las 18:00 UTC: un torneo de Gungi de 3 horas en ligungi, modo Avanzado a 10+5, con rating. Entra cuando quieras y juega todas las partidas que puedas."
+        "description": "Cada sábado a las 18:00 UTC: un torneo de Gungi de 3 horas en ligungi, modo Avanzado, con rating, a 10+5 o 15+10, un reloj distinto cada semana. Entra cuando quieras y juega todas las partidas que puedas."
+      },
+      "swiss": {
+        "title": "Torneo suizo · ligungi",
+        "description": "Cada domingo a las 18:00 UTC: un torneo suizo de Gungi en ligungi, 4 rondas de Avanzado, con rating, a 15+10 o 10+5, alternando con la Arena del sábado. Todos juegan todas las rondas, nunca contra el mismo rival dos veces."
       },
       "sheet": {
         "title": "Guía rápida de Gungi para imprimir (reglas oficiales) · ligungi",
@@ -3309,7 +3578,10 @@
       "moderation": "Moderación · ligungi",
       "notFound": "Página no encontrada · ligungi",
       "scheduled": "Partida programada · ligungi",
-      "wrapped": "Tu año · ligungi"
+      "wrapped": "Tu año · ligungi",
+      "forgot": "Restablecer la contraseña · ligungi",
+      "reset": "Contraseña nueva · ligungi",
+      "verify": "Confirma tu correo · ligungi"
     }
   },
   "discordActivity": {
@@ -3380,7 +3652,7 @@
     "minutes": "{n} minutos",
     "seasonZero": "Temporada 0",
     "howTitle": "Cómo funciona",
-    "how": "Entra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación. Si alguien con una puntuación más cercana está terminando una partida, puedes esperar unos segundos por esa persona, y no juegas dos veces seguidas contra el mismo rival mientras otros siguen jugando.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas, siempre que la partida dure al menos 7 jugadas después del draft.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos empates en puntos se deciden por las partidas entre los empatados (si todos se enfrentaron), luego por más victorias, luego por los puntos que hicieron sus rivales en la Arena y al final por quién llegó antes a la puntuación.\nKomugi y la computadora desde posiciones preparadas están apagados para todos: 10 minutos antes del inicio ya no se pueden empezar partidas, y vuelven cuando termina la última partida.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que sigan en curso al final cuentan: la clasificación final sale cuando terminan.",
+    "how": "Cada sábado a las 18:00 UTC, durante 3 horas: Avanzado, con rating. El reloj cambia cada semana, 10+5 un sábado y 15+10 el siguiente, y el suizo del domingo usa el otro.\nEntra en cualquier momento. Al terminar una partida, te emparejan con alguien libre cerca de ti en la clasificación. Si alguien con una puntuación más cercana está terminando una partida, puedes esperar unos segundos por esa persona, y no juegas dos veces seguidas contra el mismo rival mientras otros siguen jugando.\nLa victoria vale 2 puntos, las tablas 1 y la derrota 0. Después de dos victorias seguidas, cada victoria vale el doble.\nAntes de tu primera jugada puedes usar el berserk: la mitad de tu reloj y sin incremento, a cambio de un punto más si ganas, siempre que la partida dure al menos 7 jugadas después del draft.\nSalir de la página te pausa. Vuelve cuando quieras.\nLos empates en puntos se deciden por las partidas entre los empatados (si todos se enfrentaron), luego por más victorias, luego por los puntos que hicieron sus rivales en la Arena y al final por quién llegó antes a la puntuación.\nKomugi y la computadora desde posiciones preparadas están apagados para todos: 10 minutos antes del inicio ya no se pueden empezar partidas, y vuelven cuando termina la última partida.\nLos emparejamientos se cierran 15 minutos antes del final. Las partidas que sigan en curso al final cuentan: la clasificación final sale cuando terminan.",
     "timezone": "Horarios en tu zona horaria ({zone}).",
     "playersTitle": "Inscritos ({count})",
     "standings": "Clasificación",
@@ -3399,6 +3671,8 @@
     "legend": "Naranja: victoria doble, después de dos seguidas. Subrayado: victoria con berserk (+1). Punto: verde jugando, azul en la cola, gris ausente.",
     "waitingBar": "Estás en la cola. Tu próxima partida empieza en cuanto haya alguien libre.",
     "pausedBar": "Estás en pausa y no te emparejarán. Vuelve cuando quieras.",
+    "unseenBar": "No te están emparejando: se cayó tu conexión con la Arena. Vuelve sola, o puedes reconectar ahora.",
+    "reconnect": "Reconectar",
     "playingBar": "Estás jugando una partida.",
     "goToGame": "Ir a la partida",
     "notJoinedBar": "Entra para jugar en esta Arena.",
@@ -3485,6 +3759,72 @@
     "resultCounts": "cuenta",
     "resultNotCounted": "no cuenta",
     "resultMissing": "no jugó"
+  },
+  "swiss": {
+    "title": "Torneo suizo",
+    "heading": "Torneo suizo · {date}",
+    "rounds": "{n, plural, one {# ronda} other {# rondas}}",
+    "roundsLabel": "Rondas",
+    "leave": "Salir del suizo",
+    "withdraw": "Retirarse",
+    "withdrawConfirm": "¿Retirarte de este suizo? Tus resultados hasta ahora se quedan, y no volverás a ser emparejado.",
+    "withdrawYes": "Sí, retirarme",
+    "withdrawNo": "Seguir",
+    "joinedNote": "Estás dentro. Recibirás un recordatorio 10 minutos antes, y cada ronda te lleva a tu partida.",
+    "canceled": "Este suizo se canceló: se apuntaron menos de {min} jugadores.",
+    "roundOn": "Ronda {round} de {rounds}",
+    "nextRoundIn": "La ronda {round} empieza en",
+    "finishing": "Últimas partidas en juego",
+    "playingBar": "Tu partida de esta ronda está en juego.",
+    "doneBar": "Tu partida de esta ronda terminó. La siguiente ronda empieza 2 minutos después de que termine la última partida.",
+    "byeBar": "Descansas en esta ronda: un punto entero sin jugar.",
+    "withdrawnBar": "Te retiraste: tus resultados se quedan, y no volverás a ser emparejado.",
+    "closedBar": "Las inscripciones están cerradas: el suizo ya empezó.",
+    "notStartedBar": "La primera ronda empieza con el torneo.",
+    "standings": "Clasificación",
+    "finalStandings": "Clasificación final",
+    "buchholz": "Buchholz",
+    "buchholzShort": "BH",
+    "sonnebornBerger": "Sonneborn-Berger",
+    "sonnebornBergerShort": "SB",
+    "wins": "Victorias",
+    "roundShort": "R{n}",
+    "roundTitle": "Ronda {n}",
+    "withdrawnTag": "retirado",
+    "results": {
+      "win": "Victoria",
+      "draw": "Tablas",
+      "loss": "Derrota",
+      "bye": "Descanso",
+      "forfeitWin": "Victoria por incomparecencia",
+      "forfeitLoss": "Derrota por incomparecencia",
+      "withdrawn": "Retirado",
+      "playing": "Jugando"
+    },
+    "marks": {
+      "win": "1",
+      "draw": "½",
+      "loss": "0",
+      "bye": "D",
+      "forfeitWin": "+",
+      "forfeitLoss": "-",
+      "withdrawn": "R",
+      "playing": "*"
+    },
+    "resultAgainst": "{result} contra {name}",
+    "legendTitle": "Leyenda",
+    "pairingsTitle": "Emparejamientos",
+    "noPairings": "La primera ronda se empareja al empezar.",
+    "board": "{white} vs. {black}",
+    "byeBoard": "{name}: descanso",
+    "boardResult": "{result, select, playing {En juego} draw {Tablas} white {Ganaron las blancas} black {Ganaron las negras} whiteForfeit {Ganaron las blancas por incomparecencia} blackForfeit {Ganaron las negras por incomparecencia} bothForfeit {Ambos perdieron por incomparecencia} other {Descanso}}",
+    "playersCount": "{n, plural, one {# jugador} other {# jugadores}}",
+    "recentTitle": "Suizos anteriores",
+    "seeNext": "Ver el próximo suizo",
+    "back": "Volver al suizo",
+    "homeNext": "Próximo torneo suizo: {date}",
+    "howTitle": "Cómo funciona",
+    "how": "Cada domingo a las 18:00 UTC: Avanzado, con rating, en 4 rondas. El reloj se alterna con el de la Arena del día anterior: 15+10 cuando la Arena fue a 10+5, y 10+5 cuando fue a 15+10.\nApúntate antes del inicio. Cada ronda empareja a todos los que siguen en el torneo, por puntuación, y nunca te enfrentas dos veces al mismo rival. No hace falta quedarse en la página: cada ronda te lleva a tu partida y te avisa.\nUna victoria vale 1 punto, unas tablas medio, una derrota 0. Con un número impar de jugadores, uno descansa: un punto entero sin jugar, como mucho una vez cada uno.\nTienes 3 minutos para hacer tu primera jugada; si no, pierdes la partida por incomparecencia y quedas retirado del torneo. Si ninguno de los dos se presenta, pierden los dos.\nCada ronda empieza 2 minutos después de que termine la última partida de la ronda anterior. Puedes retirarte cuando quieras: tus resultados se quedan, y no vuelves a ser emparejado.\nLos empates a puntos se deciden por el Buchholz (los puntos de tus rivales), luego el Sonneborn-Berger (los puntos de los rivales a los que ganaste, y la mitad de aquellos con los que hiciste tablas), luego las victorias, luego el rating con el que te apuntaste.\nKomugi y la computadora desde posiciones preparadas se desactivan para todos desde 10 minutos antes del inicio hasta que termina la última partida."
   },
   "scheduled": {
     "title": "Partida programada",
@@ -3683,7 +4023,7 @@
         "steps": {
           "task": {
             "title": "El objetivo",
-            "text": "Lo que pide el puzzle (un mate en pocas jugadas, ganar material) y quién juega."
+            "text": "Lo que pide el puzzle (un mate en pocas jugadas, ganar material, evitar un mate) y quién juega."
           },
           "board": {
             "title": "Juega la solución",
@@ -3806,7 +4146,10 @@
     "shareFailed": "No se pudo generar la imagen en este dispositivo.",
     "strip": "Tu {year} en ligungi está listo",
     "stripText": "Tus partidas, tus piezas y tu perfil de jugador, en unas pocas pantallas.",
-    "stripGuest": "El {year} de la comunidad de ligungi, en unas pocas pantallas.",
+    "stripGuest": "El {year} de ligungi está listo",
+    "stripGuestText": "Las partidas, los mates y los países de la comunidad, en unas pocas pantallas.",
+    "openMine": "Ver mi año",
+    "openGuest": "Ver el año",
     "open": "Abrir",
     "intro": {
       "title": "Tu {year} en ligungi",
@@ -3825,6 +4168,26 @@
       "streak": "Mejor racha: <b>{n, plural, one {# victoria} other {# victorias}}</b>",
       "perDay": "Partidas por día",
       "perWeek": "Partidas por semana"
+    },
+    "endings": {
+      "kicker": "Cómo terminaron tus partidas",
+      "most": {
+        "mate": "por <b>jaque mate</b>",
+        "resign": "por <b>abandono</b>",
+        "timeout": "por <b>tiempo</b>",
+        "repetition": "por <b>repetición</b>",
+        "agreement": "en <b>tablas</b>"
+      },
+      "names": {
+        "mate": "jaque mate",
+        "resign": "abandono",
+        "timeout": "tiempo",
+        "repetition": "repetición",
+        "agreement": "tablas"
+      },
+      "mates": "Diste {won} y recibiste {lost}",
+      "decided": "Ganaste {won} y perdiste {lost}",
+      "other": "{n, plural, one {y # más que terminó de otra forma} other {y # más que terminaron de otra forma}}"
     },
     "time": {
       "kicker": "Tiempo en el tablero",
@@ -3925,7 +4288,9 @@
       "kicker": "En el entrenamiento",
       "lessons": "{n, plural, one {ejercicio de lección} other {ejercicios de lecciones}}",
       "rating": "Tu rating de puzzles",
-      "ratingLine": "De <b>{first}</b> a un máximo de <b>{peak}</b>"
+      "ratingLine": "De <b>{first}</b> a un máximo de <b>{peak}</b>",
+      "storm": "récord en Puzzle Storm",
+      "streak": "récord en Puzzle Streak"
     },
     "puzzles": {
       "kicker": "Puzzles",
@@ -3934,6 +4299,15 @@
       "later": "no a la primera",
       "firstLine": "<b>{n}</b> resueltos a la primera",
       "votes": "{n, plural, one {Gracias por tu voto en un puzzle: los votos ayudan a elegir los mejores.} other {Gracias por tus # votos en los puzzles: ayudan a elegir los mejores.}}"
+    },
+    "daily": {
+      "kicker": "Puzzle del día",
+      "run": "{n, plural, one {día seguido} other {días seguidos}}",
+      "solved": "{n, plural, one {día resuelto en el año} other {días resueltos en el año}}",
+      "total": "y <b>{n, plural, one {# día} other {# días}}</b> {n, plural, one {resuelto} other {resueltos}} en el año",
+      "day": "resuelto",
+      "best": "mejor racha: {n, plural, one {# día} other {# días}}",
+      "first": "Con {days} días seguidos, llega la primera grulla de papel."
     },
     "achievements": {
       "kicker": "Tus logros de {year}",
@@ -3952,6 +4326,8 @@
       "moves": "jugadas en el tablero",
       "puzzles": "puzzles resueltos",
       "accounts": "cuentas creadas",
+      "checkmates": "{n, plural, one {<b>#</b> terminó} other {<b>#</b> terminaron}} en jaque mate",
+      "checkmatesShare": "{p}% de las partidas",
       "countries": "Jugadores de <b>{n, plural, one {# país} other {# países}}</b>",
       "more": "y {n} más",
       "mates": "Más mates: <b>{piece}</b> ({n})",
@@ -3989,5 +4365,56 @@
       "signup": "Crear cuenta",
       "play": "Jugar sin cuenta"
     }
+  },
+  "email": {
+    "label": "Correo",
+    "signupHelp": "Te enviamos un enlace para confirmarlo. Sirve solo para recuperar tu cuenta y para sus avisos de seguridad, y nadie más lo ve.",
+    "didYouMean": "¿Quisiste decir {address}?",
+    "useSuggestion": "Usar {address}",
+    "title": "Correo",
+    "text": "Tu correo recupera la cuenta si olvidas la contraseña y recibe sus avisos de seguridad. Nadie más lo ve, ni siquiera los moderadores, y nunca enviamos boletines.",
+    "none": "Tu cuenta todavía no tiene correo.",
+    "confirmed": "Confirmado",
+    "unconfirmed": "Esperando confirmación",
+    "sentTo": "Enviamos un enlace a {address}. Ábrelo para confirmar la dirección; funciona durante 3 días.",
+    "pending": "Esperando confirmación: {address}. Tu cuenta conserva su correo actual hasta que abras el enlace que enviamos allí.",
+    "resend": "Enviar el enlace de nuevo",
+    "resent": "Enviado. Revisa tu bandeja de entrada y también la carpeta de spam.",
+    "newAddress": "Correo nuevo",
+    "password": "Contraseña actual",
+    "change": "Cambiar correo",
+    "add": "Añadir correo",
+    "changed": "Enviado. Abre el enlace del correo para confirmar la dirección.",
+    "gateTitle": "Confirma tu correo",
+    "gateNew": "Falta un paso para jugar: enviamos un enlace a {address}. Ábrelo para confirmar tu correo.",
+    "gateOld": "Desde el {date}, las cuentas necesitan un correo confirmado. Añade el tuyo para volver a jugar: tus partidas, puntuaciones y todo lo demás te esperan.",
+    "gateCheck": "Ya lo confirmé",
+    "gateStill": "Todavía no está confirmado. Abre el enlace del correo o envíalo de nuevo.",
+    "gateMeanwhile": "Mientras tanto puedes <data>descargar tus datos o eliminar la cuenta</data>, o cerrar sesión.",
+    "signOut": "Cerrar sesión",
+    "inviteAdd": "Añade un correo a tu cuenta antes del {date}",
+    "inviteConfirm": "Confirma tu correo antes del {date}",
+    "inviteText": "Desde esa fecha, una cuenta sin correo confirmado solo puede cerrar sesión, descargar sus datos o eliminarse. El correo sirve solo para recuperar la cuenta y para su seguridad.",
+    "inviteAction": "Añadir correo",
+    "inviteConfirmAction": "Confirmar correo",
+    "inviteClose": "Recordármelo después",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "forgotTitle": "Restablecer la contraseña",
+    "forgotText": "Escribe tu nombre de usuario o tu correo. Si la cuenta tiene un correo confirmado, le enviamos un enlace para elegir una contraseña nueva.",
+    "forgotLogin": "Nombre de usuario o correo",
+    "forgotSend": "Enviar enlace",
+    "forgotSent": "Si hay una cuenta con correo confirmado, el enlace va en camino: funciona durante 1 hora. Revisa también la carpeta de spam. Una cuenta sin correo confirmado no se puede recuperar así.",
+    "resetTitle": "Elige una contraseña nueva",
+    "resetText": "Al guardarla, se cierra la sesión de tu cuenta en todos los dispositivos; luego inicia sesión con la contraseña nueva.",
+    "resetPassword": "Contraseña nueva",
+    "resetConfirm": "Confirma la contraseña nueva",
+    "resetSave": "Guardar contraseña",
+    "resetDone": "Contraseña cambiada. Inicia sesión con la nueva.",
+    "resetAgain": "Pedir un enlace nuevo",
+    "checking": "Comprobando el enlace…",
+    "verifyTitle": "Confirma tu correo",
+    "verified": "Tu correo está confirmado. ¡Gracias!",
+    "verifiedHome": "Ir a la página de inicio",
+    "verifySettings": "Abrir los ajustes de correo"
   }
 }

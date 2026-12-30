@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { BookmarkedGame, ModeStats, PlayerArenas, PlayerPuzzle, StudyList } from '@ligungi/protocol';
+import type { BookmarkedGame, ModeStats, PlayerArenas, PlayerPuzzle, StudyList, UserProfile } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, perMode, userProfile } from '../support/fixtures.ts';
@@ -142,6 +142,26 @@ describe("a player's profile", () => {
     server.get('/api/users/:name', failure(404, 'userNotFound', 'User not found'));
     await openSite('/@/nobody', { account: ALICE });
     expect(find('main .error').textContent).not.toBe('');
+  });
+});
+
+describe('the contributor mark', () => {
+  const open = async (contributions: UserProfile['contributions']) => {
+    bobWith();
+    server.get('/api/users/bob', userProfile(BOB, { contributions }));
+    await openSite('/@/bob', { account: ALICE });
+  };
+
+  it('says what the player helped with, and leads to how to contribute', async () => {
+    await open(['code', 'translations']);
+    const mark = find<HTMLAnchorElement>('.ligungi-profile__identity .ligungi-contributor');
+    expect(mark.textContent).toBe('Contributes to ligungi: code and translations');
+    expect(mark.getAttribute('href')).toBe('/about');
+  });
+
+  it('is not there for everyone else', async () => {
+    await open([]);
+    expect(findAll('.ligungi-contributor')).toEqual([]);
   });
 });
 

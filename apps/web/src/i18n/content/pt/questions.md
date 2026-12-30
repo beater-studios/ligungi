@@ -73,7 +73,7 @@ Não e não. O salto cai só nas casas do diagrama: exatamente 3 casas à frente
 
 ## Quais peças bloqueiam o Arqueiro?
 
-A flecha voa em linha reta do Arqueiro até a casa de pouso, e qualquer torre nessa linha mais alta que o nível em que o Arqueiro está bloqueia o tiro. No nível 1, uma torre de 2 logo à frente bloqueia os três saltos, enquanto uma torre de 2 numa diagonal da frente bloqueia só o salto para aquele lado.
+A flecha voa em linha reta do Arqueiro até a casa de pouso, e qualquer torre nessa linha mais alta que o nível em que o Arqueiro está bloqueia o tiro. No nível 1, uma torre de 2 logo à frente bloqueia os três saltos, enquanto uma torre de 2 numa diagonal da frente bloqueia só o salto para aquele lado. [Experimente numa lição](/lessons/jumpers/5).
 
 ## Aprendi que o draft continua até os dois jogadores declararem 済み. Está certo?
 

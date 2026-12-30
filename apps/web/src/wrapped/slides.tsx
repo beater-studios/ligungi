@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ROLE_INFO, ROLES, type Role } from '@ligungi/engine';
 import {
   ARENA,
   ARCHETYPE_TRAIT,
+  DAILY_STREAK_LEVELS,
   ARCHETYPES,
   RIVAL_MIN_GAMES,
   WRAPPED,
@@ -17,13 +17,25 @@ import {
 import { createContext, type ComponentChildren, type VNode } from 'preact';
 import { useContext, useLayoutEffect, useState } from 'preact/hooks';
 import { MiniBoard } from '../components/MiniBoard.tsx';
-import { PieceGlyph } from '../components/PieceGlyph.tsx';
 import { EmblemPicture, PlayerEmblem } from '../emblems/Emblem.tsx';
+import { EndSeal } from '../game/EndSeal.tsx';
 import { LINKS } from '../i18n/content/shared.tsx';
 import { countryName, listText, refName, usePieceNames, useT, type Messages } from '../i18n/index.ts';
 import { ACHIEVEMENT_PICTURES } from '../players/Achievement.tsx';
 import { flagUrl } from '../players/flags.ts';
-import { ACHIEVEMENT_STEPS, activityBars, ARCHETYPE_ART, BOARD_LAP_SQUARES, FLAG_STEPS, fitGrid, mosaic, SQUARE_CM } from './wrapped.ts';
+import { Glyph, Orbit } from './pieces.tsx';
+import {
+  ACHIEVEMENT_STEPS,
+  activityBars,
+  ARCHETYPE_ART,
+  BOARD_LAP_SQUARES,
+  dailyCalendar,
+  FLAG_STEPS,
+  fitGrid,
+  mosaic,
+  sealedEndings,
+  SQUARE_CM,
+} from './wrapped.ts';
 
 /** One screen of the story: its look (`tone`, a class of the stylesheet) and what it says. */
 export interface Slide {
@@ -78,14 +90,6 @@ const number = (t: Messages, n: number, digits = 0): string => n.toLocaleString(
 const times = (t: Messages, mine: number, average: number | null): string => number(t, average ? mine / average : 0, 1);
 const dayMonth = (t: Messages, at: number): string => new Date(at).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-const Glyph = ({ role, size, color = 'white' }: { role: Role; size: number; color?: 'white' | 'black' }) => (
-  <span class="gg-palette ligungi-wrapped__piece" style={{ '--size': `${size}px` }}>
-    <span class={`gg-mini-piece ${color}`}>
-      <PieceGlyph role={role} />
-    </span>
-  </span>
-);
-
 const Person = ({ person, size }: { person: WrappedPerson; size: number }) => <PlayerEmblem name={person.user.name} look={person.look} size={size} />;
 
 const Center = ({ children }: { children: ComponentChildren }) => <div class="ligungi-wrapped__center">{children}</div>;
@@ -96,53 +100,6 @@ const Rings = () => (
     <i />
     <i />
     <i />
-  </div>
-);
-
-/** A number from 0 to 1 that depends only on `seed`, so a screen's background is the same each time. */
-const noise = (seed: number): number => {
-  const x = Math.sin(seed * 12.9898) * 43758.5453;
-  return x - Math.floor(x);
-};
-
-/**
- * Kanji of the pieces drifting behind a screen, slowly, while it is shown; where they stand without moving is also how
- * they look in its picture.
- */
-export const Drift = ({ seed }: { seed: number }) => (
-  <div class="ligungi-wrapped__drift" aria-hidden="true">
-    {Array.from({ length: 7 }, (_, i) => {
-      const at = (k: number) => noise(seed * 31 + i * 7 + k);
-      return (
-        <span
-          key={i}
-          style={{
-            '--x': `${(i / 7) * 100 + at(1) * 10}%`,
-            '--y': `${8 + at(2) * 80}%`,
-            '--s': `${34 + Math.round(at(3) * 70)}px`,
-            '--r': `${Math.round(at(4) * 50 - 25)}deg`,
-            '--d': `${14 + Math.round(at(5) * 12)}s`,
-            '--delay': `${-Math.round(at(6) * 12)}s`,
-          }}
-        >
-          {ROLE_INFO[ROLES[Math.floor(at(7) * ROLES.length)]!].kanji}
-        </span>
-      );
-    })}
-  </div>
-);
-
-/** Pieces going round the player's emblem on the first screen. */
-const ORBIT: readonly Role[] = ['marshal', 'general', 'samurai', 'lancer', 'rider', 'archer', 'cannon', 'fortress'];
-const Orbit = () => (
-  <div class="ligungi-wrapped__orbit" aria-hidden="true">
-    {ORBIT.map((role, i) => (
-      <span key={role} style={{ '--a': `${(i / ORBIT.length) * 360}deg` }}>
-        <span>
-          <Glyph role={role} size={26} color={i % 2 ? 'black' : 'white'} />
-        </span>
-      </span>
-    ))}
   </div>
 );
 
@@ -477,6 +434,7 @@ const Training = ({ player }: { player: WrappedPlayer }) => {
   const t = useT();
   const w = t.wrapped.training;
   const points = player.training.puzzleRating;
+  const { storm, streak } = player.training.records;
   const peak = Math.max(...points);
   const spark = (() => {
     if (points.length < 2) return null;
@@ -501,6 +459,22 @@ const Training = ({ player }: { player: WrappedPlayer }) => {
             <b>{player.training.lessons}</b>
             <span>{w.lessons(player.training.lessons)}</span>
           </div>
+        </div>
+      )}
+      {(storm !== null || streak !== null) && (
+        <div class="ligungi-wrapped__stats">
+          {storm !== null && (
+            <div>
+              <b>{number(t, storm)}</b>
+              <span>{w.storm}</span>
+            </div>
+          )}
+          {streak !== null && (
+            <div>
+              <b>{number(t, streak)}</b>
+              <span>{w.streak}</span>
+            </div>
+          )}
         </div>
       )}
       {spark && (
@@ -675,6 +649,84 @@ const Puzzles = ({ player }: { player: WrappedPlayer }) => {
   );
 };
 
+/** How the games ended: the seal of the most common way, large, and the others under it. */
+const Endings = ({ player }: { player: WrappedPlayer }) => {
+  const t = useT();
+  const w = t.wrapped.endings;
+  const { seals, other } = sealedEndings(player.endings);
+  const [first, ...rest] = seals;
+  if (!first) return null;
+  return (
+    <Center>
+      <Kicker>{w.kicker}</Kicker>
+      <div class="ligungi-wrapped__stamp">
+        <EndSeal reason={first.reason} />
+      </div>
+      <p class="ligungi-wrapped__mega is-small">
+        <CountUp value={first.games} format={(n) => number(t, Math.round(n))} />
+      </p>
+      <p class="ligungi-wrapped__mid">{w.most[first.reason]}</p>
+      {first.won + first.lost > 0 && (
+        <p class="ligungi-wrapped__dim">{first.reason === 'mate' ? w.mates(first.won, first.lost) : w.decided(first.won, first.lost)}</p>
+      )}
+      {rest.length > 0 && (
+        <ul class="ligungi-wrapped__seals">
+          {rest.map(({ reason, games }, i) => (
+            <li key={reason} style={{ '--i': String(i) }}>
+              <EndSeal reason={reason} />
+              <b>{number(t, games)}</b>
+              <span>{w.names[reason]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {other > 0 && <p class="ligungi-wrapped__dim is-small">{w.other(other)}</p>}
+    </Center>
+  );
+};
+
+/** The puzzle of the day through the year: the longest run with its paper cranes, or how many days until the first one comes. */
+const Daily = ({ player }: { player: WrappedPlayer }) => {
+  const t = useT();
+  const w = t.wrapped.daily;
+  const solved = player.training.dailyDays.length;
+  const { best, cells } = dailyCalendar(player.training.dailyDays);
+  const level = DAILY_STREAK_LEVELS.filter((days) => best >= days).length;
+  const weekday = new Intl.DateTimeFormat(t.locale, { weekday: 'narrow', timeZone: 'UTC' });
+  return (
+    <Center>
+      <Kicker>{w.kicker}</Kicker>
+      {level > 0 && <EmblemPicture emblem={ACHIEVEMENT_PICTURES.dayByDay} size={104} levels={{ dayByDay: level }} />}
+      <p class={`ligungi-wrapped__mega${level > 0 ? ' is-small' : ''}`}>
+        <CountUp value={level > 0 ? best : solved} format={(n) => number(t, Math.round(n))} />
+      </p>
+      <p class="ligungi-wrapped__mid">{level > 0 ? w.run(best) : w.solved(solved)}</p>
+      {level > 0 && <p class="ligungi-wrapped__dim">{w.total(solved)}</p>}
+      <div class="ligungi-wrapped__calendar" aria-hidden="true">
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i}>{weekday.format(Date.UTC(2026, 10, 15 + i))}</span>
+        ))}
+        {cells.map((cell, i) => (
+          <i key={i} class={cell ? `is-${cell}` : undefined} style={{ '--i': String(i) }} />
+        ))}
+      </div>
+      <p class="ligungi-wrapped__legend">
+        <span>
+          <i class="is-solved" />
+          {w.day}
+        </span>
+        {best > 1 && (
+          <span>
+            <i class="is-run" />
+            {w.best(best)}
+          </span>
+        )}
+      </p>
+      {level === 0 && <p class="ligungi-wrapped__dim is-small">{w.first(DAILY_STREAK_LEVELS[0])}</p>}
+    </Center>
+  );
+};
+
 const SOURCES = ['other', 'arena', 'correspondence', 'scheduled'] as const;
 
 const Sources = ({ player }: { player: WrappedPlayer }) => {
@@ -765,6 +817,15 @@ const Community = ({ community }: { community: WrappedCommunity }) => {
           <span>{w.accounts}</span>
         </div>
       </div>
+      {community.checkmates > 0 && (
+        <div class="ligungi-wrapped__checkmates">
+          <EndSeal reason="mate" />
+          <p>
+            {w.checkmates(community.checkmates)}
+            <span class="ligungi-wrapped__dim is-small">{w.checkmatesShare(Math.round((100 * community.checkmates) / community.games))}</span>
+          </p>
+        </div>
+      )}
       {community.countries.length > 0 && (
         <>
           <p class="ligungi-wrapped__dim">{w.countries(community.countries.length)}</p>
@@ -899,6 +960,7 @@ export const buildSlides = (view: { player: WrappedPlayer | null; community: Wra
   const slides: Array<Slide | false> = [
     { id: 'intro', tone: 'intro', body: <Intro player={player} /> },
     { id: 'games', tone: 'games', body: <Games player={player} /> },
+    sealedEndings(player.endings).seals.length > 0 && { id: 'endings', tone: 'endings', body: <Endings player={player} /> },
     community.games > 0 && { id: 'share', tone: 'share', body: <ShareOf player={player} community={community} /> },
     player.time >= 60_000 && { id: 'time', tone: 'time', body: <Time player={player} /> },
     player.squares > 0 && { id: 'distance', tone: 'distance', body: <Distance player={player} /> },
@@ -911,7 +973,11 @@ export const buildSlides = (view: { player: WrappedPlayer | null; community: Wra
     { id: 'style', tone: 'style', body: <Style player={player} /> },
     { id: 'profile', tone: `profile is-${player.profile.archetype}`, body: <Profile player={player} /> },
     player.training.tried > 0 && { id: 'puzzles', tone: 'puzzles', body: <Puzzles player={player} /> },
-    (player.training.lessons > 0 || player.training.puzzleRating.length >= 2) && { id: 'training', tone: 'training', body: <Training player={player} /> },
+    player.training.dailyDays.length > 0 && { id: 'daily', tone: 'daily', body: <Daily player={player} /> },
+    (player.training.lessons > 0 ||
+      player.training.puzzleRating.length >= 2 ||
+      player.training.records.storm !== null ||
+      player.training.records.streak !== null) && { id: 'training', tone: 'training', body: <Training player={player} /> },
     (player.arena.best !== null || player.achievements.length > 0 || player.milestones.length > 0) && {
       id: 'achievements',
       tone: 'achievements',

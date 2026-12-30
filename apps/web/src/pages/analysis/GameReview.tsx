@@ -20,19 +20,25 @@ const ReviewChart = ({
   scores,
   marks,
   current,
+  done,
   label,
   go,
 }: {
   readonly scores: readonly (number | null)[];
   readonly marks: ReadonlyMap<number, Mark>;
   readonly current: number;
+  /** The review is finished. */
+  readonly done: boolean;
   readonly label: string;
   readonly go: (ply: number) => void;
 }) => {
   const last = Math.max(1, scores.length - 1);
   const x = (index: number) => (index / last) * WIDTH;
   const y = (score: number) => (1 - score) * HEIGHT;
-  const known = scores.flatMap((score, index) => (score === null ? [] : [[x(index), y(score)] as const]));
+  // The result is known from the start: until the review gets there, the rest stays empty, since a line to it would invent the moves in between.
+  const reached = done || scores.at(-2) !== null;
+  const drawn = reached ? scores : scores.slice(0, -1);
+  const known = drawn.flatMap((score, index) => (score === null ? [] : [[x(index), y(score)] as const]));
   const line = known.map(([px, py], index) => `${index === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
   const area = known.length > 1 ? `${line} L${known.at(-1)![0].toFixed(1)} ${HEIGHT} L${known[0]![0].toFixed(1)} ${HEIGHT} Z` : '';
   const pick = (event: MouseEvent) => {
@@ -41,7 +47,7 @@ const ReviewChart = ({
   };
   return (
     <svg class="ligungi-review__chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={label} onClick={pick}>
-      <rect class="ligungi-review__black" width={WIDTH} height={HEIGHT} />
+      <rect class="ligungi-review__black" width={reached ? WIDTH : (known.at(-1)?.[0] ?? 0)} height={HEIGHT} />
       {area && <path class="ligungi-review__white" d={area} />}
       <line class="ligungi-review__middle" x1="0" x2={WIDTH} y1={HEIGHT / 2} y2={HEIGHT / 2} />
       {line && <path class="ligungi-review__line" d={line} />}
@@ -88,7 +94,9 @@ export const GameReview = ({
   return (
     <section class="ligungi-review box" aria-label={words.title}>
       <h2 class="ligungi-review__title">{words.title}</h2>
-      {scores && scores.some((score) => score !== null) && <ReviewChart scores={scores} marks={marks} current={current} label={words.chart} go={go} />}
+      {scores && scores.some((score) => score !== null) && (
+        <ReviewChart scores={scores} marks={marks} current={current} done={review.done} label={words.chart} go={go} />
+      )}
       {counts && (
         <div class="ligungi-review__summary">
           {COLORS.map((side) => (
@@ -120,7 +128,7 @@ export const GameReview = ({
           ))}
         </div>
       )}
-      {review.done && <p class="ligungi-review__note">{words.note}</p>}
+      {(review.done || counts) && <p class="ligungi-review__note">{review.done ? words.note : words.soFar}</p>}
       {status && (
         <p class="ligungi-review__status" role={review.failure ? 'alert' : undefined}>
           {status}
@@ -130,7 +138,7 @@ export const GameReview = ({
         <div class="ligungi-review__progress">
           {progress ? (
             <SideProgress
-              text={progress.pass === 1 ? words.quick(progress.done, progress.total) : words.close(progress.done, progress.total)}
+              text={[words.look(progress.done, progress.total), progress.minutes !== null && words.left(progress.minutes)].filter(Boolean).join(' · ')}
               value={progress.done}
               total={progress.total}
             />

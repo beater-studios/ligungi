@@ -17,9 +17,11 @@ import { useStore } from '../core/store.ts';
 import { NextEventCard } from '../events/EventCard.tsx';
 import { HolidayCard } from '../holiday/HolidayCard.tsx';
 import { NewYearStrip } from '../holiday/NewYearStrip.tsx';
+import { NewsCard } from '../news/NewsCard.tsx';
 import { WrappedStrip } from '../wrapped/WrappedStrip.tsx';
 import { DiscordInvite } from './home/DiscordInvite.tsx';
 import { SupportCard } from './home/SupportCard.tsx';
+import { EmailInvite } from './account/EmailGate.tsx';
 import { FollowFeed, OnlineFriends } from './home/Friends.tsx';
 import { Leaders } from './home/Leaders.tsx';
 import { Live } from './home/Live.tsx';
@@ -172,6 +174,7 @@ export const HomePage = () => {
           </a>
         </section>
       ))}
+      <EmailInvite />
       <NewYearStrip />
       <WrappedStrip />
 
@@ -179,6 +182,7 @@ export const HomePage = () => {
         <div class="ligungi-home__aside">
           <DailyPuzzleCard />
           <Live lobby={lobby} />
+          <NewsCard />
           <DiscordInvite />
           <SupportCard />
         </div>

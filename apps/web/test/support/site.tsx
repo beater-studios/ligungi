@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { UserRef } from '@ligungi/protocol';
+import type { AccountEmail, UserRef, WrappedInvite } from '@ligungi/protocol';
 import { me } from './fixtures.ts';
 import { FakeServer, FakeWebSocket } from './server.ts';
 
@@ -123,7 +123,7 @@ const { h, render } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { App } = await import('../../src/app.tsx');
 const { navigate } = await import('../../src/core/router.ts');
-const { session } = await import('../../src/core/session.ts');
+const { accountEmail, session, wrappedInvite } = await import('../../src/core/session.ts');
 const { socket } = await import('../../src/core/socket.ts');
 const { prefs } = await import('../../src/prefs/prefs.ts');
 const { engineRest } = await import('../../src/game/engineRest.ts');
@@ -155,7 +155,10 @@ export const resetSite = async (): Promise<void> => {
   computer.requests.length = 0;
   for (const opened of FakeWebSocket.opened) opened.sent.length = 0;
   session.set({ loaded: true, user: null, moderator: false });
+  accountEmail.set(null);
+  wrappedInvite.set(null);
   localStorage.clear();
+  sessionStorage.clear();
   prefs.set(DEFAULT_PREFS);
   tourState.set(null);
   doneTours.set([]);
@@ -169,10 +172,18 @@ export const resetSite = async (): Promise<void> => {
 /** Shows `path` as `account` (signed out when null), with the routes the test set before. */
 export const openSite = async (
   path: string,
-  { account = null, moderator = false }: { account?: UserRef | null; moderator?: boolean } = {},
+  {
+    account = null,
+    moderator = false,
+    email,
+    wrapped = null,
+  }: { account?: UserRef | null; moderator?: boolean; email?: AccountEmail; wrapped?: WrappedInvite | null } = {},
 ): Promise<HTMLElement> => {
-  if (account) server.get('/api/me', me(account, { moderator }));
+  const mine = me(account, { moderator, wrapped, ...(email ? { email } : {}) });
+  if (account) server.get('/api/me', mine);
   session.set({ loaded: true, user: account, moderator });
+  accountEmail.set(mine.email);
+  wrappedInvite.set(mine.wrapped);
   navigate(path);
   if (!mounted) {
     mounted = true;
@@ -202,6 +213,15 @@ export const type = async (field: HTMLInputElement | HTMLTextAreaElement, value:
   await act(() => {
     field.value = value;
     field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await settle();
+};
+
+/** Moves the focus out of a field, as Tab or a click elsewhere would. */
+export const leave = async (field: HTMLElement): Promise<void> => {
+  await act(() => {
+    field.dispatchEvent(new FocusEvent('blur'));
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
   });
   await settle();
 };

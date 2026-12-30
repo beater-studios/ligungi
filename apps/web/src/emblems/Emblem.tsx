@@ -3,7 +3,7 @@
 
 import { defaultEmblem, type Emblem as EmblemParts, type EmblemLevels, type PlayerLook } from '@ligungi/protocol';
 import { useId } from 'preact/hooks';
-import { cake, COLORS, DRAWINGS, METALS, PATTERNS } from './drawings.ts';
+import { cake, COLORS, DRAWINGS, METALS, paperCranes, PATTERNS } from './drawings.ts';
 import { FestiveFrame, isFestive } from './FestiveFrame.tsx';
 import { CAKE_CANDLES, CakeSeal, VeteranFrame } from './MilestoneArt.tsx';
 
@@ -53,6 +53,13 @@ const Frame = ({ frame, ground, symbol, levels }: { frame: EmblemParts['frame'];
   );
 };
 
+/** The symbol, as many times as its level says for the ones that show it. */
+const drawingOf = (symbol: EmblemParts['symbol'], levels: EmblemLevels | undefined): string => {
+  if (symbol === 'cake') return cake(Math.min(levels?.ligungiBirthday ?? 1, CAKE_CANDLES));
+  if (symbol === 'paperCrane') return paperCranes(levels?.dayByDay ?? 1);
+  return DRAWINGS[symbol];
+};
+
 /** An emblem as a picture. Decoration: the player's name is always beside it. */
 /** `levels`: the ones the player reached, for the parts that show them. */
 export const EmblemPicture = ({
@@ -66,7 +73,6 @@ export const EmblemPicture = ({
 }) => {
   const id = useId();
   const { ground, symbol, shine } = COLORS[emblem.color];
-  const birthdays = levels?.ligungiBirthday ?? 1;
   const pattern = size >= PATTERN_FROM ? PATTERNS[emblem.pattern] : null;
   return (
     <svg class="ligungi-emblem" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ color: symbol, '--emblem-ground': ground }}>
@@ -93,10 +99,10 @@ export const EmblemPicture = ({
       {pattern && <rect width="100" height="100" rx="22" fill={`url(#${id}-pattern)`} />}
       <g
         transform={`translate(50 50) scale(${emblem.frame === 'plain' ? 0.82 : 0.72}) translate(-50 -50)`}
-        dangerouslySetInnerHTML={{ __html: emblem.symbol === 'cake' ? cake(Math.min(birthdays, CAKE_CANDLES)) : DRAWINGS[emblem.symbol] }}
+        dangerouslySetInnerHTML={{ __html: drawingOf(emblem.symbol, levels) }}
       />
       <Frame frame={emblem.frame} ground={ground} symbol={symbol} levels={levels} />
-      {emblem.symbol === 'cake' && <CakeSeal level={birthdays} />}
+      {emblem.symbol === 'cake' && <CakeSeal level={levels?.ligungiBirthday ?? 1} />}
     </svg>
   );
 };

@@ -203,7 +203,9 @@ describe('choosing a look', () => {
   it('offers the parts of the holidays only during them, or to who earned one', async () => {
     await open({ ...account, holidays: true });
     expect([locked('symbol-tree'), locked('symbol-gift')]).toEqual([false, true]);
-    expect(input('symbol-gift').getAttribute('aria-label')).toBe('Gift. Locked: Solve the puzzle of the day on 3 days.');
+    expect(input('symbol-gift').getAttribute('aria-label')).toBe(
+      'Gift. Locked: Solve the puzzle of the day on 3 days. The 12 Christmas puzzles are counted separately.',
+    );
     await resetSite();
     await open({ ...account, achievements: [{ id: 'openedGift', at: AT, game: null }] });
     expect(document.querySelector('#emblem-symbol-tree')).toBeNull();
@@ -327,6 +329,12 @@ describe('the parts that show a level', () => {
     const fourth = draw(cake, { ligungiBirthday: 4 });
     expect([candles(fourth), fourth.querySelector('text')!.textContent]).toEqual([3, '4']);
     expect(draw(cake, { ligungiBirthday: 3 }).querySelector('text')).toBeNull();
+  });
+
+  it('folds one more paper crane at each level', () => {
+    const crane: Emblem = { symbol: 'paperCrane', color: 'indigo', pattern: 'plain', frame: 'plain' };
+    const cranes = (levels?: EmblemLevels) => draw(crane, levels).querySelectorAll('path.fb').length / 5;
+    expect([cranes(), cranes({ dayByDay: 2 }), cranes({ dayByDay: 3 })]).toEqual([1, 2, 3]);
   });
 
   it('gives the Veteran frame a mark a year, and from the fifth a second ring and a gem', () => {

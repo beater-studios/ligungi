@@ -69,6 +69,7 @@ Server environment variables:
 | `STATIC_DIR` | (none) | Folder of the built site. |
 | `SECURE_COOKIES` | `false` | Use `true` behind HTTPS. |
 | `TRUST_PROXY` | `none` | Where the client IP comes from, for rate limiting: `none` (the TCP connection), `cloudflare` (`CF-Connecting-IP`) or `proxy` (last `X-Forwarded-For` entry, from one trusted reverse proxy). |
+| `IP_HASH_KEY` | (none) | At least 32 random bytes in base64 (`openssl rand -base64 32`), the key of the networks kept with each account for the moderators (an HMAC of the address under it, never the address). Keep it secret and out of the database and its backups. Without it nothing is recorded and the moderators' view says so; changing it starts the comparison over, since old fingerprints no longer match new ones. |
 | `CLOUDFLARE_WEB_ANALYTICS` | `false` | `true` lets Cloudflare Web Analytics' beacon through the CSP. |
 | `ABORT_AFTER_MS` | `60000` | Time for the first move before the game is aborted. |
 | `CLAIM_AFTER_MS` | `30000` | Time the opponent must be away before victory can be claimed. |
@@ -80,6 +81,20 @@ Server environment variables:
 | `DISCORD_ROLE_GENERAL`, `DISCORD_ROLE_LIEUTENANT_GENERAL`, `DISCORD_ROLE_MAJOR_GENERAL`, `DISCORD_ROLE_SAMURAI`, `DISCORD_ROLE_SOLDIER` | (none) | The role id of each rank (`DISCORD_TIERS`). All five are needed for the bot to give ranks. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | (none) | The key pair that signs notifications sent with the site closed (Web Push), in base64url. Generate it once with `node src/cli.ts push keys` (in `apps/server`) and keep the private key secret. Without both (and the subject) the feature is off. Changing them makes every device turn the notifications on again. |
 | `VAPID_SUBJECT` | (none) | A contact for the browsers' push services, `mailto:` or `https:` (for example `https://ligungi.org`). |
+| `SITE_ORIGIN` | `http://localhost:5173` | The site's address (`https://<site>`), which the links in emails start with. Required with `SMTP_HOST`. |
+| `SMTP_HOST` | (none) | The SMTP server emails are sent through (account confirmation, password reset, security notices), shared by every flow. Without it, each email is printed to the console with its link, for development. |
+| `SMTP_PORT` | `465` | The SMTP server's port. |
+| `SMTP_SECURITY` | `tls` on port 465, else `starttls` | `tls` encrypts from the first byte (implicit TLS); `starttls` upgrades the connection before anything else is sent and refuses a server that does not offer it. The server's certificate is always checked. |
+| `SMTP_USER`, `SMTP_PASSWORD` | (none) | The default SMTP account (AUTH PLAIN or LOGIN), for the flows without one of their own. Keep the password secret. |
+| `MAIL_FROM` | (none) | The default sender, `address` or `Name <address>`. Required with `SMTP_HOST` unless every flow has its own. |
+| `SMTP_SIGNUP_USER`, `SMTP_SIGNUP_PASSWORD`, `MAIL_SIGNUP_FROM` | the default account and sender | The account and sender of the account confirmation emails (at signup, when an address is added and sent again). The user and password go together; the sender falls back to `MAIL_FROM` on its own. |
+| `SMTP_PASSWORD_USER`, `SMTP_PASSWORD_PASSWORD`, `MAIL_PASSWORD_FROM` | the default account and sender | The same for the password reset emails. |
+| `SMTP_EMAIL_USER`, `SMTP_EMAIL_PASSWORD`, `MAIL_EMAIL_FROM` | the default account and sender | The same for the confirmation of a new address and the notice to the old one. |
+| `MAIL_REPLY_TO` | (none) | Where replies to the emails go, `address` or `Name <address>`, when the sender is an address nobody reads. Shared by every flow. |
+| `MAIL_PLAN` | `free` | The email provider's plan, which sets the cap of each mailbox: `free` sends 95 emails per mailbox in any 24 hours (for a provider limit of 100), `business` 980 (for 1,000). |
+| `MAIL_DAILY_CAP` | the plan's | Emails each mailbox sends in any 24 hours at most, in place of the plan's; past it, the flows of that mailbox ask players to try again later. Keep it under the provider's own limit. |
+
+Emails are sent in three flows (account confirmation, password reset, email change), each counted against the daily cap of the mailbox it sends from: two flows on the same account share one mailbox and its cap. A provider's limit is usually per mailbox, so on a small plan give each flow a mailbox of its own on the site's domain, for example `noreply-signup@`, `noreply-password@` and `noreply-email@`, so that one busy flow cannot stop the others. When the password flow shares a mailbox with other flows, the last emails of its cap are kept for password resets (10 on the free plan, 80 on the business one). The moderators see each mailbox's sends on the moderation page. See Email in [docs/architecture.md](docs/architecture.md#email).
 
 Linking accounts to Discord is optional: set the Discord variables above, add the redirect URI and the Linked Roles verification URL (`https://<site>/api/discord/link`) in the Discord application, then register the Linked Roles fields once with `node src/cli.ts discord metadata` (run in `apps/server`, with the same variables). The bot's role must sit above the rank roles. See Discord ranks in [docs/architecture.md](docs/architecture.md#discord-ranks).
 
@@ -91,7 +106,7 @@ The site footer links to the source code at https://github.com/beater-studios/li
 
 Behind HTTPS (a reverse proxy or a CDN in front of the server), use `SECURE_COOKIES=true`. The proxy must forward WebSocket on `/ws` and the `Host` or `X-Forwarded-Host` header.
 
-Set `TRUST_PROXY` to match how traffic reaches the server, otherwise rate limits see every user as the same IP (behind a proxy) or can be bypassed with forged headers. Use `cloudflare` only when the origin accepts traffic from Cloudflare alone (Cloudflare Tunnel or a firewall limited to Cloudflare's IP ranges); if the origin is reachable directly, anyone can forge `CF-Connecting-IP`.
+Set `TRUST_PROXY` to match how traffic reaches the server, otherwise rate limits and the networks kept for the moderators see every user as the same IP (behind a proxy) or can be fooled with forged headers. Use `cloudflare` only when the origin accepts traffic from Cloudflare alone (Cloudflare Tunnel or a firewall limited to Cloudflare's IP ranges); if the origin is reachable directly, anyone can forge `CF-Connecting-IP`.
 
 There is a [Dockerfile](Dockerfile) that builds an image with the server and the site, with the database in `/data`. The build context has no `.git`, so pass the commit for the footer and `/api/version`: `docker build --build-arg LIGUNGI_COMMIT=$(git rev-parse --short HEAD) .` Every commit of `main` is also published, built by CI and with a build provenance attestation, as `ghcr.io/beater-studios/ligungi:<commit>`, with Komugi's model and runtime installed by `scripts/komugi-assets.sh`; see "The server image" in [SECURITY.md](SECURITY.md) to check one.
 

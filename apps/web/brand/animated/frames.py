@@ -63,7 +63,8 @@ def disc(cx, cy, r, color="w", kanji=None, size=None, sx=1.0, rotate=0.0, opacit
     size = size or r * 1.28
     body = f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{color})" stroke="{border}" stroke-width="{max(2.5, r / 24):.1f}"/>'
     if kanji:
-        body += (f'<text x="{cx}" y="{cy + size * 0.04:.1f}" font-family="{KANJI}" font-weight="700" font-size="{size:.1f}" '
+        # The serif kanji's ink sits about 4.5% of its size below the central baseline.
+        body += (f'<text x="{cx}" y="{cy - size * 0.045:.1f}" font-family="{KANJI}" font-weight="700" font-size="{size:.1f}" '
                  f'fill="{ink}" text-anchor="middle" dominant-baseline="central">{kanji}</text>')
     transform = f"translate({cx} {cy}) rotate({rotate:.2f}) scale({max(abs(sx), 0.02):.4f} 1) translate({-cx} {-cy})"
     return f'<g transform="{transform}" opacity="{opacity:.3f}">{body}</g>'
@@ -264,6 +265,142 @@ def sticker_gg(t):
     return svg(320, tower + caption("GG", 252, 118, scale=scale, opacity=min(1, pop * 3)), "")
 
 
+def badge(cx, cy, r, text, color, scale=1.0, rotate=0.0, opacity=1.0):
+    """A round move annotation, as the analysis marks a move (`??`, `!!`)."""
+    transform = f"translate({cx} {cy}) rotate({rotate:.2f}) scale({scale:.4f}) translate({-cx} {-cy})"
+    return (f'<g transform="{transform}" opacity="{opacity:.3f}"><circle cx="{cx}" cy="{cy}" r="{r}" fill="{color}" stroke="#1b1b1b" stroke-width="{r * 0.1:.1f}"/>'
+            f'<text x="{cx}" y="{cy + r * 0.06:.1f}" font-family="{SANS}" font-weight="900" font-size="{r * 1.05:.1f}" fill="#fff" '
+            f'text-anchor="middle" dominant-baseline="central" letter-spacing="-2">{text}</text></g>')
+
+
+def bolt(x, y, scale, opacity=1.0):
+    return (f'<g transform="translate({x} {y}) scale({scale:.3f})" opacity="{opacity:.3f}"><path d="M8 -60 L-22 6 L0 6 L-10 60 L26 -10 L4 -10 L18 -60 Z" '
+            'fill="#f7d23a" stroke="#1b1b1b" stroke-width="5" stroke-linejoin="round"/></g>')
+
+
+def sparkle(x, y, r, opacity=1.0):
+    return (f'<path d="M{x} {y - r} Q{x + r * 0.18} {y - r * 0.18} {x + r} {y} Q{x + r * 0.18} {y + r * 0.18} {x} {y + r} '
+            f'Q{x - r * 0.18} {y + r * 0.18} {x - r} {y} Q{x - r * 0.18} {y - r * 0.18} {x} {y - r} Z" fill="#fff6c8" opacity="{opacity:.3f}"/>')
+
+
+def sticker_berserk(t):
+    strike = seg(t, 0.06, 0.16)
+    flash = (1 - seg(t, 0.16, 0.3)) * (t >= 0.16)
+    shake = 7 * math.sin(2 * math.pi * 6 * t) * seg(t, 0.16, 0.2) * (1 - seg(t, 0.8, 0.95))
+    glow = (f'<radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#d62828" stop-opacity="{0.5 + 0.4 * flash:.2f}"/>'
+            '<stop offset="1" stop-color="#d62828" stop-opacity="0"/></radialGradient>')
+    halo = f'<circle cx="160" cy="140" r="122" fill="url(#g)" opacity="{seg(t, 0.16, 0.22):.2f}"/>' if t >= 0.16 else ""
+    piece = f'<g transform="translate({shake:.2f} 0)">{halo}{disc(160, 140, 90, "w", "侍", 112)}</g>'
+    strike_bolt = bolt(238, -70 + 158 * ease_out(strike), 1.1) if t >= 0.06 else ""
+    flash_layer = f'<circle cx="160" cy="140" r="150" fill="#fff8d0" opacity="{0.55 * flash:.2f}"/>' if flash > 0 else ""
+    text = caption("BERSERK!", 284, 46, scale=0.6 + 0.4 * ease_out(seg(t, 0.18, 0.3)), opacity=seg(t, 0.18, 0.24)) if t >= 0.18 else ""
+    return svg(320, piece + strike_bolt + flash_layer + text, DEFS.replace("</defs>", glow + "</defs>"))
+
+
+def sticker_drop(t):
+    p = bounce(seg(t, 0.04, 0.4))
+    cy = -70 + (176 + 70) * p
+    board = ('<rect x="20" y="150" width="280" height="96" rx="12" fill="#e3c389" stroke="#9a7a3e" stroke-width="4"/>'
+             '<path d="M113 150 v96 M207 150 v96 M20 198 h280" stroke="rgba(60,40,15,.55)" stroke-width="3"/>')
+    shadow = f'<ellipse cx="160" cy="214" rx="{20 + 46 * p:.1f}" ry="{4 + 10 * p:.1f}" fill="rgba(0,0,0,{0.1 + 0.25 * p:.2f})"/>'
+    text = caption("DROP!", 284, 52, scale=0.6 + 0.4 * ease_out(seg(t, 0.2, 0.32)), opacity=seg(t, 0.2, 0.26)) if t >= 0.2 else ""
+    return svg(320, board + shadow + disc(160, cy, 66, "w", "新", 90) + text)
+
+
+def sticker_tower(t):
+    body = ""
+    for i, (y_end, color) in enumerate([(206, "b"), (150, "w"), (94, "w")]):
+        start = 0.04 + i * 0.15
+        if t < start:
+            continue
+        y = -60 + (y_end + 60) * bounce(seg(t, start, start + 0.15))
+        body += side(y, color, scale=2.2, cx=160)
+        if i == 2:
+            body += (f'<text x="160" y="{y + 4:.1f}" font-family="{KANJI}" font-weight="700" font-size="54" fill="{INK_WHITE}" '
+                     'text-anchor="middle" dominant-baseline="central">兵</text>')
+    text = caption("TOWER!", 286, 50, scale=0.6 + 0.4 * ease_out(seg(t, 0.5, 0.62)), opacity=seg(t, 0.5, 0.56)) if t >= 0.5 else ""
+    return svg(320, body + text)
+
+
+def sticker_blunder(t):
+    slam = ease_out(seg(t, 0.1, 0.22))
+    wobble = 10 * math.sin(seg(t, 0.22, 0.5) * math.pi * 5) * (1 - seg(t, 0.22, 0.5))
+    mark = badge(246, 62, 50, "??", "#d62828", scale=2.2 - 1.2 * slam, rotate=-10, opacity=seg(t, 0.1, 0.14)) if t >= 0.1 else ""
+    text = caption("BLUNDER", 284, 46, opacity=seg(t, 0.24, 0.3)) if t >= 0.24 else ""
+    return svg(320, f'<g transform="rotate({wobble:.2f} 160 236)">{disc(160, 140, 92, "w", "帥", 116)}</g>' + mark + text)
+
+
+def sticker_brilliant(t):
+    pop = ease_out(seg(t, 0.08, 0.22))
+    shine = 0.5 + 0.5 * math.sin(2 * math.pi * 2 * t)
+    stars = "".join(sparkle(x, y, r * (0.6 + 0.4 * ((shine + k * 0.33) % 1)), seg(t, 0.2, 0.3))
+                    for k, (x, y, r) in enumerate([(60, 52, 20), (282, 150, 16), (52, 210, 14)])) if t >= 0.2 else ""
+    mark = badge(246, 62, 50, "!!", "#1f9e8f", scale=0.2 + 0.8 * pop + 0.06 * math.sin(2 * math.pi * 2 * t) * seg(t, 0.22, 0.3), rotate=8, opacity=seg(t, 0.08, 0.12)) if t >= 0.08 else ""
+    text = caption("BRILLIANT!", 284, 44, opacity=seg(t, 0.22, 0.28)) if t >= 0.22 else ""
+    return svg(320, stars + disc(160, 140, 92, "w", "帥", 116) + mark + text)
+
+
+def sticker_rematch(t):
+    a = math.pi * ease_in_out(seg(t, 0.15, 0.55))
+    r = 78
+    wx, wy = 160 - r * math.cos(a), 132 - 34 * math.sin(a)
+    bx, by = 160 + r * math.cos(a), 132 + 34 * math.sin(a)
+    arrows = ('<g stroke="#d8443f" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9">'
+              '<path d="M92 54 A110 70 0 0 1 238 60"/><path d="M228 210 A110 70 0 0 1 82 204"/>'
+              '<path d="M226 44 L240 60 L220 70" stroke-linejoin="round"/><path d="M94 220 L80 204 L100 194" stroke-linejoin="round"/></g>')
+    pieces = [(wy, disc(wx, wy, 56, "w", "帥", 72)), (by, disc(bx, by, 56, "b", "帥", 72, rotate=180))]
+    body = "".join(p for _, p in sorted(pieces))
+    return svg(320, arrows + body + caption("REMATCH?", 284, 44))
+
+
+def trophy(cx, cy, s):
+    return (f'<g transform="translate({cx} {cy}) scale({s:.3f})">'
+            '<path d="M-54 -72 C-112 -76 -108 -4 -38 -8 M54 -72 C112 -76 108 -4 38 -8" fill="none" stroke="#1b1b1b" stroke-width="20" stroke-linecap="round"/>'
+            '<path d="M-54 -72 C-112 -76 -108 -4 -38 -8 M54 -72 C112 -76 108 -4 38 -8" fill="none" stroke="#d9a520" stroke-width="11" stroke-linecap="round"/>'
+            '<path d="M-62 -84 H62 C62 -10 36 18 0 22 C-36 18 -62 -10 -62 -84 Z" fill="#f2c230" stroke="#1b1b1b" stroke-width="5" stroke-linejoin="round"/>'
+            '<path d="M-14 20 H14 L18 52 H-18 Z" fill="#d9a520" stroke="#1b1b1b" stroke-width="5" stroke-linejoin="round"/>'
+            '<rect x="-44" y="52" width="88" height="22" rx="5" fill="#3a3a3a" stroke="#1b1b1b" stroke-width="5"/>'
+            f'<text x="0" y="-36" font-family="{KANJI}" font-weight="700" font-size="54" fill="#7a4f00" text-anchor="middle" dominant-baseline="central">帥</text></g>')
+
+
+def sticker_arena(t):
+    rise = ease_out(seg(t, 0.0, 0.2))
+    sweep = seg(t, 0.3, 0.55)
+    clip = '<clipPath id="cup"><path d="M-62 -84 H62 C62 -10 36 18 0 22 C-36 18 -62 -10 -62 -84 Z" transform="translate(160 136)"/></clipPath>'
+    shine = (f'<g clip-path="url(#cup)"><rect x="{40 + 240 * sweep:.1f}" y="40" width="26" height="140" fill="#fff" opacity=".55" '
+             f'transform="rotate(20 {53 + 240 * sweep:.1f} 110)"/></g>') if 0 < sweep < 1 else ""
+    stars = "".join(sparkle(x, y, r, seg(t, 0.2, 0.28) * (0.5 + 0.5 * math.sin(2 * math.pi * (2 * t + k / 3))))
+                    for k, (x, y, r) in enumerate([(58, 60, 18), (266, 70, 22), (250, 200, 14)])) if t >= 0.2 else ""
+    body = f'<g transform="translate(0 {60 * (1 - rise):.1f})" opacity="{seg(t, 0, 0.06):.2f}">{trophy(160, 136, 1.0)}{shine}</g>'
+    text = caption("ARENA TIME", 284, 44, opacity=seg(t, 0.16, 0.22)) if t >= 0.16 else ""
+    return svg(320, stars + body + text, DEFS.replace("</defs>", clip + "</defs>"))
+
+
+def sticker_welcome(t):
+    enter = ease_out(seg(t, 0.0, 0.18))
+    wave = 16 * math.sin(2 * math.pi * 2 * seg(t, 0.2, 0.8)) * (t < 0.8 or 1) * (1 - seg(t, 0.7, 0.8))
+    hop = 18 * abs(math.sin(math.pi * seg(t, 0.0, 0.18)))
+    piece = disc(160, 140 - hop, 92 * (0.4 + 0.6 * enter), "w", "帥", 116 * (0.4 + 0.6 * enter), rotate=wave)
+    text = caption("WELCOME!", 284, 48, opacity=seg(t, 0.14, 0.2)) if t >= 0.14 else ""
+    return svg(320, f'<ellipse cx="160" cy="238" rx="{60 * enter:.1f}" ry="10" fill="rgba(0,0,0,.25)"/>' + piece + text)
+
+
+def server_icon(t):
+    """The server's animated icon: it starts and ends on the whole logo, which is also the still icon."""
+    offsets = [0.0]
+    for i in (1, 2):
+        start = 0.56 + (i - 1) * 0.16
+        if t < 0.44:
+            offsets.append(0.0)
+        elif t < start:
+            offsets.append(100 * seg(t, 0.44, 0.52) ** 2)
+        else:
+            offsets.append(50 * (1 - bounce(seg(t, start, start + 0.17))))
+    background = ('<defs><radialGradient id="bg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#6a6158"/>'
+                  '<stop offset="1" stop-color="#4a443e"/></radialGradient></defs><rect width="512" height="512" fill="url(#bg)"/>')
+    return svg(512, background + logo(offsets, 6, tx=64, ty=50, outline=all(o == 0 for o in offsets)), "")
+
+
 ANIMATIONS = {
     "stack": (stack, 128, 20, 40, "emoji"),
     "flip": (flip, 128, 20, 32, "emoji"),
@@ -278,6 +415,15 @@ ANIMATIONS = {
     "your_move": (sticker_your_move, 320, 15, 30, "sticker"),
     "betrayed": (sticker_betrayed, 320, 15, 30, "sticker"),
     "gg_tower": (sticker_gg, 320, 15, 30, "sticker"),
+    "berserk": (sticker_berserk, 320, 15, 30, "sticker"),
+    "drop": (sticker_drop, 320, 15, 30, "sticker"),
+    "tower": (sticker_tower, 320, 15, 36, "sticker"),
+    "blunder": (sticker_blunder, 320, 15, 30, "sticker"),
+    "brilliant": (sticker_brilliant, 320, 15, 30, "sticker"),
+    "rematch": (sticker_rematch, 320, 15, 30, "sticker"),
+    "arena_time": (sticker_arena, 320, 15, 30, "sticker"),
+    "welcome": (sticker_welcome, 320, 15, 30, "sticker"),
+    "server_icon": (server_icon, 512, 20, 60, "icon"),
 }
 
 

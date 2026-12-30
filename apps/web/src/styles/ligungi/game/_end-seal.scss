@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The seal of how a game ended (game/EndSeal.tsx), at the end of the result's line ===== */
+.ligungi-end-seal {
+  flex: none;
+  height: 2.75rem;
+  // The line stays as tall as its two lines of text.
+  margin-block: -0.3rem;
+  margin-inline-start: auto;
+
+  svg {
+    display: block;
+    width: auto;
+    height: 100%;
+    // At a fraction of a pixel its bottom edge would be cut.
+    overflow: visible;
+    fill: #c0392b;
+  }
+
+  path {
+    fill: #fff6ec;
+  }
+
+  &__edge {
+    fill: none;
+    stroke: #fff6ec;
+    stroke-opacity: 0.6;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &.is-stamped {
+      animation: ligungi-stamp 0.36s 0.25s ease-in backwards;
+    }
+  }
+}
+
+@keyframes ligungi-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2);
+  }
+
+  45% {
+    opacity: 1;
+    transform: scale(0.92);
+  }
+
+  75% {
+    transform: scale(1.03);
+  }
+}

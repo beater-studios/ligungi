@@ -288,3 +288,39 @@
     background: $c-bg-box;
   }
 }
+
+// A few names and their figures, narrow enough for a phone: the regions of /lag and the table of /costs.
+.ligungi-figures {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.55rem 1.5rem 0.55rem 0;
+    border-bottom: $border;
+    text-align: start;
+  }
+
+  th {
+    color: $c-font-clear;
+    font-weight: 600;
+  }
+}
+
+.ligungi-costs {
+  max-width: 38rem;
+
+  // Figures line up by their last digit.
+  tr > :not(:first-child) {
+    padding-inline: 1rem 0;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  tfoot td {
+    color: $c-font-clear;
+    font-weight: 600;
+  }
+}

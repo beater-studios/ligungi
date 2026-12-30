@@ -18,6 +18,8 @@ export interface PuzzleView {
   readonly attempt: { readonly win: boolean } | null;
   /** What the viewer thought of it; `null` without a vote. How others voted is never sent. */
   readonly vote: PuzzleVote | null;
+  /** Today (`YYYY-MM-DD`, in UTC) when this is today's puzzle of the day, `null` otherwise. */
+  readonly daily: string | null;
 }
 
 /** A player's opinion of a puzzle they tried. */
@@ -33,7 +35,84 @@ export interface DailyPuzzle {
   readonly color: Color;
   readonly kind: PuzzleInfo['kind'];
   readonly moves: number;
+  /** The puzzle's live rating and how often it was tried, as `PuzzleView` gives them. */
+  readonly rating: number;
+  readonly plays: number;
+  /** The viewer's days with the puzzle of the day; `null` without an account, whose days the browser keeps. */
+  readonly mine: DailyPuzzleDays | null;
 }
+
+/** The days a player solved the puzzle of the day, on that day, however many tries it took. */
+export interface DailyPuzzleDays {
+  /** The solved days among the last `DAILY_PUZZLE_WEEK`, today included, oldest first. */
+  readonly recent: readonly string[];
+  readonly streak: number;
+  readonly best: number;
+  /** The first try at today's puzzle: the puzzle rating after it and its change; `null` before any try. */
+  readonly attempt: { readonly rating: number; readonly change: number } | null;
+}
+
+/** How many days the puzzle of the day card shows, today included. */
+export const DAILY_PUZZLE_WEEK = 7;
+
+/** The first puzzle of the day. */
+export const DAILY_PUZZLE_FROM = '2026-11-16';
+
+/** The day before a `YYYY-MM-DD` day. */
+export const previousDay = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * The run of days in a row with the puzzle of the day solved, and the longest one. The current run is still alive while
+ * today's puzzle waits: it ends yesterday then.
+ */
+export const dailyStreak = (days: Iterable<string>, today: string): { readonly streak: number; readonly best: number } => {
+  const solved = new Set(days);
+  let streak = 0;
+  for (let day = solved.has(today) ? today : previousDay(today); solved.has(day); day = previousDay(day)) streak++;
+  let best = 0;
+  for (const day of solved) {
+    if (solved.has(previousDay(day))) continue;
+    let length = 0;
+    for (let next = day; solved.has(next); next = new Date(Date.parse(`${next}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) length++;
+    best = Math.max(best, length);
+  }
+  return { streak, best };
+};
+
+/** `dayByDay`: the days in a row with the puzzle of the day solved that reach each of its levels. */
+export const DAILY_STREAK_LEVELS = [7, 30, 100] as const;
+
+/** The day each level of `DAILY_STREAK_LEVELS` was first reached, the first level first; only the ones reached. */
+export const dailyLevelDays = (days: Iterable<string>): string[] => {
+  const reached: string[] = [];
+  let run = 0;
+  let last = '';
+  for (const day of [...new Set(days)].sort()) {
+    run = previousDay(day) === last ? run + 1 : 1;
+    last = day;
+    if (run === DAILY_STREAK_LEVELS[reached.length]) reached.push(day);
+  }
+  return reached;
+};
+
+/** The next level for a player with this streak and record, and how many more days in a row it takes; `null` past the last one. */
+export const nextDailyLevel = ({
+  streak,
+  best,
+}: {
+  readonly streak: number;
+  readonly best: number;
+}): { readonly level: number; readonly left: number } | null => {
+  const index = DAILY_STREAK_LEVELS.findIndex((days) => days > best);
+  return index < 0 ? null : { level: index + 1, left: DAILY_STREAK_LEVELS[index]! - streak };
+};
+
+/** The last `DAILY_PUZZLE_WEEK` days up to today, oldest first. */
+export const dailyWeek = (today: string): string[] => {
+  const days = [today];
+  while (days.length < DAILY_PUZZLE_WEEK) days.unshift(previousDay(days[0]!));
+  return days;
+};
 
 export interface PuzzleRatingView {
   readonly rating: number;

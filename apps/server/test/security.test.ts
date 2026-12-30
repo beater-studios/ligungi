@@ -6,12 +6,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Duplex } from 'node:stream';
 import { DISCORD_INVITE } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashPassword, needsRehash, verifyPassword } from '../src/auth.ts';
 import { DISCORD_PROXY, RateLimiter, clientIp } from '../src/http.ts';
 import { SOCKETS_PER_SESSION, SOCKET_MESSAGES } from '../src/limits.ts';
-import { Client, casual, signup, startServer, type TestServer } from './helpers.ts';
+import { Client, casual, signup, startServer, type TestServer, register } from './helpers.ts';
 
 let server: TestServer | undefined;
 const dirs: string[] = [];
@@ -31,8 +32,8 @@ const alive = async () => (await raw('/api/lobby')).status === 200;
 const login = (headers: Record<string, string>, username: string, password: string) =>
   raw('/api/login', { 'content-type': 'application/json', ...headers }, 'POST', JSON.stringify({ username, password }));
 
-const upgrade = (cookie: string) =>
-  new Promise<number>((resolve, reject) => {
+const handshake = (cookie: string) =>
+  new Promise<{ status: number; socket: Duplex | null; head: Buffer }>((resolve, reject) => {
     const { hostname, port } = new URL(server!.base);
     const req = httpRequest({
       hostname,
@@ -46,14 +47,28 @@ const upgrade = (cookie: string) =>
         'sec-websocket-key': randomBytes(16).toString('base64'),
       },
     });
-    req.on('response', (res: IncomingMessage) => resolve(res.statusCode ?? 0));
-    req.on('upgrade', (res: IncomingMessage, socket) => {
-      socket.destroy();
-      resolve(res.statusCode ?? 0);
-    });
+    req.on('response', (res: IncomingMessage) => resolve({ status: res.statusCode ?? 0, socket: null, head: Buffer.alloc(0) }));
+    req.on('upgrade', (res: IncomingMessage, socket, head) => resolve({ status: res.statusCode ?? 0, socket, head }));
     req.on('error', reject);
     req.end();
   });
+
+const upgrade = async (cookie: string) => {
+  const { status, socket } = await handshake(cookie);
+  socket?.destroy();
+  return status;
+};
+
+/** The status code of the close frame among the frames a server sent (never masked, each under 64 KiB), once it is there. */
+const closeCode = (data: Buffer): number | null => {
+  for (let at = 0; at + 4 <= data.length;) {
+    const short = data[at + 1]! & 0x7f;
+    const header = short === 126 ? 4 : 2;
+    if ((data[at]! & 0x0f) === 8) return data.readUInt16BE(at + header);
+    at += header + (short === 126 ? data.readUInt16BE(at + 2) : short);
+  }
+  return null;
+};
 
 describe('malformed input', () => {
   it('answers instead of crashing on malformed percent-encoding in paths, params and cookies', async () => {
@@ -124,7 +139,7 @@ describe('client IP', () => {
   it('limits failed logins per username across IPs', async () => {
     server = await startServer({ trustProxy: 'proxy' });
     const owner = new Client(server.base);
-    expect((await owner.request('POST', '/api/signup', { username: 'Target', password: 'correct-horse', birthDate: '1990-01-01' })).status).toBe(200);
+    expect((await register(owner, 'Target', { password: 'correct-horse', birthDate: '1990-01-01' })).status).toBe(200);
     for (let i = 0; i < 20; i++) {
       expect((await login({ 'x-forwarded-for': `10.1.0.${i}` }, 'target', 'wrong-guess')).status).toBe(401);
     }
@@ -187,7 +202,7 @@ describe('sessions', () => {
     const anon = new Client(server.base);
     const user = new Client(server.base);
     await anon.request('GET', '/api/me');
-    await user.request('POST', '/api/signup', { username: 'Sleeper', password: 'segredo123', birthDate: '1990-01-01' });
+    await register(user, 'Sleeper', { password: 'segredo123', birthDate: '1990-01-01' });
     now += 31 * 86_400_000;
     expect((await anon.request<{ user: unknown }>('GET', '/api/me')).data.user).toBeNull();
     expect((await user.request<{ user: { name: string } }>('GET', '/api/me')).data.user?.name).toBe('Sleeper');
@@ -214,7 +229,7 @@ describe('passwords', () => {
   it('upgrades an old hash on the next successful login', async () => {
     server = await startServer();
     const c = new Client(server.base);
-    await c.request('POST', '/api/signup', { username: 'Veteran', password: 'segredo123', birthDate: '1990-01-01' });
+    await register(c, 'Veteran', { password: 'segredo123', birthDate: '1990-01-01' });
     const salt = randomBytes(16);
     const legacy = `scrypt$16384$${salt.toString('base64')}$${scryptSync('segredo123', salt, 32, { N: 16384 }).toString('base64')}`;
     server.app.db.prepare('update users set password_hash = ? where username = ?').run(legacy, 'Veteran');
@@ -491,6 +506,54 @@ describe('WebSocket limits', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await upgrade(first.cookie)).toBe(101);
     for (const tab of tabs) tab.disconnect();
+  });
+
+  it('closes only the connection that sends a frame over the size limit', async () => {
+    server = await startServer();
+    const watcher = new Client(server.base);
+    await watcher.connect();
+    watcher.send({ t: 'sub', topic: 'lobby' });
+    const online = (count: number) => watcher.waitFor((m) => m.t === 'lobby' && m.lobby.online === count);
+    const c = new Client(server.base);
+    await c.connect();
+    await online(2);
+
+    const closed = new Promise<number>((resolve) => c.socket!.once('close', (code) => resolve(code)));
+    c.socket!.send('x'.repeat(16 * 1024 + 1));
+    expect(await closed).toBe(1009);
+    await online(1);
+
+    expect((await c.request('GET', '/api/me')).status).toBe(200);
+    await c.connect();
+    c.send({ t: 'ping' });
+    await c.waitFor((m) => m.t === 'pong');
+    await online(2);
+    c.disconnect();
+    watcher.disconnect();
+  });
+
+  it('closes a connection that sends a malformed frame and keeps answering', async () => {
+    server = await startServer();
+    const c = new Client(server.base);
+    await c.request('GET', '/api/me');
+    const { socket, head } = await handshake(c.cookie);
+    const code = new Promise<number>((resolve) => {
+      let received = head;
+      const read = () => {
+        const found = closeCode(received);
+        if (found !== null) resolve(found);
+      };
+      socket!.on('data', (chunk: Buffer) => {
+        received = Buffer.concat([received, chunk]);
+        read();
+      });
+      read();
+    });
+    // An empty text frame with a reserved bit set, which no extension was agreed to use.
+    socket!.write(Buffer.from([0xc1, 0x80, 0, 0, 0, 0]));
+    expect(await code).toBe(1002);
+    socket!.destroy();
+    expect(await alive()).toBe(true);
   });
 });
 

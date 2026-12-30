@@ -272,6 +272,10 @@ $c-arena-fire: #e0691f;
     background: color-mix(in srgb, #{$c-good} 16%, #{$c-bg-box});
   }
 
+  &.is-lost {
+    background: color-mix(in srgb, #{$c-bad} 16%, #{$c-bg-box});
+  }
+
   .button {
     min-height: 2.75rem;
   }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { judgeMove, startPuzzle, type PuzzleProgress } from '@ligungi/content';
 import {
   PUZZLE_RUN_RECENT_MS,
   RACE_COUNTDOWN_MS,
@@ -20,7 +21,6 @@ import {
 import type { Db } from './db.ts';
 import type { Player } from './games.ts';
 import { randomId } from './ids.ts';
-import { judgeMove, startPuzzle, type PuzzleProgress } from './puzzleJudge.ts';
 import { isPuzzle, puzzleEntry } from './puzzles.ts';
 
 /** A private race nobody starts is dropped after this long, and a finished one is kept this long for its results. */
@@ -80,9 +80,9 @@ const samePlayer = (a: Player, b: Player) => a.sessionId === b.sessionId || (a.u
 
 /**
  * Puzzle Racer races, in memory: their players, the moves they play and the score, checked here against each puzzle's
- * solution (as the puzzle page does: the stored line, or in mates any other move that still forces mate). Finished races
- * keep each player's result, which makes the records and brings players back as ghosts when a public race reuses the
- * same puzzles.
+ * solution (as the puzzle page does: the stored line, in mates any other move that still forces mate, or in defenses any
+ * that stops it). Finished races keep each player's result, which makes the records and brings players back as ghosts
+ * when a public race reuses the same puzzles.
  */
 export class Racers {
   readonly #races = new Map<string, Race>();
@@ -245,14 +245,14 @@ export class Racers {
     if (this.#now() > race.endsAt + LATE_MS) return null;
     const racer = race.racers.find((candidate) => samePlayer(candidate.player, player));
     if (!racer || racer.index !== puzzle || racer.index >= race.puzzles.length) return null;
-    racer.progress ??= startPuzzle(puzzleEntry(race.puzzles[racer.index]!)!);
+    racer.progress ??= startPuzzle(puzzleEntry(race.puzzles[racer.index]!)!.puzzle);
     return { race, racer };
   }
 
   #next(race: Race, racer: Racer): void {
     racer.index++;
     const entry = racer.index < race.puzzles.length ? puzzleEntry(race.puzzles[racer.index]!) : undefined;
-    racer.progress = entry ? startPuzzle(entry) : null;
+    racer.progress = entry ? startPuzzle(entry.puzzle) : null;
   }
 
   #score(race: Race, racer: Racer, points: number): void {
@@ -265,7 +265,7 @@ export class Racers {
     const live = this.#live(raceId, player, puzzle);
     if (!live) return null;
     const { race, racer } = live;
-    const judged = judgeMove(puzzleEntry(race.puzzles[racer.index]!)!, racer.progress!, text);
+    const judged = judgeMove(puzzleEntry(race.puzzles[racer.index]!)!.puzzle, racer.progress!, text);
     if (!judged) return null;
     const { right, next } = judged;
     if (right) {

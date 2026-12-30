@@ -59,7 +59,7 @@ import {
 import { createKomugiWorker } from '../komugi/worker.ts';
 import { api } from '../core/api.ts';
 import { useStore } from '../core/store.ts';
-import { engineRest, restTime } from '../game/engineRest.ts';
+import { engineRest, restLink, restPath, restTime } from '../game/engineRest.ts';
 import { rememberedPlaying } from '../game/playing.ts';
 import { evaluationBlocked, type EvaluationBlock } from '../game/fairPlay.ts';
 import { useLocalGame } from '../game/localGame.ts';
@@ -67,7 +67,7 @@ import { useLocation } from '../core/router.ts';
 import { playSound, playTurnSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { ExportGame } from '../game/ExportGame.tsx';
-import { OutcomeBlock } from './game/GameInfo.tsx';
+import { OutcomeBlock, useResultAbove } from './game/GameInfo.tsx';
 import { session } from '../core/session.ts';
 import { SITE_URL } from '../source.ts';
 
@@ -93,6 +93,7 @@ type TurnResult = { readonly moves: readonly Move[]; readonly failure: KomugiFai
 export const ComputerPage = () => {
   const t = useT();
   const { search } = useLocation();
+  const resultAbove = useResultAbove();
   const custom = useMemo(() => startFrom(search), [search]);
   const [opponent, setOpponent] = useState<Opponent>('builtin');
   // From a set-up position the computer could play one of the player's rated games for them: the same rule as the
@@ -453,7 +454,7 @@ export const ComputerPage = () => {
                   kept.moves.length,
                 )}
               </p>
-              {keptRests && <p class="ligungi-notice">{kept.rival === 'komugi' ? t.computer.komugiUnavailable.arena : t.computer.rest.position}</p>}
+              {keptRests && <p class="ligungi-notice">{kept.rival === 'komugi' ? t.computer.komugiUnavailable.rest : t.computer.rest.position}</p>}
               <button type="button" class="button" disabled={keptRests} onClick={() => goOn(kept)}>
                 {t.computer.kept.goOn}
               </button>
@@ -647,8 +648,8 @@ export const ComputerPage = () => {
         <>
           <div class="ricons">
             {doneAvailable && (
-              <button type="button" class="fbt text strong glowing ligungi-done" onClick={() => local.play({ kind: 'done' })}>
-                {t.done}
+              <button type="button" class="fbt glowing ligungi-ctl ligungi-done" data-icon={icons.Checkmark} onClick={() => local.play({ kind: 'done' })}>
+                <span>{t.done}</span>
               </button>
             )}
             <button
@@ -672,8 +673,7 @@ export const ComputerPage = () => {
           {restricted && rest && !outcome && (
             <div class="suggestion" role="status">
               <p>
-                {paused ? t.computer.rest.pausedHelp : t.computer.rest.soon(restTime(t, rest))}{' '}
-                <a href={rest.arena ? `/arena/${rest.arena}` : '/arena'}>{t.computer.rest.arena}</a>
+                {paused ? t.computer.rest.pausedHelp : t.computer.rest.soon(rest.kind, restTime(t, rest))} <a href={restPath(rest)}>{restLink(t, rest)}</a>
               </p>
             </div>
           )}
@@ -688,6 +688,7 @@ export const ComputerPage = () => {
               </button>
             </div>
           )}
+          {resultAbove && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
           {outcome && (
             <div class="follow-up">
               <button type="button" class="fbt" onClick={newGame}>
@@ -725,7 +726,7 @@ export const ComputerPage = () => {
               )}
             </div>
           )}
-          {outcome && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
+          {!resultAbove && <OutcomeBlock outcome={outcome} plies={replay.moves.length} />}
           <div class="ligungi-game-info__block ligungi-game-info__actions">
             {/* Once the game is over, a new one is what comes next. */}
             <button type="button" class={`button text${outcome ? '' : ' button-empty'}`} data-icon={icons.PlusButton} onClick={newGame}>

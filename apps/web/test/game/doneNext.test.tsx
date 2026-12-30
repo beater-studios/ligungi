@@ -6,7 +6,7 @@ import { Game, initialPosition, legalMoves, moveToString } from '@ligungi/engine
 import type { GameView } from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { canDeclareWithPlacement, placementsFor } from '../../src/game/doneNext.ts';
-import { draftPlan, queueWithDone } from '../../src/pages/game/DraftQueue.tsx';
+import { movePlan, queueWithDone } from '../../src/pages/game/MoveQueue.tsx';
 import { click, find, findAll, openSite, resetSite, server } from '../support/site.tsx';
 import { ALICE, gameView } from '../support/fixtures.ts';
 
@@ -38,9 +38,9 @@ describe('done with the last placement', () => {
   });
 
   it('marks the last queued placement as done in a correspondence draft', () => {
-    const plan = draftPlan(draft(), ['P*d1', 'P*f1'], 'white');
+    const plan = movePlan(draft(), ['P*d1', 'P*f1'], 'white');
     expect(queueWithDone(plan, legalMoves(plan.position))?.map(moveToString)).toEqual(['P*d1', 'P*f1!']);
-    const finished = draftPlan(draft(), ['P*d1!'], 'white');
+    const finished = movePlan(draft(), ['P*d1!'], 'white');
     expect(finished.endsWithDone).toBe(true);
     expect(queueWithDone(finished, [])).toBeNull();
   });
@@ -73,8 +73,8 @@ describe('done with the last placement', () => {
         draftQueue: ['M*e1'],
       }),
     );
-    expect(find('.ligungi-draft-queue__title').textContent).toBe('Your blind draft');
-    expect(find('.ligungi-draft-queue').textContent).toContain('Your opponent has confirmed their draft.');
+    expect(find('.ligungi-move-queue__title').textContent).toBe('Your blind draft');
+    expect(find('.ligungi-move-queue').textContent).toContain('Your opponent has confirmed their draft.');
     expect(findAll('button').some((button) => button.textContent === 'Confirm my draft')).toBe(true);
     expect(findAll('.ligungi-done')).toHaveLength(0);
     expect(find('.ligungi-game-info').textContent).toContain('Blind draft: both players build their army');

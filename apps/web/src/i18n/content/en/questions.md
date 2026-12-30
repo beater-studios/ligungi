@@ -73,7 +73,7 @@ No and no. The jump lands only on the squares of its diagram: exactly 3 squares 
 
 ## Which pieces block the Archer?
 
-The arrow flies in a straight line from the Archer to the landing square, and any tower on that line taller than the tier the Archer stands on blocks the shot. At tier 1, a tower of 2 right in front of it blocks all three jumps, while a tower of 2 on a forward diagonal blocks only the jump to that side.
+The arrow flies in a straight line from the Archer to the landing square, and any tower on that line taller than the tier the Archer stands on blocks the shot. At tier 1, a tower of 2 right in front of it blocks all three jumps, while a tower of 2 on a forward diagonal blocks only the jump to that side. [Try it in a lesson](/lessons/jumpers/5).
 
 ## I learned that the draft goes on until both players declare 済み. Is that right?
 

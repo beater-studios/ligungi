@@ -20,15 +20,20 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   const {
     arenas,
     chats,
+    emails,
+    engineRest,
     games,
     holidays,
     hub,
+    lag,
     lobby,
     lobbyView,
     publishArena,
     publishLobby,
+    queueLimiter,
     racers,
     scheduled,
+    swiss,
     seatsBlocked,
     sendIncoming,
     sendNotices,
@@ -40,7 +45,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
 
   const validTopic = (topic: unknown): topic is Topic =>
     typeof topic === 'string' &&
-    (topic === 'lobby' || topic === 'tv' || topic === 'scheduled' || /^(game|challenge|race|arena|scheduled):[A-Za-z0-9]{1,16}$/.test(topic));
+    (topic === 'lobby' || topic === 'tv' || topic === 'scheduled' || /^(game|challenge|race|arena|swiss|scheduled):[A-Za-z0-9]{1,16}$/.test(topic));
 
   // Past the limit a message is dropped, with one error per window so the page can tell; past twice the limit, no page
   // could be behind it, and the connection is closed.
@@ -59,6 +64,9 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     hub.add(client);
     if (!watching) lobby.ownerBack(player.sessionId);
     socket.on('pong', () => (client.alive = true));
+    // ws emits `error` once it has refused a frame (too big, invalid text, a protocol violation) and begun closing the
+    // connection with the matching status code; with no listener Node would end the process. `close` does the cleanup.
+    socket.on('error', () => {});
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;
       const message = parseClientMessage(data.toString());
@@ -80,7 +88,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
       }
       publishLobby();
     });
-    hub.send(client, { t: 'engineRest', rest: arenas.engineRest() });
+    hub.send(client, { t: 'engineRest', rest: engineRest() });
     hub.send(client, { t: 'holidays', on: holidays.on });
     if (player.userId) {
       sendIncoming(player.userId);
@@ -92,9 +100,19 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
 
   const handleMessage = (client: Client, message: ClientMessage) => {
     const error = (code: ErrorCode) => hub.send(client, { t: 'error', code, message: ERROR_MESSAGES[code] });
+    // Following pages stays open; anything else waits until an account that must confirm its email does, the moves of
+    // games already under way included (see `Emails.canAct`).
+    const { userId } = client.player;
+    if (message.t !== 'ping' && message.t !== 'sub' && message.t !== 'unsub' && userId && !emails.canAct(userId)) {
+      if (message.t === 'blur' || message.t === 'signals') return;
+      error('emailUnverified');
+      const room = 'game' in message && typeof message.game === 'string' ? games.get(message.game) : undefined;
+      if (room) hub.send(client, { t: 'game', game: room.view(client.player.sessionId, userId) });
+      return;
+    }
     switch (message.t) {
       case 'ping':
-        hub.send(client, { t: 'pong' });
+        hub.send(client, { t: 'pong', server: lag.ms });
         return;
       case 'sub': {
         const topic = message.topic;
@@ -128,6 +146,11 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.send(client, { t: 'arena', arena });
           // Being on the page is what makes a player available for pairing.
           publishArena(id);
+        } else if (kind === 'swiss' && id) {
+          const view = swiss.view(id, client.player.userId);
+          if (!view) return error('swissNotFound');
+          hub.subscribe(client, topic);
+          hub.send(client, { t: 'swiss', swiss: view });
         } else if (kind === 'scheduled' && !id) {
           hub.subscribe(client, topic);
           hub.send(client, { t: 'scheduled', list: scheduled.list(client.player.userId) });
@@ -166,21 +189,28 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         const room = games.get(message.game);
         if (!room) return error('gameNotFound');
         const color = room.colorOf(client.player.sessionId, client.player.userId);
-        if (!color) return error('notAPlayer');
+        if (!color) return message.t === 'signals' || message.t === 'blur' ? undefined : error('notAPlayer');
         let result: ErrorCode | null;
         if (message.t === 'move') {
+          const start = performance.now();
           result = typeof message.move === 'string' && Number.isInteger(message.ply) ? room.move(color, message.move, message.ply) : 'invalidMove';
+          if (!result) lag.worked(performance.now() - start);
         } else if (message.t === 'resign') result = room.resign(color);
         else if (message.t === 'abort') result = room.abort(color);
         else if (message.t === 'claim') result = room.claim(color);
         else if (message.t === 'moretime') result = room.giveTime(color);
         else if (message.t === 'berserk') result = room.goBerserk(color);
-        else if (message.t === 'blur') {
-          // Counted quietly in the room: no reply, no game update and no database write until the game is saved.
-          room.blur(color);
+        else if (message.t === 'blur' || message.t === 'signals') {
+          // Kept quietly in the room: no reply, no game update and no database write until the game is saved.
+          if (message.t === 'blur') room.blur(color);
+          else room.pageReport(color, message);
           return;
         } else if (message.t === 'queue') {
-          result = Array.isArray(message.moves) && message.moves.every((move) => typeof move === 'string') ? room.queue(color, message.moves) : 'invalidMove';
+          const { moves, ply } = message;
+          const valid = Array.isArray(moves) && moves.every((move) => typeof move === 'string') && (ply === undefined || Number.isInteger(ply));
+          if (!valid) result = 'invalidMove';
+          else if (!queueLimiter.allow(userId ?? client.player.sessionId)) result = 'tooManyAttempts';
+          else result = room.queue(color, moves, ply);
         } else if (message.t === 'draw' || message.t === 'rematch' || message.t === 'takeback') {
           const action = message.action;
           if (action !== 'offer' && action !== 'accept' && action !== 'decline') result = 'invalidAction';

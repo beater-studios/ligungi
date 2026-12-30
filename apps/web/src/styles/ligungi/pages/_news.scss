@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== What's new: the page and the card on the home page ===== */
+.ligungi-news {
+  section + section {
+    margin-top: 2rem;
+    padding-top: 1.6rem;
+    border-top: $border;
+  }
+
+  h2 {
+    margin: 0.15rem 0 0.7rem;
+  }
+
+  .ligungi-news__date {
+    margin: 0;
+    color: $c-font-dim;
+    font-size: 0.9em;
+  }
+}
+
+.ligungi-home__news {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.1rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  h2 a {
+    color: $c-font-clear;
+
+    // The link covers the whole card, under its close button.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  &:hover .ligungi-home__news-more {
+    text-decoration: underline;
+  }
+
+  @media (max-width: at-most($x-large)) {
+    grid-column: 1 / -1;
+  }
+
+  // On phones, after the live game, like the Discord card that follows it.
+  @media (max-width: at-most($small)) {
+    order: 7;
+  }
+}
+
+.ligungi-home__news-date {
+  padding-right: 1.5rem;
+  color: $c-font-dim;
+  font-size: 0.9em;
+}
+
+.ligungi-home__news-more {
+  color: $c-link;
+}
+
+.ligungi-home__news-close {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  color: $c-font-dim;
+  cursor: pointer;
+
+  &:hover {
+    color: $c-font-clear;
+  }
+}

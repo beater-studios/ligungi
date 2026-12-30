@@ -3,6 +3,7 @@
 
 import { ChatHolds, chatCommand } from './chatHold.ts';
 import { loadConfig } from './config.ts';
+import { contributorCommand } from './contributors.ts';
 import { openDatabase } from './db.ts';
 import { DiscordLinks } from './discord.ts';
 import { Moderation, moderatorCommand } from './moderation.ts';
@@ -42,7 +43,12 @@ if (args[0] === 'discord') {
   // The app may be writing to the same database.
   db.exec('pragma busy_timeout = 5000');
   const users = new Users(db, config.now);
-  const result = args[0] === 'chat' ? chatCommand(new ChatHolds(db, users, config.now), args) : moderatorCommand(new Moderation(db, config.now), users, args);
+  const result =
+    args[0] === 'chat'
+      ? chatCommand(new ChatHolds(db, users, config.now), args)
+      : args[0] === 'contributor'
+        ? contributorCommand(users, args)
+        : moderatorCommand(new Moderation(db, config.now), users, args);
   console.log(result.output);
   process.exitCode = result.code;
 }

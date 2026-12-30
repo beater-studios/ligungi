@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { fileOf, rankOf, toFen, topOf, type Color, type Move, type Position, type Role } from '@ligungi/engine';
+import { fileOf, rankOf, toFen, topOf, type Color, type Move, type Outcome, type Position, type Role } from '@ligungi/engine';
 import {
   ARCHETYPE_TRAIT,
   ARCHETYPES,
@@ -16,11 +16,14 @@ import {
   WRAPPED,
   WRAPPED_MIN_GAMES,
   type AchievementId,
+  wrappedFeatured,
   type Archetype,
   type Country,
+  type PuzzleRunKind,
   type StyleTrait,
   type UserRef,
   type WrappedCommunity,
+  type WrappedInvite,
   type WrappedPerson,
   type WrappedPlayer,
   type WrappedRecord,
@@ -43,7 +46,7 @@ const COUNTED = `status = 'ended' and voided = 0 and ${seat('white')} and ${seat
 /** How long the pass over every game of the year is kept while the year is still going (the moderators' preview). */
 const CACHE_MS = 10 * 60_000;
 /** The shape of a kept year in review; one kept with another is made again. */
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 const PUZZLE_POINTS = 40;
 const SOME_OPPONENTS = 9;
 
@@ -224,6 +227,14 @@ const thin = (points: readonly number[]): number[] => {
   return out;
 };
 
+export interface WrappedOptions {
+  readonly now: () => number;
+  /** A player with a year in review of their own came to the site; called on every visit. */
+  readonly ready: (userId: string) => void;
+  /** Every day the player solved the puzzle of the day (UTC, `YYYY-MM-DD`), oldest first. */
+  readonly dailyDays: (userId: string) => readonly string[];
+}
+
 /**
  * The year in review: one pass over the games of the year for everyone, then each player's own part when asked. Once
  * the year is over, a player's part is made the first time they open it and kept, until a game of theirs is voided.
@@ -232,12 +243,16 @@ export class Wrapped {
   readonly #db: Db;
   readonly #users: Users;
   readonly #now: () => number;
+  readonly #ready: (userId: string) => void;
+  readonly #dailyDays: WrappedOptions['dailyDays'];
   #pass: YearPass | null = null;
 
-  constructor(db: Db, users: Users, { now }: { readonly now: () => number }) {
+  constructor(db: Db, users: Users, { now, ready, dailyDays }: WrappedOptions) {
     this.#db = db;
     this.#users = users;
     this.#now = now;
+    this.#ready = ready;
+    this.#dailyDays = dailyDays;
   }
 
   /** An account as it is now: its name and emblem, or a deleted account (`key` tells apart those shown together). */
@@ -326,6 +341,7 @@ export class Wrapped {
       puzzles: count('select count(*) as n from puzzle_attempts where win = 1 and created_at >= ? and created_at < ?'),
       accounts: count('select count(*) as n from users where created_at >= ? and created_at < ?'),
       countries: [...countries.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([country]) => country),
+      checkmates: rows.filter(({ reason }) => reason === 'mate').length,
       mates: top(mates),
       longest: longestRow
         ? {
@@ -338,6 +354,17 @@ export class Wrapped {
     };
     this.#pass = { at: now, closed, stats, community };
     return this.#pass;
+  }
+
+  /** When a player opens the site while it points to the year in review: what the invitation says, and the notice that theirs is ready. */
+  visited(userId: string): WrappedInvite | null {
+    if (!wrappedFeatured(this.#now())) return null;
+    const { n } = this.#db
+      .prepare(`select count(*) as n from (select 1 from games where ${COUNTED} and (white_user = ?1 or black_user = ?1) limit ${WRAPPED_MIN_GAMES})`)
+      .get(userId) as { n: number };
+    const own = n >= WRAPPED_MIN_GAMES;
+    if (own) this.#ready(userId);
+    return { own, look: this.#users.looks.look(userId) };
   }
 
   view(userId: string | null, timeZone: string | null): WrappedView {
@@ -434,6 +461,7 @@ export class Wrapped {
       ).map(({ game_id }) => game_id),
     );
     const days = new Map<string, number>();
+    const endings = new Map<Outcome['reason'], { games: number; won: number; lost: number }>();
     const opponents = new Map<string, { games: number; wins: number; draws: number; losses: number; last: number }>();
     let best: { row: Row; color: Color; rating: number; established: boolean } | null = null;
     for (const row of rows) {
@@ -444,6 +472,14 @@ export class Wrapped {
       if (row.rated) rated++;
       streak = result === 'wins' ? streak + 1 : 0;
       bestStreak = Math.max(bestStreak, streak);
+      if (row.reason) {
+        const reason = row.reason as Outcome['reason'];
+        const ending = endings.get(reason) ?? { games: 0, won: 0, lost: 0 };
+        ending.games++;
+        if (result === 'wins') ending.won++;
+        if (result === 'losses') ending.lost++;
+        endings.set(reason, ending);
+      }
       const ended = row.ended_at!;
       if (row.clock_initial !== null) time += Math.max(0, ended - row.created_at);
       if (row.arena_id) sources.arena++;
@@ -526,6 +562,13 @@ export class Wrapped {
         .all(userId, WRAPPED.yearStart, WRAPPED.yearEnd) as Array<{ rating: number }>
     ).map(({ rating }) => Math.round(rating));
 
+    const bestRun = (kind: PuzzleRunKind) =>
+      (
+        this.#db
+          .prepare(`select max(score) as best from puzzle_runs where user_id = ? and kind = ? and score > 0 and ${inYear}`)
+          .get(userId, kind, WRAPPED.yearStart, WRAPPED.yearEnd) as { best: number | null }
+      ).best;
+
     const arenas = this.#db
       .prepare(
         `select arenas.id as id, arena_players.rank as rank, arenas.starts_at as startsAt, arena_players.games as games from arena_players
@@ -555,6 +598,7 @@ export class Wrapped {
       games: { total: rows.length, rated, casual: rows.length - rated, ...record },
       days: [...days.entries()].sort((a, b) => a[0].localeCompare(b[0])),
       bestStreak,
+      endings: [...endings.entries()].sort((a, b) => b[1].games - a[1].games || a[0].localeCompare(b[0])).map(([reason, ending]) => ({ reason, ...ending })),
       time,
       squares: Math.round(stats.squares * 10) / 10,
       sources,
@@ -583,13 +627,22 @@ export class Wrapped {
         ) as WrappedPlayer['style']['traits'],
       },
       profile,
-      training: { tried, puzzles, votes, lessons, puzzleRating: thin(puzzleRating) },
+      training: {
+        tried,
+        puzzles,
+        votes,
+        lessons,
+        puzzleRating: thin(puzzleRating),
+        dailyDays: this.#dailyDays(userId).filter((day) => day.startsWith(`${WRAPPED.year}-`)),
+        records: { storm: bestRun('storm'), streak: bestRun('streak') },
+      },
       arena: {
         played: arenas.length,
         best: bestArena ? { id: bestArena.id, rank: bestArena.rank!, startsAt: bestArena.startsAt, games: bestArena.games } : null,
       },
       achievements: earned.filter((id) => !milestone(id)),
-      milestones: earned.filter(milestone),
+      // The page presents them as had only in that year, which a streak can be in any.
+      milestones: earned.filter((id) => milestone(id) && id !== 'dayByDay'),
     };
     return { snapshot, zone: clock.zone };
   }

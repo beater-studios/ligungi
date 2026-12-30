@@ -4,6 +4,7 @@
 import type { Color, Outcome, Role } from '@ligungi/engine';
 import type { AchievementId, PlayerLook } from './looks.ts';
 import type { Country } from './profile.ts';
+import type { PuzzleRunKind } from './puzzles.ts';
 import type { UserRef } from './users.ts';
 
 /**
@@ -25,6 +26,14 @@ export const wrappedFeatured = (now: number): boolean => now >= WRAPPED.from && 
 
 /** Games against another account a player needs for a year in review of their own. */
 export const WRAPPED_MIN_GAMES = 5;
+
+/** What the site needs to point a player to it, while it does. */
+export interface WrappedInvite {
+  /** They have games enough for a year in review of their own; with fewer they see the community's. */
+  readonly own: boolean;
+  readonly look: PlayerLook;
+}
+
 /** Games against the same player that make them a rival. */
 export const RIVAL_MIN_GAMES = 3;
 /** The opponents listed by how many games, the rival first. */
@@ -72,6 +81,8 @@ export interface WrappedCommunity {
   readonly accounts: number;
   /** The countries of the players of those games, most players first. */
   readonly countries: readonly Country[];
+  /** How many of those games ended in mate. */
+  readonly checkmates: number;
   /** The piece that gave the most mates. */
   readonly mates: { readonly role: Role; readonly count: number } | null;
   /** The longest game that ended in mate. */
@@ -92,6 +103,8 @@ export interface WrappedPlayer {
   /** Games per day (UTC, `YYYY-MM-DD`), oldest first, only the days with games. */
   readonly days: ReadonlyArray<readonly [string, number]>;
   readonly bestStreak: number;
+  /** How the games ended, the most common way first; the draws are what `won` and `lost` leave. */
+  readonly endings: ReadonlyArray<{ readonly reason: Outcome['reason']; readonly games: number; readonly won: number; readonly lost: number }>;
   /** Milliseconds at the board in games with a clock, from the pairing to the end. */
   readonly time: number;
   /** How far the player's pieces moved on the board, in squares (a diagonal step counts √2). */
@@ -137,6 +150,10 @@ export interface WrappedPlayer {
     readonly lessons: number;
     /** The puzzle rating through the year, a few dozen points at most. */
     readonly puzzleRating: readonly number[];
+    /** The days of the year (UTC, `YYYY-MM-DD`) the player solved the puzzle of the day, oldest first. */
+    readonly dailyDays: readonly string[];
+    /** The best run of the year of each kind; `null` without one that solved anything. */
+    readonly records: Readonly<Record<PuzzleRunKind, number | null>>;
   };
   readonly arena: {
     readonly played: number;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { applyMove, initialPosition, legalMoves, moveToString, type Position } from '@ligungi/engine';
-import { WRAPPED, type StyleTrait, type WrappedView } from '@ligungi/protocol';
+import { WRAPPED, type AccountLook, type Me, type NoticeView, type StyleTrait, type WrappedView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { pickProfile, PROFILE_RULES, type ProfileInput } from '../src/wrapped.ts';
 import { makeModerator, signup, useServer, type Client, type TestServer } from './helpers.ts';
@@ -106,6 +106,7 @@ describe('GET /api/wrapped', () => {
     const { server, players } = await setUp(['ana', 'bia']);
     const day = Date.UTC(2026, 11, 10, 12);
     for (let i = 0; i < 3; i++) store(server, 'ana', 'bia', day + i * HOUR);
+    server.app.db.prepare(`update games set reason = 'mate' where created_at = ?`).run(day - HOUR);
     // Last year and a voided game do not count.
     store(server, 'ana', 'bia', Date.UTC(2025, 11, 31, 12));
     const voided = store(server, 'ana', 'bia', day + 5 * HOUR);
@@ -116,6 +117,7 @@ describe('GET /api/wrapped', () => {
     expect(visitor.community.games).toBe(3);
     expect(visitor.community.moves).toBe(120);
     expect(visitor.community.accounts).toBe(2);
+    expect(visitor.community.checkmates).toBe(1);
     const view = (await wrappedOf(players[0]!)).data;
     expect(view.player).toBeNull();
     expect(view.short).toEqual({ games: 3 });
@@ -139,6 +141,10 @@ describe('GET /api/wrapped', () => {
       ['2026-12-11', 2],
     ]);
     expect(player!.bestStreak).toBe(3);
+    expect(player!.endings).toEqual([
+      { reason: 'resign', games: 5, won: 4, lost: 1 },
+      { reason: 'agreement', games: 1, won: 0, lost: 0 },
+    ]);
     expect(player!.bestWin).toMatchObject({ rating: 1800, color: 'white', reason: 'resign' });
     expect(player!.bestWin!.opponent.user.name).toBe('caio');
     expect(player!.rival).toMatchObject({ games: 5, wins: 3, draws: 1, losses: 1 });
@@ -147,6 +153,22 @@ describe('GET /api/wrapped', () => {
     expect(player!.pieces.length).toBeGreaterThan(0);
     expect(player!.pieces.some(({ role }) => role === 'marshal')).toBe(false);
     expect(player!.style.traits.night).toEqual({ mine: 0, average: null });
+  });
+
+  it('leaves out of the milestones of the year the streak of the puzzle of the day, which any year can give', async () => {
+    const { server, players } = await setUp(['ana', 'bia']);
+    const day = Date.UTC(2026, 11, 1, 12);
+    for (let i = 0; i < 6; i++) store(server, 'ana', 'bia', day + i * HOUR);
+    const { db } = server.app;
+    const { id } = db.prepare(`select id from users where username = 'ana'`).get() as { id: string };
+    const solved = db.prepare('insert into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values (?, ?, ?, ?)');
+    for (let i = 0; i < 7; i++) solved.run(id, `2026-12-0${i + 1}`, 'seeded', day + i * 24 * HOUR);
+    await players[0]!.request('GET', '/api/me');
+    expect((await players[0]!.request<AccountLook>('GET', '/api/account/look')).data.achievements.map((one) => one.id).sort()).toEqual(['dayByDay', 'pioneer']);
+    const { player } = (await wrappedOf(players[0]!)).data;
+    expect(player!.milestones).toEqual(['pioneer']);
+    expect(player!.training.dailyDays).toEqual(Array.from({ length: 7 }, (_, i) => `2026-12-0${i + 1}`));
+    expect(player!.achievements).toEqual([]);
   });
 
   it('counts the time at the board, how far the pieces moved, where the games came from, the opponents met most and the puzzles', async () => {
@@ -166,6 +188,11 @@ describe('GET /api/wrapped', () => {
     attempt.run(user('ana'), 'p2', 0, day);
     attempt.run(user('ana'), 'p3', 1, Date.UTC(2025, 5, 1));
     db.prepare('insert into puzzle_votes (user_id, puzzle_id, liked, voted_at) values (?, ?, 1, ?)').run(user('ana'), 'p1', day);
+    const run = db.prepare('insert into puzzle_runs (user_id, kind, score, created_at) values (?, ?, ?, ?)');
+    run.run(user('ana'), 'storm', 12, day);
+    run.run(user('ana'), 'storm', 21, day + HOUR);
+    run.run(user('ana'), 'storm', 30, WRAPPED.yearEnd);
+    run.run(user('ana'), 'streak', 0, day);
     const { player } = (await wrappedOf(players[0]!)).data;
     // Each stored game lasted an hour; the correspondence one has no clock.
     expect(player!.time).toBe(4 * HOUR);
@@ -175,7 +202,7 @@ describe('GET /api/wrapped', () => {
       ['bia', 3],
       ['caio', 2],
     ]);
-    expect(player!.training).toMatchObject({ tried: 2, puzzles: 1, votes: 1 });
+    expect(player!.training).toMatchObject({ tried: 2, puzzles: 1, votes: 1, dailyDays: [], records: { storm: 21, streak: null } });
   });
 
   it('reads days and hours in the player’s time zone', async () => {
@@ -315,5 +342,35 @@ describe('pickProfile', () => {
     const crowd = [...others(3), flat({ captures: 40 }), flat({ captures: 40 }), flat({ captures: 40 }), flat({ captures: 40 })];
     const mine = flat({ captures: 22 });
     expect(pickProfile({ mine, counts: { plays: 500, betrayals: 0, fast: 0, night: 0 }, others: [...crowd, mine], averages }).archetype).toBe('balanced');
+  });
+});
+
+describe('the invitation to the year in review', () => {
+  const visit = async (c: Client) => (await c.request<Me>('GET', '/api/me')).data.wrapped;
+  const told = (server: TestServer, name: string) =>
+    server.app.db.prepare(`select subject from notices join users on users.id = user_id where username = ? and kind = 'wrapped'`).all(name) as unknown as Pick<
+      NoticeView,
+      'subject'
+    >[];
+
+  it('comes in January, and tells once those who have a year of their own', async () => {
+    const { server, clock, players } = await setUp(['Ana', 'Bia', 'Caio'], WRAPPED.from - HOUR);
+    const [ana, , caio] = players;
+    for (let i = 0; i < 5; i++) store(server, 'Ana', 'Bia', Date.UTC(2026, 11, 1 + i));
+    for (let i = 0; i < 4; i++) store(server, 'Caio', 'Bia', Date.UTC(2026, 11, 10 + i));
+    store(server, 'Caio', 'Bia', WRAPPED.yearEnd + 1);
+    expect(await visit(ana!)).toBeNull();
+    expect(told(server, 'Ana')).toEqual([]);
+
+    clock.now = OPEN;
+    expect(await visit(ana!)).toEqual({ own: true, look: { emblem: null, title: null } });
+    await visit(ana!);
+    expect(told(server, 'Ana')).toEqual([{ subject: '2026' }]);
+    expect(await visit(caio!)).toMatchObject({ own: false });
+    expect(told(server, 'Caio')).toEqual([]);
+    expect(await visit(client())).toBeNull();
+
+    clock.now = WRAPPED.until;
+    expect(await visit(ana!)).toBeNull();
   });
 });

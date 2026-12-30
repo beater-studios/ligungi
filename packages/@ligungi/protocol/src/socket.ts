@@ -4,14 +4,17 @@
 import type { ArenaView, EngineRest } from './arena.ts';
 import type { ChatLine, ChatView } from './chat.ts';
 import type { ErrorCode } from './errors.ts';
+import type { PageSignalsExemption } from './fairPlay.ts';
 import type { GameSummary, GameView, TvGame } from './games.ts';
 import type { ChallengeView, LobbyView } from './lobby.ts';
 import type { NoticeView } from './notices.ts';
 import type { RaceView } from './racer.ts';
 import type { ScheduledGameView, ScheduledList } from './scheduled.ts';
+import type { SwissView } from './swiss.ts';
 
 /** `tv`: the live games the TV and the home page show, sent on subscribing and again whenever one of them changes. */
-export type Topic = 'lobby' | 'tv' | 'scheduled' | `game:${string}` | `challenge:${string}` | `race:${string}` | `arena:${string}` | `scheduled:${string}`;
+export type Topic =
+  'lobby' | 'tv' | 'scheduled' | `game:${string}` | `challenge:${string}` | `race:${string}` | `arena:${string}` | `swiss:${string}` | `scheduled:${string}`;
 
 export type ClientMessage =
   | { readonly t: 'sub'; readonly topic: Topic }
@@ -24,12 +27,22 @@ export type ClientMessage =
   /** In an Arena game, before the player's first move: halves their clock and drops its increment for a bonus point on a win. */
   | { readonly t: 'berserk'; readonly game: string }
   /**
-   * The player left the page during their own turn in a rated game: counted for the moderators, as lichess's "blurs".
-   * Never shown to the players and never a penalty on its own.
+   * The page's fair play signals during the player's own turn in a rated live game, as totals for the whole game: how
+   * often the page lost the focus or was hidden (`leaves`), for how long in all (`awayMs`), and how many presses on the
+   * board a script made (`untrusted`, which the board ignores). Hints for the moderators, never shown to the players and
+   * never a penalty on their own.
    */
+  | { readonly t: 'signals'; readonly game: string; readonly leaves: number; readonly awayMs: number; readonly untrusted: number }
+  /** The player is left out of the page's signals in this game: the screen reader mode is on, or they typed a move. */
+  | { readonly t: 'signals'; readonly game: string; readonly exempt: PageSignalsExemption }
+  /** From pages loaded before `signals`: one page leave during the player's own turn. */
   | { readonly t: 'blur'; readonly game: string }
-  /** Correspondence draft: the placements (and "done") to play on the sender's next turns, replacing any queue before. */
-  | { readonly t: 'queue'; readonly game: string; readonly moves: readonly string[] }
+  /**
+   * The moves to play on the sender's next turns, replacing any queue before: placements (and "done") during the draft,
+   * premoves after it. `ply` is how many moves the game had for the page that made it, so moves played meanwhile are not
+   * played again (`queueLeft`); without it, only a draft takes a queue.
+   */
+  | { readonly t: 'queue'; readonly game: string; readonly moves: readonly string[]; readonly ply?: number }
   /** A move in a Puzzle Racer race, on the puzzle at `puzzle` in the race's list; `skip` gives up that puzzle once per race. */
   | { readonly t: 'raceMove'; readonly race: string; readonly puzzle: number; readonly move: string }
   | { readonly t: 'raceSkip'; readonly race: string; readonly puzzle: number }
@@ -51,6 +64,8 @@ export type ServerMessage =
   | { readonly t: 'race'; readonly race: RaceView }
   /** An Arena's standings and games, on subscribing to `arena:<id>` and after every change. */
   | { readonly t: 'arena'; readonly arena: ArenaView }
+  /** A Swiss tournament's standings and rounds, on subscribing to `swiss:<id>` and after every change. */
+  | { readonly t: 'swiss'; readonly swiss: SwissView }
   | { readonly t: 'lobby'; readonly lobby: LobbyView }
   /** Live games with at least one move, strongest first (as `GET /api/tv`). */
   | { readonly t: 'tv'; readonly games: readonly TvGame[] }
@@ -65,13 +80,14 @@ export type ServerMessage =
   | { readonly t: 'turns'; readonly games: readonly GameSummary[] }
   /** The user's latest notices (followers, moderation), on connecting and after every change. */
   | { readonly t: 'notices'; readonly notices: readonly NoticeView[] }
-  /** Whether the engines rest for an Arena, on connecting and after every change; `null` when they do not. */
+  /** Whether the engines rest for a tournament (the Arena or the Swiss), on connecting and after every change; `null` when they do not. */
   | { readonly t: 'engineRest'; readonly rest: EngineRest | null }
   /** The moderators' switch for the holidays (see `Me.holidays`), after every change. */
   | { readonly t: 'holidays'; readonly on: boolean }
   | { readonly t: 'redirect'; readonly path: string }
   | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
-  | { readonly t: 'pong' };
+  /** `server`: how long the server takes to answer a move now, in milliseconds, for the connection page. */
+  | { readonly t: 'pong'; readonly server: number };
 
 export const parseClientMessage = (raw: string): ClientMessage | undefined => {
   try {

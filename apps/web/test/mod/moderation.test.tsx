@@ -3,11 +3,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { initialPosition, toFen } from '@ligungi/engine';
-import type { FirstMateReview, ModeStats, ModLogEntry, ModUserView, PlayerArenas, ReportView, StudyChapter, StudyList, StudyView } from '@ligungi/protocol';
+import type {
+  FirstMateReview,
+  ModEmails,
+  ModeStats,
+  ModFairPlay,
+  ModGameSignals,
+  ModLogEntry,
+  ModMailbox,
+  ModNetworks,
+  ModRatings,
+  ModUserView,
+  PlayerArenas,
+  ReportView,
+  StudyChapter,
+  StudyList,
+  StudyView,
+} from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
+import axe from 'axe-core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { click, find, findAll, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
+import { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameView, user, userProfile } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
+import { loadLanguage } from '../../src/i18n/index.ts';
+import { updatePrefs } from '../../src/prefs/prefs.ts';
 
 beforeEach(resetSite);
 
@@ -139,6 +159,39 @@ describe('the moderation page', () => {
     expect(lines[1]!.querySelector('a[href="/game0001"]')).not.toBeNull();
   });
 
+  it('lists who gained rating from accounts that play mostly against them, as a hint', async () => {
+    let concentrated: ModRatings['concentrated'] = [
+      {
+        user: { id: 'u2', name: 'bob' },
+        points: 192,
+        games: 14,
+        total: 26,
+        sources: [
+          { user: { id: 'u3', name: 'carol' }, games: 8, total: 8, points: 114 },
+          { user: { id: 'u4', name: 'dave' }, games: 6, total: 9, points: 78 },
+        ],
+      },
+    ];
+    server.get('/api/mod/reports', []).get('/api/mod/log', []);
+    server.get('/api/mod/ratings', () => ({ concentrated }) satisfies ModRatings);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Ratings'));
+    const line = find('.ligungi-mod-log a[href="/@/bob"]').closest('li')!;
+    expect(line.textContent).toContain('+192 points, from 14 of their 26 rated games');
+    expect([...line.querySelectorAll('small')].map((source) => source.textContent)).toEqual([
+      'carol: +114 points, in 8 of the 8 rated games of this account',
+      'dave: +78 points, in 6 of the 9 rated games of this account',
+    ]);
+    expect(line.querySelector('a[href="/@/carol"]')).not.toBeNull();
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('A hint, not proof');
+    concentrated = [];
+    await click(button('Log'));
+    await click(button('Ratings'));
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toBe(
+      'Nobody gained many rating points, in the last 90 days, from accounts that play mostly against them.',
+    );
+  });
+
   it('lists who solved many puzzles in a very short time, as a hint', async () => {
     let disliked = [{ id: 'abcdef01', up: 1, down: 3 }];
     let solvers = [{ user: { id: 'u2', name: 'bob' }, solved: 10, seconds: 27, at: Date.UTC(2026, 11, 3) }];
@@ -180,6 +233,76 @@ describe('the moderation page', () => {
     expect(button('Confirm the first mate')).toBeUndefined();
   });
 
+  it("shows each mailbox's emails against its cap, in words as well as in color, and its last 30 days", async () => {
+    const days = (last: number) =>
+      Array.from({ length: 30 }, (_, index) => ({ day: new Date(Date.UTC(2026, 10, 23 + index)).toISOString().slice(0, 10), sent: index === 29 ? last : 1 }));
+    const mailbox = (address: string, flows: ModMailbox['flows'], sent: number, reserve = 0): ModMailbox => ({
+      address,
+      flows,
+      cap: 95,
+      reserve,
+      sent,
+      days: days(sent),
+    });
+    const view: ModEmails = {
+      plan: 'free',
+      mailboxes: [
+        mailbox('noreply-signup@ligungi.test', ['signup'], 80),
+        mailbox('noreply-password@ligungi.test', ['password'], 95),
+        mailbox('noreply@ligungi.test', ['email'], 3),
+      ],
+    };
+    server.get('/api/mod/reports', []).get('/api/mod/emails', view);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Emails'));
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('Email plan: free.');
+    const cards = findAll('.ligungi-mod-mail');
+    expect(cards.map((card) => card.querySelector('h2')!.textContent)).toEqual([
+      'noreply-signup@ligungi.test',
+      'noreply-password@ligungi.test',
+      'noreply@ligungi.test',
+    ]);
+    expect(cards.map((card) => card.querySelector('.ligungi-mod-mail__today')!.textContent)).toEqual([
+      '80 of 95 in the last 24 hoursClose to the cap',
+      '95 of 95 in the last 24 hoursAt the cap: new emails wait until older ones are 24 hours old',
+      '3 of 95 in the last 24 hours',
+    ]);
+    expect(cards.map((card) => card.className.replace('ligungi-card ligungi-mod__log ', ''))).toEqual([
+      'ligungi-mod-mail ligungi-mod-mail--near',
+      'ligungi-mod-mail ligungi-mod-mail--full',
+      'ligungi-mod-mail',
+    ]);
+    expect(cards[0]!.querySelector('.ligungi-mod-mail__flows')!.textContent).toBe('Sends: account confirmation');
+    expect(cards[0]!.querySelector('.ligungi-disclosure__note')!.textContent).toBe('109 emails, at most 80 in a day');
+    const rows = [...cards[0]!.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(30);
+    expect(rows[0]!.querySelectorAll('td')[1]!.textContent).toBe('80');
+    expect(rows[29]!.querySelectorAll('td')[1]!.textContent).toBe('1');
+    const result = await axe.run(find('.ligungi-mod'), { rules: { 'color-contrast': { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+  it('says which flows share a mailbox and the reserve kept for password resets, in Portuguese too', async () => {
+    const days = Array.from({ length: 30 }, (_, index) => ({ day: new Date(Date.UTC(2026, 10, 23 + index)).toISOString().slice(0, 10), sent: 0 }));
+    const view: ModEmails = {
+      plan: 'business',
+      mailboxes: [{ address: 'no-reply@ligungi.test', flows: ['signup', 'password', 'email'], cap: 980, reserve: 80, sent: 790, days }],
+    };
+    server.get('/api/mod/reports', []).get('/api/mod/emails', view);
+    await openSite('/mod', { account: MOD, moderator: true });
+    await click(button('Emails'));
+    expect(find('.ligungi-mod-mail__flows').textContent).toBe('Sends: account confirmation, password reset, and email change');
+    expect(find('.ligungi-mod-mail__note').textContent).toBe('The last 80 are kept for password resets, which share this mailbox.');
+    expect(find('.ligungi-mod-mail__today').textContent).toBe('790 of 980 in the last 24 hoursClose to the cap');
+    await loadLanguage('pt');
+    await act(async () => updatePrefs({ lang: 'pt' }));
+    await settle();
+    expect(find('.ligungi-mod-mail__flows').textContent).toBe('Envia: confirmação de conta, redefinição de senha e troca de e-mail');
+    expect(find('.ligungi-mod-mail__today').textContent).toBe('790 de 980 nas últimas 24 horasPerto do limite');
+    expect(find('.ligungi-mod .ligungi-notice').textContent).toContain('Plano de e-mail: business.');
+    expect(find('.ligungi-disclosure__note').textContent).toBe('Nenhum e-mail nestes dias');
+  });
+
   it('says so when the log is empty or the reports cannot be loaded', async () => {
     server.get('/api/mod/reports', failure(500, 'internal', 'Something went wrong')).get('/api/mod/log', []);
     await openSite('/mod', { account: MOD, moderator: true });
@@ -211,7 +334,9 @@ describe("a moderator's card on a profile", () => {
         history: [],
       } satisfies PlayerArenas)
       .get('/api/studies', { studies: [], more: false } satisfies StudyList)
-      .get('/api/mod/users/:name', view);
+      .get('/api/mod/users/:name', view)
+      .get('/api/mod/users/:name/networks', { configured: true, networks: 0, accounts: [] } satisfies ModNetworks)
+      .get('/api/mod/users/:name/fair-play', { games: [], tries: [], networks: true } satisfies ModFairPlay);
   };
   const standing = (overrides: Partial<ModUserView> = {}): ModUserView => ({
     user: BOB,
@@ -307,6 +432,148 @@ describe("a moderator's card on a profile", () => {
     await submit(find('.ligungi-mod-panel__form'));
     expect(server.callsTo('/api/mod/users/bob/unsuspend-chat', 'POST')[0]?.body).toEqual({ reason: 'Talked it over.' });
     expect(find('.ligungi-mod-panel').textContent).not.toContain('Chat turned off');
+  });
+
+  it('lists the accounts seen on the same network, saying it is not proof, and never shows a network', async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name/networks', {
+      configured: true,
+      networks: 3,
+      accounts: [
+        { user: ALICE, networks: 2, firstShared: Date.UTC(2026, 11, 3), lastShared: Date.UTC(2026, 11, 20) },
+        { user: user('carol'), networks: 1, firstShared: Date.UTC(2026, 11, 5), lastShared: Date.UTC(2026, 11, 5) },
+      ],
+    } satisfies ModNetworks);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    const section = find('.ligungi-mod-networks');
+    expect(find('#mod-networks-title').textContent).toBe('Accounts on the same network');
+    expect(section.textContent).toContain('in the last 30 days');
+    expect(section.textContent).toContain('never proof on its own: a school, a family, a café or a mobile carrier');
+    expect(section.textContent).toContain('Seen on 3 networks.');
+    const lines = findAll('.ligungi-mod-networks li');
+    expect(lines.map((line) => line.querySelector('a')?.getAttribute('href'))).toEqual([`/@/${ALICE.name}`, '/@/carol']);
+    expect(lines[0]!.textContent).toContain('2 networks in common');
+    expect(lines[0]!.textContent).toMatch(/In common since .*2026, last seen .*2026/);
+    expect(lines[1]!.textContent).toContain('1 network in common');
+    expect(server.callsTo('/api/mod/users/bob/networks')).toHaveLength(1);
+    const result = await axe.run(section, { rules: { 'color-contrast': { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+
+    await loadLanguage('pt');
+    await act(async () => updatePrefs({ lang: 'pt' }));
+    await settle();
+    expect(find('#mod-networks-title').textContent).toBe('Contas na mesma rede');
+    expect(find('.ligungi-mod-networks').textContent).toContain('2 redes em comum');
+  });
+
+  it('says when nothing is shared, and when the server records no networks', async () => {
+    profileWith(standing());
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-networks').textContent).toContain('No network recorded for this player in that time.');
+    expect(findAll('.ligungi-mod-networks li')).toEqual([]);
+
+    await resetSite();
+    profileWith(standing());
+    server.get('/api/mod/users/:name/networks', { configured: false, networks: 0, accounts: [] } satisfies ModNetworks);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(find('.ligungi-mod-networks').textContent).toContain('This server does not record networks now (IP_HASH_KEY is not set).');
+  });
+
+  const signals = (overrides: Partial<ModGameSignals> = {}): ModGameSignals => ({
+    id: 'game0001',
+    endedAt: Date.UTC(2026, 11, 20),
+    mode: 'advanced',
+    timeControl: { initial: 600, increment: 5 },
+    color: 'white',
+    opponent: 'alice',
+    rhythm: null,
+    leaves: 0,
+    awayMs: 0,
+    untrusted: 0,
+    exempt: [],
+    trouble: [],
+    ...overrides,
+  });
+
+  it('shows the fair play signals as hints, the unusual ones in words, the exemptions and the Komugi tries', async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name/fair-play', {
+      networks: true,
+      games: [
+        signals({
+          rhythm: { moves: 40, measured: 32, medianMs: 6_100, variation: 0.21, band: 0.78, correlation: 0.05, regular: true },
+          leaves: 7,
+          awayMs: 95_000,
+          untrusted: 2,
+        }),
+        signals({
+          id: 'game0002',
+          opponent: 'carol',
+          rhythm: { moves: 30, measured: 28, medianMs: 9_400, variation: 0.92, band: 0.2, correlation: 0.48, regular: false },
+          leaves: 1,
+          awayMs: 4_000,
+        }),
+        signals({
+          id: 'game0003',
+          rhythm: { moves: 8, measured: 6, medianMs: 3_000, variation: 0.5, band: 0.3, correlation: null, regular: null },
+          exempt: ['screenReader', 'typed'],
+        }),
+      ],
+      tries: [
+        { at: Date.UTC(2026, 11, 19, 18, 5), tournament: { kind: 'arena', id: 'arena001' }, browser: 'Chrome · Android', match: 'account', user: BOB },
+        { at: Date.UTC(2026, 11, 13, 18, 2), tournament: { kind: 'swiss', id: 'swiss001' }, browser: null, match: 'network', user: user('carol') },
+      ],
+    } satisfies ModFairPlay);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    const section = find('.ligungi-mod-fairplay');
+    expect(find('#mod-fairplay-title').textContent).toBe('Fair play signals');
+    expect(section.textContent).toContain('Signals, never proof: a moderator decides, with the games.');
+    expect(section.textContent).toContain('can be faked or hidden by a modified page');
+    const rows = findAll('.ligungi-mod-fairplay__games tbody tr');
+    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual(['/game0001', '/game0002', '/game0003']);
+    expect(rows[0]!.textContent).toContain('against alice');
+    // A regular rhythm and every unusual page number are said in words, not by color only.
+    expect([...rows[0]!.querySelectorAll('.ligungi-mod-fairplay__mark')].map((mark) => mark.textContent)).toEqual([
+      'Regular rhythm',
+      'left the page 7 times (unusual)',
+      '1:35 away (unusual)',
+      '2 presses on the board by a script (unusual)',
+    ]);
+    expect(rows[0]!.textContent).toContain('median 6.1 s · variation 0.21 · 78% near the median · follows the position 0.05 · 32 of 40 moves measured');
+    expect(rows[1]!.textContent).toContain('Varied rhythm');
+    expect(rows[1]!.querySelector('.ligungi-mod-fairplay__mark')).toBeNull();
+    expect(rows[1]!.textContent).toContain('left the page 1 time');
+    expect(rows[2]!.textContent).toContain('Too few moves to tell');
+    expect(rows[2]!.textContent).toContain('the positions never differed');
+    expect(rows[2]!.textContent).toContain('Left out (screen reader mode and typed moves): the page sends nothing');
+    const tries = findAll('.ligungi-mod-fairplay .ligungi-mod-log li');
+    expect(tries.map((entry) => entry.querySelector('a')?.getAttribute('href'))).toEqual(['/arena/arena001', '/swiss/swiss001']);
+    expect(tries[0]!.textContent).toContain('Signed in as this player');
+    expect(tries[0]!.textContent).toContain('Chrome · Android');
+    expect(tries[1]!.textContent).toContain('From a network this player used, signed in as carol');
+    expect(tries[1]!.textContent).toContain('Unknown browser');
+    expect(section.textContent).toContain('so these tries come from modified pages or tools that kept the address');
+    expect(section.textContent).toContain('Comparison with Komugi');
+    expect(server.callsTo('/api/mod/users/bob/fair-play')).toHaveLength(1);
+    const result = await axe.run(section, { rules: { 'color-contrast': { enabled: false } } });
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+
+    await loadLanguage('pt');
+    await act(async () => updatePrefs({ lang: 'pt' }));
+    await settle();
+    expect(find('#mod-fairplay-title').textContent).toBe('Sinais de jogo limpo');
+    expect(find('.ligungi-mod-fairplay').textContent).toContain('saiu da página 7 vezes (fora do comum)');
+  });
+
+  it('says when there are no signals, and that without networks only the tries signed in count', async () => {
+    profileWith(standing());
+    server.get('/api/mod/users/:name/fair-play', { games: [], tries: [], networks: false } satisfies ModFairPlay);
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    const section = find('.ligungi-mod-fairplay');
+    expect(section.textContent).toContain('No rated live game with signals in that time.');
+    expect(section.textContent).toContain('No try in that time.');
+    expect(section.textContent).toContain('only the tries signed in as this player are listed');
+    expect(findAll('.ligungi-mod-fairplay table')).toEqual([]);
   });
 
   it('closes the form when the same action is picked again, starting the next one empty', async () => {

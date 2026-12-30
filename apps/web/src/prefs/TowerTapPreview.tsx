@@ -34,7 +34,7 @@ export const TowerTapPreview = ({ mode }: { mode: TowerTap }) => {
         <div class="ligungi-tap-preview__board gg-palette">
           <MiniBoard position={POSITION} marks={MARKS} />
           {mode === 'balloon' && (
-            <div class="gg-inspector" style={{ left: `${((column + 1) * 100) / 9}%`, top: `${(row * 100) / 9}%` }}>
+            <div class="gg-inspector" style={{ left: `${((column + 1.1) * 100) / 9}%`, top: `${(row * 100) / 9}%` }}>
               <div class="gg-inspector-title">
                 {t.board.tower} ({tower.length})
               </div>

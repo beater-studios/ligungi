@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { BIRTHDAY, DAY_MS, HOLIDAY_GAME_MOVES, PIONEER_UNTIL, type AchievementId } from '@ligungi/protocol';
+import { BIRTHDAY, dailyLevelDays, DAY_MS, HOLIDAY_GAME_MOVES, isLeveled, MILESTONE_ACHIEVEMENTS, PIONEER_UNTIL, type AchievementId } from '@ligungi/protocol';
 import type { Db } from './db.ts';
+import type { PuzzleStore } from './puzzles.ts';
 import type { Users } from './users.ts';
 
 /** The same day and time `years` later, in UTC. */
@@ -22,18 +23,20 @@ export interface MilestonesOptions {
 
 /**
  * The milestones: for being here rather than for how one plays. Every one is worked out again from what is stored
- * (the account, its games and Arenas), so they reach the players who earned them before they existed.
+ * (the account, its games, Arenas and days with the puzzle of the day), so they reach the players who earned them before they existed.
  */
 export class Milestones {
   readonly #db: Db;
   readonly #users: Users;
+  readonly #puzzles: PuzzleStore;
   readonly #options: MilestonesOptions;
   /** The day each player was last looked at when opening the site, so that is done once a day. */
   readonly #seen = new Map<string, number>();
 
-  constructor(db: Db, users: Users, options: MilestonesOptions) {
+  constructor(db: Db, users: Users, puzzles: PuzzleStore, options: MilestonesOptions) {
     this.#db = db;
     this.#users = users;
+    this.#puzzles = puzzles;
     this.#options = options;
   }
 
@@ -81,6 +84,10 @@ export class Milestones {
       if (played !== null) birthdays.push(played);
     }
     if (birthdays.length > 0) owed.set('ligungiBirthday', birthdays);
+
+    const solved = this.#puzzles.dailySolvedTimes(userId);
+    const streaks = dailyLevelDays(solved.keys()).map((day) => solved.get(day)!);
+    if (streaks.length > 0) owed.set('dayByDay', streaks);
     return owed;
   }
 
@@ -88,10 +95,10 @@ export class Milestones {
   update(userId: string, quiet = false): void {
     const owed = this.#owed(userId);
     const has = new Map(this.#users.looks.achievements(userId).map((view) => [view.id, view]));
-    for (const id of ['pioneer', 'seasonZero', 'veteran', 'ligungiBirthday'] as const) {
+    for (const id of MILESTONE_ACHIEVEMENTS) {
       const dates = owed.get(id) ?? [];
       const held = has.get(id);
-      const levels = id === 'veteran' || id === 'ligungiBirthday';
+      const levels = isLeveled(id);
       const heldLevels = held ? (levels ? (held.levels?.length ?? 0) : 1) : 0;
       if (heldLevels > dates.length) this.#users.looks.take(userId, id);
       for (const [index, at] of dates.entries()) {
@@ -105,6 +112,11 @@ export class Milestones {
   /** After a game ends, for both players. */
   gameFinished(userIds: readonly (string | null)[]): void {
     for (const userId of userIds) if (userId) this.update(userId);
+  }
+
+  /** After the player solves the puzzle of the day. */
+  dailySolved(userId: string): void {
+    this.update(userId);
   }
 
   /** After a game is voided: what it gave goes, quietly. */

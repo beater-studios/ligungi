@@ -17,6 +17,7 @@ export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): vo
     activityRoomsLimiter,
     discord,
     moderation,
+    networks,
     racers,
     rememberActivityPlayer,
     rotateSession,
@@ -40,6 +41,7 @@ export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): vo
       const reason = !signed.userId ? 'unlinked' : moderation.suspension(signed.userId) ? 'suspended' : twoFactor.isEnabled(signed.userId) ? 'twoFactor' : null;
       const userId = reason === null ? signed.userId : null;
       const next = rotateSession(ctx, userId);
+      if (userId) networks.record(userId, ctx.ip, 'login', next.id);
       rememberActivityPlayer(next.id, signed.discordId);
       const user = userId ? users.findById(userId) : undefined;
       sendJson(ctx.res, 200, { user: user ? { id: user.id, name: user.name } : null, reason, accessToken: signed.accessToken });

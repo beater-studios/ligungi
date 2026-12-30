@@ -9,6 +9,7 @@ import { randomId } from './ids.ts';
 import { GameRoom, UNTIMED_LIVE_MS, type RoomInit, type Seat } from './room.ts';
 import type { Users } from './users.ts';
 import { GameHistory, rowOutcome, seatFrom, timeControlOf, type GameRow } from './game-history.ts';
+import { GameSignals } from './game-signals.ts';
 
 export interface Player {
   readonly sessionId: string;
@@ -32,6 +33,8 @@ export interface NewGame {
   readonly firstPlayer?: Color;
   /** The Arena pairing this game, if any. */
   readonly arena?: string;
+  /** The Swiss tournament pairing this game, if any. */
+  readonly swiss?: string;
 }
 
 export interface GamesOptions {
@@ -42,6 +45,8 @@ export interface GamesOptions {
   readonly abandonAfterMs?: number;
   /** Pushes the new state of a room to its subscribers. */
   readonly broadcast: (room: GameRoom) => void;
+  /** A player changed their queue of moves, which only their own pages show. */
+  readonly queueChanged?: (room: GameRoom, color: Color) => void;
   /** Called after players' ratings change: a rated game ended or one was voided. */
   readonly ratingsChanged?: (userIds: readonly string[]) => void;
   /** A game is over, ended or aborted, after it was saved and broadcast. */
@@ -51,7 +56,7 @@ export interface GamesOptions {
 /** Finished games kept in memory after being loaded, for quick access (views, rematch offers). */
 const FINISHED_CACHE = 500;
 
-/** The stored draft queues; anything unreadable counts as no queue, so a bad row never blocks loading a game. */
+/** The stored queues of moves; anything unreadable counts as no queue, so a bad row never blocks loading a game. */
 const draftQueueFrom = (text: string | null): Record<Color, readonly string[]> | null => {
   if (!text) return null;
   try {
@@ -70,12 +75,15 @@ export class Games {
   readonly #rooms = new Map<string, GameRoom>();
   /** The finished games as stored, for the lists, search and statistics. */
   readonly history: GameHistory;
+  /** The fair play signals of rated live games, for the moderators. */
+  readonly signals: GameSignals;
 
   constructor(db: Db, users: Users, options: GamesOptions) {
     this.#db = db;
     this.#users = users;
     this.#options = options;
     this.history = new GameHistory(db, (id) => this.#rooms.get(id));
+    this.signals = new GameSignals(db, options.now);
     const rows = db.prepare("select * from games where status = 'started'").all() as unknown as GameRow[];
     for (const row of rows) this.#rooms.set(row.id, this.#roomFrom(row));
     this.#countBoardMoves();
@@ -130,6 +138,7 @@ export class Games {
         seats: { white: seat('white'), black: seat('black') },
         createdAt: this.#options.now(),
         arena: game.arena ?? null,
+        swiss: game.swiss ?? null,
       },
       this.#hooks(),
     );
@@ -138,7 +147,7 @@ export class Games {
     return room;
   }
 
-  /** Saves a game in progress now, for what changes without a move: its page leave counts, read by the moderators. */
+  /** Saves a game in progress now, for what changes without a move: what its pages reported, read by the moderators. */
   save(id: string): void {
     const room = this.#rooms.get(id);
     if (room && room.status === 'started') this.#persist(room);
@@ -168,9 +177,9 @@ export class Games {
 
   /** Detaches a deleted account from its finished games: they stay in the history under an anonymous name. */
   anonymizeUser(userId: string, anonymousName: string): void {
+    // The fair play signals are the player's own and go with the account (`Users.delete`); the opponent's stay.
     for (const color of ['white', 'black'] as const) {
-      // The page leaves counted for the moderators are the player's own and go with them; the opponent's stay.
-      this.#db.prepare(`update games set ${color}_user = null, ${color}_name = ?, ${color}_blurs = 0 where ${color}_user = ?`).run(anonymousName, userId);
+      this.#db.prepare(`update games set ${color}_user = null, ${color}_name = ? where ${color}_user = ?`).run(anonymousName, userId);
     }
     for (const [id, room] of this.#rooms) {
       if (room.status !== 'started' && Object.values(room.seats).some((seat) => seat.userId === userId)) {
@@ -321,7 +330,11 @@ export class Games {
 
   /** Stops timers and forgets finished rooms. */
   close(): void {
-    for (const room of this.#rooms.values()) room.dispose();
+    for (const room of this.#rooms.values()) {
+      room.dispose();
+      // What the pages reported since the last move would be lost otherwise.
+      this.signals.save(room);
+    }
     this.#rooms.clear();
   }
 
@@ -342,9 +355,19 @@ export class Games {
         this.#persist(room);
         this.#options.broadcast(room);
       },
-      onEnd: (room: GameRoom) => this.#rate(room),
+      onQueue: (room: GameRoom, color: Color) => {
+        this.#persist(room);
+        this.#options.queueChanged?.(room, color);
+      },
+      onEnd: (room: GameRoom) => {
+        this.#rate(room);
+        this.signals.finish(room);
+      },
       onRematch: (room: GameRoom) => this.#rematch(room).id,
-      onFinish: (room: GameRoom) => this.#options.finished?.(room),
+      onFinish: (room: GameRoom) => {
+        if (room.status === 'aborted' && room.signals) this.signals.drop(room.id);
+        this.#options.finished?.(room);
+      },
     };
   }
 
@@ -405,8 +428,9 @@ export class Games {
       voided: row.voided === 1,
       draftQueue: draftQueueFrom(row.draft_queue),
       arena: row.arena_id,
+      swiss: row.swiss_id,
       berserk: row.berserk ? { white: row.berserk.includes('w'), black: row.berserk.includes('b') } : null,
-      blurs: { white: row.white_blurs, black: row.black_blurs },
+      signals: row.status === 'started' ? this.signals.load(row.id) : null,
       lastMoveAt: row.last_move_at ?? row.updated_at,
     };
     return new GameRoom(init, this.#hooks());
@@ -423,8 +447,8 @@ export class Games {
           white_session, white_user, white_name, white_rating, white_provisional, white_diff,
           black_session, black_user, black_name, black_rating, black_provisional, black_diff,
           moves, status, winner, reason, clock_white, clock_black, clock_running, days_per_move, deadline, rematch_id,
-          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, white_blurs, black_blurs, last_move_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          created_at, ended_at, updated_at, board_moves, draft_queue, arena_id, berserk, last_move_at, swiss_id)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict (id) do update set white_session = excluded.white_session, black_session = excluded.black_session,
           white_user = excluded.white_user, white_name = excluded.white_name, white_rating = excluded.white_rating,
           white_provisional = excluded.white_provisional, black_user = excluded.black_user, black_name = excluded.black_name,
@@ -434,7 +458,7 @@ export class Games {
           clock_white = excluded.clock_white, clock_black = excluded.clock_black, clock_running = excluded.clock_running,
           deadline = excluded.deadline, rematch_id = excluded.rematch_id, ended_at = excluded.ended_at, updated_at = excluded.updated_at,
           board_moves = excluded.board_moves, draft_queue = excluded.draft_queue, berserk = excluded.berserk,
-          white_blurs = excluded.white_blurs, black_blurs = excluded.black_blurs, last_move_at = excluded.last_move_at`,
+          last_move_at = excluded.last_move_at`,
       )
       .run(
         room.id,
@@ -480,9 +504,9 @@ export class Games {
         room.draftQueue.white.length || room.draftQueue.black.length ? JSON.stringify(room.draftQueue) : null,
         room.arena,
         `${room.berserk.white ? 'w' : ''}${room.berserk.black ? 'b' : ''}` || null,
-        room.blurs.white,
-        room.blurs.black,
         room.lastMoveAt,
+        room.swiss,
       );
+    this.signals.save(room);
   }
 }

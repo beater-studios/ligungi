@@ -9,6 +9,7 @@ Sources of the images in `public/` that cannot be SVG (Open Graph previews and a
 | `../src/assets/logo.svg` | `icon-maskable-512.png` (logo at 60% on `#2b2723`) | 512 |
 | `../src/assets/logo.svg` | `apple-touch-icon.png` (logo at 75% on `#2b2723`) | 180 |
 | `../public/favicon.svg` | `favicon-32.png` | 32 |
+| `logo-color.svg` (Noto Sans from `../src/assets/font`, the kanji in `ligungi kanji serif`) | `email/logo.png` (transparent), shown at 200×60 in emails | 480×144 |
 
 Images for listings outside the site are rendered to the git-ignored `/media` folder at the repository root, since they are only uploaded elsewhere:
 
@@ -30,6 +31,8 @@ Images for listings outside the site are rendered to the git-ignored `/media` fo
 | `../src/assets/logo.svg` | `discord/emoji/ligungi.png` (transparent) | 128×128 | Discord server emoji `:ligungi:` |
 | `discord-home-banner.svg` (kanji font as for the emojis) | `discord/home-banner-1920x1080.png` | 1920×1080 | Discord Server Home banner (shown cropped to a wide strip, so the pieces sit above the middle) |
 | `animated/frames.py` (one SVG per frame, rendered like the emojis above) | `discord/emoji-animated/<name>.gif` (20 fps, 1-bit transparency) and `discord/stickers/<name>.png` (APNG, 15 fps, one shared 256-color palette) | 128×128 (emojis), 320×320 (stickers) | Discord animated emojis (up to 256 KB) and stickers (up to 512 KB) |
+| `animated/frames.py`, animation `server_icon` (rendered like the stickers, joined into a GIF at 20 fps) | `discord/server-icon-animated-512.gif` and its first frame `discord/server-icon-still-512.png` | 512×512 | Discord animated server icon (starts and ends on the whole logo, so the still icon matches) |
+| `discord-invite-splash.svg` (kanji font as for the emojis) | `discord/invite-splash-1920x1080.png` | 1920×1080 | Discord invite background (the invite card covers the middle, so the boards sit at the sides) |
 | `keyart-logo.svg` (rendered at 1280×720, cropped 40 px at the top and bottom) | `github/social-preview-1280x640.png` | 1280×640 | GitHub social preview (Settings > General > Social preview, uploaded by hand) |
 | `keyart-logo.svg` (rendered at 1351×760, cropped 40 px at the left and right) | `producthunt/gallery-1-cover-1270x760.png` | 1270×760 | Product Hunt gallery cover |
 | `igdb/screenshot-*.png` cropped, with a title and subtitle over lila's dark background (rendered from HTML) | `producthunt/gallery-2-towers` to `gallery-6-pieces` (`-1270x760.png`) | 1270×760 | Product Hunt gallery |
@@ -42,6 +45,7 @@ Images for listings outside the site are rendered to the git-ignored `/media` fo
 | `arena-post.svg` (Noto Sans from `../src/assets/font`, rendered from an HTML page that loads it) | `arena/arena-post-1080x1350.png` | 1080×1350 | Instagram post announcing the Weekly Arena |
 | `arena-wide.svg` (same) | `arena/arena-wide-1200x675.png` | 1200×675 | X post announcing the Weekly Arena |
 | `arena-event.svg` (same) | `arena/arena-event-1600x640.png` | 1600×640 | Cover of the recurring Weekly Arena event on Discord |
+| `swiss-event.svg` (same) | `arena/swiss-event-1600x640.png` | 1600×640 | Cover of the recurring Weekly Swiss event on Discord |
 
 The press kit (`/press`) serves PNG and JPEG files from `public/press`, rendered from these sources with Noto Sans loaded from `../src/assets/font` and the kanji from the system Mincho (as for the emojis), and listed in `src/pages/pressAssets.ts` (a test checks each file and its size). After changing a source, render it again, and keep `public/press/thumbs` (the same name, 480 wide, shown in the gallery) in step:
 

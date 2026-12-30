@@ -53,7 +53,8 @@ export const TIME_PRESETS: readonly TimeControl[] = [
 /**
  * The preset suggested for each mode, highlighted in quick pairing and set when creating a game, so the few players
  * looking for a game of a mode end up on the same seeks. 10+5 for every mode: the clock most games on the site were
- * played with, in every mode, and the weekly Arena's; 5 minutes runs out in the modes with a draft.
+ * played with, in every mode, and one of the two the weekend tournaments take in turn; 5 minutes runs out in the modes
+ * with a draft.
  */
 export const SUGGESTED_TIME: Readonly<Record<Mode, TimeControl>> = {
   intro: { initial: 600, increment: 5 },
@@ -85,6 +86,9 @@ export const CORRESPONDENCE_DAYS: readonly number[] = [1, 3, 7, 14];
 
 /** Longest draft queue a player may set: every piece of the hand plus the done declaration. */
 export const DRAFT_QUEUE_MAX = 26;
+
+/** Most premoves a player may line up after the draft; a correspondence game takes one. */
+export const PREMOVES_MAX = 10;
 
 /** How long a correspondence challenge or seek waits for an answer, against two hours for other challenges. */
 export const CORRESPONDENCE_WAIT_DAYS = 7;

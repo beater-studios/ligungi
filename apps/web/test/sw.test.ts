@@ -14,6 +14,7 @@ const TEXTS = {
     turn: 'Your turn against \u0001',
     challenge: '\u0001 challenged you',
     arenaStarted: 'The Weekly Arena has started',
+    swissRound: 'Your Swiss game against \u0001 has started',
     anonymous: 'Anonymous',
     modes: { intro: 'Introductory', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
   },
@@ -76,6 +77,17 @@ describe('service worker notifications', () => {
       {
         title: 'The Weekly Arena has started',
         options: { body: 'Advanced', tag: 'arena:/arena/abc12345', lang: 'en', icon: '/icon-192.png', data: { path: '/arena/abc12345' } },
+      },
+    ]);
+  });
+
+  it('tells a player their Swiss game has started, against whom', async () => {
+    const worker = loadWorker();
+    await worker.dispatch('push', push({ kind: 'swiss', path: '/abcd1234', name: 'Gon', mode: 'advanced' }));
+    expect(worker.shown).toEqual([
+      {
+        title: 'Your Swiss game against Gon has started',
+        options: { body: 'Advanced', tag: 'swiss:/abcd1234', lang: 'en', icon: '/icon-192.png', data: { path: '/abcd1234' } },
       },
     ]);
   });

@@ -89,6 +89,7 @@ export interface Prefs {
   /** On a phone, what tapping a tower shows: a balloon next to it, a strip under the board, or only the side panel. */
   readonly towerTap: TowerTap;
   readonly confirmMove: ConfirmMove;
+  readonly premoves: Premoves;
   readonly spokenMoves: SpokenMoves;
   readonly spokenStyle: SpeechStyle;
   readonly spokenPlaces: readonly SpeechPlace[];
@@ -108,6 +109,13 @@ export interface Prefs {
 /** When a move made on the board waits for a click on Confirm before it is sent: never, in correspondence games, always. */
 export const CONFIRM_MOVES = ['never', 'correspondence', 'always'] as const;
 export type ConfirmMove = (typeof CONFIRM_MOVES)[number];
+
+/**
+ * Moves chosen on the opponent's turn: none, one at a time, or several in order. A correspondence or blind draft is
+ * planned whatever this says, and after its draft a correspondence game takes one at a time.
+ */
+export const PREMOVES = ['off', 'one', 'several'] as const;
+export type Premoves = (typeof PREMOVES)[number];
 
 /** The sound sets, folders of src/assets/sound: lila's free sets by Enigmahack. */
 export const SOUND_SETS = ['sfx', 'piano', 'futuristic', 'nes'] as const;
@@ -172,6 +180,7 @@ const DEFAULTS: Prefs = {
   zenKey: true,
   towerTap: 'balloon',
   confirmMove: 'correspondence',
+  premoves: 'one',
   spokenMoves: 'off',
   spokenStyle: 'short',
   spokenPlaces: ['online', 'computer', 'watching', 'training'],
@@ -245,6 +254,7 @@ const load = (): Prefs => {
       notifications: stored.notifications === true,
       towerTap: oneOf(TOWER_TAPS, stored.towerTap, DEFAULTS.towerTap),
       confirmMove: oneOf(CONFIRM_MOVES, stored.confirmMove, DEFAULTS.confirmMove),
+      premoves: oneOf(PREMOVES, stored.premoves, DEFAULTS.premoves),
       spokenMoves: oneOf(SPOKEN_MOVES, stored.spokenMoves, DEFAULTS.spokenMoves),
       spokenStyle: oneOf(SPEECH_STYLES, stored.spokenStyle, DEFAULTS.spokenStyle),
       spokenPlaces: Array.isArray(stored.spokenPlaces)

@@ -2,19 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ARENA, holidayArena, type ArenaPairingWait, type ArenaStanding, type ArenaSummary, type ArenaView } from '@ligungi/protocol';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { arenaName, arenaPerks, arenaTime, countdown, prizeKey, seasonLabel, timeZone, useArena, useNow } from '../arena/arena.ts';
 import { ShareImage } from '../arena/ShareImage.tsx';
 import { Trophy } from '../arena/Trophy.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
+import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
 import { formatDate, playerName, refName, speedText, useT, type Messages } from '../i18n/index.ts';
 import { UserName } from '../players/UserName.tsx';
 import { RankTag } from '../players/Rank.tsx';
 
 const STATE_CLASS = { playing: 'is-playing', waiting: 'is-waiting', paused: 'is-paused', away: 'is-away' } as const;
+
+/** How long the server must lose sight of a player before the page says so: a reload or a quick reconnection is no news. */
+const UNSEEN_MS = 4000;
 
 const Fire = ({ label }: { label: string }) => (
   <svg class="ligungi-arena__fire" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label={label}>
@@ -207,6 +211,16 @@ export const ArenaPage = ({ id }: { id?: string }) => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const now = useNow(view !== null && (view.status === 'created' || view.status === 'started'));
+  const connection = useStore(socket.status);
+  // Only players the server sees on the page are paired, and a dropped connection leaves the last view on the screen.
+  const unseen =
+    view?.status === 'started' &&
+    view.you?.joined === true &&
+    !view.you.paused &&
+    view.you.game === null &&
+    (connection !== 'open' || view.standings.some((s) => s.user.id === user?.id && s.state === 'away'));
+  const [unseenSince, setUnseenSince] = useState<number | null>(null);
+  useEffect(() => setUnseenSince(unseen ? Date.now() : null), [unseen]);
 
   // Before the data arrives (and in the prerendered page crawlers read), what the Arena is and how it works.
   if (!view) {
@@ -383,6 +397,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
     const closedText = overtime ? a.overtimeBar : a.closedBar;
     // A wait that ran out stays in the view until the server sends the next one: the player is simply free by then.
     const wait = you?.wait && you.wait.until > now ? you.wait : null;
+    const unpaired = !closed && unseen && unseenSince !== null && now - unseenSince >= UNSEEN_MS;
     const [featured] = view.games;
     const bar =
       !user || !you?.joined
@@ -391,12 +406,14 @@ export const ArenaPage = ({ id }: { id?: string }) => {
           ? { text: a.playingBar, tone: 'is-playing', link: `/${you.game}` }
           : you.paused
             ? { text: a.pausedBar, tone: 'is-away', button: { label: a.resume, run: () => void act('join') } }
-            : {
-                text: closed ? closedText : wait ? { rest: a.waitRest, closer: a.waitCloser, repeat: a.waitRepeat }[wait.reason] : a.waitingBar,
-                tone: 'is-waiting',
-                button: { label: a.pause, run: () => void act('pause') },
-                wait: closed ? null : wait,
-              };
+            : unpaired
+              ? { text: a.unseenBar, tone: 'is-lost', button: { label: a.reconnect, run: () => socket.reconnect() } }
+              : {
+                  text: closed ? closedText : wait ? { rest: a.waitRest, closer: a.waitCloser, repeat: a.waitRepeat }[wait.reason] : a.waitingBar,
+                  tone: 'is-waiting',
+                  button: { label: a.pause, run: () => void act('pause') },
+                  wait: closed ? null : wait,
+                };
     return (
       <main class="ligungi-page ligungi-arena">
         <div class="ligungi-arena__layout">

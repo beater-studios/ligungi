@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ARENA, type UserRef } from '@ligungi/protocol';
+import { ARENA, formatTimeControl, type UserRef } from '@ligungi/protocol';
 import type { ArenaEvent } from './arenas.ts';
 
 /** A message for the Discord channel: its text and who it may mention. */
@@ -19,8 +19,7 @@ const seasonName = (season: string): string => {
   return quarter ? `the Q${quarter[2]} ${quarter[1]} season` : 'Season 0';
 };
 
-/** The weekly Arena's clock and length, as the announcements say them: "10+5", "3 hours". */
-const clock = `${ARENA.timeControl.initial / 60}+${ARENA.timeControl.increment}`;
+/** The weekly Arena's length, as the announcements say it: "3 hours". */
 const hours = ARENA.durationMinutes / 60;
 const length = Number.isInteger(hours) ? `${hours} hour${hours === 1 ? '' : 's'}` : `${ARENA.durationMinutes} minutes`;
 
@@ -55,7 +54,7 @@ export const arenaMessage = (event: ArenaEvent, origin: string, roleId: string |
       const ping = roleId ? `<@&${roleId}> ` : '';
       const joined = event.joined === 1 ? '1 player is in so far' : `${event.joined} players are in so far`;
       return {
-        content: `${ping}The Weekly Arena starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · ${clock} · ${length} · rated. ${joined}.\nJoin: ${link}`,
+        content: `${ping}The Weekly Arena starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · ${formatTimeControl(event.timeControl)} · ${length} · rated. ${joined}.\nJoin: ${link}`,
         roles: roleId ? [roleId] : [],
         users,
       };

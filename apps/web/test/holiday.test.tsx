@@ -228,7 +228,8 @@ describe('what there is to earn in the holidays', () => {
       '/puzzles/00000001',
       '/puzzles/00000002',
     ]);
-    expect(doors[0]!.querySelector('a')!.getAttribute('aria-label')).toBe('Puzzle 1, solved');
+    expect(doors[0]!.querySelector('a .ligungi-sr-only')!.textContent).toBe('Puzzle 1, solved');
+    expect(doors[1]!.querySelector('a .ligungi-sr-only')!.textContent).toBe('Puzzle 2, Dec 26');
     expect(doors[3]!.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe('Puzzle 4, opens on Dec 28');
 
     const { id } = PUZZLES[0]!;

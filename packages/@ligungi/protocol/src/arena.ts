@@ -6,16 +6,18 @@ import type { GameSummary } from './games.ts';
 import type { PlayerLook } from './looks.ts';
 import type { Country } from './profile.ts';
 import type { TimeControl } from './time.ts';
+import { nextWeeklyStart, type TournamentKind } from './tournaments.ts';
 import type { UserRef } from './users.ts';
 
 /**
- * The weekly Arena: one tournament every Saturday at 18:00 UTC, in the Advanced mode at 10+5, for 3 hours, rated. Players
- * join and leave at any time and are paired again as soon as they finish a game (as in lichess's Arena).
+ * The weekly Arena: one tournament every Saturday at 18:00 UTC, in the Advanced mode, for 3 hours, rated, its clock
+ * taking turns with the Sunday Swiss's (`tournamentClock`). Players join and leave at any time and are paired again as
+ * soon as they finish a game (as in lichess's Arena).
  */
 export const ARENA = {
   mode: 'advanced' as Mode,
-  timeControl: { initial: 600, increment: 5 } as TimeControl,
-  // A 10+5 game with the draft lasts about half an hour, so 3 hours give each player 5 or 6 games.
+  // A 10+5 game with the draft lasts about half an hour and a 15+10 one about 45 minutes, so 3 hours give each player
+  // about 6 games, or 4.
   durationMinutes: 180,
   /** Day of the week (0 = Sunday, UTC) and time (UTC) of the weekly start. */
   weekday: 6,
@@ -28,9 +30,9 @@ export const ARENA = {
   pairingCutoffMinutes: 15,
   /**
    * Games still running at the end count: the final standings wait for them, at most this long after the end (a
-   * 10+5 game rarely lasts more than 40 minutes). A game still running then does not count.
+   * 15+10 game rarely lasts more than 70 minutes). A game still running then does not count.
    */
-  overtimeMinutes: 60,
+  overtimeMinutes: 90,
   /** A free player waits up to this long after their rest for an opponent closer in score who is finishing a game. */
   pairingWaitSeconds: 20,
   /**
@@ -54,14 +56,17 @@ export const ARENA = {
 } as const;
 
 /**
- * While an Arena is played, the engines that could help in it are off for everyone, signed in or not: Komugi, against the
- * player or in the analysis, and the computer from a set-up position. `soon`, in the last minutes before it: no new game
- * against them, though the ones being played go on. `on`, from the start until the last game ends: they stop.
+ * While a tournament is played (the weekly Arena or the Swiss), the engines that could help in it are off for everyone,
+ * signed in or not: Komugi, against the player or in the analysis, and the computer from a set-up position. `soon`, in
+ * the last minutes before it: no new game against them, though the ones being played go on. `on`, from the start until
+ * the last game ends: they stop.
  */
 export interface EngineRest {
   readonly stage: 'soon' | 'on';
-  /** Null when the page works it out from the weekly schedule, without a connection. */
-  readonly arena: string | null;
+  /** Which tournament the engines rest for. */
+  readonly kind: TournamentKind;
+  /** The tournament's id; null when the page works it out from the schedule, without a connection. */
+  readonly id: string | null;
   readonly startsAt: number;
 }
 
@@ -82,18 +87,8 @@ export const arenaPrizes = (players: number): { readonly champion: boolean; read
 /** How many of the first places count as the top 10%. */
 export const arenaTopCount = (players: number): number => Math.ceil(players * 0.1);
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** The first weekly start strictly after `after` (epoch ms), never before `ARENA.firstStart`. */
-export const nextArenaStart = (after: number): number => {
-  if (after < ARENA.firstStart) return ARENA.firstStart;
-  const date = new Date(after);
-  const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), ARENA.hour, ARENA.minute);
-  const days = (ARENA.weekday - date.getUTCDay() + 7) % 7;
-  let at = start + days * DAY_MS;
-  if (at <= after) at += 7 * DAY_MS;
-  return at;
-};
+export const nextArenaStart = (after: number): number => nextWeeklyStart(ARENA, after);
 
 const SEASON_ID = /^(S0|(\d{4})-Q([1-4]))$/;
 

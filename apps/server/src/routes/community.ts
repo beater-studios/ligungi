@@ -94,6 +94,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
         details: users.details(user.id),
         look: users.looks.look(user.id),
         achievements: users.looks.achievements(user.id),
+        contributions: users.contributors.areas(user.id),
         playing: games
           .ongoing()
           .filter((room) => room.colorOf('', user.id))

@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-30
+
 ### Changed
 
 - On tablets held on their side and small windows, the card of a game, a puzzle, a practice position or a game against the computer sits beside the board, under the players, with the head to head after it, and the chat and the tips go right under the board. Before, they were all in half of a row further down, away from everything else, so the task of a puzzle was out of sight.
@@ -1139,7 +1141,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.30.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/beater-studios/ligungi/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/beater-studios/ligungi/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/beater-studios/ligungi/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/beater-studios/ligungi/compare/v0.28.0...v0.29.0

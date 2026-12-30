@@ -4,10 +4,13 @@
 import type { ServerMessage, Topic } from '@ligungi/protocol';
 import type { WebSocket } from 'ws';
 import type { Player } from './games.ts';
+import { SOCKET_BUFFER_MAX } from './limits.ts';
 
 export interface Client {
   readonly socket: WebSocket;
   readonly player: Player;
+  /** The network it connects from (`limitKeyOf`), for the limit of connections per network. */
+  readonly network: string;
   readonly topics: Set<Topic>;
   /**
    * Opened by a streaming overlay (`/ws?watch=1`): it only watches, so it never makes its player present in a game, on
@@ -69,7 +72,11 @@ export class Hub {
   }
 
   send(client: Client, message: ServerMessage): void {
-    if (client.socket.readyState === client.socket.OPEN) client.socket.send(JSON.stringify(message));
+    const { socket } = client;
+    if (socket.readyState !== socket.OPEN) return;
+    // What a client does not read waits in memory: past this much it is gone or not reading, and its page reconnects.
+    if (socket.bufferedAmount > SOCKET_BUFFER_MAX) socket.terminate();
+    else socket.send(JSON.stringify(message));
   }
 
   publish(topic: Topic, build: (client: Client) => ServerMessage): void {

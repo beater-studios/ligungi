@@ -18,6 +18,7 @@ import {
   type RacerRecordsView,
   type RacerRef,
 } from '@ligungi/protocol';
+import { attempt } from './attempt.ts';
 import type { Db } from './db.ts';
 import type { Player } from './games.ts';
 import { randomId } from './ids.ts';
@@ -129,7 +130,7 @@ export class Racers {
   }
 
   #at(race: Race, when: number): void {
-    this.#schedule(() => this.tick(), Math.max(0, when - this.#now()));
+    this.#schedule(() => attempt('race tick', () => this.tick()), Math.max(0, when - this.#now()));
   }
 
   #setStart(race: Race, startsAt: number): void {

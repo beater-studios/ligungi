@@ -201,7 +201,7 @@ JSON messages. The client subscribes to topics and receives updates.
 
 `/ws?watch=1` opens a connection that only watches, as the streaming overlays do: it never makes its player present in a game, available for pairing on the Arena page, or connected for their seeks and challenges, even with the player's session.
 
-Limits: messages of up to 16 KiB; at most 100 messages per connection every 10 seconds (`SOCKET_MESSAGES`), past which messages are dropped with one `tooManyAttempts` error, and past twice which the connection is closed (code 1008); at most 10 connections per session (`SOCKETS_PER_SESSION`), past which the upgrade is refused with `429`; at most 32 subscriptions per connection (`tooManySubscriptions`).
+Limits: messages of up to 16 KiB; at most 100 messages per connection every 10 seconds (`SOCKET_MESSAGES`), past which messages are dropped with one `tooManyAttempts` error, and past twice which the connection is closed (code 1008); at most 10 connections per session (`SOCKETS_PER_SESSION`) and 100 per network (`socketsPerNetwork`), past which the upgrade is refused with `429`; a client with more than 1 MiB waiting to be read is disconnected (`SOCKET_BUFFER_MAX`); a message the server fails to handle is answered with an `internal` error; at most 32 subscriptions per connection (`tooManySubscriptions`).
 
 Client to server:
 

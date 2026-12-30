@@ -38,6 +38,7 @@ import {
   type PlayerView,
   type TimeControl,
 } from '@ligungi/protocol';
+import { attempt } from './attempt.ts';
 import { Clock } from './clock.ts';
 import { RHYTHM } from './rhythm.ts';
 
@@ -141,6 +142,8 @@ export const ABANDON_AFTER_MS = 7 * DAY_MS;
 /** A game without a clock or days per move counts as played live only while a move came this recently. */
 export const UNTIMED_LIVE_MS = 10 * 60_000;
 
+/** How long until a tick that failed is tried again. */
+const TICK_RETRY_MS = 5_000;
 /** setTimeout fires at once beyond this delay (about 24.8 days); later deadlines are reached in steps. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
@@ -890,7 +893,8 @@ export class GameRoom {
     this.clock?.stop(now);
     this.deadline = null;
     this.dispose();
-    if (status === 'ended') this.#hooks.onEnd(this);
+    // The game is over whatever happens to its ratings: without the rest, its players would never see it end.
+    if (status === 'ended') attempt(`rating of game ${this.id}`, () => this.#hooks.onEnd(this));
     this.#hooks.onChange(this);
     this.#hooks.onFinish?.(this);
   }
@@ -925,7 +929,16 @@ export class GameRoom {
     }
     if (deadlines.length === 0) return;
     const delay = Math.min(MAX_TIMER_MS, Math.max(0, Math.min(...deadlines) - now) + 20);
-    this.#timer = setTimeout(() => this.tick(), delay);
+    this.#wake(delay);
+  }
+
+  #wake(delay: number): void {
+    this.#timer = setTimeout(() => {
+      if (attempt(`tick of game ${this.id}`, () => this.tick()) || this.status !== 'started') return;
+      // Without another try, a clock that ran out would never end the game.
+      this.dispose();
+      this.#wake(TICK_RETRY_MS);
+    }, delay);
     this.#timer.unref?.();
   }
 }

@@ -3,6 +3,7 @@
 
 import { moveToString, opposite, type AfterDraft, type Color, type Mode } from '@ligungi/engine';
 import { BOOKMARKS_MAX, type BookmarkedGame, type BookmarkView, type GameSummary, type TimeControl } from '@ligungi/protocol';
+import { attempt } from './attempt.ts';
 import type { Db } from './db.ts';
 import { updateRating, PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -56,6 +57,9 @@ export interface GamesOptions {
 /** Finished games kept in memory after being loaded, for quick access (views, rematch offers). */
 const FINISHED_CACHE = 500;
 
+/** How long until a game that could not be saved is tried again. */
+const SAVE_RETRY_MS = 5_000;
+
 /** The stored queues of moves; anything unreadable counts as no queue, so a bad row never blocks loading a game. */
 const draftQueueFrom = (text: string | null): Record<Color, readonly string[]> | null => {
   if (!text) return null;
@@ -73,6 +77,11 @@ export class Games {
   readonly #users: Users;
   readonly #options: GamesOptions;
   readonly #rooms = new Map<string, GameRoom>();
+  /** Games whose failure to load was already logged. */
+  readonly #unreadable = new Set<string>();
+  /** Games whose last change is not in the database yet, because saving it failed. */
+  readonly #unsaved = new Set<GameRoom>();
+  #saveTimer: ReturnType<typeof setTimeout> | null = null;
   /** The finished games as stored, for the lists, search and statistics. */
   readonly history: GameHistory;
   /** The fair play signals of rated live games, for the moderators. */
@@ -85,7 +94,10 @@ export class Games {
     this.history = new GameHistory(db, (id) => this.#rooms.get(id));
     this.signals = new GameSignals(db, options.now);
     const rows = db.prepare("select * from games where status = 'started'").all() as unknown as GameRow[];
-    for (const row of rows) this.#rooms.set(row.id, this.#roomFrom(row));
+    for (const row of rows) {
+      const room = this.#load(row);
+      if (room) this.#rooms.set(row.id, room);
+    }
     this.#countBoardMoves();
   }
 
@@ -161,8 +173,8 @@ export class Games {
     }
     const row = this.#db.prepare('select * from games where id = ?').get(id) as GameRow | undefined;
     if (!row) return undefined;
-    const room = this.#roomFrom(row);
-    this.#remember(room);
+    const room = this.#load(row);
+    if (room) this.#remember(room);
     return room;
   }
 
@@ -336,6 +348,8 @@ export class Games {
 
   /** Stops timers and forgets finished rooms. */
   close(): void {
+    if (this.#saveTimer) clearTimeout(this.#saveTimer);
+    for (const room of this.#unsaved) attempt(`saving game ${room.id}`, () => this.#persist(room));
     for (const room of this.#rooms.values()) {
       room.dispose();
       // What the pages reported since the last move would be lost otherwise.
@@ -358,11 +372,11 @@ export class Games {
       look: (userId: string) => this.#users.looks.look(userId),
       ...(this.#options.abandonAfterMs === undefined ? {} : { abandonAfterMs: this.#options.abandonAfterMs }),
       onChange: (room: GameRoom) => {
-        this.#persist(room);
+        this.#keep(room);
         this.#options.broadcast(room);
       },
       onQueue: (room: GameRoom, color: Color) => {
-        this.#persist(room);
+        this.#keep(room);
         this.#options.queueChanged?.(room, color);
       },
       onEnd: (room: GameRoom) => {
@@ -408,6 +422,20 @@ export class Games {
     this.#options.ratingsChanged?.([white.userId, black.userId]);
   }
 
+  /**
+   * The room of a stored game, or `undefined` when its moves cannot be replayed: it counts as not found, and stays in
+   * the database as it is, for a corrected server to load it again.
+   */
+  #load(row: GameRow): GameRoom | undefined {
+    try {
+      return this.#roomFrom(row);
+    } catch (error) {
+      if (!this.#unreadable.has(row.id)) console.error(`could not load game ${row.id}`, error);
+      this.#unreadable.add(row.id);
+      return undefined;
+    }
+  }
+
   #roomFrom(row: GameRow): GameRoom {
     const init: RoomInit = {
       id: row.id,
@@ -440,6 +468,24 @@ export class Games {
       lastMoveAt: row.last_move_at ?? row.updated_at,
     };
     return new GameRoom(init, this.#hooks());
+  }
+
+  /**
+   * Saves a change already played. If that fails the game goes on for both players and is saved a little later: its end
+   * in particular has no later change to be saved with, and a restart would bring the game back unfinished.
+   */
+  #keep(room: GameRoom): void {
+    if (attempt(`saving game ${room.id}`, () => this.#persist(room))) {
+      this.#unsaved.delete(room);
+      return;
+    }
+    this.#unsaved.add(room);
+    if (this.#saveTimer) return;
+    this.#saveTimer = setTimeout(() => {
+      this.#saveTimer = null;
+      for (const unsaved of [...this.#unsaved]) this.#keep(unsaved);
+    }, SAVE_RETRY_MS);
+    this.#saveTimer.unref();
   }
 
   #persist(room: GameRoom): void {

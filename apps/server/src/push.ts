@@ -166,9 +166,14 @@ export class Push {
   async send(userId: string, payload: PushPayload, delivery: PushDelivery): Promise<void> {
     const config = this.#config;
     if (!config) return;
-    const rows = this.#db.prepare('select endpoint, p256dh, auth from push_subscriptions where user_id = ?').all(userId) as Row[];
-    const body = Buffer.from(JSON.stringify(payload));
-    await Promise.all(rows.map((row) => this.#deliver(config, userId, row, body, delivery)));
+    // Nobody waits for the result, so a failure must end here.
+    try {
+      const rows = this.#db.prepare('select endpoint, p256dh, auth from push_subscriptions where user_id = ?').all(userId) as Row[];
+      const body = Buffer.from(JSON.stringify(payload));
+      await Promise.all(rows.map((row) => this.#deliver(config, userId, row, body, delivery)));
+    } catch (error) {
+      logFailure('sending', error);
+    }
   }
 
   async #deliver(config: PushConfig, userId: string, row: Row, payload: Buffer, delivery: PushDelivery): Promise<void> {

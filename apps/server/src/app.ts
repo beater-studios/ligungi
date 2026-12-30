@@ -18,6 +18,7 @@ import {
   type TvGame,
 } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
+import { attempt } from './attempt.ts';
 import { EPHEMERAL_SESSION, migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { Achievements } from './achievements.ts';
 import { Holidays } from './holidays.ts';
@@ -74,7 +75,7 @@ import { Studies } from './studies.ts';
 import { Tv } from './tv.ts';
 import { TwoFactor } from './two-factor.ts';
 import { ANONYMOUS_NAME, Users } from './users.ts';
-import { SOCKETS_PER_SESSION, createLimits } from './limits.ts';
+import { SOCKETS_PER_SESSION, createLimits, socketsPerNetwork } from './limits.ts';
 import { createPlayerLists } from './player-lists.ts';
 import { createSocketHandler } from './ws.ts';
 
@@ -366,10 +367,12 @@ const createDeps = (config: ServerConfig) => {
     if (arenaTimers.has(arenaId)) return;
     const timer = setTimeout(() => {
       arenaTimers.delete(arenaId);
-      const view = arenas.viewer(arenaId);
-      hub.publish(`arena:${arenaId}`, (client) =>
-        view ? { t: 'arena', arena: view(client.player.userId) } : { t: 'error', code: 'arenaNotFound', message: ERROR_MESSAGES.arenaNotFound },
-      );
+      attempt('arena publication', () => {
+        const view = arenas.viewer(arenaId);
+        hub.publish(`arena:${arenaId}`, (client) =>
+          view ? { t: 'arena', arena: view(client.player.userId) } : { t: 'error', code: 'arenaNotFound', message: ERROR_MESSAGES.arenaNotFound },
+        );
+      });
     }, ARENA_PUBLISH_MS);
     timer.unref();
     arenaTimers.set(arenaId, timer);
@@ -408,10 +411,12 @@ const createDeps = (config: ServerConfig) => {
     if (swissTimers.has(swissId)) return;
     const timer = setTimeout(() => {
       swissTimers.delete(swissId);
-      const view = swiss.viewer(swissId);
-      hub.publish(`swiss:${swissId}`, (client) =>
-        view ? { t: 'swiss', swiss: view(client.player.userId) } : { t: 'error', code: 'swissNotFound', message: ERROR_MESSAGES.swissNotFound },
-      );
+      attempt('swiss publication', () => {
+        const view = swiss.viewer(swissId);
+        hub.publish(`swiss:${swissId}`, (client) =>
+          view ? { t: 'swiss', swiss: view(client.player.userId) } : { t: 'error', code: 'swissNotFound', message: ERROR_MESSAGES.swissNotFound },
+        );
+      });
     }, ARENA_PUBLISH_MS);
     timer.unref();
     swissTimers.set(swissId, timer);
@@ -518,8 +523,10 @@ const createDeps = (config: ServerConfig) => {
     if (tvTimer || hub.subscribers('tv').length === 0) return;
     tvTimer = setTimeout(() => {
       tvTimer = null;
-      const list = tvGames();
-      hub.publish('tv', () => ({ t: 'tv', games: list }));
+      attempt('tv publication', () => {
+        const list = tvGames();
+        hub.publish('tv', () => ({ t: 'tv', games: list }));
+      });
     }, TV_PUBLISH_MS);
     tvTimer.unref();
   };
@@ -542,8 +549,10 @@ const createDeps = (config: ServerConfig) => {
     expiryTimer = setTimeout(
       () => {
         expiryTimer = null;
-        publishTv();
-        publishLobby();
+        attempt('live games publication', () => {
+          publishTv();
+          publishLobby();
+        });
         watchLiveExpiry();
       },
       Math.max(0, at - config.now()) + 20,
@@ -652,20 +661,22 @@ const createDeps = (config: ServerConfig) => {
     if (spectatorTimers.has(room.id)) return;
     const timer = setTimeout(() => {
       spectatorTimers.delete(room.id);
-      const topic = `game:${room.id}` as const;
-      // Nobody left to tell: forget the game, so a later visitor starts from scratch.
-      if (hub.subscribers(topic).length === 0) {
-        const told = spectatorsTold.get(room.id) ?? 0;
-        spectatorsTold.delete(room.id);
-        if (told > 0 && room.status === 'started') publishTv();
-        return;
-      }
-      const count = spectatorCount(room);
-      if (spectatorsTold.get(room.id) === count) return;
-      spectatorsTold.set(room.id, count);
-      hub.publish(topic, () => ({ t: 'spectators', game: room.id, count }));
-      // The TV shows each game's spectators too.
-      if (room.status === 'started') publishTv();
+      attempt('spectators publication', () => {
+        const topic = `game:${room.id}` as const;
+        // Nobody left to tell: forget the game, so a later visitor starts from scratch.
+        if (hub.subscribers(topic).length === 0) {
+          const told = spectatorsTold.get(room.id) ?? 0;
+          spectatorsTold.delete(room.id);
+          if (told > 0 && room.status === 'started') publishTv();
+          return;
+        }
+        const count = spectatorCount(room);
+        if (spectatorsTold.get(room.id) === count) return;
+        spectatorsTold.set(room.id, count);
+        hub.publish(topic, () => ({ t: 'spectators', game: room.id, count }));
+        // The TV shows each game's spectators too.
+        if (room.status === 'started') publishTv();
+      });
     }, SPECTATORS_PUBLISH_MS);
     timer.unref();
     spectatorTimers.set(room.id, timer);
@@ -1073,7 +1084,12 @@ export const createApp = (config: ServerConfig): App => {
         return;
       }
       // One connection per tab: a session holding many more is a script, not a player.
-      if (hub.clients().filter((client) => client.player.sessionId === session.id).length >= SOCKETS_PER_SESSION) {
+      const network = limitKeyOf(clientIp(req, config.trustProxy));
+      const open = hub.clients();
+      if (
+        open.filter((client) => client.player.sessionId === session.id).length >= SOCKETS_PER_SESSION ||
+        open.filter((client) => client.network === network).length >= socketsPerNetwork(network)
+      ) {
         socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
         socket.destroy();
         return;
@@ -1081,7 +1097,7 @@ export const createApp = (config: ServerConfig): App => {
       if (session.userId) networks.sessionUsed(session.id, session.userId, clientIp(req, config.trustProxy));
       const watching = url.searchParams.get('watch') === '1';
       socket.removeListener('error', onSocketError);
-      wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), watching));
+      wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), network, watching));
     } catch (error) {
       console.error(error);
       socket.destroy();
@@ -1097,53 +1113,40 @@ export const createApp = (config: ServerConfig): App => {
         continue;
       }
       client.alive = false;
-      client.socket.ping();
+      attempt('websocket ping', () => client.socket.ping());
     }
   }, HEARTBEAT_MS);
   heartbeat.unref();
   lag.start();
 
   const sweepAccounts = () => {
-    sessions.sweep();
-    twoFactor.sweep();
-    deps.emails.sweep();
-    deps.chats.sweep();
-    networks.sweep();
-    deps.komugiTries.sweep();
-    games.signals.sweep();
+    attempt('session sweep', () => sessions.sweep());
+    attempt('two-step verification sweep', () => twoFactor.sweep());
+    attempt('email link sweep', () => deps.emails.sweep());
+    attempt('chat sweep', () => deps.chats.sweep());
+    attempt('network sweep', () => networks.sweep());
+    attempt('komugi try sweep', () => deps.komugiTries.sweep());
+    attempt('game signal sweep', () => games.signals.sweep());
   };
   sweepAccounts();
   const sessionSweep = setInterval(sweepAccounts, SESSION_SWEEP_MS);
   sessionSweep.unref();
 
-  const challengeSweep = setInterval(() => lobby.sweep(), CHALLENGE_SWEEP_MS);
+  const challengeSweep = setInterval(() => attempt('challenge sweep', () => lobby.sweep()), CHALLENGE_SWEEP_MS);
   challengeSweep.unref();
-  const postSweep = setInterval(() => deps.posts.sweep(), POST_SWEEP_MS);
+  const postSweep = setInterval(() => attempt('matchmaking post sweep', () => deps.posts.sweep()), POST_SWEEP_MS);
   postSweep.unref();
 
   const runArenas = () => {
-    // The schedule must never stop the server: a failure is logged and the next tick tries again.
-    try {
-      deps.arenas.tick();
-    } catch (error) {
-      console.error('arena tick failed', error);
-    }
-    try {
-      deps.swiss.tick();
-    } catch (error) {
-      console.error('swiss tick failed', error);
-    }
+    attempt('arena tick', () => deps.arenas.tick());
+    attempt('swiss tick', () => deps.swiss.tick());
   };
   runArenas();
   const arenaTick = setInterval(runArenas, ARENA_TICK_MS);
   arenaTick.unref();
 
   const runScheduled = () => {
-    try {
-      deps.scheduled.tick();
-    } catch (error) {
-      console.error('scheduled games tick failed', error);
-    }
+    attempt('scheduled games tick', () => deps.scheduled.tick());
   };
   runScheduled();
   const scheduledTick = setInterval(runScheduled, SCHEDULED_TICK_MS);

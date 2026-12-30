@@ -4,6 +4,7 @@
 import { createReadStream, readdirSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, relative, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { ERROR_MESSAGES, type ErrorCode } from '@ligungi/protocol';
 import type { Session } from './auth.ts';
 import type { TrustProxy } from './config.ts';
@@ -283,10 +284,8 @@ export const serveStatic = (
     ...headers,
   });
   if (headOnly) res.end();
-  else
-    createReadStream(file)
-      .on('error', () => res.destroy())
-      .pipe(res);
+  // Unlike `pipe`, closes the file when the client leaves before the end.
+  else pipeline(createReadStream(file), res, () => {});
   return true;
 };
 

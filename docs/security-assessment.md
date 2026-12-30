@@ -75,7 +75,7 @@ Ordered from the highest risk (likelihood and impact together) to the lowest.
 ### 4. Denial of service
 
 - **Likelihood:** medium. **Impact:** medium (the site and live games stop).
-- **Guards:** Cloudflare in front; rate limits on writes, searches, exports, reports and the Activity ([limits.ts](../apps/server/src/limits.ts)); request bodies up to 64 KiB and WebSocket messages up to 16 KiB; a per-connection message limit that drops and then closes floods; at most 32 topics per connection; bounded caches; no input can throw outside the error handler; regular expressions on user input checked by CodeQL (two ReDoS alerts fixed in 0.15.0).
+- **Guards:** Cloudflare in front; rate limits on writes, searches, exports, reports and the Activity ([limits.ts](../apps/server/src/limits.ts)); request bodies up to 64 KiB and WebSocket messages up to 16 KiB; a per-connection message limit that drops and then closes floods; at most 32 topics per connection, 10 connections per session and 100 per network, and 1 MiB waiting to be read per connection; bounded caches; no input can throw outside the error handler, and a failure in a timer or a WebSocket message is logged without ending the process; regular expressions on user input checked by CodeQL (two ReDoS alerts fixed in 0.15.0).
 - **Left:** one small server: a large distributed attack that passes Cloudflare, or a costly path not yet limited, can still slow it down.
 
 ### 5. Cross-site attacks (CSRF, cross-site WebSocket, clickjacking, XSS)

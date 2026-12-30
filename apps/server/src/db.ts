@@ -832,7 +832,8 @@ const MIGRATIONS = [
 export const openDatabase = (path: string): Db => {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('pragma journal_mode = wal; pragma foreign_keys = on;');
+  // The command line (`cli.ts`) may be writing to the same file: wait for it instead of failing at once.
+  db.exec('pragma busy_timeout = 5000; pragma journal_mode = wal; pragma foreign_keys = on;');
   const { user_version: version } = db.prepare('pragma user_version').get() as { user_version: number };
   for (let i = version; i < MIGRATIONS.length; i++) {
     db.exec('begin');

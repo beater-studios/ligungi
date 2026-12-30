@@ -13,6 +13,12 @@ export const SOCKET_MESSAGES = { limit: 100, windowMs: 10_000 } as const;
 /** Open WebSocket connections per session: one per tab, enough for a player with many tabs open. */
 export const SOCKETS_PER_SESSION = 10;
 
+/** Open WebSocket connections per network, whatever their sessions: room for a school or an event behind one address. */
+export const socketsPerNetwork = (network: string): number => (network === DISCORD_PROXY ? 500 : 100);
+
+/** Bytes that may wait to be sent on a connection, many times the largest message. */
+export const SOCKET_BUFFER_MAX = 1024 * 1024;
+
 /**
  * Every rate limit of the server, in one place. Each counts requests per key (an IP, a session, a user or a username)
  * over a window; the Discord proxy key gets more, since everyone playing inside Discord shares it.

@@ -3,6 +3,7 @@
 
 import { ERROR_MESSAGES, parseClientMessage, type ErrorCode, type ClientMessage, type Topic } from '@ligungi/protocol';
 import type { WebSocket } from 'ws';
+import { attempt } from './attempt.ts';
 import type { Player } from './games.ts';
 import type { Client } from './hub.ts';
 import type { AppDeps } from './app.ts';
@@ -59,8 +60,8 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     return false;
   };
 
-  const onConnection = (socket: WebSocket, player: Player, watching = false) => {
-    const client: Client = { socket, player, topics: new Set(), watching, alive: true, messages: { count: 0, reset: 0 } };
+  const onConnection = (socket: WebSocket, player: Player, network: string, watching = false) => {
+    const client: Client = { socket, player, network, topics: new Set(), watching, alive: true, messages: { count: 0, reset: 0 } };
     hub.add(client);
     if (!watching) lobby.ownerBack(player.sessionId);
     socket.on('pong', () => (client.alive = true));
@@ -69,24 +70,31 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     socket.on('error', () => {});
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;
-      const message = parseClientMessage(data.toString());
-      if (message) handleMessage(client, message);
+      const handled = attempt('websocket message', () => {
+        const message = parseClientMessage(data.toString());
+        if (message) handleMessage(client, message);
+      });
+      if (!handled) hub.send(client, { t: 'error', code: 'internal', message: ERROR_MESSAGES.internal });
     });
     socket.on('close', () => {
       if (closing()) return;
       const topics = hub.remove(client);
       for (const topic of topics) {
-        if (topic.startsWith('game:')) {
-          const room = games.get(topic.slice(5));
-          if (room) updatePresence(room);
-          if (room?.arena) publishArena(room.arena);
-        } else if (topic.startsWith('arena:')) publishArena(topic.slice(6));
+        attempt(`leaving ${topic}`, () => {
+          if (topic.startsWith('game:')) {
+            const room = games.get(topic.slice(5));
+            if (room) updatePresence(room);
+            if (room?.arena) publishArena(room.arena);
+          } else if (topic.startsWith('arena:')) publishArena(topic.slice(6));
+        });
       }
-      if (!hub.hasSession(player.sessionId)) {
-        lobby.ownerLeft(player.sessionId);
-        lobby.cancelDirectedOf(player.sessionId);
-      }
-      publishLobby();
+      attempt('leaving the lobby', () => {
+        if (!hub.hasSession(player.sessionId)) {
+          lobby.ownerLeft(player.sessionId);
+          lobby.cancelDirectedOf(player.sessionId);
+        }
+        publishLobby();
+      });
     });
     hub.send(client, { t: 'engineRest', rest: engineRest() });
     hub.send(client, { t: 'holidays', on: holidays.on });

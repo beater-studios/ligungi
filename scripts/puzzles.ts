@@ -26,8 +26,8 @@
  * such as the positions of games played on ligungi: they hold the mistakes people make, which self-play does not. A row
  * may carry `source` ({ game, ply }: the game's id on ligungi and the moves played before the position), which the page
  * links to once the puzzle is over; a puzzle already in the file takes the source of a row with its position.
- * --komugi keeps a material puzzle only when its first move is also the move Komugi's network rates best, by a clear
- * margin (`scripts/komugi.ts`, on a developer machine), which leaves out the ones it cannot judge (every mode but
+ * --komugi keeps a material puzzle only when every move of its solver is also the one Komugi's network rates best, by a
+ * clear margin (`scripts/komugi.ts`, on a developer machine), which leaves out the ones it cannot judge (every mode but
  * Advanced with the rulebook draft). Mates need no second opinion: the search proves them.
  * --kind looks for puzzles of that kind only (mate, material or defense); material ones take most of the time.
  * --wins finds no new puzzles: it works out the winning moves of the mates already in the file again, and takes out those
@@ -161,26 +161,28 @@ const singleBest = (position: Position, deep: boolean) => {
 };
 
 /**
- * A material puzzle from this position, or null: see the header for the conditions. `expected` (with --komugi) is asked
- * between the quick search and the deep analysis, which scores every move at depths 3 and 4 and takes minutes where
- * hundreds of drops are legal: the move the solution must start with, or null to give up at once.
+ * A material puzzle from this position, or null: see the header for the conditions. `pick` (with --komugi) gives the move
+ * the solver must play in a position, or null when no single one stands out. It is asked before the deep analysis, which
+ * scores every move and takes minutes where hundreds of drops are legal. The later moves are asked about too: once the
+ * first one wins the game, others are often as good as the stored line, and the pages would refuse them.
  */
-const materialPuzzle = async (position: Position, random: () => number, expected?: () => Promise<string | null>): Promise<Found | null> => {
+const materialPuzzle = async (position: Position, random: () => number, pick?: (at: Position) => Promise<string | null>): Promise<Found | null> => {
   const base = evaluateForSideToMove(position, BASE_WEIGHTS);
   const quick = new Searcher({ timeMs: Number.POSITIVE_INFINITY, maxDepth: 2 }, random, BASE_WEIGHTS).choose(position);
   if (quick.score - base < GAIN || quick.score >= 90_000 || mateDistance(position, 2) !== null) return null;
-  const wanted = expected ? await expected() : undefined;
+  const wanted = await pick?.(position);
   if (wanted === null) return null;
   const first = singleBest(position, true);
   if (!first || first.score - base < GAIN || first.score >= 90_000) return null;
-  if (wanted !== undefined && moveToString(first.move) !== wanted) return null;
   const solver = position.turn;
   const before = material(position, solver);
   const line: string[] = [];
   let current = position;
   for (let step = 0; step < MAX_SOLVER_MOVES; step++) {
+    const expected = step === 0 ? wanted : await pick?.(current);
+    if (expected === null) return null;
     const best = step === 0 ? first : singleBest(current, false);
-    if (!best) return null;
+    if (!best || (expected !== undefined && moveToString(best.move) !== expected)) return null;
     line.push(moveToString(best.move));
     current = applyMove(current, best.move);
     if (material(current, solver) - before >= GAIN) return { fen: toFen(position), line, kind: 'material' };
@@ -255,7 +257,7 @@ const scanner = (random: () => number, komugi: Komugi | null, only: Kind | null)
       }
     }
     if ((!only || only === 'material') && ply - lastMaterial >= MATERIAL_SPACING && (!komugi || komugiJudges(position))) {
-      const puzzle = await materialPuzzle(position, random, komugi ? () => komugiPick(komugi, position) : undefined);
+      const puzzle = await materialPuzzle(position, random, komugi ? (at) => komugiPick(komugi, at) : undefined);
       if (puzzle) {
         found.push(puzzle);
         lastMaterial = ply;

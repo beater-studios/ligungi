@@ -20,6 +20,11 @@
   padding-bottom: 3rem;
 }
 
+// A page whose code is still coming keeps the footer down where it will be.
+.ligungi-page--loading {
+  min-height: 80vh;
+}
+
 .ligungi-card {
   @extend %box-radius;
 

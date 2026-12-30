@@ -1,12 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { judgeMove, startPuzzle } from '@ligungi/content';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { judgeMove, startPuzzle, type Puzzle } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import { applyMove, hasLegalMove, legalMoves, moveToString } from '@ligungi/engine';
-import type { Me, ModPuzzles, PuzzleAttemptResult, PuzzleDashboard, PuzzleView } from '@ligungi/protocol';
-import { describe, expect, it } from 'vitest';
-import { makeModerator, openPuzzle, signup, solutionOf, solvePuzzle, useServer } from './helpers.ts';
+import { DAY_MS, type Me, type ModPuzzles, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleView } from '@ligungi/protocol';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { sweepLeftovers } from '../src/leftovers.ts';
+import { Client, makeModerator, openPuzzle, signup, solutionOf, solvePuzzle, useServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 const HOUR_MS = 60 * 60_000;
@@ -16,8 +20,6 @@ describe('a try at a puzzle', () => {
   const setup = async () => {
     const clock = { now: Date.UTC(2026, 11, 1) };
     const server = await startServer({ now: () => clock.now });
-    // Past the time a restarted server gives the puzzles it did not see open.
-    clock.now += HOUR_MS;
     const player = client();
     await signup(player, 'Meruem');
     const attempt = (id: string, body: unknown) => player.request<PuzzleAttemptResult & { code?: string }>('POST', `/api/puzzles/${id}/attempt`, body);
@@ -89,14 +91,43 @@ describe('a try at a puzzle', () => {
     expect(dashboard.history).toMatchObject([{ id: MATE_IN_2.id, win: false }]);
   });
 
-  it('counts for a puzzle that was open when the server restarted', async () => {
+  it('counts for a puzzle that was open when the server restarted, and for no other', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ligungi-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     const clock = { now: Date.UTC(2026, 11, 1) };
-    await startServer({ now: () => clock.now });
-    clock.now += 60_000;
+    const settings = { now: () => clock.now, databasePath: join(dir, 'test.db') };
+    const before = await startServer(settings);
     const player = client();
     await signup(player, 'Komugi');
-    const moves = solutionOf(PUZZLES[0]!);
-    expect((await player.request('POST', `/api/puzzles/${PUZZLES[0]!.id}/attempt`, { win: true, moves })).data).toMatchObject({ counted: true });
+    const [open, never] = PUZZLES;
+    await openPuzzle(player, open!);
+    await before.close();
+    clock.now += 60_000;
+    const after = await startServer(settings);
+    const back = Object.assign(new Client(after.base), { cookie: player.cookie });
+    const attempt = async (puzzle: Puzzle) => (await back.request('POST', `/api/puzzles/${puzzle.id}/attempt`, { win: true, moves: solutionOf(puzzle) })).data;
+    expect(await attempt(open!)).toMatchObject({ counted: true, timed: true });
+    expect(await attempt(never!)).toMatchObject({ counted: false, timed: false });
+  });
+
+  it('lost on a puzzle never opened changes no rating, and leaves its first try to come', async () => {
+    const { clock, server, player, attempt } = await setup();
+    expect((await attempt(MATE_IN_2.id, { win: false })).data).toMatchObject({ win: false, counted: false, timed: false, change: 0, rating: { games: 0 } });
+    expect(server.app.db.prepare('select count(*) as n from puzzle_stats').get()).toEqual({ n: 0 });
+    expect(await solvePuzzle(player, clock, MATE_IN_2)).toMatchObject({ win: true, counted: true });
+  });
+
+  it('forgets when a puzzle was opened once it is tried, tells the player which ones wait, and drops old ones', async () => {
+    const { clock, server, player } = await setup();
+    const [tried, waiting] = PUZZLES;
+    await openPuzzle(player, waiting!);
+    await solvePuzzle(player, clock, tried!);
+    const copy = (await player.request<{ puzzles: { opened: unknown[] } }>('GET', '/api/account/export')).data;
+    expect(copy.puzzles.opened).toEqual([{ puzzle: waiting!.id, date: '2026-12-01T00:00:00.000Z' }]);
+    sweepLeftovers(server.app.db, clock.now + 29 * DAY_MS);
+    expect(server.app.db.prepare('select count(*) as n from puzzle_openings').get()).toEqual({ n: 1 });
+    sweepLeftovers(server.app.db, clock.now + 31 * DAY_MS);
+    expect(server.app.db.prepare('select count(*) as n from puzzle_openings').get()).toEqual({ n: 0 });
   });
 
   it('can be followed by a vote, which only its player and, as a count, the moderators see', async () => {

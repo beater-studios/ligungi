@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { isValidEmail, normalizeEmail, type AccountEmail, type MailFlow } from '@ligungi/protocol';
+import { isValidEmail, type AccountEmail, type MailFlow } from '@ligungi/protocol';
 import { hashPassword } from '../auth.ts';
-import { MAIL_FLOW_OF } from '../emails.ts';
-import { HttpError, sendJson, type Context, type Router } from '../http.ts';
+import { MAIL_FLOW_OF, mailboxKey } from '../emails.ts';
+import { HttpError, sendJson, tooManyAttempts, type Context, type Router } from '../http.ts';
 import type { MailDomains } from '../mail-domains.ts';
 import { mailLang } from '../mail-texts.ts';
-import { requirePassword, requireUser } from './guards.ts';
+import { requirePassword, requireStillSignedIn, requireUser } from './guards.ts';
 
 /** An address typed by a player, trimmed, once it is valid; otherwise the request is refused with `invalidEmail`. */
 export const parseEmail = (value: unknown): string => {
@@ -25,15 +25,18 @@ export const requireMailDomain = async (mailDomains: MailDomains, address: strin
 /** The account's email, confirming it and changing it, and the forgotten password. */
 export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
   const {
+    allowForgotFrom,
+    allowMailFrom,
     authLimiter,
     closeUserSockets,
+    discord,
     emails,
-    forgotLimiter,
     mailAccountLimiter,
     mailDomains,
-    mailIpLimiter,
     mailTargetLimiter,
     resendCooldown,
+    resetAccountLimiter,
+    resetSenderLimiter,
     rotateSession,
     sessions,
     tokenFailures,
@@ -48,9 +51,9 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
    */
   const allowSend = (ctx: Context, userId: string, address: string, flow: MailFlow, count = 1): void => {
     if (!emails.available(flow, count)) throw new HttpError('mailUnavailable');
-    if (!mailIpLimiter.allow(ctx.ip) || !mailAccountLimiter.allow(userId) || !mailTargetLimiter.allow(normalizeEmail(address))) {
-      throw new HttpError('tooManyAttempts');
-    }
+    allowMailFrom(ctx);
+    mailAccountLimiter.require(userId);
+    mailTargetLimiter.require(mailboxKey(address));
   };
 
   const view = (userId: string): AccountEmail => {
@@ -61,10 +64,10 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
 
   /** A wrong link counts against the IP, so links cannot be guessed even in part. */
   const checkTokenLimit = (ctx: Context): void => {
-    if (tokenFailures.blocked(ctx.ip)) throw new HttpError('tooManyAttempts');
+    if (tokenFailures.blocked(ctx.ipKey)) throw tooManyAttempts(tokenFailures.wait(ctx.ipKey));
   };
   const wrongToken = (ctx: Context): never => {
-    tokenFailures.allow(ctx.ip);
+    tokenFailures.allow(ctx.ipKey);
     throw new HttpError('invalidToken');
   };
 
@@ -72,14 +75,14 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/account/email', (ctx) => sendJson(ctx.res, 200, view(requireUser(ctx))))
     .add('POST', '/api/account/email', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const body = (await ctx.body()) as { email?: unknown; password?: unknown; lang?: unknown };
       // The password, so that someone at a forgotten open session cannot move the account to their own address.
-      await requirePassword(users, userId, body.password);
+      await requirePassword(deps, ctx, body.password);
       const address = parseEmail(body.email);
       if (emails.isCurrent(userId, address)) throw new HttpError('emailUnchanged');
-      if (emails.taken(address, userId)) throw new HttpError('emailTaken');
       await requireMailDomain(mailDomains, address);
+      requireStillSignedIn(sessions, ctx);
       const verified = view(userId).verified;
       // A change sends two emails: the link to the new address and the notice to the confirmed one.
       allowSend(ctx, userId, address, MAIL_FLOW_OF[verified ? 'change' : 'verify'], verified ? 2 : 1);
@@ -92,6 +95,11 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
         emails.setUnconfirmed(userId, address);
         emails.issue(userId, 'verify', address, lang);
       }
+      sendJson(ctx.res, 200, view(userId));
+    })
+    .add('DELETE', '/api/account/email/pending', (ctx) => {
+      const userId = requireUser(ctx);
+      if (!emails.cancelChange(userId)) throw new HttpError('nothingToConfirm');
       sendJson(ctx.res, 200, view(userId));
     })
     .add('POST', '/api/account/email/resend', async (ctx) => {
@@ -116,16 +124,17 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { ok: true, email: ctx.session.userId === result.userId ? view(result.userId) : null });
     })
     .add('POST', '/api/account/password/forgot', async (ctx) => {
-      if (!forgotLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      allowForgotFrom(ctx);
       const body = (await ctx.body()) as { login?: unknown; lang?: unknown };
       const login = typeof body.login === 'string' ? body.login.trim() : '';
       if (login.length === 0 || login.length > 254) throw new HttpError('invalidUsername');
       // The same answer whether or not the account exists or has a confirmed email, and the email goes out in the
       // background, so neither the answer nor its time tells anything.
       const account = emails.recoverable(login);
-      // Past the cap of its mailbox (resets keep a reserve of a shared one) nothing is sent, with the same answer, which
-      // must not tell whether the account exists.
-      if (account && emails.available('password') && mailAccountLimiter.allow(account.id) && mailTargetLimiter.allow(normalizeEmail(account.email))) {
+      // Past the limits or the cap of its mailbox (resets keep a reserve of a shared one) nothing is sent, with the same
+      // answer, which must not tell whether the account exists. These limits are apart from those of the account's own
+      // emails, and one address can use only part of the account's, since anyone may ask for a reset.
+      if (account && emails.available('password') && resetSenderLimiter.allow(`${account.id} ${ctx.ipKey}`) && resetAccountLimiter.allow(account.id)) {
         emails.issue(account.id, 'reset', account.email, langOf(ctx, body));
       }
       sendJson(ctx.res, 200, { ok: true });
@@ -143,6 +152,8 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       const userId = emails.takeReset(token);
       if (!userId) return wrongToken(ctx);
       users.updatePasswordHash(userId, await hashPassword(password));
+      emails.dropLinks(userId);
+      discord.stopSignIn(userId);
       // Every session of the account ends, this browser's too: it signs in with the new password, and with its
       // two-step code when it has one, which a link by email must not stand in for.
       sessions.deleteOtherSessions(userId, ctx.session.id);

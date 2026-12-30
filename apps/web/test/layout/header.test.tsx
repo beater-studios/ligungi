@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, settle, type } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, player, user, NO_LOOK } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
+import { socket } from '../../src/core/socket.ts';
 import { watchIncoming } from '../../src/game/challenges.ts';
 import { prefs, updatePrefs } from '../../src/prefs/prefs.ts';
 
@@ -71,10 +72,17 @@ describe('the player search in the header', () => {
     await wait(200);
     expect(server.callsTo('/api/users')).toHaveLength(1);
     expect(results().map((option) => option.textContent)).toEqual(['bob', 'bobby']);
-    expect(results()[0]!.querySelector('a')?.className).toContain('online');
+    expect(results()[0]!.className).toContain('online');
+    expect(results()[0]!.getAttribute('href')).toBe('/@/bob');
+    // The keys stay in the field: the option they are on is named to a screen reader from there.
+    const pointed = () => document.getElementById(input().getAttribute('aria-activedescendant') ?? '');
+    expect(input().getAttribute('role')).toBe('combobox');
+    expect(input().getAttribute('aria-expanded')).toBe('true');
+    expect(pointed()).toBe(results()[0]);
     expect(results()[0]!.getAttribute('aria-selected')).toBe('true');
 
     await key('ArrowDown');
+    expect(pointed()).toBe(results()[1]);
     expect(results()[1]!.getAttribute('aria-selected')).toBe('true');
     await key('ArrowDown');
     expect(results()[0]!.getAttribute('aria-selected')).toBe('true');
@@ -89,7 +97,8 @@ describe('the player search in the header', () => {
     await act(() => input().focus());
     await type(input(), 'zz');
     await wait(200);
-    expect(find('.ligungi-search__empty').textContent).toBe('No players found.');
+    expect(find('.ligungi-search [role="status"]').textContent).toBe('No players found.');
+    expect(input().getAttribute('aria-expanded')).toBe('false');
     expect(document.body.classList.contains('clinput')).toBe(true);
 
     await key('Escape');
@@ -196,6 +205,33 @@ describe('the menu under the player name', () => {
     await settle();
     expect(find('.ligungi-dasher .head').textContent).toBe('Idioma');
   });
+
+  it('stays in the last language picked, whichever loads first', async () => {
+    const messages = await import('../../src/i18n/messages.ts');
+    const { setLanguage } = await import('../../src/i18n/index.ts');
+    const waiting: ((loaded: boolean) => void)[] = [];
+    const load = vi.spyOn(messages, 'loadLanguage').mockImplementation(() => new Promise((resolve) => waiting.push(resolve)));
+    const first = setLanguage('es');
+    const last = setLanguage('en');
+    waiting[1]!(true);
+    await last;
+    waiting[0]!(true);
+    await first;
+    expect(prefs.get().lang).toBe('en');
+    load.mockRestore();
+  });
+
+  it('keeps the language, and says so, when the messages of the other one cannot be loaded', async () => {
+    const messages = await import('../../src/i18n/messages.ts');
+    const load = vi.spyOn(messages, 'loadLanguage').mockResolvedValue(false);
+    await openSite('/learn');
+    await open();
+    await click(findAll('.ligungi-dasher .sub')[0]);
+    await click(find('.ligungi-dasher .langs button[lang^="es"]'));
+    expect(prefs.get().lang).not.toBe('es');
+    expect(find('.ligungi-dasher [role="alert"]').textContent).toBe(messages.ENGLISH.settings.languageFailed);
+    load.mockRestore();
+  });
 });
 
 describe('the notification bell', () => {
@@ -270,7 +306,7 @@ describe('the notification bell', () => {
     const list = find('.ligungi-bell');
     expect(list.textContent).toContain('3 new');
     expect(list.textContent).toContain('Your turn against bob');
-    expect(find('.ligungi-bell__urgent').textContent).toBe('1:00:00 left');
+    expect(find('.ligungi-bell__urgent').textContent).toMatch(/^(1:00:00|59:5\d) left$/);
     expect(find('.ligungi-bell__item--challenge').textContent).toContain('You play Black');
     expect(findAll('.ligungi-bell__item--notice')).toHaveLength(2);
     expect(find('.ligungi-bell__item--notice.is-unread a').getAttribute('href')).toBe('/@/bob');
@@ -389,5 +425,45 @@ describe('the notification bell', () => {
     expect(bell().getAttribute('aria-label')).toBe('Notifications (1)');
     await openSite('/learn', { account: user('frank') });
     expect(bell().getAttribute('aria-label')).toBe('Notifications');
+  });
+});
+
+describe('a lost connection', () => {
+  it('shows at once, and is told to a screen reader only when it lasts', async () => {
+    await openSite('/learn');
+    const told = () => find('#top .ligungi-sr-only[role="status"]').textContent;
+    expect(document.querySelector('.ligungi-reconnecting')).toBeNull();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await act(() => socket.status.set('closed'));
+      expect(find('.ligungi-reconnecting').getAttribute('aria-hidden')).toBe('true');
+      expect(told()).toBe('');
+      await act(() => void vi.advanceTimersByTime(3000));
+      expect(told()).toBe('Reconnecting');
+    } finally {
+      await act(() => socket.status.set('open'));
+      vi.useRealTimers();
+    }
+    expect(told()).toBe('');
+  });
+});
+
+describe('the time left in the bell', () => {
+  it('goes down while the page stays open', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      await openSite('/learn', { account: ALICE });
+      server.push({
+        t: 'turns',
+        games: [gameSummary({ id: 'corr0001', status: 'started', outcome: null, endedAt: null, turn: 'white', daysPerMove: 3, deadlineIn: 7_200_000 })],
+      });
+      await settle();
+      await click(findAll<HTMLButtonElement>('button').find((element) => element.getAttribute('aria-label')?.startsWith('Notifications')));
+      expect(find('.ligungi-bell__urgent').textContent).toBe('2:00:00 left');
+      await act(() => void vi.advanceTimersByTime(3_600_000));
+      expect(find('.ligungi-bell__urgent').textContent).toBe('1:00:00 left');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

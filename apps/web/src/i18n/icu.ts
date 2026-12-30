@@ -169,6 +169,18 @@ export type Args = Readonly<Record<string, unknown>>;
 /** Turns `<tag>…</tag>` into markup; without a handler for a tag, its content is kept as is. */
 export type Tags<T> = Readonly<Record<string, (children: Array<string | T>) => T>>;
 
+const pluralRules = new Map<string, Intl.PluralRules>();
+/** Kept by language: creating them takes far longer than using them, and a page writes hundreds of plurals. */
+const rulesOf = (locale: string, type: Intl.PluralRuleType): Intl.PluralRules => {
+  const key = `${type}:${locale}`;
+  let rules = pluralRules.get(key);
+  if (!rules) {
+    rules = new Intl.PluralRules(locale, { type });
+    pluralRules.set(key, rules);
+  }
+  return rules;
+};
+
 const run = <T>(nodes: readonly Node[], args: Args, locale: string, tags: Tags<T>, pound: number | null): Array<string | T> => {
   const out: Array<string | T> = [];
   const push = (value: string | T) => {
@@ -183,7 +195,7 @@ const run = <T>(nodes: readonly Node[], args: Args, locale: string, tags: Tags<T
       push(value === null || value === undefined ? '' : typeof value === 'string' || typeof value === 'number' ? String(value) : (value as T));
     } else if (node.kind === 'plural' || node.kind === 'selectordinal') {
       const n = Number(args[node.name]);
-      const rules = new Intl.PluralRules(locale, { type: node.kind === 'plural' ? 'cardinal' : 'ordinal' });
+      const rules = rulesOf(locale, node.kind === 'plural' ? 'cardinal' : 'ordinal');
       const branch = node.branches.get(`=${n}`) ?? node.branches.get(rules.select(n)) ?? node.branches.get('other')!;
       for (const part of run(branch, args, locale, tags, n)) push(part);
     } else if (node.kind === 'select') {

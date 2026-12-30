@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { Game, initialPosition, parseFen, parseMove, parseSquare, phaseProblems, pieceLimits, positionProblems } from '../src/index.ts';
+import { Game, initialPosition, moveToString, parseFen, parseMove, parseSquare, phaseProblems, pieceLimits, positionProblems, toFen } from '../src/index.ts';
 import { build } from './helpers.ts';
 
 const sq = (name: string) => parseSquare(name)!;
@@ -50,11 +50,26 @@ describe('position problems (board editor)', () => {
     expect(positionProblems(build({ i8: 'P' }, { turn: 'white' }))).toContainEqual({ kind: 'waitingInCheck', color: 'black' });
     expect(positionProblems(build({ i8: 'P' }, { turn: 'black' }))).toEqual([]);
   });
+
+  it('accepts a Marshal attacked in the first position after the draft, which does not check it (rules 9)', () => {
+    const game = new Game(initialPosition('advanced'));
+    for (const text of ['M*a1', 'M*e9', 'G*e1', 'done']) game.play(parseMove(text)!);
+    const { position } = game;
+    expect(position).toMatchObject({ phase: 'play', turn: 'white' });
+    expect(game.legalMoves().map(moveToString)).toContain('e1e9x');
+    expect(positionProblems(position)).toEqual([]);
+    // Once a piece has left its territory, or was taken, moves were made: the last one cannot have left it attacked.
+    const refused = [{ kind: 'waitingInCheck', color: 'black' }];
+    expect(positionProblems(parseFen(toFen(position).replace('4m4/9/9/9/9/9/9/9/M3G4', '4m4/9/9/9/9/4G4/9/9/M8')))).toEqual(refused);
+    expect(positionProblems({ ...position, hands: { ...position.hands, black: { ...position.hands.black, spy: 0 } } })).toEqual(refused);
+    // The modes that start from a fixed setup have no draft to come from.
+    expect(positionProblems(build({ e1: 'M', e9: 'm', e2: 'G' }, { mode: 'intro' }))).toContainEqual(refused[0]);
+  });
 });
 
 describe('position problems in each phase (study start positions)', () => {
   const draft = (towers: Record<string, string>) => ({
-    ...build(towers),
+    ...build(towers, { hands: { white: { spy: 1 }, black: { spy: 1 } } }),
     phase: 'draft' as const,
     draftDone: { white: false, black: false },
   });
@@ -120,5 +135,21 @@ describe('position problems in each phase (study start positions)', () => {
       }
       expect(game.position.phase).toBe('play');
     }
+  });
+
+  it('refuses a draft without its Marshals, already placed out, or in a mode without one (rules 7.1)', () => {
+    const kinds = (fen: string) => phaseProblems(parseFen(fen)).map((problem) => problem.kind);
+    // No Marshal on the board nor in hand.
+    expect(kinds('9/9/9/9/9/9/9/9/9 w GLgl advanced d w')).toEqual(['marshalCount', 'marshalCount']);
+    // A full draft with nothing left to place, still waiting for a placement.
+    expect(kinds('4m4/9/9/9/9/9/9/9/4M4 w - advanced d* w')).toEqual(['draftOver']);
+    expect(kinds('9/9/9/9/9/9/9/9/9 w - advanced d* w')).toContain('draftOver');
+    // The simpler modes start from their setup.
+    expect(kinds('9/9/9/9/9/9/9/9/9 w - intro d w')).toContain('draftOver');
+    // The Marshal is the first piece of each side.
+    expect(kinds('4m4/9/9/9/9/9/P8/9/9 w Mp advanced d w')).toEqual(['marshalInHand']);
+    // A side with an empty hand is done: it is not its turn while the other one still places.
+    expect(kinds('4m4/9/9/9/9/9/9/9/4M4 w p advanced d w')).toEqual(['doneToMove']);
+    expect(kinds('4m4/9/9/9/9/9/9/9/4M4 b p advanced d w')).toEqual([]);
   });
 });

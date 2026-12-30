@@ -28,6 +28,19 @@ export const ageOn = (birthDate: string, today: string): number | null => {
   return thisYear - year - (thisMonth < month || (thisMonth === month && thisDay < day) ? 1 : 0);
 };
 
+const HOUR_MS = 3_600_000;
+
+/**
+ * The age of someone born on `birthDate` when neither knows the other's time zone: the one they have reached everywhere
+ * on the planet, and the most it may be, where the day comes first. `null` as in `ageOn`.
+ */
+export const ageAnywhere = (birthDate: string, now: number): { readonly surely: number; readonly atMost: number } | null => {
+  const dayAt = (offsetHours: number) => new Date(now + offsetHours * HOUR_MS).toISOString().slice(0, 10);
+  const surely = ageOn(birthDate, dayAt(-12));
+  const atMost = ageOn(birthDate, dayAt(14));
+  return surely === null || atMost === null ? null : { surely, atMost };
+};
+
 /** The account's settings kept on the server, under Privacy on the account page. */
 export interface AccountSettings {
   readonly challengePolicy: ChallengePolicy;
@@ -121,4 +134,6 @@ export interface Me {
   readonly email: AccountEmail | null;
   /** The year in review, while the site points to it; `null` at other times and without an account. */
   readonly wrapped: WrappedInvite | null;
+  /** The server's clock, which the page counts by: the device's own may be off. */
+  readonly now: number;
 }

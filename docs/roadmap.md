@@ -26,7 +26,7 @@ Size: **S** (hours to a day), **M** (a few days), **L** (a week or more).
 Within these twelve months, unless the maintainer decides otherwise:
 
 - Ads, paid accounts or anything that gives paying players an advantage: ligungi stays free, supported only by voluntary donations.
-- Rules other than the official 2022 rulebook and its FAQ: no pre-2022 fan rules and no other site's interpretations ([rules.md](rules.md)).
+- Replacing or mixing the official rules, those of the 2022 rulebook and its FAQ ([rules.md](rules.md)), with fan rules or another site's interpretations. Fan rules may only come as an unofficial, casual option (see the [backlog](backlog.md)).
 - HUNTER×HUNTER artwork, characters or branding, and the lichess name, logo or favicon.
 - Prize draws or anything where a prize depends on luck: season prizes are for merit only.
 - Engines or any computer help in games against people.

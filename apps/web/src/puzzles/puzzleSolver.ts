@@ -4,6 +4,8 @@
 import { applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, type Move, type Position } from '@ligungi/engine';
 import { judgeMove, puzzleInfo, startPuzzle, type Puzzle, type PuzzleInfo, type PuzzleProgress } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { unreachable } from '../core/api.ts';
+import { useLoad, type Load } from '../core/load.ts';
 import { useLocalGame } from '../game/localGame.ts';
 import { moveSound } from '../blind/speech.ts';
 
@@ -22,23 +24,19 @@ let loading: Promise<PuzzleEntries> | null = null;
 
 /** Every puzzle, read once per visit: the collection loads on demand, as it is too big for the first page load. */
 const loadEntries = (): Promise<PuzzleEntries> =>
-  (loading ??= import('@ligungi/content/puzzles').then(({ PUZZLES }) => {
-    const list = PUZZLES.map((puzzle) => ({ puzzle, info: puzzleInfo(puzzle), start: parseFen(puzzle.fen) }));
-    return { list, byId: new Map(list.map((entry) => [entry.puzzle.id, entry])) };
-  }));
+  (loading ??= import('@ligungi/content/puzzles')
+    .then(({ PUZZLES }) => {
+      const list = PUZZLES.map((puzzle) => ({ puzzle, info: puzzleInfo(puzzle), start: parseFen(puzzle.fen) }));
+      return { list, byId: new Map(list.map((entry) => [entry.puzzle.id, entry])) };
+    })
+    .catch(() => {
+      // Asked for again next time, instead of failing for the rest of the visit.
+      loading = null;
+      throw unreachable();
+    }));
 
-/** The puzzles, once loaded. */
-export const usePuzzleEntries = (): PuzzleEntries | null => {
-  const [entries, setEntries] = useState<PuzzleEntries | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadEntries().then((loaded) => alive && setEntries(loaded));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return entries;
-};
+/** The puzzles, once loaded, or why they did not load. */
+export const usePuzzleEntries = (): Load<PuzzleEntries> => useLoad('puzzles', loadEntries);
 
 /** Answering: the opponent's reply is coming. */
 export type SolveStage = 'solving' | 'answering' | 'wrong' | 'done';
@@ -81,12 +79,21 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
     timer.current = null;
   };
 
-  const begin = (next: PuzzleEntry) => {
+  /** Starts a puzzle, or resumes it after `played`, the solver's right moves so far without the replies. */
+  const begin = (next: PuzzleEntry, played: readonly string[] = []) => {
     cancel();
     progress.current = startPuzzle(next.puzzle);
     solution.current = [];
+    const shown: Move[] = [];
+    for (const text of played) {
+      const judged = judgeMove(next.puzzle, progress.current, text);
+      if (!judged?.next) break;
+      progress.current = judged.next;
+      solution.current.push(text);
+      shown.push(parseMove(text)!, parseMove(judged.reply!)!);
+    }
     setEntry(next);
-    local.reset(next.start);
+    local.reset(next.start, shown);
     setStage('solving');
   };
 
@@ -136,5 +143,8 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
     }, answerDelay);
   };
 
-  return { local, entry, stage, yourTurn, moves, begin, stop, retry, onMove };
+  /** The solver's right moves so far on this puzzle, without the replies. */
+  const played = (): readonly string[] => solution.current;
+
+  return { local, entry, stage, yourTurn, moves, played, begin, stop, retry, onMove };
 };

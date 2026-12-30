@@ -22,7 +22,8 @@ import {
   type TimeControl,
   type UserRef,
 } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { attempted } from './attempt.ts';
+import { transaction, type Db } from './db.ts';
 import type { Games } from './games.ts';
 import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -111,7 +112,7 @@ export interface SwissOptions {
   readonly announce: (event: SwissEvent) => void;
   /** The engines may start or stop resting for a Swiss. */
   readonly engineRestChanged: () => void;
-  /** An account kept out of new games until it confirms its email: it sits out the rounds paired meanwhile. */
+  /** An account that cannot play now (suspended, or yet to confirm its email): it sits out the rounds paired meanwhile. */
   readonly sidelined?: (userId: string) => boolean;
 }
 
@@ -294,7 +295,44 @@ export class SwissTournaments {
     this.#db = db;
     this.#games = games;
     this.#users = users;
-    this.#options = options;
+    // Told once something is stored, one by one: a failure in one neither undoes it nor keeps the others from being told.
+    this.#options = {
+      ...options,
+      notice: attempted('swiss notice', options.notice),
+      push: attempted('swiss push', options.push),
+      announce: attempted('swiss announcement', options.announce),
+      gameStarted: attempted('swiss game start', options.gameStarted),
+      changed: attempted('swiss change', options.changed),
+    };
+  }
+
+  /** Every Swiss the player joined, with their rounds (never the opponent), oldest first, for the data export. */
+  exportFor(userId: string) {
+    const rounds = this.#db.prepare(
+      `select round, game_id, status, winner, white_user, white_points, black_points from swiss_pairings
+       where swiss_id = ?1 and (white_user = ?2 or black_user = ?2) order by round`,
+    );
+    const joined = this.#db
+      .prepare('select swiss_id, rating, withdrawn, rank, joined_at from swiss_players where user_id = ? order by joined_at')
+      .all(userId) as Array<Pick<PlayerRow, 'rating' | 'withdrawn' | 'rank' | 'joined_at'> & { swiss_id: string }>;
+    return joined.map((row) => ({
+      swiss: row.swiss_id,
+      rating: row.rating,
+      withdrawn: row.withdrawn === 1,
+      place: row.rank,
+      joinedAt: row.joined_at,
+      rounds: (rounds.all(row.swiss_id, userId) as unknown as PairingRow[]).map((pairing) => {
+        const color: Color = pairing.white_user === userId ? 'white' : 'black';
+        return {
+          round: pairing.round,
+          game: pairing.game_id,
+          color: pairing.status === 'bye' ? null : color,
+          status: pairing.status,
+          won: pairing.winner === null ? null : pairing.winner === color,
+          points: pairing[`${color}_points`],
+        };
+      }),
+    }));
   }
 
   /** Creates a Swiss (the scheduled one, or one for tests and local runs with its own start and rounds). */
@@ -446,7 +484,7 @@ export class SwissTournaments {
   }
 
   #beforeStart(row: SwissRow, now: number): void {
-    const joined = () => this.#active(row.id).length;
+    const expected = () => this.#active(row.id).filter((player) => !this.#options.sidelined?.(player.user_id));
     if (!row.announced && now >= row.starts_at - SWISS.announceMinutes * MINUTE) {
       this.#db.prepare('update swiss set announced = 1 where id = ?').run(row.id);
       if (now < row.starts_at)
@@ -455,20 +493,21 @@ export class SwissTournaments {
           swiss: row.id,
           startsAt: row.starts_at,
           timeControl: { initial: row.clock_initial, increment: row.clock_increment },
-          joined: joined(),
+          joined: expected().length,
         });
     }
     if (!row.reminded && now >= row.starts_at - SWISS.reminderMinutes * MINUTE) {
       this.#db.prepare('update swiss set reminded = 1 where id = ?').run(row.id);
-      if (now < row.starts_at) for (const player of this.#active(row.id)) this.#options.notice(player.user_id, 'swissSoon', { ref: row.id });
+      if (now < row.starts_at) for (const player of expected()) this.#options.notice(player.user_id, 'swissSoon', { ref: row.id });
     }
     if (now < row.starts_at) return;
-    const count = joined();
-    if (count >= row.min_players) {
-      this.#db.prepare(`update swiss set status = 'started', started_at = ? where id = ?`).run(now, row.id);
+    const count = expected().length;
+    // Past the wait it never starts, whoever joined: the server was down at its time, and nobody expects it any more.
+    const late = now >= row.starts_at + SWISS.startGraceMinutes * MINUTE;
+    if (!late && count >= row.min_players) {
+      // Stored as started together with its first round.
       this.#pairRound({ ...row, status: 'started', started_at: now }, now);
-      this.#options.changed(row.id);
-    } else if (now >= row.starts_at + SWISS.startGraceMinutes * MINUTE) {
+    } else if (late) {
       this.#db.prepare(`update swiss set status = 'canceled', finished_at = ? where id = ?`).run(now, row.id);
       if (this.#options.schedule) this.#ensureUpcoming(now);
       this.#options.announce({ kind: 'canceled', swiss: row.id, joined: count, next: this.#nextStart() });
@@ -478,6 +517,10 @@ export class SwissTournaments {
 
   /** Records the result of a game, or of a forfeit when it was aborted. */
   #record(pairing: PairingRow, room: GameRoom): void {
+    transaction(this.#db, () => this.#storeResult(pairing, room));
+  }
+
+  #storeResult(pairing: PairingRow, room: GameRoom): void {
     const now = this.#options.now();
     if (room.status === 'ended') {
       const winner = room.outcome?.winner ?? null;
@@ -525,7 +568,11 @@ export class SwissTournaments {
     if (now >= nextAt) this.#pairRound({ ...row, next_round_at: nextAt }, now);
   }
 
-  /** Pairs the next round, or finishes the Swiss when no pairing without a rematch is left. */
+  /**
+   * Pairs the next round, or finishes the Swiss when no pairing without a rematch is left. The round, its games and its
+   * pairings are stored together: a round paired by half would leave the others out of it, so if that fails the next
+   * tick pairs it again whole.
+   */
   #pairRound(row: SwissRow, now: number): void {
     const players = this.#active(row.id).filter((player) => !this.#options.sidelined?.(player.user_id));
     const pairings = this.#pairings(row.id);
@@ -550,8 +597,21 @@ export class SwissTournaments {
       return;
     }
     const round = row.round + 1;
-    this.#db.prepare('update swiss set round = ?, next_round_at = null where id = ?').run(round, row.id);
     const names = new Map(players.map((p) => [p.user_id, p.username]));
+    const rooms = this.#games.together(() => this.#storeRound(row, round, pairing, names, now));
+    for (const room of rooms) {
+      for (const color of ['white', 'black'] as const) {
+        const userId = room.seats[color].userId!;
+        this.#options.notice(userId, 'swissRound', { ref: room.id, subject: String(round) });
+        this.#options.push(userId, { kind: 'swiss', path: `/${room.id}`, name: room.seats[opposite(color)].name, mode: row.mode }, 600);
+      }
+      this.#options.gameStarted(room);
+    }
+    this.#options.changed(row.id);
+  }
+
+  #storeRound(row: SwissRow, round: number, pairing: SwissRound, names: ReadonlyMap<string, string>, now: number): GameRoom[] {
+    this.#db.prepare(`update swiss set status = 'started', started_at = ?, round = ?, next_round_at = null where id = ?`).run(row.started_at, round, row.id);
     if (pairing.bye) {
       this.#db
         .prepare(
@@ -560,7 +620,7 @@ export class SwissTournaments {
         )
         .run(row.id, round, pairing.bye, now, now);
     }
-    for (const pair of pairing.pairs) {
+    return pairing.pairs.map((pair) => {
       const seat = (userId: string) => ({ sessionId: this.#options.session(userId) ?? `swiss:${row.id}`, userId, name: names.get(userId)! });
       const room = this.#games.create({
         mode: row.mode,
@@ -574,25 +634,12 @@ export class SwissTournaments {
       this.#db
         .prepare(`insert into swiss_pairings (swiss_id, round, game_id, white_user, black_user, status, created_at) values (?, ?, ?, ?, ?, 'started', ?)`)
         .run(row.id, round, room.id, pair.white, pair.black, now);
-      for (const color of ['white', 'black'] as const) {
-        const userId = room.seats[color].userId!;
-        this.#options.notice(userId, 'swissRound', { ref: room.id, subject: String(round) });
-        this.#options.push(userId, { kind: 'swiss', path: `/${room.id}`, name: room.seats[opposite(color)].name, mode: row.mode }, 600);
-      }
-      this.#options.gameStarted(room);
-    }
-    this.#options.changed(row.id);
+      return room;
+    });
   }
 
   #finish(row: SwissRow, now: number): void {
-    this.#db.prepare(`update swiss set status = 'finished', finished_at = ?, next_round_at = null where id = ?`).run(now, row.id);
-    const standings = this.#standings({ ...row, status: 'finished' }, true);
-    const setRank = this.#db.prepare('update swiss_players set rank = ? where swiss_id = ? and user_id = ?');
-    const setGhostRank = this.#db.prepare('update swiss_players set rank = ? where swiss_id = ? and ghost = ?');
-    for (const s of standings) {
-      if (s.user.deleted) setGhostRank.run(s.rank, row.id, s.user.id.slice('deleted:'.length));
-      else setRank.run(s.rank, row.id, s.user.id);
-    }
+    const standings = transaction(this.#db, () => this.#storePlaces(row, now));
     for (const s of standings) {
       if (!s.user.deleted) this.#options.notice(s.user.id, 'swissResult', { ref: row.id, subject: `${s.rank}/${standings.length}` });
     }
@@ -606,6 +653,20 @@ export class SwissTournaments {
       next: this.#nextStart(),
     });
     this.#options.changed(row.id);
+  }
+
+  #storePlaces(row: SwissRow, now: number): SwissStanding[] {
+    this.#db
+      .prepare(`update swiss set status = 'finished', started_at = ?, finished_at = ?, next_round_at = null where id = ?`)
+      .run(row.started_at, now, row.id);
+    const standings = this.#standings({ ...row, status: 'finished' }, true);
+    const setRank = this.#db.prepare('update swiss_players set rank = ? where swiss_id = ? and user_id = ?');
+    const setGhostRank = this.#db.prepare('update swiss_players set rank = ? where swiss_id = ? and ghost = ?');
+    for (const s of standings) {
+      if (s.user.deleted) setGhostRank.run(s.rank, row.id, s.user.id.slice('deleted:'.length));
+      else setRank.run(s.rank, row.id, s.user.id);
+    }
+    return standings;
   }
 
   /** The standings: by points, then the tiebreaks (`rankSwiss`); the places given at the end once finished. */

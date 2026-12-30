@@ -84,7 +84,8 @@ let checking: Promise<void> = Promise.resolve();
  */
 const check = async (): Promise<void> => {
   if (!supported()) return pushState.set('unsupported');
-  if (!session.get().loaded) return;
+  // Not known yet is not signed out: the subscription stays until the server says who is signed in.
+  if (!session.get().loaded || session.get().unknown) return;
   const key = await serverKey();
   if (key === null) return pushState.set('unavailable');
   const current = await subscription().catch(() => null);
@@ -162,10 +163,11 @@ let watching = false;
 export const watchPush = (): void => {
   if (watching) return;
   watching = true;
-  let userId = session.get().user?.id ?? null;
+  const signedIn = () => (session.get().unknown ? undefined : (session.get().user?.id ?? null));
+  let userId = signedIn();
   void syncPush();
   session.subscribe(() => {
-    const next = session.get().user?.id ?? null;
+    const next = signedIn();
     if (next === userId) return;
     userId = next;
     void syncPush();

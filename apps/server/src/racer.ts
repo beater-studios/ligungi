@@ -18,7 +18,8 @@ import {
   type RacerRecordsView,
   type RacerRef,
 } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { attempt } from './attempt.ts';
+import { transaction, type Db } from './db.ts';
 import type { Player } from './games.ts';
 import { randomId } from './ids.ts';
 import { isPuzzle, puzzleEntry } from './puzzles.ts';
@@ -34,12 +35,16 @@ const REUSE_CHANCE = 0.7;
 const REUSE_POOL = 50;
 /** A reused race must still have this many of its puzzles (puzzles can be removed from the collection). */
 const REUSE_MIN_PUZZLES = 40;
+/** Private races in memory at once, whatever their state: far above what the site sees. */
+const PRIVATE_MAX = 1_000;
 
 interface Racer {
   readonly player: Player;
   readonly guest: number | null;
   index: number;
   progress: PuzzleProgress | null;
+  /** The right moves so far on the current puzzle. */
+  moves: string[];
   score: number;
   combo: number;
   skipUsed: boolean;
@@ -53,9 +58,8 @@ interface Race {
   readonly instanceId: string | null;
   readonly owner: string;
   readonly setId: string;
-  /** Whether the puzzle set is already saved (a public race reusing an earlier set). */
-  readonly savedSet: boolean;
-  readonly puzzles: readonly string[];
+  /** Drawn when the race is about to start: most private races are left before that. */
+  puzzles: readonly string[];
   readonly racers: Racer[];
   readonly ghosts: readonly RaceGhostView[];
   status: RaceStatus;
@@ -72,11 +76,13 @@ export interface RacerOptions {
   readonly sequence: () => string[];
   /** Called after any change, to send the race to whoever follows it. */
   readonly onChange: (raceId: string) => void;
+  /** Called instead of `onChange` after a player moved or skipped: only the scores and their own progress changed. */
+  readonly onMove?: (raceId: string, player: Player) => void;
   /** Runs `fn` after `ms`; tests replace it. */
   readonly schedule?: (fn: () => void, ms: number) => void;
 }
 
-const samePlayer = (a: Player, b: Player) => a.sessionId === b.sessionId || (a.userId !== null && a.userId === b.userId);
+export const samePlayer = (a: Player, b: Player) => a.sessionId === b.sessionId || (a.userId !== null && a.userId === b.userId);
 
 /**
  * Puzzle Racer races, in memory: their players, the moves they play and the score, checked here against each puzzle's
@@ -107,33 +113,41 @@ export class Racers {
     return this.#options.now();
   }
 
-  /** Moves races along their clock: starts, ends and forgets them. Called on every access and by the timers. */
-  tick(): void {
+  /** Moves a race along its clock: starts, ends or forgets it. Called on every access to it and by its timers. */
+  #advance(race: Race): void {
     const now = this.#now();
-    for (const race of this.#races.values()) {
-      if (race.status === 'countdown' && race.startsAt !== null && now >= race.startsAt) {
-        race.status = 'racing';
-        if (this.#publicId === race.id) this.#publicId = null;
-        this.#options.onChange(race.id);
-      }
-      if (race.status === 'racing' && race.endsAt !== null && now >= race.endsAt + LATE_MS) this.#finish(race);
-      const expired =
-        (race.status === 'waiting' && now - race.createdAt > WAITING_TTL_MS) ||
-        (race.status === 'finished' && race.finishedAt !== null && now - race.finishedAt > FINISHED_TTL_MS);
-      if (expired) {
-        this.#races.delete(race.id);
-        if (this.#publicId === race.id) this.#publicId = null;
-        if (race.instanceId && this.#callRaces.get(race.instanceId) === race.id) this.#callRaces.delete(race.instanceId);
-      }
+    if (race.status === 'countdown' && race.startsAt !== null && now >= race.startsAt) {
+      race.status = 'racing';
+      if (this.#publicId === race.id) this.#publicId = null;
+      this.#options.onChange(race.id);
     }
+    if (race.status === 'racing' && race.endsAt !== null && now >= race.endsAt + LATE_MS) this.#finish(race);
+    const expired =
+      (race.status === 'waiting' && now - race.createdAt > WAITING_TTL_MS) ||
+      (race.status === 'finished' && race.finishedAt !== null && now - race.finishedAt > FINISHED_TTL_MS);
+    if (expired) this.#forget(race);
+  }
+
+  #forget(race: Race): void {
+    this.#races.delete(race.id);
+    if (this.#publicId === race.id) this.#publicId = null;
+    if (race.instanceId && this.#callRaces.get(race.instanceId) === race.id) this.#callRaces.delete(race.instanceId);
+  }
+
+  /** The race as it stands now, if it is still kept. */
+  #race(id: string | null | undefined): Race | undefined {
+    const race = id ? this.#races.get(id) : undefined;
+    if (race) this.#advance(race);
+    return race && this.#races.has(race.id) ? race : undefined;
   }
 
   #at(race: Race, when: number): void {
-    this.#schedule(() => this.tick(), Math.max(0, when - this.#now()));
+    this.#schedule(() => attempt('race tick', () => this.#race(race.id)), Math.max(0, when - this.#now()));
   }
 
   #setStart(race: Race, startsAt: number): void {
     race.status = 'countdown';
+    if (race.puzzles.length === 0) race.puzzles = this.#options.sequence();
     race.startsAt = startsAt;
     race.endsAt = startsAt + RACE_TIME_MS;
     this.#at(race, startsAt);
@@ -146,6 +160,7 @@ export class Racers {
       guest: player.userId ? null : 1000 + Math.floor(this.#options.random() * 9000),
       index: 0,
       progress: null,
+      moves: [],
       score: 0,
       combo: 0,
       skipUsed: false,
@@ -160,8 +175,7 @@ export class Racers {
       instanceId,
       owner: owner.sessionId,
       setId: set?.id ?? randomId(10),
-      savedSet: set !== null,
-      puzzles: set?.puzzles ?? this.#options.sequence(),
+      puzzles: set?.puzzles ?? [],
       racers: [this.#racer(owner)],
       ghosts: set?.ghosts ?? [],
       status: 'waiting',
@@ -177,8 +191,7 @@ export class Racers {
 
   /** Joins the open public race, or opens one, which starts a little after its first player joins. */
   joinPublic(player: Player): string {
-    this.tick();
-    const open = this.#publicId ? this.#races.get(this.#publicId) : undefined;
+    const open = this.#race(this.#publicId);
     if (open && open.status === 'countdown') {
       if (!open.racers.some((racer) => samePlayer(racer.player, player))) {
         open.racers.push(this.#racer(player));
@@ -197,9 +210,20 @@ export class Racers {
     return race.id;
   }
 
-  /** A private race, joined through its link or, for `call`, by the people of a Discord Activity call. */
-  create(player: Player, kind: 'friends' | 'call', instanceId: string | null = null): string {
-    this.tick();
+  /**
+   * A private race, joined through its link or, for `call`, by the people of a Discord Activity call. It takes the place
+   * of the one the player had waiting to start. `null` when the server holds too many.
+   */
+  create(player: Player, kind: 'friends' | 'call', instanceId: string | null = null): string | null {
+    let held = 0;
+    for (const race of [...this.#races.values()]) {
+      if (race.kind === 'public' || !this.#race(race.id)) continue;
+      if (race.status === 'waiting' && samePlayer(race.racers[0]!.player, player)) {
+        this.#forget(race);
+        this.#options.onChange(race.id);
+      } else held++;
+    }
+    if (held >= PRIVATE_MAX) return null;
     const race = this.#create(kind, player, instanceId, null);
     if (instanceId) this.#callRaces.set(instanceId, race.id);
     return race.id;
@@ -207,16 +231,13 @@ export class Racers {
 
   /** The call's race that can still be joined, if any. */
   callRace(instanceId: string): { id: string; status: RaceStatus; players: number } | null {
-    this.tick();
-    const id = this.#callRaces.get(instanceId);
-    const race = id ? this.#races.get(id) : undefined;
+    const race = this.#race(this.#callRaces.get(instanceId));
     if (!race || race.status === 'finished') return null;
     return { id: race.id, status: race.status, players: race.racers.length };
   }
 
   join(raceId: string, player: Player, instanceId: string | null = null): ErrorCode | null {
-    this.tick();
-    const race = this.#races.get(raceId);
+    const race = this.#race(raceId);
     if (!race) return 'raceNotFound';
     if (race.instanceId !== null && race.instanceId !== instanceId) return 'notInActivity';
     if (race.racers.some((racer) => samePlayer(racer.player, player))) return null;
@@ -228,8 +249,7 @@ export class Racers {
   }
 
   start(raceId: string, player: Player): ErrorCode | null {
-    this.tick();
-    const race = this.#races.get(raceId);
+    const race = this.#race(raceId);
     if (!race) return 'raceNotFound';
     if (race.status !== 'waiting') return race.status === 'countdown' ? null : 'raceStarted';
     if (race.owner !== player.sessionId) return 'notRaceOwner';
@@ -239,8 +259,7 @@ export class Racers {
   }
 
   #live(raceId: string, player: Player, puzzle: number): { race: Race; racer: Racer } | null {
-    this.tick();
-    const race = this.#races.get(raceId);
+    const race = this.#race(raceId);
     if (!race || race.status !== 'racing' || race.endsAt === null) return null;
     if (this.#now() > race.endsAt + LATE_MS) return null;
     const racer = race.racers.find((candidate) => samePlayer(candidate.player, player));
@@ -251,6 +270,7 @@ export class Racers {
 
   #next(race: Race, racer: Racer): void {
     racer.index++;
+    racer.moves = [];
     const entry = racer.index < race.puzzles.length ? puzzleEntry(race.puzzles[racer.index]!) : undefined;
     racer.progress = entry ? startPuzzle(entry.puzzle) : null;
   }
@@ -272,9 +292,11 @@ export class Racers {
       racer.combo++;
       this.#score(race, racer, 1 + racerBonus(racer.combo));
     } else racer.combo = 0;
-    if (next) racer.progress = next;
-    else this.#next(race, racer);
-    this.#options.onChange(race.id);
+    if (next) {
+      racer.progress = next;
+      racer.moves.push(text);
+    } else this.#next(race, racer);
+    this.#moved(race, player);
     return right;
   }
 
@@ -284,8 +306,13 @@ export class Racers {
     if (!live || live.racer.skipUsed) return false;
     live.racer.skipUsed = true;
     this.#next(live.race, live.racer);
-    this.#options.onChange(live.race.id);
+    this.#moved(live.race, player);
     return true;
+  }
+
+  #moved(race: Race, player: Player): void {
+    if (this.#options.onMove) this.#options.onMove(race.id, player);
+    else this.#options.onChange(race.id);
   }
 
   #ref(racer: { player: Player; guest: number | null }): RacerRef {
@@ -294,30 +321,39 @@ export class Racers {
   }
 
   view(raceId: string, viewer: Player): RaceView | null {
-    this.tick();
-    const race = this.#races.get(raceId);
+    return this.viewer(raceId)?.(viewer) ?? null;
+  }
+
+  /** The race for many viewers: read once, with only what is each one's own per call. */
+  viewer(raceId: string): ((viewer: Player) => RaceView) | null {
+    const race = this.#race(raceId);
     if (!race) return null;
     const now = this.#now();
-    const mine = race.racers.find((racer) => samePlayer(racer.player, viewer));
-    return {
+    const players = race.racers.map((racer) => ({ racer, ref: { ...this.#ref(racer), score: racer.score } }));
+    const base = {
       id: race.id,
       kind: race.kind,
       status: race.status,
-      owner: race.owner === viewer.sessionId,
       startsIn: race.startsAt === null ? null : race.startsAt - now,
       endsIn: race.endsAt === null ? null : race.endsAt - now,
       puzzles: race.status === 'waiting' ? null : race.puzzles,
-      players: race.racers.map((racer) => ({ ...this.#ref(racer), score: racer.score, me: racer === mine })),
-      // A later player of a public race may have raced its puzzles before: never against their own ghost.
-      ghosts: viewer.userId ? race.ghosts.filter((ghost) => ghost.user?.id !== viewer.userId) : race.ghosts,
-      you: mine ? { index: mine.index, score: mine.score, combo: mine.combo, skipUsed: mine.skipUsed } : null,
+    } as const;
+    return (viewer) => {
+      const mine = race.racers.find((racer) => samePlayer(racer.player, viewer));
+      return {
+        ...base,
+        owner: race.owner === viewer.sessionId,
+        players: players.map(({ racer, ref }) => ({ ...ref, me: racer === mine })),
+        // A later player of a public race may have raced its puzzles before: never against their own ghost.
+        ghosts: viewer.userId ? race.ghosts.filter((ghost) => ghost.user?.id !== viewer.userId) : race.ghosts,
+        you: mine ? { index: mine.index, moves: [...mine.moves], score: mine.score, combo: mine.combo, skipUsed: mine.skipUsed } : null,
+      };
     };
   }
 
   /** Players waiting in the open public race. */
   waiting(): number {
-    this.tick();
-    const open = this.#publicId ? this.#races.get(this.#publicId) : undefined;
+    const open = this.#race(this.#publicId);
     return open?.racers.length ?? 0;
   }
 
@@ -368,24 +404,23 @@ export class Racers {
   }
 
   #save(race: Race, at: number): void {
+    // Kept: who scored (no record to beat nor ghost to show otherwise) and, of a private race, only the accounts, for
+    // their records, since nobody races its puzzles again. An account deleted during the race keeps nothing.
+    const account = this.#db.prepare('select 1 from users where id = ?');
+    const kept = race.racers.filter(
+      ({ score, player: { userId } }) => score > 0 && (userId === null ? race.kind === 'public' : account.get(userId) !== undefined),
+    );
+    if (kept.length === 0) return;
     const insertResult = this.#db.prepare('insert into race_results (set_id, user_id, guest, score, points, created_at) values (?, ?, ?, ?, ?, ?)');
-    this.#db.exec('begin');
-    try {
-      if (!race.savedSet) {
-        this.#db
-          .prepare('insert into race_sets (id, puzzles, public, created_at) values (?, ?, ?, ?)')
-          .run(race.setId, JSON.stringify(race.puzzles), race.kind === 'public' ? 1 : 0, at);
-      }
-      // A racer who never scored is not kept: no record to beat, and nothing to show as a ghost.
-      for (const racer of race.racers) {
-        if (racer.score === 0) continue;
+    transaction(this.#db, () => {
+      // A set raced before is there already, unless its last results are gone since.
+      this.#db
+        .prepare('insert into race_sets (id, puzzles, public, created_at) values (?, ?, ?, ?) on conflict (id) do nothing')
+        .run(race.setId, JSON.stringify(race.kind === 'public' ? race.puzzles : []), race.kind === 'public' ? 1 : 0, at);
+      for (const racer of kept) {
         insertResult.run(race.setId, racer.player.userId, racer.guest, racer.score, JSON.stringify(racer.points), at);
       }
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   /** The player's race scores of the last days and best ever. */
@@ -398,12 +433,13 @@ export class Racers {
   }
 
   /** Every race of the player, oldest first, for the data export. */
-  allResults(userId: string): Array<{ score: number; at: number }> {
+  allResults(userId: string): Array<{ score: number; points: Array<[number, number]>; at: number }> {
     return (
-      this.#db.prepare('select score, created_at as at from race_results where user_id = ? order by created_at').all(userId) as Array<{
+      this.#db.prepare('select score, points, created_at as at from race_results where user_id = ? order by created_at').all(userId) as Array<{
         score: number;
+        points: string;
         at: number;
       }>
-    ).map(({ score, at }) => ({ score, at }));
+    ).map(({ score, points, at }) => ({ score, points: JSON.parse(points) as Array<[number, number]>, at }));
   }
 }

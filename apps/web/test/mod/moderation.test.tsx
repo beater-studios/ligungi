@@ -105,6 +105,16 @@ describe('the moderation page', () => {
     expect(findAll('.ligungi-report')).toHaveLength(2);
   });
 
+  it('does not say who reported the moderator reading it', async () => {
+    server.get('/api/mod/reports', [report({ reporter: null, target: MOD, details: 'Rude in a game.' })]);
+    await openSite('/mod', { account: MOD, moderator: true });
+    const text = find('.ligungi-report').textContent;
+    expect(text).toContain('Report about you, on ');
+    expect(text).toContain('who made it is not shown');
+    expect(text).not.toContain('Reported by');
+    expect(text).toContain('Rude in a game.');
+  });
+
   it('shows the chat a report brings along', async () => {
     const at = Date.UTC(2026, 11, 1);
     server.get('/api/mod/reports', [
@@ -236,12 +246,13 @@ describe('the moderation page', () => {
   it("shows each mailbox's emails against its cap, in words as well as in color, and its last 30 days", async () => {
     const days = (last: number) =>
       Array.from({ length: 30 }, (_, index) => ({ day: new Date(Date.UTC(2026, 10, 23 + index)).toISOString().slice(0, 10), sent: index === 29 ? last : 1 }));
-    const mailbox = (address: string, flows: ModMailbox['flows'], sent: number, reserve = 0): ModMailbox => ({
+    const mailbox = (address: string, flows: ModMailbox['flows'], sent: number, reserve = 0, failed = 0): ModMailbox => ({
       address,
       flows,
       cap: 95,
       reserve,
       sent,
+      failed,
       days: days(sent),
     });
     const view: ModEmails = {
@@ -249,7 +260,7 @@ describe('the moderation page', () => {
       mailboxes: [
         mailbox('noreply-signup@ligungi.test', ['signup'], 80),
         mailbox('noreply-password@ligungi.test', ['password'], 95),
-        mailbox('noreply@ligungi.test', ['email'], 3),
+        mailbox('noreply@ligungi.test', ['email'], 3, 0, 2),
       ],
     };
     server.get('/api/mod/reports', []).get('/api/mod/emails', view);
@@ -272,6 +283,11 @@ describe('the moderation page', () => {
       'ligungi-mod-mail ligungi-mod-mail--full',
       'ligungi-mod-mail',
     ]);
+    expect(cards.map((card) => card.querySelector('.ligungi-mod-mail__note')?.textContent)).toEqual([
+      undefined,
+      undefined,
+      '2 emails could not be delivered to the mail server in the last 24 hours.',
+    ]);
     expect(cards[0]!.querySelector('.ligungi-mod-mail__flows')!.textContent).toBe('Sends: account confirmation');
     expect(cards[0]!.querySelector('.ligungi-disclosure__note')!.textContent).toBe('109 emails, at most 80 in a day');
     const rows = [...cards[0]!.querySelectorAll('tbody tr')];
@@ -286,7 +302,7 @@ describe('the moderation page', () => {
     const days = Array.from({ length: 30 }, (_, index) => ({ day: new Date(Date.UTC(2026, 10, 23 + index)).toISOString().slice(0, 10), sent: 0 }));
     const view: ModEmails = {
       plan: 'business',
-      mailboxes: [{ address: 'no-reply@ligungi.test', flows: ['signup', 'password', 'email'], cap: 980, reserve: 80, sent: 790, days }],
+      mailboxes: [{ address: 'no-reply@ligungi.test', flows: ['signup', 'password', 'email'], cap: 980, reserve: 80, sent: 790, failed: 0, days }],
     };
     server.get('/api/mod/reports', []).get('/api/mod/emails', view);
     await openSite('/mod', { account: MOD, moderator: true });
@@ -647,7 +663,7 @@ describe('voiding a game', () => {
     server.get('/api/games/:id', ended).post('/api/mod/games/:id/void', { ok: true });
     await openSite('/abcd1234', { account: MOD, moderator: true });
     await click(button('Void game'));
-    expect(find('.ligungi-notice').textContent).toContain('For games won by cheating');
+    expect(find('.ligungi-modal .ligungi-notice').textContent).toContain('For games won by cheating');
     await type(find<HTMLInputElement>('#void-reason'), 'Engine use.');
     await submit(find('#void-reason').closest('form')!);
     expect(server.callsTo('/api/mod/games/abcd1234/void', 'POST')[0]?.body).toEqual({ reason: 'Engine use.' });

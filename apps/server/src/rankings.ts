@@ -16,17 +16,19 @@ import type { Db } from './db.ts';
 import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
 
+/** Banned players (suspended for good) are left out of every reading of the leaderboard, so a cheater does not stay on it. */
+const NOT_BANNED = `(users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})`;
+
 /**
  * Every established player of mode ?1 (deviation up to ?2) with a rated game since ?3: position as `rank` computes it and
  * row order as `leaderboard`.
- * Banned players (suspended for good) are left out, so a cheater does not stay on the leaderboard.
  */
 const RANKED = `select ratings.user_id, users.username, users.username_key, users.country, ratings.rating, ratings.games,
     rank() over (order by ratings.rating desc) as position,
     row_number() over (order by ratings.rating desc, ratings.games desc, users.username_key) as row
   from ratings join users on users.id = ratings.user_id
   where ratings.mode = ?1 and ratings.games > 0 and ratings.deviation <= ?2 and ratings.played_at >= ?3
-    and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})`;
+    and ${NOT_BANNED}`;
 
 /** An account counts as playing mostly against one player from these many rated games with them, at least half of all its own. */
 const SOURCE_GAMES = 4;
@@ -70,8 +72,9 @@ export class Rankings {
   ranks(mode: Mode): Map<string, number> {
     const rows = this.#db
       .prepare(
-        `select user_id, rank() over (order by rating desc) as position from ratings
-         where mode = ? and games > 0 and deviation <= ? and played_at >= ?`,
+        `select ratings.user_id, rank() over (order by ratings.rating desc) as position from ratings
+         join users on users.id = ratings.user_id
+         where ratings.mode = ? and ratings.games > 0 and ratings.deviation <= ? and ratings.played_at >= ? and ${NOT_BANNED}`,
       )
       .all(mode, PROVISIONAL_DEVIATION, this.#activeSince()) as Array<{ user_id: string; position: number }>;
     return new Map(rows.map((row) => [row.user_id, row.position]));
@@ -80,7 +83,10 @@ export class Rankings {
   /** Established players per mode, the ones on the leaderboard. */
   rankedCounts(): Record<Mode, number> {
     const rows = this.#db
-      .prepare('select mode, count(*) as players from ratings where games > 0 and deviation <= ? and played_at >= ? group by mode')
+      .prepare(
+        `select ratings.mode, count(*) as players from ratings join users on users.id = ratings.user_id
+         where ratings.games > 0 and ratings.deviation <= ? and ratings.played_at >= ? and ${NOT_BANNED} group by ratings.mode`,
+      )
       .all(PROVISIONAL_DEVIATION, this.#activeSince()) as Array<{ mode: Mode; players: number }>;
     const counts = Object.fromEntries(MODES.map((mode) => [mode, 0])) as Record<Mode, number>;
     for (const row of rows) counts[row.mode] = row.players;
@@ -128,13 +134,12 @@ export class Rankings {
   playedRatings(userIds: readonly string[]): Map<string, Array<{ mode: Mode; rating: number; provisional: boolean; games: number }>> {
     const result = new Map<string, Array<{ mode: Mode; rating: number; provisional: boolean; games: number }>>();
     if (userIds.length === 0) return result;
-    // Only the number of placeholders is built here; the ids themselves are bound.
     const rows = this.#db
       .prepare(
         `select user_id, mode, rating, deviation, games from ratings
-         where games > 0 and user_id in (${userIds.map(() => '?').join(', ')})`,
+         where games > 0 and user_id in (select value from json_each(?))`,
       )
-      .all(...userIds) as Array<{ user_id: string; mode: Mode; rating: number; deviation: number; games: number }>;
+      .all(JSON.stringify(userIds)) as Array<{ user_id: string; mode: Mode; rating: number; deviation: number; games: number }>;
     for (const row of rows) {
       const list = result.get(row.user_id) ?? [];
       list.push({ mode: row.mode, rating: Math.round(row.rating), provisional: row.deviation > PROVISIONAL_DEVIATION, games: row.games });
@@ -149,7 +154,7 @@ export class Rankings {
       .prepare(
         `select users.id, users.username, users.country, ratings.rating, ratings.games from ratings
          join users on users.id = ratings.user_id
-         where ratings.mode = ? and ratings.games > 0 and ratings.deviation <= ? and ratings.played_at >= ?
+         where ratings.mode = ? and ratings.games > 0 and ratings.deviation <= ? and ratings.played_at >= ? and ${NOT_BANNED}
          order by ratings.rating desc, ratings.games desc, users.username_key limit ?`,
       )
       .all(mode, PROVISIONAL_DEVIATION, this.#activeSince(), limit) as Array<{
@@ -164,14 +169,18 @@ export class Rankings {
 
   /** Position on the leaderboard of a mode, or null when the player is not on it. */
   rank(userId: string, mode: Mode): number | null {
-    const own = this.#db.prepare('select rating, deviation, games, played_at from ratings where user_id = ? and mode = ?').get(userId, mode) as
-      { rating: number; deviation: number; games: number; played_at: number | null } | undefined;
+    const own = this.#db
+      .prepare(
+        `select ratings.rating, ratings.deviation, ratings.games, ratings.played_at from ratings
+         join users on users.id = ratings.user_id where ratings.user_id = ? and ratings.mode = ? and ${NOT_BANNED}`,
+      )
+      .get(userId, mode) as { rating: number; deviation: number; games: number; played_at: number | null } | undefined;
     const since = this.#activeSince();
     if (!own || own.games === 0 || own.deviation > PROVISIONAL_DEVIATION || (own.played_at ?? 0) < since) return null;
     const row = this.#db
       .prepare(
-        `select count(*) as above from ratings
-         where mode = ? and games > 0 and deviation <= ? and played_at >= ? and rating > ?`,
+        `select count(*) as above from ratings join users on users.id = ratings.user_id
+         where ratings.mode = ? and ratings.games > 0 and ratings.deviation <= ? and ratings.played_at >= ? and ratings.rating > ? and ${NOT_BANNED}`,
       )
       .get(mode, PROVISIONAL_DEVIATION, since, own.rating) as { above: number };
     return row.above + 1;

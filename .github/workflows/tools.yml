@@ -1,0 +1,32 @@
+name: Tool versions
+
+# The tools pinned by hand where Dependabot does not look. A newer release makes the run fail, which GitHub tells the
+# maintainer by email.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  outdated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          .github/tools/outdated.sh safedep/vet "$(sed -n 's/^ *version: \(v[0-9.]*\)$/\1/p' .github/workflows/vet.yml)"
+      # A new version needs its new hash beside it.
+      - if: ${{ !cancelled() }}
+        run: |
+          .github/tools/outdated.sh github/gh-actions-lock "$(sed -n 's/.*--pin \(v[0-9.]*\)$/\1/p' .github/workflows/actions-lock.yml)"

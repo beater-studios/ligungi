@@ -63,6 +63,8 @@ describe('arena', () => {
     expect(isSeason('S0')).toBe(true);
     expect(isSeason('2027-Q4')).toBe(true);
     expect(isSeason('2027-Q5')).toBe(false);
+    // Before 2027 there is only Season 0.
+    for (const id of ['2026-Q4', '1999-Q1', '0000-Q1', 'S1', '']) expect(isSeason(id), id).toBe(false);
     expect(seasonRange('2027-Q2')).toEqual({ from: Date.UTC(2027, 3, 1), to: Date.UTC(2027, 6, 1) });
     expect(seasonRange('S0').to).toBe(Date.UTC(2027, 0, 1));
     expect([1, 4, 13].map(seasonCounted)).toEqual([1, 2, 7]);
@@ -72,8 +74,11 @@ describe('arena', () => {
     expect(arenaPrizes(3)).toEqual({ champion: false, podium: false, top: false });
     expect(arenaPrizes(4)).toEqual({ champion: true, podium: false, top: false });
     expect(arenaPrizes(8)).toEqual({ champion: true, podium: true, top: false });
-    expect(arenaPrizes(16)).toEqual({ champion: true, podium: true, top: true });
-    expect(arenaTopCount(16)).toBe(2);
+    expect(arenaPrizes(30)).toEqual({ champion: true, podium: true, top: false });
+    expect(arenaPrizes(31)).toEqual({ champion: true, podium: true, top: true });
+    // The top 10% has its own trophy once it goes past the podium.
+    expect(arenaTopCount(30)).toBe(3);
+    expect(arenaTopCount(31)).toBe(4);
     expect(arenaTopCount(40)).toBe(4);
   });
 

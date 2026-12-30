@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import { AFTER_DRAFT, MODES, MODE_RULES, offersPartialBetrayal, type AfterDraft, type Mode } from '@ligungi/engine';
 import {
   BYOYOMI_PERIODS_MAX,
@@ -50,7 +51,7 @@ const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** The first full hour at least an hour away, as a starting point for the time of a scheduled game. */
 const defaultStart = (): Date => {
-  const start = new Date(Date.now() + 60 * 60_000);
+  const start = new Date(serverNow() + 60 * 60_000);
   start.setMinutes(0, 0, 0);
   start.setHours(start.getHours() + 1);
   return start;
@@ -83,12 +84,47 @@ interface Draft {
 
 const DRAFT_KEY = 'ligungi.createDraft';
 
+const CLOCK_KINDS: readonly ClockKind[] = ['increment', 'byoyomi'];
+const SPEEDS: readonly Speed[] = ['live', 'correspondence', 'unlimited'];
+const WHENS: readonly When[] = ['now', 'schedule'];
+const COLOR_CHOICES: readonly ColorChoice[] = ['white', 'black', 'random'];
+
+/** The choices kept that the dialog still offers; another version of the site may have written them. */
+const readDraft = (kept: unknown): Partial<Draft> => {
+  const value = (typeof kept === 'object' && kept !== null ? kept : {}) as Readonly<Record<string, unknown>>;
+  const draft: { -readonly [K in keyof Draft]?: Draft[K] } = {};
+  const oneOf = <K extends keyof Draft>(key: K, values: readonly Draft[K][]) => {
+    const known = values.find((option) => option === value[key]);
+    if (known !== undefined) draft[key] = known;
+  };
+  const matching = (key: 'date' | 'time', pattern: RegExp) => {
+    const text = value[key];
+    if (typeof text === 'string' && pattern.test(text)) draft[key] = text;
+  };
+  oneOf('mode', MODES);
+  oneOf('speed', SPEEDS);
+  oneOf('days', CORRESPONDENCE_DAYS);
+  oneOf('minutes', BYOYOMI_MINUTES);
+  oneOf('increment', INCREMENTS);
+  oneOf('clockKind', CLOCK_KINDS);
+  oneOf('byoyomi', BYOYOMI_SECONDS);
+  oneOf('periods', PERIODS);
+  oneOf('color', COLOR_CHOICES);
+  oneOf('afterDraft', AFTER_DRAFT);
+  oneOf('when', WHENS);
+  for (const key of ['clockTouched', 'rated', 'freeDraft', 'fullDraft', 'blindDraft', 'doneWithLast', 'partialBetrayal', 'randomFirst'] as const)
+    oneOf(key, [true, false]);
+  matching('date', /^\d{4}-\d{2}-\d{2}$/);
+  matching('time', /^\d{2}:\d{2}$/);
+  return draft;
+};
+
 /** The saved choices, read once and forgotten, so only the visit back from Discord finds them. */
 const takeDraft = (): Partial<Draft> | null => {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     sessionStorage.removeItem(DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+    return raw ? readDraft(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -100,10 +136,25 @@ const takeDraft = (): Partial<Draft> | null => {
  * then the clock and the color. What few games need stays out of the way: the unofficial rules of casual games in a
  * closed section that says which are on, and scheduling and the Discord post as boxes to tick at the end.
  */
-export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?: string; onClose: () => void }) => {
+export const CreateGame = ({
+  target,
+  to,
+  fromDiscord = false,
+  onClose,
+}: {
+  target: CreateTarget;
+  to?: string;
+  /** Back from linking Discord: the dialog opens with the choices made before. */
+  fromDiscord?: boolean;
+  onClose: () => void;
+}) => {
   const t = useT();
   const { user } = useStore(session);
-  const [draft] = useState(() => (target === 'lobby' && !to ? takeDraft() : null));
+  // Choices left by a visit to Discord given up on are dropped, not used the next time the dialog opens.
+  const [draft] = useState(() => {
+    const kept = takeDraft();
+    return fromDiscord ? kept : null;
+  });
   const [mode, setMode] = useState<Mode>(draft?.mode ?? 'advanced');
   const [speed, setSpeed] = useState<Speed>(draft?.speed ?? 'live');
   const [days, setDays] = useState(draft?.days ?? 3);
@@ -547,7 +598,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                       class="form-control"
                       required
                       min={localDate(new Date())}
-                      max={localDate(new Date(Date.now() + SCHEDULE.maxAheadMs))}
+                      max={localDate(new Date(serverNow() + SCHEDULE.maxAheadMs))}
                       value={date}
                       onInput={(e) => setDate((e.target as HTMLInputElement).value)}
                     />

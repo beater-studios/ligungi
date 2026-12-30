@@ -30,7 +30,7 @@ const installBrowserShims = (): void => {
     Object.assign(location, { pathname: parsed.pathname, search: parsed.search, hash: parsed.hash, href: parsed.href });
   };
   const noop = () => undefined;
-  const element = () => ({ classList: { toggle: noop, add: noop, remove: noop }, style: { setProperty: noop }, lang: '' });
+  const element = () => ({ classList: { toggle: noop, add: noop, remove: noop, contains: () => false }, style: { setProperty: noop }, lang: '' });
   const storage = new Map<string, string>();
   const globals: Record<string, unknown> = {
     window: globalThis,
@@ -134,6 +134,8 @@ for (const lang of app.LANGS) {
   }
   writeFileSync(join(dir, 'shell.html'), fill(app.renderShell(lang)));
 }
+// The tag of each language, so the server picks among them the same way the app does.
+writeFileSync(join(pagesDir, 'languages.json'), JSON.stringify(app.LANGS.map((code) => ({ code, locale: app.localeOf(code) }))));
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char);
 

@@ -230,6 +230,8 @@ describe('scheduled game notices', () => {
     expect(noticeText(t, notice('scheduledSoon', { subject: 'hour' }))).toBe('Your scheduled game against bob starts in an hour.');
     expect(noticeText(t, notice('scheduledSoon', { subject: 'soon' }))).toContain('starts in 10 minutes');
     expect(noticeText(t, notice('scheduledMissed'))).toContain("didn't show up");
+    expect(noticeText(t, notice('scheduledCanceled', { actor: null, subject: 'outage' }))).toContain("doesn't count against you");
+    expect(noticeText(t, notice('scheduledLeft', { actor: null }))).toContain(t.common.deletedAccount);
     expect(noticeName(getT(), notice('scheduledLeft'))).toBe('bob');
     expect(noticePath(notice('scheduledCanceled'))).toBe('/scheduled/sched001');
   });

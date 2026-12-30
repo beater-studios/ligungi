@@ -5,13 +5,15 @@ import type { Mode } from '@ligungi/engine';
 import { type GameSummary, type LobbyView, type Me, type ScheduledGameView, type ScheduledList, type SeekView, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { turns, waitingColor } from '../game/challenges.ts';
 import { CreateGame, type CreateTarget } from '../game/CreateGame.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { formatClock, playerName, settingsText, speedText, useT } from '../i18n/index.ts';
-import { arenaTime } from '../arena/arena.ts';
+import { timeLeftOf, withDeadline, type TimedGame } from '../game/deadlines.ts';
+import { arenaTime, useNow } from '../arena/arena.ts';
 import { navigate, useLocation } from '../core/router.ts';
-import { session } from '../core/session.ts';
+import { freshMe, session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
 import { NextEventCard } from '../events/EventCard.tsx';
@@ -30,21 +32,34 @@ import { QUICK_MODE_KEY, QuickGame, SeekRow, storedQuickMode } from './home/Quic
 import { DailyPuzzleCard, Training } from './home/Training.tsx';
 import { ScheduledRow } from '../scheduled/ScheduledRow.tsx';
 
+interface HomeAccount {
+  readonly playing: readonly TimedGame[];
+  readonly puzzleRating: Me['puzzleRating'];
+}
+const accountOf = (me: Me | null): HomeAccount | null => me && { playing: me.playing.map(withDeadline), puzzleRating: me.puzzleRating };
+
+/** How long the lobby has to show a quick game the server took. */
+const LOBBY_WAIT_MS = 3_000;
+
 export const HomePage = () => {
   const t = useT();
-  const { user } = useStore(session);
+  const { user, unknown } = useStore(session);
   const { search } = useLocation();
-  const [lobby, setLobby] = useState<LobbyView | null>(null);
-  const [me, setMe] = useState<Me | null>(null);
+  const lobbyLoad = useLoad(`lobby ${user?.id}`, () => api.get<LobbyView>('/api/lobby'));
+  const lobby = lobbyLoad.data;
+  // What the page opened with, so the games in progress are there from the first paint instead of pushing it down.
+  const [me, setMe] = useState<HomeAccount | null>(() => accountOf(freshMe()));
   const [mode, setMode] = useState<Mode>(storedQuickMode);
   const [create, setCreate] = useState<CreateTarget | null>(null);
+  const [fromDiscord, setFromDiscord] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<SeekView | null>(null);
   // A game posted on Discord links here with `?join=`: once the lobby is in, it asks to join that game.
   const [joinId, setJoinId] = useState<string | null>(null);
   const [joining, setJoining] = useState<SeekView | null>(null);
   const [tab, setTab] = useState<'live' | 'correspondence' | 'scheduled'>('live');
-  const [scheduled, setScheduled] = useState<ScheduledList | null>(null);
+  const scheduledLoad = useLoad(`scheduled ${user?.id}`, () => api.get<ScheduledList>('/api/scheduled'));
+  const scheduled = scheduledLoad.data;
   const correspondence = lobby?.seeks.filter((seek) => seek.settings.daysPerMove) ?? [];
   const liveSeeks = lobby?.seeks.filter((seek) => !seek.settings.daysPerMove) ?? [];
   // Correspondence seeks wait for days, so they never hold the quick pairing grid.
@@ -57,6 +72,7 @@ export const HomePage = () => {
     const join = params.get('join');
     if (target === 'lobby' || target === 'friend') {
       setCreate(target);
+      setFromDiscord(params.has('discord'));
       navigate('/', true);
     } else if (join) {
       setJoinId(join);
@@ -75,40 +91,36 @@ export const HomePage = () => {
   useEffect(() => {
     const unsubscribe = socket.subscribe('lobby');
     const off = socket.on((message) => {
-      if (message.t === 'lobby') setLobby(message.lobby);
+      if (message.t === 'lobby') lobbyLoad.set(() => message.lobby);
     });
-    api
-      .get<LobbyView>('/api/lobby')
-      .then(setLobby)
-      .catch(() => {});
     return () => {
       unsubscribe();
       off();
     };
-  }, [user?.id]);
+  }, [lobbyLoad.set]);
 
   useEffect(() => {
     const unsubscribe = socket.subscribe('scheduled');
     const off = socket.on((message) => {
-      if (message.t === 'scheduled') setScheduled(message.list);
+      if (message.t === 'scheduled') scheduledLoad.set(() => message.list);
     });
-    api
-      .get<ScheduledList>('/api/scheduled')
-      .then(setScheduled)
-      .catch(() => {});
     return () => {
       unsubscribe();
       off();
     };
-  }, [user?.id]);
+  }, [scheduledLoad.set]);
 
   // Reloaded when a correspondence move arrives, so the strips below say whose turn it is.
   const waiting = useStore(turns);
   useEffect(() => {
+    let live = true;
     api
       .get<Me>('/api/me')
-      .then(setMe)
+      .then((next) => live && setMe(accountOf(next)))
       .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [user?.id, waiting]);
 
   // A correspondence game just created waits in its own tab, so show that tab.
@@ -129,17 +141,39 @@ export const HomePage = () => {
     }
   };
 
-  const run = async (task: () => Promise<{ gameId?: string; seekId?: string }>) => {
+  const run = async (task: () => Promise<{ gameId?: string; seekId?: string }>): Promise<boolean> => {
     setError(null);
     try {
       const result = await task();
       if (result.gameId) navigate(`/${result.gameId}`);
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     }
   };
 
-  const quick = (timeControl: TimeControl) => run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
+  // One quick game at a time: from the click until the lobby shows the player waiting, or the game opens.
+  const [pairing, setPairing] = useState(false);
+  const pairingNow = useRef(false);
+  const pairingEnd = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const endPairing = () => {
+    clearTimeout(pairingEnd.current);
+    pairingNow.current = false;
+    setPairing(false);
+  };
+  useEffect(() => {
+    if (mine.length > 0) endPairing();
+  }, [mine.length > 0]);
+  const quick = async (timeControl: TimeControl) => {
+    if (pairingNow.current) return;
+    pairingNow.current = true;
+    setPairing(true);
+    const sent = await run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
+    // Answered, the lobby follows at once; without it (the connection dropped) the choice comes back.
+    if (sent) pairingEnd.current = setTimeout(endPairing, LOBBY_WAIT_MS);
+    else endPairing();
+  };
   const accept = (seek: SeekView) => run(() => api.post(`/api/seeks/${seek.id}/accept`));
   const cancel = (seek: SeekView) => run(() => api.delete(`/api/seeks/${seek.id}`));
   const join = async (game: ScheduledGameView) => {
@@ -156,24 +190,28 @@ export const HomePage = () => {
   const standing = scheduled?.standing ?? null;
   // The viewer's side, known only with an account (an anonymous game has no user to match).
   const isMyTurn = (game: GameSummary) => waitingColor(game, user?.id ?? null) !== null;
+  const now = useNow(Boolean(me?.playing.some((game) => game.deadlineAt !== null)), 60_000);
   const ongoing = [...(me?.playing ?? [])].sort((a, b) => Number(isMyTurn(b)) - Number(isMyTurn(a)));
 
   return (
     <main class="ligungi-page ligungi-home">
-      {ongoing.map((game) => (
-        <section key={game.id} class={`ligungi-card ligungi-live-strip${isMyTurn(game) ? ' is-my-turn' : ''}`}>
-          <span class="ligungi-live-badge">{isMyTurn(game) ? t.nav.yourTurn : t.home.yourGame}</span>
-          <span class="ligungi-live-strip__text">
-            {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
-            {game.daysPerMove !== null && game.deadlineIn !== null && (
-              <small class="ligungi-live-strip__deadline">{isMyTurn(game) ? t.nav.timeLeft(formatClock(game.deadlineIn)) : t.home.theirTurn}</small>
-            )}
-          </span>
-          <a class="button" href={`/${game.id}`}>
-            {t.home.resume}
-          </a>
-        </section>
-      ))}
+      {ongoing.map((game) => {
+        const left = timeLeftOf(game, now);
+        return (
+          <section key={game.id} class={`ligungi-card ligungi-live-strip${isMyTurn(game) ? ' is-my-turn' : ''}`}>
+            <span class="ligungi-live-badge">{isMyTurn(game) ? t.nav.yourTurn : t.home.yourGame}</span>
+            <span class="ligungi-live-strip__text">
+              {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
+              {game.daysPerMove !== null && left !== null && (
+                <small class="ligungi-live-strip__deadline">{isMyTurn(game) ? t.nav.timeLeft(formatClock(left)) : t.home.theirTurn}</small>
+              )}
+            </span>
+            <a class="button" href={`/${game.id}`}>
+              {t.home.resume}
+            </a>
+          </section>
+        );
+      })}
       <EmailInvite />
       <NewYearStrip />
       <WrappedStrip />
@@ -188,7 +226,16 @@ export const HomePage = () => {
         </div>
 
         <div class="ligungi-home__main">
-          <QuickGame mode={mode} rated={rated} lobby={lobby} mine={mine} onMode={pickMode} onPool={quick} onCancel={setCancelling} />
+          <QuickGame
+            mode={mode}
+            rated={rated}
+            lobby={lobby}
+            mine={mine}
+            onMode={pickMode}
+            onPool={(timeControl) => void quick(timeControl)}
+            busy={pairing || unknown === true}
+            onCancel={setCancelling}
+          />
           {error && <p class="error ligungi-home__error">{error}</p>}
           <section class="ligungi-card ligungi-home__open">
             <div class="ligungi-home__card-head">
@@ -248,8 +295,6 @@ export const HomePage = () => {
 
         <div class="ligungi-home__side">
           <NextArena />
-          <NextEventCard />
-          <HolidayCard />
           <div class="ligungi-home__actions" data-tour="create">
             <button type="button" class="button ligungi-button-good" onClick={() => setCreate('lobby')}>
               {t.nav.createGame}
@@ -261,12 +306,15 @@ export const HomePage = () => {
               {t.nav.playComputer}
             </a>
           </div>
+          <NextEventCard />
+          <HolidayCard />
 
           {user ? (
             <>
+              <Training puzzleRating={me?.puzzleRating ?? null} />
+              {/* Last, since they show up only once the server has answered. */}
               <OnlineFriends />
               <FollowFeed />
-              <Training puzzleRating={me?.puzzleRating ?? null} />
             </>
           ) : (
             <>
@@ -294,7 +342,16 @@ export const HomePage = () => {
         </div>
       </div>
 
-      {create && <CreateGame target={create} onClose={() => setCreate(null)} />}
+      {create && (
+        <CreateGame
+          target={create}
+          fromDiscord={fromDiscord}
+          onClose={() => {
+            setCreate(null);
+            setFromDiscord(false);
+          }}
+        />
+      )}
       {joining && (
         <Modal title={t.home.joinTitle(playerName(t, joining.player))} onClose={() => setJoining(null)}>
           <p class="ligungi-modal__summary">{settingsText(t, joining.settings)}</p>

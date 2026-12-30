@@ -1,14 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { parseFen, toFen } from '@ligungi/engine';
 import { KEEP_PAST_DAILY_DAYS } from './daily-history.ts';
+import { foldText } from './text.ts';
 
 export type Db = DatabaseSync;
 
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `
   create table users (
     id text primary key,
@@ -815,18 +818,172 @@ const MIGRATIONS = [
     primary key (user_id, area)
   ) without rowid;
   `,
+  // A run is one per player, kind and time, so one sent twice (its answer was lost) is kept once.
+  `
+  delete from puzzle_runs where rowid not in (
+    select id from (select rowid as id, max(score) from puzzle_runs group by user_id, kind, created_at)
+  );
+  drop index puzzle_runs_user;
+  create unique index puzzle_runs_user on puzzle_runs(user_id, kind, created_at);
+  `,
+  // Whether the linked Discord account may sign the player in inside Discord.
+  `
+  alter table discord_links add column sign_in integer not null default 1;
+  `,
+  // The pass over the games of a year that is over (wrapped.ts), so a restart does not replay them all again: the
+  // community's figures, and each player's, which go with their account.
+  `
+  create table wrapped_years (
+    year integer primary key,
+    version integer not null,
+    data text not null,
+    created_at integer not null
+  );
+  create table wrapped_players (
+    user_id text not null references users(id) on delete cascade,
+    year integer not null,
+    data text not null,
+    primary key (user_id, year)
+  ) without rowid;
+  `,
+  // Deliveries in a row the push service refused, to forget a device that refuses them all (push.ts).
+  `
+  alter table push_subscriptions add column refused integer not null default 0;
+  `,
+  // Private races keep only the scores of the accounts in them: nobody races their puzzles again (racer.ts).
+  `
+  delete from race_results where user_id is null and set_id in (select id from race_sets where public = 0);
+  update race_sets set puzzles = '[]' where public = 0;
+  delete from race_sets where id not in (select set_id from race_results);
+  `,
+  // Nearly every game is finished, so an index of every status made searches of finished games read and sort them all:
+  // one of the games being played, for the start of the server, and two of the finished, by when they ended and in the
+  // order the search lists them.
+  `
+  drop index games_status;
+  create index games_started on games(status) where status = 'started';
+  create index games_ended on games(ended_at) where status = 'ended';
+  create index games_finished on games(created_at desc, id) where status = 'ended';
+  `,
+  // A session is known by the hash of its cookie (`sessionIdFrom`), wherever its id was copied to, so what is stored
+  // signs no one in. Nobody is signed out: the browsers keep their cookies.
+  `
+  pragma defer_foreign_keys = on;
+  update sessions set id = sha256_hex(id);
+  update push_subscriptions set session_id = sha256_hex(session_id);
+  update games set white_session = sha256_hex(white_session) where white_session != '';
+  update games set black_session = sha256_hex(black_session) where black_session != '';
+  update challenges set owner_session = sha256_hex(owner_session);
+  update seeks set owner_session = sha256_hex(owner_session);
+  update scheduled_games set creator_session = sha256_hex(creator_session) where creator_session is not null;
+  update scheduled_games set opponent_session = sha256_hex(opponent_session) where opponent_session is not null;
+  `,
+  // Emails the mail server never took do not count against the cap. A closed report's notice points to the player
+  // reported instead of keeping the name they had. What Discord still has to take down after an account is unlinked or
+  // deleted waits here until it answers (`DiscordCleanups`).
+  `
+  alter table mail_sends add column failed integer not null default 0;
+  update notices set ref = (select id from users where username = notices.subject), subject = null where kind = 'reportClosed';
+  delete from notices where kind = 'reportClosed' and ref is null;
+  create table discord_cleanups (
+    id integer primary key autoincrement,
+    kind text not null,
+    payload text not null,
+    tries integer not null default 0,
+    next_at integer not null,
+    created_at integer not null
+  );
+  create index discord_cleanups_next on discord_cleanups(next_at);
+  `,
+  // When the opponent of a scheduled game signed up, and indexes for the Arena games of one player, whose counts leave
+  // out the few voided games.
+  `
+  alter table scheduled_games add column opponent_at integer;
+  create index arena_pairings_white on arena_pairings(white_user);
+  create index arena_pairings_black on arena_pairings(black_user);
+  create index games_voided on games(id) where voided = 1;
+  `,
+  // Puzzles: the puzzle of each day, chosen once, so a release that changes the collection does not change it, and when
+  // each player opened the puzzles they have not tried yet, which a restart must not forget. Games: how many moves each
+  // has, in the index the search follows with the ratings, so a filter by them reads no other game. Studies: their likes
+  // counted as they come and go, their titles as searches compare them, and every chapter's start written one way.
+  `
+  create table daily_puzzles (
+    day text primary key,
+    puzzle_id text not null
+  ) without rowid;
+  insert or ignore into daily_puzzles (day, puzzle_id)
+    select day, puzzle_id from daily_puzzle_days group by day, puzzle_id order by count(*) desc;
+  create table puzzle_openings (
+    user_id text not null references users(id) on delete cascade,
+    puzzle_id text not null,
+    opened_at integer not null,
+    primary key (user_id, puzzle_id)
+  ) without rowid;
+  alter table games add column plies integer
+    generated always as (case when moves = '' then 0 else length(moves) - length(replace(moves, ' ', '')) + 1 end) virtual;
+  drop index games_finished;
+  create index games_finished on games(created_at desc, id, plies, white_rating, black_rating) where status = 'ended';
+  alter table studies add column likes integer not null default 0;
+  alter table studies add column title_key text not null default '';
+  update studies set title_key = fold_text(title), likes = (select count(*) from study_likes where study_id = studies.id);
+  create index studies_liked on studies(visibility, hidden, likes, updated_at);
+  create trigger study_liked after insert on study_likes begin
+    update studies set likes = likes + 1 where id = new.study_id;
+  end;
+  create trigger study_unliked after delete on study_likes begin
+    update studies set likes = likes - 1 where id = old.study_id;
+  end;
+  update study_chapters set fen = canonical_fen(fen);
+  `,
 ];
+
+/** A position written the way `toFen` does; one that cannot be read stays as it is. */
+const canonicalFen = (fen: string): string => {
+  try {
+    return toFen(parseFen(fen));
+  } catch {
+    return fen;
+  }
+};
+
+/**
+ * Runs `work` (never asynchronous) in one transaction: everything it writes is kept, or nothing when it throws. Inside
+ * another transaction it is part of that one, so its error has to reach the outer one.
+ */
+export const transaction = <T>(db: Db, work: () => T): T => {
+  if (db.isTransaction) return work();
+  db.exec('begin immediate');
+  try {
+    const result = work();
+    db.exec('commit');
+    return result;
+  } catch (error) {
+    // SQLite already undid it by itself after some errors, such as a full disk.
+    if (db.isTransaction) db.exec('rollback');
+    throw error;
+  }
+};
 
 export const openDatabase = (path: string): Db => {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('pragma journal_mode = wal; pragma foreign_keys = on;');
+  // The command line (`cli.ts`) may be writing to the same file: wait for it instead of failing at once.
+  db.exec('pragma busy_timeout = 5000; pragma journal_mode = wal; pragma foreign_keys = on;');
   const { user_version: version } = db.prepare('pragma user_version').get() as { user_version: number };
+  // An earlier version of the server started on the database of a later one would write to a schema it does not know.
+  if (version > MIGRATIONS.length) {
+    db.close();
+    throw new Error(`The database is at version ${version} and this server knows only up to ${MIGRATIONS.length}: run a newer version or restore a backup`);
+  }
+  db.function('sha256_hex', { deterministic: true }, (value) => createHash('sha256').update(String(value)).digest('hex'));
+  db.function('fold_text', { deterministic: true }, (value) => foldText(String(value)));
+  db.function('canonical_fen', { deterministic: true }, (value) => canonicalFen(String(value)));
   for (let i = version; i < MIGRATIONS.length; i++) {
-    db.exec('begin');
-    db.exec(MIGRATIONS[i]!);
-    db.exec(`pragma user_version = ${i + 1}`);
-    db.exec('commit');
+    transaction(db, () => {
+      db.exec(MIGRATIONS[i]!);
+      db.exec(`pragma user_version = ${i + 1}`);
+    });
   }
   return db;
 };

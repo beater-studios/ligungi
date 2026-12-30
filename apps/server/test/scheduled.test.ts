@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DAY_MS, SCHEDULE, type ScheduledGameView, type ScheduledList, type ServerMessage } from '@ligungi/protocol';
-import { describe, expect, it } from 'vitest';
-import { casual, play, signup, startGame, useServer, type Client, type TestServer } from './helpers.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { casual, makeModerator, play, signup, startGame, useServer, type Client, type TestServer } from './helpers.ts';
 
 const { start, client } = useServer();
 const MINUTE = 60_000;
@@ -33,6 +36,12 @@ const noticesOf = (server: TestServer, name: string) =>
   }[];
 
 const statusOf = (server: TestServer, id: string) => server.app.scheduled.view(id, null)?.status;
+
+const attendanceOf = (server: TestServer) =>
+  server.app.db.prepare('select u.username as name, a.attended from scheduled_attendance a join users u on u.id = a.user_id order by u.username').all() as {
+    name: string;
+    attended: number;
+  }[];
 
 describe('proposing a scheduled game', () => {
   it('takes a live game with a clock, between 15 minutes and 7 days ahead, from a signed-in player', async () => {
@@ -107,7 +116,7 @@ describe('signing up and leaving', () => {
     await killua.request('POST', `/api/scheduled/${id}/join`);
     const left = await killua.request<ScheduledGameView>('POST', `/api/scheduled/${id}/leave`);
     expect(left.data).toMatchObject({ status: 'open', opponent: null, role: null });
-    expect(noticesOf(server, 'Gon').map((n) => n.kind)).toEqual(['scheduledJoined', 'scheduledLeft']);
+    expect(noticesOf(server, 'Gon').map((n) => n.kind)).toEqual(['scheduledLeft']);
 
     await killua.request('POST', `/api/scheduled/${id}/join`);
     clock.now = at - SCHEDULE.freeCancelMs + MINUTE;
@@ -372,5 +381,130 @@ describe('the scheduled games socket', () => {
     expect(game.game).toMatchObject({ id, role: null });
     killua.send({ t: 'sub', topic: 'scheduled:nothere' });
     await killua.waitFor((m) => m.t === 'error' && m.code === 'scheduledNotFound');
+  });
+});
+
+describe('what happens to a scheduled game besides its players leaving', () => {
+  it('never counts against a creator whose opponent signed up in the last minutes', async () => {
+    const { clock, server, players } = await setup('Gon', 'Killua');
+    const [gon, killua] = players as [Client, Client];
+    const at = clock.now + 2 * HOUR;
+    const { id } = (await propose(gon, at)).data;
+    // Nobody came, and Gon left the site.
+    clock.now = at - MINUTE;
+    expect((await killua.request('POST', `/api/scheduled/${id}/join`)).status).toBe(200);
+    clock.now = at + SCHEDULE.graceMs;
+    server.app.scheduled.tick();
+    expect(statusOf(server, id)).toBe('missed');
+    expect(attendanceOf(server)).toEqual([{ name: 'Killua', attended: 0 }]);
+
+    // Nor does withdrawing it then.
+    const late = (await propose(gon, clock.now + HOUR)).data.id;
+    clock.now += HOUR - MINUTE;
+    await killua.request('POST', `/api/scheduled/${late}/join`);
+    await gon.request('POST', `/api/scheduled/${late}/leave`);
+    expect((await gon.request<ScheduledList>('GET', '/api/scheduled')).data.standing?.noShows).toBe(0);
+  });
+
+  it('is called off, with no no-show, when the server was down while the players could confirm', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ligungi-'));
+    try {
+      const databasePath = join(dir, 'games.db');
+      const clock = { now: Date.UTC(2026, 11, 8, 12) };
+      let server = await start({ now: () => clock.now, databasePath });
+      const gon = client();
+      const killua = client();
+      await signup(gon, 'Gon');
+      await signup(killua, 'Killua');
+      const at = clock.now + 2 * HOUR;
+      const { id } = (await propose(gon, at)).data;
+      await killua.request('POST', `/api/scheduled/${id}/join`);
+      await server.close();
+      clock.now = at + SCHEDULE.graceMs + MINUTE;
+      server = await start({ now: () => clock.now, databasePath });
+      expect(statusOf(server, id)).toBe('canceled');
+      expect(attendanceOf(server)).toEqual([]);
+      for (const name of ['Gon', 'Killua']) expect(noticesOf(server, name).at(-1)).toEqual({ kind: 'scheduledCanceled', subject: 'outage', ref: id });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('loses its opponent when either blocks the other, with no no-show, and leaves their lists', async () => {
+    const { clock, server, players } = await setup('Gon', 'Hisoka');
+    const [gon, hisoka] = players as [Client, Client];
+    const at = clock.now + 2 * HOUR;
+    const mine = (await propose(gon, at)).data.id;
+    const theirs = (await propose(hisoka, at + HOUR)).data.id;
+    await hisoka.request('POST', `/api/scheduled/${mine}/join`);
+    await gon.request('POST', `/api/scheduled/${theirs}/join`);
+    clock.now = at - 20 * MINUTE;
+    await gon.request('POST', '/api/users/hisoka/block');
+    expect([statusOf(server, mine), statusOf(server, theirs)]).toEqual(['open', 'open']);
+    expect(noticesOf(server, 'Hisoka').slice(-2)).toEqual([
+      { kind: 'scheduledCanceled', subject: null, ref: mine },
+      { kind: 'scheduledLeft', subject: null, ref: theirs },
+    ]);
+    expect(attendanceOf(server)).toEqual([]);
+    const listOf = async (c: Client) => (await c.request<ScheduledList>('GET', '/api/scheduled')).data.games.map((game) => game.id);
+    expect([await listOf(gon), await listOf(hisoka), await listOf(client())]).toEqual([[mine], [theirs], [mine, theirs]]);
+  });
+
+  it('loses a player suspended past its time, and keeps one back by then', async () => {
+    const { clock, server, players } = await setup('Gon', 'Hisoka', 'Zeno');
+    const [gon, hisoka, zeno] = players as [Client, Client, Client];
+    makeModerator(server, 'Zeno');
+    const soon = (await propose(gon, clock.now + 2 * HOUR)).data.id;
+    const own = (await propose(hisoka, clock.now + 3 * HOUR)).data.id;
+    const later = (await propose(gon, clock.now + 5 * DAY_MS)).data.id;
+    for (const id of [soon, later]) await hisoka.request('POST', `/api/scheduled/${id}/join`);
+    await gon.request('POST', `/api/scheduled/${own}/join`);
+    expect((await zeno.request('POST', '/api/mod/users/hisoka/suspend', { days: 1, reason: 'teste' })).status).toBe(200);
+    expect([soon, own, later].map((id) => statusOf(server, id))).toEqual(['open', 'canceled', 'full']);
+    expect(noticesOf(server, 'Gon').slice(-2)).toEqual([
+      { kind: 'scheduledLeft', subject: null, ref: soon },
+      { kind: 'scheduledCanceled', subject: null, ref: own },
+    ]);
+    expect(attendanceOf(server)).toEqual([]);
+  });
+
+  it('opens again, or is canceled, when a player deletes their account, and the other is told', async () => {
+    const { clock, server, players } = await setup('Gon', 'Killua', 'Leorio');
+    const [gon, killua, leorio] = players as [Client, Client, Client];
+    const joined = (await propose(gon, clock.now + 2 * HOUR)).data.id;
+    const proposed = (await propose(killua, clock.now + 3 * HOUR)).data.id;
+    await killua.request('POST', `/api/scheduled/${joined}/join`);
+    await leorio.request('POST', `/api/scheduled/${proposed}/join`);
+    await gon.connect();
+    gon.send({ t: 'sub', topic: `scheduled:${joined}` });
+    await gon.waitFor((m) => m.t === 'scheduledGame' && m.game.status === 'full');
+    expect((await killua.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
+    await gon.waitFor((m) => m.t === 'scheduledGame' && m.game.status === 'open');
+    expect(noticesOf(server, 'Gon').at(-1)).toEqual({ kind: 'scheduledLeft', subject: null, ref: joined });
+    expect(noticesOf(server, 'Leorio').at(-1)).toEqual({ kind: 'scheduledCanceled', subject: null, ref: proposed });
+  });
+
+  it('draws the colors and who starts from the same source as the lobby', async () => {
+    const { clock, server, players } = await setup('Gon', 'Killua');
+    const [gon, killua] = players as [Client, Client];
+    const playOnce = async () => {
+      const at = clock.now + HOUR;
+      const { id } = (await propose(gon, at, { ...casual, color: 'random', randomFirst: true })).data;
+      await killua.request('POST', `/api/scheduled/${id}/join`);
+      clock.now = at - MINUTE;
+      for (const c of [gon, killua]) await c.request('POST', `/api/scheduled/${id}/here`);
+      clock.now = at;
+      server.app.scheduled.tick();
+      const room = server.app.games.get(server.app.scheduled.view(id, null)!.gameId!)!;
+      return [room.seats.white.name, room.firstPlayer];
+    };
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    try {
+      expect(await playOnce()).toEqual(['Killua', 'black']);
+      random.mockReturnValue(0.1);
+      expect(await playOnce()).toEqual(['Gon', 'white']);
+    } finally {
+      random.mockRestore();
+    }
   });
 });

@@ -99,6 +99,13 @@ export interface GameRow {
   last_move_at: number | null;
 }
 
+/**
+ * Whether the player bound at `id` won, or lost, a game: only their own seat is compared, since the opponent's is null for a
+ * guest and for a deleted account, and `not` of a null comparison would leave those games out.
+ */
+const wonBy = (id: '?' | '?1') => `((winner = 'white' and white_user = ${id}) or (winner = 'black' and black_user = ${id}))`;
+const lostBy = (id: '?' | '?1') => `((winner = 'black' and white_user = ${id}) or (winner = 'white' and black_user = ${id}))`;
+
 /** A game search with its player names resolved to ids and its days to milliseconds. */
 export interface SearchCriteria {
   readonly playerId?: string;
@@ -123,6 +130,9 @@ export interface GameExport {
   readonly endedAt: string | null;
   readonly mode: Mode;
   readonly rated: boolean;
+  /** The Arena or the Swiss that paired it, if any. */
+  readonly arena: string | null;
+  readonly swiss: string | null;
   readonly timeControl: { readonly initial: number; readonly increment: number } | null;
   readonly color: Color;
   readonly opponent: string;
@@ -130,6 +140,8 @@ export interface GameExport {
   readonly reason: string | null;
   readonly ratingBefore: number | null;
   readonly ratingChange: number | null;
+  /** Whether the player gave up half their clock for a bonus point, in an Arena. */
+  readonly berserk: boolean;
   readonly moves: readonly string[];
 }
 
@@ -218,12 +230,11 @@ export class GameHistory {
       where.push('((white_user = ? and black_user = ?) or (black_user = ? and white_user = ?))');
       params.push(userId, filters.vsId, userId, filters.vsId);
     }
-    const won = `((winner = 'white' and white_user = ?) or (winner = 'black' and black_user = ?))`;
     if (filters.result === 'win') {
-      where.push(won);
+      where.push(wonBy('?'));
       params.push(userId, userId);
     } else if (filters.result === 'loss') {
-      where.push(`winner is not null and not ${won}`);
+      where.push(lostBy('?'));
       params.push(userId, userId);
     } else if (filters.result === 'draw') {
       where.push(`status = 'ended' and winner is null`);
@@ -251,6 +262,8 @@ export class GameHistory {
         endedAt: row.ended_at === null ? null : new Date(row.ended_at).toISOString(),
         mode: row.mode,
         rated: Boolean(row.rated),
+        arena: row.arena_id,
+        swiss: row.swiss_id,
         timeControl: timeControlOf(row),
         color,
         opponent: row[`${opponent}_name`],
@@ -258,6 +271,7 @@ export class GameHistory {
         reason: row.reason,
         ratingBefore: row[`${color}_rating`],
         ratingChange: row[`${color}_diff`],
+        berserk: row.berserk?.includes(color[0]!) ?? false,
         moves: row.moves ? row.moves.split(' ') : [],
       };
     });
@@ -279,8 +293,8 @@ export class GameHistory {
       .prepare(
         `select count(*) as games,
           sum(rated) as rated,
-          sum(case when (winner = 'white' and white_user = ?1) or (winner = 'black' and black_user = ?1) then 1 else 0 end) as wins,
-          sum(case when winner is not null and not ((winner = 'white' and white_user = ?1) or (winner = 'black' and black_user = ?1)) then 1 else 0 end) as losses,
+          sum(case when ${wonBy('?1')} then 1 else 0 end) as wins,
+          sum(case when ${lostBy('?1')} then 1 else 0 end) as losses,
           sum(case when status = 'ended' and winner is null then 1 else 0 end) as draws
          from games where ${where.join(' and ')}`,
       )
@@ -358,9 +372,9 @@ export class GameHistory {
     const rows = this.#db
       .prepare(
         `select mode,
-          sum(case when (winner = 'white' and white_user = ?1) or (winner = 'black' and black_user = ?1) then 1 else 0 end) as wins,
+          sum(case when ${wonBy('?1')} then 1 else 0 end) as wins,
           sum(case when winner is null then 1 else 0 end) as draws,
-          sum(case when winner is not null and not ((winner = 'white' and white_user = ?1) or (winner = 'black' and black_user = ?1)) then 1 else 0 end) as losses
+          sum(case when ${lostBy('?1')} then 1 else 0 end) as losses
          from games where (white_user = ?1 or black_user = ?1) and status = 'ended' and rated = 1 and voided = 0
          group by mode`,
       )
@@ -394,10 +408,7 @@ export class GameHistory {
     const { result } = criteria;
     if (result === 'white' || result === 'black') add('winner = ?', result);
     else if (result === 'draw') where.push('winner is null');
-    else if (result && playerId) {
-      const won = `((winner = 'white' and white_user = ?) or (winner = 'black' and black_user = ?))`;
-      add(result === 'win' ? won : `winner is not null and not ${won}`, playerId, playerId);
-    }
+    else if (result && playerId) add(result === 'win' ? wonBy('?') : lostBy('?'), playerId, playerId);
     if (criteria.ratingMin !== undefined || criteria.ratingMax !== undefined) {
       where.push('white_rating is not null and black_rating is not null');
       if (criteria.ratingMin !== undefined) add('(white_rating + black_rating) / 2.0 >= ?', criteria.ratingMin);
@@ -405,9 +416,8 @@ export class GameHistory {
     }
     if (criteria.from !== undefined) add('created_at >= ?', criteria.from);
     if (criteria.to !== undefined) add('created_at < ?', criteria.to);
-    const plies = `(case when moves = '' then 0 else length(moves) - length(replace(moves, ' ', '')) + 1 end)`;
-    if (criteria.movesMin !== undefined) add(`${plies} >= ?`, criteria.movesMin);
-    if (criteria.movesMax !== undefined) add(`${plies} <= ?`, criteria.movesMax);
+    if (criteria.movesMin !== undefined) add('plies >= ?', criteria.movesMin);
+    if (criteria.movesMax !== undefined) add('plies <= ?', criteria.movesMax);
     const rows = this.#db
       .prepare(`select * from games where ${where.join(' and ')} order by created_at desc, id limit ? offset ?`)
       .all(...params, GAME_SEARCH_PAGE + 1, (page - 1) * GAME_SEARCH_PAGE) as unknown as GameRow[];

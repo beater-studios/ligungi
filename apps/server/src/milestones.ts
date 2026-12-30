@@ -16,6 +16,15 @@ const yearsAfter = (at: number, years: number): number => {
 /** Finished games against another account, never a voided one. */
 const COUNTED = `status = 'ended' and voided = 0 and white_user is not null and black_user is not null and white_user <> black_user`;
 
+/** To be raised when a milestone is added or its rule changes: the next start then looks at every account again. */
+const CATCH_UP_VERSION = 1;
+
+/** Whether an account made at `created` had an anniversary after `since` and up to `now`. */
+const hadAnniversary = (created: number, since: number, now: number): boolean => {
+  for (let year = 1; yearsAfter(created, year) <= now; year++) if (yearsAfter(created, year) > since) return true;
+  return false;
+};
+
 export interface MilestonesOptions {
   readonly now: () => number;
   readonly earned: (userId: string, id: AchievementId, level: number) => void;
@@ -132,8 +141,19 @@ export class Milestones {
     this.update(userId);
   }
 
-  /** When the server starts: everyone, so what came while it was off, or before these existed, is given. */
+  /**
+   * When the server starts: everyone the first time, so what came before these existed is given, and then only whoever
+   * had an anniversary since the last start. The rest is given as it happens, or on the player's next visit.
+   */
   catchUp(): void {
-    for (const { id } of this.#db.prepare('select id from users').all() as Array<{ id: string }>) this.update(id);
+    const now = this.#options.now();
+    const row = this.#db.prepare(`select value from site_settings where key = 'milestones'`).get() as { value: string } | undefined;
+    const [version, at] = (row?.value ?? '').split(':').map(Number);
+    const since = version === CATCH_UP_VERSION && at !== undefined ? at : null;
+    for (const { id, created_at } of this.#db.prepare('select id, created_at from users').all() as Array<{ id: string; created_at: number }>)
+      if (since === null || hadAnniversary(created_at, since, now)) this.update(id);
+    this.#db
+      .prepare(`insert into site_settings (key, value) values ('milestones', ?) on conflict (key) do update set value = excluded.value`)
+      .run(`${CATCH_UP_VERSION}:${now}`);
   }
 }

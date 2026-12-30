@@ -4,6 +4,7 @@
 import { SQUARES, relativeRank } from './board.ts';
 import { FIXED_SETUPS, MODE_RULES } from './modes.ts';
 import { isMarshalAttacked } from './movegen.ts';
+import { handSize } from './position.ts';
 import { ROLE_INFO } from './roles.ts';
 import { COLORS, ROLES, opposite, type Color, type Mode, type Position, type Role, type Square } from './types.ts';
 
@@ -57,39 +58,59 @@ export const positionProblems = (position: Position): PositionProblem[] => {
       if (counts[color][role] > limits[role]) problems.push({ kind: 'tooMany', color, role, count: counts[color][role], max: limits[role] });
     }
   }
-  // The side that just moved cannot have left its Marshal attacked: the move that led here would have been illegal.
+  // The side that just moved cannot have left its Marshal attacked: the move that led here would have been illegal. The
+  // draft does not check it, though, so play can start that way (docs/rules.md, section 9).
   const waiting: Color = position.turn === 'white' ? 'black' : 'white';
-  if (marshals.white === 1 && marshals.black === 1 && isMarshalAttacked(position, waiting)) problems.push({ kind: 'waitingInCheck', color: waiting });
+  if (marshals.white === 1 && marshals.black === 1 && isMarshalAttacked(position, waiting) && !canFollowDraft(position, counts, limits)) {
+    problems.push({ kind: 'waitingInCheck', color: waiting });
+  }
   if (position.phase === 'draft') problems.push(...draftProblems(position));
   return problems;
 };
 
+/** Whether a square has a piece outside its side's starting territory, its first three rows. */
+const outsideDraftZone = (position: Position, square: Square): boolean => position.board[square]!.some((piece) => relativeRank(square, piece.color) > 2);
+
+/** Whether play can have just started here: a mode with a draft, no piece out of its side's territory and none taken. */
+const canFollowDraft = (position: Position, counts: Readonly<Record<Color, Record<Role, number>>>, limits: Readonly<Record<Role, number>>): boolean =>
+  MODE_RULES[position.mode].draft &&
+  COLORS.every((color) => ROLES.every((role) => counts[color][role] === limits[role])) &&
+  !SQUARES.some((square) => outsideDraftZone(position, square));
+
 /**
  * What only the draft rules out (docs/rules.md, 7.1): pieces are placed in their side's starting territory (its first
  * three rows) and nothing moves, so no piece stands outside it; and the declarations of done must fit, as a player
- * declares only after placing the Marshal and never places again, and the draft is over once the second player declares
- * (in the free draft, once both have).
+ * declares only after placing the Marshal and never places again, and the draft is over once the second player is done
+ * (in the free draft and the full one, once both are). A player with nothing left to place is done too. The modes that
+ * start from a fixed setup have no draft at all.
  */
 const draftProblems = (position: Position): PositionProblem[] => {
-  const { draftDone, turn } = position;
+  const { turn } = position;
   const problems: PositionProblem[] = [];
-  for (const square of SQUARES) {
-    if (position.board[square]!.some((piece) => relativeRank(square, piece.color) > 2)) problems.push({ kind: 'outsideDraftZone', square });
+  for (const square of SQUARES) if (outsideDraftZone(position, square)) problems.push({ kind: 'outsideDraftZone', square });
+  for (const color of COLORS) {
+    if (position.draftDone[color] && position.hands[color].marshal > 0) problems.push({ kind: 'doneWithMarshalInHand', color });
   }
-  for (const color of COLORS) if (draftDone[color] && position.hands[color].marshal > 0) problems.push({ kind: 'doneWithMarshalInHand', color });
-  const over = position.freeDraft || position.fullDraft ? draftDone.white && draftDone.black : draftDone[opposite(position.firstPlayer)];
-  if (over) problems.push({ kind: 'draftOver' });
-  else if (draftDone[turn]) problems.push({ kind: 'doneToMove', color: turn });
+  const done = (color: Color): boolean => position.draftDone[color] || handSize(position.hands[color]) === 0;
+  const over = position.freeDraft || position.fullDraft ? done('white') && done('black') : done(opposite(position.firstPlayer));
+  if (over || !MODE_RULES[position.mode].draft) problems.push({ kind: 'draftOver' });
+  else if (done(turn)) problems.push({ kind: 'doneToMove', color: turn });
   return problems;
 };
 
-/** Problems the draft allows: the Marshals may still be in hand or not placed yet, and nothing can be captured. */
-const allowedInDraft = (problem: PositionProblem): boolean =>
-  problem.kind === 'marshalInHand' || problem.kind === 'waitingInCheck' || (problem.kind === 'marshalCount' && problem.count === 0);
+/**
+ * Problems the draft allows: a Marshal still in hand, as long as it is the first piece its side places (docs/rules.md,
+ * 7.1), and a Marshal attacked, since nothing can be captured yet.
+ */
+const allowedInDraft = (position: Position, problem: PositionProblem): boolean => {
+  if (problem.kind === 'waitingInCheck') return true;
+  if (problem.kind === 'marshalCount') return problem.count === 0 && position.hands[problem.color].marshal > 0;
+  return problem.kind === 'marshalInHand' && !position.board.some((tower) => tower.some((piece) => piece.color === problem.color));
+};
 
 /**
  * The problems that make a position impossible in its own phase: all of `positionProblems` in play, and during the draft
- * only those the draft cannot reach either (too many pieces, towers too high, a covered Marshal, two Marshals).
+ * only those the draft cannot reach either (too many pieces, towers too high, a covered Marshal, two Marshals or none).
  */
 export const phaseProblems = (position: Position): PositionProblem[] =>
-  position.phase === 'play' ? positionProblems(position) : positionProblems(position).filter((problem) => !allowedInDraft(problem));
+  position.phase === 'play' ? positionProblems(position) : positionProblems(position).filter((problem) => !allowedInDraft(position, problem));

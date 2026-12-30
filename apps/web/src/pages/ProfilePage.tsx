@@ -15,7 +15,9 @@ import {
   type UserProfile,
 } from '@ligungi/protocol';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { CreateGame } from '../game/CreateGame.tsx';
 import { Flag } from '../players/Flag.tsx';
 import { Avatar, PlayerTitle } from '../players/Avatar.tsx';
@@ -42,10 +44,11 @@ import { ProfileScheduled } from '../scheduled/ScheduledRow.tsx';
 
 const PAGE = 20;
 
-type GameResult = 'win' | 'loss' | 'draw' | 'aborted';
+type GameResult = 'win' | 'loss' | 'draw' | 'aborted' | 'playing';
 
 const resultOf = (game: GameSummary, color: Color): GameResult => {
   if (game.status === 'aborted') return 'aborted';
+  if (game.status === 'started') return 'playing';
   const winner = game.outcome?.winner;
   if (!winner) return 'draw';
   return winner === color ? 'win' : 'loss';
@@ -81,14 +84,26 @@ const PlayingRow = ({ game, userId }: { game: GameSummary; userId: string }) => 
   );
 };
 
-/** One finished game from the profile owner's side: result, opponent, how it went, rating change and date. */
+/**
+ * One game from the profile owner's side: result, opponent, how it went, rating change and date. A bookmarked game of
+ * others belongs to neither side: it names both players and who won.
+ */
 const GameRow = ({ game, userId, note }: { game: GameSummary; userId: string; note?: string }) => {
   const t = useT();
+  const played = game.players.white.user?.id === userId || game.players.black.user?.id === userId;
   const color: Color = game.players.white.user?.id === userId ? 'white' : 'black';
   const own = game.players[color];
   const opponent = game.players[opposite(color)];
   const result = resultOf(game, color);
-  const label = { win: t.profile.resultWin, loss: t.profile.resultLoss, draw: t.profile.resultDraw, aborted: t.profile.resultAborted }[result];
+  const labels = {
+    win: t.profile.resultWin,
+    loss: t.profile.resultLoss,
+    draw: t.profile.resultDraw,
+    aborted: t.profile.resultAborted,
+    playing: t.profile.tabPlaying,
+  };
+  const winner = played ? null : (game.outcome?.winner ?? null);
+  const label = winner ? { white: t.profile.resultWhite, black: t.profile.resultBlack }[winner] : labels[result];
   const reason = game.outcome ? t.reasons[game.outcome.reason] : null;
   const meta = [
     t.modes[game.mode],
@@ -99,17 +114,23 @@ const GameRow = ({ game, userId, note }: { game: GameSummary; userId: string; no
   ].join(' · ');
   return (
     <li>
-      <a class={`ligungi-game-row ligungi-game-row--${result}`} href={`/${game.id}`}>
+      <a class={`ligungi-game-row ligungi-game-row--${winner ? 'others' : result}`} href={`/${game.id}`}>
         <span class="ligungi-game-row__result">{label}</span>
         <span class="ligungi-game-row__main">
           <span class="ligungi-game-row__opponent">
-            {t.profile.against(playerName(t, opponent))}
-            {opponent.rating !== null && <span class="ligungi-game-row__rating"> {opponent.rating}</span>}
+            {played ? (
+              <>
+                {t.profile.against(playerName(t, opponent))}
+                {opponent.rating !== null && <span class="ligungi-game-row__rating"> {opponent.rating}</span>}
+              </>
+            ) : (
+              t.arena.vs(playerName(t, game.players.white), playerName(t, game.players.black))
+            )}
           </span>
           <span class="ligungi-game-row__meta">{meta}</span>
           {note && <span class="ligungi-game-row__note">{note}</span>}
         </span>
-        <span class="ligungi-game-row__diff">{own.ratingDiff !== null ? signed(own.ratingDiff) : ''}</span>
+        <span class="ligungi-game-row__diff">{played && own.ratingDiff !== null ? signed(own.ratingDiff) : ''}</span>
         <span class="ligungi-game-row__date">{formatDate(t, game.createdAt)}</span>
       </a>
     </li>
@@ -246,27 +267,15 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const { search } = useLocation();
   const filters = readFilters(search);
   const filterKey = gameFiltersQuery(filters).toString();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loaded, setLoaded] = useState<{ key: string; games: GameSummary[] } | null>(null);
-  const [filteredCounts, setFilteredCounts] = useState<{ key: string; counts: GameCounts } | null>(null);
-  const [bookmarks, setBookmarks] = useState<BookmarkedGame[] | null>(null);
+  const userPath = `/api/users/${encodeURIComponent(name)}`;
+  const { data: profile, error: failed, reload, set } = useLoad(`${name} ${me?.id}`, () => api.get<UserProfile>(userPath));
+  const setProfile = (next: UserProfile) => set(() => next);
   // `?bookmarks=1` on one's own profile lists the games they bookmarked instead of the history.
   const showBookmarks = Boolean(me && me.name.toLowerCase() === name.toLowerCase()) && new URLSearchParams(search).get('bookmarks') === '1';
-  useEffect(() => {
-    if (!showBookmarks) return;
-    let alive = true;
-    api
-      .get<BookmarkedGame[]>('/api/bookmarks')
-      .then((list) => alive && setBookmarks(list))
-      .catch(() => alive && setBookmarks([]));
-    return () => {
-      alive = false;
-    };
-  }, [showBookmarks]);
-  const games = loaded?.key === `${name}?${filterKey}` ? loaded.games : null;
+  const bookmarks = useLoad(showBookmarks ? 'bookmarks' : null, () => api.get<BookmarkedGame[]>('/api/bookmarks'));
   const [error, setError] = useState<string | null>(null);
-  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [challenging, setChallenging] = useState(false);
   // In one column the side comes whole before the rest, so the achievements move up beside who the player is.
@@ -282,59 +291,33 @@ export const ProfilePage = ({ name }: { name: string }) => {
     tabs.scrollLeft += active.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16;
   }, [search, profile]);
 
-  useEffect(() => {
-    setProfile(null);
-    setError(null);
-    api
-      .get<UserProfile>(`/api/users/${encodeURIComponent(name)}`)
-      .then(setProfile)
-      .catch((err: Error) => setError(err.message));
-  }, [name, me?.id]);
+  // What was refused on another player's profile is not about this one.
+  useEffect(() => setError(null), [name]);
+  useEffect(() => setMoreError(null), [name, filterKey]);
 
   const gamesUrl = (before?: number) => {
     const params = new URLSearchParams(filterKey);
     if (before) params.set('before', String(before));
     const query = params.toString();
-    return `/api/users/${encodeURIComponent(name)}/games${query ? `?${query}` : ''}`;
+    return `${userPath}/games${query ? `?${query}` : ''}`;
   };
 
   // The tabs count the games the other filters (mode, color, opponent) leave; without them, the profile's own counts.
   const { result: _result, rated: _rated, ...countFilters } = filters;
   const countsKey = gameFiltersQuery(countFilters).toString();
-  useEffect(() => {
-    if (!countsKey) return;
-    let alive = true;
-    const key = `${name}?${countsKey}`;
-    api
-      .get<GameCounts>(`/api/users/${encodeURIComponent(name)}/counts?${countsKey}`)
-      .then((counts) => alive && setFilteredCounts({ key, counts }))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [name, countsKey]);
+  const filteredCounts = useLoad(countsKey ? `${name}?${countsKey}` : null, () => api.get<GameCounts>(`${userPath}/counts?${countsKey}`));
 
-  useEffect(() => {
-    let alive = true;
-    const key = `${name}?${filterKey}`;
-    api
-      .get<GameSummary[]>(gamesUrl())
-      .then((list) => {
-        if (!alive) return;
-        setLoaded({ key, games: list });
-        setMore(list.length === PAGE);
-      })
-      .catch(() => alive && setLoaded({ key, games: [] }));
-    return () => {
-      alive = false;
-    };
-  }, [name, filterKey]);
+  const history = useLoad(`${name}?${filterKey}`, async () => {
+    const games = await api.get<GameSummary[]>(gamesUrl());
+    return { games, more: games.length === PAGE };
+  });
+  const games = history.data?.games ?? null;
 
-  if (error) {
+  if (failed && !profile) {
     return (
       <main class="page-small box box-pad page">
         <h1 class="box__top">{name}</h1>
-        <p class="error">{error}</p>
+        <LoadError error={failed} onRetry={reload} />
       </main>
     );
   }
@@ -343,9 +326,14 @@ export const ProfilePage = ({ name }: { name: string }) => {
   const loadMore = async () => {
     const last = games?.[games.length - 1];
     if (!last) return;
-    const next = await api.get<GameSummary[]>(gamesUrl(last.createdAt));
-    setLoaded((current) => current && { ...current, games: [...current.games, ...next] });
-    setMore(next.length === PAGE);
+    setMoreError(null);
+    try {
+      const next = await api.get<GameSummary[]>(gamesUrl(last.createdAt));
+      // A second click while the page was on its way must not add it twice.
+      history.set((current) => current && (current.games.at(-1) === last ? { games: [...current.games, ...next], more: next.length === PAGE } : current));
+    } catch (err) {
+      setMoreError((err as Error).message);
+    }
   };
 
   const toggleFollow = async () => {
@@ -381,7 +369,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
   };
 
   // While the filtered counts load (a slow connection), the tabs show a dash rather than the unfiltered numbers.
-  const counts: GameCounts | null = !countsKey ? profile.counts : filteredCounts?.key === `${name}?${countsKey}` ? filteredCounts.counts : null;
+  const counts: GameCounts | null = countsKey ? filteredCounts.data : profile.counts;
   const isMe = me?.id === profile.user.id;
   const { result, rated, ...rest } = filters;
   // Games at the board stay on top, as they can be watched now; correspondence games, which may be many, have a tab.
@@ -445,7 +433,7 @@ export const ProfilePage = ({ name }: { name: string }) => {
               )}
               {isMe && (
                 <a class={showBookmarks ? 'active' : ''} href={`/@/${profile.user.name}?bookmarks=1`}>
-                  <span aria-hidden="true">★</span> {t.profile.tabBookmarks} {showBookmarks && bookmarks && <strong>{bookmarks.length}</strong>}
+                  <span aria-hidden="true">★</span> {t.profile.tabBookmarks} {bookmarks.data && <strong>{bookmarks.data.length}</strong>}
                 </a>
               )}
             </nav>
@@ -457,13 +445,15 @@ export const ProfilePage = ({ name }: { name: string }) => {
               ))}
             </ul>
           ) : showBookmarks ? (
-            bookmarks === null ? (
+            bookmarks.error && !bookmarks.data ? (
+              <LoadError error={bookmarks.error} onRetry={bookmarks.reload} />
+            ) : bookmarks.data === null ? (
               <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>
-            ) : bookmarks.length === 0 ? (
+            ) : bookmarks.data.length === 0 ? (
               <p class="ligungi-notice ligungi-profile__empty">{t.profile.noBookmarks}</p>
             ) : (
               <ul class="ligungi-game-list">
-                {bookmarks.map((bookmark) => (
+                {bookmarks.data.map((bookmark) => (
                   <GameRow key={bookmark.game.id} game={bookmark.game} userId={profile.user.id} note={bookmark.note} />
                 ))}
               </ul>
@@ -471,7 +461,18 @@ export const ProfilePage = ({ name }: { name: string }) => {
           ) : (
             <>
               <FilterForm name={profile.user.name} filters={filters} />
-              {games === null && <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>}
+              {games === null &&
+                (history.error ? (
+                  <LoadError
+                    error={history.error}
+                    onRetry={() => {
+                      history.reload();
+                      filteredCounts.reload();
+                    }}
+                  />
+                ) : (
+                  <p class="ligungi-notice ligungi-profile__empty">{t.common.loading}</p>
+                ))}
               {games?.length === 0 && <p class="ligungi-notice ligungi-profile__empty">{filterKey ? t.profile.noMatch : t.profile.noGames}</p>}
               {games && games.length > 0 && (
                 <ul class="ligungi-game-list">
@@ -482,11 +483,16 @@ export const ProfilePage = ({ name }: { name: string }) => {
               )}
             </>
           )}
-          {!showBookmarks && !showPlaying && more && games && games.length > 0 && (
+          {!showBookmarks && !showPlaying && history.data?.more && (
             <div class="ligungi-profile__more">
               <button type="button" class="button button-empty" onClick={loadMore}>
                 {t.profile.loadMore}
               </button>
+              {moreError && (
+                <p class="error" role="alert">
+                  {moreError}
+                </p>
+              )}
             </div>
           )}
           <p class="ligungi-profile__games-foot">
@@ -573,6 +579,11 @@ export const ProfilePage = ({ name }: { name: string }) => {
               </a>
             )}
           </div>
+          {error && (
+            <p class="error" role="alert">
+              {error}
+            </p>
+          )}
           {!isMe && profile.blocked && (
             <p class="ligungi-profile__blocked" role="status">
               {t.profile.blockedNotice}

@@ -3,6 +3,7 @@
 
 import { ERROR_MESSAGES, parseClientMessage, type ErrorCode, type ClientMessage, type Topic } from '@ligungi/protocol';
 import type { WebSocket } from 'ws';
+import { attempt } from './attempt.ts';
 import type { Player } from './games.ts';
 import type { Client } from './hub.ts';
 import type { AppDeps } from './app.ts';
@@ -29,9 +30,10 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     lobby,
     lobbyView,
     publishArena,
-    publishLobby,
+    publishOnline,
     queueLimiter,
     racers,
+    rematchStarted,
     scheduled,
     swiss,
     seatsBlocked,
@@ -59,8 +61,20 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     return false;
   };
 
-  const onConnection = (socket: WebSocket, player: Player, watching = false) => {
-    const client: Client = { socket, player, topics: new Set(), watching, alive: true, messages: { count: 0, reset: 0 } };
+  /** The game a message is about: the one it names, or the one whose changes it asks for. */
+  const gameOf = (message: ClientMessage | undefined): string | undefined => {
+    if (!message) return undefined;
+    if ('game' in message) return typeof message.game === 'string' ? message.game : undefined;
+    return message.t === 'sub' && typeof message.topic === 'string' && message.topic.startsWith('game:') ? message.topic.slice(5) : undefined;
+  };
+
+  const sendError = (client: Client, code: ErrorCode, message?: ClientMessage): void => {
+    const game = gameOf(message);
+    hub.send(client, { t: 'error', code, message: ERROR_MESSAGES[code], ...(game === undefined ? {} : { game }) });
+  };
+
+  const onConnection = (socket: WebSocket, player: Player, network: string, watching = false) => {
+    const client: Client = { socket, player, network, topics: new Set(), watching, alive: true, messages: { count: 0, reset: 0 } };
     hub.add(client);
     if (!watching) lobby.ownerBack(player.sessionId);
     socket.on('pong', () => (client.alive = true));
@@ -69,24 +83,29 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     socket.on('error', () => {});
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;
-      const message = parseClientMessage(data.toString());
-      if (message) handleMessage(client, message);
+      let message: ClientMessage | undefined;
+      const handled = attempt('websocket message', () => {
+        message = parseClientMessage(data.toString());
+        if (message) handleMessage(client, message);
+      });
+      if (!handled) sendError(client, 'internal', message);
     });
     socket.on('close', () => {
       if (closing()) return;
       const topics = hub.remove(client);
       for (const topic of topics) {
-        if (topic.startsWith('game:')) {
-          const room = games.get(topic.slice(5));
-          if (room) updatePresence(room);
-          if (room?.arena) publishArena(room.arena);
-        } else if (topic.startsWith('arena:')) publishArena(topic.slice(6));
+        attempt(`leaving ${topic}`, () => {
+          if (topic.startsWith('game:')) {
+            const room = games.get(topic.slice(5));
+            if (room) updatePresence(room);
+            if (room?.arena) publishArena(room.arena);
+          } else if (topic.startsWith('arena:')) publishArena(topic.slice(6));
+        });
       }
-      if (!hub.hasSession(player.sessionId)) {
-        lobby.ownerLeft(player.sessionId);
-        lobby.cancelDirectedOf(player.sessionId);
-      }
-      publishLobby();
+      attempt('leaving the lobby', () => {
+        if (!hub.hasSession(player.sessionId)) lobby.ownerLeft(player.sessionId);
+        publishOnline();
+      });
     });
     hub.send(client, { t: 'engineRest', rest: engineRest() });
     hub.send(client, { t: 'holidays', on: holidays.on });
@@ -95,11 +114,11 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
       sendTurns(player.userId);
       sendNotices(player.userId);
     }
-    publishLobby();
+    publishOnline();
   };
 
   const handleMessage = (client: Client, message: ClientMessage) => {
-    const error = (code: ErrorCode) => hub.send(client, { t: 'error', code, message: ERROR_MESSAGES[code] });
+    const error = (code: ErrorCode) => sendError(client, code, message);
     // Following pages stays open; anything else waits until an account that must confirm its email does, the moves of
     // games already under way included (see `Emails.canAct`).
     const { userId } = client.player;
@@ -112,7 +131,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     }
     switch (message.t) {
       case 'ping':
-        hub.send(client, { t: 'pong', server: lag.ms });
+        hub.send(client, { t: 'pong', server: lag.ms, now: deps.config.now() });
         return;
       case 'sub': {
         const topic = message.topic;
@@ -225,10 +244,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.send(client, { t: 'game', game: room.view(client.player.sessionId, client.player.userId) });
         } else if (message.t === 'rematch' && room.rematchId) {
           const next = games.get(room.rematchId);
-          if (next)
-            for (const seat of Object.values(next.seats)) {
-              hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${next.id}` });
-            }
+          if (next) rematchStarted(room, next);
         }
       }
     }

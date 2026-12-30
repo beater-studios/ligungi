@@ -14,7 +14,9 @@ npm run cli -w @ligungi/server -- moderator list
 
 Set `DATABASE_PATH` as for the server. In the Docker image the command is `node apps/server/src/cli.ts moderator add <username>` inside the app container. Granting and removing the role go to the moderation log as actions by `server`.
 
-Moderators get a Moderation link in the account menu (the `/mod` page), a moderation card on other players' profiles, a button to void games and a moderation box on other players' studies. Moderators cannot act on other moderators, themselves included: only the server command changes them.
+Moderators get a Moderation link in the account menu (the `/mod` page), a moderation card on other players' profiles, a button to void games and a moderation box on other players' studies. Moderators cannot act on other moderators, themselves included: only the server command changes them. The studies of a moderator can be moderated by the others.
+
+Nobody decides their own case. A moderator does not see the reports about them, nor closes those or the ones they made: another moderator does. When there is no other, they do, but a report about them does not show who made it, the game or its chat. Voiding a game they played, or moderating their own study, is never theirs to do, even as the only moderator.
 
 ## Contributor mark
 
@@ -34,7 +36,7 @@ Ideas, bug reports and donations do not give it. Ask the player first, since it 
 
 ## Reports
 
-Any signed-in player can report another from their profile or from a game against them, with a reason (cheating, offensive name or profile, behavior, other) and up to 500 characters. A study is reported from its page, for offensive content or another reason; the report names its author and links the study at the chapter and move the reporter was on, since each drawing belongs to a move. One open report per reporter and player at a time (a report about a study counts apart), and at most 10 reports per hour. Open reports are listed on `/mod`; a moderator closes one with a note on how it was resolved. When `DISCORD_REPORTS_CHANNEL_ID` is set, the bot also posts each new report in that Discord channel, with its links, so the moderators hear of it at once; the player's text is shown as typed, without formatting, mentions or link previews.
+Any signed-in player can report another from their profile or from a game against them, with a reason (cheating, offensive name or profile, behavior, other) and up to 500 characters. A study is reported from its page, for offensive content or another reason; the report names its author and links the study at the chapter and move the reporter was on, since each drawing belongs to a move. One open report per reporter and player at a time (a report about a study counts apart), and at most 10 reports per hour. Open reports are listed on `/mod`; a moderator closes one with a note on how it was resolved. When `DISCORD_REPORTS_CHANNEL_ID` is set, the bot also posts each new report in that Discord channel, with its links, so the moderators hear of it at once; the player's text is shown as typed, without formatting, mentions or link previews. A report about a moderator is posted without its reporter, text and game.
 
 When one player of a game reports the other from it, the report brings the chat of that game, up to the moment of the report. It is the only way a moderator reads a chat: a report by a spectator brings none, the Discord message only says there is one, and once the report is closed the chat is gone from it. An open report also keeps the messages past their 30 days, so close it once it is resolved.
 
@@ -73,7 +75,7 @@ Three checks on the site make the easy ways harder, without proving anything eit
 
 Every action asks for a reason and goes to the moderation log with the moderator, the date and the details.
 
-- **Suspend**, for 1, 3, 7 or 30 days or for good. The account's sessions end and its sockets close, its seeks and open challenges are canceled, and its games in progress are lost by abandonment (or aborted before both players have moved). Signing in is refused with the end of the suspension and the reason. A temporary suspension ends by itself; a permanent one (a ban) also leaves the player out of the leaderboards until a moderator lifts it.
+- **Suspend**, for 1, 3, 7 or 30 days or for good. The account's sessions end and its sockets close, its seeks and open challenges are canceled, it leaves the scheduled games it could not come to (the other player is told, and nobody gets a no-show) and is not paired in a Swiss while suspended, and its games in progress are lost by abandonment (or aborted before both players have moved). Signing in is refused with the end of the suspension and the reason. A temporary suspension ends by itself; a permanent one (a ban) also leaves the player out of the leaderboards until a moderator lifts it.
 - **Lift a suspension**, at any time.
 - **Turn off a player's chat**, for the same lengths, when the problem is only what they write. They keep playing and reading the chat of their games, where they see until when and why, and the bell tells them. It ends by itself, or a moderator turns the chat back on. Like a suspension, it can be contested through the contact page, and the terms promise an answer within 15 days.
 - **Rename** an offensive username. The new name replaces the old one everywhere it is stored, game histories included, so the old name does not stay visible.

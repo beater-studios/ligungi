@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { legalMoves, moveToString, parseFen } from '@ligungi/engine';
-import { RACE_COUNTDOWN_MS, RACE_MAX_PLAYERS, RACE_PUBLIC_WAIT_MS, RACE_TIME_MS, racerBonus } from '@ligungi/protocol';
+import { RACE_COUNTDOWN_MS, RACE_MAX_PLAYERS, RACE_PUBLIC_WAIT_MS, RACE_TIME_MS, racerBonus, type ServerMessage } from '@ligungi/protocol';
+import { PUZZLES } from '@ligungi/content/puzzles';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../src/db.ts';
 import type { Player } from '../src/games.ts';
@@ -67,7 +68,7 @@ describe('Puzzle Racer', () => {
 
   it('starts a private race only when its creator says so, and takes nobody once it runs', () => {
     const { racers, advance } = setup();
-    const id = racers.create(guest(1), 'friends');
+    const id = racers.create(guest(1), 'friends')!;
     expect(racers.view(id, guest(1))).toMatchObject({ status: 'waiting', owner: true, puzzles: null });
     expect(racers.join(id, guest(2))).toBeNull();
     expect(racers.start(id, guest(2))).toBe('notRaceOwner');
@@ -80,7 +81,7 @@ describe('Puzzle Racer', () => {
 
   it('keeps a call race to the people of that call', () => {
     const { racers } = setup();
-    const id = racers.create(guest(1), 'call', 'call-1');
+    const id = racers.create(guest(1), 'call', 'call-1')!;
     expect(racers.callRace('call-1')).toEqual({ id, status: 'waiting', players: 1 });
     expect(racers.join(id, guest(2))).toBe('notInActivity');
     expect(racers.join(id, guest(2), 'call-2')).toBe('notInActivity');
@@ -90,7 +91,7 @@ describe('Puzzle Racer', () => {
   it('scores right moves on the server, moves on after a wrong one, and allows one skip', () => {
     const { racers, advance } = setup();
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     // Before the start, moves do not count.
     expect(racers.move(id, me, 0, MATERIAL.line[0]!)).toBeNull();
     racers.start(id, me);
@@ -98,9 +99,9 @@ describe('Puzzle Racer', () => {
 
     // Material: the first move is right and the opponent answers, then the last move solves it.
     expect(racers.move(id, me, 0, MATERIAL.line[0]!)).toBe(true);
-    expect(racers.view(id, me)!.you).toMatchObject({ index: 0, score: 1, combo: 1 });
+    expect(racers.view(id, me)!.you).toMatchObject({ index: 0, moves: [MATERIAL.line[0]], score: 1, combo: 1 });
     expect(racers.move(id, me, 0, MATERIAL.line[2]!)).toBe(true);
-    expect(racers.view(id, me)!.you).toMatchObject({ index: 1, score: 2, combo: 2 });
+    expect(racers.view(id, me)!.you).toMatchObject({ index: 1, moves: [], score: 2, combo: 2 });
 
     // A move for a puzzle already left behind is ignored.
     expect(racers.move(id, me, 0, MATERIAL.line[0]!)).toBeNull();
@@ -126,7 +127,7 @@ describe('Puzzle Racer', () => {
   it('counts a move that leaves the defender no move as solving a mate, though it does not attack the Marshal', () => {
     const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     racers.start(id, me);
     advance(RACE_COUNTDOWN_MS);
     expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
@@ -137,7 +138,7 @@ describe('Puzzle Racer', () => {
   it('counts another move that wins by force as solving its part of a mate', () => {
     const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     racers.start(id, me);
     advance(RACE_COUNTDOWN_MS);
     expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
@@ -149,7 +150,7 @@ describe('Puzzle Racer', () => {
   it('adds a point at each combo mark', () => {
     const { racers, advance } = setup();
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     racers.start(id, me);
     advance(RACE_COUNTDOWN_MS);
     let combo = 0;
@@ -229,24 +230,104 @@ describe('Puzzle Racer edge cases', () => {
     expect(racers.view(next, biaPlayer)!.ghosts).toEqual([]);
   });
 
+  it('keeps one race waiting per player, and draws its puzzles only when it starts', () => {
+    let draws = 0;
+    const db = openDatabase(':memory:');
+    const changes: string[] = [];
+    const racers = new Racers(db, {
+      now: () => 1_000_000,
+      random: () => 0.99,
+      sequence: () => (draws++, [...SEQUENCE]),
+      onChange: (id) => changes.push(id),
+      schedule: () => undefined,
+    });
+    const first = racers.create(guest(1), 'friends')!;
+    racers.join(first, guest(2));
+    changes.length = 0;
+    const second = racers.create(guest(1), 'friends')!;
+    // Whoever waited in the first one hears it is gone.
+    expect(changes).toEqual([first]);
+    expect(racers.view(first, guest(2))).toBeNull();
+    expect(draws).toBe(0);
+    expect(racers.start(second, guest(1))).toBeNull();
+    expect(draws).toBe(1);
+    expect(racers.view(second, guest(1))!.puzzles).toEqual(SEQUENCE);
+    // A race under way stays when its player opens another, and a call's one gives its place too.
+    const call = racers.create(guest(1), 'call', 'call-1')!;
+    expect(racers.view(second, guest(1))!.status).toBe('countdown');
+    racers.create(guest(1), 'friends');
+    expect(racers.view(call, guest(1))).toBeNull();
+    expect(racers.callRace('call-1')).toBeNull();
+  });
+
+  it('opens no more private races once it holds a thousand, until some are gone', () => {
+    const { racers, advance } = setup();
+    for (let n = 0; n < 1_000; n++) expect(racers.create(guest(n), 'friends')).not.toBeNull();
+    expect(racers.create(guest(5_000), 'friends')).toBeNull();
+    // The public race always opens.
+    expect(racers.view(racers.joinPublic(guest(5_000)), guest(5_000))!.status).toBe('countdown');
+    advance(31 * 60_000);
+    expect(racers.create(guest(5_000), 'friends')).not.toBeNull();
+  });
+
   it('ends the race even when its results cannot be kept', () => {
-    const { racers, advance, db } = setup();
-    const ghost: Player = { sessionId: 'sx', userId: 'gone', name: 'Gone' };
-    const id = racers.create(ghost, 'friends');
-    racers.start(id, ghost);
+    const { racers, advance, db, users } = setup();
+    const gon: Player = { sessionId: 'sx', userId: users.create('Gon', 'x')!.id, name: 'Gon' };
+    const id = racers.create(gon, 'friends')!;
+    racers.start(id, gon);
     advance(RACE_COUNTDOWN_MS);
-    racers.move(id, ghost, 0, MATERIAL.line[0]!);
+    racers.move(id, gon, 0, MATERIAL.line[0]!);
     advance(RACE_TIME_MS + 1_000);
-    // The account does not exist, so keeping its result breaks the foreign key: the race still ends.
+    db.exec(`create trigger broken before insert on race_results begin select raise(abort, 'broken'); end`);
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(racers.view(id, ghost)!.status).toBe('finished');
+    expect(racers.view(id, gon)!.status).toBe('finished');
     expect(errors).toHaveBeenCalled();
     errors.mockRestore();
     expect((db.prepare('select count(*) as n from race_results').get() as { n: number }).n).toBe(0);
   });
+
+  it('keeps the results of the others when an account is deleted during the race', () => {
+    const { racers, advance, db, users } = setup();
+    const player = (name: string): Player => ({ sessionId: `s-${name}`, userId: users.create(name, 'x')!.id, name });
+    const [gon, killua] = [player('Gon'), player('Killua')];
+    const id = racers.joinPublic(gon);
+    racers.joinPublic(killua);
+    advance(RACE_PUBLIC_WAIT_MS);
+    for (const racer of [gon, killua]) expect(racers.move(id, racer, 0, MATERIAL.line[0]!)).toBe(true);
+    users.delete(killua.userId!);
+    advance(RACE_TIME_MS + 1_000);
+    expect(racers.view(id, gon)!.status).toBe('finished');
+    expect(db.prepare('select user_id from race_results').all()).toEqual([{ user_id: gon.userId }]);
+  });
 });
 
 describe('Puzzle Racer routes', () => {
+  it('sends a move to its player at once, and the scores to the others gathered', async () => {
+    const clock = { now: Date.UTC(2026, 11, 10) };
+    server = await startServer({ now: () => clock.now });
+    const [gon, killua] = [new Client(server.base), new Client(server.base)] as const;
+    const { id } = (await gon.request<{ id: string }>('POST', '/api/racer')).data;
+    await killua.request('POST', `/api/racer/${id}/join`, {});
+    await gon.request('POST', `/api/racer/${id}/start`);
+    clock.now += RACE_COUNTDOWN_MS;
+    const { puzzles } = (await gon.request<{ puzzles: string[] }>('GET', `/api/racer/${id}`)).data;
+    const lines = puzzles.slice(0, 2).map((puzzle) => PUZZLES.find((entry) => entry.id === puzzle)!.line.filter((_, i) => i % 2 === 0));
+    await Promise.all([gon.connect(), killua.connect()]);
+    type Race = Extract<ServerMessage, { t: 'race' }>;
+    const isRace = (m: ServerMessage): m is Race => m.t === 'race';
+    for (const c of [gon, killua]) {
+      c.send({ t: 'sub', topic: `race:${id}` });
+      await c.waitFor(isRace);
+    }
+    const before = killua.messages.filter(isRace).length;
+    lines.forEach((line, puzzle) => line.forEach((move) => gon.send({ t: 'raceMove', race: id, puzzle, move })));
+    const score = lines.flat().length;
+    await gon.waitFor((m) => isRace(m) && m.race.you?.score === score);
+    expect(killua.messages.filter(isRace)).toHaveLength(before);
+    await killua.waitFor((m) => isRace(m) && m.race.players[0]!.score === score);
+    expect(killua.messages.filter(isRace)).toHaveLength(before + 1);
+  });
+
   let server: TestServer | undefined;
   afterEach(async () => {
     await server?.close();

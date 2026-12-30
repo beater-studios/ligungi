@@ -84,6 +84,23 @@ describe('bot', () => {
     expect(new Searcher(fixed(2), seeded(1)).choose(position).score).toBeLessThan(50_000);
   });
 
+  it('weighs a tower by every enemy piece in it, not only the one on top', () => {
+    // Pruned by the Soldier on top, taking the tower with the General below never made up for a move searched before.
+    const position = parseFen('8m/9/9/3(gp)5/9/5(PS)3/3p5/9/M8 w - advanced p w');
+    const search = () => new Searcher(fixed(2), () => 0);
+    expect(search().choose(position).score).toBeCloseTo(search().analyse(position, 2)[0]!.score);
+  });
+
+  it('plays a forced move without spending its time on it', () => {
+    let now = 0;
+    const position = build({ a1: 'M', a3: 'g', b9: 'g', i6: 'P', e9: 'm' }, { hands: { white: { soldier: 1 } } });
+    expect(legalMoves(position).map(moveToString)).toEqual(['P*a2']);
+    const result = new Searcher({ timeMs: 1000, maxDepth: 20, now: () => now++ }, seeded(1)).choose(position);
+    expect(moveToString(result.move)).toBe('P*a2');
+    expect(result.depth).toBe(1);
+    expect(now).toBeLessThan(1000);
+  });
+
   it('stops at the time budget with a legal move', () => {
     let now = 0;
     const position = initialPosition('beginner');

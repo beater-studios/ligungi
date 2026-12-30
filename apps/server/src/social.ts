@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { CHALLENGE_POLICIES, FOLLOW_POLICIES, type FollowPolicy, type ChallengePolicy, type UserRef } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 
 /** Who may challenge or follow whom, blocks and follows between players. */
 export class Social {
@@ -49,6 +49,19 @@ export class Social {
     return policy === 'everyone' || (policy === 'following' && this.isFollowing(toId, fromId));
   }
 
+  /** Which of some players `fromId` may challenge, as `canChallenge` tells of one. */
+  challengeable(fromId: string, playerIds: readonly string[]): ReadonlySet<string> {
+    const rows = this.#db
+      .prepare(
+        `select id from users where id in (select value from json_each(?2)) and id != ?1
+           and (challenge_policy not in ('following', 'nobody')
+             or (challenge_policy = 'following' and exists (select 1 from follows where user_id = users.id and followed_id = ?1)))
+           and not exists (select 1 from blocks where (user_id = ?1 and blocked_id = users.id) or (user_id = users.id and blocked_id = ?1))`,
+      )
+      .all(fromId, JSON.stringify(playerIds)) as Array<{ id: string }>;
+    return new Set(rows.map((row) => row.id));
+  }
+
   /** Whether `fromId` may start following `toId`, by `toId`'s policy. Followers from before a stricter policy stay. */
   canFollow(fromId: string, toId: string): boolean {
     if (fromId === toId || this.isBlocked(fromId, toId)) return false;
@@ -61,16 +74,11 @@ export class Social {
    * between them, in both directions, are removed. Returns false when the block already existed.
    */
   block(userId: string, targetId: string): boolean {
-    this.#db.exec('begin');
-    try {
+    return transaction(this.#db, () => {
       const result = this.#db.prepare('insert or ignore into blocks (user_id, blocked_id, created_at) values (?, ?, ?)').run(userId, targetId, this.#now());
       this.#db.prepare('delete from follows where (user_id = ?1 and followed_id = ?2) or (user_id = ?2 and followed_id = ?1)').run(userId, targetId);
-      this.#db.exec('commit');
       return result.changes > 0;
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   unblock(userId: string, targetId: string): void {
@@ -85,6 +93,14 @@ export class Social {
   /** Whether either of the two blocked the other: what keeps them apart. */
   isBlocked(a: string, b: string): boolean {
     return Boolean(this.#db.prepare('select 1 from blocks where (user_id = ?1 and blocked_id = ?2) or (user_id = ?2 and blocked_id = ?1)').get(a, b));
+  }
+
+  /** Everyone kept apart from a player by a block, whichever of the two made it. */
+  apartFrom(userId: string): ReadonlySet<string> {
+    const rows = this.#db
+      .prepare('select blocked_id as id from blocks where user_id = ?1 union select user_id as id from blocks where blocked_id = ?1')
+      .all(userId) as Array<{ id: string }>;
+    return new Set(rows.map((row) => row.id));
   }
 
   blocked(userId: string): UserRef[] {

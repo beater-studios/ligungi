@@ -49,6 +49,12 @@ export const networkOf = (ip: string): string | null => {
   return `v6:${prefix.join(':')}::/64`;
 };
 
+/**
+ * The key of a client in the limits per address: its network, since whoever has an IPv6 /64 can change address at every
+ * request, or the address as it came when it stands for none (Discord's shared proxy).
+ */
+export const limitKeyOf = (ip: string): string => networkOf(ip) ?? ip;
+
 /** HMAC-SHA256 of the address's network under `key`; nobody without the key can tell which network it is. */
 export const networkHash = (key: Buffer, ip: string): string | null => {
   const network = networkOf(ip);

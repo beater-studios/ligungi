@@ -23,7 +23,7 @@ ligungi is a website first: https://ligungi.org always runs the latest release, 
 
 ## Verifying a release
 
-Since 0.13.1, each release on [GitHub Releases](https://github.com/beater-studios/ligungi/releases) is published by the `release` job of [ci.yml](.github/workflows/ci.yml), run by `github-actions[bot]` on `main` once the checks pass, from the commit that bumped the version. Releases are immutable: their tag and files cannot change once published. Each one carries a signed attestation from GitHub and, from the release after 0.15.0 on, the CycloneDX SBOM of its commit (`ligungi-X.Y.Z-sbom.cdx.json`).
+Since 0.13.1, each release on [GitHub Releases](https://github.com/beater-studios/ligungi/releases) is published by the `release` job of [ci.yml](.github/workflows/ci.yml), run by `github-actions[bot]` on `main`, from the first commit with that version whose `check` and `audit` passed: the one that bumped it, unless its checks failed and a later commit fixed them. Releases are immutable: their tag and files cannot change once published. Each one carries a signed attestation from GitHub and, from the release after 0.15.0 on, the CycloneDX SBOM of its commit (`ligungi-X.Y.Z-sbom.cdx.json`).
 
 To check that a release is authentic and its tag was not moved, with the [GitHub CLI](https://cli.github.com/):
 
@@ -45,7 +45,7 @@ To check who authored the code, look at the commit the tag points to: every comm
 
 ### The server image
 
-The Docker image that runs ligungi.org is built by the `publish` job of [docker.yml](.github/workflows/docker.yml) on every push to `main`, scanned with Trivy, and published to GitHub's container registry as `ghcr.io/beater-studios/ligungi:<commit>` (the full commit SHA) with a build provenance attestation (SLSA): a record, signed through GitHub, of the workflow, the repository and the commit it was built from. The site is deployed only from that image, after its attestation is checked. To check an image yourself:
+The Docker image that runs ligungi.org is built by the `publish` job of [docker.yml](.github/workflows/docker.yml) on every push to `main`, scanned with Trivy, and published to GitHub's container registry as `ghcr.io/beater-studios/ligungi:<commit>` (the full commit SHA) with a build provenance attestation (SLSA): a record, signed through GitHub, of the workflow, the repository and the commit it was built from. The site is deployed only from that image, after its attestation is checked. Every Monday the image the site is running is scanned again: when a critical or high vulnerability with a fix shows up in it, the image is built again, which takes the fixes, and deployed. To check an image yourself:
 
 ```sh
 gh attestation verify oci://ghcr.io/beater-studios/ligungi:<commit> --repo beater-studios/ligungi \

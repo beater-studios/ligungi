@@ -55,6 +55,7 @@ vi.mock('@discord/embedded-app-sdk', () => ({
 // reads them as it loads, and only on that domain.
 const { click, find, findAll, openSite, server, settle } = await import('../support/site.tsx');
 const { ALICE } = await import('../support/fixtures.ts');
+const { failure } = await import('../support/server.ts');
 const activity = await import('../../src/discord/activity.ts');
 const { SITE_URL } = await import('../../src/source.ts');
 
@@ -177,6 +178,26 @@ describe('the Discord Activity', () => {
     activity.inviteToCall();
     await settle();
     expect(commands('openInviteDialog')).toHaveLength(1);
+  });
+
+  it('signs in again, once and with nothing to click, when the server no longer knows who the player is on Discord', async () => {
+    let known = false;
+    server
+      .get('/api/activity/rooms', () => (known ? { rooms: [], games: [], race: null } : failure(401, 'activitySignInRequired')))
+      .post('/api/activity/session', () => {
+        known = true;
+        return { user: ALICE, reason: null, accessToken: 'another-token' };
+      });
+    const asked = commands('authorize').length;
+    const signed = server.callsTo('/api/activity/session', 'POST').length;
+    expect(await Promise.all([activity.callRooms(), activity.callRooms()])).toHaveLength(2);
+    expect(commands('authorize')).toHaveLength(asked + 1);
+    expect(commands('authorize').at(-1)).toMatchObject({ prompt: 'none' });
+    expect(server.callsTo('/api/activity/session', 'POST')).toHaveLength(signed + 1);
+    // Refused again after signing in: it says so instead of asking for ever.
+    server.get('/api/activity/rooms', () => failure(401, 'activitySignInRequired'));
+    await expect(activity.callRooms()).rejects.toMatchObject({ code: 'activitySignInRequired' });
+    expect(commands('authorize')).toHaveLength(asked + 2);
   });
 
   it("shows the call's rooms on the home page, joins one, and switches to the site's own pages and back", async () => {

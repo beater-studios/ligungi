@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { acceptedLang, matchLang } from '@ligungi/protocol';
 import type { MailMessage } from './mail.ts';
 
 /**
@@ -10,7 +11,7 @@ import type { MailMessage } from './mail.ts';
 export const MAIL_LANGS = ['en', 'pt', 'es'] as const;
 export type MailLang = (typeof MAIL_LANGS)[number];
 
-export type MailKind = 'verify' | 'change' | 'changeNotice' | 'reset';
+export type MailKind = 'verify' | 'verifyTaken' | 'change' | 'changeTaken' | 'changeNotice' | 'discordNotice' | 'reset';
 
 /** One email's words: the parts every email of the site is made of (see `renderMail`). */
 interface Template {
@@ -27,7 +28,47 @@ interface Template {
   readonly after: readonly string[];
 }
 
-const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = {
+/** Sent instead of a confirmation when the address is already another account's, to whom the email then speaks. */
+const TAKEN: Readonly<Record<MailLang, Template>> = {
+  en: {
+    subject: 'This email already has a ligungi account',
+    title: 'You already have an account',
+    preheader: 'Someone tried to use this email on another ligungi account.',
+    intro: (name) => [
+      `Hi ${name},`,
+      `Someone tried to use this email on another ligungi account, but it already belongs to your account, ${name}. Each email can be used on one account only.`,
+    ],
+    after: [
+      'If it was you, sign in to the account you already have ("Forgot your password?" gives you a new password), or use another email on the new one. If it was not you, there is nothing to do: your account stays as it was.',
+    ],
+  },
+  pt: {
+    subject: 'Este e-mail já tem uma conta no ligungi',
+    title: 'Você já tem uma conta',
+    preheader: 'Alguém tentou usar este e-mail em outra conta do ligungi.',
+    intro: (name) => [
+      `Olá, ${name}.`,
+      `Alguém tentou usar este e-mail em outra conta do ligungi, mas ele já é o e-mail da sua conta, ${name}. Cada e-mail só pode ser usado em uma conta.`,
+    ],
+    after: [
+      'Se foi você, entre na conta que já tem ("Esqueceu a senha?" dá uma senha nova) ou use outro e-mail na conta nova. Se não foi você, não precisa fazer nada: sua conta continua como estava.',
+    ],
+  },
+  es: {
+    subject: 'Este correo ya tiene una cuenta en ligungi',
+    title: 'Ya tienes una cuenta',
+    preheader: 'Alguien intentó usar este correo en otra cuenta de ligungi.',
+    intro: (name) => [
+      `Hola, ${name}:`,
+      `Alguien intentó usar este correo en otra cuenta de ligungi, pero ya es el correo de tu cuenta, ${name}. Cada correo solo se puede usar en una cuenta.`,
+    ],
+    after: [
+      'Si fuiste tú, inicia sesión en la cuenta que ya tienes ("¿Olvidaste tu contraseña?" te da una contraseña nueva) o usa otro correo en la cuenta nueva. Si no fuiste tú, no tienes que hacer nada: tu cuenta sigue como estaba.',
+    ],
+  },
+};
+
+const TEXTS: Readonly<Record<MailLang, Readonly<Record<Exclude<MailKind, 'verifyTaken' | 'changeTaken'>, Template>>>> = {
   en: {
     verify: {
       subject: 'Confirm your email on ligungi',
@@ -53,7 +94,19 @@ const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = 
         `Hi ${name},`,
         'Someone signed in to your ligungi account asked to change its email to another address. Your account keeps this one until the new one is confirmed.',
       ],
-      after: ['If it was not you, sign in and change your password now.'],
+      after: [
+        'If it was not you, change your password now: that cancels the change of email and signs your account out on every other device. If you cannot sign in, use "Forgot your password?".',
+      ],
+    },
+    discordNotice: {
+      subject: 'A Discord account was linked to your ligungi account',
+      title: 'A Discord account was linked',
+      preheader: 'If it was not you, see what to do.',
+      intro: (name) => [
+        `Hi ${name},`,
+        'Someone signed in to your ligungi account linked a Discord account to it. Unless you use two-step verification, whoever uses that Discord account can play on yours in the ligungi activity, inside Discord.',
+      ],
+      after: ['If it was not you, change your password now, which also signs your account out on every other device, and unlink Discord on the Account page.'],
     },
     reset: {
       subject: 'Reset your ligungi password',
@@ -91,7 +144,19 @@ const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = 
         `Olá, ${name}.`,
         'Alguém conectado à sua conta do ligungi pediu para trocar o e-mail dela por outro endereço. Sua conta continua com este até o novo ser confirmado.',
       ],
-      after: ['Se não foi você, entre na conta e troque sua senha agora.'],
+      after: [
+        'Se não foi você, troque sua senha agora: isso cancela a troca de e-mail e desconecta sua conta dos outros aparelhos. Se não conseguir entrar, use "Esqueceu a senha?".',
+      ],
+    },
+    discordNotice: {
+      subject: 'Uma conta do Discord foi ligada à sua conta no ligungi',
+      title: 'Uma conta do Discord foi ligada',
+      preheader: 'Se não foi você, veja o que fazer.',
+      intro: (name) => [
+        `Olá, ${name}.`,
+        'Alguém conectado à sua conta do ligungi ligou uma conta do Discord a ela. A menos que você use a verificação em duas etapas, quem usa essa conta do Discord pode jogar com a sua na atividade do ligungi, dentro do Discord.',
+      ],
+      after: ['Se não foi você, troque sua senha agora, o que também desconecta sua conta dos outros aparelhos, e desligue o Discord na página da conta.'],
     },
     reset: {
       subject: 'Redefina sua senha do ligungi',
@@ -129,7 +194,21 @@ const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = 
         `Hola, ${name}:`,
         'Alguien con la sesión iniciada en tu cuenta de ligungi pidió cambiar su correo por otra dirección. Tu cuenta conserva este hasta que se confirme el nuevo.',
       ],
-      after: ['Si no fuiste tú, inicia sesión y cambia tu contraseña ahora.'],
+      after: [
+        'Si no fuiste tú, cambia tu contraseña ahora: eso cancela el cambio de correo y cierra la sesión de tu cuenta en los demás dispositivos. Si no puedes iniciar sesión, usa "¿Olvidaste tu contraseña?".',
+      ],
+    },
+    discordNotice: {
+      subject: 'Se conectó una cuenta de Discord a tu cuenta de ligungi',
+      title: 'Se conectó una cuenta de Discord',
+      preheader: 'Si no fuiste tú, mira qué hacer.',
+      intro: (name) => [
+        `Hola, ${name}:`,
+        'Alguien con la sesión iniciada en tu cuenta de ligungi conectó una cuenta de Discord. A menos que uses la verificación en dos pasos, quien use esa cuenta de Discord puede jugar con la tuya en la actividad de ligungi, dentro de Discord.',
+      ],
+      after: [
+        'Si no fuiste tú, cambia tu contraseña ahora, lo que también cierra la sesión de tu cuenta en los demás dispositivos, y desconecta Discord en la página de la cuenta.',
+      ],
     },
     reset: {
       subject: 'Restablece tu contraseña de ligungi',
@@ -170,16 +249,9 @@ const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace
 
 /** The language of an email, from the one the page asked in (`lang`), else the browser's `Accept-Language`, else English. */
 export const mailLang = (requested: unknown, acceptLanguage: string | undefined): MailLang => {
-  const known = (tag: string): MailLang | undefined => MAIL_LANGS.find((lang) => tag.toLowerCase().split('-')[0] === lang);
-  if (typeof requested === 'string') {
-    const lang = known(requested);
-    if (lang) return lang;
-  }
-  for (const part of (acceptLanguage ?? '').split(',').slice(0, 20)) {
-    const lang = known(part.split(';')[0]!.trim());
-    if (lang) return lang;
-  }
-  return 'en';
+  const offered = MAIL_LANGS.map((code) => ({ code }));
+  const asked = typeof requested === 'string' ? matchLang(requested, offered) : undefined;
+  return (asked ?? acceptedLang(acceptLanguage, offered))?.code ?? 'en';
 };
 
 /** The brand's colors (see apps/web/brand): the red of the logo, its dark ink, and the paper behind it. */
@@ -255,7 +327,7 @@ export const renderMail = (content: MailContent, origin: string): { readonly tex
 
 /** An email of `kind` to `to`, for the player `name`, with `link` where the text has one; `origin` is the site's. */
 export const composeMail = (kind: MailKind, lang: MailLang, to: string, name: string, link: string | null, origin: string): MailMessage => {
-  const template = TEXTS[lang][kind];
+  const template = kind === 'verifyTaken' || kind === 'changeTaken' ? TAKEN[lang] : TEXTS[lang][kind];
   const { text, html } = renderMail(
     {
       lang,

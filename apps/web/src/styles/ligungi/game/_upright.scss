@@ -1,0 +1,172 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The board across the page: a tablet held upright (RoundLayout) ===== */
+// Beside a column, as lila has it, the board is little more than half the page wide. Here it takes the whole width: each
+// player is one row with the name, the hand and the clock, the moves are one line, and under them the screen's card goes
+// beside the buttons.
+@media (min-width: 800px) and (max-width: 1199.98px) and (orientation: portrait) {
+  body:not(.ligungi-overlay, .ligungi-discord--pip) .round {
+    // The height left for the board by the rows around it and the first lines of the card, so a puzzle's task shows.
+    --ligungi-upright-board: min(calc(100vw - 2 * #{$main-margin}), calc(100vh - #{$site-header-outer-height} - 19.5rem));
+
+    grid-template-columns: repeat(2, calc((var(--ligungi-upright-board) - #{$block-gap}) / 2));
+    grid-template-rows: repeat(6, auto) 1fr;
+    grid-template-areas: 'top top' 'board board' 'tower tower' 'bottom bottom' 'moves moves' 'under under' 'side actions';
+    justify-content: center;
+    gap: 0 $block-gap;
+
+    .round__app,
+    .ligungi-round-column {
+      display: contents;
+    }
+
+    .round__app__table {
+      display: none;
+    }
+
+    .round__side,
+    .round__underboard:not(:empty),
+    .ligungi-round-actions {
+      margin-top: $block-gap;
+    }
+
+    .ligungi-round-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+      padding-inline-end: 0.6rem;
+      background: $c-bg-zebra;
+
+      &--top {
+        grid-area: top;
+      }
+
+      &--bottom {
+        grid-area: bottom;
+      }
+
+      &:has(> .ligungi-my-turn) {
+        background: color-mix(in srgb, #{$c-good} 18%, #{$c-bg-box});
+      }
+    }
+
+    // The hand breaks into a second line only when the name would get too little room.
+    .ligungi-ruser {
+      flex: 1 1 0;
+      min-width: 9rem;
+      padding-inline-end: 0;
+      background: none;
+    }
+
+    .pocket {
+      flex: 0 1 auto;
+      width: auto;
+      min-height: 0;
+      margin: 0;
+    }
+
+    .gg-hand {
+      min-height: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .gg-hand-piece {
+      width: 2.6rem;
+      height: 2.6rem;
+    }
+
+    .rclock {
+      flex: none;
+      margin-inline-end: 0;
+    }
+
+    .rmoves {
+      min-width: 0;
+
+      .rbuttons {
+        order: 2;
+      }
+
+      .moves {
+        flex: 0 0 auto;
+        flex-flow: row nowrap;
+        overflow: auto hidden;
+        color: $c-font-page;
+        white-space: nowrap;
+        scrollbar-width: none;
+
+        > :first-child {
+          margin-inline-start: auto;
+        }
+      }
+
+      qzm,
+      z7yx {
+        flex: 0 0 auto;
+        padding: 0 0.3rem;
+        overflow: visible;
+        background: none;
+      }
+
+      // The card says it.
+      .result-wrap {
+        display: none;
+      }
+    }
+
+    // As on a phone: how the move went, on the card, and a run's time by the buttons.
+    .ligungi-drill__feedback {
+      display: block;
+    }
+
+    .ligungi-run__compact {
+      display: flex;
+    }
+
+    .ligungi-round-actions {
+      grid-area: actions;
+      display: flex;
+      flex-direction: column;
+      gap: $block-gap;
+      min-width: 0;
+    }
+
+    .rcontrols {
+      overflow: hidden;
+      border-radius: $box-radius-size;
+      background: $c-bg-box;
+
+      .rematch.fbt {
+        height: 3.4rem;
+      }
+    }
+  }
+
+  // The zen mode: the players, the board and the buttons, centered in the window, with the button to leave where the card
+  // would be (its usual corner is the opponent's clock).
+  body.ligungi-zen:not(.ligungi-discord--pip) .round {
+    --ligungi-upright-board: min(calc(100vw - 2 * #{$block-gap}), calc(100vh - 14rem - var(--ligungi-zen-under, 0px)));
+
+    grid-template-rows: repeat(7, auto);
+
+    .round__underboard {
+      justify-self: stretch;
+      width: auto;
+    }
+
+    .ligungi-round-actions > :not(.rcontrols) {
+      display: none;
+    }
+
+    .ligungi-zen-exit {
+      position: static;
+      grid-area: side;
+      place-self: center;
+      margin-top: $block-gap;
+      opacity: 1;
+    }
+  }
+}

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { PlayerPuzzle } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { useT } from '../i18n/index.ts';
@@ -20,24 +22,21 @@ const SHOWN = 6;
 export const ProfilePuzzles = ({ name }: { readonly name: string }) => {
   const t = useT();
   const { user } = useStore(session);
-  const [puzzles, setPuzzles] = useState<readonly PlayerPuzzle[]>([]);
+  const { data, error, reload } = useLoad(`${name} ${user?.id}`, () => api.get<PlayerPuzzle[]>(`/api/users/${encodeURIComponent(name)}/puzzles`));
   const [all, setAll] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    setPuzzles([]);
-    setAll(false);
-    api
-      .get<PlayerPuzzle[]>(`/api/users/${encodeURIComponent(name)}/puzzles`)
-      .then((list) => {
-        // Without an account, the browser knows what was solved.
-        const solvedHere = new Set(user ? [] : readLocalSolved());
-        if (alive) setPuzzles(list.map((puzzle) => ({ ...puzzle, solved: puzzle.solved || solvedHere.has(puzzle.id) })));
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [name, user?.id]);
+  useEffect(() => setAll(false), [name, user?.id]);
+  const puzzles = useMemo(() => {
+    // Without an account, the browser knows what was solved.
+    const solvedHere = new Set(user ? [] : readLocalSolved());
+    return (data ?? []).map((puzzle) => ({ ...puzzle, solved: puzzle.solved || solvedHere.has(puzzle.id) }));
+  }, [data]);
+  if (error && !data)
+    return (
+      <section class="ligungi-card ligungi-profile-studies">
+        <h2>{t.profile.puzzlesTitle}</h2>
+        <LoadError error={error} onRetry={reload} />
+      </section>
+    );
   if (puzzles.length === 0) return null;
   const words = t.profile;
   return (

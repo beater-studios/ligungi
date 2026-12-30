@@ -20,6 +20,8 @@ import { socket } from '../core/socket.ts';
 import { playSound, playTurnSound, TURN_SOUND_DELAY_MS } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
+import { notFound } from '../core/api.ts';
+import { LoadError } from '../components/LoadError.tsx';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
 import { GameChat, openChat } from './game/GameChat.tsx';
 import { GameInfo, GameResult, useResultAbove } from './game/GameInfo.tsx';
@@ -54,7 +56,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const fromHash = useRef(true);
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
-  const { view, receivedAt, error, spectators } = useGameSocket(id, setNotice);
+  const { view, receivedAt, error, reload, spectators } = useGameSocket(id, setNotice);
   const outgoing = useOutgoingMove(view);
   const { chat, setChat, addLine, unread, markSeen } = useGameChat(id, view?.you ?? null);
 
@@ -230,6 +232,8 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     () => (current && you && planning && !queuing && current.turn !== you ? (movePlan(current, queued, you).moves[0] ?? null) : null),
     [current, you, planning, queuing, queued],
   );
+  const planBoardMoves = useMemo(() => (plan ? placementsFor(plan.position, planMoves, false).filter((m) => m.kind !== 'done') : []), [plan, planMoves]);
+  const queueNext = useCallback((move: Move) => plan && sendQueue([...plan.moves, move]), [plan, sendQueue]);
   const queueOne = useCallback((move: Move | null) => sendQueue(move ? [move] : []), [sendQueue]);
 
   // The player's own turn in a live rated game: the page's fair play signals count it, for the moderators. Correspondence
@@ -304,11 +308,11 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     };
   }, [myTurn]);
 
-  if (error) {
+  if (error && !view) {
     return (
       <main class="page-small box box-pad page">
-        <h1 class="box__top">{t.game.notFound}</h1>
-        <p>{error}</p>
+        <h1 class="box__top">{notFound(error) ? t.game.notFound : t.connection.loadFailed}</h1>
+        <LoadError error={error} onRetry={reload} />
       </main>
     );
   }
@@ -420,25 +424,6 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     whiteUser && blackUser ? (
       <Crosstable a={(you === 'black' ? blackUser : whiteUser).name} b={(you === 'black' ? whiteUser : blackUser).name} version={view.status} />
     ) : null;
-  const side = (
-    <>
-      {tv}
-      {info}
-      {chat && you && (
-        <GameChat
-          key={view.id}
-          chat={chat}
-          you={you}
-          names={{ white: view.players.white.name, black: view.players.black.name }}
-          onChat={setChat}
-          onLine={addLine}
-          onSeen={markSeen}
-        />
-      )}
-      {crosstable}
-    </>
-  );
-
   return (
     <RoundLayout
       heading={t.game.heading(playerName(t, view.players.white), playerName(t, view.players.black))}
@@ -449,9 +434,9 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               // The queued moves are shown played, each one marked, and a move on the board adds one more.
               position: plan.position,
               movableColor: you,
-              moves: placementsFor(plan.position, planMoves, false).filter((m) => m.kind !== 'done'),
+              moves: planBoardMoves,
               lastMove,
-              onMove: (move: Move) => sendQueue([...plan.moves, move]),
+              onMove: queueNext,
               shapes: planShapes,
               onUntrusted: signals.untrusted,
             }
@@ -512,7 +497,23 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
           {controls}
         </>
       }
-      side={side}
+      side={info}
+      record={crosstable}
+      channels={tv}
+      chat={
+        chat &&
+        you && (
+          <GameChat
+            key={view.id}
+            chat={chat}
+            you={you}
+            names={{ white: view.players.white.name, black: view.players.black.name }}
+            onChat={setChat}
+            onLine={addLine}
+            onSeen={markSeen}
+          />
+        )
+      }
     />
   );
 };

@@ -8,6 +8,105 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 - Komugi avoids moves that let you force mate in up to three moves made of checks, and when it can mate you that way, it does so at once. While it thinks, it also proves such mates in the positions it looks at, for either side. These mates often begin with a quiet-looking drop, which its search could overlook. A move can take a little longer.
 
+## [0.31.0] - 2026-12-30
+
+### Changed
+
+- On tablets held on their side and small windows, the card of a game, a puzzle, a practice position or a game against the computer sits beside the board, under the players, with the head to head after it, and the chat and the tips go right under the board. Before, they were all in half of a row further down, away from everything else, so the task of a puzzle was out of sight.
+- On a tablet held upright, the board takes the whole width of the page. Each player is one row with the name, the hand and the clock, the moves are one line, and the card goes under them, beside the buttons. The zen mode has the large board there too.
+- The analysis board and the studies also have the large board on a tablet held upright, with the hands above and below it, and the moves and the comments under it.
+- The choices for what a tap on a tower shows (Preferences) also apply to tablets held upright.
+- A change of email still waiting for confirmation can be cancelled on the account page, and a new password cancels it too.
+- Arena games can't be aborted, as on lichess: resigning before the first move is a loss, and whoever doesn't make their first move within a minute is paused until they come back, even with the page open.
+- An account whose email is not confirmed within 7 days is deleted, which frees its username and address, and only confirmed ones count among the site's players.
+- After too many tries, the message says how long to wait.
+- Asking for the confirmation email again no longer ends the link sent before: whichever arrives works.
+- The draft explorer counts a game as soon as it ends, instead of every 10 minutes.
+- A tie in a season's standings that Arenas played and best result do not settle goes to who reached the points first, instead of the name.
+- The Arena's top 10% trophy starts at 31 players. With fewer, the top 10% was already the podium.
+- A scheduled game loses its opponent when one blocks the other, and is called off without a no-show when the site was down at its time. Someone who signs up in the last 10 minutes no longer costs a no-show to a creator who is not there.
+- An Arena or a Swiss the site was down for is canceled instead of starting late.
+- When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
+- The site opens faster: the first visit downloads about 30% less code, and each page's own part when you go to it.
+- In a study and on the analysis board, the moves of the list can be reached and opened with the keyboard. In a study, Shift with the up or down arrow goes to another variation.
+
+### Fixed
+
+- On a computer, when the cards on the left were longer than the board, the players and their hands were pushed down with them, sometimes below the board. They stay centered on the board.
+- On phones, the line of moves of a long game opened on the first moves. It opens on the last one.
+- The analysis board had empty gaps around the hands, on computers and tablets, and showed only a few moves. The moves take all the room beside the board.
+- On tablets held on their side and small windows, a study's buttons were far below the board. They are right under it.
+- On a device whose clock was ahead, the Puzzle Streak and Puzzle Storm records of the account disappeared after a run, and the run was not saved. A run that could not be sent also no longer goes to someone else's account on a shared browser, nor is it saved twice.
+- Opening a finished game and saving a long study are faster.
+- When the site opened while the server was restarting or the connection failed, it stayed signed out until reloaded. It now signs you back in on its own, and a Streak or Storm run finished meanwhile goes to your account.
+- An open seek, or a challenge sent from a profile, is withdrawn when a tournament, a scheduled game or a rematch starts for its player, so nobody ends up in two games at once.
+- A rematch offer ends when its player leaves the game, and a rematch no longer takes over a page that shows something else.
+- In Puzzle Racer, a move lost with the connection, or pressing Skip twice, could freeze the score until the end of the race. The page goes back to where the race really is, also after a reload in the middle of a puzzle.
+- What does not load now says so, with a button to try again, and is asked for again when the connection returns. Before, some pages stayed empty, showed as if there was nothing, or never finished loading.
+- Going quickly from one player, tournament, game or search to another could show the previous one. Enter in the player search could also open someone other than the name typed.
+- In a study, a change that could not be saved is kept and sent when the connection returns, even after opening another chapter, and the reason shows when it is refused.
+- The countdowns, the puzzle of the day and the holidays follow the server's clock, so they are right on a device whose date or time is wrong.
+- Searching studies by title finds them whatever the case and the accents, and searching games by number of moves is much faster.
+- Bookmarking a game past the 200 the list shows says so, instead of keeping it out of sight. Remove one to add another.
+- A puzzle left open while the site was updated keeps its first try, and an update no longer changes the puzzle of the day halfway through it.
+- With hundreds of puzzles solved without an account, already solved ones could come up again.
+- Repeating a lesson or a practice position without doing better no longer shows as new progress in your activity.
+- A study or an import too large to be saved says so, instead of looking like a lost connection.
+- An error in one part of a page no longer leaves the whole site blank: a message offers to reload or go to the home page.
+- When accepting or canceling a challenge, signing out, downloading your data or changing the language fails, the page says so. The preferences also say when the browser does not keep them.
+- Losses to a player without an account, or to one who deleted theirs, were missing from a profile's counts and records and from the searches for losses.
+- A bookmarked game of other players showed as won or lost by you. It names both players and who won, and one still being played says so.
+- With several premoves on, or while building a blind draft, the piece you had picked could be let go on its own. It stays picked.
+- On touch screens, dragging a piece from the hand could scroll the page and leave the piece stuck on the screen, and a second finger could take over the drag.
+- After an Arena or a Swiss tournament ended, the button to see the next one did nothing on that same page.
+- In the draft explorer, a second click before the page answered could take a move of the position before.
+- A preference changed in one tab applies to the others, instead of being undone by the next choice made there.
+- Inside Discord, signing in with your password, or an update of the site, could cut you off from the rooms of the call. The page connects again on its own, and says when the rooms could not be updated.
+- A blind draft that nobody confirms ends after 7 days, instead of staying among your games for ever.
+- The copy of your data now has the Arenas and Swiss tournaments you joined, how each Puzzle Racer race went and the chats you muted.
+- An email the mail service could not take at that moment is sent again on its own.
+- When creating an account, some correct email addresses were taken for typing mistakes, and some mistakes were not noticed.
+- Saving the profile with something wrong in another tab did nothing. It now opens that tab, at the field to fix. The profile also no longer opens for editing with an empty emblem and title when they could not be loaded.
+- After changing the password, the list of devices showed the ones just signed out.
+- Changing two privacy choices in a row could leave the page showing something other than what was saved.
+- Leaving the page while two-step verification was being turned on, or signing out during the tour of the site, could leave the page in the wrong state.
+- When Discord does not answer, the roles and the posts of an account unlinked or deleted are removed as soon as it does, and checking the link says so. A game Discord refused to post can be posted again.
+- Reloading the page, or losing the connection for a moment, no longer withdraws a challenge sent from a profile.
+- After a restart of the site, the clock of a game goes on from where it was, instead of giving back the time of the current move.
+- When a weekly Arena does not start, the message on Discord says how many players that Arena needed.
+- When your opponent moved while you were dragging a piece, the piece went back and the move had to be made again. It stays under your finger and can be played.
+- On a phone, the menu that asks whether to capture or stack was cut off at the edges of the board. It also answers to Enter and Space, and the pieces no longer slide when the system asks for less motion.
+- In a lesson, a move that leaves the goal out of reach says so and asks you to restart. Before, the exercise went on with no way to finish it.
+- The computer at levels 4 and 5 weighs every piece of a tower it can capture, not only the one on top, and answers at once when it has a single move. In a draft where done comes with the last placement, it builds its army instead of ending the draft at random.
+- A game record that starts in the middle of a draft can be imported back, and a position right after the draft with a Marshal attacked is accepted in studies, the board editor and the game against the computer.
+- With more than one game open, an error in one no longer takes back a move or shows a message in another.
+- On a slow connection, the site opens after a few seconds instead of waiting for the server to say who is signed in. After a restart of the server, the pages reconnect at different moments, so it answers sooner.
+- A click on a notification opens its game even when the page already open does not answer, and a link to a part of a page goes there also when the page takes a moment to load.
+- Two quick clicks on a quick game no longer ask for two.
+- When creating a game, choices left by a visit to Discord that you gave up on no longer come back later.
+- The note of a bookmark goes away with it, and the page says when the bookmark could not be loaded.
+- Importing a text too large to be a game, or a file that cannot be read, says so.
+- Alt with the left arrow goes back in the browser without also moving through the game, and the arrows no longer move the game while you scroll the chat or have a dialog open.
+- Going through the moves of a long game is lighter.
+- Against the computer, a game left for later remembers the time really left on your clock, and a move can no longer be taken back after it ran out.
+- When the computer cannot answer in a practice position, the page says so, with a button to try again. In a mate lesson, a move that could not be checked is taken back without costing a star.
+- When the puzzles cannot be loaded, Puzzle Streak, Storm and Racer also say so, with a button to try again.
+- The seconds won or lost with the last move no longer stay on the page after a Puzzle Storm run ends.
+- The board editor shows every piece in the hands of a position, also those its mode does not have, so they can be taken out.
+- In the screen reader mode, a wrong try is read every time, a resignation waiting to be confirmed is dropped when a move is played, the numbered moves no longer apply to another position, and typing is faster.
+- The tour of the site waits for a page that takes long to load, instead of skipping steps or closing without a word, says when it could not start, and follows a button that moves. With the keyboard, Tab stays in it, and closing it takes you back to where you were.
+- A dialog no longer closes when you select its text and let go outside it, and the page behind it no longer scrolls.
+- The time left in correspondence games, in the bell and on the home page, goes down by itself instead of staying as it was when the page opened.
+- The home page no longer moves when your games in progress arrive, nor any page when the holiday decorations do.
+- The holiday events no longer show as paused for a moment while the site opens.
+- With a screen reader, the player search in the header says which name the arrows are on, and the header says when the site is reconnecting.
+- Turning off the usage statistics in one tab turns them off in the others too.
+- In the search for games, a rating or a number of moves written with decimals no longer makes the search fail.
+- The list of players comes back on its own after an update of it fails.
+- The links of the preferences' index take the keyboard to the section too, and respect the choice for less motion.
+- The warnings about the colors of a custom board compare them with the pieces you chose, not always with the ivory ones.
+- On the profile of someone with more than 2,000 rated games in a mode, the number of rated games stopped at 2,000.
+
 ## [0.30.1] - 2026-12-29
 
 ### Added
@@ -1046,7 +1145,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.30.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/beater-studios/ligungi/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/beater-studios/ligungi/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/beater-studios/ligungi/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/beater-studios/ligungi/compare/v0.28.0...v0.29.0

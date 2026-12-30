@@ -127,7 +127,10 @@ export interface PuzzleAttemptResult {
   readonly change: number;
   /** False when the puzzle had been tried before: only the first try counts. */
   readonly counted: boolean;
-  /** False when the puzzle was solved faster than anyone could, or was never opened: it is kept as solved, without rating. */
+  /**
+   * False when the puzzle was solved faster than anyone could, or was never opened: no rating changes, and a win keeps it
+   * as solved.
+   */
   readonly timed: boolean;
   /**
    * The place the player would take on the puzzle ranking, when they have not said yet whether they want to be on it and
@@ -221,11 +224,14 @@ export interface PuzzleRun {
 /** Runs saved in one request (runs played without an account, sent when signing in). */
 export const PUZZLE_RUN_BATCH = 100;
 
+/** How far ahead of the server's a device's clock may be before the time of its runs is not believed. */
+const RUN_CLOCK_SLACK_MS = 60_000;
+
 /**
  * Validates the runs a player sends, at most `PUZZLE_RUN_BATCH`: a kind, a score up to `maxScore` (the puzzles there are)
- * and a time up to `latest` (ms).
+ * and a time. One in the future comes from a device whose clock is wrong: it counts as finished `now`.
  */
-export const parsePuzzleRuns = (input: unknown, maxScore: number, latest: number): PuzzleRun[] | 'invalidPuzzleRun' => {
+export const parsePuzzleRuns = (input: unknown, maxScore: number, now: number): PuzzleRun[] | 'invalidPuzzleRun' => {
   if (!Array.isArray(input) || input.length > PUZZLE_RUN_BATCH) return 'invalidPuzzleRun';
   const runs: PuzzleRun[] = [];
   for (const run of input as unknown[]) {
@@ -233,8 +239,8 @@ export const parsePuzzleRuns = (input: unknown, maxScore: number, latest: number
     const { kind, score, at } = run as Record<string, unknown>;
     const known = PUZZLE_RUN_KINDS.find((value) => value === kind);
     if (!known || typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score > maxScore) return 'invalidPuzzleRun';
-    if (typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at > latest) return 'invalidPuzzleRun';
-    runs.push({ kind: known, score, at });
+    if (typeof at !== 'number' || !Number.isInteger(at) || at < 0) return 'invalidPuzzleRun';
+    runs.push({ kind: known, score, at: at > now + RUN_CLOCK_SLACK_MS ? now : at });
   }
   return runs;
 };

@@ -145,6 +145,27 @@ describe('notifications with the site closed', () => {
     await vi.waitFor(() => expect(state.dropped).toHaveLength(2));
   });
 
+  it('stay on while the server has not said who is signed in, and are checked once it does', async () => {
+    const { state } = browser({ permission: 'granted' });
+    const { enablePush, watchPush, syncPush, pushState, session } = await load(ALICE);
+    await enablePush();
+    session.set({ loaded: true, user: null, moderator: false, unknown: true });
+    watchPush();
+    await syncPush();
+    expect(state.dropped).toEqual([]);
+    expect(localStorage.getItem('ligungi.push.owner')).toBe(ALICE.id);
+
+    session.set({ loaded: true, user: ALICE, moderator: false });
+    await syncPush();
+    expect(state.dropped).toEqual([]);
+    expect(pushState.get()).toBe('on');
+
+    // Signed out after all.
+    session.set({ loaded: true, user: null, moderator: false, unknown: true });
+    session.set({ loaded: true, user: null, moderator: false });
+    await vi.waitFor(() => expect(state.dropped).toEqual(['https://push.example/one']));
+  });
+
   it('drop a subscription made with an older key of the server', async () => {
     const { state, subscribe } = browser({ permission: 'granted' });
     subscribe(new Uint8Array([9, 9]).buffer);

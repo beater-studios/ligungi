@@ -5,7 +5,9 @@ import { opposite } from '@ligungi/engine';
 import { SCHEDULE, type ScheduledGameView, type ScheduledPlayer } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaTime, countdown, timeZone, useNow } from '../arena/arena.ts';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
@@ -48,26 +50,22 @@ export const ScheduledPage = ({ id }: { id: string }) => {
   const t = useT();
   const s = t.scheduled;
   const { user } = useStore(session);
-  const [game, setGame] = useState<ScheduledGameView | null>(null);
+  const { data: game, error: failed, reload, set } = useLoad(`${id} ${user?.id}`, () => api.get<ScheduledGameView>(`/api/scheduled/${id}`));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const live = game !== null && (game.status === 'open' || game.status === 'full');
   const now = useNow(live);
 
   useEffect(() => {
-    api
-      .get<ScheduledGameView>(`/api/scheduled/${id}`)
-      .then(setGame)
-      .catch((err: Error) => setError(err.message));
     const unsubscribe = socket.subscribe(`scheduled:${id}`);
     const off = socket.on((message) => {
-      if (message.t === 'scheduledGame' && message.game.id === id) setGame(message.game);
+      if (message.t === 'scheduledGame' && message.game.id === id) set(() => message.game);
     });
     return () => {
       unsubscribe();
       off();
     };
-  }, [id, user?.id]);
+  }, [id, set]);
 
   // The server sends both players to the game; this covers a page that missed that message.
   useEffect(() => {
@@ -79,7 +77,7 @@ export const ScheduledPage = ({ id }: { id: string }) => {
       <main class="ligungi-page ligungi-challenge-page">
         <section class="ligungi-card ligungi-challenge__card">
           <h1>{s.title}</h1>
-          {error && <p class="error">{error}</p>}
+          {failed && <LoadError error={failed} onRetry={reload} />}
         </section>
       </main>
     );
@@ -88,7 +86,8 @@ export const ScheduledPage = ({ id }: { id: string }) => {
     setBusy(true);
     setError(null);
     try {
-      setGame(await api.post<ScheduledGameView>(`/api/scheduled/${id}/${action}`));
+      const next = await api.post<ScheduledGameView>(`/api/scheduled/${id}/${action}`);
+      set(() => next);
     } catch (err) {
       setError((err as Error).message);
     } finally {

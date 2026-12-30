@@ -85,6 +85,9 @@ export interface LobbyView {
 
 const COLOR_CHOICES: readonly string[] = ['white', 'black', 'random'];
 
+/** Only a number as such: nothing is converted into one. */
+const numberIn = (value: unknown): number => (typeof value === 'number' ? value : NaN);
+
 /** Validates user input for a new game. Returns an error code when invalid. */
 export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   if (typeof input !== 'object' || input === null) return 'invalidSettings';
@@ -94,13 +97,13 @@ export const parseSettings = (input: unknown): GameSettings | ErrorCode => {
   if (!COLOR_CHOICES.includes(value.color as string)) return 'invalidColor';
   let timeControl: TimeControl | null = null;
   if (value.timeControl !== null) {
-    const tc = value.timeControl as Record<string, unknown> | undefined;
-    const initial = Number(tc?.initial);
-    const increment = Number(tc?.increment);
-    const byoyomi = tc?.byoyomi === undefined ? 0 : Number(tc.byoyomi);
+    const tc = typeof value.timeControl === 'object' ? (value.timeControl as Record<string, unknown>) : {};
+    const initial = numberIn(tc.initial);
+    const increment = numberIn(tc.increment);
+    const byoyomi = tc.byoyomi === undefined ? 0 : numberIn(tc.byoyomi);
     if (byoyomi !== 0) {
       // Byo-yomi: the main time may be zero, there is no increment, and the periods are counted.
-      const periods = Number(tc?.periods);
+      const periods = numberIn(tc.periods);
       if (!BYOYOMI_SECONDS.includes(byoyomi) || !Number.isInteger(periods) || periods < 1 || periods > BYOYOMI_PERIODS_MAX || increment !== 0) {
         return 'invalidByoyomi';
       }

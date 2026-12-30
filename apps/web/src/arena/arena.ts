@@ -3,9 +3,9 @@
 
 import { arenaPrizes, holidayArena, type ArenaList, type ArenaView, type TrophyView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
-import { api } from '../core/api.ts';
-import { socket } from '../core/socket.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { formatClock, formatDate, type Messages } from '../i18n/index.ts';
+import { useTournament } from './useTournament.ts';
 
 /** A start time in the reader's language and time zone: "Saturday, 5 Dec, 15:00". */
 export const arenaTime = (t: Messages, ms: number): string =>
@@ -75,65 +75,20 @@ export const prizeKey = (players: number): 'champion' | 'podium' | 'top' => {
 export const trophyTitle = (t: Messages, trophy: Pick<TrophyView, 'kind' | 'place' | 'players' | 'at'>): string =>
   `${t.arena.trophies[trophy.kind]} · ${t.arena.place(trophy.place, trophy.players)} · ${t.arena.trophyContext(formatDate(t, trophy.at))}`;
 
-/** A clock that moves every second while `on`, for the countdowns. */
-export const useNow = (on = true): number => {
-  const [now, setNow] = useState(Date.now());
+/** The server's clock, moving while `on`: every second for the countdowns, or every `ms` for what changes slowly. */
+export const useNow = (on = true, ms = 1000): number => {
+  const [now, setNow] = useState(serverNow);
   useEffect(() => {
     if (!on) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const update = () => setNow(serverNow());
+    // Turned on again after a while off, it does not wait for the first tick to be right.
+    setNow((shown) => (serverNow() - shown >= ms ? serverNow() : shown));
+    const timer = setInterval(update, ms);
     return () => clearInterval(timer);
-  }, [on]);
+  }, [on, ms]);
   return now;
 };
 
-/**
- * An Arena followed live: `id` names one, or, without it, the one running or the next. Also returns the latest finished
- * ones when following the current Arena.
- */
-export const useArena = (id: string | null) => {
-  const [view, setView] = useState<ArenaView | null>(null);
-  const [recent, setRecent] = useState<ArenaList['recent']>([]);
-  const [missing, setMissing] = useState(false);
-  const [current, setCurrent] = useState<string | null>(id);
-
-  useEffect(() => {
-    let live = true;
-    setView(null);
-    setMissing(false);
-    if (id) {
-      setCurrent(id);
-      api
-        .get<ArenaView>(`/api/arena/${id}`)
-        .then((arena) => live && setView(arena))
-        .catch(() => live && setMissing(true));
-    } else {
-      api
-        .get<ArenaList>('/api/arena')
-        .then((list) => {
-          if (!live) return;
-          setRecent(list.recent);
-          setView(list.current);
-          setCurrent(list.current?.id ?? null);
-          if (!list.current) setMissing(true);
-        })
-        .catch(() => live && setMissing(true));
-    }
-    return () => {
-      live = false;
-    };
-  }, [id]);
-
-  useEffect(() => {
-    if (!current) return;
-    const unsubscribe = socket.subscribe(`arena:${current}`);
-    const off = socket.on((message) => {
-      if (message.t === 'arena' && message.arena.id === current) setView(message.arena);
-    });
-    return () => {
-      unsubscribe();
-      off();
-    };
-  }, [current]);
-
-  return { view, setView, recent, missing };
-};
+/** An Arena followed live: `id` names one, or, without it, the one running or the next, with the latest finished ones. */
+export const useArena = (id: string | null) =>
+  useTournament<ArenaView, ArenaList['recent'][number]>('arena', id, (message) => (message.t === 'arena' ? message.arena : null));

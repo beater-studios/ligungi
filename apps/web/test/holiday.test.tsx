@@ -7,7 +7,9 @@ import { GIFT_GOALS, HOLIDAY_GIFTS, HOLIDAYS, puzzleOpensAt, type GameView, type
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALICE, BOB, gameView } from './support/fixtures.ts';
+import { unreachable } from './support/server.ts';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from './support/site.tsx';
+import { session } from '../src/core/session.ts';
 import { socket } from '../src/core/socket.ts';
 import { holiday, holidayOn, offeredBoards, startHolidays, type Holiday } from '../src/holiday/holiday.ts';
 import { CHEER_MS } from '../src/holiday/Cheer.tsx';
@@ -216,6 +218,17 @@ describe('what there is to earn in the holidays', () => {
     await openSite('/holidays');
     expect(find('#holiday-gifts a').getAttribute('href')).toBe('/login');
     expect(document.querySelector('.ligungi-gifts__progress')).toBeNull();
+  });
+
+  it("does not show an account's gifts to the next one, though their own do not load", async () => {
+    server.get('/api/holidays', VIEW);
+    await celebrate('christmas');
+    await openSite('/holidays', { account: ALICE });
+    expect(find('#holiday-gifts').textContent).toContain('1 of 8 open');
+    server.get('/api/holidays', unreachable);
+    act(() => session.set({ loaded: true, user: BOB, moderator: false }));
+    await settle();
+    expect(find('.ligungi-page, main').textContent).not.toContain('1 of 8 open');
   });
 
   it('opens a door of the calendar each day, and leads from the puzzle back to it', async () => {

@@ -3,7 +3,8 @@
 
 import { moveToString, opposite, type AfterDraft, type Color, type Mode } from '@ligungi/engine';
 import { BOOKMARKS_MAX, type BookmarkedGame, type BookmarkView, type GameSummary, type TimeControl } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { attempt } from './attempt.ts';
+import { transaction, type Db } from './db.ts';
 import { updateRating, PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
 import { GameRoom, UNTIMED_LIVE_MS, type RoomInit, type Seat } from './room.ts';
@@ -45,6 +46,8 @@ export interface GamesOptions {
   readonly abandonAfterMs?: number;
   /** Pushes the new state of a room to its subscribers. */
   readonly broadcast: (room: GameRoom) => void;
+  /** The same when only who is there changed, which nobody away from the game's page is told. */
+  readonly presenceChanged?: (room: GameRoom) => void;
   /** A player changed their queue of moves, which only their own pages show. */
   readonly queueChanged?: (room: GameRoom, color: Color) => void;
   /** Called after players' ratings change: a rated game ended or one was voided. */
@@ -55,6 +58,9 @@ export interface GamesOptions {
 
 /** Finished games kept in memory after being loaded, for quick access (views, rematch offers). */
 const FINISHED_CACHE = 500;
+
+/** How long until a game that could not be saved is tried again. */
+const SAVE_RETRY_MS = 5_000;
 
 /** The stored queues of moves; anything unreadable counts as no queue, so a bad row never blocks loading a game. */
 const draftQueueFrom = (text: string | null): Record<Color, readonly string[]> | null => {
@@ -73,6 +79,15 @@ export class Games {
   readonly #users: Users;
   readonly #options: GamesOptions;
   readonly #rooms = new Map<string, GameRoom>();
+  /** Games whose failure to load was already logged. */
+  readonly #unreadable = new Set<string>();
+  /** Games whose last change is not in the database yet, because saving it failed. */
+  readonly #unsaved = new Set<GameRoom>();
+  /** Games that ended and whose end (the ratings, the fair play signals and the game) is not in the database yet. */
+  readonly #unsettled = new Set<GameRoom>();
+  /** The games created by the `together` running now. */
+  #created: GameRoom[] | null = null;
+  #saveTimer: ReturnType<typeof setTimeout> | null = null;
   /** The finished games as stored, for the lists, search and statistics. */
   readonly history: GameHistory;
   /** The fair play signals of rated live games, for the moderators. */
@@ -85,7 +100,10 @@ export class Games {
     this.history = new GameHistory(db, (id) => this.#rooms.get(id));
     this.signals = new GameSignals(db, options.now);
     const rows = db.prepare("select * from games where status = 'started'").all() as unknown as GameRow[];
-    for (const row of rows) this.#rooms.set(row.id, this.#roomFrom(row));
+    for (const row of rows) {
+      const room = this.#load(row);
+      if (room) this.#rooms.set(row.id, room);
+    }
     this.#countBoardMoves();
   }
 
@@ -108,7 +126,32 @@ export class Games {
     }
   }
 
+  /**
+   * Runs `work`, which creates games and stores what goes with them, in one transaction (`transaction`): if it throws,
+   * nothing of it stays, the games included.
+   */
+  together<T>(work: () => T): T {
+    if (this.#created) return work();
+    const created: GameRoom[] = [];
+    this.#created = created;
+    try {
+      return transaction(this.#db, work);
+    } catch (error) {
+      for (const room of created) {
+        room.dispose();
+        this.#rooms.delete(room.id);
+      }
+      throw error;
+    } finally {
+      this.#created = null;
+    }
+  }
+
   create(game: NewGame): GameRoom {
+    return this.together(() => this.#create(game));
+  }
+
+  #create(game: NewGame): GameRoom {
     const seat = (color: Color): Seat => {
       const player = game.players[color];
       const rating = player.userId ? this.#users.rating(player.userId, game.mode) : null;
@@ -142,6 +185,7 @@ export class Games {
       },
       this.#hooks(),
     );
+    this.#created?.push(room);
     this.#remember(room);
     this.#persist(room);
     return room;
@@ -161,8 +205,8 @@ export class Games {
     }
     const row = this.#db.prepare('select * from games where id = ?').get(id) as GameRow | undefined;
     if (!row) return undefined;
-    const room = this.#roomFrom(row);
-    this.#remember(room);
+    const room = this.#load(row);
+    if (room) this.#remember(room);
     return room;
   }
 
@@ -171,12 +215,20 @@ export class Games {
     return this.#rooms.size;
   }
 
+  /** Those of `ids` the player has a seat in, without loading any. */
+  seatedIn(userId: string, ids: readonly string[]): string[] {
+    const seated = this.#db.prepare('select 1 from games where id = ?1 and (white_user = ?2 or black_user = ?2)');
+    return ids.filter((id) => seated.get(id, userId) !== undefined);
+  }
+
   hasOngoing(userId: string): boolean {
     return this.ongoing().some((room) => Object.values(room.seats).some((seat) => seat.userId === userId));
   }
 
   /** Detaches a deleted account from its finished games: they stay in the history under an anonymous name. */
   anonymizeUser(userId: string, anonymousName: string): void {
+    // What is still to be saved goes in with the account it belongs to, not after it is gone.
+    for (const room of [...this.#unsaved]) this.#keep(room);
     // The fair play signals are the player's own and go with the account (`Users.delete`); the opponent's stay.
     for (const color of ['white', 'black'] as const) {
       this.#db.prepare(`update games set ${color}_user = null, ${color}_name = ? where ${color}_user = ?`).run(anonymousName, userId);
@@ -217,13 +269,15 @@ export class Games {
     const room = this.get(id);
     if (!room) return 'gameNotFound';
     if (room.status !== 'ended' || !room.rated || room.voided) return 'gameNotVoidable';
-    for (const seat of Object.values(room.seats)) {
-      if (!seat.userId || seat.ratingDiff === null) continue;
-      const current = this.#users.rating(seat.userId, room.mode);
-      this.#users.saveRating(seat.userId, room.mode, { ...current, rating: current.rating - seat.ratingDiff });
-    }
+    transaction(this.#db, () => {
+      for (const seat of Object.values(room.seats)) {
+        if (!seat.userId || seat.ratingDiff === null) continue;
+        const current = this.#users.rating(seat.userId, room.mode);
+        this.#users.saveRating(seat.userId, room.mode, { ...current, rating: current.rating - seat.ratingDiff });
+      }
+      this.#db.prepare('update games set voided = 1 where id = ?').run(id);
+    });
     room.voided = true;
-    this.#db.prepare('update games set voided = 1 where id = ?').run(id);
     this.#options.ratingsChanged?.(Object.values(room.seats).flatMap((seat) => (seat.userId ? [seat.userId] : [])));
     return room;
   }
@@ -236,6 +290,7 @@ export class Games {
   /** A guest's games still being played become the new account's, as they sign up. */
   claimSeats(sessionId: string, user: { readonly id: string; readonly name: string }): void {
     for (const room of this.#rooms.values()) {
+      if (!room.claimableSeat(sessionId)) continue;
       const rating = this.#users.rating(user.id, room.mode);
       room.claimSeat(sessionId, user, { rating: rating.rating, provisional: rating.deviation > PROVISIONAL_DEVIATION });
     }
@@ -286,6 +341,12 @@ export class Games {
       .map((room) => room.summary());
   }
 
+  /** The game a player has on the board now, a correspondence one aside; the latest when there are several. */
+  liveGameOf(userId: string): string | null {
+    const rooms = this.ongoing().filter((room) => room.daysPerMove === null && room.colorOf('', userId) !== null);
+    return rooms.sort((a, b) => b.createdAt - a.createdAt)[0]?.id ?? null;
+  }
+
   exists(id: string): boolean {
     return this.#rooms.has(id) || Boolean(this.#db.prepare('select 1 from games where id = ?').get(id));
   }
@@ -296,8 +357,15 @@ export class Games {
   }
 
   /** Bookmarks a game for a player, or changes the note of one already bookmarked. */
-  saveBookmark(userId: string, gameId: string, note: string): BookmarkView {
+  saveBookmark(userId: string, gameId: string, note: string): BookmarkView | 'tooManyBookmarks' {
     const now = this.#options.now();
+    // The list shows no more than these: one past them would be saved where nobody finds it.
+    const { others } = this.#db
+      .prepare(
+        'select count(*) as others from game_bookmarks where user_id = ?1 and not exists (select 1 from game_bookmarks where user_id = ?1 and game_id = ?2)',
+      )
+      .get(userId, gameId) as { others: number };
+    if (others >= BOOKMARKS_MAX) return 'tooManyBookmarks';
     this.#db
       .prepare(
         `insert into game_bookmarks (user_id, game_id, note, created_at, updated_at) values (?, ?, ?, ?, ?)
@@ -328,12 +396,16 @@ export class Games {
     }));
   }
 
-  /** Stops timers and forgets finished rooms. */
+  /** Stops timers, saves what is still only in memory and forgets the rooms. */
   close(): void {
+    if (this.#saveTimer) clearTimeout(this.#saveTimer);
+    for (const room of this.#unsaved) attempt(`saving game ${room.id}`, () => this.#store(room));
     for (const room of this.#rooms.values()) {
       room.dispose();
-      // What the pages reported since the last move would be lost otherwise.
-      this.signals.save(room);
+      // The clock as it stands: the time spent since the last move would be given back otherwise. And what the pages
+      // reported since then.
+      if (room.status === 'started' && room.clock?.running) attempt(`saving game ${room.id}`, () => this.#persist(room));
+      else this.signals.save(room);
     }
     this.#rooms.clear();
   }
@@ -352,16 +424,17 @@ export class Games {
       look: (userId: string) => this.#users.looks.look(userId),
       ...(this.#options.abandonAfterMs === undefined ? {} : { abandonAfterMs: this.#options.abandonAfterMs }),
       onChange: (room: GameRoom) => {
-        this.#persist(room);
+        this.#keep(room);
         this.#options.broadcast(room);
       },
+      onPresence: (room: GameRoom) => (this.#options.presenceChanged ?? this.#options.broadcast)(room),
       onQueue: (room: GameRoom, color: Color) => {
-        this.#persist(room);
+        this.#keep(room);
         this.#options.queueChanged?.(room, color);
       },
+      // Saved by `onChange`, which follows it: the ratings are only changed together with the end of the game.
       onEnd: (room: GameRoom) => {
-        this.#rate(room);
-        this.signals.finish(room);
+        this.#unsettled.add(room);
       },
       onRematch: (room: GameRoom) => this.#rematch(room).id,
       onFinish: (room: GameRoom) => {
@@ -399,7 +472,45 @@ export class Games {
       this.#users.saveRating(seat.userId!, room.mode, { ...updated, games: before[color].games + 1 }, true);
       seat.ratingDiff = Math.round(updated.rating) - Math.round(before[color].rating);
     }
-    this.#options.ratingsChanged?.([white.userId, black.userId]);
+  }
+
+  /**
+   * Saves how the game ended in one transaction: a restart in the middle would bring the game back unfinished with its
+   * players already rated, and end it again.
+   */
+  #settle(room: GameRoom): void {
+    try {
+      transaction(this.#db, () => {
+        this.#rate(room);
+        this.#persist(room);
+        attempt(`fair play signals of game ${room.id}`, () => this.signals.finish(room));
+      });
+    } catch (error) {
+      for (const seat of Object.values(room.seats)) seat.ratingDiff = null;
+      throw error;
+    }
+    this.#unsettled.delete(room);
+    const rated = Object.values(room.seats).flatMap((seat) => (seat.ratingDiff !== null && seat.userId ? [seat.userId] : []));
+    if (rated.length) attempt(`telling the ratings of game ${room.id}`, () => this.#options.ratingsChanged?.(rated));
+  }
+
+  #store(room: GameRoom): void {
+    if (this.#unsettled.has(room)) this.#settle(room);
+    else this.#persist(room);
+  }
+
+  /**
+   * The room of a stored game, or `undefined` when its moves cannot be replayed: it counts as not found, and stays in
+   * the database as it is, for a corrected server to load it again.
+   */
+  #load(row: GameRow): GameRoom | undefined {
+    try {
+      return this.#roomFrom(row);
+    } catch (error) {
+      if (!this.#unreadable.has(row.id)) console.error(`could not load game ${row.id}`, error);
+      this.#unreadable.add(row.id);
+      return undefined;
+    }
   }
 
   #roomFrom(row: GameRow): GameRoom {
@@ -434,6 +545,26 @@ export class Games {
       lastMoveAt: row.last_move_at ?? row.updated_at,
     };
     return new GameRoom(init, this.#hooks());
+  }
+
+  /**
+   * Saves a change already played. If that fails the game goes on for both players and is saved a little later: its end
+   * in particular has no later change to be saved with, and a restart would bring the game back unfinished.
+   */
+  #keep(room: GameRoom): void {
+    const unsettled = this.#unsettled.has(room);
+    if (attempt(`saving game ${room.id}`, () => this.#store(room))) {
+      // Its players saw it end without the change to their ratings.
+      if (this.#unsaved.delete(room) && unsettled) this.#options.broadcast(room);
+      return;
+    }
+    this.#unsaved.add(room);
+    if (this.#saveTimer) return;
+    this.#saveTimer = setTimeout(() => {
+      this.#saveTimer = null;
+      for (const unsaved of [...this.#unsaved]) this.#keep(unsaved);
+    }, SAVE_RETRY_MS);
+    this.#saveTimer.unref();
   }
 
   #persist(room: GameRoom): void {

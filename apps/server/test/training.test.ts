@@ -1,9 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { applyMove, initialPosition, parseMove, toFen } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import {
+  ACTIVITY_MAX,
+  type ActivityView,
   type DailyPuzzle,
   type DailyPuzzleDays,
   type ExplorerView,
@@ -13,14 +18,16 @@ import {
   type PuzzleRunsView,
   type PuzzleView,
 } from '@ligungi/protocol';
-import { puzzleInfo } from '@ligungi/content';
+import { LESSON_EXERCISES, PRACTICE_POSITIONS, puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import { KEEP_PAST_DAILY_DAYS, PAST_DAILY_PUZZLES } from '../src/daily-history.ts';
+import { openDatabase } from '../src/db.ts';
 import { PuzzleStore } from '../src/puzzles.ts';
-import { signup, solutionOf, solvePuzzle, useServer, type TestServer } from './helpers.ts';
+import { openPuzzle, signup, solutionOf, solvePuzzle, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 let server: TestServer | undefined;
+const HOUR_MS = 60 * 60_000;
 
 describe('puzzles', () => {
   it('rates the first try of each puzzle, picks the next one and the daily one, and keeps a dashboard', async () => {
@@ -44,6 +51,7 @@ describe('puzzles', () => {
       counted: false,
       change: 0,
     });
+    await openPuzzle(a, second!);
     const lost = (await a.request<PuzzleAttemptResult>('POST', `/api/puzzles/${second!.id}/attempt`, { win: false })).data;
     expect(lost.change).toBeLessThan(0);
     expect((await a.request<PuzzleView>('GET', `/api/puzzles/${first!.id}`)).data).toMatchObject({ plays: 1, attempt: { win: true } });
@@ -114,8 +122,10 @@ describe('lessons', () => {
 
 describe('draft explorer', () => {
   it('counts the drafts of finished games by position, with results, filters and the games it leaves out', async () => {
-    server = await startServer();
-    const insert = server.app.db.prepare(
+    const dir = mkdtempSync(join(tmpdir(), 'ligungi-explorer-'));
+    const databasePath = join(dir, 'test.db');
+    const db = openDatabase(databasePath);
+    const insert = db.prepare(
       `insert into games (id, mode, rated, first_player, white_session, white_name, black_session, black_name, moves, status, winner, reason,
          white_rating, black_rating, voided, free_draft, created_at, updated_at)
        values (?, 'advanced', ?, ?, 'w', 'White', 'b', 'Black', ?, 'ended', ?, 'resign', ?, ?, ?, ?, 0, 0)`,
@@ -126,6 +136,8 @@ describe('draft explorer', () => {
     insert.run('voided', 1, 'white', 'M*e1 M*e9 P*d1 done', 'white', 1300, 1300, 1, 0);
     insert.run('free', 0, 'white', 'M*e1 M*e9 P*d1 done', 'white', null, null, 0, 1);
     insert.run('blackFirst', 1, 'black', 'M*e9 M*e1 P*d9 done', 'black', 1300, 1300, 0, 0);
+    db.close();
+    server = await startServer({ databasePath });
     const a = client();
 
     const start = (await a.request<ExplorerView>('GET', '/api/explorer?mode=advanced')).data;
@@ -150,6 +162,7 @@ describe('draft explorer', () => {
     expect((await a.request('GET', '/api/explorer?mode=advanced&band=nope')).data).toMatchObject({ code: 'invalidExplorerQuery' });
     const playFen = toFen(initialPosition('intro'));
     expect((await a.request('GET', `/api/explorer?mode=advanced&fen=${encodeURIComponent(playFen)}`)).data).toMatchObject({ code: 'invalidExplorerQuery' });
+    rmSync(dir, { recursive: true, force: true });
   });
 });
 
@@ -171,16 +184,17 @@ describe('puzzle runs', () => {
   });
 
   it('keeps the runs of an account: the recent ones and the best of each kind', async () => {
-    server = await startServer();
+    const now = Date.UTC(2026, 11, 10, 12);
+    let clock = now - 60 * 86_400_000;
+    server = await startServer({ now: () => clock });
     const a = client();
-    const now = Date.now();
     expect((await a.request('POST', '/api/puzzles/runs', { runs: [{ kind: 'storm', score: 3, at: now }] })).status).toBe(401);
     await signup(a, 'Komugi');
+    clock = now;
     for (const runs of [
       [{ kind: 'racer', score: 3, at: now }],
       [{ kind: 'storm', score: -1, at: now }],
       [{ kind: 'storm', score: 2.5, at: now }],
-      [{ kind: 'storm', score: 3, at: now + 3_600_000 }],
       [{ kind: 'storm', score: PUZZLES.length + 1, at: now }],
       { kind: 'storm' },
     ]) {
@@ -205,6 +219,40 @@ describe('puzzle runs', () => {
     const exported = (await a.request<{ puzzles: { runs: unknown[]; best: unknown } }>('GET', '/api/account/export')).data.puzzles;
     expect(exported.runs).toHaveLength(3);
     expect(exported.best).toEqual({ streak: 7, storm: 31 });
+  });
+
+  it('keeps a run sent twice once, believes no clock ahead, and never lists more than the best of each quarter of an hour', async () => {
+    const now = Date.UTC(2026, 11, 10, 12);
+    let clock = now - 2 * 86_400_000;
+    server = await startServer({ now: () => clock });
+    const a = client();
+    await signup(a, 'Komugi');
+    clock = now;
+    const send = (runs: unknown[], extra: object = {}) => a.request<PuzzleRunsView>('POST', '/api/puzzles/runs', { runs, ...extra });
+    const run = { kind: 'storm', score: 12, at: now - 1000 };
+    await send([run]);
+    expect((await send([run])).data.runs).toEqual([run]);
+    // A device an hour ahead, and one whose clock is from before the account was made.
+    expect((await send([{ kind: 'streak', score: 4, at: now + 3_600_000 }])).data.runs).toContainEqual({ kind: 'streak', score: 4, at: now });
+    expect((await send([{ kind: 'streak', score: 9, at: 0 }])).data.runs).toContainEqual({ kind: 'streak', score: 9, at: now - 2 * 86_400_000 });
+    // Two that a wrong clock puts at the same moment: the best of them stays.
+    const ahead = [5, 21, 3].map((score, i) => ({ kind: 'storm', score, at: now + 7_200_000 + i }));
+    expect((await send(ahead)).data.best.storm).toBe(21);
+    // Another tab signed in as someone else: the run waits for its own account.
+    expect((await send([{ ...run, at: now - 5 }], { account: 'someone-else' })).status).toBe(401);
+
+    const day = now - 86_400_000;
+    const many = (from: number) => Array.from({ length: 100 }, (_, i) => ({ kind: 'storm', score: i % 7, at: day + from + i }));
+    clock = now + 61_000;
+    for (let i = 0; i < 7; i++) expect((await send(many(i * 100))).status).toBe(200);
+    const listed = (await a.request<PuzzleRunsView>('GET', '/api/puzzles/runs')).data.runs.filter((one) => one.at >= day && one.at < day + 3_600_000);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ kind: 'storm', score: 6 });
+    const kept = (await a.request<{ puzzles: { runs: Array<{ at: number }> } }>('GET', '/api/account/export')).data.puzzles.runs;
+    expect(kept.filter((one) => one.at >= day && one.at < day + 1000)).toHaveLength(500);
+    const answers: number[] = [];
+    for (let i = 0; i < 41; i++) answers.push((await send([run])).status);
+    expect(answers.at(-1)).toBe(429);
   });
 });
 
@@ -274,6 +322,7 @@ describe('puzzle of the day', () => {
     await signup(a, 'Gon');
     expect((await a.request<DailyPuzzle>('GET', '/api/puzzles/daily')).data.mine).toEqual({ recent: [], streak: 0, best: 0, attempt: null });
     // A wrong first try, then the solution: the try counts against the rating, the day still counts as solved.
+    await openPuzzle(a, puzzle());
     await a.request('POST', `/api/puzzles/${guest.id}/attempt`, { win: false });
     expect((await a.request('POST', '/api/puzzles/daily/solved', { id: guest.id, moves: ['nonsense'] })).data).toMatchObject({ code: 'invalidPuzzle' });
     expect(
@@ -358,5 +407,94 @@ describe('puzzle of the day', () => {
     await signup(a, 'Gon');
     for (const path of ['/api/puzzles/daily/solved', '/api/seeks', '/api/account/look'])
       expect(await a.request('POST', path, null)).toMatchObject({ status: 400, data: { code: 'invalidJson' } });
+  });
+});
+
+describe('the puzzle of a day', () => {
+  it('stays the one first drawn when the collection changes, and is drawn again only once it is gone', async () => {
+    const clock = { now: Date.parse('2027-02-01T09:00:00Z') };
+    server = await startServer({ now: () => clock.now });
+    const { db } = server.app;
+    const a = client();
+    await signup(a, 'Gon');
+    const drawn = new PuzzleStore(db, () => clock.now).daily('2027-02-01').id;
+    const other = PUZZLES.find(({ id }) => id !== drawn)!;
+    // Another version of the site drew another one this morning.
+    db.prepare('update daily_puzzles set puzzle_id = ?').run(other.id);
+    const store = new PuzzleStore(db, () => clock.now);
+    expect(store.daily('2027-02-01').id).toBe(other.id);
+    const user = (db.prepare('select id from users').get() as { id: string }).id;
+    expect(store.solveDaily(user, other.id, solutionOf(other))).toBe(true);
+    expect(store.dailySolvedDays(user)).toEqual(['2027-02-01']);
+    db.prepare("update daily_puzzles set puzzle_id = 'gone'").run();
+    expect(new PuzzleStore(db, () => clock.now).daily('2027-02-01').id).toBe(drawn);
+    // A day that is not today is told, never written down.
+    store.daily('2027-02-02');
+    expect(db.prepare('select day from daily_puzzles').all()).toEqual([{ day: '2027-02-01' }]);
+  });
+});
+
+describe('a visitor without an account', () => {
+  it('is never offered a puzzle they solved, however many they did', async () => {
+    server = await startServer();
+    const [last, ...solved] = PUZZLES.map(({ id }) => id);
+    for (let i = 0; i < 3; i++)
+      expect((await client().request<{ id: string }>('GET', `/api/puzzles/next?exclude=${solved.join(',')}`)).data).toEqual({ id: last });
+  });
+});
+
+describe('training results', () => {
+  const [exercise, position] = [LESSON_EXERCISES[0]!.id, PRACTICE_POSITIONS[0]!.id];
+
+  it('sent again without improving keep their date, so they do not come up as new', async () => {
+    const clock = { now: Date.UTC(2027, 0, 10) };
+    server = await startServer({ now: () => clock.now });
+    const a = client();
+    await signup(a, 'Zushi');
+    const save = async (stars: number, moves: number) => {
+      await a.request('POST', '/api/lessons/progress', { results: { [exercise]: stars } });
+      await a.request('POST', '/api/practice/progress', { results: { [position]: moves } });
+      const { events } = (await a.request<ActivityView>('GET', '/api/users/Zushi/activity')).data;
+      return events.filter(({ kind }) => kind !== 'joined').map(({ kind, at }) => [kind, at]);
+    };
+    const first = clock.now;
+    await save(2, 9);
+    clock.now += HOUR_MS;
+    expect(await save(2, 9)).toEqual([
+      ['lesson', first],
+      ['practice', first],
+    ]);
+    expect(await save(1, 12)).toHaveLength(2);
+    expect(await save(3, 7)).toEqual([
+      ['lesson', clock.now],
+      ['practice', clock.now],
+    ]);
+    expect((await a.request('GET', '/api/lessons/progress')).data).toEqual({ [exercise]: 3 });
+    expect((await a.request('GET', '/api/practice/progress')).data).toEqual({ [position]: 7 });
+  });
+
+  it('are limited per minute, lessons and practice together', async () => {
+    server = await startServer();
+    const a = client();
+    await signup(a, 'Zushi');
+    const codes = [];
+    for (let i = 0; i < 61; i++)
+      codes.push((await a.request<{ code?: string }>('POST', i % 2 ? '/api/practice/progress' : '/api/lessons/progress', { results: {} })).data.code);
+    expect(codes.slice(0, 60)).toEqual(Array(60).fill(undefined));
+    expect(codes[60]).toBe('tooManyAttempts');
+  });
+
+  it('reach the activity only up to what it shows', async () => {
+    server = await startServer();
+    const a = client();
+    await signup(a, 'Zushi');
+    const { db } = server.app;
+    const { id } = db.prepare('select id from users').get() as { id: string };
+    const add = db.prepare('insert into puzzle_attempts (user_id, puzzle_id, win, created_at) values (?, ?, 1, ?)');
+    for (let i = 0; i < ACTIVITY_MAX + 20; i++) add.run(id, `p${i}`, Date.now() - i * 1000);
+    const events = new PuzzleStore(db, Date.now).activitySince(id, 0, ACTIVITY_MAX);
+    expect(events).toHaveLength(ACTIVITY_MAX);
+    expect(events[0]!.at).toBeGreaterThan(events.at(-1)!.at);
+    expect((await a.request<ActivityView>('GET', '/api/users/Zushi/activity')).data.events).toHaveLength(ACTIVITY_MAX);
   });
 });

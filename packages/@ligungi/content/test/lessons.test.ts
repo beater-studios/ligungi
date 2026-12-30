@@ -3,7 +3,17 @@
 
 import { mateDistance, solvesMate } from '@ligungi/bot';
 import { applyMove, isMarshalAttacked, legalMoves, moveToString, parseFen, parseMove, positionProblems, toFen } from '@ligungi/engine';
-import { LESSON_EXERCISES, LESSON_STAGES, lessonDone, lessonStars, lessonTrapMissed, playLesson, startLesson, type LessonExercise } from '../src/index.ts';
+import {
+  LESSON_EXERCISES,
+  LESSON_STAGES,
+  lessonDone,
+  lessonStars,
+  lessonStuck,
+  lessonTrapMissed,
+  playLesson,
+  startLesson,
+  type LessonExercise,
+} from '../src/index.ts';
 import { describe, expect, it } from 'vitest';
 
 /** Fewest moves that reach a non-mate goal, by breadth-first search over the player's moves (the opponent stays still). */
@@ -117,5 +127,35 @@ describe('lessons', () => {
     expect([3, 4, 5, 6].map((moves) => lessonStars(targets, moves, 0))).toEqual([3, 2, 2, 1]);
     const mate = LESSON_EXERCISES.find((exercise) => exercise.goal.kind === 'mate')!;
     expect([0, 1, 2, 5].map((mistakes) => lessonStars(mate, 1, mistakes))).toEqual([3, 2, 1, 1]);
+  });
+
+  describe('an exercise out of reach', () => {
+    const play = (id: string, moves: string[]) => {
+      const exercise = LESSON_EXERCISES.find((candidate) => candidate.id === id)!;
+      const state = moves.reduce((current, text) => playLesson(exercise, current, parseMove(text)!), startLesson(exercise));
+      return lessonStuck(exercise, state);
+    };
+
+    it('is told once the only piece that could do it is gone', () => {
+      // The Soldier in hand has to land on e3; the ones on the board only go up and down their columns.
+      expect(play('hand-drop', ['P*d3'])).toBe(true);
+      expect(play('hand-drop', ['a3a4'])).toBe(false);
+      // In the draft nothing moves: three towers need the three Soldiers in hand.
+      expect(play('strategy-towering', ['P*d3'])).toBe(false);
+      expect(play('strategy-towering', ['P*d3', 'P*a1'])).toBe(true);
+      // One piece too many was in hand for these two towers.
+      expect(play('strategy-step', ['P*a1'])).toBe(false);
+      expect(play('strategy-step', ['P*a1', 'P*b1'])).toBe(true);
+      // The betrayal swaps the enemy Soldier for the one in hand.
+      expect(play('betrayal-move', ['P*a1'])).toBe(true);
+      expect(play('betrayal-move', ['d2e3x'])).toBe(true);
+      expect(play('betrayal-move', ['d2e3='])).toBe(false);
+    });
+
+    it('is never told at the start, nor once done, nor for the goals that end on their own', () => {
+      for (const exercise of LESSON_EXERCISES) expect(lessonStuck(exercise, startLesson(exercise)), exercise.id).toBe(false);
+      expect(play('hand-drop', ['P*e3'])).toBe(false);
+      expect(play('betrayal-move', ['d2e3=^1'])).toBe(false);
+    });
   });
 });

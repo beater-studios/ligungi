@@ -4,6 +4,7 @@
 import type { Move, Position } from '@ligungi/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { describeMove, matchMoves, type Speaker } from '../blind/blind.ts';
+import { isTyping } from '../core/shortcuts.ts';
 import { usePieceNames, useT } from '../i18n/index.ts';
 
 interface KeyboardMoveProps {
@@ -16,10 +17,6 @@ interface KeyboardMoveProps {
   readonly onMove: (move: Move) => void;
   readonly onLive: () => void;
 }
-
-/** Keys that never start a move, so typing them on the page does not jump to the field. */
-const isTypingTarget = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
 
 /**
  * A field under the board for typed moves, in the forms the screen reader mode reads (`6-6 samurai`, `6-7 6-6`, the
@@ -35,7 +32,7 @@ export const KeyboardMove = ({ position, legal, live, onMove, onLive }: Keyboard
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key.length !== 1 || event.key === ' ' || event.key.toLowerCase() === 'z') return;
       input.current?.focus();
     };

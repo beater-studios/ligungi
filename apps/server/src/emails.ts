@@ -3,9 +3,9 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { EMAIL_REQUIRED_FROM, MAIL_FLOWS, normalizeEmail, type AccountEmail, type MailFlow, type MailPlan, type ModMailbox } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { composeMail, type MailKind, type MailLang } from './mail-texts.ts';
-import type { MailRoutes } from './mail.ts';
+import { SmtpError, type MailMessage, type MailRoutes } from './mail.ts';
 
 /** What a link sent by email does: confirm the first address, confirm a new one, or reset the password. */
 export type TokenPurpose = 'verify' | 'change' | 'reset';
@@ -17,6 +17,26 @@ const PAGES: Readonly<Record<TokenPurpose, string>> = { verify: '/account/verify
 /** 256 random bits, written in base64url (43 characters). */
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+/** Waits before an email the mail server could not take for now is tried again. */
+const RETRY_MS: readonly number[] = [30_000, 5 * 60_000];
+/** How long a stopping server waits for the emails under way (`Emails.close`). */
+const CLOSE_WAIT_MS = 6_000;
+
+/** Domains whose mailboxes ignore the dots of the name. */
+const DOTLESS_DOMAINS = new Set(['gmail.com', 'googlemail.com']);
+
+/**
+ * The mailbox an address delivers to, for the limit on what one inbox receives: without what follows a `+`, and without
+ * the dots Gmail ignores. Accounts are still told apart by the address as written.
+ */
+export const mailboxKey = (address: string): string => {
+  const normalized = normalizeEmail(address);
+  const at = normalized.lastIndexOf('@');
+  const domain = normalized.slice(at + 1);
+  const name = normalized.slice(0, at).replace(/(?<=.)\+.*$/, '');
+  return DOTLESS_DOMAINS.has(domain) ? `${name.replaceAll('.', '')}@gmail.com` : `${name}@${domain}`;
+};
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -35,7 +55,15 @@ interface TokenRow {
 }
 
 /** The flow each kind of email belongs to: the flow's mailbox sends it and counts it against its cap. */
-export const MAIL_FLOW_OF: Readonly<Record<MailKind, MailFlow>> = { verify: 'signup', change: 'email', changeNotice: 'email', reset: 'password' };
+export const MAIL_FLOW_OF: Readonly<Record<MailKind, MailFlow>> = {
+  verify: 'signup',
+  verifyTaken: 'signup',
+  change: 'email',
+  changeTaken: 'email',
+  changeNotice: 'email',
+  discordNotice: 'email',
+  reset: 'password',
+};
 
 /** The flow that keeps a reserve of a mailbox it shares, so whoever forgot their password still gets the link on a busy day. */
 const RESERVED_FLOW: MailFlow = 'password';
@@ -82,6 +110,10 @@ export class Emails {
   readonly #mailboxes = new Map<string, MailFlow[]>();
   /** When a refusal was last logged, per mailbox. */
   readonly #warnedAt = new Map<string, number>();
+  /** The sends under way, and those waiting to be tried again, for a stopping server. */
+  readonly #sending = new Set<Promise<void>>();
+  readonly #waiting = new Set<{ readonly timer: NodeJS.Timeout; readonly giveUp: () => void }>();
+  #closed = false;
 
   constructor(db: Db, options: EmailsOptions) {
     this.#db = db;
@@ -108,7 +140,11 @@ export class Emails {
   }
 
   #sentSince(mailbox: string, since: number): number {
-    return (this.#db.prepare('select count(*) as n from mail_sends where mailbox = ? and at > ?').get(mailbox, since) as { n: number }).n;
+    return (this.#db.prepare('select count(*) as n from mail_sends where mailbox = ? and at > ? and failed = 0').get(mailbox, since) as { n: number }).n;
+  }
+
+  #failedSince(mailbox: string, since: number): number {
+    return (this.#db.prepare('select count(*) as n from mail_sends where mailbox = ? and at > ? and failed = 1').get(mailbox, since) as { n: number }).n;
   }
 
   #row(userId: string): EmailRow | undefined {
@@ -154,10 +190,9 @@ export class Emails {
     return !row || row.email_verified_at !== null || this.#options.now() < this.#requiredFrom(row);
   }
 
-  /** Whether another account already confirmed this address. */
-  taken(address: string, userId: string | null = null): boolean {
-    const row = this.#db.prepare('select id from users where email_key = ?').get(normalizeEmail(address)) as { id: string } | undefined;
-    return row !== undefined && row.id !== userId;
+  /** The account that confirmed this address. */
+  #ownerOf(address: string): { readonly id: string; readonly username: string } | undefined {
+    return this.#db.prepare('select id, username from users where email_key = ?').get(normalizeEmail(address)) as { id: string; username: string } | undefined;
   }
 
   /** Whether `address` is the account's confirmed one. */
@@ -174,25 +209,46 @@ export class Emails {
   }
 
   /**
-   * Makes a link of `purpose` for `email` and sends it, in `lang`; the account's earlier links of the same purpose stop
-   * working. A confirmation drops the other kind of confirmation too, so only the latest address can be confirmed.
+   * Makes a link of `purpose` for `email` and sends it, in `lang`. A confirmation ends the account's earlier ones to other
+   * addresses, so only the latest address can be confirmed, by whichever of its emails arrives. A password reset leaves
+   * the earlier ones working for their hour: anyone may ask for one, and that must not end the link the owner is about
+   * to open.
+   * An address another account already confirmed gets a notice with that account's name instead of the link, and the one
+   * who typed it is told nothing: only the inbox's owner learns that it is in use.
    */
   issue(userId: string, purpose: TokenPurpose, email: string, lang: MailLang): void {
     const row = this.#row(userId);
     if (!row) return;
     const token = randomBytes(TOKEN_BYTES).toString('base64url');
     const now = this.#options.now();
-    const purposes = purpose === 'reset' ? ['reset'] : ['verify', 'change'];
-    this.#db.prepare(`delete from email_tokens where user_id = ? and purpose in (${purposes.map(() => '?').join(', ')})`).run(userId, ...purposes);
+    if (purpose !== 'reset') {
+      this.#db
+        .prepare(`delete from email_tokens where user_id = ? and purpose in ('verify', 'change') and lower(email) != ?`)
+        .run(userId, normalizeEmail(email));
+    }
     this.#db
       .prepare('insert into email_tokens (hash, user_id, purpose, email, created_at, expires_at) values (?, ?, ?, ?, ?, ?)')
       .run(hashToken(token), userId, purpose, email, now, now + TOKEN_TTL_MS[purpose]);
+    const owner = purpose === 'reset' ? undefined : this.#ownerOf(email);
+    if (owner && owner.id !== userId) {
+      return this.#deliver(purpose === 'verify' ? 'verifyTaken' : 'changeTaken', lang, email, owner.username, null);
+    }
     const link = `${this.#options.origin}${PAGES[purpose]}?token=${token}`;
-    this.#deliver(purpose === 'verify' ? 'verify' : purpose, lang, email, row.username, link);
+    this.#deliver(purpose, lang, email, row.username, link, () => this.#token(token, [purpose]) !== null);
   }
 
-  /** A notice without a link: the confirmed address hears that a change to another one was asked. */
-  notice(userId: string, kind: 'changeNotice', lang: MailLang): void {
+  /** Ends every unused link of the account, whatever it does: its password changed, or its address did. */
+  dropLinks(userId: string): void {
+    this.#db.prepare('delete from email_tokens where user_id = ? and used_at is null').run(userId);
+  }
+
+  /** Gives up the change of address waiting for confirmation. Returns whether there was one. */
+  cancelChange(userId: string): boolean {
+    return this.#db.prepare(`delete from email_tokens where user_id = ? and purpose = 'change' and used_at is null`).run(userId).changes > 0;
+  }
+
+  /** A notice without a link to the confirmed address: a change to another one was asked, or a Discord account linked. */
+  notice(userId: string, kind: 'changeNotice' | 'discordNotice', lang: MailLang): void {
     const row = this.#row(userId);
     if (row?.email && row.email_verified_at !== null) this.#deliver(kind, lang, row.email, row.username, null);
   }
@@ -220,33 +276,86 @@ export class Emails {
     const today = Math.floor(now / DAY_MS);
     const first = today - SENDS_KEPT_DAYS + 1;
     const rows = this.#db
-      .prepare('select mailbox, cast(at / ? as integer) as day, count(*) as n from mail_sends where at >= ? group by mailbox, day')
-      .all(DAY_MS, first * DAY_MS) as { mailbox: string; day: number; n: number }[];
+      .prepare('select mailbox, cast(at / ? as integer) as day, count(*) as n, sum(failed) as failed from mail_sends where at >= ? group by mailbox, day')
+      .all(DAY_MS, first * DAY_MS) as { mailbox: string; day: number; n: number; failed: number }[];
     return [...this.#mailboxes].map(([address, flows]) => {
-      const perDay = new Map(rows.filter((row) => row.mailbox === address).map((row) => [row.day, row.n]));
+      const perDay = new Map(rows.filter((row) => row.mailbox === address).map((row) => [row.day, row]));
       return {
         address,
         flows,
         cap: this.#cap,
         reserve: this.#reserveOf(address),
         sent: this.#sentSince(address, now - DAY_MS),
-        days: Array.from({ length: SENDS_KEPT_DAYS }, (_, index) => ({
-          day: new Date((first + index) * DAY_MS).toISOString().slice(0, 10),
-          sent: perDay.get(first + index) ?? 0,
-        })),
+        failed: this.#failedSince(address, now - DAY_MS),
+        days: Array.from({ length: SENDS_KEPT_DAYS }, (_, index) => {
+          const row = perDay.get(first + index);
+          return { day: new Date((first + index) * DAY_MS).toISOString().slice(0, 10), sent: row ? row.n - row.failed : 0 };
+        }),
       };
     });
   }
 
-  /** Sends in the background: a slow or failing mail server never holds a request, and a failure is only logged. */
-  #deliver(kind: MailKind, lang: MailLang, to: string, name: string, link: string | null): void {
+  /**
+   * Sends in the background: a slow or failing mail server never holds a request. What it could not take for now is tried
+   * again after a while, unless `wanted` says the email is no longer of use; what never went out does not count against
+   * the cap, and is logged.
+   */
+  #deliver(kind: MailKind, lang: MailLang, to: string, name: string, link: string | null, wanted: () => boolean = () => true): void {
     const message = composeMail(kind, lang, to, name, link, this.#options.origin);
     const flow = MAIL_FLOW_OF[kind];
-    const { mailbox, transport } = this.#options.mail[flow];
-    this.#db.prepare('insert into mail_sends (at, flow, mailbox) values (?, ?, ?)').run(this.#options.now(), flow, mailbox);
-    void Promise.resolve()
+    const { mailbox } = this.#options.mail[flow];
+    const { lastInsertRowid: id } = this.#db.prepare('insert into mail_sends (at, flow, mailbox) values (?, ?, ?)').run(this.#options.now(), flow, mailbox);
+    this.#send(kind, message, wanted, Number(id), 0);
+  }
+
+  #send(kind: MailKind, message: MailMessage, wanted: () => boolean, id: number, tries: number): void {
+    const { transport } = this.#options.mail[MAIL_FLOW_OF[kind]];
+    const sending = Promise.resolve()
       .then(() => transport.send(message))
-      .catch((error: unknown) => console.error(`mail not sent (${kind}): ${error instanceof Error ? error.message : 'unknown error'}`));
+      .catch((error: unknown) => {
+        const outcome = error instanceof SmtpError ? error.outcome : 'later';
+        const wait = outcome === 'later' ? RETRY_MS[tries] : undefined;
+        console.error(`mail not sent (${kind}): ${error instanceof Error ? error.message : 'unknown error'}${wait && !this.#closed ? ', trying again' : ''}`);
+        // The server may have taken it: it counts, and a second try could send it twice.
+        if (outcome === 'unknown') return;
+        if (wait === undefined || this.#closed) return this.#failed(id);
+        this.#later(wait, id, () => (wanted() ? this.#send(kind, message, wanted, id, tries + 1) : this.#failed(id)));
+      })
+      .finally(() => this.#sending.delete(sending));
+    this.#sending.add(sending);
+  }
+
+  #later(wait: number, id: number, run: () => void): void {
+    const entry = {
+      giveUp: () => this.#failed(id),
+      timer: setTimeout(() => {
+        this.#waiting.delete(entry);
+        run();
+      }, wait),
+    };
+    entry.timer.unref();
+    this.#waiting.add(entry);
+  }
+
+  /** Marks a send that never went out, so it does not count against the cap. */
+  #failed(id: number): void {
+    if (this.#db.isOpen) this.#db.prepare('update mail_sends set failed = 1 where rowid = ?').run(id);
+  }
+
+  /** Before the database closes: gives up the tries that were waiting, and waits a little for the emails under way. */
+  async close(): Promise<void> {
+    this.#closed = true;
+    for (const { timer, giveUp } of this.#waiting) {
+      clearTimeout(timer);
+      giveUp();
+    }
+    this.#waiting.clear();
+    let timer: NodeJS.Timeout | undefined;
+    const limit = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, CLOSE_WAIT_MS);
+    });
+    await Promise.race([Promise.all(this.#sending), limit]);
+    clearTimeout(timer);
   }
 
   /** The unused, unexpired link a token stands for, among `purposes`. */
@@ -261,43 +370,42 @@ export class Emails {
 
   /**
    * Confirms the address of a confirmation link: it becomes the account's, confirmed, unless another account confirmed
-   * it first. The link works once; the account's other confirmation links stop working.
+   * it first. The link works once; the account's other links stop working, those sent to its earlier address included.
    */
   confirm(token: unknown): { readonly userId: string } | 'invalidToken' | 'emailTaken' {
     const row = this.#token(token, ['verify', 'change']);
     if (!row) return 'invalidToken';
     const now = this.#options.now();
-    this.#db.exec('begin');
-    try {
+    return transaction(this.#db, () => {
       this.#db.prepare('update email_tokens set used_at = ? where hash = ?').run(now, row.hash);
-      if (this.taken(row.email, row.user_id)) {
-        this.#db.exec('commit');
-        return 'emailTaken';
-      }
+      const owner = this.#ownerOf(row.email);
+      if (owner && owner.id !== row.user_id) return 'emailTaken';
       this.#db
         .prepare('update users set email = ?, email_key = ?, email_verified_at = ? where id = ?')
         .run(row.email, normalizeEmail(row.email), now, row.user_id);
-      this.#db.prepare(`delete from email_tokens where user_id = ? and purpose in ('verify', 'change') and used_at is null`).run(row.user_id);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
-    return { userId: row.user_id };
+      this.dropLinks(row.user_id);
+      return { userId: row.user_id };
+    });
   }
 
   /** The account a password reset link is for, using it up; `null` for a link that is unknown, expired or used. */
   takeReset(token: unknown): string | null {
-    const row = this.#token(token, ['reset']);
+    const row = this.#resetToken(token);
     if (!row) return null;
     this.#db.prepare('update email_tokens set used_at = ? where hash = ?').run(this.#options.now(), row.hash);
-    this.#db.prepare(`delete from email_tokens where user_id = ? and purpose = 'reset' and used_at is null`).run(row.user_id);
+    this.dropLinks(row.user_id);
     return row.user_id;
+  }
+
+  /** A password reset link counts only while the address it was sent to is still the account's confirmed one. */
+  #resetToken(token: unknown): (TokenRow & { readonly hash: string }) | null {
+    const row = this.#token(token, ['reset']);
+    return row && this.isCurrent(row.user_id, row.email) ? row : null;
   }
 
   /** Whether a password reset link still works, without using it, so the page can say so before asking for a password. */
   resetValid(token: unknown): boolean {
-    return this.#token(token, ['reset']) !== null;
+    return this.#resetToken(token) !== null;
   }
 
   /** The account a forgotten password can be reset for: by username or confirmed email, and only with a confirmed email. */

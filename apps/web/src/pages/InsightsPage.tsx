@@ -4,8 +4,9 @@
 import { pieceName } from '@ligungi/board';
 import { MODES, ROLES, type Mode } from '@ligungi/engine';
 import { PACES, type InsightsView, type UserProfile } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { RecordRow } from '../players/RatingHistory.tsx';
 import { usePieceNames, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
@@ -22,16 +23,8 @@ export const InsightsPage = ({ name }: { name: string }) => {
   const i = t.insights;
   const names = usePieceNames();
   const { search } = useLocation();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [view, setView] = useState<InsightsView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .get<UserProfile>(`/api/users/${name}`)
-      .then(setProfile)
-      .catch((err: Error) => setError(err.message));
-  }, [name]);
+  const user = useLoad(name, () => api.get<UserProfile>(`/api/users/${name}`));
+  const profile = user.data;
 
   const played = profile
     ? MODES.filter((m) => {
@@ -42,14 +35,9 @@ export const InsightsPage = ({ name }: { name: string }) => {
   const asked = new URLSearchParams(search).get('mode') as Mode | null;
   const mode: Mode | null = asked && (MODES as readonly string[]).includes(asked) ? asked : (played[0] ?? null);
 
-  useEffect(() => {
-    if (!mode) return;
-    setView(null);
-    api
-      .get<InsightsView>(`/api/users/${name}/insights/${mode}`)
-      .then(setView)
-      .catch((err: Error) => setError(err.message));
-  }, [name, mode]);
+  const insights = useLoad(mode ? `${name}/${mode}` : null, () => api.get<InsightsView>(`/api/users/${name}/insights/${mode}`));
+  const view = insights.data;
+  const failed = [user, insights].find((load) => load.error && !load.data);
 
   const userName = profile?.user.name ?? name;
   const endingText = (counts: InsightsView['endings']['win']) => {
@@ -79,8 +67,8 @@ export const InsightsPage = ({ name }: { name: string }) => {
           ))}
         </div>
       </section>
-      {error && <p class="error">{error}</p>}
-      {!error && mode && !view && <p class="ligungi-notice">{t.common.loading}</p>}
+      {failed?.error && <LoadError error={failed.error} onRetry={failed.reload} />}
+      {!failed && mode && !view && <p class="ligungi-notice">{t.common.loading}</p>}
       {profile && !mode && <p class="ligungi-card ligungi-notice">{i.none}</p>}
       {view && view.games === 0 && <p class="ligungi-card ligungi-notice">{i.none}</p>}
       {view && view.games > 0 && (

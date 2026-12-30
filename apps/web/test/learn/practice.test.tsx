@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
 
 const { board, playOnBoard } = await import('../support/board.ts');
-const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
+const { click, computer, find, findAll, openSite, pageText, resetSite, server, settle, workers } = await import('../support/site.tsx');
 const { ALICE } = await import('../support/fixtures.ts');
 
 beforeEach(resetSite);
@@ -85,6 +85,33 @@ describe('a practice position', () => {
     expect(feedback()).toBe('Your move.');
     expect(pageText()).toContain('Move 0 of 8');
     expect(board.movable).not.toBeNull();
+  });
+
+  it('says that the computer could not play, and asks it again', async () => {
+    computer.answer = () => LINE.reply;
+    await openSite(`/practice/${ID}`);
+    workers.failing = true;
+    await playOnBoard(LINE.first);
+    await settle();
+    expect(feedback()).toBe('The computer could not play its move.');
+    workers.failing = false;
+    await click(findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === 'Try again'));
+    await think();
+    expect(feedback()).toBe('Your move.');
+    expect(pageText()).toContain('Move 1 of 8');
+  });
+
+  it('ends the search of a move it no longer waits for', async () => {
+    await openSite(`/practice/${ID}`);
+    await playOnBoard(LINE.first);
+    expect(workers.started).toHaveLength(1);
+    await click(findAll<HTMLButtonElement>('.follow-up button').find((element) => element.textContent?.trim() === 'Start over'));
+    computer.answer = () => LINE.reply;
+    await playOnBoard(LINE.first);
+    // Another worker: the first one was still busy with the position given up.
+    expect(workers.started).toHaveLength(2);
+    await think();
+    expect(feedback()).toBe('Your move.');
   });
 
   it('keeps the result on the account when signed in', async () => {

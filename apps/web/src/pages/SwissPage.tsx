@@ -3,14 +3,17 @@
 
 import { SWISS_RESULTS, nextSwissStart, type SwissPairing, type SwissSheetEntry, type SwissSummary, type SwissView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
-import { arenaTime, countdown, timeZone, useNow } from '../arena/arena.ts';
+import { arenaTime, countdown, timeZone } from '../arena/arena.ts';
+import { LoadError } from '../components/LoadError.tsx';
+import { Ticking } from '../components/Ticking.tsx';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { formatDate, refName, speedText, useT, type Messages } from '../i18n/index.ts';
 import { RankTag } from '../players/Rank.tsx';
 import { UserName } from '../players/UserName.tsx';
-import { boardResult, swissNext, swissNumber, useSwiss } from '../swiss/swiss.ts';
+import { boardResult, canceledByOutage, swissNext, swissNumber, useSwiss } from '../swiss/swiss.ts';
 
 const meta = (t: Messages, view: SwissView) =>
   [t.modes[view.mode], speedText(t, { timeControl: view.timeControl, daysPerMove: null }), t.rated, t.swiss.rounds(view.rounds)].join(' · ');
@@ -211,11 +214,10 @@ export const SwissPage = ({ id }: { id?: string }) => {
   const s = t.swiss;
   const a = t.arena;
   const { user } = useStore(session);
-  const { view, setView, recent, missing } = useSwiss(id ?? null);
+  const { view, setView, recent, missing, error: failed, reload } = useSwiss(id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const now = useNow(view !== null && (view.status === 'created' || view.status === 'started'));
 
   // Before the data arrives (and in the prerendered page crawlers read), what the Swiss is and how it works.
   if (!view) {
@@ -226,7 +228,11 @@ export const SwissPage = ({ id }: { id?: string }) => {
             <h1>{s.title}</h1>
           </div>
         </section>
-        <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(now))}</p>
+        {failed ? (
+          <LoadError error={failed} onRetry={reload} />
+        ) : (
+          <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(serverNow()))}</p>
+        )}
         <How />
         {!id && <RecentList recent={recent} />}
       </main>
@@ -269,7 +275,9 @@ export const SwissPage = ({ id }: { id?: string }) => {
           {inBreak && view.nextRoundAt !== null ? (
             <>
               <span>{s.nextRoundIn(view.round + 1)}</span>
-              <strong>{countdown(view.nextRoundAt - now)}</strong>
+              <strong>
+                <Ticking>{(now) => countdown(view.nextRoundAt! - now)}</Ticking>
+              </strong>
             </>
           ) : (
             <>
@@ -283,7 +291,6 @@ export const SwissPage = ({ id }: { id?: string }) => {
   );
 
   if (view.status === 'created') {
-    const late = now >= view.startsAt;
     const joinedCount = view.standings.length;
     return (
       <main class="ligungi-page ligungi-arena ligungi-swiss">
@@ -310,7 +317,9 @@ export const SwissPage = ({ id }: { id?: string }) => {
             <section class="ligungi-card ligungi-arena__countdown">
               <div>
                 <span class="ligungi-arena__label">{a.startsIn}</span>
-                <strong>{countdown(view.startsAt - now)}</strong>
+                <strong>
+                  <Ticking>{(now) => countdown(view.startsAt - now)}</Ticking>
+                </strong>
               </div>
               <div class="ligungi-arena__cta">
                 {user ? (
@@ -330,7 +339,9 @@ export const SwissPage = ({ id }: { id?: string }) => {
             </section>
             {error && <p class="error">{error}</p>}
             <section class="ligungi-card ligungi-arena__facts">
-              <p>{late ? a.waitingStart(view.minPlayers) : a.minPlayers(view.minPlayers, joinedCount)}</p>
+              <p>
+                <Ticking>{(now) => (now >= view.startsAt ? a.waitingStart(view.minPlayers) : a.minPlayers(view.minPlayers, joinedCount))}</Ticking>
+              </p>
             </section>
             <section class="ligungi-card ligungi-arena__joined">
               <h2>{a.playersTitle(joinedCount)}</h2>
@@ -406,15 +417,17 @@ export const SwissPage = ({ id }: { id?: string }) => {
     <main class="ligungi-page ligungi-arena ligungi-arena--over ligungi-swiss">
       {header}
       {view.status === 'canceled' ? (
-        <p class="ligungi-card ligungi-arena__canceled">{s.canceled(view.minPlayers)}</p>
+        <p class="ligungi-card ligungi-arena__canceled">{canceledByOutage(view) ? s.canceledLate : s.canceled(view.minPlayers)}</p>
       ) : (
         <>
           <Standings view={view} youId={youId} />
           <Pairings view={view} youId={youId} />
         </>
       )}
+      {failed && <LoadError error={failed} onRetry={reload} />}
       <p class="ligungi-arena__actions">
-        <a class="button" href="/swiss">
+        {/* On its own page the address stays the same, so the link alone would change nothing. */}
+        <a class="button" href="/swiss" onClick={() => !id && reload()}>
           {s.seeNext}
         </a>
       </p>

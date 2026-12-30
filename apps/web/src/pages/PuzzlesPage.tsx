@@ -5,6 +5,8 @@ import { MODES, opposite, parseMove, type Color, type Mode } from '@ligungi/engi
 import { type DailyPuzzle, type GameView, type PuzzleAttemptResult, type PuzzleView } from '@ligungi/protocol';
 import { PUZZLE_THEMES, type PuzzleSource, type PuzzleTheme } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useNotice } from '../blind/notice.ts';
+import { LoadError } from '../components/LoadError.tsx';
 import { api, ApiError } from '../core/api.ts';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { Field, Select } from '../components/ui.tsx';
@@ -87,13 +89,15 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
   const { user, loaded } = useStore(session);
   const { search } = useLocation();
   const filter = readFilter(search);
-  const entries = usePuzzleEntries()?.list ?? null;
+  const collection = usePuzzleEntries();
+  const entries = collection.data?.list ?? null;
   const [dailyPuzzle, setDailyPuzzle] = useState<DailyPuzzle | null>(null);
   const [view, setView] = useState<PuzzleView | null>(null);
   /** Why there is no puzzle to show: every one is solved, or the request failed. */
   const [problem, setProblem] = useState<'allSolved' | { readonly text: string } | null>(null);
   const [asked, setAsked] = useState(0);
-  const [message, setMessage] = useState<string | null>(null);
+  const [notice, setMessage] = useNotice();
+  const message = notice?.text ?? null;
   const [failed, setFailed] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [result, setResult] = useState<PuzzleAttemptResult | null>(null);
@@ -139,13 +143,20 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
 
   const refuse = (error: unknown) => {
     if (error instanceof ApiError && error.code === 'noPuzzleLeft') return setProblem('allSolved');
-    setProblem({ text: error instanceof ApiError ? error.message : t.connection.pageText });
+    setProblem({ text: (error as Error).message });
   };
 
   useEffect(() => {
     if (!daily) return;
     setProblem(null);
-    api.get<DailyPuzzle>('/api/puzzles/daily').then(setDailyPuzzle).catch(refuse);
+    let live = true;
+    api
+      .get<DailyPuzzle>('/api/puzzles/daily')
+      .then((next) => live && setDailyPuzzle(next))
+      .catch((error: unknown) => live && refuse(error));
+    return () => {
+      live = false;
+    };
   }, [daily, asked]);
 
   const known = useMemo(() => (entries ? new Set(entries.map((entry) => entry.puzzle.id)) : null), [entries]);
@@ -172,10 +183,15 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     setProblem(null);
     const params = new URLSearchParams(filterQuery(filter).slice(1));
     if (!user) params.set('exclude', readLocalSolved().join(','));
+    // Another filter picked meanwhile asks again: only the puzzle of the last one opens.
+    let live = true;
     api
       .get<{ id: string }>(`/api/puzzles/next?${params.toString()}`)
-      .then((next) => navigate(`/puzzles/${next.id}${filterQuery(filter)}`, true))
-      .catch(refuse);
+      .then((next) => live && navigate(`/puzzles/${next.id}${filterQuery(filter)}`, true))
+      .catch((error: unknown) => live && refuse(error));
+    return () => {
+      live = false;
+    };
   }, [daily, id, loaded, user?.id, entries !== null, search, asked]);
 
   const begin = (entry: PuzzleEntry) => {
@@ -242,9 +258,9 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     const { id: puzzleId } = current.puzzle;
     const today = utcToday();
     if (daily) {
-      if (dailyPuzzle?.id !== puzzleId || dailyPuzzle.day !== today) return;
-      if (user) void sendDailySolved(user.id, puzzleId, moves, today);
-      else addLocalDailyDay(today);
+      if (dailyPuzzle?.id !== puzzleId) return;
+      if (user) void sendDailySolved(user.id, puzzleId, moves, dailyPuzzle.day);
+      else if (dailyPuzzle.day === today) addLocalDailyDay(today);
     } else if (!user) {
       void (view ? Promise.resolve(view.daily) : dailyDayOf(puzzleId)).then((day) => {
         if (day === today) addLocalDailyDay(today);
@@ -260,17 +276,21 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       <main class="ligungi-page ligungi-drill-loading">
         <h1>{daily ? t.puzzles.daily : t.puzzles.title}</h1>
         <p>{t.puzzles.intro}</p>
-        <p class="ligungi-notice">
-          {missing
-            ? t.puzzles.notFound
-            : shown === null
-              ? t.common.loading
-              : shown !== 'allSolved'
-                ? shown.text
-                : isFiltered
-                  ? errorText(t, 'noPuzzleLeft')
-                  : t.puzzles.allSolved}
-        </p>
+        {collection.error ? (
+          <LoadError error={collection.error} onRetry={collection.reload} />
+        ) : (
+          <p class="ligungi-notice">
+            {missing
+              ? t.puzzles.notFound
+              : shown === null
+                ? t.common.loading
+                : shown !== 'allSolved'
+                  ? shown.text
+                  : isFiltered
+                    ? errorText(t, 'noPuzzleLeft')
+                    : t.puzzles.allSolved}
+          </p>
+        )}
         {shown === 'allSolved' &&
           (isFiltered ? (
             <a class="button button-empty" href="/puzzles">
@@ -339,7 +359,7 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
       status={message ?? task}
       gameKey={puzzle.id}
       goal={task}
-      notice={message}
+      notice={notice}
       controls={
         <div class="follow-up">
           {finished ? (

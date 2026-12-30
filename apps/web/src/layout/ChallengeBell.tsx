@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { opposite } from '@ligungi/engine';
-import { DAY_MS, type ChallengeView, type GameSummary, type NoticeView } from '@ligungi/protocol';
+import { DAY_MS, type ChallengeView, type NoticeView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useNow } from '../arena/arena.ts';
 import { api } from '../core/api.ts';
+import { timeLeftOf, type TimedGame } from '../game/deadlines.ts';
 import { incoming, noticeName, noticePath, noticeText, notices, turns, waitingColor } from '../game/challenges.ts';
 import { session } from '../core/session.ts';
 import { formatClock, modeText, playerName, speedText, timeAgo, useT } from '../i18n/index.ts';
@@ -37,6 +39,7 @@ const NOTICE_LOOK: Record<NoticeView['kind'], { readonly icon: string; readonly 
   swissResult: { icon: icons.Trophy, tone: 'arena' },
   achievement: { icon: icons.Trophy, tone: 'arena' },
   wrapped: { icon: icons.PlayTriangle, tone: 'arena' },
+  discordLinked: { icon: icons.User, tone: 'follow' },
   scheduledJoined: { icon: icons.Clock, tone: 'scheduled' },
   scheduledLeft: { icon: icons.Clock, tone: 'scheduled' },
   scheduledCanceled: { icon: icons.Clock, tone: 'scheduled' },
@@ -105,11 +108,12 @@ const Item = ({ challenge, onError }: { challenge: ChallengeView; onError: (mess
 };
 
 /** A correspondence game waiting for the viewer's move: the opponent and how long is left, in warning color on the last day. */
-const Turn = ({ game }: { game: GameSummary }) => {
+const Turn = ({ game }: { game: TimedGame }) => {
   const t = useT();
   const { user } = useStore(session);
   const opponent = playerName(t, game.players[opposite(waitingColor(game, user?.id ?? null) ?? game.turn ?? 'white')]);
-  const urgent = game.deadlineIn !== null && game.deadlineIn < DAY_MS;
+  const left = timeLeftOf(game, useNow(true, 60_000));
+  const urgent = left !== null && left < DAY_MS;
   return (
     <li class="ligungi-bell__item ligungi-bell__item--turn">
       <a href={`/${game.id}`}>
@@ -118,10 +122,10 @@ const Turn = ({ game }: { game: GameSummary }) => {
           <span>{withName(t.nav.turnAgainst(opponent), opponent)}</span>
           <small>
             {t.modes[game.mode]}
-            {game.deadlineIn !== null && (
+            {left !== null && (
               <>
                 {' · '}
-                <span class={urgent ? 'ligungi-bell__urgent' : undefined}>{t.nav.timeLeft(formatClock(game.deadlineIn))}</span>
+                <span class={urgent ? 'ligungi-bell__urgent' : undefined}>{t.nav.timeLeft(formatClock(left))}</span>
               </>
             )}
           </small>

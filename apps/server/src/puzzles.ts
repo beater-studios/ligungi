@@ -31,7 +31,7 @@ import {
 } from '@ligungi/protocol';
 import { puzzleInfo, solvesPuzzle, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { HttpError } from './http.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, updateRating, type Rating } from './glicko.ts';
@@ -53,6 +53,10 @@ const RUN_CURVES: Readonly<Record<PuzzleRunKind | 'racer', { readonly start: num
   racer: { start: 1000, step: 12, count: 80 },
 };
 const RUN_POOL = 6;
+/** How long the other players' part of the ranking is kept: adding up everyone's tries for each visit would hold the games. */
+const RANKING_CACHE_MS = 60_000;
+/** Streak and Storm runs kept per player, kind and day (UTC). */
+const RUNS_A_DAY = 500;
 
 /**
  * The least time a person needs to solve a puzzle from the moment it opens: the first move, then each of the others,
@@ -60,11 +64,6 @@ const RUN_POOL = 6;
  */
 const FIRST_MOVE_MS = 800;
 const NEXT_MOVE_MS = 600;
-/**
- * When puzzles were opened is kept in memory only. For this long after a restart, a puzzle with no opening time is taken
- * as opened before it, so nobody loses the puzzle they had on the board.
- */
-const RESTART_GRACE_MS = 30 * 60_000;
 /** How many of the least liked puzzles the moderators see. */
 const DISLIKED_SHOWN = 30;
 /** Solving this many puzzles within this time is shown to the moderators. */
@@ -116,6 +115,12 @@ interface Contender {
   readonly recent: { readonly solved: number; readonly tries: number };
 }
 
+const byName = (a: Contender, b: Contender): number => a.player.user.name.toLowerCase().localeCompare(b.player.user.name.toLowerCase());
+
+/** The place of `you`, on the ranking or not, among the players on it. */
+const placeAmong = (list: readonly Contender[], you: Contender, figure: (one: Contender) => number): number =>
+  1 + list.filter((one) => one.joined && one.id !== you.id && figure(one) > figure(you)).length;
+
 interface StoredRating extends Rating {
   readonly games: number;
 }
@@ -152,15 +157,15 @@ export class PuzzleStore {
   readonly #db: Db;
   readonly #now: () => number;
   readonly #random: () => number;
-  readonly #startedAt: number;
-  /** By player, when they first opened each puzzle they have not tried yet. */
-  readonly #opened = new Map<string, Map<string, number>>();
+  /** The puzzle of the latest day asked for while it was today. */
+  #drawn: { readonly day: string; readonly entry: PuzzleEntry } | null = null;
+  /** The players on the ranking, as last read. */
+  #joined: { readonly at: number; readonly players: readonly Contender[] } | null = null;
 
   constructor(db: Db, now: () => number, random: () => number = Math.random) {
     this.#db = db;
     this.#now = now;
     this.#random = random;
-    this.#startedAt = now();
   }
 
   rating(userId: string): StoredRating {
@@ -230,23 +235,31 @@ export class PuzzleStore {
     return rows.filter(({ id }) => isPuzzle(id)).map(({ id, up, down }) => ({ id, up, down }));
   }
 
+  /** Keeps when the player first opened a puzzle they have not tried yet. */
   #open(userId: string, id: string): void {
-    const opened = this.#opened.get(userId) ?? new Map<string, number>();
-    this.#opened.set(userId, opened);
-    if (!opened.has(id)) opened.set(id, this.#now());
+    this.#db.prepare('insert or ignore into puzzle_openings (user_id, puzzle_id, opened_at) values (?, ?, ?)').run(userId, id, this.#now());
   }
 
   #close(userId: string, id: string): void {
-    const opened = this.#opened.get(userId);
-    opened?.delete(id);
-    if (opened?.size === 0) this.#opened.delete(userId);
+    this.#db.prepare('delete from puzzle_openings where user_id = ? and puzzle_id = ?').run(userId, id);
   }
 
-  /** Whether the player had the puzzle open for as long as solving it takes. */
-  #timed(userId: string, id: string, moves: number): boolean {
-    const now = this.#now();
-    const opened = this.#opened.get(userId)?.get(id) ?? (now - this.#startedAt < RESTART_GRACE_MS ? this.#startedAt : null);
-    return opened !== null && now - opened >= FIRST_MOVE_MS + (moves - 1) * NEXT_MOVE_MS;
+  /** The puzzles a player opened and has not tried yet, for their data copy. */
+  openings(userId: string): Array<{ puzzle: string; at: number }> {
+    return this.#db
+      .prepare('select puzzle_id as puzzle, opened_at as at from puzzle_openings where user_id = ? order by opened_at')
+      .all(userId) as unknown as Array<{
+      puzzle: string;
+      at: number;
+    }>;
+  }
+
+  /** Whether the player had the puzzle open, and for as long as solving it takes when they did (`moves`, else `null`). */
+  #timed(userId: string, id: string, moves: number | null): boolean {
+    const row = this.#db.prepare('select opened_at from puzzle_openings where user_id = ? and puzzle_id = ?').get(userId, id) as
+      { opened_at: number } | undefined;
+    if (!row) return false;
+    return moves === null || this.#now() - row.opened_at >= FIRST_MOVE_MS + (moves - 1) * NEXT_MOVE_MS;
   }
 
   view(id: string, userId: string | null): PuzzleView {
@@ -305,10 +318,11 @@ export class PuzzleStore {
         this.#db.prepare('update puzzle_attempts set solved_at = ? where user_id = ? and puzzle_id = ? and solved_at is null').run(this.#now(), userId, id);
       return { ...uncounted, timed: true };
     }
-    const timed = !moves || this.#timed(userId, id, moves.length);
-    this.#close(userId, id);
-    if (!timed) {
-      this.importSolved(userId, [id]);
+    if (!this.#timed(userId, id, moves?.length ?? null)) {
+      if (win) {
+        this.importSolved(userId, [id]);
+        this.#close(userId, id);
+      }
       return { ...uncounted, timed: false };
     }
     const puzzle = this.#puzzleRating(id);
@@ -316,8 +330,7 @@ export class PuzzleStore {
     const puzzleAfter = updateRating(puzzle, before, win ? 0 : 1);
     const after: StoredRating = { ...player, games: before.games + 1 };
     const change = Math.round(after.rating) - Math.round(before.rating);
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db
         .prepare(
           `insert into puzzle_ratings (user_id, rating, deviation, volatility, games) values (?, ?, ?, ?, ?)
@@ -334,12 +347,9 @@ export class PuzzleStore {
       this.#db
         .prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, ?, ?, ?, ?)')
         .run(userId, id, win ? 1 : 0, Math.round(after.rating), change, this.#now());
+      this.#close(userId, id);
       if (win) this.#keepDaily(userId, id, this.#now());
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
     return { win, rating: ratingView(after), change, counted: true, timed: true, invite: win ? this.#invitePlace(userId) : null };
   }
 
@@ -355,13 +365,30 @@ export class PuzzleStore {
 
   setOnRanking(userId: string, on: boolean): void {
     this.#db.prepare('update users set puzzle_ranking = ? where id = ?').run(on ? 1 : 0, userId);
+    this.#joined = null;
+  }
+
+  /** The players on the ranking changed other than by their tries: one was banned, deleted or renamed. */
+  rankingChanged(): void {
+    this.#joined = null;
   }
 
   /**
    * The players on the ranking who tried a puzzle lately, with the viewer among them whatever they chose, to know the
-   * place they have or would take. Banned players are left out, and so are the puzzles solved without an account.
+   * place they have or would take. The viewer's own tries always count at once, the others' within `RANKING_CACHE_MS`.
    */
   #contenders(viewerId: string | null): Contender[] {
+    const now = this.#now();
+    if (!this.#joined || now - this.#joined.at >= RANKING_CACHE_MS) this.#joined = { at: now, players: this.#readContenders(null) };
+    if (viewerId === null) return [...this.#joined.players];
+    return [...this.#joined.players.filter((one) => one.id !== viewerId), ...this.#readContenders(viewerId)];
+  }
+
+  /**
+   * Everyone on the ranking, or only `userId` whatever they chose. Banned players are left out, and so are the puzzles
+   * solved without an account.
+   */
+  #readContenders(userId: string | null): Contender[] {
     const rows = this.#db
       .prepare(
         `select users.id, users.username, users.country, users.puzzle_ranking = 1 as joined, puzzle_ratings.rating, puzzle_ratings.deviation,
@@ -370,12 +397,11 @@ export class PuzzleStore {
          from users
            join puzzle_ratings on puzzle_ratings.user_id = users.id
            join puzzle_attempts tries on tries.user_id = users.id and tries.rating is not null
-         where (users.puzzle_ranking = 1 or users.id = ?2)
+         where ${userId === null ? 'users.puzzle_ranking = 1' : 'users.id = ?2'}
            and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})
-         group by users.id having recent_tries > 0
-         order by users.username_key`,
+         group by users.id having recent_tries > 0`,
       )
-      .all(this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, viewerId) as unknown as ContenderRow[];
+      .all(this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, ...(userId === null ? [] : [userId])) as unknown as ContenderRow[];
     return rows.map((row) => ({
       id: row.id,
       joined: row.joined === 1,
@@ -390,7 +416,9 @@ export class PuzzleStore {
   /** The place the player would take on the ranking, when it is worth asking them to join. */
   #invitePlace(userId: string): number | null {
     if (this.#rankingChoice(userId) !== null) return null;
-    const place = this.ranking(userId).you?.place ?? null;
+    const contenders = this.#contenders(userId).filter((one) => !one.provisional);
+    const you = contenders.find((one) => one.id === userId);
+    const place = you ? placeAmong(contenders, you, (one) => one.rating) : null;
     return place !== null && place <= PUZZLE_RANKING_TOP ? place : null;
   }
 
@@ -421,12 +449,11 @@ export class PuzzleStore {
     const contenders = this.#contenders(viewerId);
     const established = contenders.filter((one) => !one.provisional);
     const solvers = contenders.filter((one) => one.recent.solved > 0);
-    const others = (list: readonly Contender[]) => list.filter((one) => one.joined && one.id !== viewerId);
     const you = contenders.find((one) => one.id === viewerId);
     const placeOf = (list: readonly Contender[], figure: (one: Contender) => number): number | null =>
-      you && list.includes(you) ? 1 + others(list).filter((one) => figure(one) > figure(you)).length : null;
+      you && list.includes(you) ? placeAmong(list, you, figure) : null;
     const table = <T>(list: readonly Contender[], figure: (one: Contender) => number, row: (one: Contender, rank: number) => T): T[] => {
-      const joined = list.filter((one) => one.joined).sort((a, b) => figure(b) - figure(a) || b.all.solved - a.all.solved);
+      const joined = list.filter((one) => one.joined).sort((a, b) => figure(b) - figure(a) || b.all.solved - a.all.solved || byName(a, b));
       return joined.slice(0, PUZZLE_RANKING_TOP).map((one) => row(one, 1 + joined.filter((other) => figure(other) > figure(one)).length));
     };
     const stored = viewerId === null ? null : this.ratingView(viewerId);
@@ -514,21 +541,32 @@ export class PuzzleStore {
   /** The puzzles of a new timed run or race, in order, getting harder along its curve; every mode is mixed. */
   sequence(kind: PuzzleRunKind | 'racer'): string[] {
     const { start, step, count } = RUN_CURVES[kind];
-    const pool = [...this.#liveRatings()].map(([id, rating]) => ({ id, rating, tie: this.#random() }));
+    // In random order among those of the same rating, so none of them always comes first.
+    const pool = [...this.#liveRatings()].map(([id, rating]) => ({ id, rating, tie: this.#random() })).sort((a, b) => a.rating - b.rating || a.tie - b.tie);
     const ids: string[] = [];
+    // The puzzles below the target, which only rises, are `pool[0..above)`.
+    let above = 0;
     while (ids.length < count && pool.length > 0) {
       const target = start + ids.length * step;
-      pool.sort((a, b) => Math.abs(a.rating - target) - Math.abs(b.rating - target) || a.tie - b.tie);
-      const [picked] = pool.splice(Math.floor(this.#random() * Math.min(RUN_POOL, pool.length)), 1);
-      ids.push(picked!.id);
+      while (above < pool.length && pool[above]!.rating < target) above++;
+      // The closest ones are a run of neighbors around the target.
+      let from = above;
+      let to = above;
+      while (to - from < Math.min(RUN_POOL, pool.length)) {
+        const below = pool[from - 1];
+        const over = pool[to];
+        if (!over || (below && target - below.rating <= over.rating - target)) from--;
+        else to++;
+      }
+      const at = from + Math.floor(this.#random() * (to - from));
+      ids.push(pool[at]!.id);
+      pool.splice(at, 1);
+      if (at < above) above--;
     }
     return ids;
   }
 
   runs(userId: string): PuzzleRunsView {
-    const runs = this.#db
-      .prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? and created_at >= ? order by created_at')
-      .all(userId, this.#now() - PUZZLE_RUN_RECENT_MS) as unknown as PuzzleRun[];
     const bests = this.#db.prepare('select kind, max(score) as score from puzzle_runs where user_id = ? group by kind').all(userId) as Array<{
       kind: PuzzleRunKind;
       score: number;
@@ -537,47 +575,78 @@ export class PuzzleStore {
       PuzzleRunKind,
       number
     >;
-    return { runs: runs.map(({ kind, score, at }) => ({ kind, score, at })), best };
+    return { runs: this.#runsSince(userId, this.#now() - PUZZLE_RUN_RECENT_MS), best };
   }
 
-  /** Every run of the player, oldest first, for the data export. */
-  /** Puzzles tried and puzzle runs finished since a moment, for the player's own activity. */
-  activitySince(userId: string, since: number): ActivityEvent[] {
+  /**
+   * The player's best run of each kind in every quarter of an hour since a moment, oldest first: enough for the best of
+   * any day in any time zone, and never more than a few hundred a day. `latest`: only that many, the last ones.
+   */
+  #runsSince(userId: string, since: number, latest = -1): PuzzleRun[] {
+    const rows = this.#db
+      .prepare(
+        `select kind, max(score) as score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?
+         group by kind, created_at / 900000 order by created_at desc limit ?`,
+      )
+      .all(userId, since, latest) as unknown as PuzzleRun[];
+    return rows.reverse().map(({ kind, score, at }) => ({ kind, score, at }));
+  }
+
+  /** The latest `limit` puzzles tried and puzzle runs finished since a moment, for the player's own activity. */
+  activitySince(userId: string, since: number, limit: number): ActivityEvent[] {
     const tries = this.#db
-      .prepare('select win, change, created_at as at from puzzle_attempts where user_id = ? and created_at >= ?')
-      .all(userId, since) as Array<{ win: number; change: number | null; at: number }>;
-    const runs = this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?').all(userId, since) as Array<{
-      kind: 'streak' | 'storm';
-      score: number;
-      at: number;
-    }>;
+      .prepare('select win, change, created_at as at from puzzle_attempts where user_id = ? and created_at >= ? order by created_at desc limit ?')
+      .all(userId, since, limit) as Array<{ win: number; change: number | null; at: number }>;
     return [
       ...tries.map((row): ActivityEvent => ({ kind: 'puzzle', at: row.at, win: row.win === 1, change: row.change })),
-      ...runs.map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
+      ...this.#runsSince(userId, since, limit).map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
     ];
   }
 
+  /** Every run of the player, oldest first, for the data export. */
   allRuns(userId: string): PuzzleRun[] {
     return (
       this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? order by created_at').all(userId) as unknown as PuzzleRun[]
     ).map(({ kind, score, at }) => ({ kind, score, at }));
   }
 
+  /**
+   * Keeps the runs a player sent. One sent again is the same run (its kind and time), one dated before the account was
+   * made counts from then (the best stays when a wrong clock puts two at the same moment), and past `RUNS_A_DAY` in a day they are left out: nobody plays that many.
+   */
   saveRuns(userId: string, runs: readonly PuzzleRun[]): void {
-    const insert = this.#db.prepare('insert into puzzle_runs (user_id, kind, score, created_at) values (?, ?, ?, ?)');
-    this.#db.exec('begin');
-    try {
-      for (const run of runs) insert.run(userId, run.kind, run.score, run.at);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    const insert = this.#db.prepare(
+      `insert into puzzle_runs (user_id, kind, score, created_at)
+       select ?1, ?2, ?3, ?4 where (select count(*) from puzzle_runs where user_id = ?1 and kind = ?2 and created_at >= ?5 and created_at < ?5 + ${DAY_MS}) < ${RUNS_A_DAY}
+       on conflict (user_id, kind, created_at) do update set score = max(score, excluded.score)`,
+    );
+    const { created_at: joined } = this.#db.prepare('select created_at from users where id = ?').get(userId) as { created_at: number };
+    transaction(this.#db, () => {
+      for (const run of runs) {
+        const at = Math.max(run.at, joined);
+        insert.run(userId, run.kind, run.score, at, at - (at % DAY_MS));
+      }
+    });
+  }
+
+  /**
+   * The puzzle of a day, drawn from its date among the collection. Today's is written down the first time it is asked
+   * for, so a release that changes the collection halfway through the day does not change it.
+   */
+  #dailyEntry(day: string): PuzzleEntry {
+    if (this.#drawn?.day === day) return this.#drawn.entry;
+    const row = this.#db.prepare('select puzzle_id from daily_puzzles where day = ?').get(day) as { puzzle_id: string } | undefined;
+    const kept = row && PUZZLE_BY_ID.get(row.puzzle_id);
+    const entry = kept ?? DAILY_POOL[hash(day) % DAILY_POOL.length]!;
+    if (day !== dayOf(this.#now())) return entry;
+    if (!kept) this.#db.prepare('insert or replace into daily_puzzles (day, puzzle_id) values (?, ?)').run(day, entry.puzzle.id);
+    this.#drawn = { day, entry };
+    return entry;
   }
 
   /** The puzzle of a day (`YYYY-MM-DD`, in UTC), the same for everyone. */
   daily(day: string): DailyBase {
-    const { puzzle, info } = DAILY_POOL[hash(day) % DAILY_POOL.length]!;
+    const { puzzle, info } = this.#dailyEntry(day);
     return { id: puzzle.id, day, fen: puzzle.fen, color: info.color, kind: info.kind, moves: info.moves };
   }
 
@@ -626,8 +695,12 @@ export class PuzzleStore {
   solveDaily(userId: string, id: string, moves: readonly string[]): boolean {
     // One reading of the clock: midnight can come while the moves are checked.
     const now = this.#now();
+    const today = dayOf(now);
     const entry = PUZZLE_BY_ID.get(id);
-    if (!entry || this.daily(dayOf(now)).id !== id || !solvesPuzzle(entry.puzzle, moves)) return false;
+    if (!entry || this.daily(today).id !== id) return false;
+    // The page sends a try won on it first, which already kept the day.
+    if (this.#db.prepare('select 1 from daily_puzzle_days where user_id = ? and day = ? and puzzle_id = ?').get(userId, today, id)) return true;
+    if (!solvesPuzzle(entry.puzzle, moves)) return false;
     this.#keepDaily(userId, id, now);
     return true;
   }

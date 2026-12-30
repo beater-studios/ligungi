@@ -59,7 +59,7 @@ npm run build      # builds apps/web/dist
 npm start          # server on :4000 serving the site and the API
 ```
 
-Server environment variables:
+Server environment variables. One left empty is not set, and one with a value it cannot have stops the server with a message that names it:
 
 | Variable | Default | Use |
 |---|---|---|
@@ -67,12 +67,14 @@ Server environment variables:
 | `HOST` | `0.0.0.0` | Interface. |
 | `DATABASE_PATH` | `data/ligungi.db` | SQLite file. |
 | `STATIC_DIR` | (none) | Folder of the built site. |
-| `SECURE_COOKIES` | `false` | Use `true` behind HTTPS. |
+| `SECURE_COOKIES` | `false` | Use `true` behind HTTPS (`true` or `false`). The server warns at the start when `SITE_ORIGIN` is https and this is not `true`. |
 | `TRUST_PROXY` | `none` | Where the client IP comes from, for rate limiting: `none` (the TCP connection), `cloudflare` (`CF-Connecting-IP`) or `proxy` (last `X-Forwarded-For` entry, from one trusted reverse proxy). |
 | `IP_HASH_KEY` | (none) | At least 32 random bytes in base64 (`openssl rand -base64 32`), the key of the networks kept with each account for the moderators (an HMAC of the address under it, never the address). Keep it secret and out of the database and its backups. Without it nothing is recorded and the moderators' view says so; changing it starts the comparison over, since old fingerprints no longer match new ones. |
+| `TWO_FACTOR_KEY` | (none) | 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt the stored secrets of two-step verification. Keep it secret and out of the database and its backups, with a copy: without it, or with another one, the codes from the players' apps stop working and only their recovery codes do. Without a key the secrets are stored as they are, and the server says so when it starts; those already there are encrypted once it is set. |
 | `CLOUDFLARE_WEB_ANALYTICS` | `false` | `true` lets Cloudflare Web Analytics' beacon through the CSP. |
-| `ABORT_AFTER_MS` | `60000` | Time for the first move before the game is aborted. |
-| `CLAIM_AFTER_MS` | `30000` | Time the opponent must be away before victory can be claimed. |
+| `ABORT_AFTER_MS` | `60000` | Time for the first move before the game is aborted, from 1000 to a day. |
+| `CLAIM_AFTER_MS` | `30000` | Time the opponent must be away before victory can be claimed, from 1000 to a day. |
+| `ARENAS` | `on` | `off` creates no Arenas or Swiss tournaments. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | (none) | The Discord application's OAuth2 credentials, for linking accounts to Discord. Without them (or the two below) the feature is off. |
 | `DISCORD_REDIRECT_URI` | (none) | `https://<site>/api/discord/callback`, registered as a redirect in the Discord application. |
 | `DISCORD_TOKEN_KEY` | (none) | 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt the stored Discord tokens. Changing it drops every link's tokens. |
@@ -82,7 +84,7 @@ Server environment variables:
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | (none) | The key pair that signs notifications sent with the site closed (Web Push), in base64url. Generate it once with `node src/cli.ts push keys` (in `apps/server`) and keep the private key secret. Without both (and the subject) the feature is off. Changing them makes every device turn the notifications on again. |
 | `VAPID_SUBJECT` | (none) | A contact for the browsers' push services, `mailto:` or `https:` (for example `https://ligungi.org`). |
 | `SITE_ORIGIN` | `http://localhost:5173` | The site's address (`https://<site>`), which the links in emails start with. Required with `SMTP_HOST`. |
-| `SMTP_HOST` | (none) | The SMTP server emails are sent through (account confirmation, password reset, security notices), shared by every flow. Without it, each email is printed to the console with its link, for development. |
+| `SMTP_HOST` | (none) | The SMTP server emails are sent through (account confirmation, password reset, security notices), shared by every flow. Without it, each email is printed to the console with its link, for development, and the server warns about it in production. |
 | `SMTP_PORT` | `465` | The SMTP server's port. |
 | `SMTP_SECURITY` | `tls` on port 465, else `starttls` | `tls` encrypts from the first byte (implicit TLS); `starttls` upgrades the connection before anything else is sent and refuses a server that does not offer it. The server's certificate is always checked. |
 | `SMTP_USER`, `SMTP_PASSWORD` | (none) | The default SMTP account (AUTH PLAIN or LOGIN), for the flows without one of their own. Keep the password secret. |

@@ -148,4 +148,13 @@ describe('writing game records', () => {
     expect(recordResult(null, true)).toBe('*');
     expect(recordResult(null)).toBe('?');
   });
+
+  it('reads back a record that starts in the middle of a draft', () => {
+    const start = parseFen('9/9/9/9/9/9/9/9/M8 b GL2J2S3N2R2Y2F4PC2AKTmgl2j2s3n2r2y2f4pc2akt advanced d w');
+    const moves = playFrom(start, 5);
+    const text = formatGameRecord({ start, moves, result: '?', tags: [['Mode', 'advanced']] });
+    const record = parseGameRecord(text) as GameRecord;
+    expect(record.start).toBe(toFen(start));
+    expect(record.moves.map(moveToString)).toEqual(moves.map(moveToString));
+  });
 });

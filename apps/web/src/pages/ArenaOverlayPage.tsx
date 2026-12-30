@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { positionOptionsOf, type Color } from '@ligungi/engine';
+import { positionOptionsOf, type Color, type Move } from '@ligungi/engine';
 import { ARENA, type ArenaPlayerLook, type ArenaPlayerState, type ArenaStanding, type ArenaView, type GameView } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { arenaName, countdown, useArena, useNow } from '../arena/arena.ts';
+import { arenaName, countdown, useArena } from '../arena/arena.ts';
 import { followGames, gameAfter, NO_GAME, pageOf, useOverlayArena, usePlayerLooks, type Followed } from '../arena/overlay.ts';
 import { Trophy } from '../arena/Trophy.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
+import { Ticking } from '../components/Ticking.tsx';
 import { useLocation } from '../core/router.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { PlayerEmblem } from '../emblems/Emblem.tsx';
 import { useDrawing } from '../game/drawing.ts';
 import { useMoveText } from '../game/notation.ts';
@@ -37,9 +39,10 @@ const WHEEL_STEP_MS = 80;
 
 const SITE = 'ligungi.org/arena';
 
-type Looks = ReadonlyMap<string, ArenaPlayerLook>;
+/** The same list every time, so the board is only drawn again when something on it changes. */
+const NO_MOVES: readonly Move[] = [];
 
-const noNotice = () => undefined;
+type Looks = ReadonlyMap<string, ArenaPlayerLook>;
 
 /** Viewers are all over the world: dates and times in UTC, and say so. */
 const utcDate = (t: Messages, ms: number): string =>
@@ -241,7 +244,7 @@ const PlayerPanel = ({ view, color, receivedAt, arena, looks }: { view: GameView
 /** Another game going on, small; a click (Interact, in OBS) makes it the one shown. */
 const SmallGame = ({ id, onShow }: { id: string; onShow: () => void }) => {
   const t = useT();
-  const { view, receivedAt } = useGameSocket(id, noNotice);
+  const { view, receivedAt } = useGameSocket(id);
   const replay = useReplay(view);
   if (!view || !replay) return <Box title={t.arenaOverlay.alsoPlaying} class="small-game" children={null} />;
   const line = (color: Color) => (
@@ -407,7 +410,7 @@ const GameScreen = ({
   onShow: (id: string) => void;
 }) => {
   const t = useT();
-  const { view, receivedAt, error } = useGameSocket(id, noNotice);
+  const { view, receivedAt, error } = useGameSocket(id);
   const replay = useReplay(view);
   const review = useReview(replay?.moves.length ?? 0);
   const position = replay ? replay.positions[review.current]! : null;
@@ -419,7 +422,7 @@ const GameScreen = ({
   useEffect(() => {
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, [view !== null]);
-  if (!view || !replay || !position) return <div class="screen">{error && <p class="result">{error}</p>}</div>;
+  if (!view || !replay || !position) return <div class="screen">{error && <p class="result">{error.message}</p>}</div>;
   const panel = (color: Color) => <PlayerPanel view={view} color={color} receivedAt={receivedAt} arena={arena} looks={looks} />;
   return (
     <div class="screen game">
@@ -428,7 +431,7 @@ const GameScreen = ({
           <BoardView
             position={position}
             movableColor={null}
-            moves={[]}
+            moves={NO_MOVES}
             lastMove={replay.moves[review.current - 1] ?? null}
             orientation="white"
             handElements={hands}
@@ -493,7 +496,7 @@ const Table = ({ title, rows, looks, more = 0 }: { title: string; rows: readonly
 
 const LastGame = ({ id }: { id: string }) => {
   const t = useT();
-  const { view } = useGameSocket(id, noNotice);
+  const { view } = useGameSocket(id);
   const replay = useReplay(view);
   if (!view || !replay || view.status === 'aborted') return null;
   const points = (color: Color) => (view.outcome?.winner ? (view.outcome.winner === color ? '1' : '0') : '½');
@@ -627,7 +630,6 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
   const { arena, next: upcoming, check } = useOverlayArena(id ?? null);
   const { view } = useArena(arena);
   const next = view && upcoming !== null && upcoming > view.startsAt ? upcoming : null;
-  const now = useNow();
   const looks = usePlayerLooks(view);
   const [followed, setFollowed] = useState<Followed>(NO_GAME);
   const games = view?.status === 'started' ? view.games.map((game) => game.id) : [];
@@ -641,7 +643,12 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
     if (view?.status === 'finished' || view?.status === 'canceled') check();
   }, [view?.status]);
   useEffect(() => setFollowed(NO_GAME), [arena]);
-  useEffect(() => setFollowed((state) => followGames(state, games, Date.now())), [games.join(' '), now]);
+  useEffect(() => {
+    const follow = () => setFollowed((state) => followGames(state, games, serverNow()));
+    follow();
+    const timer = setInterval(follow, 1000);
+    return () => clearInterval(timer);
+  }, [games.join(' ')]);
 
   const shown = pinned ?? followed.game;
   const screen = (view: ArenaView) => {
@@ -658,15 +665,21 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
       );
     }
     if (view.status === 'created') {
-      return now >= view.startsAt && view.standings.length < view.minPlayers ? (
-        <Waiting view={view} looks={looks} now={now} />
-      ) : (
-        <Before view={view} looks={looks} now={now} />
+      return (
+        <Ticking>
+          {(now) =>
+            now >= view.startsAt && view.standings.length < view.minPlayers ? (
+              <Waiting view={view} looks={looks} now={now} />
+            ) : (
+              <Before view={view} looks={looks} now={now} />
+            )
+          }
+        </Ticking>
       );
     }
     if (view.status === 'canceled') return <Canceled view={view} next={next} />;
     if (view.status === 'finished') return <Final view={view} looks={looks} />;
-    return <Between view={view} looks={looks} now={now} last={followed.last} />;
+    return <Ticking>{(now) => <Between view={view} looks={looks} now={now} last={followed.last} />}</Ticking>;
   };
 
   return (
@@ -675,7 +688,7 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
       <HolidaySky />
       {view && view.id === arena && (
         <div class="stage gg-palette">
-          <Header view={view} now={now} />
+          <Ticking>{(now) => <Header view={view} now={now} />}</Ticking>
           {screen(view)}
           <Footer view={view} next={next} />
         </div>

@@ -186,6 +186,7 @@
   }
 
   &--draw &__result,
+  &--others &__result,
   &--aborted &__result {
     background: color-mix(in srgb, #{$c-font-dim} 20%, transparent);
     color: $c-font;

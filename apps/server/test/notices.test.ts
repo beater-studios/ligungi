@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { initialPosition, toFen } from '@ligungi/engine';
-import type { NoticeView, ReportView, ServerMessage, UserProfile } from '@ligungi/protocol';
+import { NOTICES_KEPT, type NoticeView, type ReportView, type ServerMessage, type UserProfile } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
+import { openDatabase } from '../src/db.ts';
 import { Moderation, moderatorCommand } from '../src/moderation.ts';
+import { Notices } from '../src/notices.ts';
 import { Users } from '../src/users.ts';
 import { Client, startServer, type TestServer, register } from './helpers.ts';
 
@@ -73,6 +75,27 @@ describe('follow policy', () => {
 });
 
 describe('notices', () => {
+  it('keeps only where a player stands in a scheduled game, and never drops a moderation decision for other notices', () => {
+    const db = openDatabase(':memory:');
+    const users = new Users(db, () => 1);
+    const [gon, killua, ...others] = Array.from({ length: 62 }, (_, i) => users.create(`Player${i}`, 'x')!.id) as [string, string, ...string[]];
+    const notices = new Notices(db, () => 1);
+    notices.add(gon, 'chatSuspended', { subject: '7' });
+    for (let i = 0; i < 60; i++) {
+      notices.add(gon, 'scheduledJoined', { actorId: killua, ref: 'game' });
+      notices.add(gon, 'scheduledLeft', { actorId: killua, ref: 'game' });
+    }
+    expect(notices.list(gon).map((entry) => entry.kind)).toEqual(['scheduledLeft', 'chatSuspended']);
+    // The same player in another scheduled game is another notice.
+    notices.add(gon, 'scheduledJoined', { actorId: killua, ref: 'other' });
+    expect(notices.list(gon).map((entry) => entry.kind)).toEqual(['scheduledJoined', 'scheduledLeft', 'chatSuspended']);
+    for (const actorId of others) notices.add(gon, 'follow', { actorId });
+    const kept = notices.exportFor(gon).map((entry) => entry.kind);
+    expect(kept.filter((kind) => kind === 'follow')).toHaveLength(NOTICES_KEPT);
+    expect(kept.at(-1)).toBe('chatSuspended');
+    db.close();
+  });
+
   it('tells a player once about a new follower, live and on connecting, until read', async () => {
     server = await startServer();
     const gon = await signup('Gon');
@@ -146,10 +169,14 @@ describe('notices', () => {
     kite.disconnect();
     await kite.connect();
     expect((await noticesWith(kite, 'renamed'))[0]).toMatchObject({ subject: 'Kite2', read: false });
+    // A report's notice follows the name, and never carries the player's id.
+    const { db } = server.app;
+    const later = new Notices(db, Date.now).list(new Users(db, Date.now).findByName('Palm')!.id);
+    expect(later.find((entry) => entry.kind === 'reportClosed')).toMatchObject({ subject: 'Kite2', ref: null });
 
     // Deleting the account takes its notices along.
     expect((await kite.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
-    const left = server.app.db.prepare('select count(*) as n from notices where kind != ?').get('reportClosed') as { n: number };
+    const left = server.app.db.prepare('select count(*) as n from notices').get() as { n: number };
     expect(left.n).toBe(0);
     kite.disconnect();
     palm.disconnect();

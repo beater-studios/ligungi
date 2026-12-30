@@ -4,7 +4,7 @@
 
 import { expect, it } from 'vitest';
 import { opensLongPage } from '../../src/i18n/content/pages.ts';
-import { INFO_KINDS } from '../../src/pages/InfoPage.tsx';
+import { INFO_KINDS } from '../../src/pages/infoKinds.ts';
 
 it('waits for the text of every long page opened straight from its address', () => {
   // The news has files of its own, loaded apart.

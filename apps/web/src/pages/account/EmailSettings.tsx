@@ -70,6 +70,8 @@ export const EmailSettings = () => {
   };
   const resend = () => void run(() => api.post<AccountEmail>('/api/account/email/resend', { lang: mailLang() }), e.resent);
 
+  const cancel = () => void run(() => api.delete<AccountEmail>('/api/account/email/pending'), e.changeCanceled);
+
   if (!state) return null;
   const waiting = state.pending ?? (state.verified ? null : state.address);
   return (
@@ -89,6 +91,11 @@ export const EmailSettings = () => {
           <button type="button" class="button button-empty" disabled={busy} onClick={resend}>
             {e.resend}
           </button>
+          {state.pending && (
+            <button type="button" class="button button-empty button-red" disabled={busy} onClick={cancel}>
+              {e.cancelChange}
+            </button>
+          )}
         </div>
       )}
       <form class="form3" onSubmit={submit}>

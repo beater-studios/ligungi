@@ -13,7 +13,7 @@ beforeEach(async () => {
 });
 
 const view = (link: DiscordLinkView['link'], matchmaking = true): DiscordLinkView => ({ enabled: true, matchmaking, link });
-const LINKED = view({ discordName: 'alice_d', tier: null, paused: false, linkedAt: 0 });
+const LINKED = view({ discordName: 'alice_d', tier: null, paused: false, relink: false, linkedAt: 0 });
 
 const choose = async (name: string, label: string) =>
   click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
@@ -60,7 +60,7 @@ describe('Post on Discord', () => {
     await resetSite();
     sessionStorage.setItem('ligungi.createDraft', JSON.stringify({ mode: 'intermediate', rated: false }));
     server.get('/api/account/discord', LINKED).post('/api/seeks', { seekId: 'seek0002' });
-    await openSite('/?create=lobby', { account: ALICE });
+    await openSite('/?create=lobby&discord=linked', { account: ALICE });
     const form = find('form.ligungi-create');
     expect(find<HTMLInputElement>('#cg-discord').checked).toBe(true);
     await submit(form);
@@ -68,8 +68,28 @@ describe('Post on Discord', () => {
     expect(sessionStorage.getItem('ligungi.createDraft')).toBeNull();
   });
 
+  it('leaves out of the choices kept what the dialog does not offer', async () => {
+    sessionStorage.setItem('ligungi.createDraft', JSON.stringify({ mode: 'expert', minutes: 'ten', increment: -4, speed: 'live', rated: false, date: 5 }));
+    server.get('/api/account/discord', LINKED).post('/api/seeks', { seekId: 'seek0003' });
+    await openSite('/?create=lobby&discord=linked', { account: ALICE });
+    await submit(find('form.ligungi-create'));
+    expect(server.callsTo('/api/seeks', 'POST')[0]?.body).toMatchObject({ mode: 'advanced', rated: false, timeControl: { initial: 600, increment: 5 } });
+  });
+
+  it('forgets the choices of a visit to Discord that was given up on', async () => {
+    sessionStorage.setItem('ligungi.createDraft', JSON.stringify({ mode: 'intermediate', rated: false }));
+    server.get('/api/account/discord', view(null));
+    await openCreate();
+    expect(
+      findAll<HTMLInputElement>('input[name="cg-mode"]')
+        .find((radio) => radio.checked)
+        ?.closest('label')?.textContent,
+    ).toContain('Advanced');
+    expect(sessionStorage.getItem('ligungi.createDraft')).toBeNull();
+  });
+
   it('asks a player who left the Discord server to join it again', async () => {
-    server.get('/api/account/discord', view({ discordName: 'alice_d', tier: null, paused: true, linkedAt: 0 }));
+    server.get('/api/account/discord', view({ discordName: 'alice_d', tier: null, paused: true, relink: false, linkedAt: 0 }));
     await openCreate();
     expect(find<HTMLInputElement>('#cg-discord').disabled).toBe(true);
     expect(pageText()).toContain('You left our Discord server.');

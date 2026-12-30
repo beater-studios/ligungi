@@ -21,6 +21,7 @@
 @import 'ligungi/components/piece-glyph';
 @import 'ligungi/pages/preferences';
 @import 'ligungi/layout/header';
+@import 'ligungi/layout/holiday-room';
 @import 'ligungi/pages/account';
 @import 'ligungi/components/color-field';
 @import 'ligungi/pages/two-factor';
@@ -69,6 +70,7 @@
 @import 'ligungi/players/emblem';
 @import 'ligungi/players/contributor';
 @import 'ligungi/components/icon-buttons';
+@import 'ligungi/components/load-error';
 @import 'ligungi/players/profile-about';
 @import 'ligungi/pages/account-profile';
 @import 'ligungi/pages/profile-editor';
@@ -84,10 +86,13 @@
 @import 'ligungi/players/activity-feed';
 @import 'ligungi/pages/insights';
 @import 'ligungi/board/tower-tap';
+@import 'ligungi/pages/analysis-layout';
 @import 'ligungi/discord/discord-link';
 @import 'ligungi/game/keyboard-move';
 @import 'ligungi/game/zen';
 @import 'ligungi/game/overlay';
+@import 'ligungi/game/two-columns';
+@import 'ligungi/game/upright';
 @import 'ligungi/discord/activity';
 @import 'ligungi/discord/hub';
 @import 'ligungi/pages/blocked';

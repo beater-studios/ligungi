@@ -3,6 +3,7 @@
 
 import type { Color } from '@ligungi/engine';
 import type { ErrorCode } from './errors.ts';
+import { cleanLine } from './text.ts';
 import { DAY_MS } from './time.ts';
 
 /** A chat message holds up to this many characters. */
@@ -80,18 +81,10 @@ export interface ReportChatLine {
   readonly at: number;
 }
 
-// Invisible characters that reorder or hide text: zero-width ones, direction marks and overrides. The zero-width joiner
-// (U+200D) and non-joiner stay, since emoji and some scripts need them.
-const INVISIBLE = /[\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
-
-/** The text as it is stored: one line, without control or invisible characters. `null` when empty or too long. */
+/** The text as it is stored: one line, without control or hidden characters. `null` when empty or too long. */
 export const parseChatText = (value: unknown): string | null => {
   if (typeof value !== 'string' || value.length > CHAT_TEXT_MAX) return null;
-  const text = value
-    .replace(INVISIBLE, '')
-    .replace(/[\s\p{Cc}]+/gu, ' ')
-    .trim();
-  return /[^\s\u200C\u200D]/.test(text) ? text : null;
+  return cleanLine(value) || null;
 };
 
 export const toChatPhrase = (value: unknown): ChatPhrase | null => CHAT_PHRASES.find((phrase) => phrase === value) ?? null;

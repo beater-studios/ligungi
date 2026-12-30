@@ -6,8 +6,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { arenaName, arenaPerks, arenaTime, countdown, prizeKey, seasonLabel, timeZone, useArena, useNow } from '../arena/arena.ts';
 import { ShareImage } from '../arena/ShareImage.tsx';
 import { Trophy } from '../arena/Trophy.tsx';
+import { LoadError } from '../components/LoadError.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
+import { Ticking } from '../components/Ticking.tsx';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
@@ -177,6 +180,86 @@ const Podium = ({ standings }: { standings: readonly ArenaStanding[] }) => {
   );
 };
 
+/** How long the Arena goes on, or how many games are left to end once its time is up. */
+const TimeLeft = ({ endsAt, games }: { endsAt: number; games: number }) => {
+  const a = useT().arena;
+  const now = useNow();
+  return (
+    <div class="ligungi-arena__clock">
+      {now < endsAt ? (
+        <>
+          <span>{a.endsIn}</span>
+          <strong>{countdown(endsAt - now)}</strong>
+        </>
+      ) : (
+        <>
+          <span>{a.timeUp}</span>
+          <strong>{a.gamesLeft(games)}</strong>
+        </>
+      )}
+    </div>
+  );
+};
+
+/** Where the viewer stands while the Arena runs: playing, waiting (and for what), paused or out, with what to do about it. */
+const StatusBar = ({
+  view,
+  signedIn,
+  unseenSince,
+  busy,
+  onAct,
+}: {
+  view: ArenaView;
+  signedIn: boolean;
+  /** Since when the server does not see the player on the page, if so. */
+  unseenSince: number | null;
+  busy: boolean;
+  onAct: (action: 'join' | 'pause') => void;
+}) => {
+  const a = useT().arena;
+  const now = useNow();
+  const you = view.you;
+  const closed = view.endsAt !== null && now >= view.endsAt - ARENA.pairingCutoffMinutes * 60_000;
+  // After the end, the games still running are played out before the final standings.
+  const overtime = view.endsAt !== null && now >= view.endsAt;
+  const closedText = overtime ? a.overtimeBar : a.closedBar;
+  // A wait that ran out stays in the view until the server sends the next one: the player is simply free by then.
+  const wait = you?.wait && you.wait.until > now ? you.wait : null;
+  const unpaired = !closed && unseenSince !== null && now - unseenSince >= UNSEEN_MS;
+  const bar =
+    !signedIn || !you?.joined
+      ? { text: closed ? closedText : a.notJoinedBar, tone: '', button: signedIn && !closed ? { label: a.join, run: () => onAct('join') } : null }
+      : you.game
+        ? { text: a.playingBar, tone: 'is-playing', link: `/${you.game}` }
+        : you.paused
+          ? { text: a.pausedBar, tone: 'is-away', button: { label: a.resume, run: () => onAct('join') } }
+          : unpaired
+            ? { text: a.unseenBar, tone: 'is-lost', button: { label: a.reconnect, run: () => socket.reconnect() } }
+            : {
+                text: closed ? closedText : wait ? { rest: a.waitRest, closer: a.waitCloser, repeat: a.waitRepeat }[wait.reason] : a.waitingBar,
+                tone: 'is-waiting',
+                button: { label: a.pause, run: () => onAct('pause') },
+                wait: closed ? null : wait,
+              };
+  return (
+    <section class={`ligungi-arena__bar ${bar.tone}`} role="status">
+      <span>{bar.text}</span>
+      {'wait' in bar && bar.wait && <WaitProgress wait={bar.wait} now={now} />}
+      {'link' in bar && bar.link && (
+        <a class="button" href={bar.link}>
+          {a.goToGame}
+        </a>
+      )}
+      {'button' in bar && bar.button && (
+        <button type="button" class="button button-empty" disabled={busy} onClick={bar.button.run}>
+          {bar.button.label}
+        </button>
+      )}
+      {!signedIn && <span>{a.loginToJoin}</span>}
+    </section>
+  );
+};
+
 const RecentList = ({ recent }: { recent: readonly ArenaSummary[] }) => {
   const t = useT();
   if (recent.length === 0) return null;
@@ -207,10 +290,9 @@ export const ArenaPage = ({ id }: { id?: string }) => {
   const t = useT();
   const a = t.arena;
   const { user } = useStore(session);
-  const { view, setView, recent, missing } = useArena(id ?? null);
+  const { view, setView, recent, missing, error: failed, reload } = useArena(id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const now = useNow(view !== null && (view.status === 'created' || view.status === 'started'));
   const connection = useStore(socket.status);
   // Only players the server sees on the page are paired, and a dropped connection leaves the last view on the screen.
   const unseen =
@@ -220,7 +302,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
     view.you.game === null &&
     (connection !== 'open' || view.standings.some((s) => s.user.id === user?.id && s.state === 'away'));
   const [unseenSince, setUnseenSince] = useState<number | null>(null);
-  useEffect(() => setUnseenSince(unseen ? Date.now() : null), [unseen]);
+  useEffect(() => setUnseenSince(unseen ? serverNow() : null), [unseen]);
 
   // Before the data arrives (and in the prerendered page crawlers read), what the Arena is and how it works.
   if (!view) {
@@ -232,7 +314,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
             <h1>{a.title}</h1>
           </div>
         </section>
-        <p class="ligungi-notice">{missing ? t.errors.arenaNotFound : t.common.loading}</p>
+        {failed ? <LoadError error={failed} onRetry={reload} /> : <p class="ligungi-notice">{missing ? t.errors.arenaNotFound : t.common.loading}</p>}
         <section class="ligungi-card ligungi-arena__how">
           <h2>{a.howTitle}</h2>
           <ul>
@@ -283,26 +365,11 @@ export const ArenaPage = ({ id }: { id?: string }) => {
           {view.status === 'started' && perks && <p class="ligungi-arena__perks">{perks}</p>}
         </div>
       </div>
-      {view.status === 'started' && view.endsAt !== null && (
-        <div class="ligungi-arena__clock">
-          {now < view.endsAt ? (
-            <>
-              <span>{a.endsIn}</span>
-              <strong>{countdown(view.endsAt - now)}</strong>
-            </>
-          ) : (
-            <>
-              <span>{a.timeUp}</span>
-              <strong>{a.gamesLeft(view.games.length)}</strong>
-            </>
-          )}
-        </div>
-      )}
+      {view.status === 'started' && view.endsAt !== null && <TimeLeft endsAt={view.endsAt} games={view.games.length} />}
     </section>
   );
 
   if (view.status === 'created') {
-    const late = now >= view.startsAt;
     return (
       <main class="ligungi-page ligungi-arena">
         <div class="ligungi-arena__layout">
@@ -341,7 +408,9 @@ export const ArenaPage = ({ id }: { id?: string }) => {
             <section class="ligungi-card ligungi-arena__countdown">
               <div>
                 <span class="ligungi-arena__label">{a.startsIn}</span>
-                <strong>{countdown(view.startsAt - now)}</strong>
+                <strong>
+                  <Ticking>{(now) => countdown(view.startsAt - now)}</Ticking>
+                </strong>
               </div>
               <div class="ligungi-arena__cta">
                 {user ? (
@@ -361,7 +430,9 @@ export const ArenaPage = ({ id }: { id?: string }) => {
             </section>
             {error && <p class="error">{error}</p>}
             <section class="ligungi-card ligungi-arena__facts">
-              <p>{late ? a.waitingStart(view.minPlayers) : a.minPlayers(view.minPlayers, joinedCount)}</p>
+              <p>
+                <Ticking>{(now) => (now >= view.startsAt ? a.waitingStart(view.minPlayers) : a.minPlayers(view.minPlayers, joinedCount))}</Ticking>
+              </p>
               <p class="ligungi-arena__prize">
                 <Trophy kind="arenaChampion" size={20} />
                 {a.prizes(prizeKey(joinedCount))}
@@ -391,49 +462,13 @@ export const ArenaPage = ({ id }: { id?: string }) => {
   }
 
   if (view.status === 'started') {
-    const closed = view.endsAt !== null && now >= view.endsAt - ARENA.pairingCutoffMinutes * 60_000;
-    // After the end, the games still running are played out before the final standings.
-    const overtime = view.endsAt !== null && now >= view.endsAt;
-    const closedText = overtime ? a.overtimeBar : a.closedBar;
-    // A wait that ran out stays in the view until the server sends the next one: the player is simply free by then.
-    const wait = you?.wait && you.wait.until > now ? you.wait : null;
-    const unpaired = !closed && unseen && unseenSince !== null && now - unseenSince >= UNSEEN_MS;
     const [featured] = view.games;
-    const bar =
-      !user || !you?.joined
-        ? { text: closed ? closedText : a.notJoinedBar, tone: '', button: user && !closed ? { label: a.join, run: () => void act('join') } : null }
-        : you.game
-          ? { text: a.playingBar, tone: 'is-playing', link: `/${you.game}` }
-          : you.paused
-            ? { text: a.pausedBar, tone: 'is-away', button: { label: a.resume, run: () => void act('join') } }
-            : unpaired
-              ? { text: a.unseenBar, tone: 'is-lost', button: { label: a.reconnect, run: () => socket.reconnect() } }
-              : {
-                  text: closed ? closedText : wait ? { rest: a.waitRest, closer: a.waitCloser, repeat: a.waitRepeat }[wait.reason] : a.waitingBar,
-                  tone: 'is-waiting',
-                  button: { label: a.pause, run: () => void act('pause') },
-                  wait: closed ? null : wait,
-                };
     return (
       <main class="ligungi-page ligungi-arena">
         <div class="ligungi-arena__layout">
           <div class="ligungi-arena__main">
             {header}
-            <section class={`ligungi-arena__bar ${bar.tone}`} role="status">
-              <span>{bar.text}</span>
-              {'wait' in bar && bar.wait && <WaitProgress wait={bar.wait} now={now} />}
-              {'link' in bar && bar.link && (
-                <a class="button" href={bar.link}>
-                  {a.goToGame}
-                </a>
-              )}
-              {'button' in bar && bar.button && (
-                <button type="button" class="button button-empty" disabled={busy} onClick={bar.button.run}>
-                  {bar.button.label}
-                </button>
-              )}
-              {!user && <span>{a.loginToJoin}</span>}
-            </section>
+            <StatusBar view={view} signedIn={Boolean(user)} unseenSince={unseen ? unseenSince : null} busy={busy} onAct={(action) => void act(action)} />
             {error && <p class="error">{error}</p>}
             <Standings view={view} youId={user?.id ?? null} />
           </div>
@@ -472,7 +507,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
     <main class="ligungi-page ligungi-arena ligungi-arena--over">
       {header}
       {view.status === 'canceled' ? (
-        <p class="ligungi-card ligungi-arena__canceled">{a.canceled(view.minPlayers)}</p>
+        <p class="ligungi-card ligungi-arena__canceled">{view.standings.length >= view.minPlayers ? a.canceledLate : a.canceled(view.minPlayers)}</p>
       ) : (
         <>
           {view.standings.length > 0 && <Podium standings={view.standings} />}
@@ -480,8 +515,10 @@ export const ArenaPage = ({ id }: { id?: string }) => {
           <p class="ligungi-arena__note">{view.players >= ARENA.minPlayers ? a.trophyNote(prizeKey(view.players), view.players) : a.noTrophies}</p>
         </>
       )}
+      {failed && <LoadError error={failed} onRetry={reload} />}
       <p class="ligungi-arena__actions">
-        <a class="button" href="/arena">
+        {/* On its own page the address stays the same, so the link alone would change nothing. */}
+        <a class="button" href="/arena" onClick={() => !id && reload()}>
           {a.seeNext}
         </a>
         <a class="button button-empty" href={`/arena/season/${view.season}`}>

@@ -1,7 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { CHAT_LINES_MAX, toChatPhrase, type ModAction, type ModLogEntry, type ReportChatLine, type ReportReason, type ReportView } from '@ligungi/protocol';
+import {
+  CHAT_LINES_MAX,
+  toChatPhrase,
+  type ModAction,
+  type ModLogEntry,
+  type ReportChatLine,
+  type ReportReason,
+  type ReportView,
+  type UserRef,
+} from '@ligungi/protocol';
 import type { Db } from './db.ts';
 import { randomId } from './ids.ts';
 import type { Users } from './users.ts';
@@ -51,7 +60,10 @@ interface LogRow {
   created_at: number;
 }
 
-const toReport = (row: ReportRow, chat: readonly ReportChatLine[] | null): ReportView => ({
+/** A report as it is stored: `ReportView` may leave out who made it. */
+type StoredReport = ReportView & { readonly reporter: UserRef };
+
+const toReport = (row: ReportRow, chat: readonly ReportChatLine[] | null): StoredReport => ({
   id: row.id,
   reporter: { id: row.reporter_id, name: row.reporter_name },
   target: { id: row.target_id, name: row.target_name },
@@ -81,11 +93,11 @@ const toEntry = (row: LogRow): ModLogEntry => ({
 });
 
 // The page leaves of the reported player and of their opponent, from the color the reported player had in the game, as
-// long as the game's signals are kept (see `GameSignals`).
+// long as the game's signals are kept (see `GameSignals`); none when the reported player was not in the game.
 const REPORT_SELECT = `select reports.*, reporter.username as reporter_name, target.username as target_name, game.rated as game_rated,
     target_signals.leaves as target_blurs, opponent_signals.leaves as opponent_blurs
   from reports join users reporter on reporter.id = reports.reporter_id join users target on target.id = reports.target_id
-  left join games game on game.id = reports.game_id
+  left join games game on game.id = reports.game_id and reports.target_id in (game.white_user, game.black_user)
   left join game_signals target_signals on target_signals.game_id = reports.game_id
     and target_signals.color = case when game.white_user = reports.target_id then 'white' else 'black' end
   left join game_signals opponent_signals on opponent_signals.game_id = reports.game_id
@@ -197,13 +209,27 @@ export class Moderation {
     return id;
   }
 
-  reports(status: 'open' | 'closed', limit = 100): ReportView[] {
+  /**
+   * The reports as a moderator reads them. The ones about themselves are for the others; with no other moderator they
+   * are there without anything that says who made them.
+   */
+  reports(status: 'open' | 'closed', moderatorId: string, limit = 100): ReportView[] {
     const order = status === 'open' ? 'reports.created_at' : 'reports.closed_at desc';
-    const rows = this.#db.prepare(`${REPORT_SELECT} where reports.status = ? order by ${order} limit ?`).all(status, limit) as unknown as ReportRow[];
-    return rows.map((row) => toReport(row, this.#chatOf(row)));
+    const rows = this.#db
+      .prepare(`${REPORT_SELECT} where reports.status = ?1 and (?2 = '' or reports.target_id != ?2) order by ${order} limit ?3`)
+      .all(status, this.hasOther(moderatorId) ? moderatorId : '', limit) as unknown as ReportRow[];
+    return rows.map((row) => {
+      const report = toReport(row, this.#chatOf(row));
+      return report.target.id === moderatorId ? { ...report, reporter: null, gameId: null, blurs: null, chat: null } : report;
+    });
   }
 
-  reportById(id: string): ReportView | undefined {
+  /** Whether someone else could decide what this moderator is part of. */
+  hasOther(moderatorId: string): boolean {
+    return this.#db.prepare(`select 1 from users where role = 'moderator' and id != ? limit 1`).get(moderatorId) !== undefined;
+  }
+
+  reportById(id: string): StoredReport | undefined {
     const row = this.#db.prepare(`${REPORT_SELECT} where reports.id = ?`).get(id) as ReportRow | undefined;
     return row && toReport(row, this.#chatOf(row));
   }
@@ -212,10 +238,13 @@ export class Moderation {
     return (this.#db.prepare(`select count(*) as n from reports where target_id = ? and status = 'open'`).get(targetId) as { n: number }).n;
   }
 
-  closeReport(id: string, moderatorName: string, resolution: string): void {
-    this.#db
-      .prepare(`update reports set status = 'closed', resolution = ?, closed_by = ?, closed_at = ? where id = ?`)
-      .run(resolution, moderatorName, this.#now(), id);
+  /** Closes an open report; `false`, changing nothing, when someone already had. */
+  closeReport(id: string, moderatorName: string, resolution: string): boolean {
+    return (
+      this.#db
+        .prepare(`update reports set status = 'closed', resolution = ?, closed_by = ?, closed_at = ? where id = ? and status = 'open'`)
+        .run(resolution, moderatorName, this.#now(), id).changes > 0
+    );
   }
 
   /** The reports a user made, for the data export: without the chats, which hold another player's words. */
@@ -230,7 +259,7 @@ export class Moderation {
       .run(moderatorName, action, target?.id ?? null, target?.name ?? null, gameId, details, this.#now());
   }
 
-  /** The latest log entries, all of them or about one user. */
+  /** The latest log entries, all of them or about one user; with no limit (-1), every one kept. */
   entries(targetId: string | null = null, limit = 100): ModLogEntry[] {
     const rows = (targetId === null
       ? this.#db.prepare('select * from mod_log order by id desc limit ?').all(limit)

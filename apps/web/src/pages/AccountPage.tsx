@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { AccountLook, PlayerLook } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import type { AccountLook } from '@ligungi/protocol';
+import { useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
+import { LoadError } from '../components/LoadError.tsx';
 import { useT } from '../i18n/index.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
+import { DataDownload } from './account/DataDownload.tsx';
 import { SettingsShell, type SettingsSection } from '../prefs/SettingsShell.tsx';
 import { DeleteForm } from './account/DeleteForm.tsx';
 import { DiscordLink } from './account/DiscordLink.tsx';
@@ -18,24 +21,16 @@ import { EmailSettings } from './account/EmailSettings.tsx';
 
 export type AccountSection = Exclude<SettingsSection, 'settings'>;
 
-const NO_LOOK: PlayerLook = { emblem: null, title: null };
-
 /** The account's sections, one page each: profile, privacy, security, and the data and deletion of the account. */
 export const AccountPage = ({ section }: { section: AccountSection }) => {
   const t = useT();
   const m = t.account.menu;
   const { user, loaded } = useStore(session);
-  // Bumped to reload the list of devices after two-step setup signs the others out.
+  // Bumped to reload the list of devices after a new password or the two-step setup signs the others out.
   const [sessionsVersion, setSessionsVersion] = useState(0);
-  const [look, setLook] = useState<AccountLook | null>(null);
-  useEffect(() => {
-    if (section !== 'profile' || !user) return;
-    api
-      .get<AccountLook>('/api/account/look')
-      .then(setLook)
-      // Without the look the profile can still be edited, from the emblem the name gives.
-      .catch(() => setLook({ ...NO_LOOK, achievements: [], champion: false, holidays: false }));
-  }, [section, user?.id]);
+  const reloadSessions = () => setSessionsVersion((n) => n + 1);
+  // The profile is only edited from the look the server has: saving over a made-up one would lose the emblem and title.
+  const look = useLoad(section === 'profile' && user ? `look:${user.id}` : null, () => api.get<AccountLook>('/api/account/look'));
   const title = { profile: m.profile, privacy: m.privacy, security: m.security, data: m.data }[section];
   const aside =
     section === 'profile' && user ? (
@@ -54,7 +49,12 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
       ) : section === 'profile' ? (
         <>
           <EmailInvite />
-          {user && look && <ProfileEditor name={user.name} saved={look} onSaved={setLook} />}
+          {user && look.data && <ProfileEditor name={user.name} saved={look.data} onSaved={(saved) => look.set(() => saved)} />}
+          {look.error && !look.data && (
+            <section class="ligungi-card ligungi-settings__card">
+              <LoadError error={look.error} onRetry={look.reload} />
+            </section>
+          )}
           <DiscordLink />
         </>
       ) : section === 'privacy' ? (
@@ -74,11 +74,11 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
           </section>
           <section class="ligungi-card ligungi-settings__card">
             <h2>{t.account.passwordTitle}</h2>
-            <PasswordForm />
+            <PasswordForm onChanged={reloadSessions} />
           </section>
           <section class="ligungi-card ligungi-settings__card">
             <h2>{t.account.twoFactorTitle}</h2>
-            <TwoFactorSettings onSignedOutOthers={() => setSessionsVersion((n) => n + 1)} />
+            <TwoFactorSettings onSignedOutOthers={reloadSessions} />
           </section>
           <section class="ligungi-card ligungi-settings__card">
             <h2>{t.account.sessionsTitle}</h2>
@@ -90,9 +90,7 @@ export const AccountPage = ({ section }: { section: AccountSection }) => {
           <section class="ligungi-card ligungi-settings__card">
             <h2>{t.account.dataTitle}</h2>
             <p>{t.account.dataText}</p>
-            <a class="button button-empty ligungi-account__download" href="/api/account/export" download>
-              {t.account.dataDownload}
-            </a>
+            <DataDownload />
           </section>
           <section class="ligungi-card ligungi-settings__card ligungi-danger-zone">
             <h2>{t.account.deleteTitle}</h2>

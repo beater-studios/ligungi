@@ -6,10 +6,11 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { find, findAll, openSite, pageText, resetSite, settle } from './support/site.tsx';
 import { eventsAt } from '../src/events/events.ts';
-import { holiday } from '../src/holiday/holiday.ts';
+import { holiday, holidaysOff } from '../src/holiday/holiday.ts';
 
 beforeEach(async () => {
   holiday.set(null);
+  holidaysOff.set(undefined);
   await resetSite();
 });
 /** The events are set in days of UTC, the same moment for every player. */
@@ -19,6 +20,7 @@ const utc = (...parts: [number, number, number?, number?, number?, number?]): Da
 afterEach(() => {
   vi.useRealTimers();
   holiday.set(null);
+  holidaysOff.set(undefined);
 });
 
 describe('the list of events', () => {
@@ -71,7 +73,11 @@ describe('the page of events', () => {
     expect(find('.ligungi-event__state').textContent).toBe('Happening now');
     expect(find('.ligungi-event a').getAttribute('href')).toBe('/holidays');
     expect(document.querySelector('.ligungi-countdown')).toBeNull();
+    // Neither on nor off is known yet, or the decorations could not be downloaded: that is no break.
     await act(() => holiday.set(null));
+    await settle();
+    expect(pageText()).not.toContain('Taking a short break.');
+    await act(() => holidaysOff.set(true));
     await settle();
     expect(pageText()).toContain('Taking a short break.');
     expect(document.querySelector('.ligungi-event a, .ligungi-countdown')).toBeNull();

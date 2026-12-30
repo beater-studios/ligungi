@@ -77,6 +77,23 @@ describe('properties of random games', () => {
     TIMEOUT,
   );
 
+  it(
+    'is the same game when its moves are given already checked',
+    () => {
+      fc.assert(
+        fc.property(games, (setup) => {
+          const { game } = play(setup);
+          const again = new Game(start(setup), game.moves);
+          expect(again.positions).toEqual(game.positions);
+          expect(again.moves).toEqual(game.moves);
+          expect(again.outcome).toEqual(game.outcome);
+        }),
+        RUNS,
+      );
+    },
+    TIMEOUT,
+  );
+
   // The export of apps/server/src/game-export.ts: tag pairs, then one numbered move per line, rulebook then machine notation.
   const exported = (setup: Setup, moves: readonly Move[], machine: boolean): string => {
     const tags = [

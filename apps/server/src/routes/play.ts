@@ -6,8 +6,9 @@ import { BOOKMARK_NOTE_MAX, DAY_MS, dayStart, isErrorCode, parseGameSearch, pars
 import { BUILD } from '../build.ts';
 import { exportGame } from '../game-export.ts';
 import type { SearchCriteria } from '../game-history.ts';
-import { HttpError, sendJson, sendText, type Router } from '../http.ts';
-import { requireUser } from './guards.ts';
+import { HttpError, sendJson, sendText, type Context, type Router } from '../http.ts';
+import type { GameRoom } from '../room.ts';
+import { requireSearch, requireUser } from './guards.ts';
 
 const SITE_NAME = 'ligungi';
 
@@ -15,14 +16,15 @@ const SITE_NAME = 'ligungi';
 export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
   const {
     db,
+    gameIpLimiter,
     games,
+    guestChallengeLimiter,
     hub,
     lobby,
     lobbyLimiter,
     lobbyView,
     posts,
     publishLobby,
-    searchLimiter,
     sendIncoming,
     socialLimiter,
     tv,
@@ -30,8 +32,14 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     correspondenceGames,
     users,
   } = deps;
-  const lobbyWrite = (ctx: { session: { id: string } }) => {
-    if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+  const lobbyWrite = ({ session }: Context) => {
+    if (!lobbyLimiter.allow(session.userId ?? session.id)) throw new HttpError('tooManyAttempts');
+  };
+  const openGame = (ctx: Context): GameRoom => {
+    if (!gameIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+    const room = games.get(ctx.params.id!);
+    if (!room) throw new HttpError('gameNotFound');
+    return room;
   };
   router
     .add('GET', '/api/health', (ctx) => {
@@ -54,7 +62,9 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       if (!games.exists(ctx.params.id!)) throw new HttpError('gameNotFound');
       const { note = '' } = (await ctx.body()) as { note?: unknown };
       if (typeof note !== 'string' || note.length > BOOKMARK_NOTE_MAX) throw new HttpError('invalidBookmarkNote');
-      sendJson(ctx.res, 200, games.saveBookmark(userId, ctx.params.id!, note.trim()));
+      const saved = games.saveBookmark(userId, ctx.params.id!, note.trim());
+      if (saved === 'tooManyBookmarks') throw new HttpError(saved);
+      sendJson(ctx.res, 200, saved);
     })
     .add('DELETE', '/api/games/:id/bookmark', (ctx) => {
       const userId = requireUser(ctx);
@@ -63,7 +73,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, games.removeBookmark(userId, ctx.params.id!));
     })
     .add('GET', '/api/games/search', (ctx) => {
-      if (!searchLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      requireSearch(deps, ctx);
       const search = parseGameSearch(ctx.url.searchParams);
       if (isErrorCode(search)) throw new HttpError(search);
       const { player, vs, from, to, page, ...rest } = search;
@@ -82,13 +92,10 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, games.history.search(criteria, page ?? 1));
     })
     .add('GET', '/api/games/:id', (ctx) => {
-      const room = games.get(ctx.params.id!);
-      if (!room) throw new HttpError('gameNotFound');
-      sendJson(ctx.res, 200, room.view(ctx.session.id, ctx.session.userId));
+      sendJson(ctx.res, 200, openGame(ctx).view(ctx.session.id, ctx.session.userId));
     })
     .add('GET', '/api/games/:id/export', (ctx) => {
-      const room = games.get(ctx.params.id!);
-      if (!room) throw new HttpError('gameNotFound');
+      const room = openGame(ctx);
       const origin = `${ctx.req.headers['x-forwarded-proto'] ?? 'http'}://${ctx.req.headers.host ?? SITE_NAME}`;
       sendText(ctx.res, 200, exportGame(room, origin));
     })
@@ -150,6 +157,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       const body = await ctx.body();
       const settings = parseSettings(body);
       if (isErrorCode(settings)) throw new HttpError(settings);
+      if (!ctx.session.userId) guestChallengeLimiter.require(ctx.ipKey);
       const to = (body as { to?: unknown }).to;
       let destination: UserRef | null = null;
       if (to !== undefined) {

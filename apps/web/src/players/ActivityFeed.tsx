@@ -5,6 +5,7 @@ import { MODES, type Mode } from '@ligungi/engine';
 import type { ActivityEvent, ActivityView, FeedItem } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { useLoad, type Load } from '../core/load.ts';
 import { activityRecord, formatDate, playerName, timeAgo, useT } from '../i18n/index.ts';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
@@ -143,14 +144,4 @@ export const FeedList = ({ items, limit }: { items: readonly FeedItem[]; limit?:
 };
 
 /** The feed of the signed-in player, loaded once. */
-export const useFeed = (signedIn: boolean): FeedItem[] | null => {
-  const [items, setItems] = useState<FeedItem[] | null>(null);
-  useEffect(() => {
-    if (!signedIn) return;
-    api
-      .get<FeedItem[]>('/api/feed')
-      .then(setItems)
-      .catch(() => setItems([]));
-  }, [signedIn]);
-  return items;
-};
+export const useFeed = (user: string | null): Load<FeedItem[]> => useLoad(user, () => api.get<FeedItem[]>('/api/feed'));

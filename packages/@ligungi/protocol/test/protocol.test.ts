@@ -7,6 +7,7 @@ import {
   MIN_ACCOUNT_AGE,
   SUGGESTED_TIME,
   TIME_PRESETS,
+  ageAnywhere,
   ageOn,
   sameTimeControl,
   byoyomiState,
@@ -142,6 +143,18 @@ describe('protocol', () => {
     expect(parseSettings({ ...base, timeControl: { initial: 600, increment: 5, byoyomi: 0 } })).toMatchObject({ timeControl: { initial: 600, increment: 5 } });
   });
 
+  it('takes only numbers as the clock, converting nothing', () => {
+    const base = { mode: 'advanced', rated: false, daysPerMove: null, color: 'random' };
+    const forged = { toString: 1, valueOf: 1 };
+    for (const value of [forged, true, '600', [600], null, NaN, {}]) {
+      expect(parseSettings({ ...base, timeControl: { initial: value, increment: 5 } })).toBe('invalidInitialTime');
+      expect(parseSettings({ ...base, timeControl: { initial: 600, increment: value } })).toBe('invalidIncrement');
+      expect(parseSettings({ ...base, timeControl: { initial: 600, increment: 0, byoyomi: value, periods: 3 } })).toBe('invalidByoyomi');
+      expect(parseSettings({ ...base, timeControl: { initial: 600, increment: 0, byoyomi: 30, periods: value } })).toBe('invalidByoyomi');
+    }
+    for (const timeControl of [undefined, 'x', 600, []]) expect(parseSettings({ ...base, timeControl })).toBe('invalidInitialTime');
+  });
+
   it('splits a byo-yomi clock into main time, current period and periods left', () => {
     const tc = { initial: 600, increment: 0, byoyomi: 30, periods: 3 };
     expect(byoyomiState(600_000 + 90_000, tc)).toEqual({ main: 600_000, period: 30_000, periods: 3 });
@@ -191,6 +204,15 @@ describe('the age to create an account', () => {
     expect(ageOn('2010-12-07', '2026-12-06')).toBe(15);
     expect(ageOn('2008-02-29', '2026-02-28')).toBe(17);
     expect(ageOn('2008-02-29', '2026-03-01')).toBe(18);
+  });
+
+  it('tells apart the age reached everywhere from the one reached only where the day comes first', () => {
+    const at = (time: string) => ageAnywhere('2010-12-06', Date.parse(time));
+    expect(at('2026-12-05T09:59:00Z')).toEqual({ surely: 15, atMost: 15 });
+    expect(at('2026-12-05T10:00:00Z')).toEqual({ surely: 15, atMost: 16 });
+    expect(at('2026-12-06T11:59:00Z')).toEqual({ surely: 15, atMost: 16 });
+    expect(at('2026-12-06T12:00:00Z')).toEqual({ surely: 16, atMost: 16 });
+    expect(ageAnywhere('2010-02-30', Date.parse('2026-12-06T12:00:00Z'))).toBeNull();
   });
 
   it('refuses a date that does not exist, is not written as YYYY-MM-DD, or is not in the past', () => {

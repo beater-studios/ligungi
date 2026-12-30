@@ -4,6 +4,7 @@
 import { ACHIEVEMENTS, HOLIDAY_ACHIEVEMENTS, HOLIDAYS, MILESTONE_ACHIEVEMENTS, type AchievementId, type AchievementsView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { holiday } from '../holiday/holiday.ts';
@@ -29,7 +30,7 @@ export const AchievementsPage = () => {
       <Achievement key={id} id={id} entry={view?.yours?.find((entry) => entry.id === id) ?? null} reward {...(view ? { players: view.players[id] } : {})} />
     ));
   // A surprise until the holidays begin; afterwards they stay listed, for those who earned them.
-  const revealed = useStore(holiday) !== null || Date.now() >= HOLIDAYS.from;
+  const revealed = useStore(holiday) !== null || serverNow() >= HOLIDAYS.from;
   const usual = view?.yours?.filter(({ id }) => (ACHIEVEMENTS as readonly AchievementId[]).includes(id)) ?? [];
   return (
     <main class="ligungi-page">

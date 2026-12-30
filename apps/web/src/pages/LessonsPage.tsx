@@ -8,6 +8,7 @@ import {
   lessonDone,
   lessonStars,
   lessonTargets,
+  lessonStuck,
   lessonTrapMissed,
   playLesson,
   startLesson,
@@ -16,6 +17,7 @@ import {
   type LessonState,
 } from '@ligungi/content';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useNotice } from '../blind/notice.ts';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { Stars } from '../learn/Stars.tsx';
@@ -25,10 +27,24 @@ import { icons } from '../icons.ts';
 import { useLessonProgress, type LessonProgress } from '../learn/lessonProgress.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate } from '../core/router.ts';
+import { WorkerDesk } from '../core/workerDesk.ts';
 import { session } from '../core/session.ts';
 import { playSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
+
+/** What the mate worker is asked: a move made, and the attacker's moves left to mate with it. */
+interface MateQuestion {
+  readonly fen: string;
+  readonly move: string;
+  readonly moves: number;
+}
+
+interface MateAnswer {
+  readonly check: boolean;
+  readonly ok: boolean;
+  readonly defense: string | null;
+}
 
 const DEFENSE_DELAY_MS = 450;
 const WRONG_DELAY_MS = 900;
@@ -115,13 +131,15 @@ const Exercise = ({
   const [stars, setStars] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const [waiting, setWaiting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [stuck, setStuck] = useState(false);
+  const [notice, setMessage] = useNotice();
+  const message = notice?.text ?? null;
   const [hint, setHint] = useState(false);
   const [hands, setHands] = useState<{ top: HTMLElement; bottom: HTMLElement } | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
-  const worker = useRef<Worker | null>(null);
-  const request = useRef(0);
+  // Only the mates ask it anything.
+  const checker = useRef<WorkerDesk<MateQuestion, MateAnswer> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const player = startLesson(exercise).position.turn;
   const goal = exercise.goal;
@@ -133,16 +151,19 @@ const Exercise = ({
 
   useEffect(() => {
     if (top.current && bottom.current) setHands({ top: top.current, bottom: bottom.current });
-    worker.current = new Worker(new URL('../puzzles/mate.worker.ts', import.meta.url), { type: 'module' });
+    if (exercise.goal.kind === 'mate') {
+      checker.current = new WorkerDesk(() => new Worker(new URL('../puzzles/mate.worker.ts', import.meta.url), { type: 'module' }));
+      checker.current.prepare();
+    }
     return () => {
-      worker.current?.terminate();
+      checker.current?.end();
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
 
   const restart = () => {
     if (timer.current) clearTimeout(timer.current);
-    request.current++;
+    checker.current?.cancel();
     setState(startLesson(exercise));
     setHistory({ positions: [startLesson(exercise).position], moves: [] });
     setRound((n) => n + 1);
@@ -150,6 +171,7 @@ const Exercise = ({
     setStars(null);
     setMistakes(0);
     setWaiting(false);
+    setStuck(false);
     setMessage(null);
     setHint(false);
   };
@@ -165,24 +187,21 @@ const Exercise = ({
     if (goal.kind !== 'mate') return;
     const left = goal.moves - before.moves;
     setWaiting(true);
-    const ticket = ++request.current;
-    const listener = (event: MessageEvent<{ id: number; check: boolean; ok: boolean; defense: string | null }>) => {
-      if (event.data.id !== ticket) return;
-      worker.current?.removeEventListener('message', listener);
-      if (request.current !== ticket) return;
-      if (!event.data.ok) {
+    const takeBack = () => {
+      setState(before);
+      setHistory((h) => ({ positions: h.positions.slice(0, -1), moves: h.moves.slice(0, -1) }));
+      setLastMove(null);
+      setWaiting(false);
+    };
+    const checked = (answer: MateAnswer) => {
+      if (!answer.ok) {
         setMistakes((n) => n + 1);
-        setMessage(event.data.check ? t.lessons.mateWrong : t.lessons.mateNotCheck);
+        setMessage(answer.check ? t.lessons.mateWrong : t.lessons.mateNotCheck);
         playSound('error');
-        timer.current = setTimeout(() => {
-          setState(before);
-          setHistory((h) => ({ positions: h.positions.slice(0, -1), moves: h.moves.slice(0, -1) }));
-          setLastMove(null);
-          setWaiting(false);
-        }, WRONG_DELAY_MS);
+        timer.current = setTimeout(takeBack, WRONG_DELAY_MS);
         return;
       }
-      const defense = event.data.defense ? parseMove(event.data.defense) : null;
+      const defense = answer.defense ? parseMove(answer.defense) : null;
       if (!defense) {
         setWaiting(false);
         finish(after.moves, mistakes);
@@ -199,8 +218,12 @@ const Exercise = ({
         setWaiting(false);
       }, DEFENSE_DELAY_MS);
     };
-    worker.current?.addEventListener('message', listener);
-    worker.current?.postMessage({ id: ticket, fen: toFen(before.position), move: moveToString(move), moves: left });
+    // The move is not counted as a mistake: nobody checked it.
+    const failed = () => {
+      setMessage(t.lessons.notChecked);
+      takeBack();
+    };
+    checker.current?.ask({ fen: toFen(before.position), move: moveToString(move), moves: left }, checked, failed);
   };
 
   const onMove = (move: Move) => {
@@ -214,12 +237,16 @@ const Exercise = ({
     else if (lessonTrapMissed(exercise, after)) {
       setMessage(t.lessons.trapMissed);
       playSound('error');
+    } else if (lessonStuck(exercise, after)) {
+      setStuck(true);
+      setMessage(t.lessons.stuck);
+      playSound('error');
     }
   };
 
   const finished = stars !== null;
-  // A missed trap leaves the board as the draft ended, until the player restarts.
-  const stopped = finished || waiting || lessonTrapMissed(exercise, state) === true;
+  // A missed trap, or a goal out of reach, leaves the board as it is until the player restarts.
+  const stopped = finished || waiting || stuck || lessonTrapMissed(exercise, state) === true;
   // Kept per position: the board takes a new list as a change, which would drop the piece the player has selected.
   const allMoves = useMemo(() => (stopped ? [] : legalMoves(state.position)), [state, stopped]);
   const boardMoves = useMemo(() => allMoves.filter((move) => move.kind !== 'done'), [allMoves]);
@@ -321,7 +348,7 @@ const Exercise = ({
           moves={history.moves}
           orientation={player}
           goal={[text?.instruction, targets.length ? t.blind.targets(listText(t, targets.map(squareText))) : ''].filter(Boolean).join(' ')}
-          notice={message}
+          notice={notice}
           result={finished ? `${message ?? ''} ${t.lessons.stars(stars, LESSON_STARS_MAX)}`.trim() : null}
           timeInfo={`${goal.kind === 'mate' ? t.lessons.mateStars : t.lessons.par(exercise.par)}. ${t.lessons.moves(state.moves)}.`}
         />

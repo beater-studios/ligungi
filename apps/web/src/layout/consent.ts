@@ -50,3 +50,13 @@ export const setConsent = (value: 'accepted' | 'rejected'): void => {
 };
 
 if (consent.get() === 'accepted') loadAnalytics();
+
+// The answer holds for the whole browser, so the other tabs follow it too.
+window.addEventListener('storage', (event) => {
+  if (event.key !== KEY && event.key !== null) return;
+  const value = read();
+  if (value === consent.get()) return;
+  consent.set(value);
+  if (value === 'accepted') loadAnalytics();
+  else if (loaded) window.location.reload();
+});

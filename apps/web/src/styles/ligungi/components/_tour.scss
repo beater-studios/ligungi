@@ -47,6 +47,23 @@ $tour-z: $z-cg__promotion-205 + 5;
       line-height: 1.55;
     }
 
+    // While the page still loads what the first step points at.
+    &--waiting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 25rem;
+      margin-inline: auto;
+
+      p {
+        margin: 0;
+      }
+    }
+
     // The /design page shows one in the flow of the page.
     &--static {
       position: relative;

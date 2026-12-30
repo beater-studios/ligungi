@@ -23,6 +23,8 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.7'
         - 'ossf/scorecard-action@v2.6.0'
+    '.github/workflows/tools.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/vet.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.7'

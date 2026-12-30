@@ -40,6 +40,8 @@ import { useLocalGame } from '../game/localGame.ts';
 import { useWordedCheck } from '../prefs/pieceVisibility.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
+import { isTaken } from '../core/shortcuts.ts';
+import { moveButton, useMoveFocus } from '../components/moveButton.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { useDrawing } from '../game/drawing.ts';
@@ -48,6 +50,9 @@ import { GameReview } from './analysis/GameReview.tsx';
 import { useEvaluation } from './analysis/useEvaluation.ts';
 import { useReview } from './analysis/useReview.ts';
 import { MARK_SYMBOL } from '../komugi/review.ts';
+
+/** As the server names its games: anything else in the address is not one. */
+const GAME_ID = /^[A-Za-z0-9]{8}$/;
 
 export const AnalysisPage = () => {
   const t = useT();
@@ -72,6 +77,15 @@ export const AnalysisPage = () => {
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, []);
 
+  /** Counts the positions put on the board, so a game that comes late does not take the place of what came after it. */
+  const boards = useRef(0);
+  const putOn = (...board: Parameters<typeof local.reset>) => {
+    boards.current++;
+    setError(null);
+    local.reset(...board);
+  };
+  useEffect(() => () => void boards.current++, []);
+
   useEffect(() => {
     const params = new URLSearchParams(search);
     const gameId = params.get('game');
@@ -82,17 +96,21 @@ export const AnalysisPage = () => {
     if (side) setOrientation(side);
     // The Tools menu opens the import dialog through ?import.
     if (params.has('import')) setImporting(true);
-    if (gameId) {
+    const asked = ++boards.current;
+    setError(null);
+    if (gameId !== null && !GAME_ID.test(gameId)) setError(t.errors.gameNotFound);
+    else if (gameId) {
       api
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
+          if (asked !== boards.current) return;
           const moves = game.moves.map(parseMove).filter((m): m is Move => Boolean(m));
-          local.reset(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
+          putOn(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
           setMode(game.mode);
           setSource(gameId);
           if (!side && game.you) setOrientation(game.you);
         })
-        .catch((err: Error) => setError(err.message));
+        .catch((err: Error) => asked === boards.current && setError(err.message));
     } else if (fen) {
       // A set-up position, with the moves played from it when they came along (an imported game, a game against the computer).
       const moves = (params.get('moves') ?? '')
@@ -100,7 +118,7 @@ export const AnalysisPage = () => {
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
       try {
-        local.reset(parseFen(fen), moves);
+        putOn(parseFen(fen), moves);
       } catch {
         setError(t.analysis.invalidFen);
       }
@@ -110,7 +128,7 @@ export const AnalysisPage = () => {
         .split(',')
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
-      local.reset(
+      putOn(
         initialPosition(queryMode, first, {
           freeDraft: params.get('free') === '1',
           doneWithLast: params.get('last') === '1',
@@ -156,7 +174,7 @@ export const AnalysisPage = () => {
   useEffect(() => {
     if (!source || reviewAsked.current || !new URLSearchParams(search).has('review')) return;
     reviewAsked.current = true;
-    review.start();
+    if (review.available) review.start();
   }, [source]);
   const gauge = evaluation.on && evaluation.unavailable === null;
   const best = useMemo(() => bestMoveShapes(evaluation), [evaluation.evaluation, evaluation.mate]);
@@ -179,8 +197,7 @@ export const AnalysisPage = () => {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (isTaken(event)) return;
       const keys: Record<string, number> = {
         ArrowLeft: current - 1,
         ArrowRight: current + 1,
@@ -197,6 +214,7 @@ export const AnalysisPage = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [current, replay.moves.length]);
+  useMoveFocus(tree, current);
 
   useEffect(() => {
     // The column scrolls, not the list in it. Its place is measured on screen: the list's own offsets start elsewhere.
@@ -211,8 +229,7 @@ export const AnalysisPage = () => {
   const loadFen = (event: Event) => {
     event.preventDefault();
     try {
-      local.reset(parseFen(fenInput));
-      setError(null);
+      putOn(parseFen(fenInput));
       setSource(null);
     } catch {
       setError(t.analysis.invalidFen);
@@ -230,7 +247,13 @@ export const AnalysisPage = () => {
       const mark = review.marks.get(j);
       const label = mark ? `${full ?? text}, ${t.analysis.review.marks[mark]}` : full;
       rows.push(
-        <move key={`m${j}`} class={[j + 1 === current ? 'active' : '', mark ?? ''].join(' ').trim()} title={label} aria-label={label} onClick={() => go(j + 1)}>
+        <move
+          key={`m${j}`}
+          class={[j + 1 === current ? 'active' : '', mark ?? ''].join(' ').trim()}
+          title={label}
+          aria-label={label}
+          {...moveButton(j + 1 === current, j === Math.max(0, current - 1), () => go(j + 1))}
+        >
           {text}
           {mark && <glyph aria-hidden="true">{MARK_SYMBOL[mark]}</glyph>}
         </move>,
@@ -361,7 +384,7 @@ export const AnalysisPage = () => {
         <div class="ligungi-tools box">
           <div class="form3 ligungi-row">
             <Select ariaLabel={t.common.mode} value={mode} options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} onChange={setMode} />
-            <button type="button" class="button" onClick={() => (local.reset(initialPosition(mode)), setSource(null))}>
+            <button type="button" class="button" onClick={() => (putOn(initialPosition(mode)), setSource(null))}>
               {t.analysis.newPosition}
             </button>
           </div>

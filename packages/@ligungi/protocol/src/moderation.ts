@@ -14,7 +14,8 @@ export const SUSPENSION_DAYS: readonly (number | null)[] = [1, 3, 7, 30, null];
 
 export interface ReportView {
   readonly id: string;
-  readonly reporter: UserRef;
+  /** `null` in a report about the moderator reading it, who is not told who made it. */
+  readonly reporter: UserRef | null;
   readonly target: UserRef;
   readonly gameId: string | null;
   /**
@@ -189,6 +190,8 @@ export interface ModMailbox {
   readonly reserve: number;
   /** Emails sent in the last 24 hours. */
   readonly sent: number;
+  /** Emails of the last 24 hours that never went out, which do not count against the cap. */
+  readonly failed: number;
   /** Emails sent each day (UTC) of the last 30, oldest first; `day` is `YYYY-MM-DD`. */
   readonly days: readonly { readonly day: string; readonly sent: number }[];
 }

@@ -4,6 +4,7 @@
 import type { ArenaList, ArenaPlayerLook, ArenaView } from '@ligungi/protocol';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 
 /** How long the result of an Arena stays on the overlay before the countdown to the next one. */
 export const RESULT_MS = 30 * 60_000;
@@ -65,7 +66,7 @@ export const useOverlayArena = (id: string | null): { readonly arena: string | n
     () =>
       void api
         .get<ArenaList>('/api/arena')
-        .then((list) => setFound({ arena: id ?? overlayArena(list, Date.now()), next: list.current?.status === 'created' ? list.current.startsAt : null }))
+        .then((list) => setFound({ arena: id ?? overlayArena(list, serverNow()), next: list.current?.status === 'created' ? list.current.startsAt : null }))
         .catch(() => undefined),
     [id],
   );

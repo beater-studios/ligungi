@@ -8,6 +8,7 @@ import { act } from 'preact/test-utils';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
+import { ENGLISH } from '../../src/i18n/messages.ts';
 
 beforeEach(resetSite);
 
@@ -270,6 +271,25 @@ describe('importing a game', () => {
     await type(find<HTMLTextAreaElement>('#import-text'), '[Mode "beginner"]\n[FEN "nonsense"]\n\n1. e1e2');
     await submit(form);
     expect(find('form.ligungi-import .error').textContent).toBe('Line 2: "nonsense" is not a starting position a game can reach.');
+  });
+
+  it('refuses a text too large to be a game, before reading it', async () => {
+    const form = await openImport();
+    const refused = 'The text is too large to be a game.';
+    await type(find<HTMLTextAreaElement>('#import-text'), 'M*e1\n'.repeat(50_000));
+    await submit(form);
+    expect(find('form.ligungi-import .error').textContent).toBe(refused);
+    expect(window.location.search).toBe('?import');
+  });
+
+  it('says when the file could not be read', async () => {
+    await openImport();
+    const input = find<HTMLInputElement>('form.ligungi-import input[type="file"]');
+    const file = Object.assign(new File(['M*e1'], 'game.txt'), { text: () => Promise.reject(new Error('NotReadableError')) });
+    Object.defineProperty(input, 'files', { value: [file] });
+    await act(() => void input.dispatchEvent(new Event('change', { bubbles: true })));
+    await settle();
+    expect(find('form.ligungi-import .error').textContent).toBe(ENGLISH.analysis.importErrors.badFile);
   });
 
   it('refuses a move the rules do not allow', async () => {

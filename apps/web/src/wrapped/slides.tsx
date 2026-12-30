@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  PIONEER_UNTIL,
   ARENA,
   ARCHETYPE_TRAIT,
   DAILY_STREAK_LEVELS,
@@ -130,7 +131,7 @@ const Intro = ({ player }: { player: WrappedPlayer }) => {
       <h2 class="ligungi-wrapped__title">{w.intro.title(WRAPPED.year)}</h2>
       <p class="ligungi-wrapped__big">{player.person.user.name}</p>
       <p class="ligungi-wrapped__chip">{w.intro.joined(dayMonth(t, player.joinedAt))}</p>
-      {player.joinedAt < WRAPPED.yearEnd && <p class="ligungi-wrapped__tag">{w.intro.firstYear}</p>}
+      {player.joinedAt < PIONEER_UNTIL && <p class="ligungi-wrapped__tag">{w.intro.firstYear}</p>}
     </Center>
   );
 };
@@ -550,13 +551,15 @@ const ShareOf = ({ player, community }: { player: WrappedPlayer; community: Wrap
   const w = t.wrapped.share;
   const share = player.games.total / Math.max(1, community.games);
   const percent = share * 100;
+  // A share too small for one decimal place still says it is there, rather than "0.0%".
+  const shown = (n: number) => (percent < 0.1 ? `<${number(t, 0.1, 1)}%` : `${number(t, n, percent < 10 ? 1 : 0)}%`);
   const lit = Math.max(1, Math.round(percent));
   const oneIn = Math.round(1 / share);
   return (
     <Center>
       <Kicker>{w.kicker}</Kicker>
       <p class="ligungi-wrapped__mega">
-        <CountUp value={percent} format={(n) => `${number(t, n, percent < 10 ? 1 : 0)}%`} />
+        <CountUp value={percent} format={shown} />
       </p>
       <p class="ligungi-wrapped__mid">{w.line(player.games.total, number(t, community.games), WRAPPED.year)}</p>
       <div class="ligungi-wrapped__dotfield" aria-hidden="true">
@@ -954,7 +957,7 @@ export const buildSlides = (view: { player: WrappedPlayer | null; community: Wra
   const support: Slide = { id: 'support', tone: 'support', body: <Support />, share: false };
   if (!player) {
     if (short) return [{ id: 'short', tone: 'short', body: <Short games={short.games} /> }, community_, values, support];
-    return [community_, values, support, { id: 'guest', tone: 'guest', body: <Guest /> }];
+    return [community_, values, support, { id: 'guest', tone: 'guest', body: <Guest />, share: false }];
   }
   const sources = SOURCES.filter((key) => player.sources[key] > 0).length;
   const slides: Array<Slide | false> = [

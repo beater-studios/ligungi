@@ -84,31 +84,49 @@ const USER_TTL_MS = 365 * DAY_MS;
  * `embedded`: for the Discord Activity, whose page runs in Discord's iframe, where only a cross-site cookie kept apart
  * for that iframe (partitioned) is stored.
  */
-export const sessionCookie = (id: string, secure: boolean, embedded = false): string =>
+export const sessionCookie = (token: string, secure: boolean, embedded = false): string =>
   embedded
-    ? `${SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=None; Secure; Partitioned`
+    ? `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=None; Secure; Partitioned`
     : secure
-      ? `${SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax; Secure`
-      : `${LEGACY_SESSION_COOKIE}=${id}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax`;
+      ? `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax; Secure`
+      : `${LEGACY_SESSION_COOKIE}=${token}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; SameSite=Lax`;
 
-/** The session id a request carries: the prefixed cookie, else the old one. */
-export const sessionIdOf = (cookies: ReadonlyMap<string, string>): string | undefined => cookies.get(SESSION_COOKIE) ?? cookies.get(LEGACY_SESSION_COOKIE);
+/**
+ * The id a session is stored and known by inside the server: the SHA-256 of the secret in its cookie, which only the
+ * browser keeps, so neither the database nor a backup of it can sign anyone in.
+ */
+export const sessionIdFrom = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/** The id of the session a request carries: from the prefixed cookie, else the old one. */
+export const sessionIdOf = (cookies: ReadonlyMap<string, string>): string | undefined => {
+  const token = cookies.get(SESSION_COOKIE) ?? cookies.get(LEGACY_SESSION_COOKIE);
+  return token ? sessionIdFrom(token) : undefined;
+};
 
 /**
  * When a request still carries only the old cookie: the session moved to the prefixed one, and the old one deleted
  * (with the same attributes, or the browser keeps it). Nothing over plain HTTP, where the old name is the current one.
  */
-export const migratedSessionCookies = (cookies: ReadonlyMap<string, string>, id: string, secure: boolean, embedded = false): string[] => {
-  if (!(secure || embedded) || cookies.has(SESSION_COOKIE) || !cookies.has(LEGACY_SESSION_COOKIE)) return [];
+export const migratedSessionCookies = (cookies: ReadonlyMap<string, string>, secure: boolean, embedded = false): string[] => {
+  const token = cookies.get(LEGACY_SESSION_COOKIE);
+  if (!(secure || embedded) || cookies.has(SESSION_COOKIE) || !token) return [];
   const expired = embedded
     ? `${LEGACY_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure; Partitioned`
     : `${LEGACY_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure`;
-  return [sessionCookie(id, secure, embedded), expired];
+  return [sessionCookie(token, secure, embedded), expired];
 };
+
+/** How the id of a throwaway session starts: a read with no session of its own, never stored (`resolveSession` in app.ts). */
+export const EPHEMERAL_SESSION = 'ephemeral:';
 
 export interface Session {
   readonly id: string;
   readonly userId: string | null;
+}
+
+/** A session just made, with the secret for its cookie, which is not kept. */
+export interface NewSession extends Session {
+  readonly token: string;
 }
 
 /** A signed-in session as its owner sees it in the account page. */
@@ -122,7 +140,7 @@ export interface StoredSession {
 const USER_AGENT_MAX = 256;
 const userAgentOf = (value: string | undefined): string | null => value?.slice(0, USER_AGENT_MAX) || null;
 
-/** Public handle of a session: the id itself is the cookie secret and never leaves the server. */
+/** Public handle of a session: its id never leaves the server. */
 export const sessionHandle = (id: string): string => createHash('sha256').update(id).digest('hex').slice(0, 16);
 
 export class Sessions {
@@ -157,11 +175,12 @@ export class Sessions {
     return Number(result.changes);
   }
 
-  create(): Session {
-    const id = randomId(24);
+  create(): NewSession {
+    const token = randomId(24);
+    const id = sessionIdFrom(token);
     const now = this.#now();
     this.#db.prepare('insert into sessions (id, user_id, created_at, seen_at) values (?, null, ?, ?)').run(id, now, now);
-    return { id, userId: null };
+    return { id, token, userId: null };
   }
 
   /** The user's live sessions (expired ones may wait for the next sweep), most recently active first. */
@@ -191,8 +210,9 @@ export class Sessions {
 
   /** Logging in or out rotates the session id to prevent fixation. */
   /** The user agent is kept only for signed-in sessions, which list it on the account page. */
-  rotate(previous: string, userId: string | null, userAgent?: string): Session {
-    const id = randomId(24);
+  rotate(previous: string, userId: string | null, userAgent?: string): NewSession {
+    const token = randomId(24);
+    const id = sessionIdFrom(token);
     const now = this.#now();
     this.#db
       .prepare('insert into sessions (id, user_id, created_at, seen_at, user_agent) values (?, ?, ?, ?, ?)')
@@ -200,6 +220,6 @@ export class Sessions {
     // The same player keeps the devices with notifications on (a new password rotates the session); signing out drops them.
     if (userId) this.#db.prepare('update push_subscriptions set session_id = ? where session_id = ? and user_id = ?').run(id, previous, userId);
     this.#db.prepare('delete from sessions where id = ?').run(previous);
-    return { id, userId };
+    return { id, token, userId };
   }
 }

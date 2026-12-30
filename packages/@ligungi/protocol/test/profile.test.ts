@@ -30,6 +30,7 @@ describe('profile details', () => {
   it('validates what a player saves', () => {
     const valid = { bio: '  Gungi\r\n\r\n\r\nfan  ', country: 'br', links: { youtube: '@gon', lichess: '', x: 'https://x.com/gon' } };
     expect(parseProfileDetails(valid)).toEqual({ bio: 'Gungi\n\nfan', country: 'br', links: { youtube: 'gon', x: 'gon' } });
+    expect(parseProfileDetails({ ...valid, bio: 'Gungi\u202E\u0000 fan\u3164' })).toMatchObject({ bio: 'Gungi fan' });
     expect(parseProfileDetails({ ...valid, country: null })).toMatchObject({ country: null });
     expect(parseProfileDetails({ ...valid, country: 'zz' })).toBe('invalidCountry');
     expect(parseProfileDetails({ ...valid, bio: 'a'.repeat(PROFILE_BIO_MAX + 1) })).toBe('bioTooLong');

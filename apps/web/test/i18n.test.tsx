@@ -139,6 +139,12 @@ describe('languages', () => {
     expect(t.pieces.letters).toEqual(ENGLISH.pieces.letters);
   });
 
+  it('refuses a list with a message broken across its lines, and reads the rest of the language', () => {
+    const lines = Object.keys(SPECS).find((path) => SPECS[path]?.kind === 'lines')!;
+    expect(usable(lines, "Um '{\n}' dois", 'One\ntwo')).toBe(false);
+    expect(usable(lines, 'Um\ndois', 'One\ntwo')).toBe(true);
+  });
+
   it('renders rich messages with their markup', async () => {
     await loadAllLanguages();
     expect(renderToString(<>{messagesFor('pt').challenge.ratedLogin}</>)).toBe(
@@ -188,6 +194,14 @@ describe('long pages', () => {
     expect(usablePage('contact', 'Write to {email}.')).toBe(true);
   });
 
+  it('takes for a link only a page of the site or a name on the list', () => {
+    for (const target of ['//example.com', 'constructor', '__proto__', 'toString', 'https://example.com']) {
+      expect(markdownProblems(`# T\n\n[text](${target})`)).toEqual([`unknown link target ${target}`]);
+      expect(html(`# T\n\n[text](${target})`)).not.toContain('<a');
+    }
+    expect(markdownProblems('# T\n\n[text](/learn)')).toEqual([]);
+  });
+
   it('are usable in every language that has them', () => {
     for (const lang of readdirSync(CONTENT, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -216,8 +230,8 @@ describe('long pages', () => {
         new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
       );
     };
-    expect(date('en')).toBe('Last updated: December 29, 2026.');
-    expect(date('pt')).toBe('Última atualização: 29 de dezembro de 2026.');
-    expect(date('es')).toBe('Última actualización: 29 de diciembre de 2026.');
+    expect(date('en')).toBe('Last updated: December 30, 2026.');
+    expect(date('pt')).toBe('Última atualização: 30 de dezembro de 2026.');
+    expect(date('es')).toBe('Última actualización: 30 de diciembre de 2026.');
   });
 });

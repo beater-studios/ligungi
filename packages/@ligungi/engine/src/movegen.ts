@@ -218,12 +218,25 @@ export const legalMoves = (position: Position): Move[] => {
   return position.phase === 'draft' ? moves : moves.filter(keepsMarshalSafe(position));
 };
 
-/** Whether `move` is one of `legalMoves(position)`, checking the safety of that move alone. */
-export const isLegalMove = (position: Position, move: Move): boolean => {
-  const key = moveToString(move);
-  const found = pseudoLegalMoves(position).find((candidate) => moveToString(candidate) === key);
-  return found !== undefined && (position.phase === 'draft' || keepsMarshalSafe(position)(found));
+/** The pseudo-legal moves `move` could be one of: in play, only those of its piece or only the drops. */
+const candidatesFor = (position: Position, move: Move): Move[] => {
+  if (position.phase === 'draft') return pseudoLegalMoves(position);
+  if (move.kind === 'done') return [];
+  if (move.kind === 'drop') return dropMoves(position);
+  return topOf(position.board[move.from]!)?.color === position.turn ? boardMovesFrom(position, move.from) : [];
 };
+
+const targetOf = (move: Move): Square | undefined => (move.kind === 'done' ? undefined : move.to);
+
+/** The one of `legalMoves(position)` that `move` stands for, if any, without making the others or checking their safety. */
+export const findLegalMove = (position: Position, move: Move): Move | undefined => {
+  const key = moveToString(move);
+  const found = candidatesFor(position, move).find((candidate) => targetOf(candidate) === targetOf(move) && moveToString(candidate) === key);
+  return found && (position.phase === 'draft' || keepsMarshalSafe(position)(found)) ? found : undefined;
+};
+
+/** Whether `move` is one of `legalMoves(position)`. */
+export const isLegalMove = (position: Position, move: Move): boolean => findLegalMove(position, move) !== undefined;
 
 /**
  * Whether the side to move has a legal move at all: the same answer as `legalMoves(position).length > 0`, but it stops
@@ -234,14 +247,30 @@ export const hasLegalMove = (position: Position): boolean => {
   return position.phase === 'draft' ? moves.length > 0 : moves.some(keepsMarshalSafe(position));
 };
 
+/**
+ * The legal moves with the position each one leads to, in the order of `legalMoves` and one at a time, for a search that
+ * may stop early or looks for some positions only: `wanted` is asked before the Marshal's safety is checked.
+ */
+export function* legalSuccessors(position: Position, wanted?: (next: Position) => boolean): Generator<{ readonly move: Move; readonly next: Position }> {
+  const leavesSafe = marshalSafeAfter(position);
+  for (const move of pseudoLegalMoves(position)) {
+    const next = applyMove(position, move);
+    if (wanted && !wanted(next)) continue;
+    if (position.phase === 'draft' || leavesSafe(next)) yield { move, next };
+  }
+}
+
 /** The rule-1 test of `legalMoves` for the moves of `position`. */
 const keepsMarshalSafe = (position: Position): ((move: Move) => boolean) => {
+  const leavesSafe = marshalSafeAfter(position);
+  return (move) => leavesSafe(applyMove(position, move));
+};
+
+/** The same test for the positions those moves lead to. */
+const marshalSafeAfter = (position: Position): ((next: Position) => boolean) => {
   const color = position.turn;
   // Capturing the opposing Marshal ends the game, so it is allowed even with the mover's own Marshal left attacked. A
   // position with no opposing Marshal at all (a lesson set up by hand) has nothing to capture, and the check applies.
   const enemyMarshal = findMarshal(position, opposite(color)) !== undefined;
-  return (move) => {
-    const next = applyMove(position, move);
-    return (enemyMarshal && findMarshal(next, opposite(color)) === undefined) || !isMarshalAttacked(next, color);
-  };
+  return (next) => (enemyMarshal && findMarshal(next, opposite(color)) === undefined) || !isMarshalAttacked(next, color);
 };

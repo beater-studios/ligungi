@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Resolver } from 'node:dns/promises';
+import { BlockList, isIPv4 } from 'node:net';
 
 /** The DNS lookups the domain check needs; `node:dns`'s `Resolver` in production, a fake in tests. */
 export interface MailDnsResolver {
@@ -9,6 +10,37 @@ export interface MailDnsResolver {
   resolve4(hostname: string): Promise<readonly string[]>;
   resolve6(hostname: string): Promise<readonly string[]>;
 }
+
+/** Addresses no mail server on the internet has: private networks, the machine itself, documentation and the like. */
+const RESERVED = new BlockList();
+for (const [network, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 3],
+] as const) {
+  RESERVED.addSubnet(network, prefix, 'ipv4');
+}
+for (const [network, prefix] of [
+  ['::', 127],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+  ['2001:db8::', 32],
+] as const) {
+  RESERVED.addSubnet(network, prefix, 'ipv6');
+}
+
+const isPublicAddress = (address: string): boolean => !RESERVED.check(address, isIPv4(address) ? 'ipv4' : 'ipv6');
 
 /** How long a check waits for the DNS before it lets the address through. */
 export const MAIL_DNS_TIMEOUT_MS = 3000;
@@ -41,8 +73,9 @@ export interface MailDomainsOptions {
 
 /**
  * Whether the domain of an address can receive mail, so a typo or a made-up domain does not spend one of the few emails
- * each mailbox sends a day. A domain receives mail when it has an MX record, or, without one, an A or AAAA record (the
- * implicit MX of RFC 5321); a "null MX" (a single MX whose exchange is the root, RFC 7505) says it takes none.
+ * each mailbox sends a day. A domain receives mail when it has an MX record, or, without one, a public address in an A or
+ * AAAA record (the implicit MX of RFC 5321); a "null MX" (a single MX whose exchange is the root, RFC 7505) says it takes
+ * none.
  */
 export class MailDomains {
   readonly #resolver: MailDnsResolver;
@@ -90,7 +123,7 @@ export class MailDomains {
     if ('failed' in mx) return null;
     if ('found' in mx && mx.found.length > 0) return mx.found.some((record) => record.exchange !== '' && record.exchange !== '.');
     const [a, aaaa] = await Promise.all([lookup(this.#resolver.resolve4(domain)), lookup(this.#resolver.resolve6(domain))]);
-    if (('found' in a && a.found.length > 0) || ('found' in aaaa && aaaa.found.length > 0)) return true;
+    if ([a, aaaa].some((answer) => 'found' in answer && answer.found.some(isPublicAddress))) return true;
     return 'failed' in a || 'failed' in aaaa ? null : false;
   }
 

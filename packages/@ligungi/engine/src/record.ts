@@ -5,7 +5,7 @@ import { Game } from './game.ts';
 import { parseFen, toFen } from './fen.ts';
 import { positionOptionsOf, initialPosition } from './position.ts';
 import { moveToRulebook, moveToString, parseMove } from './notation.ts';
-import { positionProblems } from './validate.ts';
+import { phaseProblems } from './validate.ts';
 import { AFTER_DRAFT, MODES, type AfterDraft, type Color, type Mode, type Move, type Outcome, type Position } from './types.ts';
 
 /** A game read from text: what it needs to be replayed from the start. */
@@ -98,7 +98,7 @@ export const parseGameRecord = (text: string, fallbackMode: Mode = 'advanced'): 
     } catch {
       return { kind: 'badFen', line: fenLine, text: tags.FEN };
     }
-    if (positionProblems(start).length > 0) return { kind: 'badFen', line: fenLine, text: tags.FEN };
+    if (phaseProblems(start).length > 0) return { kind: 'badFen', line: fenLine, text: tags.FEN };
   } else {
     const options = {
       freeDraft: tags.Draft === 'free',

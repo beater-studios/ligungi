@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { act } from 'preact/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, computer, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, me } from '../support/fixtures.ts';
 import { loadAllLanguages, messagesFor } from '../../src/i18n/index.ts';
 import { LANGS } from '../../src/i18n/languages.ts';
+import { session } from '../../src/core/session.ts';
 import { startTour, tourState } from '../../src/tour/tour.ts';
 import { TOUR_IDS, TOURS, stepTarget, stepText, type TourId } from '../../src/tour/tours.ts';
 import { legalMoves, moveToString, parseFen } from '@ligungi/engine';
@@ -34,6 +35,7 @@ const ARENA: ArenaView = {
 };
 
 beforeEach(resetSite);
+afterEach(() => vi.useRealTimers());
 
 const card = () => document.querySelector('.ligungi-tour__card');
 const title = () => card()?.querySelector('h2')?.textContent;
@@ -180,6 +182,20 @@ describe('the site tours', () => {
     await walk('game', ["The computer's strength", 'The mode', 'Start', 'The board', 'Pieces in hand', 'The tower panel', 'The moves', 'Game actions']);
   });
 
+  it('ends when the account signs out or changes, since the steps are no longer the same', async () => {
+    home();
+    for (const step of [TOURS.start.steps.length - 1, 0]) {
+      await openSite('/', { account: ALICE });
+      act(() => tourState.set({ kind: 'running', id: 'start', step }));
+      await settle();
+      expect(tourState.get()).not.toBeNull();
+      act(() => session.set({ loaded: true, user: null, moderator: false }));
+      await settle();
+      expect(tourState.get()).toBeNull();
+      expect(document.querySelector('.ligungi-tour')).toBeNull();
+    }
+  });
+
   it('goes back only to steps still on the page: none once the game has started, and over a block the Arena no longer shows', async () => {
     computer.answer = ({ fen }) => moveToString(legalMoves(parseFen(fen))[0]!);
     await openSite('/computer');
@@ -226,6 +242,101 @@ describe('the site tours', () => {
 
     await openSite('/settings');
     await walk('settings', ['Your settings', 'Appearance', 'During a game', 'How moves are written', 'Accessibility']);
+  });
+
+  it('follows an element the page draws again, and passes over one it takes away', async () => {
+    home();
+    await openSite('/', { account: ALICE });
+    act(() => startTour('start'));
+    await settle();
+    expect(title()).toBe('Quick game');
+    const lit = stepTarget(TOURS.start.steps[0]!)!;
+    const again = lit.cloneNode(true) as HTMLElement;
+    vi.spyOn(again, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 300, 40));
+    act(() => lit.replaceWith(again));
+    await settle();
+    expect(title()).toBe('Quick game');
+    expect(find('.ligungi-tour__ring').style.left).toBe('94px');
+
+    again.remove();
+    await vi.waitFor(
+      async () => {
+        await settle(1);
+        expect(title()).toBe('Create a game');
+      },
+      { timeout: 4000 },
+    );
+  });
+
+  /** The puzzles page, which shows no puzzle until the server answers, with the clock in the test's hands. */
+  const slowTour = async () => {
+    let answer = (_: object): void => undefined;
+    server
+      .get('/api/puzzles/next', () => new Promise<object>((resolve) => (answer = resolve)))
+      .get('/api/puzzles/:id', (_, { id = '' }) => ({ id, rating: 1500, plays: 3, attempt: null }));
+    await openSite('/puzzles', { account: ALICE });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    act(() => startTour('train'));
+    const wait = async (ms: number) => {
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    };
+    await wait(1);
+    return { wait, appear: () => answer({ id: PUZZLES[0]!.id }) };
+  };
+
+  it('waits for a page that takes long to load, saying so, and starts from its first step', async () => {
+    const page = await slowTour();
+    await page.wait(800);
+    expect(card()).toBeNull();
+    await page.wait(4200);
+    expect(card()?.textContent).toContain('Loading');
+    expect(card()?.querySelector('button')).toBe(document.activeElement);
+    page.appear();
+    for (let i = 0; i < 20; i++) await page.wait(60);
+    expect(title()).toBe('The goal');
+  });
+
+  it('says so when the page never shows what the tour points at, and starts over on request', async () => {
+    const page = await slowTour();
+    await page.wait(16_000);
+    expect(card()).toBeNull();
+    expect(find('.ligungi-modal').textContent).toContain('The tour could not start');
+    page.appear();
+    await page.wait(60);
+    act(() => findAll<HTMLButtonElement>('.ligungi-modal button').at(-1)!.click());
+    for (let i = 0; i < 20; i++) await page.wait(60);
+    expect(title()).toBe('The goal');
+  });
+
+  it('keeps Tab in the card and gives the focus back when it ends', async () => {
+    home();
+    await openSite('/', { account: ALICE });
+    const opener = find<HTMLElement>('main a, main button');
+    act(() => opener.focus());
+    act(() => startTour('start'));
+    await settle();
+    await click(button('Next'));
+    expect(card()?.getAttribute('aria-modal')).toBe('true');
+    const tab = (shiftKey = false) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, cancelable: true })));
+    const stops = [...card()!.querySelectorAll<HTMLElement>('button, a[href]')];
+    expect(document.activeElement).toBe(button('Next'));
+    tab();
+    expect(document.activeElement).toBe(stops[0]);
+    tab(true);
+    expect(document.activeElement).toBe(stops.at(-1));
+
+    // A step that asks to click something keeps that element within reach, and is no closed dialog.
+    await click(button('Next'));
+    expect(card()?.hasAttribute('aria-modal')).toBe(false);
+    tab(true);
+    expect(card()?.contains(document.activeElement)).toBe(true);
+    tab();
+    expect(document.activeElement).toBe(stepTarget(TOURS.start.steps[2]!));
+
+    tab();
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await settle();
+    expect(document.activeElement).toBe(opener);
   });
 });
 

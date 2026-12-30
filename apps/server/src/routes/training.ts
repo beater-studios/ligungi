@@ -10,7 +10,6 @@ import {
   parsePuzzleRuns,
   EXPLORER_BANDS,
   EXPLORER_MODES,
-  PUZZLE_BATCH,
   PUZZLE_RUN_KINDS,
   PUZZLE_VOTES,
 } from '@ligungi/protocol';
@@ -21,18 +20,34 @@ import { isPuzzle, PUZZLE_COUNT } from '../puzzles.ts';
 
 /** Training: lessons, practice, the draft explorer, puzzles, puzzle runs and Puzzle Racer. */
 export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
-  const { activityCaller, config, explorer, holidays, milestones, puzzleLimiter, puzzles, raceLimiter, racers, users } = deps;
+  const {
+    activityCaller,
+    config,
+    explorer,
+    holidays,
+    milestones,
+    puzzleLimiter,
+    puzzles,
+    raceIpLimiter,
+    raceLimiter,
+    racers,
+    statsIpLimiter,
+    trainingLimiter,
+    users,
+  } = deps;
   router
     .add('GET', '/api/lessons/progress', (ctx) => sendJson(ctx.res, 200, users.training.lessonProgress(requireUser(ctx))))
     .add('POST', '/api/lessons/progress', async (ctx) => {
       const userId = requireUser(ctx);
+      if (!trainingLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const { results } = (await ctx.body()) as { results?: unknown };
       const progress = parseLessonProgress(results);
       if (isErrorCode(progress)) throw new HttpError(progress);
       users.training.saveLessonProgress(userId, progress);
       sendJson(ctx.res, 200, users.training.lessonProgress(userId));
     })
-    .add('GET', '/api/explorer', (ctx) => {
+    .add('GET', '/api/explorer', async (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const params = ctx.url.searchParams;
       const mode = EXPLORER_MODES.find((value) => value === params.get('mode'));
       if (!mode) throw new HttpError('invalidMode');
@@ -48,11 +63,12 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
         }
         if (position.phase !== 'draft' || position.mode !== mode) throw new HttpError('invalidExplorerQuery');
       }
-      sendJson(ctx.res, 200, explorer.query(mode, band, params.get('rated') === '1', fen));
+      sendJson(ctx.res, 200, await explorer.query(mode, band, params.get('rated') === '1', fen));
     })
     .add('GET', '/api/practice/progress', (ctx) => sendJson(ctx.res, 200, users.training.practiceProgress(requireUser(ctx))))
     .add('POST', '/api/practice/progress', async (ctx) => {
       const userId = requireUser(ctx);
+      if (!trainingLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const { results } = (await ctx.body()) as { results?: unknown };
       const progress = parsePracticeProgress(results);
       if (isErrorCode(progress)) throw new HttpError(progress);
@@ -64,7 +80,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       const theme = PUZZLE_THEMES.find((value) => value === params.get('theme')) ?? null;
       const mode = MODES.find((value) => value === params.get('mode')) ?? null;
       // Without an account, the browser says what it already solved (ids that are not puzzles are ignored).
-      const exclude = (params.get('exclude') ?? '').split(',').filter(isPuzzle).slice(0, PUZZLE_BATCH);
+      const exclude = (params.get('exclude') ?? '').split(',').filter(isPuzzle);
       const id = puzzles.next(ctx.session.userId, { theme, mode }, exclude);
       if (!id) throw new HttpError('noPuzzleLeft');
       sendJson(ctx.res, 200, { id });
@@ -93,7 +109,10 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/racer', (ctx) => {
       if (!raceLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
-      sendJson(ctx.res, 200, { id: racers.create(ctx.player, 'friends') });
+      raceIpLimiter.require(ctx.ipKey);
+      const id = racers.create(ctx.player, 'friends');
+      if (!id) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, { id });
     })
     .add('GET', '/api/racer/:id', (ctx) => {
       const race = racers.view(ctx.params.id!, ctx.player);
@@ -115,6 +134,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('GET', '/api/puzzles/sequence', (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const kind = PUZZLE_RUN_KINDS.find((value) => value === ctx.url.searchParams.get('kind'));
       if (!kind) throw new HttpError('invalidPuzzleRun');
       sendJson(ctx.res, 200, { ids: puzzles.sequence(kind) });
@@ -122,8 +142,10 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/puzzles/runs', (ctx) => sendJson(ctx.res, 200, puzzles.runs(requireUser(ctx))))
     .add('POST', '/api/puzzles/runs', async (ctx) => {
       const userId = requireUser(ctx);
-      const { runs } = (await ctx.body()) as { runs?: unknown };
-      const parsed = parsePuzzleRuns(runs, PUZZLE_COUNT, config.now() + 60_000);
+      if (!puzzleLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
+      const { account, runs } = (await ctx.body()) as { account?: unknown; runs?: unknown };
+      requireAccount(userId, account);
+      const parsed = parsePuzzleRuns(runs, PUZZLE_COUNT, config.now());
       if (isErrorCode(parsed)) throw new HttpError(parsed);
       puzzles.saveRuns(userId, parsed);
       sendJson(ctx.res, 200, puzzles.runs(userId));
@@ -141,7 +163,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       if (typeof win !== 'boolean') throw new HttpError('invalidPuzzle');
       if (win && !(Array.isArray(moves) && moves.length > 0 && moves.every((move) => typeof move === 'string'))) throw new HttpError('invalidPuzzle');
       const result = puzzles.attempt(userId, ctx.params.id!, win ? (moves as string[]) : null);
-      if (win) holidays.puzzleSolved(userId, ctx.params.id!, moves as string[]);
+      if (win) holidays.puzzleSolved(userId, ctx.params.id!);
       if (win && puzzles.isDaily(ctx.params.id!)) milestones.dailySolved(userId);
       sendJson(ctx.res, 200, result);
     })

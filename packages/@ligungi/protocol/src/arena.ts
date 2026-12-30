@@ -23,7 +23,10 @@ export const ARENA = {
   weekday: 6,
   hour: 18,
   minute: 0,
-  /** Players needed at the start; with fewer, the Arena waits `startGraceMinutes` and is then canceled. */
+  /**
+   * Players needed at the start; with fewer, the Arena waits `startGraceMinutes` and is then canceled. So is one the
+   * server could not start by then.
+   */
   minPlayers: 4,
   startGraceMinutes: 10,
   /** No new pairings this close to the end, so the games still running at the end are few. */
@@ -77,11 +80,12 @@ export type ArenaStatus = (typeof ARENA_STATUSES)[number];
 export const TROPHY_KINDS = ['arenaChampion', 'arenaSecond', 'arenaThird', 'arenaTop', 'seasonChampion'] as const;
 export type TrophyKind = (typeof TROPHY_KINDS)[number];
 
-/** Which trophies an Arena gives, from the players with at least one game counted: 4 for a champion, 8 for the podium, 16 for the top 10%. */
+/** Which trophies an Arena gives, from the players with at least one game counted: 4 for a champion, 8 for the podium, 31 for the top 10%. */
 export const arenaPrizes = (players: number): { readonly champion: boolean; readonly podium: boolean; readonly top: boolean } => ({
   champion: players >= ARENA.minPlayers,
   podium: players >= 8,
-  top: players >= 16,
+  // The first number of players whose top 10% goes past the podium, which has its own trophies.
+  top: players >= 31,
 });
 
 /** How many of the first places count as the top 10%. */
@@ -92,12 +96,19 @@ export const nextArenaStart = (after: number): number => nextWeeklyStart(ARENA, 
 
 const SEASON_ID = /^(S0|(\d{4})-Q([1-4]))$/;
 
-export const isSeason = (value: string): boolean => SEASON_ID.test(value);
+/** The first year split into quarters: everything before it is Season 0. */
+const FIRST_QUARTERS_YEAR = 2027;
+
+/** Whether `value` names a season `arenaSeason` can give. */
+export const isSeason = (value: string): boolean => {
+  const match = SEASON_ID.exec(value);
+  return match !== null && (match[1] === 'S0' || Number(match[2]) >= FIRST_QUARTERS_YEAR);
+};
 
 /** When a season starts and ends (epoch ms, end excluded). Season 0 runs until 2027. */
 export const seasonRange = (season: string): { readonly from: number; readonly to: number } => {
   const match = SEASON_ID.exec(season);
-  if (!match || match[1] === 'S0') return { from: ARENA.firstStart, to: Date.UTC(2027, 0, 1) };
+  if (!match || match[1] === 'S0') return { from: ARENA.firstStart, to: Date.UTC(FIRST_QUARTERS_YEAR, 0, 1) };
   const year = Number(match[2]);
   const quarter = Number(match[3]);
   return { from: Date.UTC(year, (quarter - 1) * 3, 1), to: Date.UTC(year, quarter * 3, 1) };
@@ -110,7 +121,7 @@ export const seasonCounted = (arenas: number): number => Math.ceil(arenas / 2);
 export const arenaSeason = (at: number): string => {
   const date = new Date(at);
   const year = date.getUTCFullYear();
-  if (year < 2027) return 'S0';
+  if (year < FIRST_QUARTERS_YEAR) return 'S0';
   return `${year}-Q${Math.floor(date.getUTCMonth() / 3) + 1}`;
 };
 

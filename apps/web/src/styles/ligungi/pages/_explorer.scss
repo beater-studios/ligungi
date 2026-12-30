@@ -80,6 +80,12 @@
     color: $c-font-clear;
   }
 
+  // The rows of the position before, while those of the one on the board come.
+  &__waiting {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
   &__table {
     width: 100%;
 

@@ -1,18 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, expect, it } from 'vitest';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { Clock } from '../src/clock.ts';
-import { openDatabase } from '../src/db.ts';
+import { MIGRATIONS, openDatabase } from '../src/db.ts';
 import { Games, type Player } from '../src/games.ts';
 import { ABANDON_AFTER_MS, UNTIMED_LIVE_MS } from '../src/room.ts';
-import { applyMove, legalMoves, moveToString, type Position } from '@ligungi/engine';
+import { applyMove, initialPosition, legalMoves, moveToString, toFen, type Position } from '@ligungi/engine';
 import { DEFAULT_RATING, updateRating } from '../src/glicko.ts';
 import { base32Decode, base32Encode, hotp, matchStep, newRecoveryCodes, normalizeCode, otpauthUri, TOTP_STEP_MS } from '../src/totp.ts';
 import { TV_LINGER_MS, Tv } from '../src/tv.ts';
 import { TwoFactor } from '../src/two-factor.ts';
 import { Users } from '../src/users.ts';
-import { parseCookies } from '../src/auth.ts';
+import { parseCookies, sessionIdFrom, sessionIdOf, Sessions } from '../src/auth.ts';
 import { randomId } from '../src/ids.ts';
 
 describe('ids and cookies', () => {
@@ -128,6 +133,116 @@ describe('totp', () => {
     expect(new Set(codes).size).toBe(10);
     for (const code of codes) expect(code).toMatch(/^[a-z2-7]{5}-[a-z2-7]{5}$/);
     expect(normalizeCode(' ABCDE - fghij ')).toBe('abcdefghij');
+  });
+});
+
+describe('two-step verification keys', () => {
+  const now = 1_700_000_000_000;
+  const codeOf = (secret: string, steps = 0) => hotp(base32Decode(secret), Math.floor(now / TOTP_STEP_MS) + steps);
+  const stored = (db: ReturnType<typeof openDatabase>) => (db.prepare('select secret from two_factor').get() as { secret: string }).secret;
+
+  it('are stored encrypted, those from before the server had a key included', () => {
+    const db = openDatabase(':memory:');
+    const user = new Users(db, () => now).create('Gon', 'x')!.id;
+    const secret = new TwoFactor(db, () => now).begin(user)!;
+    expect(stored(db)).toBe(secret);
+    const key = randomBytes(32);
+    const twoFactor = new TwoFactor(db, () => now, key);
+    expect(stored(db)).not.toContain(secret);
+    expect(Array.isArray(twoFactor.confirm(user, codeOf(secret)))).toBe(true);
+    // The next start reads them with the same key.
+    expect(new TwoFactor(db, () => now, key).verify(user, codeOf(secret, 1))).toBe(true);
+    twoFactor.disable(user);
+    const next = twoFactor.begin(user)!;
+    expect(stored(db)).not.toContain(next);
+    db.close();
+  });
+
+  it('that cannot be read leave the recovery codes working, and say so in the log', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const db = openDatabase(':memory:');
+    const user = new Users(db, () => now).create('Gon', 'x')!.id;
+    const first = new TwoFactor(db, () => now, randomBytes(32));
+    const secret = first.begin(user)!;
+    const codes = first.confirm(user, codeOf(secret)) as readonly string[];
+    for (const key of [randomBytes(32), null]) {
+      const other = new TwoFactor(db, () => now, key);
+      expect(other.verify(user, codeOf(secret, 1))).toBe(false);
+      expect(other.verify(user, codes[key ? 0 : 1]!)).toBe(true);
+    }
+    expect(logged).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(secret);
+    logged.mockRestore();
+    db.close();
+  });
+});
+
+describe('session ids', () => {
+  it('are stored as hashes, everywhere they were kept, without signing anyone out', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('pragma foreign_keys = on');
+    const index = MIGRATIONS.findIndex((sql) => sql.includes('sha256_hex(id)'));
+    for (const sql of MIGRATIONS.slice(0, index)) db.exec(sql);
+    db.exec(`insert into sessions (id, created_at, seen_at) values ('cookie-1', 1, 1)`);
+    db.exec(`insert into users (id, username, username_key, password_hash, created_at) values ('u', 'Gon', 'gon', 'x', 1)`);
+    db.exec(`insert into push_subscriptions (endpoint, user_id, session_id, p256dh, auth, created_at) values ('e', 'u', 'cookie-1', 'p', 'a', 1)`);
+    db.exec('begin');
+    db.function('sha256_hex', { deterministic: true }, (value) => createHash('sha256').update(String(value)).digest('hex'));
+    db.exec(MIGRATIONS[index]!);
+    db.exec('commit');
+    const id = sessionIdFrom('cookie-1');
+    expect(db.prepare('select id from sessions').get()).toEqual({ id });
+    expect(db.prepare('select session_id as id from push_subscriptions').get()).toEqual({ id });
+    expect(db.prepare('pragma foreign_key_check').all()).toEqual([]);
+    expect(new Sessions(db, () => 2).get(sessionIdOf(new Map([['sid', 'cookie-1']])))).toMatchObject({ id });
+    // The stored value is not a cookie anyone can use.
+    expect(new Sessions(db, () => 2).get(sessionIdOf(new Map([['sid', id]])))).toBeUndefined();
+    db.close();
+  });
+});
+
+describe('the update of stored games, studies and puzzles', () => {
+  it('counts what is there, writes it one way, and follows it from then on', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'ligungi-')), 'old.db');
+    onTestFinished(() => rmSync(dirname(file), { recursive: true, force: true }));
+    const old = new DatabaseSync(file);
+    const index = MIGRATIONS.findIndex((sql) => sql.includes('create table daily_puzzles'));
+    old.function('sha256_hex', (value) => String(value));
+    for (const sql of MIGRATIONS.slice(0, index)) {
+      old.exec('begin');
+      old.exec(sql);
+      old.exec('commit');
+    }
+    old.exec(`pragma user_version = ${index}`);
+    const fen = toFen(initialPosition('intro'));
+    old.exec(`
+      insert into users (id, username, username_key, password_hash, created_at) values ('u', 'Gon', 'gon', 'x', 1), ('v', 'Bia', 'bia', 'x', 1);
+      insert into studies (id, owner_id, title, visibility, created_at, updated_at) values ('s', 'u', 'Início', 'public', 1, 1);
+      insert into study_chapters (id, study_id, position, name, fen, orientation, tree, created_at, updated_at)
+        values ('c', 's', 0, 'Um', '${fen.replaceAll(' ', '\t')}', 'white', '{}', 1, 1), ('d', 's', 1, 'Dois', 'unreadable', 'white', '{}', 1, 1);
+      insert into study_likes (user_id, study_id, created_at) values ('u', 's', 1), ('v', 's', 1);
+      insert into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values ('u', '2026-12-30', 'most', 1), ('v', '2026-12-30', 'most', 1),
+        ('u', '2026-12-29', 'one', 1);
+      insert into games (id, mode, rated, first_player, white_session, white_name, black_session, black_name, moves, status, created_at, ended_at, updated_at)
+        values ('g', 'intro', 0, 'white', 'w', 'W', 'b', 'B', 'a b c', 'ended', 1, 1, 1), ('e', 'intro', 0, 'white', 'w', 'W', 'b', 'B', '', 'ended', 1, 1, 1);
+    `);
+    old.close();
+    const db = openDatabase(file);
+    onTestFinished(() => db.close());
+    expect(db.prepare('select id, plies from games order by id').all()).toEqual([
+      { id: 'e', plies: 0 },
+      { id: 'g', plies: 3 },
+    ]);
+    const study = () => db.prepare('select title_key, likes from studies').get();
+    expect(study()).toEqual({ title_key: 'inicio', likes: 2 });
+    expect(db.prepare('select fen from study_chapters order by position').all()).toEqual([{ fen }, { fen: 'unreadable' }]);
+    expect(db.prepare('select day, puzzle_id from daily_puzzles order by day').all()).toEqual([
+      { day: '2026-12-29', puzzle_id: 'one' },
+      { day: '2026-12-30', puzzle_id: 'most' },
+    ]);
+    db.exec("delete from study_likes where user_id = 'v'");
+    expect(study()).toMatchObject({ likes: 1 });
+    expect(db.prepare('pragma integrity_check').get()).toEqual({ integrity_check: 'ok' });
   });
 });
 
@@ -697,6 +812,29 @@ describe('untimed games', () => {
     watched.setPresence('white', false);
     watched.tick();
     expect(watched.status).toBe('aborted');
+    db.close();
+  });
+
+  it('are aborted when a blind draft is not confirmed in a week, whoever plays it and even with a clock', () => {
+    const { clock, db, games, guest, account } = setup();
+    const open = (white: Player, black: Player, timed: boolean) =>
+      games.create({
+        mode: 'advanced',
+        rated: false,
+        timeControl: timed ? { initial: 600, increment: 5 } : null,
+        daysPerMove: null,
+        freeDraft: true,
+        blindDraft: true,
+        players: { white, black },
+      });
+    const rooms = [open(account('Netero'), account('Meruem'), true), open(guest('Gon'), guest('Killua'), false)];
+    rooms[0]!.setPresence('white', true);
+    clock.now += ABANDON_AFTER_MS - 1;
+    for (const room of rooms) room.tick();
+    expect(rooms.map((room) => room.status)).toEqual(['started', 'started']);
+    clock.now += 1;
+    for (const room of rooms) room.tick();
+    expect(rooms.map((room) => room.status)).toEqual(['aborted', 'aborted']);
     db.close();
   });
 

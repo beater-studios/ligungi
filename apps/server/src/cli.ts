@@ -40,8 +40,6 @@ if (args[0] === 'discord') {
     }
   }
 } else {
-  // The app may be writing to the same database.
-  db.exec('pragma busy_timeout = 5000');
   const users = new Users(db, config.now);
   const result =
     args[0] === 'chat'

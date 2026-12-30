@@ -73,16 +73,20 @@ export const toFen = (position: Position): string => {
 };
 
 const parsePiece = (letter: string): Piece | undefined => {
-  const role = roleFromLetter(letter);
+  // Only ASCII letters: a few others, as the long s, become one in upper case.
+  const role = /^[A-Za-z]$/.test(letter) ? roleFromLetter(letter) : undefined;
   if (!role) return undefined;
   return { role, color: letter === letter.toUpperCase() ? 'white' : 'black' };
 };
 
 export class FenError extends Error {}
 
+/** The most of one piece a hand can be written with: two digits. */
+const HAND_COUNT_MAX = 99;
+
 export const parseFen = (fen: string): Position => {
-  const [boardText, turnText, handText, modeText, phaseText, firstText] = fen.trim().split(/\s+/);
-  if (!boardText || !turnText || !handText || !modeText || !phaseText || !firstText) {
+  const [boardText, turnText, handText, modeText, phaseText, firstText, ...rest] = fen.trim().split(/\s+/);
+  if (!boardText || !turnText || !handText || !modeText || !phaseText || !firstText || rest.length > 0) {
     throw new FenError('Expected 6 fields');
   }
   if (firstText !== 'w' && firstText !== 'b') throw new FenError('Bad first player');
@@ -98,14 +102,20 @@ export const parseFen = (fen: string): Position => {
         file += Number(char);
         continue;
       }
-      const letters = char === '(' ? text.slice(i + 1, text.indexOf(')', i)) : char;
-      if (char === '(') i += letters.length + 1;
+      let letters = char;
+      if (char === '(') {
+        const end = text.indexOf(')', i);
+        // Parentheses hold a tower: two pieces or more, and closed.
+        if (end < i + 3) throw new FenError(`Bad rank ${text}`);
+        letters = text.slice(i + 1, end);
+        i = end;
+      }
       const tower = [...letters].map((letter) => {
         const piece = parsePiece(letter);
         if (!piece) throw new FenError(`Unknown piece ${letter}`);
         return piece;
       });
-      if (tower.length === 0 || file >= BOARD_SIZE) throw new FenError(`Bad rank ${text}`);
+      if (file >= BOARD_SIZE) throw new FenError(`Bad rank ${text}`);
       board[squareAt(file, rank)] = tower;
       file++;
     }
@@ -120,7 +130,9 @@ export const parseFen = (fen: string): Position => {
     for (const [, count, letter] of handText.matchAll(/(\d{0,2})([A-Za-z])/g)) {
       const piece = parsePiece(letter!);
       if (!piece) throw new FenError(`Unknown piece ${letter}`);
-      hands[piece.color][piece.role] += count ? Number(count) : 1;
+      const total = hands[piece.color][piece.role] + (count ? Number(count) : 1);
+      if (total > HAND_COUNT_MAX) throw new FenError('Bad hand');
+      hands[piece.color][piece.role] = total;
     }
   }
   if (!(MODES as readonly string[]).includes(modeText)) throw new FenError('Bad mode');

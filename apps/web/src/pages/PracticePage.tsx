@@ -14,9 +14,17 @@ import { useLocalGame } from '../game/localGame.ts';
 import { practiceGoalText as goalText } from '../learn/practiceGoal.ts';
 import { usePracticeProgress, type PracticeProgress } from '../learn/practiceProgress.ts';
 import { session } from '../core/session.ts';
+import { WorkerDesk } from '../core/workerDesk.ts';
 import { playSound } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
+
+interface BotQuestion {
+  readonly fen: string;
+  readonly level: BotLevel;
+  /** Repetition keys of the earlier positions of the game. */
+  readonly history: readonly string[];
+}
 
 const MIN_THINK_MS = 450;
 
@@ -82,12 +90,14 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
   const [flipped, setFlipped] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [recorded, setRecorded] = useState(false);
-  const worker = useRef<Worker | null>(null);
-  const request = useRef(0);
+  /** The computer could not answer: its turn waits for the player to ask again. */
+  const [silent, setSilent] = useState(false);
+  const computer = useRef<WorkerDesk<BotQuestion, { readonly move: string }> | null>(null);
 
   useEffect(() => {
-    worker.current = new Worker(new URL('../game/bot.worker.ts', import.meta.url), { type: 'module' });
-    return () => worker.current?.terminate();
+    computer.current = new WorkerDesk(() => new Worker(new URL('../game/bot.worker.ts', import.meta.url), { type: 'module' }));
+    computer.current.prepare();
+    return () => computer.current?.end();
   }, []);
 
   const { replay } = local;
@@ -98,35 +108,35 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
   const botTurn = !over && local.ply === null && position.turn === bot;
 
   useEffect(() => {
-    if (!botTurn || !worker.current) return;
-    const id = ++request.current;
+    if (!botTurn || silent) return;
     const started = performance.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     setThinking(true);
-    const onMessage = (event: MessageEvent<{ id: number; move: string }>) => {
-      if (event.data.id !== id) return;
+    const failed = () => {
+      setThinking(false);
+      setSilent(true);
+    };
+    const answered = (text: string) => {
+      const move = parseMove(text);
+      if (!move) return failed();
       const wait = Math.max(0, MIN_THINK_MS - (performance.now() - started));
-      setTimeout(() => {
-        if (request.current !== id) return;
-        const move = parseMove(event.data.move);
-        if (move) {
-          moveSound('training', local.position, move, 'opponent');
-          local.play(move);
-        }
+      timer = setTimeout(() => {
+        moveSound('training', local.position, move, 'opponent');
+        local.play(move);
         setThinking(false);
       }, wait);
     };
-    worker.current.addEventListener('message', onMessage);
     const history = replay.positions
       .slice(0, -1)
       .filter((p) => p.phase === 'play')
       .map(repetitionKey);
-    worker.current.postMessage({ id, fen: toFen(position), level: PRACTICE_LEVEL as BotLevel, history });
+    computer.current?.ask({ fen: toFen(position), level: PRACTICE_LEVEL as BotLevel, history }, ({ move }) => answered(move), failed);
     return () => {
-      worker.current?.removeEventListener('message', onMessage);
-      request.current++;
+      clearTimeout(timer);
+      computer.current?.cancel();
       setThinking(false);
     };
-  }, [botTurn, replay]);
+  }, [botTurn, replay, silent]);
 
   useEffect(() => {
     if (result === 'won' && !recorded) {
@@ -137,8 +147,7 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
   }, [result]);
 
   const restart = () => {
-    request.current++;
-    setThinking(false);
+    setSilent(false);
     setRecorded(false);
     local.reset(start);
   };
@@ -148,7 +157,15 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
   const index = PRACTICE_POSITIONS.indexOf(practice);
   const next = PRACTICE_POSITIONS[index + 1];
   const status =
-    result === 'won' ? t.practice.won(playerMoves) : result === 'failed' ? t.practice.failed : thinking ? t.practice.thinking : t.practice.yourMove;
+    result === 'won'
+      ? t.practice.won(playerMoves)
+      : result === 'failed'
+        ? t.practice.failed
+        : silent
+          ? t.practice.silent
+          : thinking
+            ? t.practice.thinking
+            : t.practice.yourMove;
   const players = {
     [player]: { name: t.common.you },
     [bot]: { name: t.computer.bot(PRACTICE_LEVEL) },
@@ -189,6 +206,11 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
               {t.practice.next}
             </a>
           )}
+          {silent && (
+            <button type="button" class="fbt strong" onClick={() => setSilent(false)}>
+              {t.connection.retry}
+            </button>
+          )}
           <button type="button" class="fbt" onClick={restart}>
             {t.practice.retry}
           </button>
@@ -207,7 +229,7 @@ const PracticeGame = ({ practice, record }: { practice: PracticePosition; record
             setup={`${t.practice.title} · ${t.modes[start.mode]}`}
           />
           <SideTask color={player} title={goalText(t, practice.goal)}>
-            <p class={`ligungi-drill__feedback${result === 'failed' ? ' error' : result === 'won' ? ' ligungi-success' : ''}`} role="status">
+            <p class={`ligungi-drill__feedback${result === 'failed' || silent ? ' error' : result === 'won' ? ' ligungi-success' : ''}`} role="status">
               {status}
             </p>
           </SideTask>

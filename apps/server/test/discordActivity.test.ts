@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
+import { discordMailLimits } from '../src/limits.ts';
 import { Client, startServer, type TestServer, register } from './helpers.ts';
 
 let server: TestServer | undefined;
@@ -158,6 +159,128 @@ describe('Discord Activity', () => {
     expect((await activityRequest(d!, 'POST', '/api/activity/race', { instanceId: 'call' })).data).toMatchObject({ code: 'notInActivity' });
     expect((await activityRequest(d!, 'POST', `/api/racer/${String(race)}/join`, { instanceId: 'call' })).data).toMatchObject({ code: 'notInActivity' });
     expect((await activityRequest(d!, 'POST', `/api/racer/${String(race)}/join`, {})).data).toMatchObject({ code: 'notInActivity' });
+  });
+
+  it('shows a call only to the people in it, and to no one it cannot check', async () => {
+    const clock = { now: Date.now() };
+    const instances: Record<string, string[]> = { call: ['d-a'], other: ['d-b'] };
+    const discord = fakeDiscord({ a: 'd-a', b: 'd-b' }, instances);
+    let down = false;
+    let asked = 0;
+    server = await startServer({
+      now: () => clock.now,
+      discord: config(),
+      fetch: (input, init) => {
+        if (!String(input).includes('/activity-instances/')) return discord(input, init);
+        asked++;
+        return down ? Promise.reject(new Error('unreachable')) : discord(input, init);
+      },
+    });
+    const [a, b] = [new Client(server.base), new Client(server.base)];
+    await activityRequest(a, 'POST', '/api/activity/session', { code: 'a' });
+    await activityRequest(b, 'POST', '/api/activity/session', { code: 'b' });
+    const rooms = async (c: Client, call = 'call') => (await activityRequest(c, 'GET', `/api/activity/rooms?instanceId=${call}`)).data.code ?? 'seen';
+    expect([await rooms(a), await rooms(a), await rooms(b)]).toEqual(['seen', 'seen', 'notInActivity']);
+    expect(asked).toBe(1);
+    // Joining the call is noticed within seconds.
+    instances.call!.push('d-b');
+    clock.now += 3_000;
+    expect(await rooms(b)).toBe('seen');
+    // Discord down: who was there goes on for a while, and nobody else gets in.
+    down = true;
+    clock.now += 60_000;
+    expect([await rooms(a), await rooms(b, 'other')]).toEqual(['seen', 'discordUnavailable']);
+    clock.now += 10 * 60_000;
+    expect(await rooms(a)).toBe('discordUnavailable');
+  });
+
+  it('limits the sign-ins of an address and of a Discord account, whatever the sessions', async () => {
+    let asked = 0;
+    const discord = fakeDiscord({ a: 'd-a' }, {});
+    server = await startServer({
+      now: () => 1_800_000_000_000,
+      discord: config(),
+      fetch: (input, init) => {
+        if (String(input).endsWith('/oauth2/token')) asked++;
+        return discord(input, init);
+      },
+    });
+    const codes: unknown[] = [];
+    for (let i = 0; i < 25; i++) codes.push((await activityRequest(new Client(server.base), 'POST', '/api/activity/session', { code: 'a' })).data.code ?? 'in');
+    expect(codes.filter((code) => code === 'in')).toHaveLength(10);
+    expect(asked).toBe(20);
+  });
+
+  it('gives each Discord account its own few emails, and everyone inside Discord a share of the cap', async () => {
+    const users = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`p${i}`, `d-${i}`]));
+    server = await startServer({
+      now: () => 1_800_000_000_000,
+      trustProxy: 'cloudflare',
+      discord: config(),
+      fetch: fakeDiscord(users, {}),
+      mailIpLimits: [2, 4],
+      mailDailyCap: 42,
+      mailResetReserve: 0,
+    });
+    const proxy = { 'cf-connecting-ip': '2a06:98c0:3600::103', 'cf-worker': 'discordsays.com' };
+    // Each try from a new session of the same Discord account.
+    const signups = async (code: string) => {
+      const statuses: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        const session = await fetch(`${server!.base}/api/activity/session`, {
+          method: 'POST',
+          headers: { ...proxy, origin: ORIGIN, 'content-type': 'application/json' },
+          body: JSON.stringify({ code }),
+        });
+        const c = new Client(server!.base);
+        c.headers = proxy;
+        c.cookie = session.headers.get('set-cookie')!.split(';')[0]!;
+        const body = { username: `${code}n${i}`, password: 'segredo123', birthDate: '1990-01-01', email: `${code}n${i}@example.com` };
+        statuses.push((await c.request('POST', '/api/signup', body)).status);
+      }
+      return statuses;
+    };
+    expect(discordMailLimits(42)).toEqual([7, 14]);
+    for (const code of ['p0', 'p1', 'p2']) expect(await signups(code), code).toEqual([200, 200, 429]);
+    // The hour's share of the cap is 7: one more fits, whoever asks.
+    expect(await signups('p3')).toEqual([200, 429, 429]);
+    expect(await signups('p4')).toEqual([429, 429, 429]);
+    expect(server.outbox).toHaveLength(7);
+  });
+
+  it('keeps who the player is in the call when they sign in or out there, and the account already signed in', async () => {
+    server = await startServer({ discord: config(), fetch: fakeDiscord({ gon: 'd-gon', killua: 'd-killua' }, { call: ['d-gon'] }) });
+    const me = async (c: Client) => ((await activityRequest(c, 'GET', '/api/me')).data.user as { name: string } | null)?.name ?? null;
+    const rooms = async (c: Client) => (await activityRequest(c, 'GET', '/api/activity/rooms?instanceId=call')).data;
+    const empty = { rooms: [], games: [], race: null };
+    await register(new Client(server.base), 'Gon', { password: 'segredo123', birthDate: '1990-01-01' });
+
+    // Not linked: a guest, who then signs in with the password inside Discord.
+    const gon = new Client(server.base);
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'gon' })).data).toMatchObject({ user: null, reason: 'unlinked' });
+    expect((await activityRequest(gon, 'POST', '/api/login', { username: 'Gon', password: 'segredo123' })).status).toBe(200);
+    expect(await me(gon)).toBe('Gon');
+    expect(await rooms(gon)).toEqual(empty);
+    expect((await activityRequest(gon, 'POST', '/api/activity/race', { instanceId: 'call' })).data.id).toBeTruthy();
+
+    // The page connects again (a reload, or a server that restarted): the account stays.
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'gon' })).data).toMatchObject({ user: { name: 'Gon' }, reason: 'unlinked' });
+    expect(await me(gon)).toBe('Gon');
+    expect((await activityRequest(gon, 'POST', '/api/logout', {})).status).toBe(200);
+    expect(await me(gon)).toBeNull();
+    expect(await rooms(gon)).toMatchObject({ rooms: [] });
+
+    // Linked to one Discord account, it never stays for another one that opens the Activity on the same device.
+    await activityRequest(gon, 'POST', '/api/login', { username: 'Gon', password: 'segredo123' });
+    server.app.db
+      .prepare(
+        `insert into discord_links (user_id, discord_id, discord_name, access_token, refresh_token, expires_at, linked_at, sign_in)
+         select id, 'd-gon', 'gon', 'x', 'x', 0, 0, 0 from users where username = 'Gon'`,
+      )
+      .run();
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'gon' })).data).toMatchObject({ user: { name: 'Gon' }, reason: 'signInOff' });
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'killua' })).data).toMatchObject({ user: null, reason: 'unlinked' });
+    expect(await me(gon)).toBeNull();
   });
 
   it('lets only Discord frame the Activity’s page, and nothing else', async () => {

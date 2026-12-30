@@ -112,11 +112,20 @@ describe('a move on its way to the server', () => {
   it('is taken back when the server refuses it, and the player can move again', async () => {
     await open();
     await playOnBoard('d1d2');
-    await act(() => server.push({ t: 'error', code: 'illegalMove', message: ERROR_MESSAGES.illegalMove }));
+    await act(() => server.push({ t: 'error', code: 'illegalMove', message: ERROR_MESSAGES.illegalMove, game: MOVE.game }));
     await receive(game());
     expect([board.fen, board.movable]).toEqual([toFen(START), 'white']);
     await playOnBoard('d1d2');
     expect(server.sent('move')).toEqual([MOVE, MOVE]);
+  });
+
+  it('is not taken back for what the server refused in another game', async () => {
+    await open();
+    await playOnBoard('d1d2');
+    await act(() => server.push({ t: 'error', code: 'illegalMove', message: ERROR_MESSAGES.illegalMove, game: 'other001' }));
+    await settle();
+    expect(board.fen).toBe(PLAYED);
+    expect(pageText()).not.toContain(ENGLISH.errors.illegalMove);
   });
 
   it('is dropped when the game ended first', async () => {

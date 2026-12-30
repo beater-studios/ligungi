@@ -3,7 +3,9 @@
 
 import type { ChallengeView } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { inActivity } from '../discord/activity.ts';
 import { playerName, ruleTags, speedText, useT } from '../i18n/index.ts';
 import { navigate } from '../core/router.ts';
@@ -16,51 +18,56 @@ import { useCopy } from '../core/hooks.ts';
 export const ChallengePage = ({ id }: { id: string }) => {
   const t = useT();
   const { user } = useStore(session);
-  const [challenge, setChallenge] = useState<ChallengeView | null>(null);
+  const { data: challenge, error: failed, reload, set } = useLoad(`${id} ${user?.id}`, () => api.get<ChallengeView>(`/api/challenges/${id}`));
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const { copied, copy } = useCopy();
 
   useEffect(() => {
-    api
-      .get<ChallengeView>(`/api/challenges/${id}`)
-      .then(setChallenge)
-      .catch((err: Error) => setError(err.message));
     const unsubscribe = socket.subscribe(`challenge:${id}`);
     const off = socket.on((message) => {
-      if (message.t === 'challenge' && message.challenge.id === id) setChallenge(message.challenge);
+      if (message.t === 'challenge' && message.challenge.id === id) set(() => message.challenge);
     });
     return () => {
       unsubscribe();
       off();
     };
-  }, [id, user?.id]);
+  }, [id, set]);
 
   useEffect(() => {
     if (challenge?.status === 'accepted' && challenge.gameId) navigate(`/${challenge.gameId}`, true);
   }, [challenge]);
 
-  if (error)
+  if (failed && !challenge)
     return (
       <main class="ligungi-page ligungi-challenge-page">
         <section class="ligungi-card ligungi-challenge__card">
           <h1>{t.challenge.title}</h1>
-          <p class="error">{error}</p>
+          <LoadError error={failed} onRetry={reload} />
         </section>
       </main>
     );
   if (!challenge) return <main class="ligungi-page ligungi-challenge-page" />;
 
   const link = `${window.location.origin}/challenge/${challenge.id}`;
-  const accept = async () => {
+  const answer = async (send: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
     try {
-      const { gameId } = await api.post<{ gameId: string }>(`/api/challenges/${id}/accept`);
-      navigate(`/${gameId}`, true);
+      await send();
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
-  const cancel = () => api.delete(`/api/challenges/${id}`).catch(() => {});
-  const decline = () => api.post(`/api/challenges/${id}/decline`).catch((err: Error) => setError(err.message));
+  const accept = () =>
+    answer(async () => {
+      const { gameId } = await api.post<{ gameId: string }>(`/api/challenges/${id}/accept`);
+      navigate(`/${gameId}`, true);
+    });
+  const cancel = () => answer(() => api.delete(`/api/challenges/${id}`));
+  const decline = () => answer(() => api.post(`/api/challenges/${id}/decline`));
   const { destination } = challenge;
   const forMe = Boolean(destination?.user && destination.user.id === user?.id);
 
@@ -143,7 +150,7 @@ export const ChallengePage = ({ id }: { id: string }) => {
             <p class="ligungi-challenge__waiting" role="status">
               {destination ? t.challenge.waitingFor(destination.name) : t.challenge.waiting}
             </p>
-            <button type="button" class="button button-empty button-red ligungi-challenge__cancel" onClick={cancel}>
+            <button type="button" class="button button-empty button-red ligungi-challenge__cancel" disabled={busy} onClick={() => void cancel()}>
               {t.challenge.cancel}
             </button>
           </>
@@ -159,16 +166,21 @@ export const ChallengePage = ({ id }: { id: string }) => {
             <p class="ligungi-challenge__notice">{t.challenge.ratedLogin}</p>
           ) : (
             <div class={`ligungi-challenge__actions${forMe ? '' : ' is-single'}`}>
-              <button type="button" class="button ligungi-button-good" onClick={accept}>
+              <button type="button" class="button ligungi-button-good" disabled={busy} onClick={() => void accept()}>
                 {t.challenge.accept}
               </button>
               {forMe && (
-                <button type="button" class="button button-empty button-red" onClick={decline}>
+                <button type="button" class="button button-empty button-red" disabled={busy} onClick={() => void decline()}>
                   {t.challenge.decline}
                 </button>
               )}
             </div>
           ))}
+        {error && (
+          <p class="error" role="alert">
+            {error}
+          </p>
+        )}
       </section>
     </main>
   );

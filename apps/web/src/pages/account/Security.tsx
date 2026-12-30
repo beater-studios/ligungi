@@ -12,7 +12,8 @@ import { socket } from '../../core/socket.ts';
 import { useStore } from '../../core/store.ts';
 import { useCopy } from '../../core/hooks.ts';
 
-export const PasswordForm = () => {
+/** `onChanged` lets the page refresh its list of devices, since a new password signs the others out. */
+export const PasswordForm = ({ onChanged }: { onChanged: () => void }) => {
   const t = useT();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -32,6 +33,7 @@ export const PasswordForm = () => {
       setConfirm('');
       setMessage({ ok: true, text: t.account.changed });
       socket.reset();
+      onChanged();
     } catch (err) {
       setMessage({ ok: false, text: (err as Error).message });
     } finally {
@@ -85,10 +87,11 @@ export const Sessions = () => {
     setError(null);
     try {
       await api.delete(path);
-      await load();
     } catch (err) {
       setError((err as Error).message);
     }
+    // After a refusal too: the device may have been signed out meanwhile.
+    await load();
   };
 
   const others = list?.filter((session) => !session.current).length ?? 0;
@@ -194,13 +197,17 @@ export const TwoFactorSettings = ({ onSignedOutOthers }: { onSignedOutOthers: ()
       .catch((err: Error) => setError(err.message));
   useEffect(() => void load(), []);
 
-  // A setup left midway, by Cancel or by leaving the page, has its unconfirmed secret deleted at once.
+  // A setup left midway, by Cancel or by leaving the page, has its unconfirmed secret deleted at once; one left while the
+  // server confirms it, only if the server refuses.
   const scanning = useRef(false);
   scanning.current = step.kind === 'scan';
+  const confirming = useRef(false);
+  const left = useRef(false);
   const dropSetup = () => void api.delete('/api/account/two-factor/setup').catch(() => {});
   useEffect(
     () => () => {
-      if (scanning.current) dropSetup();
+      left.current = true;
+      if (scanning.current && !confirming.current) dropSetup();
     },
     [],
   );
@@ -261,6 +268,7 @@ export const TwoFactorSettings = ({ onSignedOutOthers }: { onSignedOutOthers: ()
       <button
         type="button"
         class="button button-empty ligungi-two-factor__cancel"
+        disabled={busy}
         onClick={() => {
           if (step.kind === 'scan') dropSetup();
           go({ kind: 'idle' });
@@ -270,6 +278,28 @@ export const TwoFactorSettings = ({ onSignedOutOthers }: { onSignedOutOthers: ()
       </button>
     </>
   );
+
+  const setUp = async () => {
+    const setup = await api.post<TwoFactorSetup>('/api/account/two-factor/setup', { password });
+    if (left.current) dropSetup();
+    else go({ kind: 'scan', setup });
+  };
+  const confirmSetup = async () => {
+    confirming.current = true;
+    try {
+      const { recoveryCodes, revoked } = await api.post<{ recoveryCodes: string[]; revoked: number }>('/api/account/two-factor/enable', {
+        code,
+        signOutOthers,
+      });
+      go({ kind: 'codes', codes: recoveryCodes, revoked });
+      if (revoked > 0) onSignedOutOthers();
+    } catch (err) {
+      if (left.current) dropSetup();
+      throw err;
+    } finally {
+      confirming.current = false;
+    }
+  };
 
   if (!status) return error ? <p class="error">{error}</p> : null;
 
@@ -287,10 +317,7 @@ export const TwoFactorSettings = ({ onSignedOutOthers }: { onSignedOutOthers: ()
       );
     case 'password':
       return (
-        <form
-          class="form3"
-          onSubmit={submit(async () => go({ kind: 'scan', setup: await api.post<TwoFactorSetup>('/api/account/two-factor/setup', { password }) }))}
-        >
+        <form class="form3" onSubmit={submit(setUp)}>
           <p>{t.account.twoFactorPassword}</p>
           {passwordField}
           {footer(t.account.twoFactorContinue)}
@@ -300,17 +327,7 @@ export const TwoFactorSettings = ({ onSignedOutOthers }: { onSignedOutOthers: ()
       return (
         <div class="ligungi-two-factor__setup">
           <QrCode text={step.setup.uri} label={t.account.twoFactorQr} />
-          <form
-            class="form3"
-            onSubmit={submit(async () => {
-              const { recoveryCodes, revoked } = await api.post<{ recoveryCodes: string[]; revoked: number }>('/api/account/two-factor/enable', {
-                code,
-                signOutOthers,
-              });
-              go({ kind: 'codes', codes: recoveryCodes, revoked });
-              if (revoked > 0) onSignedOutOthers();
-            })}
-          >
+          <form class="form3" onSubmit={submit(confirmSetup)}>
             <p>{t.account.twoFactorScan}</p>
             <p class="ligungi-two-factor__key">
               {t.account.twoFactorKey}: <code>{spacedKey(step.setup.secret)}</code>

@@ -12,6 +12,7 @@ import {
   HOLIDAY_GAMES_A_DAY,
   HOLIDAY_GIFTS,
   HOLIDAYS,
+  deletedRef,
   holidaysOpen,
   puzzleOpensAt,
   type AchievementId,
@@ -19,10 +20,9 @@ import {
   type HolidayGift,
   type HolidaysView,
 } from '@ligungi/protocol';
-import { solvesPuzzle } from '@ligungi/content';
 import type { Db } from './db.ts';
 import { replayRow, type GameRow } from './game-history.ts';
-import { puzzleEntry, type PuzzleStore } from './puzzles.ts';
+import type { PuzzleStore } from './puzzles.ts';
 import type { Users } from './users.ts';
 
 /**
@@ -61,6 +61,10 @@ export class Holidays {
   readonly #puzzles: PuzzleStore;
   readonly #now: () => number;
   readonly #earned: (userId: string, id: AchievementId, game: string | null) => void;
+  /** What each player had done once the holidays were over, when only a voided game still changes it. */
+  readonly #final = new Map<string, Record<HolidayGift, number>>();
+  /** The games already read again and found without the tower of the snowman. */
+  readonly #towerless = new Set<string>();
 
   constructor(
     db: Db,
@@ -120,6 +124,13 @@ export class Holidays {
 
   /** Whether the winner ended the game with a tower of three on the board, theirs on top. */
   #builtTower(id: string): boolean {
+    if (this.#towerless.has(id)) return false;
+    const built = this.#endedWithTower(id);
+    if (!built) this.#towerless.add(id);
+    return built;
+  }
+
+  #endedWithTower(id: string): boolean {
     const row = this.#db.prepare('select * from games where id = ?').get(id) as unknown as GameRow;
     try {
       const last = replayRow(row).positions.at(-1)!;
@@ -199,6 +210,7 @@ export class Holidays {
   update(userId: string): Record<HolidayGift, number> {
     const has = this.#has(userId);
     const { done, games } = this.#progress(userId, has);
+    if (this.#now() >= HOLIDAYS.to) this.#final.set(userId, done);
     if (this.#now() < HOLIDAYS.from) return done;
     for (const id of HOLIDAY_GIFTS) if (done[id] >= GIFT_GOALS[id] && !has.has(id)) this.#grant(userId, id, games[id] ?? null);
     if (!has.has('twelvePuzzles') && this.#calendarSolved(userId).size === HOLIDAYS.puzzles) this.#grant(userId, 'twelvePuzzles', null);
@@ -240,6 +252,7 @@ export class Holidays {
   gameVoided(userIds: readonly (string | null)[]): void {
     for (const userId of userIds) {
       if (!userId) continue;
+      this.#final.delete(userId);
       const has = this.#has(userId);
       const mine = FROM_GAMES.filter((id) => has.has(id));
       if (mine.length === 0 && !holidaysOpen(this.#now())) continue;
@@ -249,14 +262,13 @@ export class Holidays {
     }
   }
 
-  /** A puzzle solved during the holidays, also when the player had tried it before. Moves that do not solve it count for nothing. */
-  puzzleSolved(userId: string, id: string, moves: readonly string[]): void {
+  /** A puzzle the player solved (`PuzzleStore.attempt` checked the moves), also when they had tried it before. */
+  puzzleSolved(userId: string, id: string): void {
     const now = this.#now();
-    const entry = puzzleEntry(id);
-    if (!holidaysOpen(now) || !entry) return;
+    if (!holidaysOpen(now)) return;
     const day = CHRISTMAS_PUZZLES.findIndex((puzzle) => puzzle === id);
     const kinds = [...(this.#puzzles.daily(dayOf(now)).id === id ? ['daily'] : []), ...(day >= 0 && now >= puzzleOpensAt(day) ? ['calendar'] : [])];
-    if (kinds.length === 0 || !solvesPuzzle(entry.puzzle, moves)) return;
+    if (kinds.length === 0) return;
     const insert = this.#db.prepare('insert or ignore into holiday_puzzles (user_id, kind, puzzle_id, solved_at) values (?, ?, ?, ?)');
     for (const kind of kinds) insert.run(userId, kind, id, now);
     this.update(userId);
@@ -264,7 +276,7 @@ export class Holidays {
 
   view(userId: string | null): HolidaysView {
     const now = this.#now();
-    const done = userId ? this.update(userId) : null;
+    const done = userId ? (this.#final.get(userId) ?? this.update(userId)) : null;
     const solved = userId ? this.#calendarSolved(userId) : new Set<string>();
     const has = userId ? this.#has(userId) : new Set<AchievementId>();
     const review = this.firstMate();
@@ -283,39 +295,86 @@ export class Holidays {
   /**
    * The first mate of 2027: the earliest one in a rated game with a clock, started and ended in the year, long enough and
    * between two players who were already around. A moderator looks at the game and confirms it (`confirmFirstMate`); if
-   * it is voided instead, the next one comes up.
+   * it is voided instead, the next one comes up. Once given it is no longer searched for: the prize stays with who has it,
+   * whatever happens to the other player's account.
    */
   firstMate(): FirstMateReview | null {
+    if (this.#now() < HOLIDAYS.newYear) return null;
+    return this.#givenFirstMate() ?? this.#nextFirstMate();
+  }
+
+  #givenFirstMate(): FirstMateReview | null {
     const row = this.#db
+      .prepare(
+        `select game.id, game.ended_at, game.board_moves, winner.id as winner_id, winner.username as winner_name, loser.id as loser_id, loser.username as loser_name
+         from achievements prize join users winner on winner.id = prize.user_id join games game on game.id = prize.game_id
+         left join users loser on loser.id = iif(game.winner = 'white', game.black_user, game.white_user)
+         where prize.achievement = 'firstMate' order by prize.earned_at limit 1`,
+      )
+      .get() as
+      | {
+          id: string;
+          ended_at: number;
+          board_moves: number;
+          winner_id: string;
+          winner_name: string;
+          loser_id: string | null;
+          loser_name: string | null;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      game: row.id,
+      winner: { id: row.winner_id, name: row.winner_name },
+      loser: row.loser_id ? { id: row.loser_id, name: row.loser_name! } : deletedRef('first-mate'),
+      at: row.ended_at,
+      moves: row.board_moves,
+      confirmed: true,
+    };
+  }
+
+  #nextFirstMate(): FirstMateReview | null {
+    const rows = this.#db
       .prepare(
         `select game.id, game.winner, game.ended_at, game.board_moves, game.white_user, white.username as white_name, game.black_user, black.username as black_name
          from games game join users white on white.id = game.white_user join users black on black.id = game.black_user
          where game.status = 'ended' and game.voided = 0 and game.rated = 1 and game.clock_initial is not null and game.reason = 'mate' and game.winner is not null
-           and game.created_at >= ?1 and game.ended_at < ?2 and game.board_moves >= ?3 and white.created_at < ?4 and black.created_at < ?4
-           and (select count(*) from games before where before.status = 'ended' and before.voided = 0 and before.rated = 1
-                and before.ended_at < ?1 and game.white_user in (before.white_user, before.black_user)) >= ?5
-           and (select count(*) from games before where before.status = 'ended' and before.voided = 0 and before.rated = 1
-                and before.ended_at < ?1 and game.black_user in (before.white_user, before.black_user)) >= ?5
-         order by game.ended_at, game.id limit 1`,
+           and game.created_at >= ?1 and game.created_at < ?2 and game.ended_at < ?2 and game.board_moves >= ?3
+           and white.created_at < ?4 and black.created_at < ?4
+         order by game.ended_at, game.id`,
       )
-      .get(HOLIDAYS.newYear, HOLIDAYS.to, FIRST_MATE_MOVES, HOLIDAYS.from, FIRST_MATE_GAMES) as
-      | {
-          id: string;
-          winner: 'white' | 'black';
-          ended_at: number;
-          board_moves: number;
-          white_user: string;
-          white_name: string;
-          black_user: string;
-          black_name: string;
-        }
-      | undefined;
+      .all(HOLIDAYS.newYear, HOLIDAYS.to, FIRST_MATE_MOVES, HOLIDAYS.from) as Array<{
+      id: string;
+      winner: 'white' | 'black';
+      ended_at: number;
+      board_moves: number;
+      white_user: string;
+      white_name: string;
+      black_user: string;
+      black_name: string;
+    }>;
+    const known = new Map<string, boolean>();
+    const seasoned = (userId: string): boolean => {
+      if (!known.has(userId)) known.set(userId, this.#ratedBefore(userId) >= FIRST_MATE_GAMES);
+      return known.get(userId)!;
+    };
+    const row = rows.find((game) => seasoned(game.white_user) && seasoned(game.black_user));
     if (!row) return null;
     const white = { id: row.white_user, name: row.white_name };
     const black = { id: row.black_user, name: row.black_name };
-    const winner = row.winner === 'white' ? white : black;
-    const held = this.#db.prepare(`select 1 from achievements where achievement = 'firstMate' and game_id = ?`).get(row.id);
-    return { game: row.id, winner, loser: winner === white ? black : white, at: row.ended_at, moves: row.board_moves, confirmed: held !== undefined };
+    const [winner, loser] = row.winner === 'white' ? [white, black] : [black, white];
+    return { game: row.id, winner, loser, at: row.ended_at, moves: row.board_moves, confirmed: false };
+  }
+
+  /** The rated games the player finished before 2027. */
+  #ratedBefore(userId: string): number {
+    const { games } = this.#db
+      .prepare(
+        `select count(*) as games from games
+         where (white_user = ?1 or black_user = ?1) and status = 'ended' and voided = 0 and rated = 1 and ended_at < ?2`,
+      )
+      .get(userId, HOLIDAYS.newYear) as { games: number };
+    return games;
   }
 
   /** Gives the prize for `game`, if it is still the first mate; `false` otherwise. */

@@ -13,6 +13,7 @@ import {
   wrappedOpen,
   type FriendView,
   type Leaderboard,
+  type LiveGame,
   type AchievementsView,
   type UserProfile,
   type UserRef,
@@ -20,7 +21,7 @@ import {
 } from '@ligungi/protocol';
 import { HttpError, intParam, sendJson, type Router } from '../http.ts';
 import { followingFeed, profileActivity } from '../feed.ts';
-import { requireUser } from './guards.ts';
+import { requireSearch, requireUser } from './guards.ts';
 
 /** Players found by the name search. */
 const SEARCH_LIMIT = 10;
@@ -37,12 +38,13 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     onlineUsers,
     playersView,
     puzzles,
+    statsIpLimiter,
     rankingView,
     refreshChats,
-    searchLimiter,
     socialLimiter,
     users,
     moderation,
+    scheduled,
     wrapped,
     config,
   } = deps;
@@ -71,10 +73,10 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('GET', '/api/holidays', (ctx) => sendJson(ctx.res, 200, holidays.view(ctx.session.userId)))
     // The moderators see it before it opens, to check it.
-    .add('GET', '/api/wrapped', (ctx) => {
+    .add('GET', '/api/wrapped', async (ctx) => {
       if (!wrappedOpen(config.now()) && !moderation.isModerator(ctx.session.userId)) throw new HttpError('wrappedClosed');
-      if (!searchLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
-      sendJson(ctx.res, 200, wrapped.view(ctx.session.userId, ctx.url.searchParams.get('tz')));
+      requireSearch(deps, ctx);
+      sendJson(ctx.res, 200, await wrapped.view(ctx.session.userId, ctx.url.searchParams.get('tz')));
     })
     .add('GET', '/api/users/:name', (ctx) => {
       const user = findUser(ctx.params.name!);
@@ -102,6 +104,10 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
         recent: games.history.recentFor(user.id, 20),
       };
       sendJson(ctx.res, 200, profile);
+    })
+    .add('GET', '/api/users/:name/live', (ctx) => {
+      const live: LiveGame = { gameId: games.liveGameOf(findUser(ctx.params.name!).id) };
+      sendJson(ctx.res, 200, live);
     })
     .add('GET', '/api/users/:name/stats/:mode', (ctx) => {
       const user = findUser(ctx.params.name!);
@@ -136,7 +142,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       sendJson(ctx.res, 200, profileActivity(deps, user, mine));
     })
     .add('GET', '/api/users/:name/insights/:mode', (ctx) => {
-      if (!searchLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      requireSearch(deps, ctx);
       const user = findUser(ctx.params.name!);
       const mode = ctx.params.mode as Mode;
       if (!(MODES as readonly string[]).includes(mode)) throw new HttpError('invalidMode');
@@ -193,6 +199,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       if (!users.social.hasBlocked(userId, target.id) && users.social.blockCount(userId) >= MAX_BLOCKS) throw new HttpError('tooManyBlocks');
       users.social.block(userId, target.id);
       lobby.cancelBetween(userId, target.id);
+      scheduled.cancelBetween(userId, target.id);
       refreshChats(userId);
       sendJson(ctx.res, 200, { blocked: true, followed: false, canFollow: false, canChallenge: false, ...users.social.followCounts(target.id) });
     })
@@ -214,18 +221,25 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       const userId = requireUser(ctx);
       const online = onlineUsers(userId);
       const playing = playingByUser();
-      const list: FriendView[] = users.social.following(userId).map((user) => ({
+      const followed = users.social.following(userId);
+      const ids = followed.map((user) => user.id);
+      const ratings = users.allRatingsOf(ids);
+      const challengeable = users.social.challengeable(userId, ids);
+      const list: FriendView[] = followed.map((user) => ({
         user,
         online: online.has(user.id),
         playing: playing.get(user.id) ?? null,
-        ratings: users.ratings(user.id),
-        canChallenge: users.social.canChallenge(userId, user.id),
+        ratings: ratings(user.id),
+        canChallenge: challengeable.has(user.id),
       }));
       sendJson(ctx.res, 200, list);
     })
     .add('GET', '/api/players', (ctx) => sendJson(ctx.res, 200, playersView(ctx.session.userId, ctx.session.id)))
     .add('GET', '/api/ranking', (ctx) => sendJson(ctx.res, 200, rankingView(null, ctx.url.searchParams, ctx.session.userId)))
-    .add('GET', '/api/ranking/puzzles', (ctx) => sendJson(ctx.res, 200, puzzles.ranking(ctx.session.userId)))
+    .add('GET', '/api/ranking/puzzles', (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, puzzles.ranking(ctx.session.userId));
+    })
     .add('GET', '/api/ranking/:mode', (ctx) => {
       const mode = ctx.params.mode as Mode;
       if (!MODES.includes(mode)) throw new HttpError('invalidMode');

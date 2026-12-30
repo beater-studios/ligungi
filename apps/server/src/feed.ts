@@ -13,7 +13,7 @@ export const profileActivity = (deps: AppDeps, user: UserRecord, mine: boolean):
     ...games.history.activityGames([user.id], since, ACTIVITY_MAX).map(({ at, game }): ActivityEvent => ({ kind: 'game', at, game })),
     ...studies.createdBy([user.id], since, ACTIVITY_MAX).map(({ id, title, at }): ActivityEvent => ({ kind: 'study', at, study: { id, title } })),
     ...(user.createdAt >= since ? [{ kind: 'joined', at: user.createdAt } as const] : []),
-    ...(mine ? [...puzzles.activitySince(user.id, since), ...users.training.trainingSince(user.id, since)] : []),
+    ...(mine ? [...puzzles.activitySince(user.id, since, ACTIVITY_MAX), ...users.training.trainingSince(user.id, since, ACTIVITY_MAX)] : []),
   ];
   return { events: events.sort((a, b) => b.at - a.at).slice(0, ACTIVITY_MAX), mine };
 };

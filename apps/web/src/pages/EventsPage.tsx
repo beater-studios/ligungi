@@ -9,7 +9,7 @@ import { useT } from '../i18n/index.ts';
 /** The events of the site: the one going on or the next, then the others, always from the calendar. */
 export const EventsPage = () => {
   const t = useT();
-  const events = eventsAt(new Date(useNow()));
+  const events = eventsAt(new Date(useNow(true, 60_000)));
   return (
     <main class="ligungi-page ligungi-events">
       <h1>{t.events.title}</h1>

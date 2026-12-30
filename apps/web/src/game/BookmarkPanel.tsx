@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { BOOKMARK_NOTE_MAX, type BookmarkView } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { errorText, useT } from '../i18n/index.ts';
 import { Field } from '../components/ui.tsx';
 
@@ -12,51 +14,60 @@ import { Field } from '../components/ui.tsx';
  * private note, saved with its button or when the field loses focus.
  */
 export const BookmarkPanel = ({ gameId }: { gameId: string }) => {
+  const { data, error, reload } = useLoad(`bookmark ${gameId}`, () => api.get<BookmarkView>(`/api/games/${gameId}/bookmark`));
+  if (error) return <LoadError error={error} onRetry={reload} />;
+  return data && <Bookmark key={gameId} gameId={gameId} initial={data} />;
+};
+
+const Bookmark = ({ gameId, initial }: { gameId: string; initial: BookmarkView }) => {
   const t = useT();
-  const [view, setView] = useState<BookmarkView | null>(null);
-  const [note, setNote] = useState('');
+  const [view, setView] = useState(initial);
+  const [note, setNote] = useState(initial.note);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** What the server has now. The requests follow one another, each starting from what the one before left. */
+  const kept = useRef(initial);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const toggling = useRef(false);
 
-  useEffect(() => {
-    let alive = true;
-    setView(null);
-    api
-      .get<BookmarkView>(`/api/games/${gameId}/bookmark`)
-      .then((answer) => {
-        if (!alive) return;
+  const send = (request: () => Promise<BookmarkView> | null, done: (answer: BookmarkView) => void): Promise<void> => {
+    queue.current = queue.current.then(async () => {
+      try {
+        const answer = await request();
+        if (!answer) return;
+        kept.current = answer;
         setView(answer);
-        setNote(answer.note);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [gameId]);
-
-  if (!view) return null;
+        setError(null);
+        done(answer);
+      } catch (err) {
+        setError((err as Error).message);
+      }
+    });
+    return queue.current;
+  };
 
   const toggle = () => {
-    setError(null);
+    if (toggling.current) return;
+    toggling.current = true;
     setSaved(false);
-    const request = view.bookmarked
-      ? api.delete<BookmarkView>(`/api/games/${gameId}/bookmark`)
-      : api.post<BookmarkView>(`/api/games/${gameId}/bookmark`, { note });
-    request.then(setView).catch((err: Error) => setError(err.message));
+    const path = `/api/games/${gameId}/bookmark`;
+    void send(
+      () => (kept.current.bookmarked ? api.delete<BookmarkView>(path) : api.post<BookmarkView>(path, { note })),
+      (answer) => setNote(answer.note),
+    ).then(() => {
+      toggling.current = false;
+    });
   };
 
-  const save = () => {
-    if (!view.bookmarked || note.trim() === view.note) return;
-    setError(null);
-    api
-      .post<BookmarkView>(`/api/games/${gameId}/bookmark`, { note })
-      .then((answer) => {
-        setView(answer);
-        setNote(answer.note);
+  // Clicking the button also takes the focus from the field: the second save finds nothing left to send.
+  const save = () =>
+    void send(
+      () => (kept.current.bookmarked && note.trim() !== kept.current.note ? api.post<BookmarkView>(`/api/games/${gameId}/bookmark`, { note }) : null),
+      (answer) => {
+        setNote((current) => (current === note ? answer.note : current));
         setSaved(true);
-      })
-      .catch((err: Error) => setError(err.message));
-  };
+      },
+    );
 
   const tooLong = note.length > BOOKMARK_NOTE_MAX;
   return (

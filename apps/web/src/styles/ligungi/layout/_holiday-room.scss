@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Room for the holidays' garland under the header (`holiday.scss`), apart from it so that the page has it from the first
+// paint: the server marks the pages it sends while the holidays last. lila measures its boards with this margin, so they
+// still fit the window.
+.ligungi-holiday-room body:not(.ligungi-zen, .ligungi-overlay, .ligungi-discord) {
+  ---site-header-margin: 30px;
+}
+
+// On a phone a game needs every line of the screen.
+@include mq-is-col1 {
+  .ligungi-holiday-room body:has(:is(main.round, main.analyse)) {
+    ---site-header-margin: 0px;
+  }
+}
+
+// So does a tablet held upright, where the board fills the width.
+@media (min-width: 800px) and (max-width: 1199.98px) and (orientation: portrait) {
+  .ligungi-holiday-room body:has(:is(main.round, main.analyse)) {
+    ---site-header-margin: 0px;
+  }
+}

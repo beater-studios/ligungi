@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { randomBytes } from 'node:crypto';
-import type { DiscordLinkView, Me, ScheduledGameView } from '@ligungi/protocol';
+import type { DiscordLinkView, Me, ScheduledGameView, ServerMessage } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
-import { SEEK_GRACE_MS } from '../src/lobby.ts';
+import { AWAY_GRACE_MS } from '../src/lobby.ts';
 import { POST_INTERVAL_MS, POST_KEPT_MS } from '../src/matchmaking.ts';
 import { casual, useServer, type Client, type TestServer, register } from './helpers.ts';
 
@@ -33,6 +33,7 @@ interface Embed {
 class Channel {
   /** Deletes Discord refuses, as when it limits the rate. */
   refuseDeletes = 0;
+  refusePosts = 0;
   readonly calls: { method: string; path: string; body: { embeds?: Embed[]; allowed_mentions?: unknown } | null }[] = [];
   readonly messages = new Map<string, Embed>();
   #next = 0;
@@ -44,6 +45,10 @@ class Channel {
     this.calls.push({ method, path, body });
     const message = path.match(/^\/channels\/mm\/messages(?:\/([^/]+))?$/);
     if (!message) return new Response(JSON.stringify({ code: 0 }), { status: 404 });
+    if (method === 'POST' && this.refusePosts > 0) {
+      this.refusePosts--;
+      return new Response(JSON.stringify({ code: 0 }), { status: 500 });
+    }
     if (method === 'POST') {
       const id = `m${++this.#next}`;
       this.messages.set(id, body.embeds[0]);
@@ -150,16 +155,16 @@ describe('posting an open game on Discord', () => {
     // A reload, or a phone that put the tab away: back in time, the game stays.
     gon.disconnect();
     await expect.poll(() => server.app.lobby.seek(seekId!)?.leftAt).toBeDefined();
-    clock.now += SEEK_GRACE_MS - 1000;
+    clock.now += AWAY_GRACE_MS - 1000;
     server.app.lobby.sweep();
     await gon.connect();
-    clock.now += SEEK_GRACE_MS;
+    clock.now += AWAY_GRACE_MS;
     server.app.lobby.sweep();
     expect((await lobby()).data.seeks.map(({ id }) => id)).toEqual([seekId]);
     // Gone for good.
     gon.disconnect();
     await expect.poll(() => server.app.lobby.seek(seekId!)?.leftAt).toBeDefined();
-    clock.now += SEEK_GRACE_MS;
+    clock.now += AWAY_GRACE_MS;
     server.app.lobby.sweep();
     expect((await lobby()).data.seeks).toEqual([]);
     await settle(server);
@@ -267,6 +272,34 @@ describe('posting an open game on Discord', () => {
     await settle(server);
     expect(channel.messages.size).toBe(0);
     expect(server.app.db.prepare('select count(*) as n from discord_posts').get()).toEqual({ n: 0 });
+  });
+
+  it('keeps trying to take a post down after its player left, until Discord does', async () => {
+    const { clock, channel, server, player } = await setup();
+    const gon = await player('Gon', 'd-gon');
+    await seek(gon);
+    await settle(server);
+    channel.refuseDeletes = 1;
+    await gon.request('DELETE', '/api/account/discord');
+    await settle(server);
+    expect(channel.messages.size).toBe(1);
+    clock.now += 60_000;
+    server.app.discord.sweep();
+    await settle(server);
+    expect(channel.messages.size).toBe(0);
+  });
+
+  it('does not count a post Discord refused: the lobby stops showing it and the player may try again', async () => {
+    const { channel, server, player } = await setup();
+    const gon = await player('Gon', 'd-gon');
+    channel.refusePosts = 1;
+    gon.send({ t: 'sub', topic: 'lobby' });
+    const { seekId } = (await seek(gon)).data;
+    await settle(server);
+    await gon.waitFor((m): m is Extract<ServerMessage, { t: 'lobby' }> => m.t === 'lobby' && m.lobby.seeks[0]?.posted === false);
+    expect((await gon.request('POST', `/api/seeks/${seekId}/discord`)).status).toBe(200);
+    await settle(server);
+    expect(channel.messages.size).toBe(1);
   });
 });
 

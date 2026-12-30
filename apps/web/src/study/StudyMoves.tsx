@@ -6,6 +6,7 @@ import type { StudyNode, StudyRoot } from '@ligungi/protocol';
 import type { VNode } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { useMoveText } from '../game/notation.ts';
+import { moveButton, useMoveFocus } from '../components/moveButton.ts';
 import { samePath, type Path } from './studyTree.ts';
 import { withJapanese } from '../components/Japanese.tsx';
 
@@ -27,11 +28,14 @@ const indexText = (ply: number): string => (ply % 2 === 1 ? `${(ply + 1) / 2}.` 
 export const StudyMoves = ({ start, root, current, onSelect, empty }: Props) => {
   const moveText = useMoveText();
   const tree = useRef<HTMLDivElement>(null);
+  /** The one move Tab stops at: the one on the board, or the first at the start of the chapter. */
+  const stop: Path = current.length ? current : [0];
 
   useEffect(() => {
     const active = tree.current?.querySelector('move.active') as HTMLElement | null;
     if (active && tree.current) tree.current.scrollTop = active.offsetTop - tree.current.clientHeight / 2;
   }, [current]);
+  useMoveFocus(tree, current);
 
   const after = (position: Position, node: StudyNode): Position => {
     const move = parseMove(node.move);
@@ -42,7 +46,13 @@ export const StudyMoves = ({ start, root, current, onSelect, empty }: Props) => 
     const move = parseMove(node.move);
     const { text, full } = move ? moveText(position, move) : { text: node.move, full: undefined };
     return (
-      <move key={`m${path.join('.')}`} class={samePath(path, current) ? 'active' : ''} title={full} aria-label={full} onClick={() => onSelect(path)}>
+      <move
+        key={`m${path.join('.')}`}
+        class={samePath(path, current) ? 'active' : ''}
+        title={full}
+        aria-label={full}
+        {...moveButton(samePath(path, current), samePath(path, stop), () => onSelect(path))}
+      >
         {withIndex && <index>{indexText(ply)}</index>}
         {withJapanese(text)}
         {node.shapes.length > 0 && <shapes />}

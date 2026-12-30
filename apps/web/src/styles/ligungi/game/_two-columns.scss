@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The board and one column beside it: a tablet or a phone on its side, small windows (RoundLayout) ===== */
+// Everywhere else the column's parts are laid out straight in the grid of the game.
+.ligungi-round-column,
+.ligungi-round-row,
+.ligungi-round-actions {
+  display: contents;
+}
+
+// lila puts the side panel in the right half of a row under the game, aligned with nothing above it. Here the page has
+// the two columns of the game: the players with the screen's card under them, and the rest under the board. Each column
+// has its own height, so a long one leaves no gap in the other. The zen mode, the streaming
+// overlay and Discord's small window have their own grids.
+@media (max-width: 1259.98px) and (orientation: landscape), (min-width: 1200px) and (max-width: 1259.98px) {
+  body:not(.ligungi-zen, .ligungi-overlay, .ligungi-discord--pip) .round {
+    grid-template-columns: var(---col2-uniboard-width) $col2-uniboard-table;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'board column' 'under column' 'side column';
+    justify-content: center;
+    gap: 0 $block-gap;
+
+    @include mq-is-col2-squeeze {
+      grid-template-columns: $col2-uniboard-squeeze-width $col2-uniboard-squeeze-table;
+    }
+
+    .round__app {
+      display: contents;
+    }
+
+    .round__side,
+    .round__underboard:not(:empty) {
+      margin-top: $block-gap;
+    }
+
+    .ligungi-round-column {
+      grid-area: column;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'mat-top' 'user-top' 'moves' 'controls' 'user-bot' 'mat-bot';
+      align-content: start;
+      min-width: 0;
+
+      > .ligungi-card {
+        margin-top: $block-gap;
+      }
+    }
+
+    .round__app__table {
+      grid-area: 2 / 1 / 6 / 2;
+    }
+  }
+}
+
+body.ligungi-zen .ligungi-round-column > .ligungi-card,
+body.ligungi-discord--pip .ligungi-round-column > .ligungi-card {
+  display: none;
+}

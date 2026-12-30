@@ -43,6 +43,19 @@ export const lineEnd = (root: StudyRoot, path: Path): Path => {
   return end;
 };
 
+/** Whether any move of the chapter has another beside it. */
+export const hasVariations = (root: StudyRoot): boolean => root.children.length > 1 || root.children.some(hasVariations);
+
+/** From the line `path` is on, the next one (or the previous, with -1) where it last branched; `null` with no variations. */
+export const besideLine = (root: StudyRoot, path: Path, step: 1 | -1): Path | null => {
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const parent = path.slice(0, depth);
+    const lines = nodeAt(root, parent)?.children.length ?? 0;
+    if (lines > 1) return [...parent, (path[depth]! + step + lines) % lines];
+  }
+  return null;
+};
+
 /** A copy of the tree with the node at `path` replaced by `update(node)`. */
 export const updateAt = <T extends StudyRoot>(root: T, path: Path, update: (node: StudyRoot) => StudyRoot): T => {
   if (path.length === 0) return { ...root, ...update(root) };

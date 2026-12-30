@@ -77,6 +77,14 @@ export const DiscordLink = () => {
               </a>
             </div>
           )}
+          {link.relink && (
+            <div class="ligungi-discord-link__paused">
+              <p>{d.signInOff}</p>
+              <a class="button button-empty" href="/api/discord/link">
+                {d.signInAgain}
+              </a>
+            </div>
+          )}
           <div class="ligungi-discord-link__actions">
             {link.paused && (
               <button

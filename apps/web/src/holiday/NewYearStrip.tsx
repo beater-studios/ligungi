@@ -18,7 +18,8 @@ export const NewYearStrip = () => {
   const left = HOLIDAYS.newYear - useNow(festive);
   const shown = festive && left <= DAY_MS && left > -DAY_MS;
   const started = left <= 0;
-  const view = useHolidays(shown && started);
+  // Until somebody wins the prize, a page left open would go on saying the race is on.
+  const view = useHolidays(shown && started, (known) => !known?.firstMate?.player);
   if (!shown) return null;
   const time = new Date(HOLIDAYS.newYear).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
   const { player = null, pending = false } = view?.firstMate ?? {};

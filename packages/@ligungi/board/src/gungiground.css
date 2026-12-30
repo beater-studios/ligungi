@@ -775,6 +775,8 @@
 
 .gg-hand-active .gg-hand-piece {
   cursor: pointer;
+  /* Dragging a piece out of the hand is not scrolling the page. */
+  touch-action: none;
 }
 
 .gg-hand-active .gg-hand-piece:hover {
@@ -805,8 +807,10 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
   padding: 4px;
-  transform: translateX(-50%);
   background: var(--gg-panel);
   color: var(--gg-panel-ink);
   border-radius: 6px;
@@ -814,7 +818,7 @@
 }
 
 .gg-chooser.gg-above {
-  transform: translate(-50%, -100%);
+  transform: translateY(-100%);
 }
 
 .gg-chooser[hidden],
@@ -833,8 +837,8 @@
   color: inherit;
   font: inherit;
   font-size: 0.95rem;
+  text-align: start;
   cursor: pointer;
-  white-space: nowrap;
 }
 
 .gg-chooser button:hover {

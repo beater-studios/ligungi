@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AccountSettings } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
 import { OptionCards, SettingRow, Toggle } from '../../components/ui.tsx';
 import { useT } from '../../i18n/index.ts';
@@ -12,24 +12,36 @@ export const PrivacySettings = () => {
   const t = useT();
   const [choices, setChoices] = useState<AccountSettings | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  /** What the server has, as of its last answer. */
+  const stored = useRef<AccountSettings | null>(null);
+  // Saved one at a time, in the order they were made; only the last one says how it went and what is stored now.
+  const saving = useRef(Promise.resolve());
+  const latest = useRef(0);
+  const failure = useRef<string | null>(null);
   useEffect(() => {
     api
       .get<AccountSettings>('/api/account/settings')
-      .then(setChoices)
+      .then((loaded) => setChoices((stored.current = loaded)))
       .catch((err: Error) => setMessage({ ok: false, text: err.message }));
   }, []);
 
-  const change = async (patch: Partial<AccountSettings>) => {
-    const previous = choices;
+  const change = (patch: Partial<AccountSettings>) => {
+    const request = ++latest.current;
     setChoices((current) => current && { ...current, ...patch });
     setMessage(null);
-    try {
-      setChoices(await api.post<AccountSettings>('/api/account/settings', patch));
-      setMessage({ ok: true, text: t.account.challengesSaved });
-    } catch (err) {
-      setChoices(previous);
-      setMessage({ ok: false, text: (err as Error).message });
-    }
+    saving.current = saving.current.then(async () => {
+      try {
+        stored.current = await api.post<AccountSettings>('/api/account/settings', patch);
+      } catch (err) {
+        failure.current = (err as Error).message;
+        // It may have been saved all the same, with only the answer lost.
+        stored.current = await api.get<AccountSettings>('/api/account/settings').catch(() => stored.current);
+      }
+      if (request !== latest.current) return;
+      setChoices(stored.current);
+      setMessage(failure.current === null ? { ok: true, text: t.account.challengesSaved } : { ok: false, text: failure.current });
+      failure.current = null;
+    });
   };
 
   const options = [
@@ -47,7 +59,7 @@ export const PrivacySettings = () => {
             layout="segmented"
             value={choices.challengePolicy}
             options={options}
-            onChange={(challengePolicy) => void change({ challengePolicy })}
+            onChange={(challengePolicy) => change({ challengePolicy })}
             help={t.account.challengesText}
           />
           <OptionCards
@@ -56,18 +68,18 @@ export const PrivacySettings = () => {
             layout="segmented"
             value={choices.followPolicy}
             options={options}
-            onChange={(followPolicy) => void change({ followPolicy })}
+            onChange={(followPolicy) => change({ followPolicy })}
             help={t.account.followText}
           />
           <SettingRow title={t.account.chatTitle} help={t.account.chatText} htmlFor="acc-chat">
-            <Toggle id="acc-chat" checked={choices.chat} label={t.account.chatTitle} onChange={(chat) => void change({ chat })} />
+            <Toggle id="acc-chat" checked={choices.chat} label={t.account.chatTitle} onChange={(chat) => change({ chat })} />
           </SettingRow>
           <SettingRow title={t.account.puzzleRankingTitle} help={t.account.puzzleRankingText} htmlFor="acc-puzzle-ranking">
             <Toggle
               id="acc-puzzle-ranking"
               checked={choices.puzzleRanking}
               label={t.account.puzzleRankingTitle}
-              onChange={(puzzleRanking) => void change({ puzzleRanking })}
+              onChange={(puzzleRanking) => change({ puzzleRanking })}
             />
           </SettingRow>
         </>

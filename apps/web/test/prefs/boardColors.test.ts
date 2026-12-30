@@ -40,4 +40,10 @@ describe('custom board colors', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21);
     expect(contrast('#777777', '#777777')).toBe(1);
   });
+
+  it('measures the pieces the player uses, not always the ivory ones', () => {
+    const dark = { board: '#2b2b2b', line: '#d0d0d0' };
+    expect(customBoardStyle(dark, ['#2f2f2f', '#f5f5f5']).warnings).toContain('whitePieces');
+    expect(customBoardStyle(dark, ['#f5f5f5', '#f5f5f5']).warnings).not.toContain('whitePieces');
+  });
 });

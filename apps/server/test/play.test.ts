@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  BOOKMARKS_MAX,
   ERROR_MESSAGES,
   EXTRA_TIME_SECONDS,
   type ChallengeView,
@@ -19,7 +20,7 @@ import {
   type BookmarkView,
   type UserProfile,
 } from '@ligungi/protocol';
-import { CHALLENGE_TTL } from '../src/lobby.ts';
+import { AWAY_GRACE_MS, CHALLENGE_TTL } from '../src/lobby.ts';
 import { Client, casual, firstMove, play, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -88,7 +89,12 @@ describe('playing online', () => {
     expect(view.players.white.online).toBe(true);
 
     b.send({ t: 'move', game: id, move: firstMove(view), ply: 0 });
-    expect(await b.waitFor((m) => m.t === 'error')).toEqual({ t: 'error', code: 'notYourTurn', message: ERROR_MESSAGES.notYourTurn });
+    expect(await b.waitFor((m) => m.t === 'error')).toEqual({
+      t: 'error',
+      code: 'notYourTurn',
+      message: ERROR_MESSAGES.notYourTurn,
+      game: id,
+    });
     a.send({ t: 'move', game: id, move: 'a1a9', ply: 0 });
     expect(await a.waitFor((m) => m.t === 'error' && m.code === 'illegalMove')).toBeTruthy();
 
@@ -111,6 +117,37 @@ describe('playing online', () => {
     expect(rematch.you).toBe('black');
     expect(rematch.firstPlayer).toBe('white');
     expect((await a.request<string>('GET', `/api/games/${id}/export`)).data).toContain('[Result "1-0"]');
+  });
+
+  it('takes no rematch from a player who left the finished game, and opens one only on its pages', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    let { view } = await startGame(a, b);
+    view = await play(a, b, view);
+    view = await play(b, a, view);
+    a.send({ t: 'resign', game: view.id });
+    await b.waitGame(view.id, (g) => g.status === 'ended');
+
+    a.send({ t: 'rematch', game: view.id, action: 'offer' });
+    await b.waitGame(view.id, (g) => g.rematchOffer === 'white');
+    a.send({ t: 'unsub', topic: `game:${view.id}` });
+    await b.waitGame(view.id, (g) => !g.players.white.online);
+    b.send({ t: 'rematch', game: view.id, action: 'accept' });
+    await b.waitFor((m) => m.t === 'error' && m.code === 'noRematchOffer');
+
+    // Back on it, with another page of the same browser on the home page.
+    a.send({ t: 'sub', topic: `game:${view.id}` });
+    await b.waitGame(view.id, (g) => g.players.white.online);
+    const elsewhere = client();
+    elsewhere.cookie = a.cookie;
+    await elsewhere.connect();
+    b.send({ t: 'rematch', game: view.id, action: 'accept' });
+    await a.waitFor((m) => m.t === 'redirect');
+    await b.waitFor((m) => m.t === 'redirect');
+    elsewhere.send({ t: 'ping' });
+    await elsewhere.waitFor((m) => m.t === 'pong');
+    expect(elsewhere.messages.some((m) => m.t === 'redirect')).toBe(false);
   });
 
   it('pairs compatible seeks automatically and keeps the lobby updated', async () => {
@@ -541,7 +578,8 @@ describe('sessions, lobby and robustness', () => {
     a.send({ t: 'sub', topic: 'challenge:nothere' });
     expect(await a.waitFor((m) => m.t === 'error')).toMatchObject({ code: 'challengeNotFound' });
     const ids: string[] = [];
-    for (let i = 0; i < 33; i++) ids.push((await a.request<ChallengeView>('POST', '/api/challenges', casual)).data.id);
+    const makers = [a, client()];
+    for (let i = 0; i < 33; i++) ids.push((await makers[i % 2]!.request<ChallengeView>('POST', '/api/challenges', casual)).data.id);
     for (const id of ids.slice(0, 32)) {
       a.send({ t: 'sub', topic: `challenge:${id}` });
       await a.waitFor((m) => m.t === 'challenge' && m.challenge.id === id);
@@ -609,8 +647,9 @@ describe('challenges from a profile', () => {
     await gon.waitFor((m) => m.t === 'redirect' && m.path === `/${accepted.data.gameId}`);
   });
 
-  it('can be declined, and is withdrawn when the sender leaves', async () => {
-    server = await startServer();
+  it('can be declined, and is withdrawn when the sender leaves without coming back', async () => {
+    let now = Date.now();
+    server = await startServer({ now: () => now });
     const gon = client();
     const leorio = client();
     await signup(gon, 'Gon');
@@ -626,7 +665,19 @@ describe('challenges from a profile', () => {
     await incoming(leorio, (list) => !has(first.id)(list));
     const second = (await gon.request<ChallengeView>('POST', '/api/challenges', directed)).data;
     await incoming(leorio, has(second.id));
+    const { lobby } = server.app;
+    // A reload: back in time, the challenge stays.
     gon.disconnect();
+    await expect.poll(() => lobby.challenge(second.id)?.leftAt).toBeDefined();
+    now += AWAY_GRACE_MS - 1000;
+    await gon.connect();
+    now += AWAY_GRACE_MS;
+    expect((await leorio.request<ChallengeView>('GET', `/api/challenges/${second.id}`)).data.status).toBe('open');
+    // Gone for good.
+    gon.disconnect();
+    await expect.poll(() => lobby.challenge(second.id)?.leftAt).toBeDefined();
+    now += AWAY_GRACE_MS;
+    lobby.sweep();
     await incoming(leorio, (list) => !has(second.id)(list));
     expect((await leorio.request<ChallengeView>('GET', `/api/challenges/${second.id}`)).data.status).toBe('canceled');
   });
@@ -678,6 +729,46 @@ describe('challenges from a profile', () => {
     const fourth = await gon.request<{ code: string }>('POST', '/api/challenges', directed);
     expect([fourth.status, fourth.data.code]).toEqual([429, 'tooManyChallenges']);
     expect((await gon.request('POST', '/api/challenges', casual)).status).toBe(200);
+  });
+
+  it('limits the links a player has waiting, live and correspondence apart, and those made without an account by address', async () => {
+    let now = 1_000_000;
+    server = await startServer({ now: () => now });
+    const gon = client();
+    await signup(gon, 'Gon');
+    const link = async (c: Client, settings: object = casual) => c.request<ChallengeView & { code: string }>('POST', '/api/challenges', settings);
+    const ids: string[] = [];
+    for (let i = 0; i < 20; i++) ids.push((await link(gon)).data.id);
+    expect((await link(gon)).data.code).toBe('tooManyChallenges');
+    expect((await link(gon, { ...casual, timeControl: null, daysPerMove: 3 })).status).toBe(200);
+    await gon.request('DELETE', `/api/challenges/${ids[0]}`);
+    expect((await link(gon)).status).toBe(200);
+
+    // Made and withdrawn over and over: only the newest ones still say they were canceled.
+    const withdrawn: string[] = [ids[0]!];
+    for (let i = 1; i < 20; i++) {
+      await gon.request('DELETE', `/api/challenges/${ids[i]}`);
+      withdrawn.push(ids[i]!);
+    }
+    for (let i = 0; i < 40; i++) {
+      if (i % 20 === 0) now += 60_000;
+      const { id } = (await link(gon)).data;
+      await gon.request('DELETE', `/api/challenges/${id}`);
+      withdrawn.push(id);
+    }
+    await link(gon);
+    expect((await gon.request('GET', `/api/challenges/${withdrawn[0]}`)).status).toBe(404);
+    expect((await gon.request<ChallengeView>('GET', `/api/challenges/${withdrawn.at(-1)}`)).data.status).toBe('canceled');
+
+    // A new session at a time starts the limit per player again, not the one of the address.
+    const guests: number[] = [];
+    for (let i = 0; i < 61; i++) {
+      if (i % 20 === 0) now += 61_000;
+      guests.push((await link(client())).status);
+    }
+    expect(guests.slice(0, 60).every((status) => status === 200)).toBe(true);
+    expect(guests[60]).toBe(429);
+    expect((await link(gon)).status).toBe(200);
   });
 });
 
@@ -848,6 +939,27 @@ describe('bookmarks', () => {
     const exported = (await a.request<{ bookmarks: Array<{ game: string; note: string }> }>('GET', '/api/account/export')).data.bookmarks;
     expect(exported.map((bookmark) => bookmark.game)).toEqual([first]);
   });
+
+  it('takes no more games than the list shows, and still changes the notes of the ones in it', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    await signup(a, 'Biscuit');
+    const { id } = await startGame(a, b, casual);
+    const { db } = server.app;
+    // Copies of the game, bookmarked straight in the database up to the limit.
+    const columns = (db.prepare('pragma table_info(games)').all() as Array<{ name: string }>).map(({ name }) => name).filter((name) => name !== 'id');
+    const copy = db.prepare(`insert into games (id, ${columns.join(', ')}) select ?, ${columns.join(', ')} from games where id = ?`);
+    const save = db.prepare("insert into game_bookmarks (user_id, game_id, created_at, updated_at) select id, ?, 0, 0 from users where username = 'Biscuit'");
+    for (let i = 0; i < BOOKMARKS_MAX; i++) {
+      copy.run(`copy${i}`, id);
+      save.run(`copy${i}`);
+    }
+    expect(await a.request('POST', `/api/games/${id}/bookmark`, {})).toMatchObject({ status: 409, data: { code: 'tooManyBookmarks' } });
+    expect((await a.request('POST', '/api/games/copy7/bookmark', { note: 'Boa' })).data).toEqual({ bookmarked: true, note: 'Boa' });
+    await a.request('DELETE', '/api/games/copy7/bookmark');
+    expect((await a.request('POST', `/api/games/${id}/bookmark`, {})).data).toEqual({ bookmarked: true, note: '' });
+  });
 });
 
 describe('persistence', () => {
@@ -1017,5 +1129,85 @@ describe('persistence', () => {
     for (let i = 0; i < 60; i++) b.send({ t: 'queue', game: id, moves: i % 2 ? ['P*e8'] : [], ply: 2 });
     await b.waitFor((m) => m.t === 'error' && m.code === 'tooManyAttempts');
     expect((await b.waitGame(id)).moves).toHaveLength(2);
+  });
+});
+
+describe('the lobby', () => {
+  const rated = { ...casual, rated: true };
+
+  it('starts no rated game for a player kept out of them after opening it', async () => {
+    const { app } = (server = await startServer());
+    const [gon, killua, leorio] = [client(), client(), client()] as const;
+    for (const [c, name] of [
+      [gon, 'Gon'],
+      [killua, 'Killua'],
+      [leorio, 'Leorio'],
+    ] as const)
+      await signup(c, name);
+    const slow = { ...rated, timeControl: null, daysPerMove: 3 };
+    const { seekId } = (await gon.request<{ seekId: string }>('POST', '/api/seeks', slow)).data;
+    const challenge = (await gon.request<ChallengeView>('POST', '/api/challenges', slow)).data;
+    const gonId = (app.db.prepare(`select id from users where username = 'Gon'`).get() as { id: string }).id;
+    app.db
+      .prepare('insert into scheduled_attendance (user_id, scheduled_id, attended, weight, at) values (?, ?, 0, 2, ?)')
+      .run(gonId, 'missed01', Date.now() - 1000);
+
+    expect((await killua.request<{ code: string }>('POST', `/api/seeks/${seekId}/accept`)).data.code).toBe('seekUnavailable');
+    expect((await killua.request<{ code: string }>('POST', `/api/challenges/${challenge.id}/accept`)).data.code).toBe('challengeUnavailable');
+    // Nor is it paired with one: the other's seek waits in the lobby instead.
+    expect((await leorio.request<{ seekId?: string }>('POST', '/api/seeks', { ...slow, color: 'black' })).data.seekId).toBeDefined();
+    const seen = async (c: Client) => (await c.request<LobbyView>('GET', '/api/lobby')).data.seeks.map((seek) => seek.id);
+    expect(await seen(killua)).not.toContain(seekId);
+    expect(await seen(gon)).toContain(seekId);
+    // The block over, the seek is open again.
+    app.db.prepare('delete from scheduled_attendance').run();
+    expect((await killua.request<{ gameId: string }>('POST', `/api/seeks/${seekId}/accept`)).data.gameId).toBeDefined();
+  });
+
+  it('limits seeks and challenges per account, whatever the device', async () => {
+    server = await startServer();
+    const [phone, computer] = [client(), client()] as const;
+    await signup(phone, 'Gon');
+    expect((await computer.request('POST', '/api/login', { username: 'Gon', password: 'segredo123' })).status).toBe(200);
+    const statuses = new Set<number>();
+    for (let i = 0; i < 60; i++) statuses.add((await phone.request('DELETE', '/api/seeks/unknown1')).status);
+    expect(statuses).not.toContain(429);
+    expect((await computer.request('DELETE', '/api/seeks/unknown1')).status).toBe(429);
+  });
+
+  it('hears once of the players who connect together, and nothing of a page more of the same one', async () => {
+    server = await startServer();
+    const watcher = client();
+    await watcher.connect();
+    watcher.send({ t: 'sub', topic: 'lobby' });
+    type Lobby = Extract<ServerMessage, { t: 'lobby' }>;
+    const isLobby = (m: ServerMessage): m is Lobby => m.t === 'lobby';
+    await watcher.waitFor((m) => isLobby(m) && m.lobby.online === 1);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const before = watcher.messages.filter(isLobby).length;
+    const others = [client(), client(), client(), client()];
+    for (const c of others) await c.request('GET', '/api/me');
+    await Promise.all(others.map((c) => c.connect()));
+    await watcher.waitFor((m) => isLobby(m) && m.lobby.online === 5);
+    expect(watcher.messages.filter(isLobby)).toHaveLength(before + 1);
+    const again = client();
+    again.cookie = others[0]!.cookie;
+    await again.connect();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(watcher.messages.filter(isLobby)).toHaveLength(before + 1);
+  });
+
+  it('closes the Discord-posted seek of a player whose challenge or scheduled game started', async () => {
+    const { app } = (server = await startServer());
+    const [gon, killua] = [client(), client()] as const;
+    await signup(gon, 'Gon');
+    await signup(killua, 'Killua');
+    await gon.connect();
+    const { seekId } = (await gon.request<{ seekId: string }>('POST', '/api/seeks', casual)).data;
+    const reconciled = vi.spyOn(app.posts, 'reconcileSeeks');
+    const link = (await killua.request<ChallengeView>('POST', '/api/challenges', { ...casual, mode: 'advanced' })).data;
+    expect((await gon.request<{ gameId: string }>('POST', `/api/challenges/${link.id}/accept`)).data.gameId).toBeDefined();
+    expect(app.lobby.seek(seekId)).toBeUndefined();
+    expect(reconciled).toHaveBeenCalled();
   });
 });

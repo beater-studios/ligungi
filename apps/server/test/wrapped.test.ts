@@ -223,8 +223,32 @@ describe('GET /api/wrapped', () => {
     // Once the year is over, the first time it is opened is kept, in that time zone.
     clock.now = OPEN;
     expect((await wrappedOf(players[0]!, 'America/Sao_Paulo')).data.player!.days[0]![0]).toBe('2026-12-10');
-    expect((await wrappedOf(players[0]!)).data.player!.days[0]![0]).toBe('2026-12-10');
+    expect((await wrappedOf(players[0]!, '')).data.player!.days[0]![0]).toBe('2026-12-10');
+    expect((await wrappedOf(players[0]!, 'Nowhere/Land')).data.player!.days[0]![0]).toBe('2026-12-10');
     expect(snapshots(server)).toEqual([{ username: 'ana', time_zone: 'America/Sao_Paulo' }]);
+  });
+
+  it('does not keep a year read without a known time zone, and moves a kept one to where it is opened', async () => {
+    const { server, players } = await setUp(['ana', 'bia']);
+    // 23:30 in São Paulo, 2:30 in UTC and 11:30 in Tokyo.
+    for (let i = 0; i < 10; i++) store(server, 'ana', 'bia', Date.UTC(2026, 11, 11, 2, 30) + i * 24 * HOUR);
+    const ana = players[0]!;
+    for (const tz of ['', 'Nowhere/Land']) expect((await wrappedOf(ana, tz)).data.player!.days[0]![0]).toBe('2026-12-11');
+    expect(snapshots(server)).toEqual([]);
+
+    const home = (await wrappedOf(ana, 'America/Sao_Paulo')).data.player!;
+    expect(home.days[0]![0]).toBe('2026-12-10');
+    expect(home.style.traits.night.mine).toBe(1);
+    const away = (await wrappedOf(ana, 'Asia/Tokyo')).data.player!;
+    expect(away.days[0]![0]).toBe('2026-12-11');
+    expect(away.style.traits.night.mine).toBe(0);
+    expect([away.profile.archetype, ...away.profile.also]).not.toContain('owl');
+    expect(snapshots(server)).toEqual([{ username: 'ana', time_zone: 'Asia/Tokyo' }]);
+
+    // Moved, it is the same as one made there.
+    server.app.db.prepare('delete from wrapped_snapshots').run();
+    expect((await wrappedOf(ana, 'Asia/Tokyo')).data.player).toEqual(away);
+    expect((await wrappedOf(ana, 'America/Sao_Paulo')).data.player).toEqual(home);
   });
 
   it('shows the other players as they are now: renamed, or deleted', async () => {

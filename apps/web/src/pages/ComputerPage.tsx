@@ -343,10 +343,13 @@ export const ComputerPage = () => {
   const myTurn = Boolean(me && !outcome && !paused && local.ply === null && position.turn === me);
   const moves = useMemo(() => (myTurn ? legalMoves(position) : []), [myTurn, replay]);
 
-  useEffect(() => {
+  /** Keeps the game as it is now, with the time really left: the clock only takes off what a turn used once it ends. */
+  const keepGame = useRef<() => void>(() => undefined);
+  keepGame.current = () => {
     if (!me) return;
     if (outcome) return forgetSavedGame();
     if (replay.moves.length === 0) return;
+    const used = timing?.since ? performance.now() - timing.since : 0;
     saveGame({
       fen: setup && toFen(setup),
       mode: local.start.mode,
@@ -356,9 +359,20 @@ export const ComputerPage = () => {
       rival,
       level,
       strength,
-      clock: timing && { preset: TIME_PRESETS.indexOf(timing.tc), left: timing.left },
+      clock: timing && { preset: TIME_PRESETS.indexOf(timing.tc), left: Math.max(0, timing.left - used) },
     });
-  }, [me, replay, Boolean(outcome), timing]);
+  };
+  useEffect(() => keepGame.current(), [me, replay, Boolean(outcome), timing]);
+  useEffect(() => {
+    const leaving = () => keepGame.current();
+    window.addEventListener('pagehide', leaving);
+    document.addEventListener('visibilitychange', leaving);
+    return () => {
+      window.removeEventListener('pagehide', leaving);
+      document.removeEventListener('visibilitychange', leaving);
+      leaving();
+    };
+  }, []);
 
   const [kept, setKept] = useState<SavedGame | null>(null);
   useEffect(() => setKept(me ? null : readSavedGame()), [me]);
@@ -657,7 +671,7 @@ export const ComputerPage = () => {
               class="fbt ligungi-ctl"
               title={t.common.takeback}
               data-icon={icons.Back}
-              disabled={paused || thinking || takeback === 0}
+              disabled={paused || thinking || flagged || takeback === 0}
               onClick={() => {
                 // After a failed turn no bot turn is under way, so no cleanup moves this on: a lookup of Try again drops its answer.
                 request.current++;

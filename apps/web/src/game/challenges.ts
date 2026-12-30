@@ -10,12 +10,13 @@ import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { playSound } from '../sound.ts';
 import { createStore } from '../core/store.ts';
+import { withDeadline, type TimedGame } from './deadlines.ts';
 
 /** Open challenges sent to the signed-in user from their profile, kept up to date by the server. */
 export const incoming = createStore<readonly ChallengeView[]>([]);
 
 /** The signed-in user's correspondence games waiting for their move, kept up to date by the server. */
-export const turns = createStore<readonly GameSummary[]>([]);
+export const turns = createStore<readonly TimedGame[]>([]);
 
 /** What the server recorded for the signed-in user while they were away or looking elsewhere: followers and moderation. */
 export const notices = createStore<readonly NoticeView[]>([]);
@@ -67,13 +68,17 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
       return achievementLevel(subject) > 1
         ? n.achievementLevel(achievementTitle(t, subject), achievementLevel(subject))
         : n.achievement(achievementTitle(t, subject));
+    case 'discordLinked':
+      return n.discordLinked(subject);
     case 'wrapped':
       return n.wrapped(Number(subject));
     case 'scheduledJoined':
     case 'scheduledLeft':
     case 'scheduledCanceled':
     case 'scheduledMissed':
-      return n[notice.kind](notice.actor ?? t.common.anonymous);
+      if (subject === 'outage') return n.scheduledOff;
+      // Without a name, the account was deleted.
+      return n[notice.kind](notice.actor ?? t.common.deletedAccount);
     case 'scheduledSoon':
       return (subject === 'hour' ? n.scheduledHour : n.scheduledSoon)(notice.actor ?? t.common.anonymous);
     case 'scheduledNoShow':
@@ -100,7 +105,7 @@ export const noticeName = (t: Messages, notice: NoticeView): string | null =>
 export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'follow') return notice.actor ? `/@/${notice.actor}` : null;
   if (notice.kind === 'renamed') return notice.subject ? `/@/${notice.subject}` : null;
-  if (notice.kind === 'profileCleared' || notice.kind === 'achievement') return '/account';
+  if (notice.kind === 'profileCleared' || notice.kind === 'achievement' || notice.kind === 'discordLinked') return '/account';
   if (notice.kind === 'wrapped') return '/wrapped';
   if (notice.kind === 'gameVoided') return notice.ref ? `/${notice.ref}` : null;
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')
@@ -150,7 +155,7 @@ export const watchIncoming = (): void => {
       for (const game of arrived) notify(turnNotice(game, waitingColor(game, me) ?? game.turn ?? 'white'));
       turnsSeeded = true;
       waiting = new Set(message.games.map((game) => game.id));
-      turns.set(message.games);
+      turns.set(message.games.map(withDeadline));
       return;
     }
     if (message.t === 'notices') {

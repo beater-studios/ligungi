@@ -2,16 +2,34 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { DiscordLinkView, ProfileDetails, SessionView, TwoFactorSetup, TwoFactorView } from '@ligungi/protocol';
+import {
+  PROFILE_BIO_MAX,
+  type AccountLook,
+  type AccountSettings,
+  type DiscordLinkView,
+  type ProfileDetails,
+  type SessionView,
+  type TwoFactorSetup,
+  type TwoFactorView,
+} from '@ligungi/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'preact/test-utils';
 import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE } from '../support/fixtures.ts';
-import { failure } from '../support/server.ts';
+import { failure, unreachable } from '../support/server.ts';
+
+const { accountEmail, session: signedIn } = await import('../../src/core/session.ts');
 
 beforeEach(resetSite);
 
 const button = (label: string) => findAll<HTMLButtonElement>('button').find((element) => element.textContent?.trim() === label);
+
+/** An answer the test gives when it wants to. */
+const deferred = () => {
+  let resolve: (answer: unknown) => void = () => undefined;
+  const promise = new Promise<unknown>((done) => (resolve = done));
+  return { promise, resolve };
+};
 
 const session = (id: string, current: boolean, userAgent: string | null): SessionView => ({
   id,
@@ -47,6 +65,25 @@ describe('the password', () => {
     expect(server.callsTo('/api/account/password', 'POST')[0]?.body).toEqual({ current: 'old password', next: 'new password 1' });
     expect(find<HTMLInputElement>('#acc-current').value).toBe('');
     expect(find('#acc-current').closest('form')!.textContent).toContain('Password changed. Other devices must sign in again.');
+  });
+
+  it('shows the devices left once the others were signed out', async () => {
+    let list = [session('here', true, null), session('phone', false, null)];
+    server.post('/api/account/password', () => {
+      list = [session('new', true, null)];
+      return { ok: true };
+    });
+    await openSecurity();
+    server.get('/api/account/sessions', () => list);
+    await openSite('/account', { account: ALICE });
+    await openSite('/account/security', { account: ALICE });
+    expect(findAll('.ligungi-sessions li')).toHaveLength(2);
+    await type(find<HTMLInputElement>('#acc-current'), 'old password');
+    await type(find<HTMLInputElement>('#acc-next'), 'new password 1');
+    await type(find<HTMLInputElement>('#acc-confirm'), 'new password 1');
+    await submit(find('#acc-current').closest('form')!);
+    expect(findAll('.ligungi-sessions li')).toHaveLength(1);
+    expect(find('#acc-current').closest('form')!.textContent).toContain('Password changed.');
   });
 
   it('shows the server refusing a wrong current password', async () => {
@@ -101,6 +138,21 @@ describe('the devices signed in', () => {
   });
 });
 
+it('loads the devices again when one to sign out is already gone', async () => {
+  let list = [session('here', true, null), session('phone', false, null)];
+  server
+    .get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 } satisfies TwoFactorView)
+    .get('/api/account/sessions', () => list)
+    .delete('/api/account/sessions/:id', () => {
+      list = list.filter((entry) => entry.current);
+      return failure(404, 'sessionNotFound');
+    });
+  await openSite('/account/security', { account: ALICE });
+  await click(find('.ligungi-sessions li button'));
+  expect(findAll('.ligungi-sessions li')).toHaveLength(1);
+  expect(document.querySelector('.ligungi-sessions + .error')).not.toBeNull();
+});
+
 describe('two-step verification', () => {
   it('is turned on with the password, the code from the app and the recovery codes shown once', async () => {
     let enabled = false;
@@ -148,6 +200,49 @@ describe('two-step verification', () => {
     await click(find('.ligungi-two-factor__cancel'));
     expect(server.callsTo('/api/account/two-factor/setup', 'DELETE')).toHaveLength(1);
     expect(button('Turn on')).toBeDefined();
+  });
+
+  /** The setup up to the code of the app, whose answer waits for the test. */
+  const confirmLate = async () => {
+    const answer = deferred();
+    server
+      .get('/api/account/two-factor', { enabled: false, recoveryCodesLeft: 0 } satisfies TwoFactorView)
+      .get('/api/account/sessions', [])
+      .post('/api/account/two-factor/setup', { secret: 'ABCDEFGHIJKLMNOP', uri: 'otpauth://totp/x' } satisfies TwoFactorSetup)
+      .post('/api/account/two-factor/enable', () => answer.promise)
+      .delete('/api/account/two-factor/setup', { ok: true });
+    await openSite('/account/security', { account: ALICE });
+    await click(button('Turn on'));
+    await type(find<HTMLInputElement>('#tf-password'), 'my password');
+    await submit(find('#tf-password').closest('form')!);
+    await type(find<HTMLInputElement>('#tf-code'), '123456');
+    await submit(find('#tf-code').closest('form')!);
+    return answer;
+  };
+  const drops = () => server.callsTo('/api/account/two-factor/setup', 'DELETE').length;
+
+  it('cannot be canceled while the code is being confirmed', async () => {
+    const answer = await confirmLate();
+    expect(find<HTMLButtonElement>('.ligungi-two-factor__cancel').disabled).toBe(true);
+    answer.resolve({ recoveryCodes: ['aaaa-bbbb'], revoked: 0 });
+    await settle();
+    expect(find('.ligungi-recovery__codes').textContent).toBe('aaaa-bbbb');
+    expect(drops()).toBe(0);
+  });
+
+  it('left while the code is being confirmed, drops the setup only if the server refuses the code', async () => {
+    const accepted = await confirmLate();
+    await openSite('/account/data', { account: ALICE });
+    accepted.resolve({ recoveryCodes: ['aaaa-bbbb'], revoked: 0 });
+    await settle();
+    expect(drops()).toBe(0);
+
+    const refused = await confirmLate();
+    await openSite('/account/data', { account: ALICE });
+    expect(drops()).toBe(0);
+    refused.resolve(failure(400, 'wrongTwoFactorCode'));
+    await settle();
+    expect(drops()).toBe(1);
   });
 
   it('makes new recovery codes and turns off with the password and a code', async () => {
@@ -208,7 +303,7 @@ describe('privacy', () => {
 
     await click(option('acc-challenges', 'Nobody'));
     expect(server.callsTo('/api/account/settings', 'POST')[0]?.body).toEqual({ challengePolicy: 'nobody' });
-    expect(find('[role="status"]').textContent).toBe('Preference saved.');
+    expect(find('main [role="status"]').textContent).toBe('Preference saved.');
     expect(option('acc-challenges', 'Nobody')?.checked).toBe(true);
 
     await click(find('#acc-chat'));
@@ -218,6 +313,31 @@ describe('privacy', () => {
     fail = true;
     await click(option('acc-followers', 'Nobody'));
     expect(option('acc-followers', 'Any player')?.checked).toBe(true);
+  });
+
+  it('saves changes made in a row one at a time, and ends showing what the server has', async () => {
+    let stored: AccountSettings = { challengePolicy: 'everyone', followPolicy: 'everyone', chat: true, puzzleRanking: true };
+    const first = deferred();
+    server
+      .get('/api/account/settings', () => stored)
+      .get('/api/account/blocks', [])
+      .post('/api/account/settings', async (call) => {
+        if ('chat' in (call.body as object)) return first.promise;
+        return (stored = { ...stored, ...(call.body as object) });
+      });
+    await openSite('/account/privacy', { account: ALICE });
+    await click(find('#acc-chat'));
+    await click(find('#acc-puzzle-ranking'));
+    expect(server.callsTo('/api/account/settings', 'POST')).toHaveLength(1);
+    expect(find<HTMLInputElement>('#acc-puzzle-ranking').checked).toBe(false);
+
+    first.resolve(failure(500, 'internal', 'Server error'));
+    await settle();
+    expect(server.callsTo('/api/account/settings', 'POST').map((call) => call.body)).toEqual([{ chat: false }, { puzzleRanking: false }]);
+    expect(find<HTMLInputElement>('#acc-chat').checked).toBe(true);
+    expect(find<HTMLInputElement>('#acc-puzzle-ranking').checked).toBe(false);
+    // The change that failed is still told, though the one after it was saved.
+    expect(find('main form [role="status"]').className).toBe('error');
   });
 
   it('lists the blocked players and unblocks one', async () => {
@@ -248,11 +368,13 @@ describe('the profile', () => {
   const openProfile = async (details: ProfileDetails = { bio: '', country: null, links: {} }) => {
     server
       .get('/api/account/profile', details)
+      .get('/api/account/look', LOOK)
       .get('/api/account/discord', { enabled: false, matchmaking: false, link: null } satisfies DiscordLinkView)
       .post('/api/account/profile', (call) => call.body);
     await openSite('/account', { account: ALICE });
     return find('form.ligungi-profile-editor');
   };
+  const LOOK: AccountLook = { emblem: null, title: null, achievements: [], champion: false, holidays: false };
   const tab = (name: string) => click(find(`#profile-tab-${name}`));
 
   it('saves the bio, the country and the links, and refuses a link the site cannot have', async () => {
@@ -285,6 +407,39 @@ describe('the profile', () => {
     expect(server.callsTo('/api/account/look', 'POST')).toEqual([]);
     expect(find('.ligungi-save-bar').textContent).toContain('Profile saved.');
     expect(find('.ligungi-save-bar').classList.contains('is-dirty')).toBe(false);
+  });
+
+  it('takes the player to the field that cannot be saved, in whatever tab it is', async () => {
+    const form = await openProfile({ bio: '', country: null, links: { github: 'alice-dev' } });
+    await tab('links');
+    await type(find<HTMLInputElement>('#acc-link-github'), 'not a valid name!');
+    await tab('emblem');
+    await submit(form);
+    expect(document.activeElement?.id).toBe('acc-link-github');
+    expect(form.textContent).toContain('That name is not valid on this site.');
+
+    await tab('about');
+    await type(find<HTMLTextAreaElement>('#acc-bio'), 'x'.repeat(PROFILE_BIO_MAX + 1));
+    await tab('title');
+    await submit(form);
+    expect(document.activeElement?.id).toBe('acc-bio');
+    find('#acc-bio').blur();
+    await submit(form);
+    expect(document.activeElement?.id).toBe('acc-bio');
+    expect(server.callsTo('/api/account/profile', 'POST')).toEqual([]);
+  });
+
+  it('does not open for editing until the saved emblem and title are known', async () => {
+    server
+      .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
+      .get('/api/account/look', failure(500, 'internal', 'Server error'))
+      .get('/api/account/discord', { enabled: false, matchmaking: false, link: null } satisfies DiscordLinkView);
+    await openSite('/account', { account: ALICE });
+    expect(document.querySelector('form.ligungi-profile-editor')).toBeNull();
+    server.get('/api/account/look', LOOK);
+    await click(find('.ligungi-load-error button'));
+    expect(document.querySelector('.ligungi-load-error')).toBeNull();
+    expect(document.querySelector('form.ligungi-profile-editor')).not.toBeNull();
   });
 
   it('removes a link, and discards the changes not saved', async () => {
@@ -326,7 +481,7 @@ describe('Discord', () => {
     const view = (): DiscordLinkView => ({
       enabled: true,
       matchmaking: false,
-      link: { discordName: 'alice#1', tier: null, paused, linkedAt: Date.UTC(2026, 10, 1) },
+      link: { discordName: 'alice#1', tier: null, paused, relink: false, linkedAt: Date.UTC(2026, 10, 1) },
     });
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
@@ -349,6 +504,17 @@ describe('Discord', () => {
     expect(find<HTMLAnchorElement>('.ligungi-discord-link a.button').getAttribute('href')).toBe('/api/discord/link');
   });
 
+  it('offers to link again once Discord stopped signing the player in', async () => {
+    server.get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails).get('/api/account/discord', {
+      enabled: true,
+      matchmaking: false,
+      link: { discordName: 'alice#1', tier: null, paused: false, relink: true, linkedAt: Date.UTC(2026, 10, 1) },
+    } satisfies DiscordLinkView);
+    await openSite('/account', { account: ALICE });
+    expect(find('.ligungi-discord-link__paused').textContent).toContain('Inside Discord you play as a guest');
+    expect(find<HTMLAnchorElement>('.ligungi-discord-link__paused a').getAttribute('href')).toBe('/api/discord/link');
+  });
+
   it('shows the result of linking once, when Discord sends the player back', async () => {
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
@@ -363,7 +529,7 @@ describe('the data and the account', () => {
   it('offers the data download, and deletes the account only with the password and the confirmation', async () => {
     server.post('/api/account/delete', { ok: true });
     await openSite('/account/data', { account: ALICE });
-    expect(find<HTMLAnchorElement>('.ligungi-account__download').getAttribute('href')).toBe('/api/account/export');
+    expect(find('.ligungi-account__download').textContent).toBe('Download my data');
 
     const remove = find<HTMLButtonElement>('form.ligungi-danger button[type="submit"]');
     expect(remove.disabled).toBe(true);
@@ -374,6 +540,19 @@ describe('the data and the account', () => {
     await submit(find('form.ligungi-danger'));
     expect(server.callsTo('/api/account/delete', 'POST')[0]?.body).toEqual({ password: 'my password' });
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('leaves nothing of the account on the page or in the browser, even when the server no longer answers', async () => {
+    localStorage.setItem(`ligungi.seenParts.${ALICE.name}`, '[]');
+    server.post('/api/account/delete', { ok: true });
+    await openSite('/account/data', { account: ALICE });
+    server.get('/api/me', unreachable);
+    await type(find<HTMLInputElement>('#acc-delete-password'), 'my password');
+    await click(find('#acc-delete-sure'));
+    await submit(find('form.ligungi-danger'));
+    expect(signedIn.get().user).toBeNull();
+    expect(accountEmail.get()).toBeNull();
+    expect(localStorage.getItem(`ligungi.seenParts.${ALICE.name}`)).toBeNull();
   });
 
   it('keeps the account when the password is wrong', async () => {

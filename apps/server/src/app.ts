@@ -4,23 +4,28 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { moveToString, opposite, toFen, type Color } from '@ligungi/engine';
 import {
+  DAY_MS,
   CORRESPONDENCE_WAIT_DAYS,
   ERROR_MESSAGES,
   SHORT_LINKS,
   TV_RECENT_MOVES,
   WRAPPED,
+  holidaysOpen,
   type AchievementId,
   type ChatLine,
   type EngineRest,
   type LobbyView,
   type NoticeKind,
   type NoticeView,
+  type RaceView,
   type TvGame,
 } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
-import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
+import { attempt } from './attempt.ts';
+import { EPHEMERAL_SESSION, migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { Achievements } from './achievements.ts';
 import { Holidays } from './holidays.ts';
+import { sweepLeftovers } from './leftovers.ts';
 import { Milestones } from './milestones.ts';
 import { Wrapped } from './wrapped.ts';
 import { arenaMessage } from './arena-announce.ts';
@@ -28,7 +33,7 @@ import { Arenas } from './arenas.ts';
 import { swissMessage } from './swiss-announce.ts';
 import { SwissTournaments } from './swiss.ts';
 import { ActivityHalls } from './discordActivity.ts';
-import { Racers } from './racer.ts';
+import { Racers, samePlayer } from './racer.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerEmailRoutes } from './routes/email.ts';
@@ -53,17 +58,31 @@ import { registerPushRoutes } from './routes/push.ts';
 import { ChallengeStore } from './challenges.ts';
 import { Chats } from './chat.ts';
 import type { ServerConfig } from './config.ts';
-import { openDatabase, type Db } from './db.ts';
+import { openDatabase, transaction, type Db } from './db.ts';
 import { DiscordLinks } from './discord.ts';
 import { DraftExplorer } from './explorer.ts';
 import { Games, type Player } from './games.ts';
 import { randomId } from './ids.ts';
-import { clientIp, type Context, HttpError, isEngineFile, readJson, redirect, Router, sendError, sendText, serveStatic } from './http.ts';
-import { Hub } from './hub.ts';
+import {
+  clientIp,
+  type Context,
+  DISCORD_PROXY,
+  HttpError,
+  isEngineFile,
+  type LayeredLimiter,
+  readJson,
+  redirect,
+  requestUrl,
+  Router,
+  sendError,
+  sendText,
+  serveStatic,
+} from './http.ts';
+import { Hub, type Client } from './hub.ts';
 import { ServerLag } from './lag.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
-import { AccountNetworks } from './networks.ts';
+import { AccountNetworks, limitKeyOf } from './networks.ts';
 import { KomugiTries } from './komugi-tries.ts';
 import { Notices, type NoticeDetails } from './notices.ts';
 import { PuzzleStore } from './puzzles.ts';
@@ -73,13 +92,15 @@ import { SeekStore } from './seeks.ts';
 import { Studies } from './studies.ts';
 import { Tv } from './tv.ts';
 import { TwoFactor } from './two-factor.ts';
-import { ANONYMOUS_NAME, Users } from './users.ts';
-import { SOCKETS_PER_SESSION, createLimits } from './limits.ts';
+import { DELETED_NAME, ANONYMOUS_NAME, Users } from './users.ts';
+import { SOCKETS_PER_SESSION, createLimits, socketsPerNetwork } from './limits.ts';
 import { createPlayerLists } from './player-lists.ts';
 import { createSocketHandler } from './ws.ts';
 
 const HEARTBEAT_MS = 30_000;
 const SESSION_SWEEP_MS = 6 * 3_600_000;
+/** An account whose email is never confirmed is deleted after this long, as the privacy page says. */
+const UNCONFIRMED_KEPT_DAYS = 7;
 /**
  * Expired challenges are canceled within this delay even if nobody opens them (the receiver's list updates), and the
  * seeks of an owner who did not come back close this soon after their grace.
@@ -90,6 +111,10 @@ const POST_SWEEP_MS = 60_000;
 /** Live games listed for the TV and the home page. */
 const TV_GAMES = 24;
 const TV_PUBLISH_MS = 500;
+/** The least time between two publications of the scores of a race to the players who did not just move. */
+const RACE_PUBLISH_MS = 250;
+/** How long the lobby waits to hear that players connected or left, for all of them at once. */
+const ONLINE_PUBLISH_MS = 250;
 /** How often the Arena and Swiss schedules run: reminders, start, pairings and the end. */
 const ARENA_TICK_MS = 2_000;
 /** How often the scheduled games are looked at: reminders, starts and no-shows. */
@@ -160,7 +185,7 @@ export interface App {
 const createDeps = (config: ServerConfig) => {
   const db = openDatabase(config.databasePath);
   const sessions = new Sessions(db, config.now);
-  const twoFactor = new TwoFactor(db, config.now);
+  const twoFactor = new TwoFactor(db, config.now, config.twoFactorKey ?? null);
   const moderation = new Moderation(db, config.now);
   const networks = new AccountNetworks(db, config.ipHashKey ?? null, config.now);
   const komugiTries = new KomugiTries(db, config.ipHashKey ?? null, config.now);
@@ -180,20 +205,30 @@ const createDeps = (config: ServerConfig) => {
   const lag = new ServerLag();
   const {
     authLimiter,
-    loginFailures,
+    loginGuard,
     sessionLimiter,
+    writeIpLimiter,
     exportLimiter,
     reportLimiter,
     discordLimiter,
     studyLimiter,
     searchLimiter,
+    searchIpLimiter,
+    gameIpLimiter,
+    statsIpLimiter,
+    guestChallengeLimiter,
     activityLimiter,
     puzzleLimiter,
+    trainingLimiter,
+    raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
+    activitySignInIpLimiter,
+    activitySignInLimiter,
     arenaLimiter,
     swissLimiter,
     lobbyLimiter,
+    challengePushLimiter,
     socialLimiter,
     pushLimiter,
     queueLimiter,
@@ -203,8 +238,11 @@ const createDeps = (config: ServerConfig) => {
     mailTargetLimiter,
     resendCooldown,
     forgotLimiter,
+    resetAccountLimiter,
+    resetSenderLimiter,
+    discordNoticeLimiter,
     tokenFailures,
-  } = createLimits(config.now, config.mailIpLimits);
+  } = createLimits(config.now, { mailIpLimits: config.mailIpLimits, mailDailyCap: config.mailDailyCap });
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
   const engineCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies, true);
@@ -220,20 +258,18 @@ const createDeps = (config: ServerConfig) => {
       .ongoing()
       .filter((room) => room.daysPerMove !== null && room.waitingOn().some((color) => room.seats[color].userId === userId))
       .map((room) => room.summary());
-    for (const client of hub.clients()) if (client.player.userId === userId) hub.send(client, { t: 'turns', games: waiting });
+    for (const client of hub.ofUser(userId)) hub.send(client, { t: 'turns', games: waiting });
   };
 
   const sendNotices = (userId: string): void => {
-    let list: NoticeView[] | null = null;
-    for (const client of hub.clients()) {
-      if (client.player.userId !== userId) continue;
-      list ??= notices.list(userId);
-      hub.send(client, { t: 'notices', notices: list });
-    }
+    const pages = hub.ofUser(userId);
+    if (pages.length === 0) return;
+    const list = notices.list(userId);
+    for (const client of pages) hub.send(client, { t: 'notices', notices: list });
   };
 
   const push = new Push(db, { config: config.push, fetch: config.fetch, now: config.now });
-  const connected = (userId: string): boolean => hub.clients().some((client) => client.player.userId === userId && !client.watching);
+  const connected = (userId: string): boolean => hub.ofUser(userId).some((client) => !client.watching);
   /**
    * The ply each correspondence game last told each player to move at (keyed by game and color, since a blind draft
    * waits on both), so a broadcast without a move tells nobody again.
@@ -273,11 +309,13 @@ const createDeps = (config: ServerConfig) => {
     if (notices.add(userId, kind, details)) sendNotices(userId);
   };
 
-  const publishGame = (room: GameRoom) => {
+  const publishRoom = (room: GameRoom) =>
     hub.publish(`game:${room.id}`, (client) => ({
       t: 'game',
       game: room.view(client.player.sessionId, client.player.userId),
     }));
+  const publishGame = (room: GameRoom) => {
+    publishRoom(room);
     // The other player may be anywhere on the site, waiting for this move.
     if (room.daysPerMove !== null) {
       for (const seat of Object.values(room.seats)) if (seat.userId) sendTurns(seat.userId);
@@ -307,9 +345,13 @@ const createDeps = (config: ServerConfig) => {
   };
   /** After something about a player changed what they or their opponents may do in the chat of the games they have open. */
   const refreshChats = (userId: string): void => {
-    const topics = new Set(hub.clients().flatMap((client) => [...client.topics].filter((topic) => topic.startsWith('game:'))));
-    for (const topic of topics) {
-      const room = games.get(topic.slice('game:'.length));
+    const open = new Set(hub.clients().flatMap((client) => [...client.topics].filter((topic) => topic.startsWith('game:'))));
+    // Only the player's own games are loaded: anyone may follow any finished one, and each load replays it.
+    for (const id of games.seatedIn(
+      userId,
+      [...open].map((topic) => topic.slice('game:'.length)),
+    )) {
+      const room = games.get(id);
       if (room && chats.colorOf(room, userId)) publishChat(room);
     }
   };
@@ -321,6 +363,7 @@ const createDeps = (config: ServerConfig) => {
     abortAfterMs: config.abortAfterMs,
     claimAfterMs: config.claimAfterMs,
     broadcast: publishGame,
+    presenceChanged: publishRoom,
     queueChanged: (room, color) => {
       for (const client of hub.subscribers(`game:${room.id}`)) {
         const { sessionId, userId } = client.player;
@@ -329,11 +372,14 @@ const createDeps = (config: ServerConfig) => {
     },
     ratingsChanged: (userIds) => discord.ratingsChanged(userIds),
     finished: (room) => {
-      arenas.gameFinished(room);
-      swiss.gameFinished(room);
-      achievements.gameFinished(room);
-      holidays.gameFinished([room.seats.white.userId, room.seats.black.userId]);
-      milestones.gameFinished([room.seats.white.userId, room.seats.black.userId]);
+      const players = [room.seats.white.userId, room.seats.black.userId];
+      // Each on its own: one that fails must not keep the game out of the others.
+      attempt('arena result', () => arenas.gameFinished(room));
+      attempt('swiss result', () => swiss.gameFinished(room));
+      attempt('achievements', () => achievements.gameFinished(room));
+      attempt('holidays', () => holidays.gameFinished(players));
+      attempt('milestones', () => milestones.gameFinished(players));
+      attempt('draft explorer', () => explorer.gameEnded(room.id));
       // The chat now says when it closes.
       publishChat(room);
     },
@@ -345,8 +391,8 @@ const createDeps = (config: ServerConfig) => {
 
   /** The session of a client where a player has an Arena, or their last Arena game, open; `null` when away. */
   const arenaPresence = (arenaId: string, userId: string, lastGame: string | null): string | null => {
-    for (const client of hub.clients()) {
-      if (client.player.userId !== userId || client.watching) continue;
+    for (const client of hub.ofUser(userId)) {
+      if (client.watching) continue;
       if (client.topics.has(`arena:${arenaId}`) || (lastGame !== null && client.topics.has(`game:${lastGame}`))) return client.player.sessionId;
     }
     return null;
@@ -356,10 +402,12 @@ const createDeps = (config: ServerConfig) => {
     if (arenaTimers.has(arenaId)) return;
     const timer = setTimeout(() => {
       arenaTimers.delete(arenaId);
-      const view = arenas.viewer(arenaId);
-      hub.publish(`arena:${arenaId}`, (client) =>
-        view ? { t: 'arena', arena: view(client.player.userId) } : { t: 'error', code: 'arenaNotFound', message: ERROR_MESSAGES.arenaNotFound },
-      );
+      attempt('arena publication', () => {
+        const view = arenas.viewer(arenaId);
+        hub.publish(`arena:${arenaId}`, (client) =>
+          view ? { t: 'arena', arena: view(client.player.userId) } : { t: 'error', code: 'arenaNotFound', message: ERROR_MESSAGES.arenaNotFound },
+        );
+      });
     }, ARENA_PUBLISH_MS);
     timer.unref();
     arenaTimers.set(arenaId, timer);
@@ -377,6 +425,7 @@ const createDeps = (config: ServerConfig) => {
     busy: (userId) => !emails.canAct(userId) || games.live().some((room) => Object.values(room.seats).some((seat) => seat.userId === userId)),
     changed: publishArena,
     gameStarted: (room) => {
+      lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
     },
     notice: (userId, kind, details) => notice(userId, kind, details),
@@ -398,10 +447,12 @@ const createDeps = (config: ServerConfig) => {
     if (swissTimers.has(swissId)) return;
     const timer = setTimeout(() => {
       swissTimers.delete(swissId);
-      const view = swiss.viewer(swissId);
-      hub.publish(`swiss:${swissId}`, (client) =>
-        view ? { t: 'swiss', swiss: view(client.player.userId) } : { t: 'error', code: 'swissNotFound', message: ERROR_MESSAGES.swissNotFound },
-      );
+      attempt('swiss publication', () => {
+        const view = swiss.viewer(swissId);
+        hub.publish(`swiss:${swissId}`, (client) =>
+          view ? { t: 'swiss', swiss: view(client.player.userId) } : { t: 'error', code: 'swissNotFound', message: ERROR_MESSAGES.swissNotFound },
+        );
+      });
     }, ARENA_PUBLISH_MS);
     timer.unref();
     swissTimers.set(swissId, timer);
@@ -420,15 +471,15 @@ const createDeps = (config: ServerConfig) => {
   const swiss: SwissTournaments = new SwissTournaments(db, games, users, {
     now: config.now,
     schedule: config.arenas,
-    session: (userId) => hub.clients().find((client) => client.player.userId === userId && !client.watching)?.player.sessionId ?? null,
+    session: (userId) => hub.ofUser(userId).find((client) => !client.watching)?.player.sessionId ?? null,
     changed: publishSwiss,
     // Every player is paired, on the site or not: each page of theirs goes to the game, unless it shows another game of theirs.
     gameStarted: (room) => {
+      lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) {
         if (!seat.userId) continue;
-        for (const client of hub.clients()) {
-          if (client.player.userId === seat.userId && !client.watching && !inOwnGame(client, seat.userId))
-            hub.send(client, { t: 'redirect', path: `/${room.id}` });
+        for (const client of hub.ofUser(seat.userId)) {
+          if (!client.watching && !inOwnGame(client, seat.userId)) hub.send(client, { t: 'redirect', path: `/${room.id}` });
         }
       }
     },
@@ -441,7 +492,7 @@ const createDeps = (config: ServerConfig) => {
       void discord.postArena(swissMessage(event, origin, discord.arenaRoleId, (userId) => discord.linkedDiscordId(userId)));
     },
     engineRestChanged: () => refreshEngineRest(),
-    sidelined: (userId) => !emails.canAct(userId),
+    sidelined: (userId) => !emails.canAct(userId) || moderation.suspension(userId) !== null,
   });
 
   /** The engines rest for whichever tournament asks it: one being played first, else the one starting first. */
@@ -482,13 +533,31 @@ const createDeps = (config: ServerConfig) => {
     now: config.now,
     random: Math.random,
     sequence: () => puzzles.sequence('racer'),
-    onChange: (raceId) =>
-      hub.publish(`race:${raceId}`, (client) => {
-        const race = racers.view(raceId, client.player);
-        return race ? { t: 'race', race } : { t: 'error', code: 'raceNotFound', message: ERROR_MESSAGES.raceNotFound };
-      }),
+    onChange: (raceId) => publishRace(raceId),
+    // The player's own pages follow each move of theirs; the others see the scores a moment later, gathered.
+    onMove: (raceId, player) => {
+      const view = racers.viewer(raceId);
+      if (view) for (const client of hub.subscribers(`race:${raceId}`)) if (samePlayer(client.player, player)) sendRace(client, view);
+      if (raceTimers.has(raceId)) return;
+      const timer = setTimeout(() => attempt('race publication', () => publishRace(raceId)), RACE_PUBLISH_MS);
+      timer.unref();
+      raceTimers.set(raceId, timer);
+    },
   });
-  const explorer = new DraftExplorer(db, config.now);
+  const raceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const sendRace = (client: Client, view: ((viewer: Player) => RaceView) | null): void =>
+    hub.send(client, view ? { t: 'race', race: view(client.player) } : { t: 'error', code: 'raceNotFound', message: ERROR_MESSAGES.raceNotFound });
+  const publishRace = (raceId: string): void => {
+    clearTimeout(raceTimers.get(raceId));
+    raceTimers.delete(raceId);
+    const view = racers.viewer(raceId);
+    for (const client of hub.subscribers(`race:${raceId}`)) sendRace(client, view);
+  };
+  const stopRacePublishing = () => {
+    for (const timer of raceTimers.values()) clearTimeout(timer);
+    raceTimers.clear();
+  };
+  const explorer: DraftExplorer = new DraftExplorer(db, config.now);
   const studies = new Studies(db, config.now);
   /** A live game as the TV lists it: its summary, its spectators and its last moves. */
   const tvGame = (room: GameRoom): TvGame => {
@@ -508,18 +577,47 @@ const createDeps = (config: ServerConfig) => {
     if (tvTimer || hub.subscribers('tv').length === 0) return;
     tvTimer = setTimeout(() => {
       tvTimer = null;
-      const list = tvGames();
-      hub.publish('tv', () => ({ t: 'tv', games: list }));
+      attempt('tv publication', () => {
+        const list = tvGames();
+        hub.publish('tv', () => ({ t: 'tv', games: list }));
+      });
     }, TV_PUBLISH_MS);
     tvTimer.unref();
   };
 
-  const lobbyView = (player: Player): LobbyView => ({
-    seeks: lobby.seekViews(player).map((seek) => (seek.mine ? { ...seek, posted: posts.postedSeek(seek.id) } : seek)),
-    playing: games.live().length,
-    online: onlineCount(player.sessionId),
-  });
-  const publishLobby = () => hub.publish('lobby', (client) => ({ t: 'lobby', lobby: lobbyView(client.player) }));
+  /** The lobby for many viewers: what everyone sees the same is read once. */
+  const lobbyViewer = (): ((player: Player) => LobbyView) => {
+    const seeks = lobby.seekLister();
+    const playing = games.live().length;
+    return (player) => ({
+      seeks: seeks(player).map((seek) => (seek.mine ? { ...seek, posted: posts.postedSeek(seek.id) } : seek)),
+      playing,
+      online: onlineCount(player.sessionId),
+    });
+  };
+  const lobbyView = (player: Player): LobbyView => lobbyViewer()(player);
+  /** The players online the lobby was last told. */
+  let toldOnline = 0;
+  let onlineTimer: ReturnType<typeof setTimeout> | null = null;
+  const publishLobby = () => {
+    toldOnline = hub.onlineCount();
+    if (hub.subscribers('lobby').length === 0) return;
+    const view = lobbyViewer();
+    hub.publish('lobby', (client) => ({ t: 'lobby', lobby: view(client.player) }));
+  };
+  /** Someone connected or left: the lobby hears of it a moment later, once for all of them, if the count did change. */
+  const publishOnline = () => {
+    if (onlineTimer) return;
+    onlineTimer = setTimeout(() => {
+      onlineTimer = null;
+      if (hub.onlineCount() !== toldOnline) attempt('online count publication', publishLobby);
+    }, ONLINE_PUBLISH_MS);
+    onlineTimer.unref();
+  };
+  const stopOnlinePublishing = () => {
+    if (onlineTimer) clearTimeout(onlineTimer);
+    onlineTimer = null;
+  };
 
   // A game without a clock leaves the live list a while after its last move, with no event of its own: a timer sends the
   // TV list and the lobby's count of games being played again then, so pages left open drop it too.
@@ -532,8 +630,10 @@ const createDeps = (config: ServerConfig) => {
     expiryTimer = setTimeout(
       () => {
         expiryTimer = null;
-        publishTv();
-        publishLobby();
+        attempt('live games publication', () => {
+          publishTv();
+          publishLobby();
+        });
         watchLiveExpiry();
       },
       Math.max(0, at - config.now()) + 20,
@@ -588,11 +688,18 @@ const createDeps = (config: ServerConfig) => {
       return { rating: Math.round(stored.rating), provisional: stored.deviation > PROVISIONAL_DEVIATION };
     },
     seekOpen: (id) => lobby.seek(id) !== undefined,
+    refused: () => publishLobby(),
   });
 
-  const publishScheduledList = () => hub.publish('scheduled', (client) => ({ t: 'scheduled', list: scheduled.list(client.player.userId) }));
+  const publishScheduledList = () => {
+    if (hub.subscribers('scheduled').length === 0) return;
+    const list = scheduled.lister();
+    hub.publish('scheduled', (client) => ({ t: 'scheduled', list: list(client.player.userId) }));
+  };
   const scheduled: ScheduledGames = new ScheduledGames(db, games, users, {
     now: config.now,
+    // Called each time, not captured, so a test can fix the colors and the first player.
+    random: () => Math.random(),
     notice: (userId, kind, details) => notice(userId, kind, details),
     // An open page shows the reminder in the bell; the devices are told only when no page of the site is open.
     push: (userId, payload, ttlSeconds) => {
@@ -607,6 +714,7 @@ const createDeps = (config: ServerConfig) => {
     },
     listChanged: publishScheduledList,
     gameStarted: (room) => {
+      lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
     },
   });
@@ -617,6 +725,8 @@ const createDeps = (config: ServerConfig) => {
     challengePushed.add(challenge.id);
     if (online) return;
     const { owner, settings } = challenge;
+    // The bell shows every challenge; the devices ring once in a while for the same sender.
+    if (!challengePushLimiter.allow(`${owner.userId ?? owner.sessionId} ${userId}`)) return;
     void push.send(
       userId,
       { kind: 'challenge', path: `/challenge/${challenge.id}`, name: owner.userId ? owner.name : null, mode: settings.mode },
@@ -642,20 +752,22 @@ const createDeps = (config: ServerConfig) => {
     if (spectatorTimers.has(room.id)) return;
     const timer = setTimeout(() => {
       spectatorTimers.delete(room.id);
-      const topic = `game:${room.id}` as const;
-      // Nobody left to tell: forget the game, so a later visitor starts from scratch.
-      if (hub.subscribers(topic).length === 0) {
-        const told = spectatorsTold.get(room.id) ?? 0;
-        spectatorsTold.delete(room.id);
-        if (told > 0 && room.status === 'started') publishTv();
-        return;
-      }
-      const count = spectatorCount(room);
-      if (spectatorsTold.get(room.id) === count) return;
-      spectatorsTold.set(room.id, count);
-      hub.publish(topic, () => ({ t: 'spectators', game: room.id, count }));
-      // The TV shows each game's spectators too.
-      if (room.status === 'started') publishTv();
+      attempt('spectators publication', () => {
+        const topic = `game:${room.id}` as const;
+        // Nobody left to tell: forget the game, so a later visitor starts from scratch.
+        if (hub.subscribers(topic).length === 0) {
+          const told = spectatorsTold.get(room.id) ?? 0;
+          spectatorsTold.delete(room.id);
+          if (told > 0 && room.status === 'started') publishTv();
+          return;
+        }
+        const count = spectatorCount(room);
+        if (spectatorsTold.get(room.id) === count) return;
+        spectatorsTold.set(room.id, count);
+        hub.publish(topic, () => ({ t: 'spectators', game: room.id, count }));
+        // The TV shows each game's spectators too.
+        if (room.status === 'started') publishTv();
+      });
     }, SPECTATORS_PUBLISH_MS);
     timer.unref();
     spectatorTimers.set(room.id, timer);
@@ -663,6 +775,21 @@ const createDeps = (config: ServerConfig) => {
   const stopSpectatorPublishing = () => {
     for (const timer of spectatorTimers.values()) clearTimeout(timer);
     spectatorTimers.clear();
+  };
+
+  /**
+   * A rematch of `previous` started: it opens on the pages of its players still on that game, never on one of theirs
+   * showing something else. A correspondence rematch may find a player away, so it is told as any other turn.
+   */
+  const rematchStarted = (previous: GameRoom, room: GameRoom): void => {
+    for (const client of hub.subscribers(`game:${previous.id}`)) {
+      if (room.colorOf(client.player.sessionId, client.player.userId)) hub.send(client, { t: 'redirect', path: `/${room.id}` });
+    }
+    if (room.daysPerMove === null) lobby.playing(Object.values(room.seats));
+    else {
+      for (const seat of Object.values(room.seats)) if (seat.userId) sendTurns(seat.userId);
+      pushTurn(room);
+    }
   };
 
   /** Called whenever a socket subscribes to a game or leaves it: the players' presence, then the spectator count. */
@@ -715,6 +842,9 @@ const createDeps = (config: ServerConfig) => {
       if (user) games.claimSeats(next.id, { id: user.id, name: user.name });
     }
     lobby.rebindSession(previous, next.id);
+    const inCall = activityPlayers.get(previous);
+    activityPlayers.delete(previous);
+    if (inCall) activityPlayers.set(next.id, inCall);
     ctx.setSession(next);
     for (const client of hub.clients()) {
       if (client.player.sessionId === previous) client.socket.close(4001, 'session changed');
@@ -737,24 +867,33 @@ const createDeps = (config: ServerConfig) => {
     for (const [id, entry] of activityPlayers) if (entry.at < limit) activityPlayers.delete(id);
     activityPlayers.set(sessionId, { discordId, at: config.now() });
   };
+  /**
+   * Counts an email asked by the request in `limiter`. Everyone inside Discord comes from the address of its proxy, so
+   * there each Discord account counts too, as an address does.
+   */
+  const countMail = (limiter: LayeredLimiter, ctx: Context): void => {
+    if (ctx.ipKey === DISCORD_PROXY) limiter.require(`discord ${activityPlayers.get(ctx.session.id)?.discordId ?? ''}`);
+    limiter.require(ctx.ipKey);
+  };
+  const allowMailFrom = (ctx: Context): void => countMail(mailIpLimiter, ctx);
+  const allowForgotFrom = (ctx: Context): void => countMail(forgotLimiter, ctx);
   const ACTIVITY_INSTANCE = /^[\w-]{1,100}$/;
   /** Checks that the caller signed in through the Activity and is in the call they act on; returns that call. */
-  const activityCaller = async (ctx: Context, instanceId: unknown): Promise<string> => {
+  const activityCaller = async (ctx: Context, instanceId: unknown, limiter = activityLimiter): Promise<string> => {
     if (!activityOrigin) throw new HttpError('activityDisabled');
     const discordId = activityPlayers.get(ctx.session.id)?.discordId;
     if (!discordId) throw new HttpError('activitySignInRequired');
     rememberActivityPlayer(ctx.session.id, discordId);
-    if (!activityLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+    if (!limiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
     if (typeof instanceId !== 'string' || !ACTIVITY_INSTANCE.test(instanceId)) throw new HttpError('notInActivity');
-    const members = await discord.instanceUsers(instanceId);
-    if (members && !members.has(discordId)) throw new HttpError('notInActivity');
+    const presence = await discord.inInstance(instanceId, discordId);
+    if (presence !== 'in') throw new HttpError(presence === 'out' ? 'notInActivity' : 'discordUnavailable');
     return instanceId;
   };
 
   /** Sends a user, on every device, the open challenges they received. */
   const sendIncoming = (userId: string): void => {
-    for (const client of hub.clients()) {
-      if (client.player.userId !== userId) continue;
+    for (const client of hub.ofUser(userId)) {
       const challenges = lobby.incomingFor(userId).map((challenge) => lobby.challengeView(challenge, client.player));
       hub.send(client, { t: 'incoming', challenges });
     }
@@ -770,15 +909,29 @@ const createDeps = (config: ServerConfig) => {
   };
 
   const closeUserSockets = (userId: string): void => {
-    for (const client of hub.clients()) {
-      if (client.player.userId === userId) client.socket.close(4001, 'session changed');
-    }
+    for (const client of hub.ofUser(userId)) client.socket.close(4001, 'session changed');
+  };
+
+  /** Deletes an account and every trace of it, except its finished games, which stay under an anonymous name. */
+  const deleteAccount = (userId: string): void => {
+    lobby.removeUser(userId);
+    scheduled.removeUser(userId);
+    games.anonymizeUser(userId, DELETED_NAME);
+    // What Discord has to take down is written with the deletion, so it is not lost if the server stops.
+    transaction(db, () => {
+      posts.forgetUser(userId);
+      discord.forget(userId);
+      users.delete(userId);
+    });
+    puzzles.rankingChanged();
+    closeUserSockets(userId);
   };
 
   return {
     config,
     db,
     sessions,
+    deleteAccount,
     twoFactor,
     moderation,
     networks,
@@ -800,15 +953,19 @@ const createDeps = (config: ServerConfig) => {
     hub,
     lag,
     authLimiter,
-    loginFailures,
+    loginGuard,
     sessionLimiter,
+    writeIpLimiter,
     exportLimiter,
     reportLimiter,
     mailAccountLimiter,
-    mailIpLimiter,
+    allowMailFrom,
     mailTargetLimiter,
     resendCooldown,
-    forgotLimiter,
+    allowForgotFrom,
+    resetAccountLimiter,
+    resetSenderLimiter,
+    discordNoticeLimiter,
     tokenFailures,
     csp,
     activityCsp,
@@ -828,6 +985,10 @@ const createDeps = (config: ServerConfig) => {
     studies,
     studyLimiter,
     searchLimiter,
+    searchIpLimiter,
+    gameIpLimiter,
+    statsIpLimiter,
+    guestChallengeLimiter,
     lobbyLimiter,
     socialLimiter,
     push,
@@ -836,10 +997,14 @@ const createDeps = (config: ServerConfig) => {
     correspondenceGames,
     lobbyView,
     publishLobby,
+    publishOnline,
+    stopOnlinePublishing,
+    stopRacePublishing,
     challengeStore,
     seekStore,
     lobby,
     updatePresence,
+    rematchStarted,
     spectatorCount,
     onlineUsers,
     seatsBlocked,
@@ -855,8 +1020,12 @@ const createDeps = (config: ServerConfig) => {
     rememberActivityPlayer,
     activityLimiter,
     puzzleLimiter,
+    trainingLimiter,
+    raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
+    activitySignInIpLimiter,
+    activitySignInLimiter,
     arenas,
     arenaLimiter,
     publishArena,
@@ -871,7 +1040,6 @@ const createDeps = (config: ServerConfig) => {
     stopArenaPublishing,
     stopSpectatorPublishing,
     stopLiveExpiry,
-    ACTIVITY_INSTANCE,
     activityCaller,
     sendIncoming,
     closeSessionSockets,
@@ -899,6 +1067,7 @@ export const createApp = (config: ServerConfig): App => {
     lobby,
     networks,
     sessionLimiter,
+    writeIpLimiter,
     sessions,
     toPlayer,
     twoFactor,
@@ -938,28 +1107,29 @@ export const createApp = (config: ServerConfig): App => {
    * Sessions are only stored when they matter: writes and `/api/me`, which the site calls on load before opening
    * the WebSocket. Other reads get a throwaway session, so crawlers and scripts do not fill the database.
    */
-  const resolveSession = (req: IncomingMessage, res: ServerResponse, url: URL, ip: string): Session => {
+  const resolveSession = (req: IncomingMessage, res: ServerResponse, url: URL, ipKey: string): Session => {
     const cookies = parseCookies(req.headers.cookie);
     const existing = sessions.get(sessionIdOf(cookies));
     if (existing) {
-      const migrated = migratedSessionCookies(cookies, existing.id, config.secureCookies, fromActivity(req));
+      const migrated = migratedSessionCookies(cookies, config.secureCookies, fromActivity(req));
       if (migrated.length) res.setHeader('set-cookie', migrated);
       return existing;
     }
-    if (req.method === 'GET' && url.pathname !== '/api/me') return { id: `ephemeral:${randomId(24)}`, userId: null };
-    if (!sessionLimiter.allow(ip)) throw new HttpError('tooManyAttempts');
+    if (req.method === 'GET' && url.pathname !== '/api/me') return { id: `${EPHEMERAL_SESSION}${randomId(24)}`, userId: null };
+    if (!sessionLimiter.allow(ipKey)) throw new HttpError('tooManyAttempts');
     const created = sessions.create();
-    res.setHeader('set-cookie', sessionCookie(created.id, config.secureCookies, fromActivity(req)));
+    res.setHeader('set-cookie', sessionCookie(created.token, config.secureCookies, fromActivity(req)));
     return created;
   };
 
   const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    const url = requestUrl(req.url ?? '/');
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     res.setHeader('permissions-policy', PERMISSIONS_POLICY);
     // SECURE_COOKIES means the site is served over HTTPS; HSTS keeps browsers from ever trying plain HTTP again.
     if (config.secureCookies) res.setHeader('strict-transport-security', 'max-age=63072000; includeSubDomains');
+    if (!url) return sendText(res, 400, 'Bad request');
     if (!url.pathname.startsWith('/api/')) {
       const shortLink = Object.hasOwn(SHORT_LINKS, url.pathname) ? SHORT_LINKS[url.pathname] : undefined;
       if (shortLink && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -977,16 +1147,22 @@ export const createApp = (config: ServerConfig): App => {
       // during the rest, so a try is kept for the moderators.
       const rest = isEngineFile(url.pathname) ? deps.engineRest() : null;
       if (rest?.stage === 'on') {
-        const userId = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId ?? null;
-        deps.komugiTries.record(rest, clientIp(req, config.trustProxy), req.headers['user-agent'], userId);
+        // Only what a page of the site or a tool asks for: a link followed, or a file another site points at, says nothing
+        // about who opened it.
+        const { 'sec-fetch-site': from, 'sec-fetch-mode': mode } = req.headers;
+        if ((from === undefined || from === 'same-origin') && mode !== 'navigate') {
+          const userId = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId ?? null;
+          deps.komugiTries.record(rest, clientIp(req, config.trustProxy), req.headers['user-agent'], userId);
+        }
         res.writeHead(503, { 'cache-control': 'no-store', 'retry-after': '600' }).end();
         return;
       }
       const signedIn = () => Boolean(sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId);
+      const festive = () => deps.holidays.on && holidaysOpen(config.now());
       if (
         (req.method === 'GET' || req.method === 'HEAD') &&
         config.staticDir &&
-        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn)
+        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn, req.headers['if-none-match'], festive)
       )
         return;
       sendText(res, 404, 'Not found');
@@ -1001,7 +1177,9 @@ export const createApp = (config: ServerConfig): App => {
       }
     }
     const ip = clientIp(req, config.trustProxy);
-    const session = resolveSession(req, res, url, ip);
+    const ipKey = limitKeyOf(ip);
+    if (req.method !== 'GET' && !writeIpLimiter.allow(ipKey)) throw new HttpError('tooManyAttempts');
+    const session = resolveSession(req, res, url, ipKey);
     if (session.userId) networks.sessionUsed(session.id, session.userId, ip);
     const ctx: Context = {
       req,
@@ -1011,8 +1189,9 @@ export const createApp = (config: ServerConfig): App => {
       session,
       player: toPlayer(session),
       ip,
+      ipKey,
       body: () => readJson(req),
-      setSession: (next) => res.setHeader('set-cookie', sessionCookie(next.id, config.secureCookies, fromActivity(req))),
+      setSession: (next) => res.setHeader('set-cookie', sessionCookie(next.token, config.secureCookies, fromActivity(req))),
     };
     // One check for every route: an account that must confirm its email first may only do what `emailGuarded` leaves
     // out. A page visit (linking Discord) goes back to the site, which shows why.
@@ -1027,6 +1206,8 @@ export const createApp = (config: ServerConfig): App => {
   const server = createServer((req, res) => {
     handleRequest(req, res).catch((error: unknown) => {
       if (error instanceof HttpError) {
+        // Whoever is still sending far more than any route takes is not read to the end.
+        if (error.code === 'requestTooLarge' && !req.complete && !res.headersSent) res.setHeader('connection', 'close');
         if (!res.headersSent) sendError(res, error.code, error.details);
         return;
       }
@@ -1044,15 +1225,20 @@ export const createApp = (config: ServerConfig): App => {
     const onSocketError = () => socket.destroy();
     socket.on('error', onSocketError);
     try {
-      const url = new URL(req.url ?? '/', 'http://localhost');
+      const url = requestUrl(req.url ?? '/');
       const session = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)));
-      if (url.pathname !== '/ws' || !session || !sameOrigin(req)) {
+      if (url?.pathname !== '/ws' || !session || !sameOrigin(req)) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
         socket.destroy();
         return;
       }
       // One connection per tab: a session holding many more is a script, not a player.
-      if (hub.clients().filter((client) => client.player.sessionId === session.id).length >= SOCKETS_PER_SESSION) {
+      const network = limitKeyOf(clientIp(req, config.trustProxy));
+      const open = hub.clients();
+      if (
+        open.filter((client) => client.player.sessionId === session.id).length >= SOCKETS_PER_SESSION ||
+        open.filter((client) => client.network === network).length >= socketsPerNetwork(network)
+      ) {
         socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
         socket.destroy();
         return;
@@ -1060,7 +1246,7 @@ export const createApp = (config: ServerConfig): App => {
       if (session.userId) networks.sessionUsed(session.id, session.userId, clientIp(req, config.trustProxy));
       const watching = url.searchParams.get('watch') === '1';
       socket.removeListener('error', onSocketError);
-      wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), watching));
+      wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, toPlayer(session), network, watching));
     } catch (error) {
       console.error(error);
       socket.destroy();
@@ -1076,53 +1262,51 @@ export const createApp = (config: ServerConfig): App => {
         continue;
       }
       client.alive = false;
-      client.socket.ping();
+      attempt('websocket ping', () => client.socket.ping());
     }
   }, HEARTBEAT_MS);
   heartbeat.unref();
   lag.start();
 
   const sweepAccounts = () => {
-    sessions.sweep();
-    twoFactor.sweep();
-    deps.emails.sweep();
-    deps.chats.sweep();
-    networks.sweep();
-    deps.komugiTries.sweep();
-    games.signals.sweep();
+    attempt('session sweep', () => sessions.sweep());
+    attempt('email link sweep', () => deps.emails.sweep());
+    attempt('chat sweep', () => deps.chats.sweep());
+    attempt('network sweep', () => networks.sweep());
+    attempt('komugi try sweep', () => deps.komugiTries.sweep());
+    attempt('game signal sweep', () => games.signals.sweep());
+    attempt('unconfirmed account sweep', () => {
+      const now = config.now();
+      for (const userId of deps.users.unconfirmed(now - UNCONFIRMED_KEPT_DAYS * DAY_MS, now)) deps.deleteAccount(userId);
+    });
+    sweepLeftovers(db, config.now());
   };
   sweepAccounts();
+  deps.wrapped.prepare();
+  void deps.explorer.prepare().catch((error: unknown) => console.error('reading the games for the draft explorer failed', error));
   const sessionSweep = setInterval(sweepAccounts, SESSION_SWEEP_MS);
   sessionSweep.unref();
 
-  const challengeSweep = setInterval(() => lobby.sweep(), CHALLENGE_SWEEP_MS);
+  const challengeSweep = setInterval(() => attempt('challenge sweep', () => lobby.sweep()), CHALLENGE_SWEEP_MS);
   challengeSweep.unref();
-  const postSweep = setInterval(() => deps.posts.sweep(), POST_SWEEP_MS);
+  const postSweep = setInterval(() => {
+    attempt('matchmaking post sweep', () => deps.posts.sweep());
+    attempt('Discord clean-up sweep', () => discord.sweep());
+    // A setup left halfway ends with its half hour.
+    attempt('two-step verification sweep', () => twoFactor.sweep());
+  }, POST_SWEEP_MS);
   postSweep.unref();
 
   const runArenas = () => {
-    // The schedule must never stop the server: a failure is logged and the next tick tries again.
-    try {
-      deps.arenas.tick();
-    } catch (error) {
-      console.error('arena tick failed', error);
-    }
-    try {
-      deps.swiss.tick();
-    } catch (error) {
-      console.error('swiss tick failed', error);
-    }
+    attempt('arena tick', () => deps.arenas.tick());
+    attempt('swiss tick', () => deps.swiss.tick());
   };
   runArenas();
   const arenaTick = setInterval(runArenas, ARENA_TICK_MS);
   arenaTick.unref();
 
   const runScheduled = () => {
-    try {
-      deps.scheduled.tick();
-    } catch (error) {
-      console.error('scheduled games tick failed', error);
-    }
+    attempt('scheduled games tick', () => deps.scheduled.tick());
   };
   runScheduled();
   const scheduledTick = setInterval(runScheduled, SCHEDULED_TICK_MS);
@@ -1152,12 +1336,16 @@ export const createApp = (config: ServerConfig): App => {
         deps.stopSwissPublishing();
         deps.stopSpectatorPublishing();
         deps.stopLiveExpiry();
+        deps.stopOnlinePublishing();
+        deps.stopRacePublishing();
+        deps.wrapped.close();
+        deps.explorer.close();
         for (const client of hub.clients()) client.socket.terminate();
         wss.close();
         server.close(() => {
           games.close();
-          // A sync still talking to Discord writes its result before the database closes.
-          void discord.idle().then(() => {
+          // A sync still talking to Discord, and an email on its way, write how they ended before the database closes.
+          void Promise.all([discord.idle(), deps.emails.close()]).then(() => {
             db.close();
             resolve();
           });

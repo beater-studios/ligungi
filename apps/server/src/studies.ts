@@ -16,8 +16,9 @@ import {
   type StudyView,
   type StudyVisibility,
 } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { randomId } from './ids.ts';
+import { foldText } from './text.ts';
 
 interface StudyRow {
   id: string;
@@ -70,6 +71,9 @@ export interface StudyFilters {
   readonly ownerId?: string;
 }
 
+/** What an author changes in a chapter: the rest stays as it is stored. */
+export type ChapterChanges = Partial<Pick<ChapterInput, 'name' | 'orientation' | 'root'>>;
+
 export interface ChapterInput {
   readonly name: string;
   readonly fen: string;
@@ -79,7 +83,6 @@ export interface ChapterInput {
 
 const STUDY_SELECT = `select studies.*, users.username as owner_name, users.created_at as owner_created_at,
     (select count(*) from study_chapters where study_chapters.study_id = studies.id) as chapters,
-    (select count(*) from study_likes where study_likes.study_id = studies.id) as likes,
     (select group_concat(fen, '|') from study_chapters where study_chapters.study_id = studies.id) as fens
   from studies join users on users.id = studies.owner_id`;
 
@@ -182,41 +185,46 @@ export class Studies {
   }
 
   /**
-   * Public studies, latest changed first or most liked first, optionally whose title contains `query`, with a chapter
-   * in a mode, about a topic or by an author. An account younger than `STUDY_PUBLIC_MIN_DAYS` may publish, but its
-   * public studies only join the list once it is that old; listed by author (its profile), they show at once.
+   * Public studies, latest changed first or most liked first, optionally whose title contains `query` (whatever its
+   * case and accents), with a chapter in a mode, about a topic or by an author. An account younger than
+   * `STUDY_PUBLIC_MIN_DAYS` may publish, but its public studies only join the list once it is that old; listed by
+   * author (its profile), they show at once.
    */
   listed(query: string, page: number, sort: StudySort = 'updated', filters: StudyFilters = {}): { studies: StudyListItem[]; more: boolean } {
-    const order = sort === 'liked' ? 'likes desc, studies.updated_at desc, studies.rowid desc' : 'studies.updated_at desc, studies.rowid desc';
-    const rows = this.#db
+    const order = `${sort === 'liked' ? 'studies.likes desc, ' : ''}studies.updated_at desc, studies.rowid desc`;
+    // Only which ones: what a card shows is read for the page alone, not for every study on the way to it.
+    const found = this.#db
       .prepare(
-        `${STUDY_SELECT} where studies.visibility = 'public' and studies.hidden = 0 and (?1 = '' or instr(lower(studies.title), lower(?1)) > 0)
+        `select studies.id from studies where studies.visibility = 'public' and studies.hidden = 0 and (?1 = '' or instr(studies.title_key, ?1) > 0)
            and (?4 = '' or exists (select 1 from study_chapters where study_chapters.study_id = studies.id and study_chapters.fen like '% ' || ?4 || ' %'))
            and (?5 = '' or instr(',' || studies.topics || ',', ',' || ?5 || ',') > 0)
            and (?6 = '' or studies.owner_id = ?6)
-           and (?6 != '' or users.created_at <= ?7)
+           and (?6 != '' or (select created_at from users where users.id = studies.owner_id) <= ?7)
          order by ${order} limit ?2 offset ?3`,
       )
       .all(
-        query,
+        foldText(query),
         STUDY_LIST_PAGE + 1,
         (page - 1) * STUDY_LIST_PAGE,
         filters.mode ?? '',
         filters.topic ?? '',
         filters.ownerId ?? '',
         this.#now() - STUDY_PUBLIC_MIN_DAYS * DAY_MS,
-      ) as unknown as StudyRow[];
-    return { studies: rows.slice(0, STUDY_LIST_PAGE).map((row) => toItem(toRecord(row))), more: rows.length > STUDY_LIST_PAGE };
+      ) as Array<{ id: string }>;
+    const ids = found.slice(0, STUDY_LIST_PAGE).map(({ id }) => id);
+    const rows = this.#db.prepare(`${STUDY_SELECT} where studies.id in (select value from json_each(?))`).all(JSON.stringify(ids)) as unknown as StudyRow[];
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return { studies: ids.map((id) => toItem(toRecord(byId.get(id)!))), more: found.length > STUDY_LIST_PAGE };
   }
 
   /** Every study of an author, whatever its visibility, for the author: with when the public ones join the list. */
   byOwner(ownerId: string, query = ''): StudyListItem[] {
     const rows = this.#db
       .prepare(
-        `${STUDY_SELECT} where studies.owner_id = ?1 and (?2 = '' or instr(lower(studies.title), lower(?2)) > 0)
+        `${STUDY_SELECT} where studies.owner_id = ?1 and (?2 = '' or instr(studies.title_key, ?2) > 0)
          order by studies.updated_at desc, studies.rowid desc`,
       )
-      .all(ownerId, query) as unknown as StudyRow[];
+      .all(ownerId, foldText(query)) as unknown as StudyRow[];
     const now = this.#now();
     return rows.map((row) => {
       const study = toRecord(row);
@@ -232,10 +240,10 @@ export class Studies {
     const rows = this.#db
       .prepare(
         `${STUDY_SELECT} join study_likes on study_likes.study_id = studies.id and study_likes.user_id = ?1
-         where (studies.owner_id = ?1 or (studies.visibility != 'private' and studies.hidden = 0)) and (?2 = '' or instr(lower(studies.title), lower(?2)) > 0)
+         where (studies.owner_id = ?1 or (studies.visibility != 'private' and studies.hidden = 0)) and (?2 = '' or instr(studies.title_key, ?2) > 0)
          order by study_likes.created_at desc, study_likes.rowid desc`,
       )
-      .all(userId, query) as unknown as StudyRow[];
+      .all(userId, foldText(query)) as unknown as StudyRow[];
     return rows.map((row) => toItem(toRecord(row)));
   }
 
@@ -243,8 +251,8 @@ export class Studies {
   setLiked(userId: string, studyId: string, liked: boolean): StudyLikes {
     if (liked) this.#db.prepare('insert or ignore into study_likes (user_id, study_id, created_at) values (?, ?, ?)').run(userId, studyId, this.#now());
     else this.#db.prepare('delete from study_likes where user_id = ? and study_id = ?').run(userId, studyId);
-    const { n } = this.#db.prepare('select count(*) as n from study_likes where study_id = ?').get(studyId) as { n: number };
-    return { likes: n, liked };
+    const { likes } = this.#db.prepare('select likes from studies where id = ?').get(studyId) as { likes: number };
+    return { likes, liked };
   }
 
   /** Every like of a player, for their data export. */
@@ -273,27 +281,34 @@ export class Studies {
     return (this.#db.prepare('select count(*) as n from studies where owner_id = ?').get(ownerId) as { n: number }).n;
   }
 
+  /** Bytes of every chapter's tree in the player's studies. */
+  bytes(ownerId: string): number {
+    const row = this.#db
+      .prepare(
+        'select coalesce(sum(octet_length(study_chapters.tree)), 0) as n from study_chapters join studies on studies.id = study_chapters.study_id where studies.owner_id = ?',
+      )
+      .get(ownerId) as { n: number };
+    return row.n;
+  }
+
   create(ownerId: string, title: string, description: string, visibility: StudyVisibility, topics: readonly StudyTopic[], chapter: ChapterInput): string {
     const id = randomId(8);
     const now = this.#now();
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db
-        .prepare('insert into studies (id, owner_id, title, description, visibility, topics, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(id, ownerId, title, description, visibility, topics.join(','), now, now);
+        .prepare(
+          'insert into studies (id, owner_id, title, title_key, description, visibility, topics, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(id, ownerId, title, foldText(title), description, visibility, topics.join(','), now, now);
       this.#insertChapter(id, chapter, 0, now);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
     return id;
   }
 
   update(id: string, title: string, description: string, visibility: StudyVisibility, topics: readonly StudyTopic[]): void {
     this.#db
-      .prepare('update studies set title = ?, description = ?, visibility = ?, topics = ?, updated_at = ? where id = ?')
-      .run(title, description, visibility, topics.join(','), this.#now(), id);
+      .prepare('update studies set title = ?, title_key = ?, description = ?, visibility = ?, topics = ?, updated_at = ? where id = ?')
+      .run(title, foldText(title), description, visibility, topics.join(','), this.#now(), id);
   }
 
   setHidden(id: string, hidden: boolean): void {
@@ -327,11 +342,14 @@ export class Studies {
     return { id, ...chapter };
   }
 
-  updateChapter(studyId: string, chapterId: string, changes: { name: string; orientation: Color; root: StudyRoot }): void {
+  updateChapter(studyId: string, chapterId: string, changes: ChapterChanges): void {
     const now = this.#now();
     this.#db
-      .prepare('update study_chapters set name = ?, orientation = ?, tree = ?, updated_at = ? where study_id = ? and id = ?')
-      .run(changes.name, changes.orientation, JSON.stringify(changes.root), now, studyId, chapterId);
+      .prepare(
+        `update study_chapters set name = coalesce(?, name), orientation = coalesce(?, orientation), tree = coalesce(?, tree), updated_at = ?
+         where study_id = ? and id = ?`,
+      )
+      .run(changes.name ?? null, changes.orientation ?? null, changes.root ? JSON.stringify(changes.root) : null, now, studyId, chapterId);
     this.#touch(studyId, now);
   }
 
@@ -350,10 +368,10 @@ export class Studies {
     ids.splice(from, 1);
     ids.splice(Math.max(0, Math.min(ids.length, index)), 0, chapterId);
     const update = this.#db.prepare('update study_chapters set position = ? where id = ?');
-    this.#db.exec('begin');
-    ids.forEach((id, position) => update.run(position, id));
-    this.#db.exec('commit');
-    this.#touch(studyId, this.#now());
+    transaction(this.#db, () => {
+      ids.forEach((id, position) => update.run(position, id));
+      this.#touch(studyId, this.#now());
+    });
   }
 
   #insertChapter(studyId: string, chapter: ChapterInput, position: number, now: number): string {

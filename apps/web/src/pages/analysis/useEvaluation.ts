@@ -76,6 +76,8 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet, 
   const [attempt, setAttempt] = useState(0);
   const analyst = useRef<KomugiAnalyst | null>(null);
   const kept = useRef(new Map<string, Judged>());
+  /** The mates looked for, `null` where none was found in the time given. */
+  const mates = useRef(new Map<string, FoundMate | null>());
 
   const rest = useStore(engineRest);
   const resting = rest?.stage === 'on';
@@ -142,15 +144,32 @@ export const useEvaluation = ({ position, start, moves, positions, over, quiet, 
   // The mate search reads every reply, so it runs apart from the page and Komugi, and ends with the position.
   useEffect(() => {
     if (!active || position.phase !== 'play') return;
-    const worker = new Worker(new URL('./mateSearch.worker.ts', import.meta.url), { type: 'module' });
-    const timer = setTimeout(() => worker.terminate(), MATE_MS);
-    worker.addEventListener('message', ({ data }: MessageEvent<{ moves: number; line: string[] } | null>) => {
-      if (data) setMate({ key, value: { moves: data.moves, line: data.line.map(parseMove).filter((move): move is Move => Boolean(move)) } });
-    });
-    worker.postMessage(toFen(position));
+    const known = mates.current.get(key);
+    if (known) setMate({ key, value: known });
+    if (known !== undefined) return;
+    const keep = (value: FoundMate | null) => {
+      mates.current.set(key, value);
+      if (mates.current.size > KEPT) mates.current.delete(mates.current.keys().next().value!);
+      if (value) setMate({ key, value });
+    };
+    let worker: Worker | null = null;
+    let timer = setTimeout(() => {
+      const search = new Worker(new URL('./mateSearch.worker.ts', import.meta.url), { type: 'module' });
+      worker = search;
+      timer = setTimeout(() => {
+        search.terminate();
+        keep(null);
+      }, MATE_MS);
+      search.addEventListener('message', ({ data }: MessageEvent<{ moves: number; line: string[] } | null>) => {
+        clearTimeout(timer);
+        search.terminate();
+        keep(data && { moves: data.moves, line: data.line.map(parseMove).filter((move): move is Move => Boolean(move)) });
+      });
+      search.postMessage(toFen(position));
+    }, SETTLE_MS);
     return () => {
       clearTimeout(timer);
-      worker.terminate();
+      worker?.terminate();
     };
   }, [active, key]);
 

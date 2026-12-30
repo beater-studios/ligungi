@@ -3,8 +3,6 @@
 
 import { legalMoves, moveToString, toFen, type Move, type Outcome, type Position } from '@ligungi/engine';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { useStore } from '../../core/store.ts';
-import { session } from '../../core/session.ts';
 import type { EvaluationBlock } from '../../game/fairPlay.ts';
 import { komugiPlays } from '../../komugi/bridge.ts';
 import type { AnalysisInput } from '../../komugi/analyst.ts';
@@ -28,22 +26,13 @@ import {
   type ReviewPoints,
   type Settled,
 } from '../../komugi/review.ts';
+import { useReviewOpen } from './reviewOpen.ts';
 import { failureReason, type FailureReason } from '../computer/computerOptions.ts';
 import type { MateRequest } from './mateSearch.worker.ts';
 import type { Evaluation, EvaluationUnavailable } from './useEvaluation.ts';
 
 /** The reasons the evaluation gives that keep Komugi off everywhere, not only at the position shown. */
 const SITE_WIDE: ReadonlySet<EvaluationUnavailable> = new Set(['rest', 'missing', 'unreachable', 'unsupported', 'insecure', 'simd']);
-
-/**
- * Open to moderators only while its marks are checked against what strong players think of real games; then to everyone.
- */
-export const REVIEW_OPEN = false;
-
-export const useReviewOpen = (): boolean => {
-  const { moderator } = useStore(session);
-  return REVIEW_OPEN || moderator;
-};
 
 /** The reviews kept in the browser: the last ones asked for, finished or not. */
 const STORAGE = 'ligungi.komugiReviews';
@@ -312,6 +301,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
 
   // A game that changes (a move played or taken back) stops a review under way: it was of another game.
   useEffect(() => {
+    setWanted(false);
     setRunning(false);
     setProgress(null);
   }, [key]);
@@ -346,6 +336,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     marks,
     counts: shown && (shown.done || marks.size > 0) ? markCounts(positions, marks) : null,
     start: () => {
+      if (!can) return;
       setFailure(null);
       if (!evaluation.on) evaluation.setOn(true);
       if (ready) setRunning(true);

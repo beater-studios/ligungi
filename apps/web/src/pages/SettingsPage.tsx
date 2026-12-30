@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { MoveListPreview } from '../prefs/MoveListPreview.tsx';
 import { PiecePreview } from '../prefs/PiecePreview.tsx';
 import { PIECE_STYLES, PIECE_VISIBILITIES, TOWER_CONTENTS } from '@ligungi/board';
@@ -32,6 +33,7 @@ import {
   TOWER_TAPS,
   TURN_SOUNDS,
   prefs,
+  prefsKept,
   updatePrefs,
   type Prefs,
   type SpeechPlace,
@@ -39,6 +41,7 @@ import {
 import { enableNotifications, notifyPermission } from '../notify.ts';
 import { playSound } from '../sound.ts';
 import { speakSample } from '../blind/speech.ts';
+import { goToSection } from '../core/motion.ts';
 import { useStore } from '../core/store.ts';
 import { useHolidayLooks } from '../holiday/looks.ts';
 import { TowerTapPreview } from '../prefs/TowerTapPreview.tsx';
@@ -70,11 +73,12 @@ const Group = ({
 );
 
 /** A Samurai stepping forward from the start, said in the chosen form when the player tries the voice. */
-const SAMPLE = (() => {
+const trySpeech = (): void => {
   const start = initialPosition('beginner');
-  const move = legalMoves(start).find((m) => m.kind === 'move' && topOf(start.board[m.from]!)?.role === 'samurai' && m.action === 'move');
-  return { start, move: move ?? legalMoves(start)[0]! };
-})();
+  const moves = legalMoves(start);
+  const move = moves.find((m) => m.kind === 'move' && topOf(start.board[m.from]!)?.role === 'samurai' && m.action === 'move') ?? moves[0];
+  if (move) speakSample(start, move);
+};
 
 /** How moves are said and where, under the spoken moves choice. */
 const SpeechSettings = () => {
@@ -107,7 +111,7 @@ const SpeechSettings = () => {
             />
           ))}
           <small class="form-help">{s.spokenPlacesHelp}</small>
-          <button type="button" class="button button-empty" onClick={() => speakSample(SAMPLE.start, SAMPLE.move)}>
+          <button type="button" class="button button-empty" onClick={trySpeech}>
             {s.test}
           </button>
         </fieldset>
@@ -168,8 +172,8 @@ const CustomPieceColors = () => {
 /** The colors of the custom board theme, with what would make that board hard to read. */
 const CustomBoardColors = () => {
   const s = useT().settings;
-  const { customBoard } = useStore(prefs);
-  const { warnings } = customBoardStyle(customBoard);
+  const { customBoard, customPieces, pieceShape, komaPalette, discPalette } = useStore(prefs);
+  const { warnings } = customBoardStyle(customBoard, paletteFaces(pieceShape === 'koma' ? komaPalette : discPalette, customPieces));
   const set = (patch: Partial<Prefs['customBoard']>) => updatePrefs({ customBoard: { ...customBoard, ...patch } });
   const text: Record<BoardWarning, string> = {
     lines: s.customWarnLines,
@@ -207,6 +211,8 @@ export const SettingsPage = () => {
   const current = useStore(prefs);
   const permission = useStore(notifyPermission);
   const worn = useHolidayLooks();
+  const kept = useStore(prefsKept);
+  const [languageFailed, setLanguageFailed] = useState(false);
   /** The holiday's board or pieces cover the player's own, so none of these is the current one; picking one takes them off. */
   const covered = (
     <>
@@ -241,12 +247,7 @@ export const SettingsPage = () => {
     <SettingsShell active="settings" title={s.title}>
       <nav class="ligungi-chips ligungi-prefs-index" aria-label={s.groupsIndex}>
         {GROUPS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            class="ligungi-chip"
-            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          >
+          <button key={id} type="button" class="ligungi-chip" onClick={() => goToSection(id)}>
             {label(s)}
           </button>
         ))}
@@ -254,8 +255,13 @@ export const SettingsPage = () => {
       <form class="form3 ligungi-prefs" onSubmit={(e) => e.preventDefault()}>
         <Group id="prefs-appearance" title={s.groupAppearance} help={s.groupAppearanceHelp} preview={<PiecePreview />}>
           {choice('lang', s.language, [['auto', s.auto], ...LANGS.map((lang): [Prefs['lang'], string] => [lang, languageName(lang)])], {
-            onChange: (lang) => void setLanguage(lang),
+            onChange: (lang) => void setLanguage(lang).then((done) => setLanguageFailed(!done)),
           })}
+          {languageFailed && (
+            <p class="error" role="alert">
+              {s.languageFailed}
+            </p>
+          )}
           {choice(
             'theme',
             s.theme,
@@ -510,7 +516,13 @@ export const SettingsPage = () => {
           {toggle('screenReader', t.blind.setting, t.blind.settingHelp)}
         </Group>
       </form>
-      <p class="ligungi-notice">{s.saved}</p>
+      {kept ? (
+        <p class="ligungi-notice">{s.saved}</p>
+      ) : (
+        <p class="error" role="alert">
+          {s.notSaved}
+        </p>
+      )}
     </SettingsShell>
   );
 };

@@ -28,6 +28,8 @@ const { h, render } = await import('preact');
 const { App } = await import('../src/app.tsx');
 const { navigate } = await import('../src/core/router.ts');
 const { updatePrefs } = await import('../src/prefs/prefs.ts');
+const { loadEveryPage } = await import('../src/core/page.tsx');
+await loadEveryPage();
 
 const root = document.createElement('div');
 document.body.append(root);

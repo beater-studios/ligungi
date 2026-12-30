@@ -128,7 +128,7 @@ describe('game chat', () => {
     const { server, gon, killua, id } = await setup();
     server.app.db.prepare("update users set age_checked = 0 where username = 'Gon'").run();
     const confirm = (birthDate: string) => gon.request('POST', '/api/account/age', { birthDate });
-    expect(await code(confirm(yearsAgo(18, 1)))).toBe('tooYoungForChat');
+    expect(await code(confirm(yearsAgo(18, 3)))).toBe('tooYoungForChat');
     expect((await chatOf(gon, (chat) => chat.access === 'off')).lines).toEqual([]);
     await chatOf(killua, (chat) => chat.access === 'opponentOff');
     expect(await code(say(gon, id, { text: 'Hello' }))).toBe('chatOff');
@@ -146,8 +146,8 @@ describe('game chat', () => {
       const { chat } = (await c.request<{ chat: boolean }>('GET', '/api/account/settings')).data;
       return [chat, query(server, 'select age_checked from users where username = ?', username)[0]];
     };
-    expect(await join('Alluka', yearsAgo(18, 1))).toEqual([false, { age_checked: 0 }]);
-    expect(await join('Illumi', yearsAgo(18))).toEqual([true, { age_checked: 1 }]);
+    expect(await join('Alluka', yearsAgo(18, 3))).toEqual([false, { age_checked: 0 }]);
+    expect(await join('Illumi', yearsAgo(18, -1))).toEqual([true, { age_checked: 1 }]);
   });
 
   it('stays open for 10 minutes after the game, then only reads', async () => {
@@ -200,6 +200,34 @@ describe('game chat', () => {
     await chatOf(killua, (chat) => chat.access === 'free');
   });
 
+  it('does not load the finished games other people follow when a player changes their chat', async () => {
+    const { server, gon, killua } = await setup();
+    const insert = server.app.db.prepare(
+      `insert into games (id, mode, rated, first_player, white_session, white_name, black_session, black_name, status, winner, reason, created_at, updated_at)
+       values (?, 'intro', 0, 'white', 's', 'A', 's', 'B', 'ended', 'white', 'resign', 1, 1)`,
+    );
+    for (let i = 0; i < 20; i++) {
+      insert.run(`old${i}`);
+      killua.send({ t: 'sub', topic: `game:old${i}` });
+      await killua.waitGame(`old${i}`);
+    }
+    // Out of memory, as after many other games were opened.
+    const { games } = server.app;
+    for (let i = 0; i < 500; i++) {
+      insert.run(`new${i}`);
+      games.get(`new${i}`);
+    }
+    const loaded: string[] = [];
+    const { get } = games;
+    games.get = (id) => {
+      loaded.push(id);
+      return get.call(games, id);
+    };
+    await gon.request('POST', '/api/account/settings', { chat: false });
+    await chatOf(killua, (chat) => chat.access === 'opponentOff');
+    expect(loaded.filter((id) => id.startsWith('old'))).toEqual([]);
+  });
+
   it('reaches the moderators only with an open report by one player on the other', async () => {
     const { clock, server, gon, killua, id } = await setup();
     const [mod, hisoka] = [client(), client()];
@@ -219,7 +247,7 @@ describe('game chat', () => {
     expect((await report(gon)).status).toBe(200);
     clock.now += 1_000;
     await say(killua, id, { text: 'After the report' });
-    const held = (await reports()).find((entry) => entry.reporter.name === 'Gon')!;
+    const held = (await reports()).find((entry) => entry.reporter?.name === 'Gon')!;
     expect(held.chat).toEqual([
       { author: 'Killua', text: 'You are bad', phrase: null, at: expect.any(Number) },
       { author: 'Gon', text: null, phrase: 'thanks', at: expect.any(Number) },

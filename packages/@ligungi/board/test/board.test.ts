@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { afterEach, describe, expect, it } from 'vitest';
-import { ROLES, applyMove, initialPosition, legalMoves, moveToString, parseMove, type Move, type Position } from '@ligungi/engine';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ROLES, applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import { Gungiground, JAPANESE_PIECE_NAMES, PIECE_ICONS, guidesSvg, type Api, type Shape } from '../src/index.ts';
 import { build, sq } from '../../engine/test/helpers.ts';
 import { safeInt } from '../src/escape.ts';
@@ -89,6 +89,43 @@ describe('Gungiground', () => {
     expect(squareEl('e5').classList.contains('gg-last')).toBe(true);
   });
 
+  describe('a piece being dragged when a new position arrives', () => {
+    const point = (type: string) => window.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: 40, clientY: 40 }), { pointerId: undefined }));
+    const pick = (target: Element) => {
+      target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
+      point('pointermove');
+      expect(root.querySelector('.gg-ghost')).not.toBeNull();
+    };
+    /** Lets go over a square: jsdom has no layout, so it is told what is under the pointer. */
+    const dropOn = (name: string) => {
+      document.elementFromPoint = () => squareEl(name);
+      point('pointerup');
+    };
+    const before = build({ e5: 'S', a5: 'P', i8: 'p' }, { turn: 'black' });
+    const waiting = () => mount(before, { movableColor: 'white', premoveMoves: legalMoves({ ...before, turn: 'white' }), onPremove: () => undefined });
+    const arrive = (after: Position) => api!.set({ position: after, moves: legalMoves(after), premoveMoves: [] });
+
+    it('stays in the hand and is played, when it can still be', () => {
+      const played = waiting();
+      pick(squareEl('e5'));
+      arrive(applyMove(before, parseMove('i8i7')!));
+      expect(root.querySelector('.gg-ghost')).not.toBeNull();
+      dropOn('e6');
+      expect(played.map(moveToString)).toEqual(['e5e6']);
+      expect(root.querySelector('.gg-ghost')).toBeNull();
+    });
+
+    it('is let go when it was taken', () => {
+      const played = waiting();
+      pick(squareEl('e5'));
+      arrive(build({ e5: 'g', a5: 'P' }));
+      expect(root.querySelector('.gg-ghost')).toBeNull();
+      expect(root.querySelector('.gg-dragging')).toBeNull();
+      dropOn('e6');
+      expect(played).toEqual([]);
+    });
+  });
+
   it('ignores scripted presses when only trusted input counts, as a browser extension clicking the board would make', () => {
     let untrusted = 0;
     const played = mount(build({ e5: 'S' }), { trustedInput: true, onUntrusted: () => untrusted++ });
@@ -124,6 +161,70 @@ describe('Gungiground', () => {
     press(buttons[1]!);
     expect(played.map(moveToString)).toEqual(['e5e6=']);
     expect(squareEl('e6').querySelector('.gg-height')?.textContent).toBe('2');
+  });
+
+  it('plays the choice of the action menu pressed with the keyboard, once', () => {
+    let untrusted = 0;
+    const position = build({ e5: 'P', e6: 'p' });
+    const played = mount(position, { onUntrusted: () => untrusted++ });
+    click('e5');
+    click('e6');
+    const stack = root.querySelectorAll('.gg-chooser button')[1]!;
+    // Redrawing leaves the menu, and the focus in it, alone.
+    api!.set({ coordinates: false });
+    expect(root.querySelectorAll('.gg-chooser button')[1]).toBe(stack);
+    // The click that ends a press of the pointer is not a second choice.
+    stack.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(played).toEqual([]);
+    stack.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(played.map(moveToString)).toEqual(['e5e6=']);
+
+    // A script pressing it is refused like any other scripted press.
+    api!.set({ position, moves: legalMoves(position) });
+    click('e5');
+    click('e6');
+    api!.set({ trustedInput: true });
+    root.querySelector<HTMLButtonElement>('.gg-chooser button')!.click();
+    expect(untrusted).toBe(1);
+    expect(played).toHaveLength(1);
+  });
+
+  it('keeps the action menu inside the board on the first and last columns', () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('gg-chooser') ? 120 : 360;
+    });
+    const left = (from: string, to: string) => {
+      mount(build({ [from]: 'P', [to]: 'p', d1: 'M', f9: 'm' }));
+      click(from);
+      click(to);
+      const at = parseFloat(root.querySelector<HTMLElement>('.gg-chooser')!.style.left);
+      api!.destroy();
+      root.remove();
+      return at;
+    };
+    expect(left('a5', 'a6')).toBe(0);
+    expect(left('i5', 'i6')).toBeCloseTo(100 - 100 / 3);
+    expect(left('e5', 'e6')).toBeCloseTo(50 - 100 / 6);
+    width.mockRestore();
+  });
+
+  it('slides a played piece, unless the system asks for less motion', () => {
+    const place = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(Number(this.dataset.square ?? 0) * 10, 0, 10, 10);
+    });
+    const slides = (reduce: boolean) => {
+      vi.stubGlobal('matchMedia', () => ({ matches: reduce }));
+      mount(build({ e5: 'S' }));
+      click('e5');
+      click('e6');
+      const moving = squareEl('e6').querySelector<HTMLElement>('.gg-top')!.style.transition !== '';
+      api!.destroy();
+      root.remove();
+      return moving;
+    };
+    expect([slides(false), slides(true)]).toEqual([true, false]);
+    vi.unstubAllGlobals();
+    place.mockRestore();
   });
 
   it('marks the squares where a click captures at once apart from those that open the menu', () => {
@@ -392,6 +493,19 @@ describe('Gungiground', () => {
     });
   });
 
+  it('names no piece and marks no reach while the pieces are hidden', () => {
+    mount(build({ d7: 'pp', e5: 'S' }), { movableColor: 'white', pieceVisibility: 'color', hoverReach: true });
+    const over = (name: string) => squareEl(name).dispatchEvent(Object.assign(new MouseEvent('pointerover', { bubbles: true }), { pointerType: 'mouse' }));
+    over('d7');
+    expect(root.querySelector('.gg-inspector')!.hasAttribute('hidden')).toBe(true);
+    expect(root.querySelector('.gg-inspector')!.textContent).toBe('');
+    over('e5');
+    expect(root.querySelector('.gg-reach')).toBeNull();
+    api!.set({ peekPieces: true });
+    over('d7');
+    expect(root.querySelector('.gg-inspector')!.hasAttribute('hidden')).toBe(false);
+  });
+
   it('reports the tower being looked at, for a fixed side panel', () => {
     const inspected: Array<number | null> = [];
     mount(build({ e5: 'S', d7: 'pp' }), { movableColor: 'white', inspector: false, onInspect: (sq) => inspected.push(sq) });
@@ -609,6 +723,84 @@ describe('movement guides', () => {
     api!.set({ shapes: [] });
     squareEl('d4').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
     expect(erased).toBe(1);
+  });
+
+  describe('a press that is interrupted or shared', () => {
+    const point = (type: string, target: EventTarget, pointerId: number, at = 0, button = 0) => {
+      const event = new MouseEvent(type, { bubbles: true, button, clientX: at, clientY: at });
+      Object.defineProperty(event, 'pointerId', { value: pointerId });
+      target.dispatchEvent(event);
+    };
+    const ghosts = () => document.querySelectorAll('.gg-ghost');
+    const dragging = () => root.querySelector('.gg-wrap')!.classList.contains('gg-dragging');
+
+    it('leaves nothing behind when the browser takes the finger over or the window goes', () => {
+      const played = mount(build({ e1: 'M', e3: 'P', e9: 'm' }));
+      for (const interrupt of [() => point('pointercancel', window, 1), () => window.dispatchEvent(new Event('blur'))]) {
+        point('pointerdown', squareEl('e3'), 1);
+        point('pointermove', window, 1, 40);
+        expect(ghosts()).toHaveLength(1);
+        interrupt();
+        expect(ghosts()).toHaveLength(0);
+        expect(dragging()).toBe(false);
+        expect(api!.selection).toBeNull();
+      }
+      // The next move of the pointer drags nothing, and the board still plays.
+      point('pointermove', window, 1, 80);
+      expect(ghosts()).toHaveLength(0);
+      click('e3');
+      click('e4');
+      expect(played.map(moveToString)).toEqual(['e3e4']);
+    });
+
+    it('forgets the arrow being drawn when it is interrupted', () => {
+      const drawn: Shape[] = [];
+      mount(initialPosition('intro'), { onDraw: (shape) => drawn.push(shape) });
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => squareEl('e4');
+      point('pointerdown', squareEl('e3'), 1, 0, 2);
+      window.dispatchEvent(new Event('blur'));
+      point('pointerup', window, 1, 0, 2);
+      document.elementFromPoint = original;
+      expect(drawn).toEqual([]);
+      expect(root.querySelector('.gg-shapes')!.children).toHaveLength(0);
+    });
+
+    it('goes on with the finger that drags, whatever another one does', () => {
+      const played = mount(build({ e1: 'M', e3: 'P', c3: 'P', e9: 'm' }));
+      point('pointerdown', squareEl('e3'), 1);
+      point('pointermove', window, 1, 40);
+      point('pointerdown', squareEl('c3'), 2);
+      expect(api!.selection).toEqual({ kind: 'square', square: sq('e3') });
+      point('pointerup', window, 2);
+      point('pointercancel', window, 2);
+      expect(ghosts()).toHaveLength(1);
+      expect(dragging()).toBe(true);
+      // jsdom has no layout: the finger lifts over the square in front.
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => squareEl('e4');
+      point('pointerup', window, 1);
+      document.elementFromPoint = original;
+      expect(ghosts()).toHaveLength(0);
+      expect(played.map(moveToString)).toEqual(['e3e4']);
+    });
+  });
+
+  it('keeps the picked piece when the page gives the same position and moves again', () => {
+    const position = build({ e1: 'M', e3: 'P', e9: 'm' });
+    const played = mount(position);
+    click('e3');
+    const again = parseFen(toFen(position));
+    api!.set({ position: again, moves: legalMoves(again), onMove: (move) => played.push(move) });
+    expect(api!.selection).toEqual({ kind: 'square', square: sq('e3') });
+    click('e4');
+    expect(played.map(moveToString)).toEqual(['e3e4']);
+    // Another position lets it go, as before.
+    api!.set({ position, moves: legalMoves(position) });
+    click('e3');
+    const other = build({ e1: 'M', e3: 'P', e8: 'm' });
+    api!.set({ position: other, moves: legalMoves(other) });
+    expect(api!.selection).toBeNull();
   });
 
   it('ignores the right button when drawing is off', () => {

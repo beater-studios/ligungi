@@ -7,6 +7,7 @@ import { notify } from './notify.ts';
 import { CookieBanner } from './layout/Consent.tsx';
 import { ActivityFooter, useActivityChrome } from './discord/Hub.tsx';
 import { inActivity } from './discord/activity.ts';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ConnectionToast } from './layout/ConnectionToast.tsx';
 import { matchRoute, navigate, useLocation } from './core/router.ts';
 import { applyHead } from './seo.ts';
@@ -41,13 +42,20 @@ export const App = () => {
     [],
   );
   // Streaming software shows the page as it is: no header, footer, cookie banner or connection notice.
-  if (isOverlay(path)) return <div id="main-wrap">{content}</div>;
+  if (isOverlay(path))
+    return (
+      <div id="main-wrap">
+        <ErrorBoundary at={path} silent>
+          {content}
+        </ErrorBoundary>
+      </div>
+    );
   return (
     <>
       {!inActivity && <HolidaySky />}
       <Header />
       <div id="main-wrap" class="is2d">
-        {content ?? <NotFound />}
+        <ErrorBoundary at={path}>{content ?? <NotFound />}</ErrorBoundary>
       </div>
       {inActivity ? <ActivityFooter /> : <SiteFooter />}
       <CookieBanner />

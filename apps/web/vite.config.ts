@@ -37,5 +37,22 @@ export default defineConfig(({ isSsrBuild }) => ({
   optimizeDeps: { exclude: ['onnxruntime-web', '@komugi-ai/engine'] },
   // The SSR build only feeds scripts/prerender.ts: bundle everything (workspace packages are TypeScript sources).
   ssr: { noExternal: true },
-  build: { copyPublicDir: !isSsrBuild },
+  build: {
+    copyPublicDir: !isSsrBuild,
+    // What changes less often than the pages in files of its own, which a returning visitor keeps after a release.
+    ...(isSsrBuild
+      ? {}
+      : {
+          rolldownOptions: {
+            output: {
+              codeSplitting: {
+                groups: [
+                  { name: 'vendor', test: /node_modules\/(preact|intl-messageformat|@formatjs)\// },
+                  { name: 'engine', test: /packages\/@ligungi\/(engine|protocol)\// },
+                ],
+              },
+            },
+          },
+        }),
+  },
 }));

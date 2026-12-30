@@ -30,7 +30,7 @@ jobs:
       - id: vet
         uses: safedep/vet-action@v1.1.12
         with:
-          # The action downloads the latest vet unless told otherwise.
+          # The action downloads the latest vet unless told otherwise; tools.yml says when there is a newer one.
           version: v1.20.0
           policy: .github/vet/policy.yml
           # Only stops the action from also attaching the SARIF as a workflow artifact; code scanning gets it from the step below.

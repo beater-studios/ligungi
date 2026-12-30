@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { WRAPPED, wrappedFeatured, type PlayerLook } from '@ligungi/protocol';
+import { serverNow } from '../core/serverClock.ts';
 import { session, wrappedInvite } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { PlayerEmblem } from '../emblems/Emblem.tsx';
@@ -36,7 +37,7 @@ export const WrappedStrip = () => {
   const { wrapped: w } = useT();
   const { user } = useStore(session);
   const invite = useStore(wrappedInvite);
-  if (!wrappedFeatured(Date.now())) return null;
+  if (!wrappedFeatured(serverNow())) return null;
   const player = user && invite?.own ? { name: user.name, look: invite.look } : null;
   if (!wrappedSeen()) return <WrappedBanner player={player} />;
   return (

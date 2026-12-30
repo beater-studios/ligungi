@@ -18,7 +18,10 @@ export const SWISS = {
   weekday: 0,
   hour: 18,
   minute: 0,
-  /** Players needed at the start; with fewer, the Swiss waits `startGraceMinutes` and is then canceled. */
+  /**
+   * Players needed at the start; with fewer, the Swiss waits `startGraceMinutes` and is then canceled. So is one the
+   * server could not start by then.
+   */
   minPlayers: 4,
   startGraceMinutes: 10,
   /**
@@ -85,13 +88,6 @@ export interface SwissStanding {
   /** One entry per round played so far. */
   readonly sheet: readonly SwissSheetEntry[];
 }
-
-/**
- * The tiebreaks after the points, in this order: Buchholz (the opponents' points), Sonneborn-Berger, wins, then the
- * rating at join.
- */
-export const SWISS_TIEBREAKS = ['buchholz', 'sonnebornBerger', 'wins', 'rating'] as const;
-export type SwissTiebreak = (typeof SWISS_TIEBREAKS)[number];
 
 /** One board of a round: a game between two players, or a bye (`black` null). */
 export interface SwissPairing {

@@ -6,7 +6,7 @@ import { FAIR_PLAY_DAYS, FAIR_PLAY_GAMES, type ModGameSignals, type PageSignalsE
 import type { Db } from './db.ts';
 import { timeControlOf, type GameRow } from './game-history.ts';
 import { rhythmOf } from './rhythm.ts';
-import type { GameRoom, SeatSignals } from './room.ts';
+import type { GameRoom, MoveTime, SeatSignals } from './room.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -41,11 +41,13 @@ export interface GameSignalsExport {
 }
 
 /** The stored think times; anything unreadable counts as none, so a bad row never blocks a game. */
-const timesFrom = (text: string): Array<readonly [number, number, number]> => {
+const timesFrom = (text: string): SeatSignals['times'] => {
   try {
     const value = JSON.parse(text) as unknown;
     if (!Array.isArray(value)) return [];
-    return value.filter((entry): entry is [number, number, number] => Array.isArray(entry) && entry.length === 3 && entry.every((n) => typeof n === 'number'));
+    return value.filter(
+      (entry): entry is MoveTime => Array.isArray(entry) && (entry.length === 3 || entry.length === 4) && entry.every((n) => typeof n === 'number'),
+    );
   } catch {
     return [];
   }
@@ -141,13 +143,16 @@ export class GameSignals {
     room.signalsChanged = false;
   }
 
-  /** The complexity of each position is how many legal moves it offered: the engine counts them without searching. */
+  /**
+   * The complexity of each position is how many legal moves it offered, counted as each move was played: counting them
+   * all when the game ends would hold every other game meanwhile.
+   */
   #rhythm(room: GameRoom, seat: SeatSignals): RhythmView {
     const positions = room.game.positions;
     return rhythmOf(
-      seat.times.flatMap(([ply, thinkMs, trouble]) => {
+      seat.times.flatMap(([ply, thinkMs, trouble, options]) => {
         const position = positions[ply];
-        return position ? [{ thinkMs, complexity: legalMoves(position).length, timeTrouble: trouble === 1 }] : [];
+        return position ? [{ thinkMs, complexity: options ?? legalMoves(position).length, timeTrouble: trouble === 1 }] : [];
       }),
     );
   }

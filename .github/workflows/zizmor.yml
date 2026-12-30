@@ -23,11 +23,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      # Without a version it installs the newest zizmor listed, with its hashes, in the action's own tree: a new one comes
+      # with an update of the action, which Dependabot opens.
       - uses: zizmorcore/zizmor-action@v0.9.2
-        with:
-          # The action installs the latest zizmor unless told otherwise.
-          # Newest release this version of the action knows about.
-          version: v1.33.1
 
   actionlint:
     runs-on: ubuntu-latest
@@ -36,5 +34,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      # The image is pinned by tag and digest; actionlint has no official action.
-      - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - run: |
+          image="$(.github/tools/image.sh actionlint)"
+          docker run --rm -v "$PWD:/repo" -w /repo "$image" -color

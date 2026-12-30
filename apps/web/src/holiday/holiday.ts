@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { DAY_MS, HOLIDAYS } from '@ligungi/protocol';
+import { serverNow } from '../core/serverClock.ts';
 import { socket } from '../core/socket.ts';
 import { createStore } from '../core/store.ts';
 
@@ -9,16 +11,15 @@ import { createStore } from '../core/store.ts';
  * sees it at the same moment, whatever their time zone.
  */
 export type Holiday = 'christmas' | 'newYear';
-const HOLIDAYS: ReadonlyArray<{ readonly id: Holiday; readonly from: string; readonly to: string }> = [
-  { id: 'christmas', from: '2026-12-20', to: '2026-12-26' },
-  { id: 'newYear', from: '2026-12-27', to: '2027-01-07' },
-];
-
-/** From the first day of the first one to the last of the last, as one event. */
-export const HOLIDAY_DATES = { from: HOLIDAYS[0]!.from, to: HOLIDAYS[HOLIDAYS.length - 1]!.to } as const;
+/** Christmas goes until the day of its Arena. The dates are the protocol's, by which the server gives the gifts too. */
+const NEW_YEAR_FROM = HOLIDAYS.christmasArena + DAY_MS;
 
 /** The last day of the holidays under way, shown to the player (a day of UTC, `timeZone: 'UTC'`). */
-export const HOLIDAYS_END = new Date(Date.UTC(2027, 0, 7));
+export const HOLIDAYS_END = new Date(HOLIDAYS.to - DAY_MS);
+
+const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
+/** The first and the last day of all of them, as one event. */
+export const HOLIDAY_DATES = { from: dayOf(new Date(HOLIDAYS.from)), to: dayOf(HOLIDAYS_END) } as const;
 
 /** Boards and piece colors offered only meanwhile, as `gg-theme-<name>` and `gg-pieces-<name>` of `holiday.scss`. */
 export const HOLIDAY_BOARDS = ['snow', 'fir', 'starry', 'dawn'] as const;
@@ -31,12 +32,15 @@ export const offeredBoards = (holiday: Holiday): readonly HolidayBoard[] => (hol
 export const offeredPieces = (holiday: Holiday): readonly HolidayPieces[] => (holiday === 'newYear' ? HOLIDAY_PIECES : HOLIDAY_PIECES.slice(0, 3));
 
 export const holidayOn = (date: Date): Holiday | null => {
-  const day = date.toISOString().slice(0, 10);
-  return HOLIDAYS.find(({ from, to }) => from <= day && day <= to)?.id ?? null;
+  const now = date.getTime();
+  return now < HOLIDAYS.from || now >= HOLIDAYS.to ? null : now < NEW_YEAR_FROM ? 'christmas' : 'newYear';
 };
 
 /** The holiday the site is dressed for. None until `startHolidays`, so the prerendered pages never carry one. */
 export const holiday = createStore<Holiday | null>(null);
+
+/** Whether the moderators turned the holidays off; undefined until the site knows, and has dressed up if it could. */
+export const holidaysOff = createStore<boolean | undefined>(undefined);
 
 const PREVIEW_KEY = 'ligungi.holiday';
 
@@ -60,14 +64,17 @@ const preview = (): Holiday | 'off' | null => {
 export const startHolidays = (allowed: boolean, styles: () => Promise<unknown> = () => import('./holiday.scss')): Promise<void> => {
   const shown = preview();
   let on = allowed;
-  const current = () => (shown === 'off' ? null : (shown ?? (on ? holidayOn(new Date()) : null)));
+  const current = () => (shown === 'off' ? null : (shown ?? (on ? holidayOn(new Date(serverNow())) : null)));
   const update = async (): Promise<void> => {
-    if (current() === holiday.get()) return;
-    try {
-      if (current()) await styles();
-      // Asked again: it may have been turned off while the styles loaded.
-      holiday.set(current());
-    } catch {}
+    if (current() !== holiday.get()) {
+      try {
+        if (current()) await styles();
+        // Asked again: it may have been turned off while the styles loaded.
+        holiday.set(current());
+      } catch {}
+    }
+    const off = shown === 'off' || (shown === null && !on);
+    if (off !== holidaysOff.get()) holidaysOff.set(off);
   };
   socket.on((message) => {
     if (message.t !== 'holidays') return;

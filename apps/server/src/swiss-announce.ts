@@ -39,8 +39,10 @@ export const swissMessage = (event: SwissEvent, origin: string, roleId: string |
     case 'canceled': {
       const next = event.next ? ` See you next time, ${when(event.next)}.` : '';
       const joined = event.joined === 1 ? '1 player joined' : `${event.joined} players joined`;
+      // With enough players, only the site being down at its time keeps a Swiss from starting.
+      const why = event.joined >= SWISS.minPlayers ? 'the site was down at its time, sorry about that' : `${joined}, and it needs ${SWISS.minPlayers}`;
       return {
-        content: `The Swiss tournament did not start: ${joined}, and it needs ${SWISS.minPlayers}.${next}\nUp for a game now? ${origin}`,
+        content: `The Swiss tournament did not start: ${why}.${next}\nUp for a game now? ${origin}`,
         roles: [],
         users,
       };

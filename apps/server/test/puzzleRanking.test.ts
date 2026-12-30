@@ -5,7 +5,7 @@ import { PUZZLES } from '@ligungi/content/puzzles';
 import { DAY_MS, type PuzzleAttemptResult, type PuzzleRankingView } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
-import { signup, solvePuzzle, useServer, type Client } from './helpers.ts';
+import { openPuzzle, signup, solvePuzzle, useServer, type Client } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
 
@@ -24,7 +24,10 @@ const setup = async () => {
     await signup(c, name);
     for (const [i, puzzle] of PUZZLES.slice(0, wins + losses).entries()) {
       if (i < wins) await solvePuzzle(c, clock, puzzle);
-      else await c.request('POST', `/api/puzzles/${puzzle.id}/attempt`, { win: false });
+      else {
+        await openPuzzle(c, puzzle);
+        await c.request('POST', `/api/puzzles/${puzzle.id}/attempt`, { win: false });
+      }
     }
     server.app.db.prepare('update puzzle_ratings set rating = ?, deviation = 80 where user_id = (select id from users where username = ?)').run(rating, name);
     return c;

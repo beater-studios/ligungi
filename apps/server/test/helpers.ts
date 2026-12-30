@@ -303,8 +303,8 @@ export const play = async (mover: Client, other: Client, view: GameView): Promis
 };
 
 /** Grants the moderator role, as the server command does. */
-export const makeModerator = (server: TestServer, name: string) =>
-  moderatorCommand(new Moderation(server.app.db, Date.now), new Users(server.app.db, Date.now), ['moderator', 'add', name]);
+export const makeModerator = (server: TestServer, name: string, verb: 'add' | 'remove' = 'add') =>
+  moderatorCommand(new Moderation(server.app.db, Date.now), new Users(server.app.db, Date.now), ['moderator', verb, name]);
 
 /** The solver's moves of a puzzle's stored line, without the opponent's replies. */
 export const solutionOf = (puzzle: Puzzle): string[] => puzzle.line.filter((_, index) => index % 2 === 0);

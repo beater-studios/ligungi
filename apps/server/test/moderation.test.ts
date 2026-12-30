@@ -251,4 +251,99 @@ describe('moderation', () => {
     const casualGame = await startGame(a, b);
     expect((await mod.request('POST', `/api/mod/games/${casualGame.id}/void`, { reason: 'Motor' })).data).toMatchObject({ code: 'gameNotVoidable' });
   });
+
+  it("keeps of a report only a game its player was in, and shows no one else's page leaves", async () => {
+    server = await startServer();
+    const [mod, a, b, c] = [client(), client(), client(), client()];
+    for (const [player, name] of [
+      [mod, 'Palm'],
+      [a, 'Ikalgo'],
+      [b, 'Welfin'],
+      [c, 'Bizeff'],
+    ] as const)
+      await signup(player, name);
+    makeModerator(server!, 'palm');
+    const { id } = await startGame(a, b, { ...casual, rated: true });
+    a.send({ t: 'blur', game: id });
+    a.send({ t: 'ping' });
+    await a.waitFor((m) => m.t === 'pong');
+    const report = (username: string) => b.request('POST', '/api/reports', { username, reason: 'cheating', details: '', gameId: id });
+    expect((await report('bizeff')).status).toBe(200);
+    expect((await report('ikalgo')).status).toBe(200);
+    const listed = async () =>
+      (await mod.request<ReportView[]>('GET', '/api/mod/reports')).data.map(({ target, gameId, blurs }) => [target.name, gameId, blurs?.target ?? null]);
+    expect(await listed()).toEqual([
+      ['Bizeff', null, null],
+      ['Ikalgo', id, 1],
+    ]);
+    // One stored with such a game before that was checked.
+    server.app.db.prepare('update reports set game_id = ?').run(id);
+    expect(await listed()).toEqual([
+      ['Bizeff', id, null],
+      ['Ikalgo', id, 1],
+    ]);
+  });
+
+  it('closes a report once: a second moderator is told, and nothing they wrote is kept', async () => {
+    server = await startServer();
+    const [first, second, a, b] = [client(), client(), client(), client()];
+    for (const [player, name] of [
+      [first, 'Netero'],
+      [second, 'Botobai'],
+      [a, 'Kite'],
+      [b, 'Genthru'],
+    ] as const)
+      await signup(player, name);
+    for (const name of ['netero', 'botobai']) makeModerator(server!, name);
+    await a.request('POST', '/api/reports', { username: 'genthru', reason: 'name', details: '' });
+    const [report] = (await first.request<ReportView[]>('GET', '/api/mod/reports')).data;
+    const close = (c: Client, resolution: string) => c.request('POST', `/api/mod/reports/${report!.id}/close`, { resolution });
+    const [one, two] = await Promise.all([close(first, 'Nome trocado'), close(second, 'Sem problema')]);
+    expect([one.status, two.status].sort()).toEqual([200, 409]);
+    expect([one, two].find(({ status }) => status === 409)!.data).toMatchObject({ code: 'reportClosed' });
+    expect(server.app.db.prepare("select count(*) as n from mod_log where action = 'closeReport'").get()).toEqual({ n: 1 });
+    expect(server.app.db.prepare("select count(*) as n from notices where kind = 'reportClosed'").get()).toEqual({ n: 1 });
+  });
+
+  it('leaves a case a moderator is part of to another one', async () => {
+    server = await startServer();
+    const [mod, other, a] = [client(), client(), client()];
+    for (const [player, name] of [
+      [mod, 'Netero'],
+      [other, 'Botobai'],
+      [a, 'Kite'],
+    ] as const)
+      await signup(player, name);
+    for (const name of ['netero', 'botobai']) makeModerator(server!, name);
+    let { id, view } = await startGame(a, mod, { ...casual, rated: true });
+    view = await play(a, mod, view);
+    view = await play(mod, a, view);
+    mod.send({ t: 'resign', game: id });
+    await a.waitGame(id, (g) => g.status === 'ended');
+    await a.request('POST', '/api/reports', { username: 'netero', reason: 'behavior', details: 'Rude', gameId: id });
+    await mod.request('POST', '/api/reports', { username: 'kite', reason: 'behavior', details: '' });
+    const listed = async (c: Client) => (await c.request<ReportView[]>('GET', '/api/mod/reports')).data;
+    const [aboutMod, byMod] = await listed(other);
+    expect([aboutMod!.reporter?.name, byMod!.reporter?.name]).toEqual(['Kite', 'Netero']);
+
+    // The report about them is not there for them, and they decide neither.
+    expect((await listed(mod)).map((report) => report.id)).toEqual([byMod!.id]);
+    const close = (c: Client, report: ReportView) => c.request('POST', `/api/mod/reports/${report.id}/close`, { resolution: 'Visto' });
+    expect((await close(mod, aboutMod!)).data).toMatchObject({ code: 'ownCase' });
+    expect((await close(mod, byMod!)).data).toMatchObject({ code: 'ownCase' });
+    expect((await mod.request('POST', `/api/mod/games/${id}/void`, { reason: 'Motor' })).data).toMatchObject({ code: 'ownCase' });
+    expect((await close(other, byMod!)).status).toBe(200);
+
+    // With nobody else to decide, they can, but are not told who reported them, not even by the log.
+    makeModerator(server!, 'botobai', 'remove');
+    const alone = await listed(mod);
+    expect(alone).toMatchObject([{ id: aboutMod!.id, reporter: null, gameId: null, blurs: null, chat: null, details: 'Rude' }]);
+    expect((await close(mod, aboutMod!)).status).toBe(200);
+    expect(server.app.db.prepare("select target_name, game_id from mod_log where action = 'closeReport' order by id desc limit 1").get()).toEqual({
+      target_name: 'Netero',
+      game_id: null,
+    });
+    // Giving themselves back the points of a game is never theirs to decide.
+    expect((await mod.request('POST', `/api/mod/games/${id}/void`, { reason: 'Motor' })).data).toMatchObject({ code: 'ownCase' });
+  });
 });

@@ -43,6 +43,37 @@ describe('suggestEmail', () => {
     expect(suggestEmail('gon@gmail.com.br')).toBe('gon@gmail.com');
   });
 
+  it('leaves alone real domains near a common one: short names, and the same provider elsewhere', () => {
+    for (const domain of [
+      'oi.com.br',
+      'tim.com.br',
+      'cox.net',
+      'tuta.com',
+      'hey.com',
+      'nate.com',
+      'live.ca',
+      'live.nl',
+      'live.com.br',
+      'sina.cn',
+      'vip.com',
+      'msi.com',
+      'uel.com.br',
+      'gmx.ch',
+      'gmx.fr',
+      'mail.de',
+      'aon.com',
+      'bbq.com',
+      'ufo.com.br',
+      'mac.org',
+    ]) {
+      expect(suggestEmail(`gon@${domain}`), domain).toBeNull();
+    }
+    expect(suggestEmail('gon@protonmial.com')).toBe('gon@protonmail.com');
+    expect(suggestEmail('gon@htmal.com')).toBeNull();
+    expect(suggestEmail('gon@icoud.com')).toBe('gon@icloud.com');
+    expect(suggestEmail('gon@gmai.con')).toBe('gon@gmail.com');
+  });
+
   it('leaves alone common domains, other domains, other countries and what is not an address', () => {
     for (const domain of COMMON_EMAIL_DOMAINS) expect(suggestEmail(`gon@${domain}`), domain).toBeNull();
     for (const address of [

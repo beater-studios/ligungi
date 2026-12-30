@@ -46,6 +46,8 @@ export const usable = (path: string, translation: unknown, english: string): tra
     const allowed = SPECS[path] && 'names' in SPECS[path] ? SPECS[path].names : [];
     if (!argumentsOf(translation).every((name) => allowed.includes(name))) return false;
     if (!tagsOf(translation).every((tag) => tagsOf(english).includes(tag))) return false;
+    // Each line of a list is a message of its own: one that opens in a line and closes in the next is whole only here.
+    if (SPECS[path]?.kind === 'lines') translation.split('\n').forEach(checkMessage);
   } catch {
     return false;
   }
@@ -104,9 +106,15 @@ export const buildMessages = (lang: Lang, translation: Json | undefined): Messag
       const path = `${prefix}${key}`;
       const mine = own?.[key];
       if (typeof value === 'string') {
-        const translated = usable(path, mine, value);
         // The English text keeps the English plural rules.
-        out[key] = valueOf(SPECS[path], translated ? mine : value, translated ? locale : 'en');
+        const fallback = () => valueOf(SPECS[path], value, 'en');
+        try {
+          out[key] = usable(path, mine, value) ? valueOf(SPECS[path], mine, locale) : fallback();
+        } catch (error) {
+          // One message that cannot be read must not cost the page its whole language.
+          console.error(`${lang}: ${path}`, error);
+          out[key] = fallback();
+        }
       } else {
         out[key] = walk(value, isJson(mine) ? mine : undefined, `${path}.`);
       }
@@ -127,14 +135,28 @@ const loaded = new Map<Lang, Messages>([['en', ENGLISH]]);
 /** Bumped when a language finishes loading, so the screens showing it render again. */
 export const loads = createStore(0);
 
-/** Fetches a language's messages once; until then (or when it fails) the site shows English. */
-export const loadLanguage = async (lang: Lang): Promise<void> => {
+const loading = new Map<Lang, Promise<boolean>>();
+
+/**
+ * Fetches a language's messages once; until then the site shows English. Answers whether they are in: a language that
+ * failed to load is asked for again on the next call.
+ */
+export const loadLanguage = (lang: Lang): Promise<boolean> => {
   const file = FILES[`./locales/${lang}.json`];
-  if (loaded.has(lang) || !isLang(lang) || !file) return;
-  try {
-    loaded.set(lang, buildMessages(lang, await file()));
-    loads.set((n) => n + 1);
-  } catch {}
+  if (loaded.has(lang) || !isLang(lang) || !file) return Promise.resolve(true);
+  let promise = loading.get(lang);
+  if (!promise) {
+    promise = file()
+      .then((translation) => {
+        loaded.set(lang, buildMessages(lang, translation));
+        loads.set((n) => n + 1);
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => loading.delete(lang));
+    loading.set(lang, promise);
+  }
+  return promise;
 };
 
 /** For the prerender and the tests, which use every language. */

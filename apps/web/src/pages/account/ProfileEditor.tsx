@@ -65,9 +65,10 @@ export const ProfileEditor = ({
       })
       .catch((err: Error) => setMessage({ ok: false, text: err.message }));
   }, []);
+  const focusField = (id: string) => form.current?.querySelector<HTMLElement>(`#${id}`)?.focus();
   useEffect(() => {
     if (!focusNext.current) return;
-    form.current?.querySelector<HTMLElement>(`#${focusNext.current}`)?.focus();
+    focusField(focusNext.current);
     focusNext.current = null;
   });
 
@@ -108,9 +109,19 @@ export const ProfileEditor = ({
   };
   const putBack = () => dress(Object.fromEntries(tried.map((part) => [part, may(part, current[part]) ? current[part] : first[part]])));
 
+  const go = (next: EditorTab, field: string) => {
+    if (next === tab) return focusField(field);
+    focusNext.current = field;
+    setTab(next);
+  };
+
   const submit = async (event: Event) => {
     event.preventDefault();
-    if (tried.length > 0 || PROFILE_SITES.some((site) => invalidLink(about, site)) || bioLength(about) > PROFILE_BIO_MAX) return;
+    if (tried.length > 0) return;
+    // What cannot be saved may be in a tab not shown: the player is taken to it, where the field says why.
+    if (bioLength(about) > PROFILE_BIO_MAX) return go('about', 'acc-bio');
+    const wrong = PROFILE_SITES.find((site) => invalidLink(about, site));
+    if (wrong) return go('links', `acc-link-${wrong}`);
     setBusy(true);
     setMessage(null);
     try {
@@ -137,10 +148,6 @@ export const ProfileEditor = ({
     setTitle(saved.title);
     setAbout(aboutOf(details));
     setMessage(null);
-  };
-  const go = (next: EditorTab, field: string) => {
-    focusNext.current = field;
-    setTab(next);
   };
   const tabLabel = (one: EditorTab) => (
     <>

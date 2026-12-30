@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { StudyList, StudyListItem } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import type { StudyList } from '@ligungi/protocol';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { timeAgo, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 
@@ -13,18 +14,14 @@ const SHOWN = 6;
 /** A player's public studies, latest changed first, with a link to the list filtered by them. Nothing when there are none. */
 export const ProfileStudies = ({ name }: { name: string }) => {
   const t = useT();
-  const [list, setList] = useState<{ studies: readonly StudyListItem[]; more: boolean } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setList(null);
-    api
-      .get<StudyList>(`/api/studies?author=${encodeURIComponent(name)}`)
-      .then((result) => alive && setList(result))
-      .catch(() => alive && setList({ studies: [], more: false }));
-    return () => {
-      alive = false;
-    };
-  }, [name]);
+  const { data: list, error, reload } = useLoad(name, () => api.get<StudyList>(`/api/studies?author=${encodeURIComponent(name)}`));
+  if (error && !list)
+    return (
+      <section class="ligungi-card ligungi-profile-studies">
+        <h2>{t.profile.studiesTitle}</h2>
+        <LoadError error={error} onRetry={reload} />
+      </section>
+    );
   if (!list || list.studies.length === 0) return null;
   const all = `/study?author=${encodeURIComponent(name)}`;
   return (

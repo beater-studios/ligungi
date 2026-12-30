@@ -10,8 +10,10 @@ import type { Duplex } from 'node:stream';
 import { DISCORD_INVITE } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashPassword, needsRehash, verifyPassword } from '../src/auth.ts';
-import { DISCORD_PROXY, RateLimiter, clientIp } from '../src/http.ts';
+import { DISCORD_PROXY, HttpError, RateLimiter, clientIp } from '../src/http.ts';
+import { LOGIN_FAILURES, LoginGuard } from '../src/login-guard.ts';
 import { SOCKETS_PER_SESSION, SOCKET_MESSAGES } from '../src/limits.ts';
+import { limitKeyOf } from '../src/networks.ts';
 import { Client, casual, signup, startServer, type TestServer, register } from './helpers.ts';
 
 let server: TestServer | undefined;
@@ -136,17 +138,88 @@ describe('client IP', () => {
     expect((await login({ 'cf-connecting-ip': '192.0.2.2' }, 'nobody', 'x')).status).toBe(401);
   });
 
-  it('limits failed logins per username across IPs', async () => {
-    server = await startServer({ trustProxy: 'proxy' });
+  it('counts every address of an IPv6 /64 as one client', async () => {
+    server = await startServer({ trustProxy: 'cloudflare' });
+    for (let i = 0; i < 10; i++) expect((await login({ 'cf-connecting-ip': `2001:db8:1:2::${i}` }, 'nobody', 'x')).status).toBe(401);
+    expect((await login({ 'cf-connecting-ip': '2001:db8:1:2:ffff::1' }, 'nobody', 'x')).status).toBe(429);
+    expect((await login({ 'cf-connecting-ip': '2001:db8:1:3::1' }, 'nobody', 'x')).status).toBe(401);
+    expect(['192.0.2.1', '::ffff:192.0.2.1', DISCORD_PROXY].map(limitKeyOf)).toEqual(['v4:192.0.2.1', 'v4:192.0.2.1', DISCORD_PROXY]);
+  });
+
+  it('limits the searches of a client that sends no cookie by its address', async () => {
+    server = await startServer({ trustProxy: 'cloudflare', now: () => 1_000_000 });
+    const search = (ip: string) => fetch(`${server!.base}/api/games/search?movesMin=300`, { headers: { 'cf-connecting-ip': ip } }).then((res) => res.status);
+    for (let i = 0; i < 30; i++) expect(await search('192.0.2.1')).toBe(200);
+    expect(await search('192.0.2.1')).toBe(429);
+    expect(await search('192.0.2.2')).toBe(200);
+  });
+
+  it('limits the searches and the writes of an address however many sessions it opens', async () => {
+    let now = 1_000_000;
+    server = await startServer({ now: () => now });
+    const clients = Array.from({ length: 5 }, () => new Client(server!.base));
+    const statuses: number[] = [];
+    for (const one of clients) {
+      await one.request('GET', '/api/me');
+      for (let i = 0; i < 25; i++) statuses.push((await one.request('GET', '/api/games/search')).status);
+    }
+    expect(statuses.filter((status) => status === 200)).toHaveLength(120);
+    now += 61_000;
+    const writes: number[] = [];
+    for (let i = 0; i < 601; i++) writes.push((await clients[i % 5]!.request('POST', '/api/logout')).status);
+    expect(writes.findIndex((status) => status === 429)).toBe(600);
+  });
+
+  it('holds failed logins per username from each IP, without keeping the owner out, and from all of them together', async () => {
+    const clock = { now: Date.now() };
+    server = await startServer({ trustProxy: 'proxy', now: () => clock.now });
     const owner = new Client(server.base);
     expect((await register(owner, 'Target', { password: 'correct-horse', birthDate: '1990-01-01' })).status).toBe(200);
+    clock.now += 60_000;
+    const guess = (ip: string, password = 'wrong-guess', name = 'target') => login({ 'x-forwarded-for': ip }, name, password);
     for (let i = 0; i < 20; i++) {
-      expect((await login({ 'x-forwarded-for': `10.1.0.${i}` }, 'target', 'wrong-guess')).status).toBe(401);
+      if (i === 10) clock.now += 60_000;
+      expect((await guess('10.1.0.1')).status).toBe(401);
     }
-    expect((await login({ 'x-forwarded-for': '10.1.1.1' }, 'TARGET', 'wrong-guess')).status).toBe(429);
-    expect((await login({ 'x-forwarded-for': '10.1.1.2' }, 'target', 'correct-horse')).status).toBe(429);
-    expect((await login({ 'x-forwarded-for': '10.1.1.3' }, 'other', 'x')).status).toBe(401);
-    // 22 scrypt derivations, slow by design: the default 5 s is too tight on a busy machine.
+    clock.now += 60_000;
+    const held = await guess('10.1.0.1', 'correct-horse', 'TARGET');
+    expect([held.status, held.headers.get('retry-after')]).toEqual([429, String(13 * 60)]);
+    expect((await guess('10.1.0.2', 'correct-horse')).status).toBe(200);
+
+    // The account page counts with the form: an open session gives no more guesses.
+    const change = () => owner.request<{ code: string; retryAfter?: number }>('POST', '/api/account/password', { current: 'wrong', next: 'segredo456' });
+    owner.headers = { 'x-forwarded-for': '10.1.0.3' };
+    for (let i = 0; i < 20; i++) {
+      if (i === 10) clock.now += 60_000;
+      expect((await change()).data.code).toBe('wrongPassword');
+    }
+    clock.now += 60_000;
+    expect((await change()).data).toMatchObject({ code: 'tooManyAttempts', retryAfter: 13 * 60 });
+    // Slow by design: each guess is an scrypt derivation.
+  }, 60_000);
+
+  it('counts tries at an account from every address in one total, and gives back the right ones', () => {
+    let now = 0;
+    const guard = new LoginGuard(() => now);
+    for (let i = 0; i < LOGIN_FAILURES.total; i++) guard.attempt('Gon', `ip-${i}`);
+    expect(() => guard.attempt('gon', 'fresh')).toThrow(HttpError);
+    guard.attempt('Killua', 'fresh');
+    now += 15 * 60_000;
+    for (let i = 0; i < 500; i++) guard.attempt('gon', 'home')();
+    guard.attempt('gon', 'home');
+  });
+
+  it('counts failed logins sent together, never the right password, and nothing for a name no account can have', async () => {
+    server = await startServer({ trustProxy: 'cloudflare' });
+    await register(new Client(server.base), 'Kurapika', { password: 'segredo123', birthDate: '1990-01-01' });
+    const from = (i: number, name: string, password: string) => login({ 'cf-connecting-ip': `192.0.2.${i}` }, name, password);
+    const long = 'x'.repeat(60_000);
+    for (let i = 0; i < 21; i++) expect((await from(1 + i, long, 'x')).status).toBe(401);
+    for (let i = 0; i < 25; i++) expect((await from(50 + i, 'Kurapika', 'segredo123')).status).toBe(200);
+    // One address: its own 10 a minute first.
+    const together = await Promise.all(Array.from({ length: 12 }, () => from(100, 'kurapika', 'wrong')));
+    expect(together.filter((res) => res.status === 401)).toHaveLength(10);
+    expect(together.filter((res) => res.status === 429)).toHaveLength(2);
   }, 20_000);
 
   it('drops expired rate limit windows', () => {

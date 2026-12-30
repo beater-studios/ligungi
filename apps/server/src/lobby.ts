@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { opposite, type Color } from '@ligungi/engine';
+import { opposite } from '@ligungi/engine';
 import {
   CORRESPONDENCE_WAIT_DAYS,
   DAY_MS,
@@ -14,6 +14,7 @@ import {
   type UserRef,
 } from '@ligungi/protocol';
 import type { ChallengeStore } from './challenges.ts';
+import { pickColor } from './colors.ts';
 import type { Games, Player } from './games.ts';
 import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -26,15 +27,16 @@ export interface Seek {
   readonly settings: GameSettings;
   owner: Player;
   readonly createdAt: number;
-  /** When the owner of a live seek lost their last connection; it stays open `SEEK_GRACE_MS` for them to come back. */
+  /** When the owner of a live seek lost their last connection; it stays open `AWAY_GRACE_MS` for them to come back. */
   leftAt?: number;
 }
 
 /**
- * How long a live seek stays open after its owner's last connection closed: a reload, a phone that locks or puts the
- * tab in the background (to post the game on Discord, say) or a moment without internet does not close it.
+ * How long a live seek, or a live challenge sent from a profile, stays open after its owner's last connection closed: a
+ * reload, a phone that locks or puts the tab in the background (to post the game on Discord, say) or a moment without
+ * internet does not close it.
  */
-export const SEEK_GRACE_MS = 2 * 60_000;
+export const AWAY_GRACE_MS = 2 * 60_000;
 
 export interface Challenge {
   readonly id: string;
@@ -45,6 +47,8 @@ export interface Challenge {
   readonly createdAt: number;
   status: 'open' | 'accepted' | 'canceled' | 'declined';
   gameId: string | null;
+  /** When the owner of a live challenge sent from a profile lost their last connection, as for a seek. */
+  leftAt?: number;
 }
 
 export interface LobbyOptions {
@@ -69,6 +73,10 @@ const MAX_SEEKS_PER_PLAYER = 3;
 /** Challenges sent from profiles that may wait at once, per sender and per receiver: keeps spam bounded. */
 const MAX_DIRECTED_SENT = 3;
 const MAX_DIRECTED_RECEIVED = 10;
+/** Links to challenges one player may have waiting, live and correspondence apart. */
+const MAX_LINKS = 20;
+/** Answered, withdrawn or expired challenges kept per player, the newest, so an old link still says what became of it. */
+const MAX_CLOSED = 50;
 /** How long a challenge stays open. Expired ones are canceled, then forgotten after another period. */
 export const CHALLENGE_TTL = 2 * 60 * 60 * 1000;
 
@@ -109,6 +117,11 @@ export class Lobby {
     return settings.rated && player.userId !== null && (this.#options.ratedBlocked?.(player.userId) ?? false);
   }
 
+  /** What a player opened that cannot start a game now, so nobody is paired with it: they are kept out of new games, or of rated ones. */
+  #held(owner: Player, settings: GameSettings): boolean {
+    return this.#sidelined(owner) || this.#ratedBlocked(owner, settings);
+  }
+
   /** Two signed-in players where one blocked the other are never put in a game together. */
   #apart(a: Player, b: Player): boolean {
     return a.userId !== null && b.userId !== null && this.#users.social.isBlocked(a.userId, b.userId);
@@ -119,16 +132,16 @@ export class Lobby {
     if (seek.settings.daysPerMove) this.#options.seekStore?.delete(seek.id);
   }
 
-  /**
-   * Pairs with a compatible open seek, or opens a new one. `canWait` says whether the owner has a live connection:
-   * a waiting live seek is removed when its owner disconnects, so one created without a connection would never expire.
-   * A correspondence seek waits up to `CORRESPONDENCE_WAIT_DAYS`, online or not, as on lichess.
-   */
   /** A seek still waiting for an opponent. */
   seek(id: string): Seek | undefined {
     return this.#seeks.get(id);
   }
 
+  /**
+   * Pairs with a compatible open seek, or opens a new one. `canWait` says whether the owner has a live connection:
+   * a waiting live seek is removed when its owner disconnects, so one created without a connection would never expire.
+   * A correspondence seek waits up to `CORRESPONDENCE_WAIT_DAYS`, online or not, as on lichess.
+   */
   createSeek(owner: Player, settings: GameSettings, canWait: boolean): { seekId: string } | { gameId: string } | ErrorCode {
     const correspondence = Boolean(settings.daysPerMove);
     if (correspondence && !owner.userId) return 'correspondenceNeedsAccount';
@@ -136,7 +149,8 @@ export class Lobby {
     if (this.#ratedBlocked(owner, settings)) return 'ratedBlocked';
     this.sweep();
     const match = [...this.#seeks.values()].find(
-      (seek) => !samePerson(seek.owner, owner) && !this.#apart(seek.owner, owner) && !this.#sidelined(seek.owner) && compatible(seek.settings, settings),
+      (seek) =>
+        !samePerson(seek.owner, owner) && compatible(seek.settings, settings) && !this.#apart(seek.owner, owner) && !this.#held(seek.owner, seek.settings),
     );
     if (match) {
       this.#dropSeek(match);
@@ -162,7 +176,7 @@ export class Lobby {
 
   acceptSeek(id: string, player: Player): { gameId: string } | ErrorCode {
     const seek = this.#seeks.get(id);
-    if (!seek || this.#sidelined(seek.owner)) return 'seekUnavailable';
+    if (!seek || this.#held(seek.owner, seek.settings)) return 'seekUnavailable';
     if (samePerson(seek.owner, player)) return 'ownSeek';
     if (this.#apart(seek.owner, player)) return 'blockedPlayer';
     if (seek.settings.daysPerMove && !player.userId) return 'correspondenceNeedsAccount';
@@ -243,30 +257,45 @@ export class Lobby {
   }
 
   /**
-   * The owner of live seeks lost their last connection: the seeks go, as on lichess, unless they come back within
-   * `SEEK_GRACE_MS` (see `sweep`). Correspondence seeks wait for an answer.
+   * A player lost their last connection: what they opened that needs them there to start the game goes, as on lichess,
+   * unless they come back within `AWAY_GRACE_MS` (see `sweep`): their live seeks and the live challenges they sent from
+   * a profile. Links stay, as they are meant to be shared and opened later, and correspondence ones wait for an answer.
    */
   ownerLeft(sessionId: string): void {
     const now = this.#options.now();
-    for (const seek of this.#seeks.values()) if (seek.owner.sessionId === sessionId && !seek.settings.daysPerMove) seek.leftAt ??= now;
+    for (const item of this.#needingOwner(sessionId)) item.leftAt ??= now;
   }
 
-  /** The owner is connected again: their seeks stay. */
+  /** The player is connected again: what they opened stays. */
   ownerBack(sessionId: string): void {
-    for (const seek of this.#seeks.values()) if (seek.owner.sessionId === sessionId) delete seek.leftAt;
+    for (const item of this.#needingOwner(sessionId)) delete item.leftAt;
+  }
+
+  #needingOwner(sessionId: string): Array<Seek | Challenge> {
+    const sent = [...this.#challenges.values()].filter((challenge) => challenge.status === 'open' && challenge.destination);
+    return [...this.#seeks.values(), ...sent].filter((item) => item.owner.sessionId === sessionId && !item.settings.daysPerMove);
   }
 
   seekViews(viewer: Player): SeekView[] {
-    return [...this.#seeks.values()]
-      .filter((seek) => !this.#apart(seek.owner, viewer) && (samePerson(seek.owner, viewer) || !this.#sidelined(seek.owner)))
+    return this.seekLister()(viewer);
+  }
+
+  /** The open seeks for many viewers: each seek is read once, whoever sees it. */
+  seekLister(): (viewer: Player) => SeekView[] {
+    const seeks = [...this.#seeks.values()]
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((seek) => ({
-        id: seek.id,
-        settings: seek.settings,
-        player: this.#opponent(seek.owner, seek.settings),
-        mine: samePerson(seek.owner, viewer),
-        createdAt: seek.createdAt,
+        owner: seek.owner,
+        held: this.#held(seek.owner, seek.settings),
+        view: { id: seek.id, settings: seek.settings, player: this.#opponent(seek.owner, seek.settings), createdAt: seek.createdAt },
       }));
+    return (viewer) => {
+      const apart = viewer.userId && seeks.length ? this.#users.social.apartFrom(viewer.userId) : null;
+      return seeks.flatMap(({ owner, held, view }): SeekView[] => {
+        const mine = samePerson(owner, viewer);
+        return (!mine && held) || (owner.userId && apart?.has(owner.userId)) ? [] : [{ ...view, mine }];
+      });
+    };
   }
 
   createChallenge(owner: Player, settings: GameSettings, destination: UserRef | null = null): Challenge | ErrorCode {
@@ -279,6 +308,10 @@ export class Lobby {
       if (open.filter((c) => samePerson(c.owner, owner)).length >= MAX_DIRECTED_SENT) return 'tooManyChallenges';
       if (open.filter((c) => c.destination!.id === destination.id).length >= MAX_DIRECTED_RECEIVED) return 'tooManyChallenges';
     }
+    const mine = [...this.#challenges.values()].filter((c) => samePerson(c.owner, owner));
+    const links = mine.filter((c) => c.status === 'open' && !c.destination && Boolean(c.settings.daysPerMove) === Boolean(settings.daysPerMove));
+    if (!destination && links.length >= MAX_LINKS) return 'tooManyChallenges';
+    for (const closed of mine.filter((c) => c.status !== 'open').slice(0, -MAX_CLOSED)) this.#forget(closed);
     const challenge: Challenge = {
       id: randomId(8),
       settings,
@@ -293,6 +326,11 @@ export class Lobby {
     return challenge;
   }
 
+  #forget(challenge: Challenge): void {
+    this.#challenges.delete(challenge.id);
+    if (challenge.settings.daysPerMove) this.#options.challengeStore?.delete(challenge.id);
+  }
+
   challenge(id: string): Challenge | undefined {
     this.sweep();
     return this.#challenges.get(id);
@@ -301,17 +339,19 @@ export class Lobby {
   acceptChallenge(id: string, player: Player): { gameId: string } | ErrorCode {
     this.sweep();
     const challenge = this.#challenges.get(id);
-    if (!challenge || challenge.status !== 'open' || this.#sidelined(challenge.owner)) return 'challengeUnavailable';
+    if (!challenge || challenge.status !== 'open' || this.#held(challenge.owner, challenge.settings)) return 'challengeUnavailable';
     if (samePerson(challenge.owner, player)) return 'ownChallenge';
     if (challenge.destination && challenge.destination.id !== player.userId) return 'notYourChallenge';
     if (this.#apart(challenge.owner, player)) return 'blockedPlayer';
     if (challenge.settings.daysPerMove && !player.userId) return 'correspondenceNeedsAccount';
     if (challenge.settings.rated && !player.userId) return 'loginForRated';
     if (this.#ratedBlocked(player, challenge.settings)) return 'ratedBlocked';
-    const room = this.#start(challenge.settings, challenge.owner, player);
+    // No longer open before the game starts, which cancels the other challenges its players sent.
     challenge.status = 'accepted';
+    const room = this.#start(challenge.settings, challenge.owner, player);
     challenge.gameId = room.id;
     this.#changed(challenge);
+    this.#options.onSeeksChange();
     return { gameId: room.id };
   }
 
@@ -337,21 +377,6 @@ export class Lobby {
   incomingFor(userId: string): Challenge[] {
     this.sweep();
     return [...this.#challenges.values()].filter((challenge) => challenge.status === 'open' && challenge.destination?.id === userId);
-  }
-
-  /**
-   * A challenge sent from a profile needs its sender around to start the game, so it is withdrawn when the sender
-   * leaves (like seeks). Links stay: they are meant to be shared and opened later.
-   */
-  cancelDirectedOf(sessionId: string): void {
-    for (const challenge of this.#challenges.values()) {
-      // A correspondence game does not need its sender online to start: the challenge waits for an answer.
-      if (challenge.settings.daysPerMove) continue;
-      if (challenge.status === 'open' && challenge.destination && challenge.owner.sessionId === sessionId) {
-        challenge.status = 'canceled';
-        this.#changed(challenge);
-      }
-    }
   }
 
   challengeView(challenge: Challenge, viewer: Player): ChallengeView {
@@ -383,8 +408,7 @@ export class Lobby {
   }
 
   #start(settings: GameSettings, owner: Player, acceptor: Player): GameRoom {
-    const pickColor = (choice: GameSettings['color']): Color => (choice === 'random' ? (this.#options.random() < 0.5 ? 'white' : 'black') : choice);
-    const ownerColor = pickColor(settings.color);
+    const ownerColor = pickColor(settings.color, this.#options.random);
     const room = this.#games.create({
       mode: settings.mode,
       rated: settings.rated,
@@ -397,45 +421,62 @@ export class Lobby {
       fullDraft: settings.fullDraft,
       afterDraft: settings.afterDraft,
       partialBetrayal: settings.partialBetrayal,
-      firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
+      firstPlayer: settings.randomFirst ? pickColor('random', this.#options.random) : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
-    // Players stop seeking live games once one starts, so they are never paired into two at once. A correspondence
-    // game keeps no one busy, so it leaves seeks alone, and correspondence seeks always wait for an answer.
-    if (!settings.daysPerMove) {
-      for (const [id, seek] of this.#seeks) {
-        if (!seek.settings.daysPerMove && (samePerson(seek.owner, owner) || samePerson(seek.owner, acceptor))) this.#seeks.delete(id);
-      }
-    }
+    if (!settings.daysPerMove) this.#stopSeeking([owner, acceptor]);
     this.#options.onGameStart(room);
     return room;
   }
 
   /**
-   * Cancels open challenges past their TTL (telling whoever watches them, like a cancel by the owner) and forgets
-   * challenges a TTL after that, so an old link still says it was canceled for a while. Also removes correspondence
-   * seeks nobody accepted in time, and live seeks whose owner did not come back. Runs before every read and on a timer,
-   * so whether a challenge or seek is still open never depends on unrelated activity.
+   * A live game of these players started outside the lobby (a tournament, a scheduled game, a rematch): what they had
+   * open for another live one goes.
+   */
+  playing(players: readonly Player[]): void {
+    if (this.#stopSeeking(players)) this.#options.onSeeksChange();
+  }
+
+  /**
+   * Players stop looking for live games once one starts, so they are never put into two at once: their live seeks go,
+   * and the live challenges they sent from a profile are canceled (links stay: they are meant to be opened later). A
+   * correspondence game keeps no one busy, so correspondence seeks and challenges always wait for an answer. Returns
+   * whether a seek went.
+   */
+  #stopSeeking(players: readonly Player[]): boolean {
+    const theirs = (owner: Player) => players.some((player) => samePerson(owner, player));
+    const seeks = [...this.#seeks.values()].filter((seek) => !seek.settings.daysPerMove && theirs(seek.owner));
+    for (const seek of seeks) this.#dropSeek(seek);
+    const sent = [...this.#challenges.values()].filter((c) => c.status === 'open' && c.destination && !c.settings.daysPerMove && theirs(c.owner));
+    for (const challenge of sent) {
+      challenge.status = 'canceled';
+      this.#changed(challenge);
+    }
+    return seeks.length > 0;
+  }
+
+  /**
+   * Cancels open challenges past their TTL, or whose sender did not come back (telling whoever watches them, like a
+   * cancel by the owner), and forgets challenges a TTL after that, so an old link still says it was canceled for a while.
+   * Also removes correspondence seeks nobody accepted in time, and live seeks whose owner did not come back. Runs before
+   * every read and on a timer, so whether a challenge or seek is still open never depends on unrelated activity.
    */
   sweep(): void {
     const now = this.#options.now();
+    const gone = ({ leftAt }: { readonly leftAt?: number }) => leftAt !== undefined && now - leftAt >= AWAY_GRACE_MS;
     const expired: Challenge[] = [];
-    for (const [id, challenge] of this.#challenges) {
+    for (const challenge of this.#challenges.values()) {
       const age = now - challenge.createdAt;
       const ttl = challengeTtl(challenge.settings);
-      if (age >= 2 * ttl) {
-        this.#challenges.delete(id);
-        if (challenge.settings.daysPerMove) this.#options.challengeStore?.delete(id);
-      } else if (age >= ttl && challenge.status === 'open') {
+      if (age >= 2 * ttl) this.#forget(challenge);
+      else if (challenge.status === 'open' && (age >= ttl || gone(challenge))) {
         challenge.status = 'canceled';
         expired.push(challenge);
       }
     }
     // Notified after the loop: listeners read the lobby again (the receiver's list), which sweeps once more.
     for (const challenge of expired) this.#changed(challenge);
-    const stale = [...this.#seeks.values()].filter((seek) =>
-      seek.settings.daysPerMove ? now - seek.createdAt >= CORRESPONDENCE_WAIT : seek.leftAt !== undefined && now - seek.leftAt >= SEEK_GRACE_MS,
-    );
+    const stale = [...this.#seeks.values()].filter((seek) => (seek.settings.daysPerMove ? now - seek.createdAt >= CORRESPONDENCE_WAIT : gone(seek)));
     for (const seek of stale) this.#dropSeek(seek);
     if (stale.length > 0) this.#options.onSeeksChange();
   }

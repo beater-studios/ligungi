@@ -124,4 +124,22 @@ describe('draft styles', () => {
     expect(reacting.threats).toBeGreaterThan(plain.threats);
     // Weighing what each placement leaves open takes a quiescence search per placement: slower than the other styles.
   }, 60_000);
+
+  it('ends the draft with a placement, in its own range of pieces, where done comes with the last one', () => {
+    for (const freeDraft of [false, true]) {
+      for (const name of ['classic', 'reserve', 'react'] as const) {
+        const style = DRAFT_STYLES[name];
+        for (const seed of [1, 2, 3]) {
+          const random = seeded(seed);
+          const game = new Game(initialPosition('advanced', 'white', { doneWithLast: true, freeDraft }));
+          while (game.position.phase === 'draft') game.play(chooseMove(game.position, 5, { random, draft: style }));
+          for (const color of ['white', 'black'] as const) {
+            const placed = game.position.board.flat().filter((piece) => piece.color === color).length;
+            // One less for the first player when the second one's done cuts it short.
+            expect(placed, `${name} ${color}, seed ${seed}`).toBeGreaterThanOrEqual(style.placed[0] - (freeDraft ? 0 : 1));
+          }
+        }
+      }
+    }
+  }, 60_000);
 });

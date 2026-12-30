@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ErrorCode } from './errors.ts';
+import { cleanLines } from './text.ts';
 
 /** ISO 3166-1 alpha-2 codes, lowercase, each with a flag in the site. Names come from the browser in the page's language. */
 export const COUNTRIES = [
@@ -314,13 +315,8 @@ export const profileLinkName = (site: ProfileSite, typed: string): string | null
   return pattern.test(name) ? name : null;
 };
 
-/** The bio as stored: line breaks kept (at most one blank line in a row), other control characters removed, trimmed. */
-export const normalizeBio = (bio: string): string =>
-  bio
-    .replace(/\r\n?/g, '\n')
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+/** The bio as stored: line breaks kept (at most one blank line in a row), no control or hidden characters, trimmed. */
+const normalizeBio = (bio: string): string => cleanLines(bio).replace(/\n{3,}/g, '\n\n');
 
 const COUNTRY_SET: ReadonlySet<string> = new Set(COUNTRIES);
 

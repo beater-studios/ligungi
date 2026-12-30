@@ -12,6 +12,7 @@ import {
   topOf,
   type Move,
   type Position,
+  type Tower,
 } from '@ligungi/engine';
 import { DEFAULT_WEIGHTS, VALUE, evaluateForSideToMove, type EvalWeights } from './eval.ts';
 
@@ -70,10 +71,17 @@ const isBetrayal = (move: Move): boolean => betrayed(move) > 0;
 const capturesMarshal = (position: Position, move: Move): boolean =>
   move.kind === 'move' && move.action === 'capture' && topOf(position.board[move.to]!)?.role === 'marshal';
 
-/** Material a tactical move wins at once: the captured top piece, and the betrayed ones counted roughly. */
+/** What a capture of `tower` takes: every piece of the other side there, not only the top one. */
+const captured = (tower: Tower, by: Position['turn'], values: EvalWeights['value']): number => {
+  let value = 0;
+  for (const piece of tower) if (piece.color !== by) value += values[piece.role];
+  return value;
+};
+
+/** Material a tactical move wins at once: the captured pieces, and the betrayed ones counted roughly. */
 const gain = (position: Position, move: Move, values: EvalWeights['value']): number => {
   let value = 0;
-  if (move.kind === 'move' && move.action === 'capture') value += values[topOf(position.board[move.to]!)!.role];
+  if (move.kind === 'move' && move.action === 'capture') value += captured(position.board[move.to]!, position.turn, values);
   if (isBetrayal(move) && move.kind !== 'done') {
     const tower = position.board[move.to]!;
     for (const level of move.betray!) value += 2 * values[tower[level]!.role];
@@ -85,7 +93,7 @@ const gain = (position: Position, move: Move, values: EvalWeights['value']): num
 const tacticalScore = (position: Position, move: Move): number => {
   let score = 0;
   if (isCapture(move) && move.kind === 'move') {
-    score += 10 * VALUE[topOf(position.board[move.to]!)!.role] - VALUE[topOf(position.board[move.from]!)!.role] + 100_000;
+    score += 10 * captured(position.board[move.to]!, position.turn, VALUE) - VALUE[topOf(position.board[move.from]!)!.role] + 100_000;
   }
   if (isBetrayal(move)) score += 50_000 + 200 * betrayed(move);
   return score;
@@ -130,7 +138,9 @@ export class Searcher {
     // would not do: alpha-beta returns bounds, not exact scores, for moves that are not the best.
     let ordered = this.#order(position, shuffle(rootMoves, this.#random), 0, Infinity);
     let best: SearchResult = { move: ordered[0]!, score: 0, depth: 0, nodes: 0 };
-    for (let depth = 1; depth <= this.#limits.maxDepth; depth++) {
+    // A forced move needs no thinking: one pass gives it a score.
+    const maxDepth = rootMoves.length === 1 ? Math.min(1, this.#limits.maxDepth) : this.#limits.maxDepth;
+    for (let depth = 1; depth <= maxDepth; depth++) {
       const scores = new Map<Move, number>();
       let alpha = -Infinity;
       let bestMove: Move | null = null;
@@ -200,7 +210,8 @@ export class Searcher {
       if (score > best) best = score;
       if (score > alpha) alpha = score;
       if (alpha >= beta) {
-        if (!isCapture(move)) this.#addKiller(ply, move);
+        // Only the quiet board moves, the ones `#order` looks for among the killers.
+        if (move.kind === 'move' && !isCapture(move) && !isBetrayal(move)) this.#addKiller(ply, move);
         break;
       }
     }

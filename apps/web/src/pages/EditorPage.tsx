@@ -278,7 +278,7 @@ export const EditorPage = () => {
               <div key={color} class="ligungi-editor__hand">
                 <span class="ligungi-editor__hand-title">{t.colors[color]}</span>
                 <ul>
-                  {ROLES.filter((role) => role !== 'marshal' && limits[role] > 0).map((role) => {
+                  {ROLES.filter((role) => role !== 'marshal' && (limits[role] > 0 || position.hands[color][role] > 0)).map((role) => {
                     const count = position.hands[color][role];
                     const full = onBoard(color, role) + count >= limits[role];
                     const name = pieceName(role, names);

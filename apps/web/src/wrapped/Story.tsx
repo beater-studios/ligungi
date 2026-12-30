@@ -3,6 +3,7 @@
 
 import { WRAPPED } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useScrollLock } from '../core/scrollLock.ts';
 import { useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
 import { captureSlide, shareFiles, SLIDE } from './capture.ts';
@@ -14,16 +15,51 @@ const SLIDE_MS = 9000;
 /** A press longer than this pauses instead of moving on. */
 const HOLD_MS = 300;
 
+/** A phone lying down: the controls go beside the slide instead of under it. The same as in `_wrapped.scss`. */
+const LYING = '(max-height: 520px) and (min-aspect-ratio: 1/1)';
+
 /** The scale that fits a slide in the window, with room for the controls. */
 const useFit = (): number => {
-  const measure = () => Math.min((window.innerWidth - 24) / SLIDE.width, (window.innerHeight - 190) / SLIDE.height, 1.35);
+  const measure = () => {
+    const controls = window.matchMedia?.(LYING).matches ? 36 : 190;
+    return Math.min((window.innerWidth - 24) / SLIDE.width, (window.innerHeight - controls) / SLIDE.height, 1.35);
+  };
   const [scale, setScale] = useState(measure);
   useEffect(() => {
     const onResize = () => setScale(measure());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  return Math.max(0.5, scale);
+  return Math.max(0.4, scale);
+};
+
+/** Gives the page a moment between two pictures, which keep it busy, so the story goes on moving. */
+const breathe = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 500 });
+    else setTimeout(resolve, 50);
+  });
+
+/** Not `disabled` while the picture is made: a focused button would drop the focus, and the keys of the story with it. */
+const ShareButton = (props: {
+  readonly icon?: string;
+  readonly empty?: boolean;
+  readonly preparing: boolean;
+  readonly onClick: () => void;
+  readonly children: string;
+}) => {
+  const { sharing } = useT().wrapped;
+  return (
+    <button
+      type="button"
+      class={`button${props.empty ? ' button-empty' : ''}${props.preparing ? ' disabled' : ''}`}
+      data-icon={props.icon}
+      aria-disabled={props.preparing}
+      onClick={() => !props.preparing && props.onClick()}
+    >
+      {props.preparing ? sharing : props.children}
+    </button>
+  );
 };
 
 /**
@@ -37,26 +73,27 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  /** The picture of each screen made so far, `null` for one that failed. */
+  const [made, setMade] = useState<ReadonlyMap<number, Blob | null>>(new Map());
   const scale = useFit();
   const refs = useRef<Array<HTMLElement | null>>([]);
   const pictures = useRef(new Map<number, Promise<Blob | null>>());
-  const pressed = useRef(0);
+  /** One picture at a time: each keeps the page busy. */
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  /** The press under way: since when, and whether the story was paused before it. */
+  const pressed = useRef<{ readonly at: number; readonly paused: boolean } | null>(null);
   const root = useRef<HTMLElement>(null);
   const last = slides.length - 1;
 
   const go = (to: number) => {
-    setFailed(false);
+    setNotice(null);
     setIndex(Math.max(0, Math.min(last, to)));
   };
   useEffect(() => {
     root.current?.focus();
-    const overflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.documentElement.style.overflow = overflow;
-    };
   }, []);
+  useScrollLock();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -75,21 +112,25 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
     let found = pictures.current.get(i);
     const slide = refs.current[i];
     if (!found && slide) {
-      found = captureSlide(slide).catch(() => null);
+      found = line.current.then(() => captureSlide(slide)).catch(() => null);
+      line.current = found.then(breathe);
       pictures.current.set(i, found);
+      void found.then((blob) => {
+        // One that failed (a phone out of memory) is tried again the next time it is asked for.
+        if (!blob) pictures.current.delete(i);
+        setMade((before) => new Map(before).set(i, blob));
+      });
     }
     return found ?? Promise.resolve(null);
   };
   // The picture of a screen is made while it is read, so sharing it is at once: phones only open the share sheet right
-  // after the tap.
-  // On the last screen the ones skipped too fast are made too, one at a time, for "share all".
+  // after the tap, and the button waits for it. The ones skipped too fast are made next, for "share all".
   // It waits for the numbers to count up.
   useEffect(() => {
     let stop = false;
     const timer = setTimeout(async () => {
       if (shareable(index)) await picture(index);
-      if (index !== last) return;
-      for (let i = 0; i < last && !stop; i++) if (shareable(i)) await picture(i);
+      for (let i = 0; i < index && !stop; i++) if (shareable(i)) await picture(i);
     }, COUNT_MS + 500);
     return () => {
       stop = true;
@@ -98,15 +139,14 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
   }, [index]);
 
   const shareable = (i: number) => slides[i]?.share !== false;
-  const shareableCount = slides.filter((_, i) => shareable(i)).length;
+  const all = slides.flatMap((_, i) => (shareable(i) ? [i] : []));
 
-  const share = async (all: boolean) => {
+  const share = async (wanted: readonly number[]) => {
     // The screen stays put under the share sheet.
     setPaused(true);
     setBusy(true);
-    setFailed(false);
+    setNotice(null);
     try {
-      const wanted = all ? slides.flatMap((_, i) => (shareable(i) ? [i] : [])) : [index];
       const blobs = await Promise.all(wanted.map(picture));
       const files = blobs.flatMap((blob, i) =>
         blob
@@ -117,38 +157,44 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
             ]
           : [],
       );
-      if (files.length === 0) setFailed(true);
-      else await shareFiles(files, `${w.shareText(WRAPPED.year)} · ligungi.org/wrapped`);
+      const shared = files.length === 0 ? 'failed' : await shareFiles(files, `${w.shareText(WRAPPED.year)} · ligungi.org/wrapped`);
+      if (shared === 'failed') setNotice(w.shareFailed);
+      else if (shared === 'late') setNotice(w.shareAgain);
+      else if (files.length < wanted.length) setNotice(w.shareMissing(wanted.length - files.length));
     } finally {
       setBusy(false);
     }
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    if ((event.target as Element).closest('a, button')) return;
-    pressed.current = Date.now();
+    if (event.button !== 0 || (event.target as Element).closest('a, button')) return;
+    pressed.current = { at: Date.now(), paused };
+    // A mouse let go outside the stage still ends the press here.
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     setPaused(true);
   };
-  const onPointerCancel = () => {
-    pressed.current = 0;
-    setPaused(false);
+  /** Ends the press, leaving the story paused only if it was before it. */
+  const release = () => {
+    const press = pressed.current;
+    pressed.current = null;
+    if (press) setPaused(press.paused);
+    return press;
   };
   const onPointerUp = (event: PointerEvent) => {
-    if (!pressed.current) return;
-    const held = Date.now() - pressed.current;
-    pressed.current = 0;
-    setPaused(false);
-    if (held >= HOLD_MS) return;
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const press = release();
+    const stage = event.currentTarget as HTMLElement;
+    const box = stage.getBoundingClientRect();
+    if (!press || Date.now() - press.at >= HOLD_MS || event.clientY < box.top || event.clientY > box.bottom) return;
     go(event.clientX - box.left < box.width / 3 ? index - 1 : index + 1);
   };
 
+  const preparing = (wanted: readonly number[]): boolean => busy || !wanted.every((i) => made.has(i));
   return (
     <section
-      class={`ligungi-wrapped is-${slides[index]!.tone.split(' ')[0]}`}
+      class={`ligungi-wrapped is-${slides[index]!.tone.split(' ')[0]}${paused ? ' is-paused' : ''}`}
       ref={root}
       tabIndex={-1}
-      aria-roledescription="carousel"
+      aria-roledescription={w.carousel}
       aria-label={w.label}
       style={{ '--scale': String(scale) }}
     >
@@ -167,13 +213,13 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
                 key={index}
                 class={paused ? 'is-paused' : undefined}
                 style={{ '--wrapped-slide-ms': `${SLIDE_MS}ms` }}
-                onAnimationEnd={() => (index < last ? go(index + 1) : setPaused(true))}
+                onAnimationEnd={() => index < last && go(index + 1)}
               />
             )}
           </i>
         ))}
       </div>
-      <div class="ligungi-wrapped__stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
+      <div class="ligungi-wrapped__stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={release}>
         <div class="ligungi-wrapped__track" aria-live={paused ? 'polite' : 'off'}>
           {slides.map((slide, i) => {
             const offset = i - index;
@@ -186,7 +232,7 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
                 class={`ligungi-wrapped__slide is-${slide.tone.split(' ').join(' is-')}${offset === 0 ? ' is-current' : Math.abs(offset) === 1 ? ' is-side' : ''}`}
                 style={{ '--offset': String(offset) }}
                 role="group"
-                aria-roledescription="slide"
+                aria-roledescription={w.screen}
                 aria-label={w.slideOf(i + 1, slides.length)}
                 aria-hidden={offset === 0 ? undefined : 'true'}
                 inert={offset !== 0}
@@ -222,19 +268,19 @@ export const Story = ({ slides, onClose }: { slides: readonly Slide[]; onClose: 
           {paused ? w.resume : w.pause}
         </button>
         {shareable(index) && (
-          <button type="button" class="button" data-icon={icons.Download} disabled={busy} onClick={() => void share(false)}>
-            {busy ? w.sharing : w.share}
-          </button>
+          <ShareButton icon={icons.Download} preparing={preparing([index])} onClick={() => void share([index])}>
+            {w.shareThis}
+          </ShareButton>
         )}
-        {index === last && shareableCount > 1 && (
-          <button type="button" class="button button-empty" disabled={busy} onClick={() => void share(true)}>
+        {index === last && all.length > 1 && (
+          <ShareButton empty preparing={preparing(all)} onClick={() => void share(all)}>
             {w.shareAll}
-          </button>
+          </ShareButton>
         )}
       </footer>
-      {failed && (
+      {notice && (
         <p class="ligungi-wrapped__failed" role="alert">
-          {w.shareFailed}
+          {notice}
         </p>
       )}
       <p class="ligungi-wrapped__hint">{w.hint}</p>

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen } from '@ligungi/engine';
+import { applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove, toFen } from '@ligungi/engine';
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import type { RacePlayerView, RaceView } from '@ligungi/protocol';
@@ -26,6 +26,12 @@ const MATES = PUZZLES.filter((puzzle) => {
   return info.kind === 'mate' && info.moves === 1;
 }).slice(0, 3);
 
+/** A mate in 2: its line holds the opponent's reply. */
+const LONG = PUZZLES.find((puzzle) => {
+  const info = puzzleInfo(puzzle);
+  return info.kind === 'mate' && info.moves === 2;
+})!;
+
 /** A legal move of `puzzle` that is no mate: it does not even attack the Marshal. */
 const quietMove = (puzzle: (typeof PUZZLES)[number]) => {
   const start = parseFen(puzzle.fen);
@@ -48,7 +54,7 @@ const race = (overrides: Partial<RaceView> = {}): RaceView => ({
   puzzles: null,
   players: [player('alice', 0, true)],
   ghosts: [],
-  you: { index: 0, score: 0, combo: 0, skipUsed: false },
+  you: { index: 0, moves: [], score: 0, combo: 0, skipUsed: false },
   ...overrides,
 });
 
@@ -119,9 +125,82 @@ describe('Puzzle Racer', () => {
     expect(server.sent('raceMove').at(-1)).toEqual({ t: 'raceMove', race: 'race0001', puzzle: 1, move: MATES[1]!.line[0] });
   });
 
+  it('skips once, however fast the button is pressed again', async () => {
+    server.get('/api/racer/:id', racing());
+    await openSite('/racer/race0001', { account: ALICE });
+    await settle(10);
+    await click(findAll('.follow-up button').at(-1));
+    await click(findAll('.follow-up button').at(-1));
+    expect(server.sent('raceSkip')).toEqual([{ t: 'raceSkip', race: 'race0001', puzzle: 0 }]);
+    await playOnBoard(MATES[1]!.line[0]!);
+    expect(server.sent('raceMove').at(-1)).toMatchObject({ puzzle: 1 });
+  });
+
+  it('takes no move while the connection is down, and goes on once it is back', async () => {
+    server.get('/api/racer/:id', racing());
+    await openSite('/racer/race0001', { account: ALICE });
+    await settle(10);
+    expect(board.movable).not.toBeNull();
+    server.socket.close();
+    await settle();
+    expect(board.movable).toBeNull();
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(board.movable).not.toBeNull();
+    }, 3_000);
+    await playOnBoard(MATES[0]!.line[0]!);
+    expect(server.sent('raceMove')).toEqual([{ t: 'raceMove', race: 'race0001', puzzle: 0, move: MATES[0]!.line[0] }]);
+  });
+
+  it('goes back to the puzzle the server is on when a move was lost with the connection', async () => {
+    server.get('/api/racer/:id', racing());
+    await openSite('/racer/race0001', { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATES[0]!.line[0]!);
+    const lost = server.socket;
+    lost.close();
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(server.socket).not.toBe(lost);
+      expect(server.socket.readyState).toBe(1);
+    }, 3_000);
+    server.push({ t: 'race', race: racing() });
+    await settle();
+    await playOnBoard(MATES[0]!.line[0]!);
+    expect(server.sent('raceMove').at(-1)).toMatchObject({ puzzle: 0 });
+  });
+
+  it('goes back too when the server stays behind on the same connection, however fast the player goes on', async () => {
+    server.get('/api/racer/:id', racing());
+    await openSite('/racer/race0001', { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATES[0]!.line[0]!);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await settle();
+    await playOnBoard(MATES[1]!.line[0]!);
+    expect(server.sent('raceMove').at(-1)).toMatchObject({ puzzle: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 2_800));
+    await settle();
+    await playOnBoard(MATES[0]!.line[0]!);
+    expect(server.sent('raceMove').at(-1)).toMatchObject({ puzzle: 0 });
+  });
+
+  it('resumes a puzzle in the middle after a reload', async () => {
+    server.get('/api/racer/:id', racing({ puzzles: [LONG.id, MATES[0]!.id], you: { index: 0, moves: [LONG.line[0]!], score: 1, combo: 1, skipUsed: false } }));
+    await openSite('/racer/race0001', { account: ALICE });
+    await settle(10);
+    const resumed = LONG.line.slice(0, 2).reduce((position, text) => applyMove(position, parseMove(text)!), parseFen(LONG.fen));
+    expect(board.fen).toBe(toFen(resumed));
+    await playOnBoard(LONG.line[2]!);
+    expect(server.sent('raceMove')).toEqual([{ t: 'raceMove', race: 'race0001', puzzle: 0, move: LONG.line[2] }]);
+  });
+
   it("in the screen reader mode, says how each puzzle ended and reads every racer's score", async () => {
     updatePrefs({ screenReader: true });
-    server.get('/api/racer/:id', racing({ players: [player('alice', 2, true), player('bob', 5)], you: { index: 0, score: 2, combo: 1, skipUsed: false } }));
+    server.get(
+      '/api/racer/:id',
+      racing({ players: [player('alice', 2, true), player('bob', 5)], you: { index: 0, moves: [], score: 2, combo: 1, skipUsed: false } }),
+    );
     await openSite('/racer/race0001', { account: ALICE });
     await settle(10);
     const log = () => findAll('.ligungi-blind__log p').map((entry) => entry.textContent ?? '');

@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toFen } from '@ligungi/engine';
 import {
+  ONLINE_LIST_MAX,
   type FriendView,
   type GameSummary,
   type GameView,
@@ -18,6 +19,10 @@ import {
   type UserProfile,
   type UserSearchResult,
 } from '@ligungi/protocol';
+import type { ServerConfig } from '../src/config.ts';
+import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
+import { createPlayerLists } from '../src/player-lists.ts';
+import { Users } from '../src/users.ts';
 import { Client, casual, makeModerator, play, positionOf, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -88,6 +93,43 @@ describe('community', () => {
     expect((await anon.request<PlayersView>('GET', '/api/players')).data.you).toBeNull();
   });
 
+  it('lists the strongest of the online players when they are more than fit, and whom each may be challenged by', async () => {
+    server = await startServer();
+    const a = client();
+    await signup(a, 'Ging');
+    const { db } = server.app;
+    const users = new Users(db, Date.now);
+    const me = users.findByName('Ging')!.id;
+    const ids = Array.from({ length: ONLINE_LIST_MAX + 30 }, (_, i) => users.create(`Player${String(i).padStart(3, '0')}`, 'x')!.id);
+    const rate = db.prepare("insert into ratings (user_id, mode, rating, deviation, volatility, games) values (?, 'intro', ?, 80, 0.06, 5)");
+    ids.forEach((id, i) => rate.run(id, 1000 + i));
+    const [strongest, follower, blocker, closed] = [ids.at(-1)!, ids.at(-2)!, ids.at(-3)!, ids.at(-4)!];
+    for (const id of [strongest, follower]) users.social.setChallengePolicy(id, 'following');
+    users.social.follow(follower, me);
+    users.social.block(blocker, me);
+    users.social.setChallengePolicy(closed, 'nobody');
+    const { playersView } = createPlayerLists({
+      config: { now: Date.now } as ServerConfig,
+      users,
+      games: server.app.games,
+      onlineUsers: () => new Set([me, ...ids]),
+      onlineCount: () => ids.length,
+    });
+    const { online, counts } = playersView(me, 's');
+    expect(online).toHaveLength(ONLINE_LIST_MAX);
+    expect(counts).toMatchObject({ signedIn: ids.length + 1, free: ids.length + 1 });
+    expect(online.slice(0, 5).map(({ user, canChallenge }) => [user.id, canChallenge])).toEqual([
+      [strongest, false],
+      [follower, true],
+      [blocker, false],
+      [closed, false],
+      [ids.at(-5), true],
+    ]);
+    const all = [me, ...ids];
+    expect([...users.social.challengeable(me, all)].sort()).toEqual(all.filter((id) => users.social.canChallenge(me, id)).sort());
+    expect(users.allRatingsOf([strongest])(strongest)).toEqual(users.ratings(strongest));
+  });
+
   it('follows and unfollows players and lists them with presence and current game', async () => {
     server = await startServer();
     const a = client();
@@ -142,6 +184,24 @@ describe('community', () => {
     expect((await a.request<GameSummary[]>('GET', '/api/tv')).data).toEqual([]);
     const [ended] = (await a.request<GameSummary[]>('GET', '/api/users/knov/games')).data;
     expect(ended).toMatchObject({ id, status: 'ended', clock: null });
+  });
+
+  it('says which game a player has on the board, for their stream overlay, and only a live one', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    await signup(a, 'Gon');
+    await signup(b, 'Killua');
+    const live = (name: string) => client().request('GET', `/api/users/${name}/live`);
+    expect((await live('gon')).data).toEqual({ gameId: null });
+    // One by correspondence stays off the overlay.
+    await startGame(a, b, { ...casual, timeControl: null, daysPerMove: 3 });
+    expect((await live('gon')).data).toEqual({ gameId: null });
+    const { id } = await startGame(a, b);
+    expect((await live('gon')).data).toEqual({ gameId: id });
+    expect(await live('nobody')).toMatchObject({ status: 404, data: { code: 'userNotFound' } });
+    a.send({ t: 'resign', game: id });
+    await vi.waitFor(async () => expect((await live('gon')).data).toEqual({ gameId: null }));
   });
 
   it("lists each live game's last moves and spectators on the TV", async () => {
@@ -199,6 +259,47 @@ describe('community', () => {
     const zeno = (await a.request<UserProfile>('GET', '/api/users/zeno')).data;
     expect(zeno.ranks).toEqual({ intro: null, beginner: null, intermediate: null, advanced: 2 });
     expect((await a.request<UserProfile>('GET', '/api/users/isaac')).data.ranks.advanced).toBeNull();
+  });
+
+  it('leaves a player suspended for good out of every reading of the leaderboard', async () => {
+    server = await startServer();
+    const a = client();
+    for (const name of ['Netero', 'Zeno', 'Hisoka']) await signup(a, name);
+    const { db } = server.app;
+    const users = new Users(db, Date.now);
+    for (const [name, rating] of [
+      ['Hisoka', 2200],
+      ['Netero', 2100],
+      ['Zeno', 2000],
+    ] as const) {
+      db.prepare(
+        `insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at)
+         select id, 'advanced', ?, 60, 0.06, 20, ? from users where username = ?`,
+      ).run(rating, Date.now(), name);
+    }
+    const [hisoka, netero, zeno] = ['Hisoka', 'Netero', 'Zeno'].map((name) => users.findByName(name)!.id) as [string, string, string];
+    const read = () => ({
+      board: users.rankings.leaderboard('advanced', 10).map((row) => row.user.name),
+      ranks: [...users.rankings.ranks('advanced')].sort(([, a], [, b]) => a - b),
+      count: users.rankings.rankedCounts().advanced,
+      own: [hisoka, netero, zeno].map((id) => users.rankings.rank(id, 'advanced')),
+      page: users.rankings.rankingPage('advanced', { query: '', followerId: null }, 0, 10).total,
+    });
+    expect(read()).toMatchObject({ board: ['Hisoka', 'Netero', 'Zeno'], count: 3, own: [1, 2, 3], page: 3 });
+    db.prepare('update users set suspended_until = ? where id = ?').run(PERMANENT_SUSPENSION, hisoka);
+    expect(read()).toEqual({
+      board: ['Netero', 'Zeno'],
+      ranks: [
+        [netero, 1],
+        [zeno, 2],
+      ],
+      count: 2,
+      own: [null, 1, 2],
+      page: 2,
+    });
+    // A suspension for some days keeps the place.
+    db.prepare('update users set suspended_until = ? where id = ?').run(Date.now() + 86_400_000, hisoka);
+    expect(read()).toMatchObject({ count: 3, own: [1, 2, 3] });
   });
 
   it('pages the full ranking of a mode with records, search, follows and the viewer place', async () => {
@@ -373,8 +474,10 @@ describe('rating history', () => {
     expect((await a.request('GET', '/api/users/ponzu/stats/nope')).status).toBe(400);
 
     // A voided game leaves the history and the results.
-    expect(makeModerator(server!, 'pokkle').code).toBe(0);
-    await b.request('POST', `/api/mod/games/${first}/void`, { reason: 'Teste' });
+    const mod = client();
+    await signup(mod, 'Biscuit');
+    expect(makeModerator(server!, 'biscuit').code).toBe(0);
+    await mod.request('POST', `/api/mod/games/${first}/void`, { reason: 'Teste' });
     expect((await a.request<ModeStats>('GET', '/api/users/ponzu/stats/intro')).data.history.map((point) => point.gameId)).not.toContain(first);
   });
 });

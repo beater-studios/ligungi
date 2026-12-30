@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { HOLIDAY_GIFTS } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { Swatch } from '../prefs/appearanceOptions.tsx';
 import { useT } from '../i18n/index.ts';
@@ -53,7 +54,11 @@ export const HolidayCard = () => {
           <Swatch key={board} faces={HOLIDAY_BOARD_FACES[board]} />
         ))}
       </p>
-      {user && view && <p>{t.holiday.cardProgress(view.gifts.filter((gift) => view.earned.includes(gift.id)).length, view.gifts.length)}</p>}
+      {user && (
+        <p class={view ? undefined : 'ligungi-home__pending'}>
+          {t.holiday.cardProgress(view?.gifts.filter((gift) => view.earned.includes(gift.id)).length ?? 0, view?.gifts.length ?? HOLIDAY_GIFTS.length)}
+        </p>
+      )}
       <a class="button" href="/holidays">
         {t.holiday.try}
       </a>

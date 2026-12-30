@@ -4,7 +4,7 @@
 
 import { longestDefense, solvesMate } from '@ligungi/bot';
 import { LESSON_STAGES, type LessonExercise } from '@ligungi/content';
-import { Game, applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove, type Position } from '@ligungi/engine';
+import { Game, applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove, toFen, type Position } from '@ligungi/engine';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
 
 const { board, playOnBoard } = await import('../support/board.ts');
-const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
+const { click, find, findAll, openSite, pageText, resetSite, server, settle, workers } = await import('../support/site.tsx');
 const { ALICE } = await import('../support/fixtures.ts');
 
 beforeEach(resetSite);
@@ -182,6 +182,24 @@ describe('an exercise', () => {
     expect(saved()).toEqual({ 'mate-general': 3 });
   });
 
+  it('in a mate, takes back without a penalty a move nobody could check, and starts the checker only there', async () => {
+    await openSite('/lessons/pieces/1');
+    expect(workers.started).toEqual([]);
+    const start = parseFen(exercise('mate-general').fen);
+    await openSite('/lessons/mate/1');
+    expect(workers.started).toHaveLength(1);
+    workers.failing = true;
+    await playOnBoard(mateIn1(start));
+    expect(await message()).toBe('The move could not be checked. Try it again.');
+    await until(() => board.movable === 'white');
+    expect(board.fen).toBe(toFen(start));
+
+    workers.failing = false;
+    await playOnBoard(mateIn1(start));
+    await until(() => 'mate-general' in saved());
+    expect(saved()).toEqual({ 'mate-general': 3 });
+  });
+
   it('in a longer mate, plays the defense and goes on to the next stage at the end', async () => {
     const start = parseFen(exercise('mate-two-archer').fen);
     const { first, after } = mateIn2(start);
@@ -214,6 +232,19 @@ describe('an exercise', () => {
     for (const move of ['G*e8', 'L*a7']) await playOnBoard(move);
     expect(find('.ligungi-lesson__message').textContent).toBe('Well done!');
     expect(saved()).toEqual({ 'front-behind': 3 });
+  });
+
+  it('says when the goal is out of reach, and stops the board until the player starts over', async () => {
+    await openSite('/lessons/hand/1');
+    await playOnBoard('P*d3');
+    expect(find('.ligungi-lesson__message').textContent).toBe('The goal is out of reach from here. Restart and try again.');
+    expect(board.movable).toBeNull();
+    expect(saved()).toEqual({});
+
+    await click(button('Start over'));
+    expect(document.querySelector('.ligungi-lesson__message')).toBeNull();
+    await playOnBoard('P*e3');
+    expect(saved()).toEqual({ 'hand-drop': 3 });
   });
 
   it('offers "done" only in the exercise about ending the draft', async () => {

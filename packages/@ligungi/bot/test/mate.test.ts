@@ -3,7 +3,7 @@
 
 import { applyMove, legalMoves, moveToString, parseFen, parseMove, type Position } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
-import { checkingMoves, isForcedMate, longestDefense, mateDistance, mateSolutions, solvesMate } from '../src/index.ts';
+import { checkingMoves, isForcedMate, longestDefense, mateDistance, mateSolutions, matesWithin, solvesMate } from '../src/index.ts';
 
 // Two positions found by scripts/mate-problems.ts, with the solutions it recorded.
 const MATE_IN_TWO = { fen: '4m4/p6(yj)1/p5(fj)2/g1f6/9/7(YN)1/PM2(PR)4/5(FL)3/2r6 b - intro p w', line: ['a6b5', 'b3a2', 'b5b1'] };
@@ -58,5 +58,16 @@ describe('mate search', () => {
       return legalMoves(next).length > 0 && !checkingMoves(position).some((check) => moveToString(check.move) === moveToString(move));
     })!;
     expect(solvesMate(position, applyMove(position, quiet), 2)).toBe(false);
+  });
+
+  it('finds nothing with no moves left, however many checks there are', () => {
+    const position = parseFen(MATE_IN_TWO.fen);
+    const check = checkingMoves(position)[0]!.next;
+    for (const moves of [0, -1]) {
+      expect(mateSolutions(position, moves)).toEqual([]);
+      expect(matesWithin(position, moves)).toBe(false);
+      expect(isForcedMate(check, moves)).toBe(false);
+      expect(solvesMate(position, check, moves)).toBe(false);
+    }
   });
 });

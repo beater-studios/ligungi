@@ -28,6 +28,8 @@ describe('accounts', () => {
     const c = client();
     await signup(c, 'Komugi');
     const me = (await c.request<Me>('GET', '/api/me')).data;
+    // The page corrects a device whose clock is off with it.
+    expect(Math.abs(me.now - Date.now())).toBeLessThan(5_000);
     expect(me.user?.name).toBe('Komugi');
     expect(me.puzzleRating).toEqual({ rating: 1500, provisional: true, games: 0 });
     expect((await register(c, 'komugi', { password: 'outrasenha', birthDate: '1990-01-01' })).status).toBe(409);
@@ -56,8 +58,8 @@ describe('accounts', () => {
       const res = await attempt('Kalluto', bad);
       expect([res.status, res.data.code], String(bad)).toEqual([400, 'invalidBirthDate']);
     }
-    // Turning 16 today is enough.
-    expect((await attempt('Alluka', yearsAgo(16))).status).toBe(200);
+    // Having turned 16 yesterday, whatever the time zone, is enough.
+    expect((await attempt('Alluka', yearsAgo(16, -1))).status).toBe(200);
   });
 
   it('rejects cross-site and non-JSON writes', async () => {

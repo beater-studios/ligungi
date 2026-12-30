@@ -10,6 +10,7 @@ import {
   ROLES,
   ROLE_INFO,
   hasLegalMove,
+  findLegalMove,
   isLegalMove,
   initialPosition,
   isMarshalAttacked,
@@ -20,6 +21,7 @@ import {
   parseFen,
   pseudoLegalMoves,
   toFen,
+  type Move,
   type Position,
 } from '../src/index.ts';
 
@@ -44,8 +46,14 @@ const checkInvariants = (position: Position) => {
   expect(parseFen(toFen(position))).toEqual(position);
   // The early stop gives the answer of the full list, in every position a game reaches.
   expect(hasLegalMove(position)).toBe(legalMoves(position).length > 0);
-  const legal = new Set(legalMoves(position).map(moveToString));
-  for (const move of pseudoLegalMoves(position).filter((_, i) => i % 13 === 0)) expect(isLegalMove(position, move)).toBe(legal.has(moveToString(move)));
+  // One move looked for alone is found, or not, as in the full list: written as a move of this position or of none.
+  const legal = new Map(legalMoves(position).map((move) => [moveToString(move), move]));
+  const written = pseudoLegalMoves(position).filter((_, i) => i % 13 === 0);
+  const others: Move[] = [{ kind: 'done' }, { kind: 'move', from: 40, to: 41, action: 'move' }, { kind: 'drop', role: 'soldier', to: 40, done: true }];
+  for (const move of [...written, ...others]) {
+    expect(findLegalMove(position, move)).toEqual(legal.get(moveToString(move)));
+    expect(isLegalMove(position, move)).toBe(legal.has(moveToString(move)));
+  }
 };
 
 describe('random games', () => {

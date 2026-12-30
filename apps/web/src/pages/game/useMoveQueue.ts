@@ -6,6 +6,7 @@ import { queueLeft, type GameView } from '@ligungi/protocol';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { socket } from '../../core/socket.ts';
 import type { Replay } from '../../game/replay.ts';
+import { refusedIn } from './useGameSocket.ts';
 
 /** The server answers a change of the queue at once; past this the page goes back to what the server last said. */
 const ANSWER_MS = 6_000;
@@ -55,7 +56,7 @@ export const useMoveQueue = (view: GameView | null, replay: Replay | null) => {
     else if (sent.connection !== socket.connection) dispatch(sent.game, sent.moves, sent.ply);
   }, [view]);
 
-  useEffect(() => socket.on((message) => message.t === 'error' && setSent(null)), []);
+  useEffect(() => socket.on((message) => setSent((current) => (current && refusedIn(current.game, message) ? null : current))), []);
 
   useEffect(() => {
     if (!sent || sent.connection === null) return;

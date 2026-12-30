@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { ChallengeView, GameView, PushInfo } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import { encryptPayload, generateVapidKeys, vapidAuthorization, vapidKeys, type PushConfig } from '../src/push.ts';
-import { firstMove, signup, useServer } from './helpers.ts';
+import { firstMove, signup, useServer, type Client } from './helpers.ts';
 
 const b64 = (data: Buffer): string => data.toString('base64url');
 
@@ -264,6 +264,33 @@ describe('push notifications', () => {
     });
     // The push service answered 410: the device is gone.
     await until(() => (server.app.db.prepare('select count(*) as n from push_subscriptions').get() as { n: number }).n === 0);
+  });
+
+  it('sends one push for the challenges in a row from the same player, and one for those of another', async () => {
+    const { server, sent } = await startWithPush();
+    const [a, b, c] = [client(), client(), client()];
+    await signup(a, 'Hisoka');
+    await signup(b, 'Illumi');
+    await signup(c, 'Gon');
+    await b.request('POST', '/api/push/subscribe', newDevice().json);
+    await a.connect();
+    await c.connect();
+    const challenge = async (from: Client) => {
+      const body = { mode: 'intro', rated: false, timeControl: { initial: 600, increment: 5 }, color: 'white', to: 'illumi' };
+      const response = await from.request<ChallengeView>('POST', '/api/challenges', body);
+      expect(response.status).toBe(200);
+      return response.data;
+    };
+    const first = await challenge(a);
+    await until(() => sent.length === 1);
+    expect((await a.request('DELETE', `/api/challenges/${first.id}`)).status).toBe(200);
+    const second = await challenge(a);
+    await challenge(c);
+    await until(() => sent.length === 2);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toHaveLength(2);
+    // The one without a push still reaches the player.
+    expect(server.app.lobby.challenge(second.id)?.status).toBe('open');
   });
 
   it('sends nothing to a player with a page of the site open', async () => {

@@ -3,9 +3,10 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { useScrollLock } from '../core/scrollLock.ts';
 import { useT } from '../i18n/index.ts';
 
-const FOCUSABLE =
+export const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -15,6 +16,9 @@ const FOCUSABLE =
 export const Modal = ({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) => {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
+  /** A text selected by dragging out of the dialog ends in a click on the backdrop, which must not close it. */
+  const pressedOutside = useRef(false);
+  useScrollLock();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -46,7 +50,11 @@ export const Modal = ({ title, onClose, children }: { title: string; onClose: ()
     };
   }, []);
   return (
-    <div class="ligungi-modal" onClick={(event) => event.target === event.currentTarget && onClose()}>
+    <div
+      class="ligungi-modal"
+      onPointerDown={(event) => (pressedOutside.current = event.target === event.currentTarget)}
+      onClick={(event) => pressedOutside.current && event.target === event.currentTarget && onClose()}
+    >
       <div class="ligungi-modal__box box" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div class="close-button-anchor">
           <button type="button" class="close-button" aria-label={t.common.close} data-icon={''} onClick={onClose} />

@@ -126,29 +126,37 @@ export const createPlayerLists = ({
     const playingIn = new Map<string, string>();
     for (const room of ongoing) for (const seat of Object.values(room.seats)) if (seat.userId) playingIn.set(seat.userId, room.id);
     const signedIn = [...onlineUsers(viewerId)];
-    const ids = signedIn.slice(0, 500);
-    const ratings = users.rankings.playedRatings(viewerId ? [...ids, viewerId] : ids);
+    const ratings = users.rankings.playedRatings(viewerId ? [...signedIn, viewerId] : signedIn);
     const followed = new Set(viewerId ? users.social.following(viewerId).map((user) => user.id) : []);
-    const best = (player: OnlinePlayer) => Math.max(0, ...Object.values(player.ratings).map((standing) => standing.rating));
-    const online: OnlinePlayer[] = ids
-      .map((id) => users.findById(id))
-      .filter((user) => user !== undefined)
-      .map((user) => ({
-        user: { id: user.id, name: user.name },
-        country: user.country,
-        look: users.looks.look(user.id),
-        ratings: Object.fromEntries(
-          (ratings.get(user.id) ?? []).map((entry) => [
-            entry.mode,
-            { rating: entry.rating, provisional: entry.provisional, games: entry.games, rank: cache.ranks[entry.mode].get(user.id) ?? null },
-          ]),
-        ),
-        playing: playingIn.get(user.id) ?? null,
-        followed: followed.has(user.id),
-        canChallenge: viewerId !== null && users.social.canChallenge(viewerId, user.id),
-      }))
-      .sort((a, b) => Number(a.playing !== null) - Number(b.playing !== null) || best(b) - best(a) || a.user.name.localeCompare(b.user.name))
+    const best = new Map(signedIn.map((id) => [id, Math.max(0, ...(ratings.get(id) ?? []).map((entry) => entry.rating))]));
+    // The ones on the page first: the rest of each row is read only for them.
+    const shown = users
+      .named(signedIn)
+      .sort(
+        ({ user: a }, { user: b }) =>
+          Number(playingIn.has(a.id)) - Number(playingIn.has(b.id)) || best.get(b.id)! - best.get(a.id)! || a.name.localeCompare(b.name),
+      )
       .slice(0, ONLINE_LIST_MAX);
+    const challengeable = viewerId
+      ? users.social.challengeable(
+          viewerId,
+          shown.map(({ user }) => user.id),
+        )
+      : null;
+    const online: OnlinePlayer[] = shown.map(({ user, country }) => ({
+      user,
+      country,
+      look: users.looks.look(user.id),
+      ratings: Object.fromEntries(
+        (ratings.get(user.id) ?? []).map((entry) => [
+          entry.mode,
+          { rating: entry.rating, provisional: entry.provisional, games: entry.games, rank: cache.ranks[entry.mode].get(user.id) ?? null },
+        ]),
+      ),
+      playing: playingIn.get(user.id) ?? null,
+      followed: followed.has(user.id),
+      canChallenge: challengeable?.has(user.id) ?? false,
+    }));
     const you = viewerId ? Object.fromEntries((ratings.get(viewerId) ?? []).map((entry) => [entry.mode, entry.rating])) : null;
     return {
       online,

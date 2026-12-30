@@ -11,6 +11,7 @@ import {
   moveToString,
   opposite,
   reachableSquares,
+  toFen,
   topOf,
   type Color,
   type Move,
@@ -32,6 +33,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const brush = (color: string): string => (/^[a-z]+$/.test(color) ? color : 'green');
 
 interface Drag {
+  /** The finger or mouse that started it: the others do not move it nor end it. */
+  readonly pointerId: number;
   readonly selection: Selection;
   readonly wasSelected: boolean;
   readonly startX: number;
@@ -40,6 +43,12 @@ interface Drag {
 }
 
 type ChooserOption = { readonly move: Move } | { readonly select: Square };
+
+/** Whether a player choosing a move chooses among the same ones: equal, even when the page made them anew. */
+const sameChoices = (a: Config, b: Config): boolean =>
+  a.movableColor === b.movableColor &&
+  (a.position === b.position || toFen(a.position) === toFen(b.position)) &&
+  (a.moves === b.moves || (a.moves.length === b.moves.length && a.moves.every((move, i) => moveToString(move) === moveToString(b.moves[i]!))));
 
 const DEFAULTS: Config = {
   position: initialPosition('advanced'),
@@ -178,17 +187,13 @@ export class Board implements Api {
 
   set(config: Partial<Config>): void {
     const orientationChanged = config.orientation !== undefined && config.orientation !== this.#config.orientation;
-    // During the draft a piece picked from the hand stays picked when a placement arrives, the opponent's or a queued one.
-    const waiting = this.#selection?.kind === 'hand' && this.#config.position.phase === 'draft' ? this.#selection : null;
-    this.#config = { ...this.#config, ...config };
-    if (config.position || config.moves || config.movableColor !== undefined) {
-      const keep =
-        waiting &&
-        this.#config.position.phase === 'draft' &&
-        this.#config.movableColor === waiting.color &&
-        this.#canSelect(waiting.color, 'drop') &&
-        this.#config.position.hands[waiting.color][waiting.role] > 0;
-      this.#selection = keep ? waiting : null;
+    const before = this.#config;
+    this.#config = { ...before, ...config };
+    if ((config.position || config.moves || config.movableColor !== undefined) && !sameChoices(before, this.#config)) {
+      if (!this.#keepsSelection(before.position)) {
+        this.#selection = null;
+        this.#endDrag();
+      }
       this.#chooser = null;
     }
     if (!this.#config.drawMode && !this.#rightDrawing) this.#drawStart = null;
@@ -200,6 +205,23 @@ export class Board implements Api {
       this.#lastMoveKey = key;
       if (lastMove && config.position && !orientationChanged) this.#animate(lastMove);
     }
+  }
+
+  /**
+   * Whether the piece picked before a new position stays picked: one from the hand during the draft, when a placement
+   * arrives (the opponent's or a queued one), and any piece being dragged, as long as it is still there to be played.
+   */
+  #keepsSelection(before: Position): boolean {
+    const selection = this.#selection;
+    const { position, movableColor } = this.#config;
+    if (!selection) return false;
+    if (selection.kind === 'hand') {
+      const drafting = before.phase === 'draft' && position.phase === 'draft' && movableColor === selection.color;
+      return (drafting || this.#drag !== null) && this.#canSelect(selection.color, 'drop') && position.hands[selection.color][selection.role] > 0;
+    }
+    const was = topOf(before.board[selection.square]!);
+    const is = topOf(position.board[selection.square]!);
+    return this.#drag !== null && !!was && !!is && was.role === is.role && was.color === is.color && this.#canSelect(is.color, 'move');
   }
 
   toggleOrientation(): void {
@@ -296,7 +318,7 @@ export class Board implements Api {
       this.#cleanup.push(() => target.removeEventListener(type, handler as EventListener));
     };
     // Every move starts with a press on the board, a hand or the action menu: that is where scripted presses stop.
-    const pressed = (event: PointerEvent): boolean => {
+    const pressed = (event: Event): boolean => {
       if (!this.#config.trustedInput || event.isTrusted) return true;
       this.#config.onUntrusted?.();
       return false;
@@ -310,9 +332,14 @@ export class Board implements Api {
     });
     on(this.#board, 'contextmenu', (event) => event.preventDefault());
     for (const hand of Object.values(this.#hands)) on(hand, 'pointerdown', (event) => pressed(event) && this.#onHandDown(event));
-    on(this.#chooserEl, 'pointerdown', (event) => pressed(event) && this.#onChooserDown(event));
+    on(this.#chooserEl, 'pointerdown', (event) => pressed(event) && this.#onChooserPress(event));
+    // Enter, Space and assistive technology press a button without a pointer: a click that counts no presses.
+    on(this.#chooserEl, 'click', (event) => event.detail === 0 && pressed(event) && this.#onChooserPress(event));
     on(win, 'pointermove', (event) => this.#onDragMove(event));
     on(win, 'pointerup', (event) => this.#onDragEnd(event));
+    // The browser takes the finger over (a scroll, a gesture of the system) or the window goes: no release will come.
+    on(win, 'pointercancel', (event) => this.#dropPress(event.pointerId));
+    on(win, 'blur', () => this.#dropPress());
     on(win, 'keydown', (event) => {
       if (event.key === 'Escape') this.cancel();
     });
@@ -324,6 +351,7 @@ export class Board implements Api {
   }
 
   #onBoardDown(event: PointerEvent): void {
+    if (this.#dragging(event)) return;
     const square = this.#squareFromEvent(event);
     if (event.button === 2) {
       if (square === undefined || !this.#config.onDraw) return;
@@ -366,7 +394,7 @@ export class Board implements Api {
   }
 
   #onHandDown(event: PointerEvent): void {
-    if (event.button > 0) return;
+    if (event.button > 0 || this.#dragging(event)) return;
     const item = (event.target as HTMLElement | null)?.closest<HTMLElement>('.gg-hand-piece');
     if (!item) return;
     event.preventDefault();
@@ -383,9 +411,10 @@ export class Board implements Api {
 
   #startSelection(selection: Selection, event: PointerEvent | null): void {
     const wasSelected = sameSelection(this.#selection, selection);
+    this.#endDrag();
     this.#selection = selection;
     this.#inspected = null;
-    this.#drag = event ? { selection, wasSelected, startX: event.clientX, startY: event.clientY, ghost: null } : null;
+    this.#drag = event ? { pointerId: event.pointerId, selection, wasSelected, startX: event.clientX, startY: event.clientY, ghost: null } : null;
     this.#render();
   }
 
@@ -421,7 +450,7 @@ export class Board implements Api {
       return;
     }
     const drag = this.#drag;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     if (!drag.ghost) {
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD) return;
       const piece = this.#selectedPiece();
@@ -453,7 +482,7 @@ export class Board implements Api {
       return;
     }
     const drag = this.#drag;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     this.#drag = null;
     if (drag.ghost) {
       const under = this.#root.ownerDocument.elementFromPoint(event.clientX, event.clientY);
@@ -474,13 +503,34 @@ export class Board implements Api {
     }
   }
 
+  /** Another pointer is dragging a piece: a second finger resting on the board plays nothing. */
+  #dragging(event: PointerEvent): boolean {
+    return Boolean(this.#drag?.ghost) && this.#drag!.pointerId !== event.pointerId;
+  }
+
+  /** Lets go of the press under way without playing or drawing anything; `pointerId`, only when it is that one's. */
+  #dropPress(pointerId?: number): void {
+    if (this.#rightDrawing) {
+      this.#rightDrawing = false;
+      this.#drawStart = null;
+      this.#drawEnd = null;
+      this.#brush = null;
+      this.#renderShapes();
+    }
+    const drag = this.#drag;
+    if (!drag || (pointerId !== undefined && drag.pointerId !== pointerId)) return;
+    this.#endDrag();
+    this.#selection = null;
+    this.#render();
+  }
+
   #endDrag(drag: Drag | null = this.#drag): void {
     drag?.ghost?.remove();
     this.#wrap.classList.remove('gg-dragging');
     if (drag === this.#drag) this.#drag = null;
   }
 
-  #onChooserDown(event: PointerEvent): void {
+  #onChooserPress(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
     const button = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-option]');
@@ -519,7 +569,7 @@ export class Board implements Api {
     const marks = new Set<Square>();
     const { position, hoverReach } = this.#config;
     const square = this.#hover;
-    if (hoverReach && square !== null && !this.#selection && !this.#drag) {
+    if (hoverReach && !this.#secret && square !== null && !this.#selection && !this.#drag) {
       const tower = position.board[square]!;
       const piece = topOf(tower);
       if (piece) {
@@ -573,6 +623,7 @@ export class Board implements Api {
 
   #animate(move: Move): void {
     if (!this.#config.animation || move.kind !== 'move') return;
+    if (this.#root.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const from = this.#squareEls.get(move.from);
     const to = this.#squareEls.get(move.to);
     const piece = to?.querySelector<HTMLElement>('.gg-piece.gg-top');
@@ -800,7 +851,7 @@ export class Board implements Api {
     const node = this.#chooserEl;
     if (!chooser) {
       node.hidden = true;
-      node.innerHTML = '';
+      this.#write(node, '');
       return;
     }
     const labels = this.#labels;
@@ -819,17 +870,22 @@ export class Board implements Api {
       if (move.kind === 'drop') return ['新', labels.drop];
       return move.action === 'capture' ? ['取', labels.capture] : ['付', labels.stack];
     };
-    node.innerHTML = chooser.options
-      .map((option, index) => {
-        const [kanji, text] = describe(option);
-        return `<button type="button" data-option="${index}"><b>${kanji}</b>${escapeHtml(text)}</button>`;
-      })
-      .join('');
+    this.#write(
+      node,
+      chooser.options
+        .map((option, index) => {
+          const [kanji, text] = describe(option);
+          return `<button type="button" data-option="${index}"><b>${kanji}</b>${escapeHtml(text)}</button>`;
+        })
+        .join(''),
+    );
     const { column, row } = this.#anchor(chooser.square);
-    node.style.left = `${((column + 0.5) * 100) / 9}%`;
     node.style.top = `${((row >= 6 ? row : row + 1) * 100) / 9}%`;
     node.classList.toggle('gg-above', row >= 6);
     node.hidden = false;
+    // Centered on the square, but never past the edges of the board, which on a phone are the edges of the screen.
+    const width = node.offsetWidth / (this.#board.offsetWidth || 1);
+    node.style.left = `${Math.max(0, Math.min(1 - width, (column + 0.5) / 9 - width / 2)) * 100}%`;
   }
 
   #renderInspector(): void {
@@ -839,7 +895,7 @@ export class Board implements Api {
     const square = this.#chooser || this.#drag?.ghost ? null : (this.#inspected ?? selected);
     const tower = square === null ? [] : this.#config.position.board[square]!;
     const node = this.#inspectorEl;
-    if (!this.#config.inspector || square === null || tower.length < 2) {
+    if (!this.#config.inspector || this.#secret || square === null || tower.length < 2) {
       node.hidden = true;
       node.innerHTML = '';
       return;

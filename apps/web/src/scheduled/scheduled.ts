@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import { formatTimeControl, type ScheduledGameView, type ScheduledPlayer } from '@ligungi/protocol';
 import type { Messages } from '../i18n/index.ts';
 
@@ -32,7 +33,7 @@ const icsDate = (ms: number): string =>
 const icsText = (text: string): string => text.replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
 
 /** The game as an iCalendar file (RFC 5545), with an alarm when "I'm here" opens. */
-export const icsFile = (t: Messages, game: ScheduledGameView, origin: string, now = Date.now()): string => {
+export const icsFile = (t: Messages, game: ScheduledGameView, origin: string, now = serverNow()): string => {
   const url = `${origin}/scheduled/${game.id}`;
   const title = t.scheduled.calendarTitle(t.modes[game.settings.mode], formatTimeControl(game.settings.timeControl));
   return [

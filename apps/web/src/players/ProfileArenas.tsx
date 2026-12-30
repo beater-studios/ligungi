@@ -5,7 +5,9 @@ import type { ArenaList, PlayerArenas, PlayerSeason, TrophyView } from '@ligungi
 import { useEffect, useState } from 'preact/hooks';
 import { arenaTime, seasonLabel, trophyTitle } from '../arena/arena.ts';
 import { Trophy } from '../arena/Trophy.tsx';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { formatDate, useT, type Messages } from '../i18n/index.ts';
 
 const TrophyList = ({ t, trophies, size }: { t: Messages; trophies: readonly TrophyView[]; size: number }) => (
@@ -37,19 +39,8 @@ const SeasonName = ({ t, season }: { t: Messages; season: PlayerSeason }) => (
 export const ProfileArenas = ({ name, own }: { name: string; own: boolean }) => {
   const t = useT();
   const a = t.arena;
-  const [data, setData] = useState<PlayerArenas | null>(null);
+  const { data, error, reload } = useLoad(name, () => api.get<PlayerArenas>(`/api/users/${encodeURIComponent(name)}/arenas`));
   const [next, setNext] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setData(null);
-    api
-      .get<PlayerArenas>(`/api/users/${encodeURIComponent(name)}/arenas`)
-      .then((result) => alive && setData(result))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [name]);
   useEffect(() => {
     if (!own || !data || data.counts.arenas > 0) return;
     api
@@ -57,7 +48,13 @@ export const ProfileArenas = ({ name, own }: { name: string; own: boolean }) => 
       .then((list) => setNext(list.current?.startsAt ?? null))
       .catch(() => {});
   }, [own, data]);
-  if (!data) return null;
+  if (!data)
+    return error ? (
+      <section class="ligungi-card ligungi-profile-arenas">
+        <h2>{a.profileTitle}</h2>
+        <LoadError error={error} onRetry={reload} />
+      </section>
+    ) : null;
   const { counts } = data;
   const bySeason = (season: string) => data.trophies.filter((trophy) => trophy.season === season);
   // The season running now is open; the ones before are folded, so early players' trophies do not crowd the profile.

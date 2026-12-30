@@ -45,6 +45,8 @@ export interface RaceGhostView extends RacerRef {
 export interface RaceSelfView {
   /** The puzzle they are on, in `puzzles`. */
   readonly index: number;
+  /** Their right moves so far on that puzzle, without the replies: where a page that lost its connection resumes. */
+  readonly moves: readonly string[];
   readonly score: number;
   readonly combo: number;
   readonly skipUsed: boolean;

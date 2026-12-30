@@ -23,8 +23,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+      # Pinned by the hash of its program too, since it checks every other pin; tools.yml says when there is a newer one.
+      - run: |
+          gh extension install github/gh-actions-lock --pin v0.5.1
+          echo "$SHA256  ${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-actions-lock/gh-actions-lock" | sha256sum --check
         env:
+          SHA256: 94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a
           GH_TOKEN: ${{ github.token }}
       # Every action of every workflow matches .github/workflows/actions.lock, and every locked commit still exists upstream.
       - run: gh actions-lock --verify

@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { COLORS, SQUARE_COUNT, applyMove, legalMoves, moveToString, parseFen, phaseProblems, type Color, type Mode, type Position } from '@ligungi/engine';
+import { COLORS, SQUARE_COUNT, applyMove, findLegalMove, parseFen, parseMove, phaseProblems, type Color, type Mode, type Position } from '@ligungi/engine';
+import { cleanLine, cleanLines } from './text.ts';
 import type { UserRef } from './users.ts';
 
 /** `public` studies are listed and searchable, `unlisted` ones open only through their link, `private` ones only for their author. */
@@ -19,6 +20,8 @@ export const STUDY_NODES_MAX = 500;
 export const STUDY_COMMENT_MAX = 1000;
 /** A chapter is saved whole, so its JSON has to fit well inside the server's request limit. */
 export const STUDY_CHAPTER_BYTES_MAX = 48_000;
+/** The size of all the chapters of an account together: a long way over what a player writes, but bounded. */
+export const STUDIES_BYTES_MAX = 10_000_000;
 /** Days an account must exist before it can publish a public study. */
 export const STUDY_PUBLIC_MIN_DAYS = 7;
 export const STUDY_LIST_PAGE = 30;
@@ -163,12 +166,17 @@ export const toggleShape = (shapes: readonly StudyShape[], shape: StudyShape): r
 
 export const isStudyVisibility = (value: unknown): value is StudyVisibility => STUDY_VISIBILITIES.includes(value as StudyVisibility);
 
-/** Trimmed text within `max` characters, or `null`. */
-export const studyText = (value: unknown, max: number, required: boolean): string | null => {
+/** A study's title or a chapter's name as stored: one line within `max` characters, `null` when empty or too long. */
+export const studyName = (value: unknown, max: number): string | null => {
+  const text = typeof value === 'string' ? cleanLine(value) : '';
+  return text && text.length <= max ? text : null;
+};
+
+/** A study's description or a move's comment as it is stored, line breaks included; `null` when too long. */
+export const studyNotes = (value: unknown, max: number): string | null => {
   if (typeof value !== 'string') return null;
-  const text = value.trim();
-  if (text.length > max || (required && !text)) return null;
-  return text;
+  const text = cleanLines(value);
+  return text.length <= max ? text : null;
 };
 
 /** A start position a chapter may use: a valid FEN of a position the rules can reach, in the draft or in play. */
@@ -222,10 +230,9 @@ export const parseStudyRoot = (start: Position, value: unknown): StudyRoot | 'to
   const visit = (raw: unknown, position: Position): StudyRoot | null => {
     if (typeof raw !== 'object' || raw === null) return null;
     const { comment, shapes, children } = raw as Record<string, unknown>;
-    const text = comment === undefined ? '' : studyText(comment, STUDY_COMMENT_MAX, false);
+    const text = comment === undefined ? '' : studyNotes(comment, STUDY_COMMENT_MAX);
     const drawn = shapes === undefined ? [] : parseShapes(shapes);
     if (text === null || drawn === null || !Array.isArray(children)) return null;
-    const legal = children.length ? new Map(legalMoves(position).map((move) => [moveToString(move), move])) : new Map();
     const parsed: StudyNode[] = [];
     for (const child of children as unknown[]) {
       if (++nodes > STUDY_NODES_MAX) {
@@ -234,7 +241,8 @@ export const parseStudyRoot = (start: Position, value: unknown): StudyRoot | 'to
       }
       if (typeof child !== 'object' || child === null) return null;
       const key = (child as Record<string, unknown>).move;
-      const move = typeof key === 'string' ? legal.get(key) : undefined;
+      const written = typeof key === 'string' ? parseMove(key) : undefined;
+      const move = written && findLegalMove(position, written);
       if (!move || parsed.some((other) => other.move === key)) return null;
       const node = visit(child, applyMove(position, move));
       if (!node) return null;

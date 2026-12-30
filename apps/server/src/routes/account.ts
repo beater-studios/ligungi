@@ -15,8 +15,7 @@ import {
 import { hashPassword, sessionHandle } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { accountExport } from '../account-export.ts';
-import { requirePassword, requireUser } from './guards.ts';
-import { DELETED_NAME } from '../users.ts';
+import { requirePassword, requireStillSignedIn, requireUser } from './guards.ts';
 
 /** The signed-in player's own account: password, deletion, sessions, data export, settings, profile, blocks and read notices. */
 export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
@@ -24,12 +23,12 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     authLimiter,
     closeSessionSockets,
     closeUserSockets,
+    deleteAccount,
     discord,
+    emails,
     exportLimiter,
     games,
-    lobby,
     notices,
-    posts,
     puzzles,
     refreshChats,
     rotateSession,
@@ -48,29 +47,29 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
   router
     .add('POST', '/api/account/password', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { current, next } = (await ctx.body()) as { current?: unknown; next?: unknown };
-      await requirePassword(users, userId, current);
+      await requirePassword(deps, ctx, current);
       if (typeof next !== 'string' || next.length < 8 || next.length > 200) throw new HttpError('invalidPassword');
-      users.updatePasswordHash(userId, await hashPassword(next));
-      // Every other device must sign in again with the new password.
+      const passwordHash = await hashPassword(next);
+      requireStillSignedIn(sessions, ctx);
+      users.updatePasswordHash(userId, passwordHash);
+      // Every other device must sign in again with the new password, and nothing asked before it goes on: the links sent
+      // by email and the sign-in through a linked Discord account.
       sessions.deleteOtherSessions(userId, ctx.session.id);
+      emails.dropLinks(userId);
+      discord.stopSignIn(userId);
       closeUserSockets(userId);
       rotateSession(ctx, userId);
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('POST', '/api/account/delete', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { password } = (await ctx.body()) as { password?: unknown };
-      await requirePassword(users, userId, password);
+      await requirePassword(deps, ctx, password);
       if (games.hasOngoing(userId)) throw new HttpError('activeGame');
-      lobby.removeUser(userId);
-      games.anonymizeUser(userId, DELETED_NAME);
-      posts.forgetUser(userId);
-      discord.forget(userId);
-      users.delete(userId);
-      closeUserSockets(userId);
+      deleteAccount(userId);
       rotateSession(ctx, null);
       sendJson(ctx.res, 200, { user: null });
     })
@@ -88,6 +87,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     .add('DELETE', '/api/account/sessions', (ctx) => {
       const userId = requireUser(ctx);
       const removed = sessions.deleteOtherSessions(userId, ctx.session.id);
+      discord.stopSignIn(userId);
       closeSessionSockets(removed);
       sendJson(ctx.res, 200, { revoked: removed.length });
     })

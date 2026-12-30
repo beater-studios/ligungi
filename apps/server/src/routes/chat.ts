@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ageOn, CHAT_MIN_AGE, CHAT_REFUSALS, parseChatText, toChatPhrase } from '@ligungi/protocol';
+import { ageAnywhere, CHAT_MIN_AGE, CHAT_REFUSALS, parseChatText, toChatPhrase } from '@ligungi/protocol';
 import type { AppDeps } from '../app.ts';
 import { HttpError, sendJson, type Context, type Router } from '../http.ts';
 import { requireUser } from './guards.ts';
@@ -16,7 +16,7 @@ export const registerChatRoutes = (router: Router, deps: AppDeps): void => {
     if (!room) throw new HttpError('gameNotFound');
     const color = chats.colorOf(room, userId);
     if (!color) throw new HttpError('chatUnavailable');
-    if (!chatLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
+    chatLimiter.require(userId);
     return { userId, room, color };
   };
 
@@ -44,15 +44,18 @@ export const registerChatRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/age', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { birthDate } = (await ctx.body()) as { birthDate?: unknown };
       // As at signup, the date only decides the answer; it is never stored.
-      const age = typeof birthDate === 'string' ? ageOn(birthDate, new Date().toISOString().slice(0, 10)) : null;
+      const age = typeof birthDate === 'string' ? ageAnywhere(birthDate, Date.now()) : null;
       if (age === null) throw new HttpError('invalidBirthDate');
-      if (age < CHAT_MIN_AGE) {
-        // Only the setting changes: nothing says why, and turning the chat on again asks for the date again.
-        users.social.setChatEnabled(userId, false);
-        refreshChats(userId);
+      if (age.surely < CHAT_MIN_AGE) {
+        // Only the setting changes: nothing says why, and turning the chat on again asks for the date again. On the
+        // birthday itself, which has not come everywhere yet, not even that.
+        if (age.atMost < CHAT_MIN_AGE) {
+          users.social.setChatEnabled(userId, false);
+          refreshChats(userId);
+        }
         throw new HttpError('tooYoungForChat');
       }
       users.setAgeChecked(userId);

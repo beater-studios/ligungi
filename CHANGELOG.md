@@ -4,6 +4,20 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- On tablets held on their side and small windows, the card of a game, a puzzle, a practice position or a game against the computer sits beside the board, under the players, with the head to head after it, and the chat and the tips go right under the board. Before, they were all in half of a row further down, away from everything else, so the task of a puzzle was out of sight.
+- On a tablet held upright, the board takes the whole width of the page. Each player is one row with the name, the hand and the clock, the moves are one line, and the card goes under them, beside the buttons. The zen mode has the large board there too.
+- The analysis board and the studies also have the large board on a tablet held upright, with the hands above and below it, and the moves and the comments under it.
+- The choices for what a tap on a tower shows (Preferences) also apply to tablets held upright.
+
+### Fixed
+
+- On a computer, when the cards on the left were longer than the board, the players and their hands were pushed down with them, sometimes below the board. They stay centered on the board.
+- On phones, the line of moves of a long game opened on the first moves. It opens on the last one.
+- The analysis board had empty gaps around the hands, on computers and tablets, and showed only a few moves. The moves take all the room beside the board.
+- On tablets held on their side and small windows, a study's buttons were far below the board. They are right under it.
+
 ## [0.30.1] - 2026-12-29
 
 ### Added

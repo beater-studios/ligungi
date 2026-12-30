@@ -294,52 +294,6 @@
   }
 }
 
-// Beside the board, the tools column takes the board's height and never more: its content (the move list and the
-// editor) would otherwise make it taller and push the controls out of the screen, as the full hands of a draft mode do.
-@include mq-at-least-col2 {
-  .ligungi-study .analyse__tools {
-    contain: size;
-  }
-}
-
-// The controls stand beside the board, under the hands, instead of under the board as in lila: with a large board (the
-// size setting near its maximum) the board alone takes the screen's height and the controls would fall below it. The row
-// of the tools takes whatever the board leaves after the hands and the controls, so the move list scrolls inside, and never
-// less than room for a few moves and the editor, which only a small board on a small screen would leave.
-.ligungi-study.analyse.variant-crazyhouse {
-  @include mq-at-least-col2 {
-    grid-template-rows: min-content minmax(16rem, 1fr) min-content min-content;
-    grid-template-areas:
-      'board   gauge pocket-top'
-      'board   gauge tools'
-      'board   gauge pocket-bot'
-      'board   gauge controls'
-      'kb-move .     side'
-      'under   .     side';
-  }
-
-  @include mq-at-least-col3 {
-    grid-template-rows: min-content minmax(16rem, 1fr) min-content min-content;
-    grid-template-areas:
-      'side . board   gauge pocket-top'
-      'side . board   gauge tools'
-      'side . board   gauge pocket-bot'
-      'side . board   gauge controls'
-      '.    . kb-move .     .'
-      '.    . under   .     .';
-  }
-}
-
-// With three columns the side panel (the study, its chapters, the tower) stands beside the board too: a long one scrolls
-// inside instead of stretching the rows.
-@include mq-at-least-col3 {
-  .ligungi-study .analyse__side {
-    contain: size;
-    align-self: stretch;
-    overflow-y: auto;
-  }
-}
-
 .ligungi-study .analyse__moves {
   min-height: 5rem;
 }

@@ -2381,7 +2381,7 @@
     "pieceNamesHelp": "Usados na notação com nome e no painel da peça.",
     "coordinatesHelp": "Os números das colunas e fileiras na borda do tabuleiro.",
     "animationHelp": "As peças deslizam até a casa de destino.",
-    "towerTap": "Torre ao tocar, no celular",
+    "towerTap": "Torre ao tocar, no celular ou tablet",
     "towerTaps": {
       "balloon": "Balão junto da casa",
       "strip": "Faixa sob o tabuleiro",
@@ -2417,7 +2417,7 @@
       "review": "Tabuleiro de análise e estudos"
     },
     "spokenPlacesHelp": "Na análise e nos estudos, fala o lance ao andar pela partida. Nas partidas que você assiste e na análise, todos os lances são falados.",
-    "towerTapHelp": "O que aparece ao tocar numa peça, com o celular em pé. No computador, o painel ao lado do tabuleiro mostra a torre ao passar o mouse.",
+    "towerTapHelp": "O que aparece ao tocar numa peça, com o celular ou o tablet em pé. No computador, o painel ao lado do tabuleiro mostra a torre ao passar o mouse.",
     "towerTapPanelPreview": "Nada aparece sobre o tabuleiro: a torre fica no painel Peça, abaixo da partida.",
     "soundHelp": "Sons de lance, captura e fim de partida.",
     "soundSet": "Conjunto de sons",

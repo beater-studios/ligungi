@@ -420,25 +420,6 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     whiteUser && blackUser ? (
       <Crosstable a={(you === 'black' ? blackUser : whiteUser).name} b={(you === 'black' ? whiteUser : blackUser).name} version={view.status} />
     ) : null;
-  const side = (
-    <>
-      {tv}
-      {info}
-      {chat && you && (
-        <GameChat
-          key={view.id}
-          chat={chat}
-          you={you}
-          names={{ white: view.players.white.name, black: view.players.black.name }}
-          onChat={setChat}
-          onLine={addLine}
-          onSeen={markSeen}
-        />
-      )}
-      {crosstable}
-    </>
-  );
-
   return (
     <RoundLayout
       heading={t.game.heading(playerName(t, view.players.white), playerName(t, view.players.black))}
@@ -512,7 +493,23 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
           {controls}
         </>
       }
-      side={side}
+      side={info}
+      record={crosstable}
+      channels={tv}
+      chat={
+        chat &&
+        you && (
+          <GameChat
+            key={view.id}
+            chat={chat}
+            you={you}
+            names={{ white: view.players.white.name, black: view.players.black.name }}
+            onChat={setChat}
+            onLine={addLine}
+            onSeen={markSeen}
+          />
+        )
+      }
     />
   );
 };

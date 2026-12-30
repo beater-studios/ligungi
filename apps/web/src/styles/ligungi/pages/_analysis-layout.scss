@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/* ===== The grid of the analysis board and the studies (AnalysisPage, StudyPage) ===== */
+// lila's crazyhouse grid assumes hands of one row and spreads the column beside the board over the rows of everything under
+// it, with the controls below the board, where a large board (the size setting near its maximum) pushes them out of the
+// screen. Here the hands, the move list and the controls take exactly the board's height: the row of the move list gets
+// what the others leave, never less than room for a few moves and a study's editor, and the list scrolls inside.
+@include mq-at-least-col2 {
+  .analyse.variant-crazyhouse {
+    grid-template-rows: min-content minmax(16rem, 1fr) min-content min-content auto;
+    grid-template-areas: 'board gauge pocket-top' 'board gauge tools' 'board gauge pocket-bot' 'board gauge controls' 'under . side';
+
+    .analyse__tools {
+      contain: size;
+    }
+
+    .analyse__underboard {
+      align-self: start;
+    }
+  }
+}
+
+// With three columns the side panel stands beside the board too: a long one scrolls inside instead of stretching the rows.
+@include mq-at-least-col3 {
+  .analyse.variant-crazyhouse {
+    grid-template-areas: 'side . board gauge pocket-top' 'side . board gauge tools' 'side . board gauge pocket-bot' 'side . board gauge controls' '. . under . .';
+
+    .analyse__side {
+      contain: size;
+      align-self: stretch;
+      overflow-y: auto;
+    }
+  }
+}
+
+// A tablet held upright (`UPRIGHT`): the board across the page, as in the games (`game/_upright.scss`), but a little
+// smaller, so the first moves and the comments under it show without scrolling.
+@media (min-width: 800px) and (max-width: 1199.98px) and (orientation: portrait) {
+  .analyse.variant-crazyhouse {
+    ---analyse-gauge-col: 0px;
+    --ligungi-upright-board: min(calc(100vw - 2 * #{$main-margin} - var(---analyse-gauge-col)), calc(100vh - #{$site-header-outer-height} - 24rem));
+    --ligungi-upright-half: calc((var(--ligungi-upright-board) - #{$block-gap}) / 2);
+
+    grid-template-columns: var(--ligungi-upright-half) $block-gap var(--ligungi-upright-half) var(---analyse-gauge-col);
+    grid-template-rows: repeat(6, auto) 1fr;
+    grid-template-areas:
+      'pocket-top pocket-top pocket-top .'
+      'board      board      board      gauge'
+      'tower      tower      tower      .'
+      'pocket-bot pocket-bot pocket-bot .'
+      'controls   controls   controls   .'
+      'tools      .          side       .'
+      'under      .          side       .';
+    justify-content: center;
+
+    // The bar and lila's 4px at each side of it.
+    &.gauge-on {
+      ---analyse-gauge-col: calc(#{$block-gap} + 8px);
+    }
+
+    .gg-hand {
+      min-height: 0;
+    }
+
+    .analyse__side,
+    .analyse__tools {
+      margin-top: calc(#{$block-gap} / 2);
+    }
+
+    .analyse__tools {
+      contain: none;
+      align-self: start;
+    }
+
+    .analyse__moves {
+      flex: none;
+      height: 15rem;
+    }
+  }
+}

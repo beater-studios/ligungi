@@ -224,6 +224,18 @@ $dressed: '.ligungi-decor body:not(.ligungi-zen, .ligungi-overlay, .ligungi-disc
   }
 }
 
+// So does a tablet held upright, where the board fills the width.
+@media (min-width: 800px) and (max-width: 1199.98px) and (orientation: portrait) {
+  .ligungi-decor body:has(:is(main.round, main.analyse)) {
+    ---site-header-margin: 0px;
+
+    #main-wrap::before,
+    #main-wrap::after {
+      content: none;
+    }
+  }
+}
+
 // Snow on the cards, or a red and gold edge.
 .ligungi-decor .ligungi-card:not(.ligungi-card .ligungi-card, .ligungi-consent) {
   position: relative;

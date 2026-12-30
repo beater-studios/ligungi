@@ -647,7 +647,7 @@ describe('voiding a game', () => {
     server.get('/api/games/:id', ended).post('/api/mod/games/:id/void', { ok: true });
     await openSite('/abcd1234', { account: MOD, moderator: true });
     await click(button('Void game'));
-    expect(find('.ligungi-notice').textContent).toContain('For games won by cheating');
+    expect(find('.ligungi-modal .ligungi-notice').textContent).toContain('For games won by cheating');
     await type(find<HTMLInputElement>('#void-reason'), 'Engine use.');
     await submit(find('#void-reason').closest('form')!);
     expect(server.callsTo('/api/mod/games/abcd1234/void', 'POST')[0]?.body).toEqual({ reason: 'Engine use.' });

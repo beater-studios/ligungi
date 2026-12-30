@@ -2381,7 +2381,7 @@
     "pieceNamesHelp": "Used in the notation with names and in the piece panel.",
     "coordinatesHelp": "Column and row numbers on the edge of the board.",
     "animationHelp": "Pieces slide to their destination square.",
-    "towerTap": "Tower on tap, on a phone",
+    "towerTap": "Tower on tap, on a phone or tablet",
     "towerTaps": {
       "balloon": "Balloon next to the square",
       "strip": "Strip under the board",
@@ -2417,7 +2417,7 @@
       "review": "Analysis board and studies"
     },
     "spokenPlacesHelp": "On the analysis board and in studies, the move is said as you step through the game. In games you watch and in analysis, every move is said.",
-    "towerTapHelp": "What shows when you tap a piece, with the phone upright. On a computer, the panel beside the board shows the tower on hover.",
+    "towerTapHelp": "What shows when you tap a piece, with the phone or tablet upright. On a computer, the panel beside the board shows the tower on hover.",
     "towerTapPanelPreview": "Nothing shows over the board: the tower is in the Piece panel, below the game.",
     "soundHelp": "Sounds for moves, captures and the end of the game.",
     "soundSet": "Sound set",

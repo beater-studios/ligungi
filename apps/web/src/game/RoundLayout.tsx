@@ -11,6 +11,7 @@ import { icons } from '../icons.ts';
 import { useWordedCheck, type Training } from '../prefs/pieceVisibility.ts';
 import { prefs, updatePrefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
+import { ONE_COLUMN, TWO_COLUMNS, UPRIGHT, useMediaQuery } from '../core/useMediaQuery.ts';
 import { playCountdown, playSound, speak } from '../sound.ts';
 import { BeginnerHint } from './BeginnerHint.tsx';
 import { PlayerEmblem } from '../emblems/Emblem.tsx';
@@ -75,7 +76,13 @@ interface RoundLayoutProps {
   readonly analysisHref?: string;
   readonly status?: ComponentChildren;
   readonly controls?: ComponentChildren;
+  /** The card of the screen (components/SideCard.tsx): beside the board, or under the players with two columns. */
   readonly side?: ComponentChildren;
+  /** The players' head to head, which goes with the card. */
+  readonly record?: ComponentChildren;
+  /** The list of channels, above the card, for a game followed on TV. */
+  readonly channels?: ComponentChildren;
+  readonly chat?: ComponentChildren;
   readonly under?: ComponentChildren;
   /** The user is to move: highlights their name and clock. */
   readonly myTurn?: boolean;
@@ -293,6 +300,7 @@ const MoveTable = ({
   const t = useT();
   const moveText = useMoveText();
   const list = useRef<HTMLElement>(null);
+  const oneLine = useMediaQuery(`${ONE_COLUMN}, ${UPRIGHT}`);
   const current = ply ?? moves.length;
   const go = (next: number) => {
     const clamped = Math.max(0, Math.min(moves.length, next));
@@ -315,8 +323,11 @@ const MoveTable = ({
 
   useEffect(() => {
     const active = list.current?.querySelector('.a1t') as HTMLElement | null;
-    if (active && list.current) list.current.scrollTop = active.offsetTop - list.current.clientHeight / 2;
-  }, [current]);
+    if (!active || !list.current) return;
+    list.current.scrollTop = active.offsetTop - list.current.clientHeight / 2;
+    list.current.scrollLeft = active.offsetLeft - list.current.clientWidth / 2;
+    // Turning the device changes the list between lines and one line, which starts again at the first move.
+  }, [current, oneLine]);
 
   const rows = [];
   for (let i = 0; i < moves.length; i += 2) {
@@ -400,6 +411,8 @@ export const RoundLayout = (props: RoundLayoutProps) => {
   const checked = useWordedCheck(shown, props.training ?? false);
   const drawing = useDrawing(shown, props.board.shapes);
   const t = useT();
+  const tablet = useMediaQuery(TWO_COLUMNS);
+  const upright = useMediaQuery(UPRIGHT);
 
   // The site header and footer are outside the page, so the zen mode marks the body to hide them too.
   useEffect(() => {
@@ -439,18 +452,27 @@ export const RoundLayout = (props: RoundLayoutProps) => {
   const turnLabel = (color: Color): string | null =>
     clocks && props.turn === color && (clocks.white?.mine || clocks.black?.mine) ? (clocks[color]?.mine ? t.common.yourTurn : t.common.theirTurn) : null;
 
+  const tips = (
+    <>
+      <BeginnerHint />
+      <div class="ligungi-panels ligungi-card">
+        {props.board.position && (
+          <DraftPanel position={props.played ?? props.board.position} names={{ white: props.players.white.name, black: props.players.black.name }} />
+        )}
+        {props.board.position && <TowerPanel position={props.board.position} square={inspected} training={props.training ?? false} />}
+      </div>
+    </>
+  );
+
   return (
     <main class="round">
       {props.heading && <h1 class="ligungi-sr-only">{props.heading}</h1>}
       <aside class="round__side">
-        {props.side}
-        <BeginnerHint />
-        <div class="ligungi-panels ligungi-card">
-          {props.board.position && (
-            <DraftPanel position={props.played ?? props.board.position} names={{ white: props.players.white.name, black: props.players.black.name }} />
-          )}
-          {props.board.position && <TowerPanel position={props.board.position} square={inspected} training={props.training ?? false} />}
-        </div>
+        {props.channels}
+        {!tablet && props.side}
+        {props.chat}
+        {!tablet && props.record}
+        {!upright && tips}
       </aside>
       <div class={`round__app variant-standard${tap.strip ? ' ligungi-has-strip' : ''}`}>
         <div class="round__app__board main-board" aria-hidden={screenReader ? 'true' : undefined}>
@@ -469,24 +491,35 @@ export const RoundLayout = (props: RoundLayoutProps) => {
           <HolidayCheer key={props.gameKey} won={props.won ?? false} />
         </div>
         {tap.strip && shown && <TowerStrip position={shown} square={inspected} />}
-        <div class="pocket is2d pocket-top" ref={topHand} aria-hidden={screenReader ? 'true' : undefined} />
-        <div class="pocket is2d pocket-bottom" ref={bottomHand} aria-hidden={screenReader ? 'true' : undefined} />
-        <div class="round__app__table" />
-        <UserBox player={props.players[top]} color={top} position="top" inCheck={checked === top} />
-        <UserBox player={props.players[bottom]} color={bottom} position="bottom" myTurn={props.myTurn ?? false} inCheck={checked === bottom} />
-        {props.clocks?.[top] && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
-        {props.clocks?.[bottom] && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
-        <MoveTable
-          positions={props.positions}
-          moves={props.moves}
-          ply={props.ply}
-          onPly={props.onPly}
-          onFlip={props.onFlip}
-          status={props.status}
-          draw={drawing.touch ? { on: drawing.drawMode, toggle: () => drawing.setDrawMode(!drawing.drawMode) } : null}
-          {...(props.analysisHref ? { analysisHref: `${props.analysisHref}&color=${props.orientation}` } : {})}
-        />
-        <div class="rcontrols">{props.controls}</div>
+        <div class="ligungi-round-column">
+          <div class="round__app__table" />
+          <div class="ligungi-round-row ligungi-round-row--top">
+            <UserBox player={props.players[top]} color={top} position="top" inCheck={checked === top} />
+            <div class="pocket is2d pocket-top" ref={topHand} aria-hidden={screenReader ? 'true' : undefined} />
+            {props.clocks?.[top] && <ClockBox color={top} position="top" clock={props.clocks[top]} turn={turnLabel(top)} />}
+          </div>
+          <div class="ligungi-round-row ligungi-round-row--bottom">
+            <UserBox player={props.players[bottom]} color={bottom} position="bottom" myTurn={props.myTurn ?? false} inCheck={checked === bottom} />
+            <div class="pocket is2d pocket-bottom" ref={bottomHand} aria-hidden={screenReader ? 'true' : undefined} />
+            {props.clocks?.[bottom] && <ClockBox color={bottom} position="bottom" clock={props.clocks[bottom]} turn={turnLabel(bottom)} />}
+          </div>
+          <MoveTable
+            positions={props.positions}
+            moves={props.moves}
+            ply={props.ply}
+            onPly={props.onPly}
+            onFlip={props.onFlip}
+            status={props.status}
+            draw={drawing.touch ? { on: drawing.drawMode, toggle: () => drawing.setDrawMode(!drawing.drawMode) } : null}
+            {...(props.analysisHref ? { analysisHref: `${props.analysisHref}&color=${props.orientation}` } : {})}
+          />
+          <div class="ligungi-round-actions">
+            <div class="rcontrols">{props.controls}</div>
+            {upright && tips}
+          </div>
+          {tablet && props.side}
+          {tablet && props.record}
+        </div>
       </div>
       {zen && (
         <button

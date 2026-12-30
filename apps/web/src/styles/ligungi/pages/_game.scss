@@ -42,6 +42,11 @@
     }
   }
 
+  // As tall as its own content: stretched to a side panel longer than the board, it would center the players lower than the board.
+  @include mq-at-least-col3 {
+    align-self: start;
+  }
+
   @include mq-is-col1 {
     grid-template-rows: repeat(7, auto);
     grid-template-areas: 'user-top' 'pocket-top' 'board' 'pocket-bot' 'user-bot' 'moves' 'controls';

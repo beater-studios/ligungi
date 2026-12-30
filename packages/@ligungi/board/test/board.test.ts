@@ -194,6 +194,36 @@ describe('Gungiground', () => {
     expect([...root.querySelectorAll('.gg-inspector .gg-name')].map((n) => n.textContent)).toEqual(['Soldier', 'Soldier']);
   });
 
+  it('keeps the balloon of the selected tower off the squares it can move to, whoever is at the bottom', () => {
+    const sizes = (['offsetWidth', 'offsetHeight'] as const).map((side) => {
+      const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, side)!;
+      Object.defineProperty(HTMLElement.prototype, side, {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('gg-board') ? 390 : side === 'offsetWidth' ? 122 : 71;
+        },
+      });
+      return () => Object.defineProperty(HTMLElement.prototype, side, original);
+    });
+    try {
+      for (const orientation of ['white', 'black'] as const) {
+        mount(build({ g3: 'PG', f3: 'p' }, { turn: 'white' }), { movableColor: 'white', inspectSelection: true, orientation });
+        click('g3');
+        const { left, top } = root.querySelector<HTMLElement>('.gg-inspector')!.style;
+        const [x, y] = [left, top].map((value) => (parseFloat(value) * 9) / 100) as [number, number];
+        const squares = [...root.querySelectorAll('.gg-sq')];
+        const capture = squares.indexOf(squareEl('f3'));
+        const [column, row] = [capture % 9, Math.floor(capture / 9)];
+        expect(squareEl('f3').className).toMatch(/gg-dest|gg-capture/);
+        expect(x < column + 1 && x + (122 * 9) / 390 > column && y < row + 1 && y + (71 * 9) / 390 > row).toBe(false);
+        api!.destroy();
+        root.remove();
+      }
+    } finally {
+      for (const restore of sizes) restore();
+    }
+  });
+
   it('keeps a tapped tower shown when the finger lifts, and drops it when the mouse leaves the board', () => {
     mount(build({ e5: 'Pp' }, { turn: 'white' }), { movableColor: 'white' });
     click('e5');

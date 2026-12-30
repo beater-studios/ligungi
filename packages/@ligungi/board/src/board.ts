@@ -19,7 +19,7 @@ import {
   type Role,
   type Square,
 } from '@ligungi/engine';
-import { coordinateLabels, visualSquares } from './geometry.ts';
+import { balloonPlace, coordinateLabels, visualSquares } from './geometry.ts';
 import { escapeHtml, safeColor, safeInt } from './escape.ts';
 import { glyphClass, pieceGlyph } from './glyph.ts';
 import { DEFAULT_LABELS, ENGLISH_PIECE_NAMES, colorLabel, pieceName, type Labels } from './labels.ts';
@@ -854,11 +854,18 @@ export class Board implements Api {
       )
       .join('');
     node.innerHTML = `<div class="gg-inspector-title">${escapeHtml(labels.tower)} (${tower.length})</div><ol>${items}</ol>`;
-    const { column, row } = this.#anchor(square);
-    const right = column >= 5;
-    node.style.left = `${((right ? column : column + 1) * 100) / 9}%`;
-    node.style.top = `${(row * 100) / 9}%`;
-    node.classList.toggle('gg-left', right);
     node.hidden = false;
+    // Measured from the corner, where the edge of the board does not squeeze it.
+    node.style.left = '0';
+    // In the 3D view the squares are wider than they are tall.
+    const [across, down] = [this.#board.offsetWidth / 9 || 1, this.#board.offsetHeight / 9 || 1];
+    const destinations = square === selected ? [...this.#destinations()] : [];
+    const { x, y } = balloonPlace(
+      this.#anchor(square),
+      { width: node.offsetWidth / across, height: node.offsetHeight / down },
+      destinations.map(([to, moves]) => ({ ...this.#anchor(to), capture: moves.some((move) => move.kind === 'move' && move.action === 'capture') })),
+    );
+    node.style.left = `${(x * 100) / 9}%`;
+    node.style.top = `${(y * 100) / 9}%`;
   }
 }

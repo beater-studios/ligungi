@@ -339,4 +339,26 @@ describe('the first mate of 2027', () => {
     expect((await view(players[0]!)).earned).not.toContain('firstMate');
     expect(await review()).toMatchObject({ game: second, winner: { name: 'bia' }, confirmed: false });
   });
+
+  it('stays with who has it when the other player deletes their account', async () => {
+    const { server, players } = await setUp(['ana', 'bia', 'caio', 'mod'], HOLIDAYS.newYear + 10 * HOUR);
+    makeModerator(server, 'mod');
+    const mod = players[3]!;
+    const confirm = async (game: string) => (await mod.request('POST', '/api/mod/holidays/first-mate', { game })).status;
+    for (let i = 0; i < 5; i++) {
+      store(server, { white: 'ana', black: 'bia', rated: true, at: HOLIDAYS.newYear - DAY_MS + i });
+      store(server, { white: 'ana', black: 'caio', rated: true, at: HOLIDAYS.newYear - DAY_MS + i });
+    }
+    const year = { white: 'ana', rated: true, startedAt: HOLIDAYS.newYear } as const;
+    const first = store(server, { ...year, black: 'bia', at: HOLIDAYS.newYear + HOUR });
+    const second = store(server, { ...year, black: 'caio', at: HOLIDAYS.newYear + 2 * HOUR, winner: 'black' });
+    expect(await confirm(first)).toBe(200);
+    expect((await players[1]!.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
+
+    expect((await view(client())).firstMate).toMatchObject({ player: { name: 'ana' }, pending: false });
+    const review = (await mod.request<ModHolidays>('GET', '/api/mod/holidays')).data.firstMate;
+    expect(review).toMatchObject({ game: first, winner: { name: 'ana' }, loser: { deleted: true }, confirmed: true });
+    expect(await confirm(second)).toBe(404);
+    expect((await view(players[2]!)).earned).not.toContain('firstMate');
+  });
 });

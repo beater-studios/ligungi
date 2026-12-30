@@ -130,20 +130,29 @@ const isFast = (row: GameRow): boolean => {
   return speed === 'bullet' || speed === 'blitz';
 };
 
-/** How a day and an hour are read for the player: in their time zone when the page says which, else in UTC. */
-const clockIn = (timeZone: string | null) => {
-  let zone = 'UTC';
-  if (timeZone && timeZone.length <= 64) {
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone }).format(0);
-      zone = timeZone;
-    } catch {
-      zone = 'UTC';
-    }
+/** The time zone the page sent, or `null` for none or one this server does not know. */
+const knownZone = (timeZone: string | null): string | null => {
+  if (!timeZone || timeZone.length > 64) return null;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone }).format(0);
+    return timeZone;
+  } catch {
+    return null;
   }
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
-  const hour = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' });
-  return { zone, day: (at: number) => day.format(at), hour: (at: number) => Number(hour.format(at)) % 24 };
+};
+
+/** The days the player's games ended on, with how many on each, and how many ended between 22:00 and 5:00, in a time zone. */
+const readClock = (ends: readonly number[], timeZone: string): { days: Array<[string, number]>; night: number } => {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const hour = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' });
+  const days = new Map<string, number>();
+  let night = 0;
+  for (const at of ends) {
+    days.set(day.format(at), (days.get(day.format(at)) ?? 0) + 1);
+    const h = Number(hour.format(at)) % 24;
+    if (h >= 22 || h < 5) night++;
+  }
+  return { days: [...days.entries()].sort((a, b) => a[0].localeCompare(b[0])), night };
 };
 
 /** Board traits per 100 moves, `length` per game, `fast` as a share of the games; `night` is the player's own. */
@@ -183,6 +192,13 @@ export interface ProfileInput {
   readonly averages: Readonly<Record<Exclude<StyleTrait, 'night'>, number>>;
 }
 
+/** The profile from the ways of playing that stand out, the strongest first, and the games played at night. */
+const withNight = (ranked: readonly Archetype[], games: number, share: number): { archetype: Archetype; also: Archetype[] } => {
+  const owl = games >= PROFILE_RULES.night.games && share >= PROFILE_RULES.night.share;
+  const [archetype = 'balanced', ...also] = owl ? [...ranked, 'owl' as const] : ranked;
+  return { archetype, also: also.slice(0, 2) };
+};
+
 /**
  * The player's profile: the trait furthest above the others, then up to two more. Playing at night makes one only when
  * no way of playing stands out; nothing standing out makes the balanced one.
@@ -207,10 +223,11 @@ export const pickProfile = ({ mine, counts, others, averages }: ProfileInput): {
     scored.push({ archetype, score: Math.min(1, percentile) * (PROFILE_RULES.weight[archetype] ?? 1) + Math.min(value / average, 4) / 1000 });
   }
   scored.sort((a, b) => b.score - a.score);
-  const ranked: Archetype[] = scored.map(({ archetype }) => archetype);
-  if (counts.night >= PROFILE_RULES.night.games && mine.night >= PROFILE_RULES.night.share) ranked.push('owl');
-  const [archetype = 'balanced', ...also] = ranked;
-  return { archetype, also: also.slice(0, 2) };
+  return withNight(
+    scored.map(({ archetype }) => archetype),
+    counts.night,
+    mine.night,
+  );
 };
 
 /** A few dozen points of the puzzle rating, the highest always among them. */
@@ -380,17 +397,20 @@ export class Wrapped {
     return { year: WRAPPED.year, community, player: this.#show(userId, this.#snapshot(userId, pass, timeZone)), short: null };
   }
 
-  /** The kept year in review, or a new one, kept if the year is over; while it goes on it is made at every request. */
+  /**
+   * The kept year in review, or a new one, kept if the year is over; while it goes on it is made at every request. One
+   * made without a known time zone is not kept, and a kept one follows the player to the time zone they open it in.
+   */
   #snapshot(userId: string, pass: YearPass, timeZone: string | null): Snapshot {
-    const closed = this.#closed();
-    if (closed) {
-      const kept = this.#db
-        .prepare('select data from wrapped_snapshots where user_id = ? and year = ? and version = ?')
-        .get(userId, WRAPPED.year, SNAPSHOT_VERSION) as { data: string } | undefined;
-      if (kept) return JSON.parse(kept.data) as Snapshot;
-    }
-    const { snapshot, zone } = this.#player(userId, pass, timeZone);
-    if (closed)
+    const zone = knownZone(timeZone);
+    if (!this.#closed()) return this.#player(userId, pass, zone ?? 'UTC');
+    const kept = this.#db
+      .prepare('select data, time_zone from wrapped_snapshots where user_id = ? and year = ? and version = ?')
+      .get(userId, WRAPPED.year, SNAPSHOT_VERSION) as { data: string; time_zone: string } | undefined;
+    const year = kept && (JSON.parse(kept.data) as Snapshot);
+    if (year && (zone === null || zone === kept.time_zone)) return year;
+    const snapshot = year ? this.#moved(userId, year, zone!) : this.#player(userId, pass, zone ?? 'UTC');
+    if (zone)
       this.#db
         .prepare(
           `insert into wrapped_snapshots (user_id, year, version, time_zone, data, created_at) values (?, ?, ?, ?, ?, ?)
@@ -398,6 +418,26 @@ export class Wrapped {
         )
         .run(userId, WRAPPED.year, SNAPSHOT_VERSION, zone, JSON.stringify(snapshot), this.#now());
     return snapshot;
+  }
+
+  /** A kept year read in another time zone: only the days and the night change, the rest stays as it was made. */
+  #moved(userId: string, year: Snapshot, zone: string): Snapshot {
+    const games = this.#db.prepare(`select ended_at from games where ${COUNTED} and (white_user = ?1 or black_user = ?1)`).all(userId) as Array<{
+      ended_at: number;
+    }>;
+    const { days, night } = readClock(
+      games.map(({ ended_at }) => ended_at),
+      zone,
+    );
+    const share = games.length > 0 ? night / games.length : 0;
+    const { archetype, also } = year.profile;
+    const ways = [archetype, ...also].filter((one) => one !== 'owl' && one !== 'balanced');
+    return {
+      ...year,
+      days,
+      style: { ...year.style, traits: { ...year.style.traits, night: { ...year.style.traits.night, mine: share } } },
+      profile: withNight(ways, night, share),
+    };
   }
 
   /** The kept year with the players as they are now. */
@@ -438,9 +478,8 @@ export class Wrapped {
     return rows.map((row) => ({ year: row.year, timeZone: row.time_zone, createdAt: row.created_at, data: JSON.parse(row.data) as unknown }));
   }
 
-  #player(userId: string, pass: YearPass, timeZone: string | null): { snapshot: Snapshot; zone: string } {
+  #player(userId: string, pass: YearPass, zone: string): Snapshot {
     const stats = pass.stats.get(userId)!;
-    const clock = clockIn(timeZone);
     const user = this.#db.prepare('select created_at from users where id = ?').get(userId) as { created_at: number };
     const rows = this.#db
       .prepare(`select * from games where ${COUNTED} and (white_user = ?1 or black_user = ?1) order by ended_at`)
@@ -450,7 +489,6 @@ export class Wrapped {
     let rated = 0;
     let streak = 0;
     let bestStreak = 0;
-    let night = 0;
     let time = 0;
     const sources = { arena: 0, scheduled: 0, correspondence: 0, other: 0 };
     const scheduledGames = new Set(
@@ -460,7 +498,6 @@ export class Wrapped {
         }>
       ).map(({ game_id }) => game_id),
     );
-    const days = new Map<string, number>();
     const endings = new Map<Outcome['reason'], { games: number; won: number; lost: number }>();
     const opponents = new Map<string, { games: number; wins: number; draws: number; losses: number; last: number }>();
     let best: { row: Row; color: Color; rating: number; established: boolean } | null = null;
@@ -486,9 +523,6 @@ export class Wrapped {
       else if (scheduledGames.has(row.id)) sources.scheduled++;
       else if (row.days_per_move !== null) sources.correspondence++;
       else sources.other++;
-      days.set(clock.day(ended), (days.get(clock.day(ended)) ?? 0) + 1);
-      const hour = clock.hour(ended);
-      if (hour >= 22 || hour < 5) night++;
       const opponentId = row[`${other}_user`];
       if (opponentId) {
         const met = opponents.get(opponentId) ?? { games: 0, wins: 0, draws: 0, losses: 0, last: 0 };
@@ -505,6 +539,10 @@ export class Wrapped {
       }
     }
 
+    const { days, night } = readClock(
+      rows.map((row) => row.ended_at!),
+      zone,
+    );
     const all = [...pass.stats.values()].filter((s) => s.games >= WRAPPED_MIN_GAMES).map(traitsOf);
     const averages = Object.fromEntries(
       (['towers', 'captures', 'drops', 'betrayals', 'length', 'fast'] as const).map((trait) => [trait, all.reduce((sum, t) => sum + t[trait], 0) / all.length]),
@@ -593,10 +631,10 @@ export class Wrapped {
       .map(([role, moves]) => ({ role, moves }));
     const mate = top(stats.mates);
 
-    const snapshot: Snapshot = {
+    return {
       joinedAt: user.created_at,
       games: { total: rows.length, rated, casual: rows.length - rated, ...record },
-      days: [...days.entries()].sort((a, b) => a[0].localeCompare(b[0])),
+      days,
       bestStreak,
       endings: [...endings.entries()].sort((a, b) => b[1].games - a[1].games || a[0].localeCompare(b[0])).map(([reason, ending]) => ({ reason, ...ending })),
       time,
@@ -644,6 +682,5 @@ export class Wrapped {
       // The page presents them as had only in that year, which a streak can be in any.
       milestones: earned.filter((id) => milestone(id) && id !== 'dayByDay'),
     };
-    return { snapshot, zone: clock.zone };
   }
 }

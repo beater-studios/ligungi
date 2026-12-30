@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DISCORD_TIERS, MAIL_FLOWS, MAIL_PLANS, type DiscordTier, type MailFlow, type MailPlan } from '@ligungi/protocol';
+import { DAY_MS, DISCORD_TIERS, MAIL_FLOWS, MAIL_PLANS, type DiscordTier, type MailFlow, type MailPlan } from '@ligungi/protocol';
 import { MAIL_PLAN_LIMITS } from './emails.ts';
 import { systemMailDns, type MailDnsResolver } from './mail-domains.ts';
 import { ConsoleTransport, parseSender, SmtpTransport, type MailRoute, type MailRoutes } from './mail.ts';
@@ -118,6 +118,31 @@ const TIER_ENV: Readonly<Record<DiscordTier, string>> = {
   soldier: 'DISCORD_ROLE_SOLDIER',
 };
 
+/** A variable left empty, as in a copy of `.env.example`, is one that is not set. */
+const withoutEmpty = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+
+/** A variable with one of a few values, `fallback` when not set; anything else stops the server. */
+const parseChoice = <T extends string>(env: NodeJS.ProcessEnv, name: string, values: readonly T[], fallback: T): T => {
+  const value = env[name];
+  if (value === undefined) return fallback;
+  const found = values.find((candidate) => candidate === value);
+  if (!found) throw new Error(`${name} must be ${values.join(' or ')}`);
+  return found;
+};
+
+const parseFlag = (env: NodeJS.ProcessEnv, name: string): boolean => parseChoice(env, name, ['true', 'false'], 'false') === 'true';
+
+/** A whole number from `min` to `max`, `fallback` when not set. */
+const parseWhole = (env: NodeJS.ProcessEnv, name: string, min: number, max: number, fallback: number): number => {
+  const value = env[name];
+  if (value === undefined) return fallback;
+  const number = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(number >= min && number <= max)) throw new Error(`${name} must be a whole number from ${min} to ${max}`);
+  return number;
+};
+
+const parsePort = (env: NodeJS.ProcessEnv, name: string, fallback: number, min = 1): number => parseWhole(env, name, min, 65_535, fallback);
+
 const parseDiscord = (env: NodeJS.ProcessEnv): DiscordConfig | null => {
   const { DISCORD_CLIENT_ID: clientId, DISCORD_CLIENT_SECRET: clientSecret, DISCORD_REDIRECT_URI: redirectUri, DISCORD_TOKEN_KEY: key } = env;
   if (!clientId || !clientSecret || !redirectUri || !key) return null;
@@ -159,11 +184,10 @@ const parsePush = (env: NodeJS.ProcessEnv): PushConfig | null => {
  */
 const parseMail = (env: NodeJS.ProcessEnv): MailRoutes => {
   const host = env.SMTP_HOST;
-  const port = Number(env.SMTP_PORT ?? 465);
+  const port = parsePort(env, 'SMTP_PORT', 465);
   const security = env.SMTP_SECURITY ?? (port === 465 ? 'tls' : 'starttls');
   const replyTo = env.MAIL_REPLY_TO || null;
   if (host) {
-    if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('SMTP_PORT must be a port number');
     if (security !== 'tls' && security !== 'starttls') throw new Error('SMTP_SECURITY must be tls or starttls');
     if (!env.SITE_ORIGIN) throw new Error('SITE_ORIGIN must be set with SMTP_HOST, for the links in emails');
     if (replyTo !== null && !parseSender(replyTo)) throw new Error('MAIL_REPLY_TO must be an address or Name <address>');
@@ -232,22 +256,32 @@ const parseOrigin = (value: string | undefined): string => {
   return url.origin;
 };
 
-export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => {
+/** What in the settings puts the players at risk without stopping the server, for whoever runs it to see at the start. */
+export const configWarnings = (config: ServerConfig, env: NodeJS.ProcessEnv = process.env): string[] => [
+  ...(config.siteOrigin.startsWith('https:') && !config.secureCookies
+    ? ['SECURE_COOKIES is not true and SITE_ORIGIN is https: the session cookies also travel without encryption']
+    : []),
+  ...(env.NODE_ENV === 'production' && !env.SMTP_HOST ? ['SMTP_HOST is not set: no email is sent, and each one, with its link, is printed in this log'] : []),
+];
+
+export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): ServerConfig => {
+  const env = withoutEmpty(environment);
   const mailPlan = parsePlan(env.MAIL_PLAN);
   return {
-    port: Number(env.PORT ?? 4000),
+    // 0 takes any free port.
+    port: parsePort(env, 'PORT', 4000, 0),
     host: env.HOST ?? '0.0.0.0',
     databasePath: env.DATABASE_PATH ?? 'data/ligungi.db',
     staticDir: env.STATIC_DIR ?? null,
-    secureCookies: env.SECURE_COOKIES === 'true',
-    cloudflareWebAnalytics: env.CLOUDFLARE_WEB_ANALYTICS === 'true',
+    secureCookies: parseFlag(env, 'SECURE_COOKIES'),
+    cloudflareWebAnalytics: parseFlag(env, 'CLOUDFLARE_WEB_ANALYTICS'),
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
-    abortAfterMs: Number(env.ABORT_AFTER_MS ?? 60_000),
-    claimAfterMs: Number(env.CLAIM_AFTER_MS ?? 30_000),
+    abortAfterMs: parseWhole(env, 'ABORT_AFTER_MS', 1000, DAY_MS, 60_000),
+    claimAfterMs: parseWhole(env, 'CLAIM_AFTER_MS', 1000, DAY_MS, 30_000),
     now: Date.now,
     discord: parseDiscord(env),
     push: parsePush(env),
-    arenas: env.ARENAS !== 'off',
+    arenas: parseChoice(env, 'ARENAS', ['on', 'off'], 'on') === 'on',
     fetch: (input, init) => fetch(input, init),
     mail: parseMail(env),
     siteOrigin: parseOrigin(env.SITE_ORIGIN),

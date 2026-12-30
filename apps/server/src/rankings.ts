@@ -134,13 +134,12 @@ export class Rankings {
   playedRatings(userIds: readonly string[]): Map<string, Array<{ mode: Mode; rating: number; provisional: boolean; games: number }>> {
     const result = new Map<string, Array<{ mode: Mode; rating: number; provisional: boolean; games: number }>>();
     if (userIds.length === 0) return result;
-    // Only the number of placeholders is built here; the ids themselves are bound.
     const rows = this.#db
       .prepare(
         `select user_id, mode, rating, deviation, games from ratings
-         where games > 0 and user_id in (${userIds.map(() => '?').join(', ')})`,
+         where games > 0 and user_id in (select value from json_each(?))`,
       )
-      .all(...userIds) as Array<{ user_id: string; mode: Mode; rating: number; deviation: number; games: number }>;
+      .all(JSON.stringify(userIds)) as Array<{ user_id: string; mode: Mode; rating: number; deviation: number; games: number }>;
     for (const row of rows) {
       const list = result.get(row.user_id) ?? [];
       list.push({ mode: row.mode, rating: Math.round(row.rating), provisional: row.deviation > PROVISIONAL_DEVIATION, games: row.games });

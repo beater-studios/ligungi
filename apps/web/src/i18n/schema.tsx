@@ -477,6 +477,7 @@ export const SCHEMA = {
   'study.updated': text<[time: string]>('time'),
 
   'mod.reportedBy': text<[reporter: string, date: string]>('reporter', 'date'),
+  'mod.reportAboutYou': text<[date: string]>('date'),
   'mod.blurs': text<[name: string, target: number, opponent: number]>('name', 'target', 'opponent'),
   'mod.puzzleOpinion': text<[down: number, up: number]>('down', 'up'),
   'mod.ratings.gained': text<[points: number, games: number, total: number]>('points', 'games', 'total'),

@@ -62,7 +62,9 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       if (!games.exists(ctx.params.id!)) throw new HttpError('gameNotFound');
       const { note = '' } = (await ctx.body()) as { note?: unknown };
       if (typeof note !== 'string' || note.length > BOOKMARK_NOTE_MAX) throw new HttpError('invalidBookmarkNote');
-      sendJson(ctx.res, 200, games.saveBookmark(userId, ctx.params.id!, note.trim()));
+      const saved = games.saveBookmark(userId, ctx.params.id!, note.trim());
+      if (saved === 'tooManyBookmarks') throw new HttpError(saved);
+      sendJson(ctx.res, 200, saved);
     })
     .add('DELETE', '/api/games/:id/bookmark', (ctx) => {
       const userId = requireUser(ctx);

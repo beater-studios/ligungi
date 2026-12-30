@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  BOOKMARKS_MAX,
   ERROR_MESSAGES,
   EXTRA_TIME_SECONDS,
   type ChallengeView,
@@ -932,6 +933,27 @@ describe('bookmarks', () => {
     expect((await a.request<BookmarkView>('DELETE', `/api/games/${second}/bookmark`)).data).toEqual({ bookmarked: false, note: '' });
     const exported = (await a.request<{ bookmarks: Array<{ game: string; note: string }> }>('GET', '/api/account/export')).data.bookmarks;
     expect(exported.map((bookmark) => bookmark.game)).toEqual([first]);
+  });
+
+  it('takes no more games than the list shows, and still changes the notes of the ones in it', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    await signup(a, 'Biscuit');
+    const { id } = await startGame(a, b, casual);
+    const { db } = server.app;
+    // Copies of the game, bookmarked straight in the database up to the limit.
+    const columns = (db.prepare('pragma table_info(games)').all() as Array<{ name: string }>).map(({ name }) => name).filter((name) => name !== 'id');
+    const copy = db.prepare(`insert into games (id, ${columns.join(', ')}) select ?, ${columns.join(', ')} from games where id = ?`);
+    const save = db.prepare("insert into game_bookmarks (user_id, game_id, created_at, updated_at) select id, ?, 0, 0 from users where username = 'Biscuit'");
+    for (let i = 0; i < BOOKMARKS_MAX; i++) {
+      copy.run(`copy${i}`, id);
+      save.run(`copy${i}`);
+    }
+    expect(await a.request('POST', `/api/games/${id}/bookmark`, {})).toMatchObject({ status: 409, data: { code: 'tooManyBookmarks' } });
+    expect((await a.request('POST', '/api/games/copy7/bookmark', { note: 'Boa' })).data).toEqual({ bookmarked: true, note: 'Boa' });
+    await a.request('DELETE', '/api/games/copy7/bookmark');
+    expect((await a.request('POST', `/api/games/${id}/bookmark`, {})).data).toEqual({ bookmarked: true, note: '' });
   });
 });
 

@@ -38,6 +38,7 @@ const EXPORTED: Readonly<Record<string, string>> = {
   practice_progress: 'practice',
   push_subscriptions: 'pushDevices',
   puzzle_attempts: 'puzzles',
+  puzzle_openings: 'puzzles',
   puzzle_ratings: 'puzzles',
   puzzle_runs: 'puzzles',
   puzzle_votes: 'puzzles',

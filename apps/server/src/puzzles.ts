@@ -64,11 +64,6 @@ const RUNS_A_DAY = 500;
  */
 const FIRST_MOVE_MS = 800;
 const NEXT_MOVE_MS = 600;
-/**
- * When puzzles were opened is kept in memory only. For this long after a restart, a puzzle with no opening time is taken
- * as opened before it, so nobody loses the puzzle they had on the board.
- */
-const RESTART_GRACE_MS = 30 * 60_000;
 /** How many of the least liked puzzles the moderators see. */
 const DISLIKED_SHOWN = 30;
 /** Solving this many puzzles within this time is shown to the moderators. */
@@ -162,9 +157,8 @@ export class PuzzleStore {
   readonly #db: Db;
   readonly #now: () => number;
   readonly #random: () => number;
-  readonly #startedAt: number;
-  /** By player, when they first opened each puzzle they have not tried yet. */
-  readonly #opened = new Map<string, Map<string, number>>();
+  /** The puzzle of the latest day asked for while it was today. */
+  #drawn: { readonly day: string; readonly entry: PuzzleEntry } | null = null;
   /** The players on the ranking, as last read. */
   #joined: { readonly at: number; readonly players: readonly Contender[] } | null = null;
 
@@ -172,7 +166,6 @@ export class PuzzleStore {
     this.#db = db;
     this.#now = now;
     this.#random = random;
-    this.#startedAt = now();
   }
 
   rating(userId: string): StoredRating {
@@ -242,23 +235,31 @@ export class PuzzleStore {
     return rows.filter(({ id }) => isPuzzle(id)).map(({ id, up, down }) => ({ id, up, down }));
   }
 
+  /** Keeps when the player first opened a puzzle they have not tried yet. */
   #open(userId: string, id: string): void {
-    const opened = this.#opened.get(userId) ?? new Map<string, number>();
-    this.#opened.set(userId, opened);
-    if (!opened.has(id)) opened.set(id, this.#now());
+    this.#db.prepare('insert or ignore into puzzle_openings (user_id, puzzle_id, opened_at) values (?, ?, ?)').run(userId, id, this.#now());
   }
 
   #close(userId: string, id: string): void {
-    const opened = this.#opened.get(userId);
-    opened?.delete(id);
-    if (opened?.size === 0) this.#opened.delete(userId);
+    this.#db.prepare('delete from puzzle_openings where user_id = ? and puzzle_id = ?').run(userId, id);
   }
 
-  /** Whether the player had the puzzle open for as long as solving it takes. */
-  #timed(userId: string, id: string, moves: number): boolean {
-    const now = this.#now();
-    const opened = this.#opened.get(userId)?.get(id) ?? (now - this.#startedAt < RESTART_GRACE_MS ? this.#startedAt : null);
-    return opened !== null && now - opened >= FIRST_MOVE_MS + (moves - 1) * NEXT_MOVE_MS;
+  /** The puzzles a player opened and has not tried yet, for their data copy. */
+  openings(userId: string): Array<{ puzzle: string; at: number }> {
+    return this.#db
+      .prepare('select puzzle_id as puzzle, opened_at as at from puzzle_openings where user_id = ? order by opened_at')
+      .all(userId) as unknown as Array<{
+      puzzle: string;
+      at: number;
+    }>;
+  }
+
+  /** Whether the player had the puzzle open, and for as long as solving it takes when they did (`moves`, else `null`). */
+  #timed(userId: string, id: string, moves: number | null): boolean {
+    const row = this.#db.prepare('select opened_at from puzzle_openings where user_id = ? and puzzle_id = ?').get(userId, id) as
+      { opened_at: number } | undefined;
+    if (!row) return false;
+    return moves === null || this.#now() - row.opened_at >= FIRST_MOVE_MS + (moves - 1) * NEXT_MOVE_MS;
   }
 
   view(id: string, userId: string | null): PuzzleView {
@@ -317,10 +318,11 @@ export class PuzzleStore {
         this.#db.prepare('update puzzle_attempts set solved_at = ? where user_id = ? and puzzle_id = ? and solved_at is null').run(this.#now(), userId, id);
       return { ...uncounted, timed: true };
     }
-    const timed = !moves || this.#timed(userId, id, moves.length);
-    this.#close(userId, id);
-    if (!timed) {
-      this.importSolved(userId, [id]);
+    if (!this.#timed(userId, id, moves?.length ?? null)) {
+      if (win) {
+        this.importSolved(userId, [id]);
+        this.#close(userId, id);
+      }
       return { ...uncounted, timed: false };
     }
     const puzzle = this.#puzzleRating(id);
@@ -345,6 +347,7 @@ export class PuzzleStore {
       this.#db
         .prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, ?, ?, ?, ?)')
         .run(userId, id, win ? 1 : 0, Math.round(after.rating), change, this.#now());
+      this.#close(userId, id);
       if (win) this.#keepDaily(userId, id, this.#now());
     });
     return { win, rating: ratingView(after), change, counted: true, timed: true, invite: win ? this.#invitePlace(userId) : null };
@@ -577,26 +580,26 @@ export class PuzzleStore {
 
   /**
    * The player's best run of each kind in every quarter of an hour since a moment, oldest first: enough for the best of
-   * any day in any time zone, and never more than a few hundred a day.
+   * any day in any time zone, and never more than a few hundred a day. `latest`: only that many, the last ones.
    */
-  #runsSince(userId: string, since: number): PuzzleRun[] {
+  #runsSince(userId: string, since: number, latest = -1): PuzzleRun[] {
     const rows = this.#db
       .prepare(
         `select kind, max(score) as score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?
-         group by kind, created_at / 900000 order by created_at`,
+         group by kind, created_at / 900000 order by created_at desc limit ?`,
       )
-      .all(userId, since) as unknown as PuzzleRun[];
-    return rows.map(({ kind, score, at }) => ({ kind, score, at }));
+      .all(userId, since, latest) as unknown as PuzzleRun[];
+    return rows.reverse().map(({ kind, score, at }) => ({ kind, score, at }));
   }
 
-  /** Puzzles tried and puzzle runs finished since a moment, for the player's own activity. */
-  activitySince(userId: string, since: number): ActivityEvent[] {
+  /** The latest `limit` puzzles tried and puzzle runs finished since a moment, for the player's own activity. */
+  activitySince(userId: string, since: number, limit: number): ActivityEvent[] {
     const tries = this.#db
-      .prepare('select win, change, created_at as at from puzzle_attempts where user_id = ? and created_at >= ?')
-      .all(userId, since) as Array<{ win: number; change: number | null; at: number }>;
+      .prepare('select win, change, created_at as at from puzzle_attempts where user_id = ? and created_at >= ? order by created_at desc limit ?')
+      .all(userId, since, limit) as Array<{ win: number; change: number | null; at: number }>;
     return [
       ...tries.map((row): ActivityEvent => ({ kind: 'puzzle', at: row.at, win: row.win === 1, change: row.change })),
-      ...this.#runsSince(userId, since).map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
+      ...this.#runsSince(userId, since, limit).map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
     ];
   }
 
@@ -626,9 +629,24 @@ export class PuzzleStore {
     });
   }
 
+  /**
+   * The puzzle of a day, drawn from its date among the collection. Today's is written down the first time it is asked
+   * for, so a release that changes the collection halfway through the day does not change it.
+   */
+  #dailyEntry(day: string): PuzzleEntry {
+    if (this.#drawn?.day === day) return this.#drawn.entry;
+    const row = this.#db.prepare('select puzzle_id from daily_puzzles where day = ?').get(day) as { puzzle_id: string } | undefined;
+    const kept = row && PUZZLE_BY_ID.get(row.puzzle_id);
+    const entry = kept ?? DAILY_POOL[hash(day) % DAILY_POOL.length]!;
+    if (day !== dayOf(this.#now())) return entry;
+    if (!kept) this.#db.prepare('insert or replace into daily_puzzles (day, puzzle_id) values (?, ?)').run(day, entry.puzzle.id);
+    this.#drawn = { day, entry };
+    return entry;
+  }
+
   /** The puzzle of a day (`YYYY-MM-DD`, in UTC), the same for everyone. */
   daily(day: string): DailyBase {
-    const { puzzle, info } = DAILY_POOL[hash(day) % DAILY_POOL.length]!;
+    const { puzzle, info } = this.#dailyEntry(day);
     return { id: puzzle.id, day, fen: puzzle.fen, color: info.color, kind: info.kind, moves: info.moves };
   }
 
@@ -677,8 +695,12 @@ export class PuzzleStore {
   solveDaily(userId: string, id: string, moves: readonly string[]): boolean {
     // One reading of the clock: midnight can come while the moves are checked.
     const now = this.#now();
+    const today = dayOf(now);
     const entry = PUZZLE_BY_ID.get(id);
-    if (!entry || this.daily(dayOf(now)).id !== id || !solvesPuzzle(entry.puzzle, moves)) return false;
+    if (!entry || this.daily(today).id !== id) return false;
+    // The page sends a try won on it first, which already kept the day.
+    if (this.#db.prepare('select 1 from daily_puzzle_days where user_id = ? and day = ? and puzzle_id = ?').get(userId, today, id)) return true;
+    if (!solvesPuzzle(entry.puzzle, moves)) return false;
     this.#keepDaily(userId, id, now);
     return true;
   }

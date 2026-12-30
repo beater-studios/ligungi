@@ -50,7 +50,7 @@ const ReportCard = ({ report, onClosed }: { report: ReportView; onClosed: () => 
       </div>
       {report.details && <p class="ligungi-report__details">{report.details}</p>}
       <p class="ligungi-report__meta">
-        {t.mod.reportedBy(report.reporter.name, formatDate(t, report.createdAt))}
+        {report.reporter ? t.mod.reportedBy(report.reporter.name, formatDate(t, report.createdAt)) : t.mod.reportAboutYou(formatDate(t, report.createdAt))}
         {report.gameId && (
           <>
             {' · '}

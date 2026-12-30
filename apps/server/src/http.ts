@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createReadStream, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream';
-import { ERROR_MESSAGES, type ErrorCode } from '@ligungi/protocol';
+import { acceptedLang, ERROR_MESSAGES, type ErrorCode, type OfferedLanguage } from '@ligungi/protocol';
 import type { NewSession, Session } from './auth.ts';
 import type { TrustProxy } from './config.ts';
 import { ERROR_STATUS } from './errors.ts';
@@ -60,10 +61,16 @@ export const sendError = (res: ServerResponse, code: ErrorCode, details: Readonl
 export const intParam = (params: URLSearchParams, name: string, min: number, max: number, fallback: number): number =>
   Math.min(max, Math.max(min, Math.trunc(Number(params.get(name))) || fallback));
 
-/** `decodeURIComponent` that returns null on malformed input instead of throwing. */
+/** The address a request asks for, or null when it is not one: `//` would be read as a host. */
+export const requestUrl = (target: string): URL | null => {
+  if (target.startsWith('/')) return new URL(`http://localhost${target}`);
+  return /^https?:\/\//i.test(target) && URL.canParse(target) ? new URL(target) : null;
+};
+
 /** Whether a path names one of Komugi's files, its network or its runtime, however it is encoded. */
 export const isEngineFile = (pathname: string): boolean => normalize(safeDecode(pathname) ?? '').startsWith('/komugi/');
 
+/** `decodeURIComponent` that returns null on malformed input instead of throwing. */
 export const safeDecode = (value: string): string | null => {
   try {
     return decodeURIComponent(value);
@@ -120,21 +127,25 @@ export const sendText = (res: ServerResponse, status: number, text: string, type
 };
 
 const BODY_LIMIT = 64 * 1024;
+/** Up to this size, a body too large is read to its end before the refusal, which a sender still writing would miss. */
+const DISCARD_LIMIT = 1024 * 1024;
 
 export const readJson = (req: IncomingMessage): Promise<unknown> =>
   new Promise((resolvePromise, reject) => {
     let size = 0;
-    const chunks: Buffer[] = [];
+    let chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > BODY_LIMIT) {
-        reject(new HttpError('requestTooLarge'));
-        req.destroy();
+      if (size <= BODY_LIMIT) {
+        chunks.push(chunk);
         return;
       }
-      chunks.push(chunk);
+      chunks = [];
+      // The refusal closes the connection of whoever goes on past this (see `createServer` in `app.ts`).
+      if (size > DISCARD_LIMIT) reject(new HttpError('requestTooLarge'));
     });
     req.on('end', () => {
+      if (size > BODY_LIMIT) return reject(new HttpError('requestTooLarge'));
       if (chunks.length === 0) return resolvePromise({});
       let body: unknown;
       try {
@@ -143,7 +154,7 @@ export const readJson = (req: IncomingMessage): Promise<unknown> =>
         return reject(new HttpError('invalidJson'));
       }
       // Every route reads the fields of an object, which `null` would make throw.
-      if (typeof body !== 'object' || body === null) return reject(new HttpError('invalidJson'));
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) return reject(new HttpError('invalidJson'));
       resolvePromise(body);
     });
     req.on('error', reject);
@@ -176,20 +187,28 @@ const NAMED_MIME: Record<string, string> = {
   '/.well-known/windows-app-web-link': 'application/json',
 };
 
-/** A language code of the web app: the name of its locale file and of its folder of prerendered pages. */
-type Lang = string;
-
 const LANG_CODE = /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/;
-const buildLangs = new Map<string, readonly Lang[]>();
+const buildLangs = new Map<string, readonly OfferedLanguage[]>();
+
+/** The tag of each language of the web build (pages/languages.json), by its code. */
+const localesOf = (base: string): ReadonlyMap<string, string> => {
+  try {
+    const listed = JSON.parse(readFileSync(join(base, 'pages', 'languages.json'), 'utf8')) as ReadonlyArray<{ code: string; locale: string }>;
+    return new Map(listed.map(({ code, locale }) => [code, locale]));
+  } catch {
+    return new Map();
+  }
+};
 
 /** The languages the web build prerendered (one folder each under pages/); read once, since a new build restarts the server. */
-const langsOf = (base: string): readonly Lang[] => {
+const langsOf = (base: string): readonly OfferedLanguage[] => {
   let langs = buildLangs.get(base);
   if (!langs) {
+    const locales = localesOf(base);
     try {
       langs = readdirSync(join(base, 'pages'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory() && LANG_CODE.test(entry.name))
-        .map((entry) => entry.name);
+        .map(({ name: code }) => ({ code, locale: locales.get(code) ?? code }));
     } catch {
       langs = [];
     }
@@ -198,36 +217,14 @@ const langsOf = (base: string): readonly Lang[] => {
   return langs;
 };
 
-/** The offered language for a language tag: the same tag, else the same base language ("pt-BR" gets "pt"). */
-const matchLang = (langs: readonly Lang[], tag: string): Lang | undefined => {
-  const lower = tag.toLowerCase();
-  const base = lower.split('-')[0];
-  return langs.find((lang) => lang.toLowerCase() === lower) ?? langs.find((lang) => lang.toLowerCase().split('-')[0] === base);
-};
-
 /**
  * Language of a page request: `?lang=` fixes it; otherwise the first offered language of Accept-Language, as the
  * app does with the browser languages (English when none matches).
  */
-export const pageLang = (search: URLSearchParams, acceptLanguage: string | undefined, langs: readonly Lang[]): { lang: Lang; fixed: boolean } => {
-  const asked = search.get('lang');
-  const fixed = asked && langs.includes(asked) ? asked : undefined;
-  if (fixed) return { lang: fixed, fixed: true };
-  const ranked = (acceptLanguage ?? '')
-    .split(',')
-    .map((part, index) => {
-      const [tag = '', ...params] = part.trim().split(';');
-      const q = Number(
-        params
-          .find((param) => param.trim().startsWith('q='))
-          ?.trim()
-          .slice(2) ?? 1,
-      );
-      return { tag: tag.trim(), q: Number.isFinite(q) ? q : 0, index };
-    })
-    .filter((entry) => entry.q > 0 && entry.tag !== '*')
-    .sort((a, b) => b.q - a.q || a.index - b.index);
-  return { lang: ranked.map((entry) => matchLang(langs, entry.tag)).find(Boolean) ?? 'en', fixed: false };
+const pageLang = (search: URLSearchParams, acceptLanguage: string | undefined, langs: readonly OfferedLanguage[]): { lang: string; fixed: boolean } => {
+  const fixed = langs.find(({ code }) => code === search.get('lang'));
+  if (fixed) return { lang: fixed.code, fixed: true };
+  return { lang: acceptedLang(acceptLanguage, langs)?.code ?? 'en', fixed: false };
 };
 
 /**
@@ -240,7 +237,7 @@ const PERSONAL_PAGES: ReadonlySet<string> = new Set(['home']);
  * HTML for an app route, prerendered by the web build (apps/web/scripts/prerender.ts): the public page in the
  * request language when there is one, else that language's shell, else the bare index.html (development builds).
  */
-const pageFile = (base: string, pathname: string, lang: Lang, fixed: boolean, signedIn: boolean): string => {
+const pageFile = (base: string, pathname: string, lang: string, fixed: boolean, signedIn: boolean): string => {
   // A page or one level of subpage (/lessons/towers), in letters and hyphens only, so it never leaves the folder.
   const found = pathname === '/' ? 'home' : /^\/([a-z]+(?:\/[a-z][a-z-]*)?)$/.exec(pathname)?.[1];
   const slug = found && signedIn && PERSONAL_PAGES.has(found) ? undefined : found;
@@ -257,6 +254,8 @@ export const serveStatic = (
   headOnly = false,
   /** Asked only for a page route: whether the request comes from a signed-in session. */
   signedIn: () => boolean = () => false,
+  /** The `If-None-Match` header: the version of the file the browser already has. */
+  known?: string,
 ): boolean => {
   const { pathname } = url;
   const base = resolve(root);
@@ -280,19 +279,35 @@ export const serveStatic = (
     const vary = [...(fixed ? [] : ['Accept-Language']), ...(personal ? ['Cookie'] : [])];
     if (vary.length) headers['vary'] = vary.join(', ');
   }
-  res.writeHead(200, {
-    'content-type': NAMED_MIME[pathname] ?? MIME[extname(file)] ?? 'application/octet-stream',
-    'content-length': stats.size,
+  const etag = etagOf(relative(base, file), stats);
+  const shared = {
+    etag,
     // Classified by the file served, not the address asked for: an encoded alias (/komugi/ort-1%2F..%2Fmodels.json)
     // must not get the policy of the directory it seems to name.
     'cache-control': cacheControl(`/${relative(base, candidate).split(sep).join('/')}`, file),
     ...headers,
+  };
+  if (known?.split(',').some((tag) => tag.trim() === etag)) {
+    res.writeHead(304, shared).end();
+    return true;
+  }
+  res.writeHead(200, {
+    'content-type': NAMED_MIME[pathname] ?? MIME[extname(file)] ?? 'application/octet-stream',
+    'content-length': stats.size,
+    ...shared,
   });
   if (headOnly) res.end();
   // Unlike `pipe`, closes the file when the client leaves before the end.
   else pipeline(createReadStream(file), res, () => {});
   return true;
 };
+
+/**
+ * The version of a file. Its path counts too: one address serves the page of each language, and two of them may have the
+ * same size and the same time. Weak, since a proxy may compress what it covers.
+ */
+const etagOf = (path: string, { size, mtimeMs }: { readonly size: number; readonly mtimeMs: number }): string =>
+  `W/"${createHash('sha256').update(`${path}\0${size}\0${mtimeMs}`).digest('base64url').slice(0, 22)}"`;
 
 /**
  * Build output under /assets/ has content-hashed names, so it can be cached for a year. The HTML must always be

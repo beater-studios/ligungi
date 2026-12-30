@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { Clock } from '../src/clock.ts';
 import { MIGRATIONS, openDatabase } from '../src/db.ts';
 import { Games, type Player } from '../src/games.ts';
 import { ABANDON_AFTER_MS, UNTIMED_LIVE_MS } from '../src/room.ts';
-import { applyMove, legalMoves, moveToString, type Position } from '@ligungi/engine';
+import { applyMove, initialPosition, legalMoves, moveToString, toFen, type Position } from '@ligungi/engine';
 import { DEFAULT_RATING, updateRating } from '../src/glicko.ts';
 import { base32Decode, base32Encode, hotp, matchStep, newRecoveryCodes, normalizeCode, otpauthUri, TOTP_STEP_MS } from '../src/totp.ts';
 import { TV_LINGER_MS, Tv } from '../src/tv.ts';
@@ -195,6 +198,51 @@ describe('session ids', () => {
     // The stored value is not a cookie anyone can use.
     expect(new Sessions(db, () => 2).get(sessionIdOf(new Map([['sid', id]])))).toBeUndefined();
     db.close();
+  });
+});
+
+describe('the update of stored games, studies and puzzles', () => {
+  it('counts what is there, writes it one way, and follows it from then on', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'ligungi-')), 'old.db');
+    onTestFinished(() => rmSync(dirname(file), { recursive: true, force: true }));
+    const old = new DatabaseSync(file);
+    const index = MIGRATIONS.findIndex((sql) => sql.includes('create table daily_puzzles'));
+    old.function('sha256_hex', (value) => String(value));
+    for (const sql of MIGRATIONS.slice(0, index)) {
+      old.exec('begin');
+      old.exec(sql);
+      old.exec('commit');
+    }
+    old.exec(`pragma user_version = ${index}`);
+    const fen = toFen(initialPosition('intro'));
+    old.exec(`
+      insert into users (id, username, username_key, password_hash, created_at) values ('u', 'Gon', 'gon', 'x', 1), ('v', 'Bia', 'bia', 'x', 1);
+      insert into studies (id, owner_id, title, visibility, created_at, updated_at) values ('s', 'u', 'Início', 'public', 1, 1);
+      insert into study_chapters (id, study_id, position, name, fen, orientation, tree, created_at, updated_at)
+        values ('c', 's', 0, 'Um', '${fen.replaceAll(' ', '\t')} x', 'white', '{}', 1, 1), ('d', 's', 1, 'Dois', 'unreadable', 'white', '{}', 1, 1);
+      insert into study_likes (user_id, study_id, created_at) values ('u', 's', 1), ('v', 's', 1);
+      insert into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values ('u', '2026-12-30', 'most', 1), ('v', '2026-12-30', 'most', 1),
+        ('u', '2026-12-29', 'one', 1);
+      insert into games (id, mode, rated, first_player, white_session, white_name, black_session, black_name, moves, status, created_at, ended_at, updated_at)
+        values ('g', 'intro', 0, 'white', 'w', 'W', 'b', 'B', 'a b c', 'ended', 1, 1, 1), ('e', 'intro', 0, 'white', 'w', 'W', 'b', 'B', '', 'ended', 1, 1, 1);
+    `);
+    old.close();
+    const db = openDatabase(file);
+    onTestFinished(() => db.close());
+    expect(db.prepare('select id, plies from games order by id').all()).toEqual([
+      { id: 'e', plies: 0 },
+      { id: 'g', plies: 3 },
+    ]);
+    const study = () => db.prepare('select title_key, likes from studies').get();
+    expect(study()).toEqual({ title_key: 'inicio', likes: 2 });
+    expect(db.prepare('select fen from study_chapters order by position').all()).toEqual([{ fen }, { fen: 'unreadable' }]);
+    expect(db.prepare('select day, puzzle_id from daily_puzzles order by day').all()).toEqual([
+      { day: '2026-12-29', puzzle_id: 'one' },
+      { day: '2026-12-30', puzzle_id: 'most' },
+    ]);
+    db.exec("delete from study_likes where user_id = 'v'");
+    expect(study()).toMatchObject({ likes: 1 });
+    expect(db.prepare('pragma integrity_check').get()).toEqual({ integrity_check: 'ok' });
   });
 });
 

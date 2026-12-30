@@ -306,6 +306,7 @@ describe('the message', () => {
     expect(mailLang('pt', 'es')).toBe('pt');
     expect(mailLang('fr', 'fr-FR, es;q=0.8')).toBe('es');
     expect(mailLang(undefined, 'pt-BR,pt;q=0.9')).toBe('pt');
+    expect(mailLang(undefined, 'es;q=0.3, pt;q=0.8')).toBe('pt');
     expect(mailLang(42, undefined)).toBe('en');
     const mail = composeMail('reset', 'es', 'a@b.co', 'Gon', 'https://ligungi.test/account/reset?token=x&y=<z>', 'https://ligungi.test');
     expect(mail.text).toContain('Hola, Gon:\n\nPara elegir');

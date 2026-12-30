@@ -26,6 +26,7 @@ export * from './feed.ts';
 export * from './insights.ts';
 export * from './notices.ts';
 export * from './links.ts';
+export * from './languages.ts';
 export * from './discord.ts';
 export * from './ranks.ts';
 export * from './tournaments.ts';

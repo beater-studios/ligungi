@@ -196,7 +196,7 @@ describe('client IP', () => {
     clock.now += 60_000;
     expect((await change()).data).toMatchObject({ code: 'tooManyAttempts', retryAfter: 13 * 60 });
     // Slow by design: each guess is an scrypt derivation.
-  }, 20_000);
+  }, 60_000);
 
   it('counts tries at an account from every address in one total, and gives back the right ones', () => {
     let now = 0;

@@ -69,7 +69,8 @@ export const createLimits = (now: () => number, { mailIpLimits = MAIL_IP_LIMITS,
   /** The same by address, whatever the session, so opening sessions does not multiply them. */
   searchIpLimiter: new RateLimiter(120, 60_000, now, { [DISCORD_PROXY]: 1200 }),
   /**
-   * The draft explorer, the puzzle ranking and new puzzle runs, by address: open to anyone, and each adds up many rows.
+   * The draft explorer, the puzzle ranking, the list of studies and new puzzle runs, by address: open to anyone, and
+   * each adds up many rows.
    * A player stepping through a draft asks for a position every second or two.
    */
   statsIpLimiter: new RateLimiter(300, 60_000, now, { [DISCORD_PROXY]: 3000 }),
@@ -96,6 +97,8 @@ export const createLimits = (now: () => number, { mailIpLimits = MAIL_IP_LIMITS,
   raceIpLimiter: new RateLimiter(120, 10 * 60_000, now, { [DISCORD_PROXY]: 1200 }),
   /** Puzzle tries per player and minute: checking a mate off the stored line searches for it. */
   puzzleLimiter: new RateLimiter(40, 60_000, now),
+  /** Lesson and practice results saved per player and minute: one request per exercise finished. */
+  trainingLimiter: new RateLimiter(60, 60_000, now),
   /** Views of a call's rooms per session: the page asks every few seconds what the call has going on, so this allows more. */
   activityRoomsLimiter: new RateLimiter(120, 60_000, now),
   /** Joining and pausing an Arena per session: a player toggles it a few times at most. */

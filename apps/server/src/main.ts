@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createApp } from './app.ts';
-import { loadConfig } from './config.ts';
+import { configWarnings, loadConfig } from './config.ts';
 
 const config = loadConfig();
+for (const warning of configWarnings(config)) console.warn(`WARNING: ${warning}`);
 const app = createApp(config);
 if (!config.ipHashKey) console.log('IP_HASH_KEY is not set: the networks of accounts are not recorded');
 if (!config.twoFactorKey) console.log('TWO_FACTOR_KEY is not set: the keys of two-step verification are stored without encryption');

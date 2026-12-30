@@ -18,7 +18,7 @@ import {
   type NoticeView,
   type PuzzleAttemptResult,
 } from '@ligungi/protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { CHRISTMAS_PUZZLES } from '../src/holidays.ts';
 import { makeModerator, signup, useServer, type Client, type TestServer } from './helpers.ts';
 
@@ -142,6 +142,23 @@ describe('the games of the holidays', () => {
     expect([await done(players[0]!, 'snowman'), await done(players[1]!, 'snowman')]).toEqual([0, 0]);
     store(server, { ...stored, winner: 'white', at: HOLIDAYS.from + 2 * HOUR });
     expect([await done(players[0]!, 'snowman'), await done(players[1]!, 'snowman')]).toEqual([1, 0]);
+  });
+
+  it('are read again only once each, and what was done stays as it ended', async () => {
+    const { server, clock, players } = await setUp(['ana', 'bia'], HOLIDAYS.from + 5 * HOUR);
+    const asked = vi.spyOn(server.app.db, 'prepare');
+    onTestFinished(() => asked.mockRestore());
+    const matching = (pattern: RegExp) => asked.mock.calls.filter(([sql]) => pattern.test(sql));
+    store(server, { white: 'ana', black: 'bia', mode: 'advanced', at: HOLIDAYS.from + HOUR });
+    for (let i = 0; i < 3; i++) expect(await done(players[0]!, 'snowman')).toBe(0);
+    expect(matching(/^select \* from games where id = \?$/)).toHaveLength(1);
+
+    clock.now = HOLIDAYS.to + HOUR;
+    await players[0]!.request('POST', '/api/login', { username: 'ana', password: 'segredo123' });
+    expect(await done(players[0]!, 'festiveSpirit')).toBe(1);
+    asked.mockClear();
+    await view(players[0]!);
+    expect(matching(/from arena_pairings|row_number/)).toEqual([]);
   });
 
   it('give the Arena of each holiday its own gift and its champion a title', async () => {

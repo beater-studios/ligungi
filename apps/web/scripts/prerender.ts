@@ -134,6 +134,8 @@ for (const lang of app.LANGS) {
   }
   writeFileSync(join(dir, 'shell.html'), fill(app.renderShell(lang)));
 }
+// The tag of each language, so the server picks among them the same way the app does.
+writeFileSync(join(pagesDir, 'languages.json'), JSON.stringify(app.LANGS.map((code) => ({ code, locale: app.localeOf(code) }))));
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char);
 

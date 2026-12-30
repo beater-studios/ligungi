@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
 import { DISCORD_METADATA } from '../src/discord.ts';
-import { Client, emailOf, firstMove, startServer, type TestServer, register } from './helpers.ts';
+import { Client, emailOf, firstMove, makeModerator, startGame, startServer, type TestServer, register } from './helpers.ts';
 
 const ROLES = { general: 'r-gen', lieutenantGeneral: 'r-lt', majorGeneral: 'r-maj', samurai: 'r-sam', soldier: 'r-sol' } as const;
 
@@ -175,6 +175,21 @@ describe('Discord link', () => {
     expect(content).toContain('Kite\\_2, reported by Palm');
     expect(content).toContain('> @everyone look \\*here\\*');
     expect(content).toContain('<https://ligungi.test/@/Kite_2> · <https://ligungi.test/mod>');
+
+    // A moderator reads that channel: a report about one does not say who made it, nor from which game.
+    makeModerator(server, 'Kite_2');
+    const other = new Client(server.base);
+    await register(other, 'Knov', { password: 'segredo123', birthDate: '1990-01-01' });
+    const { id } = await startGame(other, target);
+    const fromGame = { username: 'Kite_2', reason: 'behavior', details: 'After our game', gameId: id };
+    expect((await other.request('POST', '/api/reports', fromGame)).status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const about = (fake.calls.filter((call) => call.method === 'POST' && call.path === '/channels/mods/messages').at(-1)!.body as { content: string }).content;
+    expect(about).toContain('Kite\\_2');
+    expect(about).not.toContain('Knov');
+    expect(about).not.toContain('After our game');
+    expect(about).not.toContain(id);
+    expect(about).toContain('<https://ligungi.test/@/Kite_2>');
   });
 
   it('is off without the Discord settings', async () => {

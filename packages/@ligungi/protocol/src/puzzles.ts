@@ -127,7 +127,10 @@ export interface PuzzleAttemptResult {
   readonly change: number;
   /** False when the puzzle had been tried before: only the first try counts. */
   readonly counted: boolean;
-  /** False when the puzzle was solved faster than anyone could, or was never opened: it is kept as solved, without rating. */
+  /**
+   * False when the puzzle was solved faster than anyone could, or was never opened: no rating changes, and a win keeps it
+   * as solved.
+   */
   readonly timed: boolean;
   /**
    * The place the player would take on the puzzle ranking, when they have not said yet whether they want to be on it and

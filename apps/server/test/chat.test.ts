@@ -247,7 +247,7 @@ describe('game chat', () => {
     expect((await report(gon)).status).toBe(200);
     clock.now += 1_000;
     await say(killua, id, { text: 'After the report' });
-    const held = (await reports()).find((entry) => entry.reporter.name === 'Gon')!;
+    const held = (await reports()).find((entry) => entry.reporter?.name === 'Gon')!;
     expect(held.chat).toEqual([
       { author: 'Killua', text: 'You are bad', phrase: null, at: expect.any(Number) },
       { author: 'Gon', text: null, phrase: 'thanks', at: expect.any(Number) },

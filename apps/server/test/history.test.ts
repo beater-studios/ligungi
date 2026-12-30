@@ -133,8 +133,9 @@ describe('results of a player', () => {
     games.history.search({}, 1);
     games.history.search({ mode: 'intro', reason: 'mate' }, 1);
     games.history.search({ from: 1, to: 2 }, 1);
+    games.history.search({ movesMin: 2000, ratingMin: 1500 }, 1);
     db.prepare = prepare;
-    expect(asked).toHaveLength(4);
+    expect(asked).toHaveLength(5);
     for (const sql of asked) {
       const plan = (prepare(`explain query plan ${sql}`).all() as Array<{ detail: string }>).map((step) => step.detail).join('; ');
       expect(plan, sql).toMatch(/USING INDEX games_(ended|finished)/);

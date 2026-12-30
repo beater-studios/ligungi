@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { toFen } from '@ligungi/engine';
 import {
+  ONLINE_LIST_MAX,
   type FriendView,
   type GameSummary,
   type GameView,
@@ -18,7 +19,9 @@ import {
   type UserProfile,
   type UserSearchResult,
 } from '@ligungi/protocol';
+import type { ServerConfig } from '../src/config.ts';
 import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
+import { createPlayerLists } from '../src/player-lists.ts';
 import { Users } from '../src/users.ts';
 import { Client, casual, makeModerator, play, positionOf, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
@@ -88,6 +91,43 @@ describe('community', () => {
     expect(players.distribution.advanced).toEqual([]);
     expect(Object.keys(players.you!)).toEqual(['intro']);
     expect((await anon.request<PlayersView>('GET', '/api/players')).data.you).toBeNull();
+  });
+
+  it('lists the strongest of the online players when they are more than fit, and whom each may be challenged by', async () => {
+    server = await startServer();
+    const a = client();
+    await signup(a, 'Ging');
+    const { db } = server.app;
+    const users = new Users(db, Date.now);
+    const me = users.findByName('Ging')!.id;
+    const ids = Array.from({ length: ONLINE_LIST_MAX + 30 }, (_, i) => users.create(`Player${String(i).padStart(3, '0')}`, 'x')!.id);
+    const rate = db.prepare("insert into ratings (user_id, mode, rating, deviation, volatility, games) values (?, 'intro', ?, 80, 0.06, 5)");
+    ids.forEach((id, i) => rate.run(id, 1000 + i));
+    const [strongest, follower, blocker, closed] = [ids.at(-1)!, ids.at(-2)!, ids.at(-3)!, ids.at(-4)!];
+    for (const id of [strongest, follower]) users.social.setChallengePolicy(id, 'following');
+    users.social.follow(follower, me);
+    users.social.block(blocker, me);
+    users.social.setChallengePolicy(closed, 'nobody');
+    const { playersView } = createPlayerLists({
+      config: { now: Date.now } as ServerConfig,
+      users,
+      games: server.app.games,
+      onlineUsers: () => new Set([me, ...ids]),
+      onlineCount: () => ids.length,
+    });
+    const { online, counts } = playersView(me, 's');
+    expect(online).toHaveLength(ONLINE_LIST_MAX);
+    expect(counts).toMatchObject({ signedIn: ids.length + 1, free: ids.length + 1 });
+    expect(online.slice(0, 5).map(({ user, canChallenge }) => [user.id, canChallenge])).toEqual([
+      [strongest, false],
+      [follower, true],
+      [blocker, false],
+      [closed, false],
+      [ids.at(-5), true],
+    ]);
+    const all = [me, ...ids];
+    expect([...users.social.challengeable(me, all)].sort()).toEqual(all.filter((id) => users.social.canChallenge(me, id)).sort());
+    expect(users.allRatingsOf([strongest])(strongest)).toEqual(users.ratings(strongest));
   });
 
   it('follows and unfollows players and lists them with presence and current game', async () => {
@@ -416,8 +456,10 @@ describe('rating history', () => {
     expect((await a.request('GET', '/api/users/ponzu/stats/nope')).status).toBe(400);
 
     // A voided game leaves the history and the results.
-    expect(makeModerator(server!, 'pokkle').code).toBe(0);
-    await b.request('POST', `/api/mod/games/${first}/void`, { reason: 'Teste' });
+    const mod = client();
+    await signup(mod, 'Biscuit');
+    expect(makeModerator(server!, 'biscuit').code).toBe(0);
+    await mod.request('POST', `/api/mod/games/${first}/void`, { reason: 'Teste' });
     expect((await a.request<ModeStats>('GET', '/api/users/ponzu/stats/intro')).data.history.map((point) => point.gameId)).not.toContain(first);
   });
 });

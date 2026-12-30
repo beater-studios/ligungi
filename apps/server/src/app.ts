@@ -71,6 +71,7 @@ import {
   type LayeredLimiter,
   readJson,
   redirect,
+  requestUrl,
   Router,
   sendError,
   sendText,
@@ -216,6 +217,7 @@ const createDeps = (config: ServerConfig) => {
     guestChallengeLimiter,
     activityLimiter,
     puzzleLimiter,
+    trainingLimiter,
     raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
@@ -1016,6 +1018,7 @@ const createDeps = (config: ServerConfig) => {
     rememberActivityPlayer,
     activityLimiter,
     puzzleLimiter,
+    trainingLimiter,
     raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
@@ -1118,12 +1121,13 @@ export const createApp = (config: ServerConfig): App => {
   };
 
   const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    const url = requestUrl(req.url ?? '/');
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     res.setHeader('permissions-policy', PERMISSIONS_POLICY);
     // SECURE_COOKIES means the site is served over HTTPS; HSTS keeps browsers from ever trying plain HTTP again.
     if (config.secureCookies) res.setHeader('strict-transport-security', 'max-age=63072000; includeSubDomains');
+    if (!url) return sendText(res, 400, 'Bad request');
     if (!url.pathname.startsWith('/api/')) {
       const shortLink = Object.hasOwn(SHORT_LINKS, url.pathname) ? SHORT_LINKS[url.pathname] : undefined;
       if (shortLink && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -1155,7 +1159,7 @@ export const createApp = (config: ServerConfig): App => {
       if (
         (req.method === 'GET' || req.method === 'HEAD') &&
         config.staticDir &&
-        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn)
+        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn, req.headers['if-none-match'])
       )
         return;
       sendText(res, 404, 'Not found');
@@ -1199,6 +1203,8 @@ export const createApp = (config: ServerConfig): App => {
   const server = createServer((req, res) => {
     handleRequest(req, res).catch((error: unknown) => {
       if (error instanceof HttpError) {
+        // Whoever is still sending far more than any route takes is not read to the end.
+        if (error.code === 'requestTooLarge' && !req.complete && !res.headersSent) res.setHeader('connection', 'close');
         if (!res.headersSent) sendError(res, error.code, error.details);
         return;
       }
@@ -1216,9 +1222,9 @@ export const createApp = (config: ServerConfig): App => {
     const onSocketError = () => socket.destroy();
     socket.on('error', onSocketError);
     try {
-      const url = new URL(req.url ?? '/', 'http://localhost');
+      const url = requestUrl(req.url ?? '/');
       const session = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)));
-      if (url.pathname !== '/ws' || !session || !sameOrigin(req)) {
+      if (url?.pathname !== '/ws' || !session || !sameOrigin(req)) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
         socket.destroy();
         return;

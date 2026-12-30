@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { parseFen, toFen } from '@ligungi/engine';
 import { KEEP_PAST_DAILY_DAYS } from './daily-history.ts';
+import { foldText } from './text.ts';
 
 export type Db = DatabaseSync;
 
@@ -901,7 +903,49 @@ export const MIGRATIONS = [
   create index arena_pairings_black on arena_pairings(black_user);
   create index games_voided on games(id) where voided = 1;
   `,
+  // Puzzles: the puzzle of each day, chosen once, so a release that changes the collection does not change it, and when
+  // each player opened the puzzles they have not tried yet, which a restart must not forget. Games: how many moves each
+  // has, in the index the search follows with the ratings, so a filter by them reads no other game. Studies: their likes
+  // counted as they come and go, their titles as searches compare them, and every chapter's start written one way.
+  `
+  create table daily_puzzles (
+    day text primary key,
+    puzzle_id text not null
+  ) without rowid;
+  insert or ignore into daily_puzzles (day, puzzle_id)
+    select day, puzzle_id from daily_puzzle_days group by day, puzzle_id order by count(*) desc;
+  create table puzzle_openings (
+    user_id text not null references users(id) on delete cascade,
+    puzzle_id text not null,
+    opened_at integer not null,
+    primary key (user_id, puzzle_id)
+  ) without rowid;
+  alter table games add column plies integer
+    generated always as (case when moves = '' then 0 else length(moves) - length(replace(moves, ' ', '')) + 1 end) virtual;
+  drop index games_finished;
+  create index games_finished on games(created_at desc, id, plies, white_rating, black_rating) where status = 'ended';
+  alter table studies add column likes integer not null default 0;
+  alter table studies add column title_key text not null default '';
+  update studies set title_key = fold_text(title), likes = (select count(*) from study_likes where study_id = studies.id);
+  create index studies_liked on studies(visibility, hidden, likes, updated_at);
+  create trigger study_liked after insert on study_likes begin
+    update studies set likes = likes + 1 where id = new.study_id;
+  end;
+  create trigger study_unliked after delete on study_likes begin
+    update studies set likes = likes - 1 where id = old.study_id;
+  end;
+  update study_chapters set fen = canonical_fen(fen);
+  `,
 ];
+
+/** A position written the way `toFen` does; one that cannot be read stays as it is. */
+const canonicalFen = (fen: string): string => {
+  try {
+    return toFen(parseFen(fen));
+  } catch {
+    return fen;
+  }
+};
 
 /**
  * Runs `work` (never asynchronous) in one transaction: everything it writes is kept, or nothing when it throws. Inside
@@ -933,6 +977,8 @@ export const openDatabase = (path: string): Db => {
     throw new Error(`The database is at version ${version} and this server knows only up to ${MIGRATIONS.length}: run a newer version or restore a backup`);
   }
   db.function('sha256_hex', { deterministic: true }, (value) => createHash('sha256').update(String(value)).digest('hex'));
+  db.function('fold_text', { deterministic: true }, (value) => foldText(String(value)));
+  db.function('canonical_fen', { deterministic: true }, (value) => canonicalFen(String(value)));
   for (let i = version; i < MIGRATIONS.length; i++) {
     transaction(db, () => {
       db.exec(MIGRATIONS[i]!);

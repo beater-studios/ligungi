@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { matchLang as matchOffered } from '@ligungi/protocol';
+
 /** The languages the site offers (translated enough, see scripts/languages.ts), by their own names. Set at build time. */
 declare const __LIGUNGI_LANGUAGES__: ReadonlyArray<{ readonly code: string; readonly locale: string; readonly name: string }>;
 
@@ -24,11 +26,4 @@ export const localeOf = (lang: Lang): string => byCode.get(lang)?.locale ?? lang
 export const languageName = (lang: Lang): string => byCode.get(lang)?.name ?? lang;
 
 /** The offered language for a browser language tag: the same tag, else the same base language. */
-export const matchLang = (tag: string): Lang | undefined => {
-  const lower = tag.toLowerCase();
-  const base = lower.split('-')[0];
-  return (
-    LANGS.find((lang) => lang.toLowerCase() === lower || localeOf(lang).toLowerCase() === lower) ??
-    LANGS.find((lang) => lang.toLowerCase().split('-')[0] === base)
-  );
-};
+export const matchLang = (tag: string): Lang | undefined => matchOffered(tag, LANGUAGES)?.code;

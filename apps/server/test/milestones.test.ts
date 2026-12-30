@@ -4,6 +4,9 @@
 import { PUZZLES } from '@ligungi/content/puzzles';
 import { DAY_MS, type AccountLook, type AchievementId, type AchievementView, type DailyPuzzle } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
+import { Milestones } from '../src/milestones.ts';
+import { PuzzleStore } from '../src/puzzles.ts';
+import { Users } from '../src/users.ts';
 import { signup, solutionOf, solvePuzzle, useServer, type Client, type TestServer } from './helpers.ts';
 
 const { start, client } = useServer();
@@ -200,5 +203,37 @@ describe('Day by Day', () => {
       [3, start + 99 * DAY_MS],
     ]);
     expect(notices(server)).toEqual(['dayByDay', 'dayByDay/2', 'dayByDay/3']);
+  });
+});
+
+describe('the start of the server', () => {
+  it('looks at everyone once, and then only at whoever had an anniversary since', async () => {
+    const created = Date.UTC(2027, 2, 10);
+    const { server, clock } = await setUp(['ana', 'bia'], created);
+    const { db } = server.app;
+    const users = new Users(db, () => clock.now);
+    db.prepare("update users set created_at = ? where username = 'bia'").run(created + 90 * DAY_MS);
+    store(server, 'ana', 'bia', created + 100 * DAY_MS);
+    const looked: string[] = [];
+    const start = () => {
+      looked.length = 0;
+      const milestones = new Milestones(db, users, new PuzzleStore(db, () => clock.now), { now: () => clock.now, earned: () => undefined });
+      const update = milestones.update.bind(milestones);
+      milestones.update = (userId, quiet) => {
+        looked.push(users.findById(userId)!.name);
+        update(userId, quiet);
+      };
+      milestones.catchUp();
+      return [...looked].sort();
+    };
+    db.exec("delete from site_settings where key = 'milestones'");
+    expect(start()).toEqual(['ana', 'bia']);
+    expect(start()).toEqual([]);
+    clock.now = Date.UTC(2028, 2, 10) + 1;
+    expect(start()).toEqual(['ana']);
+    expect(users.looks.achievements(users.findByName('ana')!.id).map(({ id }) => id)).toContain('veteran');
+    clock.now += 90 * DAY_MS;
+    expect(start()).toEqual(['bia']);
+    expect(start()).toEqual([]);
   });
 });

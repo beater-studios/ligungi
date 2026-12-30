@@ -17,6 +17,7 @@ import {
 } from '@ligungi/protocol';
 import { HttpError, sendJson, type Router, type Context } from '../http.ts';
 import { requireUser } from './guards.ts';
+import type { StudyRecord } from '../studies.ts';
 import { USERNAME_PATTERN } from '../users.ts';
 
 /** Report reasons as the moderators read them on Discord. */
@@ -88,6 +89,14 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     return user;
   };
 
+  /** A study a moderator acts on: anyone's but their own, which another moderator looks at. */
+  const studyToModerate = (ctx: Context, moderatorId: string): StudyRecord => {
+    const study = studies.get(ctx.params.id!);
+    if (!study) throw new HttpError('studyNotFound');
+    if (study.ownerId === moderatorId) throw new HttpError('ownCase');
+    return study;
+  };
+
   router
     .add('POST', '/api/reports', async (ctx) => {
       const userId = requireUser(ctx);
@@ -105,7 +114,9 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       if (target.id === userId) throw new HttpError('cannotReportSelf');
       const text = typeof details === 'string' ? details.trim() : '';
       if (!REPORT_REASONS.includes(reason as ReportReason) || text.length > REPORT_DETAILS_MAX) throw new HttpError('invalidReport');
-      const game = typeof gameId === 'string' && games.get(gameId) ? gameId : null;
+      // Only a game the reported player was in says something about them.
+      const reported = typeof gameId === 'string' ? games.get(gameId) : undefined;
+      const game = reported && Object.values(reported.seats).some((seat) => seat.userId === target.id) ? reported.id : null;
       // A game in progress keeps its page leave counts in memory until its next move: the report reads them saved.
       if (game) games.save(game);
       // The chat goes along only between the two players of the game: nobody else could read it to report it.
@@ -117,16 +128,17 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       // The moderators hear of it on Discord at once, with a link to what was reported.
       const origin = discord.siteOrigin;
       if (origin) {
+        // The moderators read this channel: one who is reported is not told by whom, which a game would also give away.
+        const hidden = moderation.isModerator(target.id);
         const where = study
           ? `${origin}/study/${study.id}${chapter ? `?chapter=${chapter.id}${chapter.path ? `&move=${chapter.path}` : ''}` : ''}`
-          : game
+          : game && !hidden
             ? `${origin}/${game}`
             : `${origin}/@/${target.name}`;
-        const reporter = users.findById(userId)?.name ?? '?';
         const lines = [
-          `**New report** · ${REPORT_LABELS[reason as ReportReason]}${study ? ` · study "${discordText(study.title)}"` : ''}${chat ? ' · with the chat of the game' : ''}`,
-          `${discordText(target.name)}, reported by ${discordText(reporter)}`,
-          ...(text ? [`> ${discordText(text).replace(/\n/g, '\n> ')}`] : []),
+          `**New report** · ${REPORT_LABELS[reason as ReportReason]}${study ? ` · study "${discordText(study.title)}"` : ''}${chat && !hidden ? ' · with the chat of the game' : ''}`,
+          `${discordText(target.name)}${hidden ? '' : `, reported by ${discordText(users.findById(userId)?.name ?? '?')}`}`,
+          ...(text && !hidden ? [`> ${discordText(text).replace(/\n/g, '\n> ')}`] : []),
           `<${where}> · <${origin}/mod>`,
         ];
         void discord.notifyModerators(lines.join('\n'));
@@ -134,10 +146,9 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     })
     .add('POST', '/api/mod/studies/:id/hide', async (ctx) => {
       const moderator = requireModerator(ctx);
-      const study = studies.get(ctx.params.id!);
-      if (!study) throw new HttpError('studyNotFound');
       const { hidden, reason } = (await ctx.body()) as { hidden?: unknown; reason?: unknown };
       const text = reasonOf(reason);
+      const study = studyToModerate(ctx, moderator.id);
       const hide = hidden !== false;
       studies.setHidden(study.id, hide);
       moderation.log(
@@ -151,45 +162,47 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     })
     .add('POST', '/api/mod/studies/:id/chapters/:chapterId/clear-drawings', async (ctx) => {
       const moderator = requireModerator(ctx);
-      const study = studies.get(ctx.params.id!);
-      const chapter = study ? studies.chapter(study.id, ctx.params.chapterId!) : undefined;
-      if (!study || !chapter) throw new HttpError('studyNotFound');
       const { reason } = (await ctx.body()) as { reason?: unknown };
       const text = reasonOf(reason);
+      const study = studyToModerate(ctx, moderator.id);
+      const chapter = studies.chapter(study.id, ctx.params.chapterId!);
+      if (!chapter) throw new HttpError('studyNotFound');
       // Every arrow and painted square of the chapter goes; the moves and comments stay.
       const strip = <T extends StudyRoot>(node: T): T => ({ ...node, shapes: [], children: node.children.map(strip) });
-      studies.updateChapter(study.id, chapter.id, { name: chapter.name, orientation: chapter.orientation, root: strip(chapter.root) });
+      studies.updateChapter(study.id, chapter.id, { root: strip(chapter.root) });
       moderation.log('clearDrawings', moderator.name, { id: study.ownerId, name: study.ownerName }, `${study.title} (${study.id}) · ${chapter.name} · ${text}`);
       notice(study.ownerId, 'studyDrawingsCleared', { subject: study.title, ref: study.id });
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('POST', '/api/mod/studies/:id/delete', async (ctx) => {
       const moderator = requireModerator(ctx);
-      const study = studies.get(ctx.params.id!);
-      if (!study) throw new HttpError('studyNotFound');
       const { reason } = (await ctx.body()) as { reason?: unknown };
       const text = reasonOf(reason);
+      const study = studyToModerate(ctx, moderator.id);
       studies.delete(study.id);
       moderation.log('deleteStudy', moderator.name, { id: study.ownerId, name: study.ownerName }, `${study.title} (${study.id}) · ${text}`);
       notice(study.ownerId, 'studyDeleted', { subject: study.title });
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('GET', '/api/mod/reports', (ctx) => {
-      requireModerator(ctx);
+      const { id } = requireModerator(ctx);
       const status = ctx.url.searchParams.get('status') === 'closed' ? 'closed' : 'open';
-      sendJson(ctx.res, 200, moderation.reports(status));
+      sendJson(ctx.res, 200, moderation.reports(status, id));
     })
     .add('POST', '/api/mod/reports/:id/close', async (ctx) => {
       const moderator = requireModerator(ctx);
-      const report = moderation.reportById(ctx.params.id!);
-      if (!report) throw new HttpError('reportNotFound');
       const { resolution } = (await ctx.body()) as { resolution?: unknown };
       const text = reasonOf(resolution);
-      moderation.closeReport(report.id, moderator.name, text);
+      const report = moderation.reportById(ctx.params.id!);
+      if (!report) throw new HttpError('reportNotFound');
+      const involved = [report.reporter.id, report.target.id].includes(moderator.id);
+      if (involved && moderation.hasOther(moderator.id)) throw new HttpError('ownCase');
+      if (!moderation.closeReport(report.id, moderator.name, text)) throw new HttpError('reportClosed');
       // Old messages kept only for this report go now.
       chats.sweep();
-      moderation.log('closeReport', moderator.name, report.target, text, report.gameId);
-      if (report.status === 'open') notice(report.reporter.id, 'reportClosed', { ref: report.target.id });
+      // The game would tell a moderator who reported them.
+      moderation.log('closeReport', moderator.name, report.target, text, moderation.isModerator(report.target.id) ? null : report.gameId);
+      notice(report.reporter.id, 'reportClosed', { ref: report.target.id });
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('GET', '/api/mod/puzzles', (ctx) => {
@@ -344,6 +357,8 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const moderator = requireModerator(ctx);
       const { reason } = (await ctx.body()) as { reason?: unknown };
       const text = reasonOf(reason);
+      // Undoing a game gives its points back: never decided by one of its players.
+      if (Object.values(games.get(ctx.params.id!)?.seats ?? {}).some((seat) => seat.userId === moderator.id)) throw new HttpError('ownCase');
       const room = games.voidGame(ctx.params.id!);
       if (room === 'gameNotFound') throw new HttpError('gameNotFound');
       if (room === 'gameNotVoidable') throw new HttpError('gameNotVoidable');

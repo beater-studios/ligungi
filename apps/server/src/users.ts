@@ -153,6 +153,20 @@ export class Users {
     return (userId) => stored.get(userId) ?? { ...DEFAULT_RATING, games: 0 };
   }
 
+  /** The ratings of many players in every mode, read together: `ratings` of each. */
+  allRatingsOf(userIds: readonly string[]): (userId: string) => Record<Mode, RatingView> {
+    const modes = MODES.map((mode) => [mode, this.ratingsOf(userIds, mode)] as const);
+    return (userId) => Object.fromEntries(modes.map(([mode, rating]) => [mode, toRatingView(rating(userId))])) as Record<Mode, RatingView>;
+  }
+
+  /** The names and countries of many players, read together. */
+  named(userIds: readonly string[]): Array<Pick<NewPlayer, 'user' | 'country'>> {
+    const rows = this.#db
+      .prepare('select id, username, country from users where id in (select value from json_each(?))')
+      .all(JSON.stringify(userIds)) as Array<{ id: string; username: string; country: string | null }>;
+    return rows.map((row) => ({ user: { id: row.id, name: row.username }, country: toCountry(row.country) }));
+  }
+
   /** Saves a rating; `played` marks a rated game just played, which keeps the player on the leaderboard (a voided game does not). */
   saveRating(userId: string, mode: Mode, rating: StoredRating, played = false): void {
     this.#db

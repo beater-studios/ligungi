@@ -216,12 +216,16 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       const userId = requireUser(ctx);
       const online = onlineUsers(userId);
       const playing = playingByUser();
-      const list: FriendView[] = users.social.following(userId).map((user) => ({
+      const followed = users.social.following(userId);
+      const ids = followed.map((user) => user.id);
+      const ratings = users.allRatingsOf(ids);
+      const challengeable = users.social.challengeable(userId, ids);
+      const list: FriendView[] = followed.map((user) => ({
         user,
         online: online.has(user.id),
         playing: playing.get(user.id) ?? null,
-        ratings: users.ratings(user.id),
-        canChallenge: users.social.canChallenge(userId, user.id),
+        ratings: ratings(user.id),
+        canChallenge: challengeable.has(user.id),
       }));
       sendJson(ctx.res, 200, list);
     })

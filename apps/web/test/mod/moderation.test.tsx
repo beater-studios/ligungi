@@ -105,6 +105,16 @@ describe('the moderation page', () => {
     expect(findAll('.ligungi-report')).toHaveLength(2);
   });
 
+  it('does not say who reported the moderator reading it', async () => {
+    server.get('/api/mod/reports', [report({ reporter: null, target: MOD, details: 'Rude in a game.' })]);
+    await openSite('/mod', { account: MOD, moderator: true });
+    const text = find('.ligungi-report').textContent;
+    expect(text).toContain('Report about you, on ');
+    expect(text).toContain('who made it is not shown');
+    expect(text).not.toContain('Reported by');
+    expect(text).toContain('Rude in a game.');
+  });
+
   it('shows the chat a report brings along', async () => {
     const at = Date.UTC(2026, 11, 1);
     server.get('/api/mod/reports', [

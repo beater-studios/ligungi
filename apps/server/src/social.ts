@@ -49,6 +49,19 @@ export class Social {
     return policy === 'everyone' || (policy === 'following' && this.isFollowing(toId, fromId));
   }
 
+  /** Which of some players `fromId` may challenge, as `canChallenge` tells of one. */
+  challengeable(fromId: string, playerIds: readonly string[]): ReadonlySet<string> {
+    const rows = this.#db
+      .prepare(
+        `select id from users where id in (select value from json_each(?2)) and id != ?1
+           and (challenge_policy not in ('following', 'nobody')
+             or (challenge_policy = 'following' and exists (select 1 from follows where user_id = users.id and followed_id = ?1)))
+           and not exists (select 1 from blocks where (user_id = ?1 and blocked_id = users.id) or (user_id = users.id and blocked_id = ?1))`,
+      )
+      .all(fromId, JSON.stringify(playerIds)) as Array<{ id: string }>;
+    return new Set(rows.map((row) => row.id));
+  }
+
   /** Whether `fromId` may start following `toId`, by `toId`'s policy. Followers from before a stricter policy stay. */
   canFollow(fromId: string, toId: string): boolean {
     if (fromId === toId || this.isBlocked(fromId, toId)) return false;

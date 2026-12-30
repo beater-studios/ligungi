@@ -73,6 +73,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
         runs: puzzles.allRuns(userId),
         best,
         votes,
+        opened: puzzles.openings(userId).map(({ puzzle, at }) => ({ puzzle, date: iso(at) })),
         holidays: puzzles.holidaySolves(userId).map(({ at, ...solve }) => ({ ...solve, date: iso(at) })),
         dailyDays: puzzles.dailySolvedDays(userId),
       };

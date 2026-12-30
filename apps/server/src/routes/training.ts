@@ -10,7 +10,6 @@ import {
   parsePuzzleRuns,
   EXPLORER_BANDS,
   EXPLORER_MODES,
-  PUZZLE_BATCH,
   PUZZLE_RUN_KINDS,
   PUZZLE_VOTES,
 } from '@ligungi/protocol';
@@ -21,11 +20,26 @@ import { isPuzzle, PUZZLE_COUNT } from '../puzzles.ts';
 
 /** Training: lessons, practice, the draft explorer, puzzles, puzzle runs and Puzzle Racer. */
 export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
-  const { activityCaller, config, explorer, holidays, milestones, puzzleLimiter, puzzles, raceIpLimiter, raceLimiter, racers, statsIpLimiter, users } = deps;
+  const {
+    activityCaller,
+    config,
+    explorer,
+    holidays,
+    milestones,
+    puzzleLimiter,
+    puzzles,
+    raceIpLimiter,
+    raceLimiter,
+    racers,
+    statsIpLimiter,
+    trainingLimiter,
+    users,
+  } = deps;
   router
     .add('GET', '/api/lessons/progress', (ctx) => sendJson(ctx.res, 200, users.training.lessonProgress(requireUser(ctx))))
     .add('POST', '/api/lessons/progress', async (ctx) => {
       const userId = requireUser(ctx);
+      if (!trainingLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const { results } = (await ctx.body()) as { results?: unknown };
       const progress = parseLessonProgress(results);
       if (isErrorCode(progress)) throw new HttpError(progress);
@@ -54,6 +68,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/practice/progress', (ctx) => sendJson(ctx.res, 200, users.training.practiceProgress(requireUser(ctx))))
     .add('POST', '/api/practice/progress', async (ctx) => {
       const userId = requireUser(ctx);
+      if (!trainingLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const { results } = (await ctx.body()) as { results?: unknown };
       const progress = parsePracticeProgress(results);
       if (isErrorCode(progress)) throw new HttpError(progress);
@@ -65,7 +80,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       const theme = PUZZLE_THEMES.find((value) => value === params.get('theme')) ?? null;
       const mode = MODES.find((value) => value === params.get('mode')) ?? null;
       // Without an account, the browser says what it already solved (ids that are not puzzles are ignored).
-      const exclude = (params.get('exclude') ?? '').split(',').filter(isPuzzle).slice(0, PUZZLE_BATCH);
+      const exclude = (params.get('exclude') ?? '').split(',').filter(isPuzzle);
       const id = puzzles.next(ctx.session.userId, { theme, mode }, exclude);
       if (!id) throw new HttpError('noPuzzleLeft');
       sendJson(ctx.res, 200, { id });
@@ -148,7 +163,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       if (typeof win !== 'boolean') throw new HttpError('invalidPuzzle');
       if (win && !(Array.isArray(moves) && moves.length > 0 && moves.every((move) => typeof move === 'string'))) throw new HttpError('invalidPuzzle');
       const result = puzzles.attempt(userId, ctx.params.id!, win ? (moves as string[]) : null);
-      if (win) holidays.puzzleSolved(userId, ctx.params.id!, moves as string[]);
+      if (win) holidays.puzzleSolved(userId, ctx.params.id!);
       if (win && puzzles.isDaily(ctx.params.id!)) milestones.dailySolved(userId);
       sendJson(ctx.res, 200, result);
     })

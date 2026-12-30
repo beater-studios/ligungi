@@ -21,10 +21,10 @@ import {
   type StudyList,
   type StudyRoot,
 } from '@ligungi/protocol';
-import { MODES, parseFen } from '@ligungi/engine';
+import { MODES, parseFen, toFen } from '@ligungi/engine';
 import { HttpError, intParam, sendJson, type Router, type Context } from '../http.ts';
 import { requireUser } from './guards.ts';
-import type { ChapterInput, StudyRecord } from '../studies.ts';
+import type { ChapterChanges, ChapterInput, StudyRecord } from '../studies.ts';
 
 const checkedRoot = (start: Parameters<typeof parseStudyRoot>[0], value: unknown): StudyRoot => {
   const root = value === undefined ? emptyRoot() : parseStudyRoot(start, value);
@@ -39,12 +39,12 @@ const chapterInput = (value: unknown): ChapterInput => {
   const text = studyText(name, STUDY_CHAPTER_NAME_MAX, true);
   const start = studyStart(fen);
   if (text === null || !start || !isOrientation(orientation)) throw new HttpError('invalidChapter');
-  return { name: text, fen: fen as string, orientation, root: checkedRoot(start, root) };
+  return { name: text, fen: toFen(start), orientation, root: checkedRoot(start, root) };
 };
 
 /** Studies and their chapters. */
 export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
-  const { moderation, studies, studyLimiter, users } = deps;
+  const { moderation, statsIpLimiter, studies, studyLimiter, users } = deps;
 
   /** A study the viewer may open; one they may not is reported as missing, so its existence does not leak. */
   const readableStudy = (ctx: Context): StudyRecord => {
@@ -53,7 +53,10 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
     return study;
   };
 
-  /** A study the signed-in user wrote and is about to change. */
+  /**
+   * A study the signed-in user wrote and is about to change. A route with a body reads it before this: the study may
+   * change while it arrives.
+   */
   const ownStudy = (ctx: Context): StudyRecord => {
     const userId = requireUser(ctx);
     if (!studyLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
@@ -74,6 +77,7 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
 
   router
     .add('GET', '/api/studies', (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const params = ctx.url.searchParams;
       const query = (params.get('q') ?? '').trim().slice(0, STUDY_QUERY_MAX);
       if (params.get('list') === 'mine') {
@@ -118,8 +122,9 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, studies.view(readableStudy(ctx), ctx.session.userId));
     })
     .add('POST', '/api/studies/:id', async (ctx) => {
+      const body = (await ctx.body()) as Record<string, unknown>;
       const study = ownStudy(ctx);
-      const fields = studyFields((await ctx.body()) as Record<string, unknown>);
+      const fields = studyFields(body);
       studies.update(study.id, fields.title, fields.description, fields.visibility, fields.topics);
       sendJson(ctx.res, 200, studies.view(studies.get(study.id)!, study.ownerId));
     })
@@ -143,28 +148,31 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, chapter);
     })
     .add('POST', '/api/studies/:id/chapters', async (ctx) => {
+      const body = await ctx.body();
       const study = ownStudy(ctx);
       if (study.chapters >= STUDY_CHAPTERS_MAX) throw new HttpError('tooManyChapters');
-      const chapter = chapterInput(await ctx.body());
-      sendJson(ctx.res, 200, studies.addChapter(study.id, chapter));
+      sendJson(ctx.res, 200, studies.addChapter(study.id, chapterInput(body)));
     })
     .add('POST', '/api/studies/:id/chapters/:chapter', async (ctx) => {
+      const { name, orientation, root } = (await ctx.body()) as Record<string, unknown>;
       const study = ownStudy(ctx);
       const current = studies.chapter(study.id, ctx.params.chapter!);
       if (!current) throw new HttpError('chapterNotFound');
-      const { name, orientation, root } = (await ctx.body()) as Record<string, unknown>;
-      const text = name === undefined ? current.name : studyText(name, STUDY_CHAPTER_NAME_MAX, true);
-      const side = orientation === undefined ? current.orientation : orientation;
-      if (text === null || !isOrientation(side)) throw new HttpError('invalidChapter');
-      // The stored start was checked when the chapter was made; checks added since must not lock an older chapter.
-      const tree = root === undefined ? current.root : checkedRoot(parseFen(current.fen), root);
-      studies.updateChapter(study.id, current.id, { name: text, orientation: side, root: tree });
+      const text = name === undefined ? undefined : studyText(name, STUDY_CHAPTER_NAME_MAX, true);
+      if (text === null || (orientation !== undefined && !isOrientation(orientation))) throw new HttpError('invalidChapter');
+      const changes: ChapterChanges = {
+        ...(text === undefined ? {} : { name: text }),
+        ...(orientation === undefined ? {} : { orientation }),
+        // The stored start was checked when the chapter was made; checks added since must not lock an older chapter.
+        ...(root === undefined ? {} : { root: checkedRoot(parseFen(current.fen), root) }),
+      };
+      studies.updateChapter(study.id, current.id, changes);
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('POST', '/api/studies/:id/chapters/:chapter/move', async (ctx) => {
+      const { index } = (await ctx.body()) as { index?: unknown };
       const study = ownStudy(ctx);
       if (!studies.chapter(study.id, ctx.params.chapter!)) throw new HttpError('chapterNotFound');
-      const { index } = (await ctx.body()) as { index?: unknown };
       if (!Number.isInteger(index)) throw new HttpError('invalidChapter');
       studies.moveChapter(study.id, ctx.params.chapter!, index as number);
       sendJson(ctx.res, 200, studies.view(studies.get(study.id)!, study.ownerId));

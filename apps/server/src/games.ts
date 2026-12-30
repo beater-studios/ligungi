@@ -351,8 +351,15 @@ export class Games {
   }
 
   /** Bookmarks a game for a player, or changes the note of one already bookmarked. */
-  saveBookmark(userId: string, gameId: string, note: string): BookmarkView {
+  saveBookmark(userId: string, gameId: string, note: string): BookmarkView | 'tooManyBookmarks' {
     const now = this.#options.now();
+    // The list shows no more than these: one past them would be saved where nobody finds it.
+    const { others } = this.#db
+      .prepare(
+        'select count(*) as others from game_bookmarks where user_id = ?1 and not exists (select 1 from game_bookmarks where user_id = ?1 and game_id = ?2)',
+      )
+      .get(userId, gameId) as { others: number };
+    if (others >= BOOKMARKS_MAX) return 'tooManyBookmarks';
     this.#db
       .prepare(
         `insert into game_bookmarks (user_id, game_id, note, created_at, updated_at) values (?, ?, ?, ?, ?)

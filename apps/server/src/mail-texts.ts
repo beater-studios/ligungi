@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { acceptedLang, matchLang } from '@ligungi/protocol';
 import type { MailMessage } from './mail.ts';
 
 /**
@@ -248,16 +249,9 @@ const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace
 
 /** The language of an email, from the one the page asked in (`lang`), else the browser's `Accept-Language`, else English. */
 export const mailLang = (requested: unknown, acceptLanguage: string | undefined): MailLang => {
-  const known = (tag: string): MailLang | undefined => MAIL_LANGS.find((lang) => tag.toLowerCase().split('-')[0] === lang);
-  if (typeof requested === 'string') {
-    const lang = known(requested);
-    if (lang) return lang;
-  }
-  for (const part of (acceptLanguage ?? '').split(',').slice(0, 20)) {
-    const lang = known(part.split(';')[0]!.trim());
-    if (lang) return lang;
-  }
-  return 'en';
+  const offered = MAIL_LANGS.map((code) => ({ code }));
+  const asked = typeof requested === 'string' ? matchLang(requested, offered) : undefined;
+  return (asked ?? acceptedLang(acceptLanguage, offered))?.code ?? 'en';
 };
 
 /** The brand's colors (see apps/web/brand): the red of the logo, its dark ink, and the paper behind it. */

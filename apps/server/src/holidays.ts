@@ -20,10 +20,9 @@ import {
   type HolidayGift,
   type HolidaysView,
 } from '@ligungi/protocol';
-import { solvesPuzzle } from '@ligungi/content';
 import type { Db } from './db.ts';
 import { replayRow, type GameRow } from './game-history.ts';
-import { puzzleEntry, type PuzzleStore } from './puzzles.ts';
+import type { PuzzleStore } from './puzzles.ts';
 import type { Users } from './users.ts';
 
 /**
@@ -62,6 +61,10 @@ export class Holidays {
   readonly #puzzles: PuzzleStore;
   readonly #now: () => number;
   readonly #earned: (userId: string, id: AchievementId, game: string | null) => void;
+  /** What each player had done once the holidays were over, when only a voided game still changes it. */
+  readonly #final = new Map<string, Record<HolidayGift, number>>();
+  /** The games already read again and found without the tower of the snowman. */
+  readonly #towerless = new Set<string>();
 
   constructor(
     db: Db,
@@ -121,6 +124,13 @@ export class Holidays {
 
   /** Whether the winner ended the game with a tower of three on the board, theirs on top. */
   #builtTower(id: string): boolean {
+    if (this.#towerless.has(id)) return false;
+    const built = this.#endedWithTower(id);
+    if (!built) this.#towerless.add(id);
+    return built;
+  }
+
+  #endedWithTower(id: string): boolean {
     const row = this.#db.prepare('select * from games where id = ?').get(id) as unknown as GameRow;
     try {
       const last = replayRow(row).positions.at(-1)!;
@@ -200,6 +210,7 @@ export class Holidays {
   update(userId: string): Record<HolidayGift, number> {
     const has = this.#has(userId);
     const { done, games } = this.#progress(userId, has);
+    if (this.#now() >= HOLIDAYS.to) this.#final.set(userId, done);
     if (this.#now() < HOLIDAYS.from) return done;
     for (const id of HOLIDAY_GIFTS) if (done[id] >= GIFT_GOALS[id] && !has.has(id)) this.#grant(userId, id, games[id] ?? null);
     if (!has.has('twelvePuzzles') && this.#calendarSolved(userId).size === HOLIDAYS.puzzles) this.#grant(userId, 'twelvePuzzles', null);
@@ -241,6 +252,7 @@ export class Holidays {
   gameVoided(userIds: readonly (string | null)[]): void {
     for (const userId of userIds) {
       if (!userId) continue;
+      this.#final.delete(userId);
       const has = this.#has(userId);
       const mine = FROM_GAMES.filter((id) => has.has(id));
       if (mine.length === 0 && !holidaysOpen(this.#now())) continue;
@@ -250,14 +262,13 @@ export class Holidays {
     }
   }
 
-  /** A puzzle solved during the holidays, also when the player had tried it before. Moves that do not solve it count for nothing. */
-  puzzleSolved(userId: string, id: string, moves: readonly string[]): void {
+  /** A puzzle the player solved (`PuzzleStore.attempt` checked the moves), also when they had tried it before. */
+  puzzleSolved(userId: string, id: string): void {
     const now = this.#now();
-    const entry = puzzleEntry(id);
-    if (!holidaysOpen(now) || !entry) return;
+    if (!holidaysOpen(now)) return;
     const day = CHRISTMAS_PUZZLES.findIndex((puzzle) => puzzle === id);
     const kinds = [...(this.#puzzles.daily(dayOf(now)).id === id ? ['daily'] : []), ...(day >= 0 && now >= puzzleOpensAt(day) ? ['calendar'] : [])];
-    if (kinds.length === 0 || !solvesPuzzle(entry.puzzle, moves)) return;
+    if (kinds.length === 0) return;
     const insert = this.#db.prepare('insert or ignore into holiday_puzzles (user_id, kind, puzzle_id, solved_at) values (?, ?, ?, ?)');
     for (const kind of kinds) insert.run(userId, kind, id, now);
     this.update(userId);
@@ -265,7 +276,7 @@ export class Holidays {
 
   view(userId: string | null): HolidaysView {
     const now = this.#now();
-    const done = userId ? this.update(userId) : null;
+    const done = userId ? (this.#final.get(userId) ?? this.update(userId)) : null;
     const solved = userId ? this.#calendarSolved(userId) : new Set<string>();
     const has = userId ? this.#has(userId) : new Set<AchievementId>();
     const review = this.firstMate();

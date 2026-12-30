@@ -14,7 +14,8 @@ export const SUSPENSION_DAYS: readonly (number | null)[] = [1, 3, 7, 30, null];
 
 export interface ReportView {
   readonly id: string;
-  readonly reporter: UserRef;
+  /** `null` in a report about the moderator reading it, who is not told who made it. */
+  readonly reporter: UserRef | null;
   readonly target: UserRef;
   readonly gameId: string | null;
   /**

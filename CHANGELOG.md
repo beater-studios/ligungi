@@ -38,6 +38,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Going quickly from one player, tournament, game or search to another could show the previous one. Enter in the player search could also open someone other than the name typed.
 - In a study, a change that could not be saved is kept and sent when the connection returns, even after opening another chapter, and the reason shows when it is refused.
 - The countdowns, the puzzle of the day and the holidays follow the server's clock, so they are right on a device whose date or time is wrong.
+- Searching studies by title finds them whatever the case and the accents, and searching games by number of moves is much faster.
+- Bookmarking a game past the 200 the list shows says so, instead of keeping it out of sight. Remove one to add another.
+- A puzzle left open while the site was updated keeps its first try, and an update no longer changes the puzzle of the day halfway through it.
+- With hundreds of puzzles solved without an account, already solved ones could come up again.
+- Repeating a lesson or a practice position without doing better no longer shows as new progress in your activity.
+- A study or an import too large to be saved says so, instead of looking like a lost connection.
 - An error in one part of a page no longer leaves the whole site blank: a message offers to reload or go to the home page.
 - When accepting or canceling a challenge, signing out, downloading your data or changing the language fails, the page says so. The preferences also say when the browser does not keep them.
 - Losses to a player without an account, or to one who deleted theirs, were missing from a profile's counts and records and from the searches for losses.

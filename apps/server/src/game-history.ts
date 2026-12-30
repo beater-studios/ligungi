@@ -416,9 +416,8 @@ export class GameHistory {
     }
     if (criteria.from !== undefined) add('created_at >= ?', criteria.from);
     if (criteria.to !== undefined) add('created_at < ?', criteria.to);
-    const plies = `(case when moves = '' then 0 else length(moves) - length(replace(moves, ' ', '')) + 1 end)`;
-    if (criteria.movesMin !== undefined) add(`${plies} >= ?`, criteria.movesMin);
-    if (criteria.movesMax !== undefined) add(`${plies} <= ?`, criteria.movesMax);
+    if (criteria.movesMin !== undefined) add('plies >= ?', criteria.movesMin);
+    if (criteria.movesMax !== undefined) add('plies <= ?', criteria.movesMax);
     const rows = this.#db
       .prepare(`select * from games where ${where.join(' and ')} order by created_at desc, id limit ? offset ?`)
       .all(...params, GAME_SEARCH_PAGE + 1, (page - 1) * GAME_SEARCH_PAGE) as unknown as GameRow[];

@@ -98,9 +98,9 @@ describe('Puzzle Racer', () => {
 
     // Material: the first move is right and the opponent answers, then the last move solves it.
     expect(racers.move(id, me, 0, MATERIAL.line[0]!)).toBe(true);
-    expect(racers.view(id, me)!.you).toMatchObject({ index: 0, score: 1, combo: 1 });
+    expect(racers.view(id, me)!.you).toMatchObject({ index: 0, moves: [MATERIAL.line[0]], score: 1, combo: 1 });
     expect(racers.move(id, me, 0, MATERIAL.line[2]!)).toBe(true);
-    expect(racers.view(id, me)!.you).toMatchObject({ index: 1, score: 2, combo: 2 });
+    expect(racers.view(id, me)!.you).toMatchObject({ index: 1, moves: [], score: 2, combo: 2 });
 
     // A move for a puzzle already left behind is ignored.
     expect(racers.move(id, me, 0, MATERIAL.line[0]!)).toBeNull();

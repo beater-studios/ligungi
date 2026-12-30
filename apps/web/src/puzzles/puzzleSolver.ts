@@ -81,12 +81,21 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
     timer.current = null;
   };
 
-  const begin = (next: PuzzleEntry) => {
+  /** Starts a puzzle, or resumes it after `played`, the solver's right moves so far without the replies. */
+  const begin = (next: PuzzleEntry, played: readonly string[] = []) => {
     cancel();
     progress.current = startPuzzle(next.puzzle);
     solution.current = [];
+    const shown: Move[] = [];
+    for (const text of played) {
+      const judged = judgeMove(next.puzzle, progress.current, text);
+      if (!judged?.next) break;
+      progress.current = judged.next;
+      solution.current.push(text);
+      shown.push(parseMove(text)!, parseMove(judged.reply!)!);
+    }
     setEntry(next);
-    local.reset(next.start);
+    local.reset(next.start, shown);
     setStage('solving');
   };
 
@@ -136,5 +145,8 @@ export const usePuzzleSolver = (events: SolveEvents, answerDelay = 450) => {
     }, answerDelay);
   };
 
-  return { local, entry, stage, yourTurn, moves, begin, stop, retry, onMove };
+  /** The solver's right moves so far on this puzzle, without the replies. */
+  const played = (): readonly string[] => solution.current;
+
+  return { local, entry, stage, yourTurn, moves, played, begin, stop, retry, onMove };
 };

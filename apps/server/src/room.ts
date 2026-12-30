@@ -42,6 +42,9 @@ import { attempt } from './attempt.ts';
 import { Clock } from './clock.ts';
 import { RHYTHM } from './rhythm.ts';
 
+/** How long a rematch offer outlives its player leaving the finished game: enough to load the page again. */
+export const REMATCH_GRACE_MS = 10_000;
+
 export interface Seat {
   readonly sessionId: string;
   readonly userId: string | null;
@@ -180,6 +183,8 @@ export class GameRoom {
   takebackOffer: Color | null = null;
   rematchOffer: Color | null = null;
   rematchId: string | null;
+  /** Who let the time for their first move run out, when that aborted the game. */
+  noStart: Color | null = null;
   endedAt: number | null;
   /** A moderator voided this finished game (see `Games.voidGame`). */
   voided: boolean;
@@ -190,7 +195,7 @@ export class GameRoom {
    * opponent's next moves. Emptied when the draft ends.
    */
   draftQueue: Record<Color, readonly string[]>;
-  /** The Arena that paired this game: no rematch (the Arena pairs the next game). */
+  /** The Arena that paired this game: no abort by hand (a player could turn down opponents for free) and no rematch (the Arena pairs the next game). */
   readonly arena: string | null;
   /** The Swiss tournament that paired this game: no abort (a player who never moves forfeits) and no rematch. */
   readonly swiss: string | null;
@@ -210,6 +215,7 @@ export class GameRoom {
   #turnKnown: boolean;
   readonly #pageReportAt: Record<Color, number> = { white: 0, black: 0 };
   #timer: ReturnType<typeof setTimeout> | null = null;
+  #rematchTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(init: RoomInit, hooks: RoomHooks) {
     this.id = init.id;
@@ -288,7 +294,7 @@ export class GameRoom {
   }
 
   canAbort(): boolean {
-    return this.swiss === null && this.status === 'started' && this.plies < 2;
+    return this.swiss === null && this.arena === null && this.status === 'started' && this.plies < 2;
   }
 
   /** A blind draft still being built: no move is played yet, and each player works on their own. */
@@ -647,6 +653,8 @@ export class GameRoom {
     if (this.status !== 'ended' || this.rematchId || this.arena || this.swiss) return 'rematchUnavailable';
     const opponentOffered = this.rematchOffer === opposite(color);
     if ((action === 'offer' || action === 'accept') && opponentOffered) {
+      // Whoever left may be playing someone else by now, and a live game would start without them.
+      if (this.daysPerMove === null && !this.present(opposite(color))) return 'noRematchOffer';
       this.rematchOffer = null;
       this.rematchId = this.#hooks.onRematch(this);
     } else if (action === 'offer') {
@@ -676,7 +684,25 @@ export class GameRoom {
     if (online === (current === null)) return;
     this.#absentSince[color] = online ? null : this.#hooks.now();
     this.#schedule();
+    if (this.daysPerMove === null && this.rematchOffer === color) this.#watchRematchOffer(color);
     this.#hooks.onChange(this);
+  }
+
+  /** Withdraws the rematch offer of a player who left the finished game, unless they are back soon (a page reload). */
+  #watchRematchOffer(color: Color): void {
+    if (this.#rematchTimer) clearTimeout(this.#rematchTimer);
+    this.#rematchTimer = null;
+    if (this.present(color)) return;
+    this.#rematchTimer = setTimeout(
+      () =>
+        attempt(`rematch offer of game ${this.id}`, () => {
+          if (this.rematchOffer !== color || this.present(color)) return;
+          this.rematchOffer = null;
+          this.#hooks.onChange(this);
+        }),
+      REMATCH_GRACE_MS,
+    );
+    this.#rematchTimer.unref?.();
   }
 
   /** Checks flags and deadlines. Runs from timers, and can be called directly. */
@@ -704,6 +730,7 @@ export class GameRoom {
     }
     // Building a blind draft takes a while: no abort for not moving until it is revealed.
     if (this.daysPerMove === null && this.plies < 2 && !this.blindPending && now - this.#turnStartedAt >= this.#abortAfterMs()) {
+      this.noStart = this.game.position.turn;
       this.#finish('aborted', null);
       return;
     }
@@ -733,7 +760,7 @@ export class GameRoom {
   /** The player was suspended: the game is lost as by abandonment, or aborted while nobody has really started. */
   forfeit(color: Color): void {
     if (this.status !== 'started') return;
-    if (this.canAbort()) {
+    if (this.swiss === null && this.plies < 2) {
       this.#finish('aborted', null);
       return;
     }
@@ -773,6 +800,12 @@ export class GameRoom {
   }
 
   dispose(): void {
+    this.#stopTimer();
+    if (this.#rematchTimer) clearTimeout(this.#rematchTimer);
+    this.#rematchTimer = null;
+  }
+
+  #stopTimer(): void {
     if (this.#timer) clearTimeout(this.#timer);
     this.#timer = null;
   }
@@ -909,7 +942,7 @@ export class GameRoom {
   }
 
   #schedule(): void {
-    this.dispose();
+    this.#stopTimer();
     if (this.status !== 'started') return;
     const now = this.#hooks.now();
     const deadlines: number[] = [];

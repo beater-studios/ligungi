@@ -490,11 +490,13 @@ export class Arenas {
       this.#db
         .prepare('update arena_pairings set status = ?, winner = ?, ended_at = ? where game_id = ?')
         .run(room.status === 'ended' ? 'ended' : 'aborted', room.outcome?.winner ?? null, now, room.id);
-      // A game aborted because someone never moved: whoever is no longer on the page is paused, as on lichess, so they
-      // do not keep getting paired (and keep the next opponent waiting a minute) until they come back.
+      // A game aborted because someone never moved: that player is paused until they come back, as on lichess, even with
+      // the page open, and so is whoever is no longer on it. Otherwise they would keep getting paired, each time keeping
+      // an opponent waiting a minute, or could wait out every opponent they would rather not play.
       if (row?.status === 'started' && room.status === 'aborted') {
-        for (const userId of [pairing.white_user, pairing.black_user]) {
-          if (userId && !this.#options.presence(row.id, userId, room.id)) {
+        for (const color of ['white', 'black'] as const) {
+          const userId = color === 'white' ? pairing.white_user : pairing.black_user;
+          if (userId && (room.noStart === color || !this.#options.presence(row.id, userId, room.id))) {
             this.#db.prepare('update arena_players set paused = 1 where arena_id = ? and user_id = ?').run(row.id, userId);
           }
         }

@@ -71,6 +71,12 @@ const keepStreak = (account: string | null, sequence: readonly PuzzleEntry[], st
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
+/** Whose Streak the browser keeps, for a page that does not know yet who is signed in. */
+const streakAccount = (): string | null => {
+  const kept = streakStore.read();
+  return isRecord(kept) && typeof kept.account === 'string' ? kept.account : null;
+};
+
 /** The Streak this account left midway in this browser, or `null` when there is none or a puzzle of it is gone. */
 const keptStreak = (account: string | null, entries: ReadonlyMap<string, PuzzleEntry>): { sequence: PuzzleEntry[]; state: RunState } | null => {
   const kept = streakStore.read();
@@ -113,7 +119,8 @@ const comboSteps = (combo: number): { from: number; to: number } => {
  */
 export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
   const t = useT();
-  const { user, loaded } = useStore(session);
+  const { user, loaded, unknown } = useStore(session);
+  const account = () => (unknown ? streakAccount() : (user?.id ?? null));
   const { view, record } = usePuzzleRuns();
   const entries = usePuzzleEntries()?.byId ?? null;
   const [sequence, setSequence] = useState<readonly PuzzleEntry[] | null>(null);
@@ -154,7 +161,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     const entry = sequence?.[index];
     if (!entry || run.current.over) return;
     run.current.played = [...run.current.played, { entry, outcome }];
-    if (kind === 'streak' && sequence) keepStreak(user?.id ?? null, sequence, run.current);
+    if (kind === 'streak' && sequence) keepStreak(account(), sequence, run.current);
   };
 
   const next = () => {
@@ -217,7 +224,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
   // A Streak left midway goes on where it stopped; a new run asks the server for its puzzles.
   useEffect(() => {
     if (!entries || sequence || !loaded) return;
-    const kept = kind === 'streak' ? keptStreak(user?.id ?? null, entries) : null;
+    const kept = kind === 'streak' ? keptStreak(account(), entries) : null;
     if (kept) {
       run.current = kept.state;
       setIndex(kept.state.played.length);

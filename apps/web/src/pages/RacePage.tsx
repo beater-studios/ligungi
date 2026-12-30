@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { moveToString, opposite, type Color, type Move } from '@ligungi/engine';
-import { RACE_TIME_MS, type RaceView } from '@ligungi/protocol';
+import { RACE_TIME_MS, type RaceSelfView, type RaceView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { RaceTrack } from '../puzzles/RaceTrack.tsx';
@@ -25,6 +25,8 @@ import { useCopy, useTimers } from '../core/hooks.ts';
 const ANSWER_DELAY_MS = 250;
 const NEXT_DELAY_MS = 250;
 const WRONG_DELAY_MS = 500;
+/** How long the page may stay ahead of the server, whose answer to a move takes a while, before going back to where it is. */
+const AHEAD_MS = 3_000;
 
 type Phase = 'waiting' | 'countdown' | 'racing' | 'over';
 
@@ -34,10 +36,19 @@ interface Clock {
   readonly end: number | null;
 }
 
+/** Where the page is: the puzzle, and the moves already played on it when the page resumes it. */
+interface Place {
+  readonly index: number;
+  readonly moves: readonly string[];
+}
+
+const START: Place = { index: 0, moves: [] };
+
 /**
  * A Puzzle Racer race: waiting for players, the countdown, then 90 seconds of puzzles with every racer's score on the
  * track, and the results. The page solves the puzzles locally for a quick answer and sends each move to the server,
- * which checks it and keeps the score.
+ * which checks it and keeps the score. The server's place in the race is the one that counts: a move lost with the
+ * connection would otherwise leave the page ahead, with everything after it ignored.
  */
 export const RacePage = ({ id }: { id: string }) => {
   const t = useT();
@@ -50,7 +61,10 @@ export const RacePage = ({ id }: { id: string }) => {
   const [busy, setBusy] = useState(false);
   const { copied, copy } = useCopy();
   const entries = usePuzzleEntries()?.byId ?? null;
-  const [index, setIndex] = useState(0);
+  const [place, setPlace] = useState<Place>(START);
+  const { index } = place;
+  const [skipping, setSkipping] = useState(false);
+  const connected = useStore(socket.status) === 'open';
   const [flipped, setFlipped] = useState(false);
   const [, setTick] = useState(0);
   const clock = useRef<Clock>({ start: null, end: null });
@@ -58,17 +72,33 @@ export const RacePage = ({ id }: { id: string }) => {
 
   const instanceId = state.status === 'ready' ? state.instanceId : null;
 
+  /** The connection the last move went on: what the server says on a later one already counts every move that arrived. */
+  const sentOn = useRef<number | null>(null);
+  const you = useRef<RaceSelfView | null>(null);
+  /** Goes to where the server has the player, unless the page is already there. */
+  const resync = () => {
+    const at = you.current;
+    if (!at || (at.index === placeRef.current.index && at.moves.join() === playedRef.current().join())) return;
+    setSkipping(false);
+    setPlace({ index: at.index, moves: at.moves });
+  };
+
   const receive = (view: RaceView) => {
     const now = performance.now();
     clock.current = { start: view.startsIn === null ? null : now + view.startsIn, end: view.endsIn === null ? null : now + view.endsIn };
+    you.current = view.you;
     setRace(view);
+    if (sentOn.current !== socket.connection) resync();
   };
 
   // Follows the race, and joins it on arrival while it can still be joined.
   useEffect(() => {
     let live = true;
     setRace(null);
-    setIndex(0);
+    setPlace(START);
+    setSkipping(false);
+    sentOn.current = null;
+    you.current = null;
     const unsubscribe = socket.subscribe(`race:${id}`);
     const off = socket.on((message) => {
       if (message.t === 'race' && message.race.id === id) receive(message.race);
@@ -107,23 +137,23 @@ export const RacePage = ({ id }: { id: string }) => {
     return () => clearInterval(timer);
   }, [phase]);
 
-  // Moves on from the puzzle `from` only if the page is still on it: the server may have moved the page on already.
-  const indexRef = useRef(0);
-  indexRef.current = index;
-  const next = (from: number) => setIndex((i) => (i === from ? from + 1 : i));
+  // Moves on from `from` only if the page is still there: the server may have taken it elsewhere already.
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  const next = (from: Place) => setPlace((current) => (current === from ? { index: from.index + 1, moves: [] } : current));
   // How each puzzle ended, for the screen reader mode; tied to the puzzle so the next one does not read it again.
   const [outcome, setOutcome] = useState<{ readonly index: number; readonly right: boolean } | null>(null);
   const solver = usePuzzleSolver(
     {
       onCorrect: (finished) => {
-        const from = indexRef.current;
+        const from = placeRef.current;
         if (!finished) return;
-        setOutcome({ index: from, right: true });
+        setOutcome({ index: from.index, right: true });
         later(() => next(from), NEXT_DELAY_MS);
       },
       onWrong: () => {
-        const from = indexRef.current;
-        setOutcome({ index: from, right: false });
+        const from = placeRef.current;
+        setOutcome({ index: from.index, right: false });
         playSound('error');
         later(() => next(from), WRONG_DELAY_MS);
       },
@@ -131,20 +161,30 @@ export const RacePage = ({ id }: { id: string }) => {
     ANSWER_DELAY_MS,
   );
 
+  const playedRef = useRef(solver.played);
+  playedRef.current = solver.played;
+
   // The server moves on as soon as a puzzle is decided, while the page first shows its last move. Catching up is left
-  // until that pause is over, so it only matters when the page fell behind (after a reload).
+  // until that pause is over, so it only matters when the page fell behind.
   const serverIndex = race?.you?.index ?? 0;
   useEffect(() => {
     if (serverIndex <= index) return;
-    const timer = setTimeout(() => setIndex((i) => Math.max(i, serverIndex)), WRONG_DELAY_MS + 100);
+    const timer = setTimeout(resync, WRONG_DELAY_MS + 100);
     return () => clearTimeout(timer);
   }, [serverIndex, index]);
+  // Not timed by the puzzle the page is on: a player who keeps solving would never be taken back.
+  const ahead = race?.you != null && index > serverIndex;
+  useEffect(() => {
+    if (!ahead || !connected) return;
+    const timer = setTimeout(resync, AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [ahead, connected, serverIndex]);
 
   const puzzles = race?.puzzles ?? null;
   const entry = puzzles && entries ? entries.get(puzzles[index] ?? '') : undefined;
   useEffect(() => {
-    if (entry && phase !== 'over') solver.begin(entry);
-  }, [entry?.puzzle.id, index]);
+    if (entry && phase !== 'over') solver.begin(entry, place.moves);
+  }, [entry?.puzzle.id, place]);
   useEffect(() => {
     if (phase === 'over') {
       solver.stop();
@@ -255,7 +295,7 @@ export const RacePage = ({ id }: { id: string }) => {
     );
   }
 
-  const you = race.you;
+  const { you: mine } = race;
   const over = phase === 'over';
   const racing = phase === 'racing';
   const left = end === null ? RACE_TIME_MS : Math.max(0, end - now);
@@ -271,17 +311,20 @@ export const RacePage = ({ id }: { id: string }) => {
   const leader = ranked[0];
   const winner = over && leader && leader.score > 0 ? (leader.me ? r.youWon : r.winner(racerName(t, leader))) : null;
   const status = over ? (winner ?? r.over) : phase === 'countdown' && start !== null ? r.startsIn(Math.ceil((start - now) / 1000)) : task;
-  const canSkip = racing && !you.skipUsed && solver.stage !== 'done';
+  // Skipping right after a wrong move would do nothing: the server is on the next puzzle already.
+  const canSkip = racing && connected && !skipping && !mine.skipUsed && (solver.stage === 'solving' || solver.stage === 'answering');
 
   const onMove = (move: Move) => {
-    if (!racing) return;
-    socket.send({ t: 'raceMove', race: id, puzzle: index, move: moveToString(move) });
+    // Without a connection the move would count only here.
+    if (!racing || !socket.send({ t: 'raceMove', race: id, puzzle: index, move: moveToString(move) })) return;
+    sentOn.current = socket.connection;
     solver.onMove(move);
   };
   const skip = () => {
-    if (!canSkip) return;
-    socket.send({ t: 'raceSkip', race: id, puzzle: index });
-    next(index);
+    if (!canSkip || !socket.send({ t: 'raceSkip', race: id, puzzle: index })) return;
+    sentOn.current = socket.connection;
+    setSkipping(true);
+    next(place);
   };
 
   return (
@@ -289,8 +332,8 @@ export const RacePage = ({ id }: { id: string }) => {
       training="color"
       board={{
         position: local.position,
-        movableColor: racing && solver.yourTurn ? solverColor : null,
-        moves: racing ? solver.moves : [],
+        movableColor: racing && connected && solver.yourTurn ? solverColor : null,
+        moves: racing && connected ? solver.moves : [],
         lastMove: local.lastMove,
         onMove,
       }}
@@ -307,8 +350,8 @@ export const RacePage = ({ id }: { id: string }) => {
       gameKey={entry.puzzle.id}
       goal={racing ? task : null}
       notice={outcome?.index === index ? (outcome.right ? t.blind.right : t.blind.wrong) : null}
-      result={over ? `${status} ${r.score}: ${you.score}.` : null}
-      timeInfo={`${t.puzzleRuns.timeLeft}: ${formatClock(left)}. ${r.score}: ${you.score}. ${t.puzzleRuns.combo}: ${you.combo}. ${r.players}: ${ranked
+      result={over ? `${status} ${r.score}: ${mine.score}.` : null}
+      timeInfo={`${t.puzzleRuns.timeLeft}: ${formatClock(left)}. ${r.score}: ${mine.score}. ${t.puzzleRuns.combo}: ${mine.combo}. ${r.players}: ${ranked
         .map((player) => `${player.me ? t.common.you : racerName(t, player)} ${player.score}`)
         .join(', ')}.`}
       controls={
@@ -318,7 +361,7 @@ export const RacePage = ({ id }: { id: string }) => {
               {r.again}
             </button>
           ) : (
-            <button type="button" class="fbt" disabled={!canSkip} title={you.skipUsed ? t.puzzleRuns.skipUsed : undefined} onClick={skip}>
+            <button type="button" class="fbt" disabled={!canSkip} title={mine.skipUsed ? t.puzzleRuns.skipUsed : undefined} onClick={skip}>
               {t.puzzleRuns.skip}
             </button>
           )}
@@ -345,12 +388,12 @@ export const RacePage = ({ id }: { id: string }) => {
           )}
           <SideBlock>
             <p class="ligungi-run__score">
-              <strong>{you.score}</strong>
+              <strong>{mine.score}</strong>
               <span>{r.score}</span>
             </p>
             {!over && (
               <p class="ligungi-race__combo">
-                {t.puzzleRuns.combo} <strong>{you.combo}</strong>
+                {t.puzzleRuns.combo} <strong>{mine.combo}</strong>
               </p>
             )}
             {over && (

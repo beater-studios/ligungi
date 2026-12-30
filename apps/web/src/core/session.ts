@@ -7,8 +7,19 @@ import { api } from './api.ts';
 import { socket } from './socket.ts';
 import { createStore } from './store.ts';
 
-/** `moderator`: the user moderates the site, which shows the moderation links and tools. */
-export const session = createStore<{ loaded: boolean; user: UserRef | null; moderator: boolean }>({ loaded: false, user: null, moderator: false });
+export interface Session {
+  readonly loaded: boolean;
+  readonly user: UserRef | null;
+  /** The user moderates the site, which shows the moderation links and tools. */
+  readonly moderator: boolean;
+  /**
+   * The server has not said who is signed in (no connection, or it is restarting): the page shows as signed out
+   * meanwhile, but nothing may take the player for a guest for good.
+   */
+  readonly unknown?: true;
+}
+
+export const session = createStore<Session>({ loaded: false, user: null, moderator: false });
 
 /**
  * The signed-in account's email (`null` signed out or before `/api/me` answers). While `restricted`, the server refuses
@@ -26,6 +37,41 @@ export const loadSession = async (): Promise<Me> => {
   wrappedInvite.set(me.wrapped);
   rememberPlaying(me.playing);
   return me;
+};
+
+const RETRY_MS = 1_000;
+const RETRY_MAX_MS = 30_000;
+
+/**
+ * The page opens though the server did not say who is signed in, and keeps asking: at growing intervals, and as soon as
+ * the socket connects.
+ */
+export const openUnanswered = (): void => {
+  if (session.get().loaded) return;
+  session.set({ loaded: true, user: null, moderator: false, unknown: true });
+  let delay = RETRY_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let asking = false;
+  const ask = async (): Promise<void> => {
+    if (asking) return;
+    asking = true;
+    clearTimeout(timer);
+    await loadSession().catch(() => undefined);
+    asking = false;
+    if (!session.get().unknown) return;
+    timer = setTimeout(ask, delay);
+    delay = Math.min(delay * 2, RETRY_MAX_MS);
+  };
+  const unwatch = socket.status.subscribe(() => {
+    if (socket.status.get() === 'open') void ask();
+  });
+  const stop = session.subscribe(() => {
+    if (session.get().unknown) return;
+    clearTimeout(timer);
+    unwatch();
+    stop();
+  });
+  timer = setTimeout(ask, delay);
 };
 
 /**

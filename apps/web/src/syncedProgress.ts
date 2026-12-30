@@ -57,7 +57,7 @@ export interface AccountSync<L, V> {
  * the first time a page using it loads signed in, and is then cleared from the browser.
  */
 export const useAccountSync = <L, V>(sync: AccountSync<L, V>, deps: readonly unknown[] = []) => {
-  const { user, loaded } = useStore(session);
+  const { user, loaded, unknown } = useStore(session);
   const [view, setView] = useState<V | null>(null);
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export const useAccountSync = <L, V>(sync: AccountSync<L, V>, deps: readonly unk
     return () => {
       alive = false;
     };
-  }, [loaded, user?.id, sync.ready, ...deps]);
+  }, [loaded, unknown, user?.id, sync.ready, ...deps]);
 
   return { view, setView, signedIn: user !== null };
 };

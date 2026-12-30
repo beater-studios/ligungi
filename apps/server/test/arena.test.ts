@@ -118,6 +118,37 @@ describe('arena pairing', () => {
     expect(pairingWaits(strangers, wait).size).toBe(0);
   });
 
+  it('has three players all meet each other, instead of two of them taking turns against the third', () => {
+    const last = new Map<string, string>();
+    const freeSince = new Map([
+      ['strong', 0],
+      ['stronger', 0],
+      ['weak', 0],
+    ]);
+    const score = new Map([...freeSince.keys()].map((id) => [id, 0]));
+    const games: string[] = [];
+    for (let now = 10_000; games.length < 6; now += 600_000) {
+      const free = [...freeSince].map(([id, since]) => candidate(id, score.get(id)!, last.get(id) ?? null, 0, since));
+      const [pair] = pairCandidates(free, () => 0, { now, playing: [], elsewhere: 0 });
+      const ids = [pair!.white, pair!.black].sort();
+      last.set(ids[0]!, ids[1]!).set(ids[1]!, ids[0]!);
+      // Both finish at once; the weak one always loses, and the stronger one always wins.
+      for (const id of ids) freeSince.set(id, now + 500_000);
+      const winner = ids.includes('stronger') ? 'stronger' : 'strong';
+      score.set(winner, score.get(winner)! + 2);
+      games.push(ids.join(' '));
+    }
+    expect(new Set(games.slice(0, 3)).size).toBe(3);
+    expect(new Set(games.slice(3)).size).toBe(3);
+  });
+
+  it('pairs a player who arrives late with one of the two who just played each other', () => {
+    const now = 700_000;
+    const free = [candidate('a', 4, 'b', 0, 600_000), candidate('b', 2, 'a', 0, 600_000), candidate('late', 0, null, 0, 650_000)];
+    expect(met(free, { now, playing: [], elsewhere: 0 })).toHaveLength(1);
+    expect(met(free, { now, playing: [], elsewhere: 0 })[0]).toContain('late');
+  });
+
   it('keeps the two who just played waiting when the other free players wait for someone closer', () => {
     const second = 1000;
     const free = [candidate('a', 6, 'b', 0, 0), candidate('b', 4, 'a', 0, 0), candidate('c', 2, 'd', 0, 68 * second), candidate('d', 0, 'c', 0, 68 * second)];
@@ -606,6 +637,83 @@ describe('weekly arena', () => {
     expect(server.app.db.prepare("select paused from arena_players join users on users.id = arena_players.user_id where users.username = 'pa1'").get()).toEqual(
       { paused: 1 },
     );
+  });
+
+  /** Four players on the page of a started Arena, already paired: each with their game. */
+  const paired = async (server: Awaited<ReturnType<typeof start>>, now: () => number, names: readonly string[], before?: (c: Client) => Promise<unknown>) => {
+    const { arenas } = server.app;
+    const id = arenas.create(now());
+    const players: Client[] = [];
+    for (const name of names) {
+      const c = client();
+      await signup(c, name);
+      await c.connect();
+      c.send({ t: 'sub', topic: `arena:${id}` });
+      await c.waitFor((m) => m.t === 'arena');
+      await c.request('POST', `/api/arena/${id}/join`);
+      players.push(c);
+    }
+    await before?.(players[0]!);
+    const redirects = players.map((c) => c.waitFor((m): m is Extract<ServerMessage, { t: 'redirect' }> => m.t === 'redirect'));
+    arenas.tick();
+    const games = (await Promise.all(redirects)).map((m) => m.path.slice(1));
+    const stateOf = async (name: string) =>
+      (await players[0]!.request<ArenaView>('GET', `/api/arena/${id}`)).data.standings.find((s) => s.user.name === name)!.state;
+    return { id, players, games, stateOf };
+  };
+
+  it('pauses whoever let the time for the first move run out, even with the page open, and not their opponent', async () => {
+    let clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock, abortAfterMs: 60_000 });
+    const names = ['idle1', 'idle2', 'idle3', 'idle4'];
+    const { games, stateOf } = await paired(server, () => clock, names);
+    const room = server.app.games.get(games[0]!)!;
+    clock += 61_000;
+    room.tick();
+    expect(room.status).toBe('aborted');
+    expect(await stateOf(room.seats.white.name)).toBe('paused');
+    expect(await stateOf(room.seats.black.name)).not.toBe('paused');
+  });
+
+  it('has no abort by hand: resigning before the first move is a loss', async () => {
+    const clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock });
+    const { players, games } = await paired(server, () => clock, ['hand1', 'hand2', 'hand3', 'hand4']);
+    const c = players[0]!;
+    c.send({ t: 'sub', topic: `game:${games[0]!}` });
+    const view = await c.waitGame(games[0]!);
+    expect(view.canAbort).toBe(false);
+    c.send({ t: 'abort', game: view.id });
+    await c.waitFor((m) => m.t === 'error' && m.code === 'cannotAbort');
+    c.send({ t: 'resign', game: view.id });
+    const ended = await c.waitGame(view.id, (game) => game.status !== 'started');
+    expect(ended.status).toBe('ended');
+    expect(ended.outcome?.winner).not.toBe(ended.you);
+  });
+
+  it('withdraws what a player had open for another live game once the Arena pairs them', async () => {
+    const clock = Date.UTC(2026, 11, 5, 18, 0);
+    const server = await start({ now: () => clock });
+    const friend = client();
+    await signup(friend, 'afriend');
+    const settings = { mode: 'intro', rated: false, timeControl: { initial: 300, increment: 0 }, color: 'random' };
+    const correspondence = { ...settings, timeControl: null, daysPerMove: 3 };
+    const open = { seek: '', slow: '', challenge: '' };
+    await paired(
+      server,
+      () => clock,
+      ['open1', 'open2', 'open3', 'open4'],
+      async (c) => {
+        open.seek = (await c.request<{ seekId: string }>('POST', '/api/seeks', settings)).data.seekId;
+        open.slow = (await c.request<{ seekId: string }>('POST', '/api/seeks', correspondence)).data.seekId;
+        open.challenge = (await c.request<{ id: string }>('POST', '/api/challenges', { ...settings, to: 'afriend' })).data.id;
+      },
+    );
+    expect(open.seek && open.slow && open.challenge).toBeTruthy();
+    expect((await friend.request('POST', `/api/seeks/${open.seek}/accept`)).data).toMatchObject({ code: 'seekUnavailable' });
+    expect((await friend.request('POST', `/api/challenges/${open.challenge}/accept`)).data).toMatchObject({ code: 'challengeUnavailable' });
+    // A correspondence game keeps no one busy: that seek still waits.
+    expect((await friend.request('POST', `/api/seeks/${open.slow}/accept`)).status).toBe(200);
   });
 
   it('lets a player go berserk before their first move only, in Arena games only', async () => {

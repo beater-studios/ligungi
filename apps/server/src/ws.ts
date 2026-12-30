@@ -33,6 +33,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     publishLobby,
     queueLimiter,
     racers,
+    rematchStarted,
     scheduled,
     swiss,
     seatsBlocked,
@@ -233,10 +234,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
           hub.send(client, { t: 'game', game: room.view(client.player.sessionId, client.player.userId) });
         } else if (message.t === 'rematch' && room.rematchId) {
           const next = games.get(room.rematchId);
-          if (next)
-            for (const seat of Object.values(next.seats)) {
-              hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${next.id}` });
-            }
+          if (next) rematchStarted(room, next);
         }
       }
     }

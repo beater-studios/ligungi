@@ -22,7 +22,7 @@ import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
 import { watchPush } from './push.ts';
 import { recordVisit } from './pages/home/SupportCard.tsx';
 import { prefs, resolveLang } from './prefs/prefs.ts';
-import { loadSession, session } from './core/session.ts';
+import { loadSession, openUnanswered, session } from './core/session.ts';
 import { socket } from './core/socket.ts';
 
 const root = document.getElementById('app')!;
@@ -50,14 +50,12 @@ const longPage = opensLongPage(window.location.pathname);
 const { pathname } = window.location;
 const news = pathname === '/news' ? RELEASES.slice(0, NEWS_SHOWN) : pathname === '/' && !newsSeen() ? [LATEST] : null;
 
-// Without the server (offline) the page still opens, as signed out: the computer, the lessons and the analysis board
-// need no account, and lesson stars go to the browser until the account is back.
-const signedOut = (): undefined => {
-  if (!session.get().loaded) session.set({ loaded: true, user: null, moderator: false });
-};
 // Inside Discord the page opens at once, signed out, and its card says it is connecting: the sign-in waits for Discord's
 // handshake and, the first time, for the player to authorize the app. The session and the socket follow the sign-in.
-const opening = inActivity ? Promise.resolve(signedOut()) : loadSession().catch(signedOut);
+// Elsewhere it waits for the server to say who is signed in, and without an answer (offline) opens all the same: the
+// computer, the lessons and the analysis board need no account, and results stay in the browser until the account is back.
+if (inActivity) session.set({ loaded: true, user: null, moderator: false });
+const opening = inActivity ? Promise.resolve(undefined) : loadSession().catch(openUnanswered);
 Promise.all([
   // Without the server, nobody can say the holidays are off.
   opening.then((me) => startHolidays(me?.holidays ?? true)),

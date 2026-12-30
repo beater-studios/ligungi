@@ -17,7 +17,7 @@ import { Games } from '../src/games.ts';
 import { DISCORD_PROXY } from '../src/http.ts';
 import { Hub, type Client as HubClient } from '../src/hub.ts';
 import { SOCKET_BUFFER_MAX, SOCKETS_PER_SESSION, socketsPerNetwork } from '../src/limits.ts';
-import { GameRoom, type Seat } from '../src/room.ts';
+import { GameRoom, REMATCH_GRACE_MS, type Seat } from '../src/room.ts';
 import { Users } from '../src/users.ts';
 import { type Client, firstMove, play, startGame, useServer } from './helpers.ts';
 
@@ -38,6 +38,8 @@ afterEach(() => {
 /** Makes every `event` on `table` fail, as a full disk or a locked database would. */
 const breaking = (event: 'update' | 'delete', table: string) =>
   `create trigger broken_${table} before ${event} on ${table} begin select raise(abort, 'broken'); end`;
+
+const seat = (sessionId: string): Seat => ({ sessionId, userId: null, name: sessionId, rating: null, provisional: false, ratingDiff: null });
 
 describe('a stored game that cannot be replayed', () => {
   it('counts as not found and leaves the server and the other games running', async () => {
@@ -166,10 +168,53 @@ describe('failures outside a request', () => {
     expect((await b.request('GET', '/api/lobby')).status).toBe(200);
   });
 
+  it('withdraws the rematch offer of a player who left the finished game, unless they come right back', () => {
+    vi.useFakeTimers();
+    const room = new GameRoom(
+      {
+        id: 'game',
+        mode: 'intro',
+        rated: false,
+        timeControl: null,
+        firstPlayer: 'white',
+        freeDraft: false,
+        seats: { white: seat('a'), black: seat('b') },
+        createdAt: Date.now(),
+        status: 'ended',
+      },
+      {
+        now: Date.now,
+        abortAfterMs: 1_000,
+        claimAfterMs: 1_000,
+        look: () => ({}) as never,
+        onChange: () => {},
+        onQueue: () => {},
+        onEnd: () => {},
+        onRematch: () => 'next',
+      },
+    );
+    room.setPresence('white', true);
+    room.setPresence('black', true);
+    expect(room.rematch('white', 'offer')).toBeNull();
+    // A reload: gone for a moment, during which nobody can start the game without them.
+    room.setPresence('white', false);
+    expect(room.rematch('black', 'accept')).toBe('noRematchOffer');
+    vi.advanceTimersByTime(REMATCH_GRACE_MS - 1_000);
+    room.setPresence('white', true);
+    vi.advanceTimersByTime(REMATCH_GRACE_MS);
+    expect(room.rematchOffer).toBe('white');
+    room.setPresence('white', false);
+    // The opponent coming and going changes nothing.
+    room.setPresence('black', false);
+    room.setPresence('black', true);
+    vi.advanceTimersByTime(REMATCH_GRACE_MS);
+    expect(room.rematchOffer).toBeNull();
+    room.dispose();
+  });
+
   it('tries the tick of a game again after a failure', () => {
     vi.useFakeTimers();
     let broken = false;
-    const seat = (sessionId: string): Seat => ({ sessionId, userId: null, name: sessionId, rating: null, provisional: false, ratingDiff: null });
     const room = new GameRoom(
       {
         id: 'game',

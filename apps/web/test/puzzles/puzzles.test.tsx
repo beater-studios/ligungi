@@ -950,6 +950,31 @@ describe('runs kept in the browser', () => {
     }
   });
 
+  it('keeps a run played before the server said who is signed in for that account, or as any guest run when nobody is', async () => {
+    const { session } = await import('../../src/core/session.ts');
+    for (const account of [ALICE, null]) {
+      await resetSite();
+      server
+        .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id] })
+        .get('/api/puzzles/runs', records)
+        .post('/api/puzzles/runs', records);
+      await openSite('/streak');
+      session.set({ loaded: true, user: null, moderator: false, unknown: true });
+      await settle(10);
+      await playOnBoard(quietMove(MATE_IN_1));
+      await waitForReply();
+      expect(localStorage.getItem('ligungi.puzzleRuns')).toBeNull();
+      expect(JSON.parse(localStorage.getItem(PENDING)!)).toMatchObject([{ kind: 'streak', score: 0, user: null }]);
+
+      session.set({ loaded: true, user: account, moderator: false });
+      await settle(10);
+      expect(localStorage.getItem(PENDING)).toBeNull();
+      expect(server.callsTo('/api/puzzles/runs', 'POST')).toHaveLength(account ? 1 : 0);
+      if (account) expect(localStorage.getItem('ligungi.puzzleRuns')).toBeNull();
+      else expect(JSON.parse(localStorage.getItem('ligungi.puzzleRuns')!)).toEqual([{ kind: 'streak', score: 0, at: expect.any(Number) }]);
+    }
+  });
+
   it('sends a waiting run only to the account that played it', async () => {
     const at = Date.now() - 60_000;
     const run = { kind: 'storm', score: 7, at, user: BOB.id };

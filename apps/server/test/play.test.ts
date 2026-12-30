@@ -113,6 +113,37 @@ describe('playing online', () => {
     expect((await a.request<string>('GET', `/api/games/${id}/export`)).data).toContain('[Result "1-0"]');
   });
 
+  it('takes no rematch from a player who left the finished game, and opens one only on its pages', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    let { view } = await startGame(a, b);
+    view = await play(a, b, view);
+    view = await play(b, a, view);
+    a.send({ t: 'resign', game: view.id });
+    await b.waitGame(view.id, (g) => g.status === 'ended');
+
+    a.send({ t: 'rematch', game: view.id, action: 'offer' });
+    await b.waitGame(view.id, (g) => g.rematchOffer === 'white');
+    a.send({ t: 'unsub', topic: `game:${view.id}` });
+    await b.waitGame(view.id, (g) => !g.players.white.online);
+    b.send({ t: 'rematch', game: view.id, action: 'accept' });
+    await b.waitFor((m) => m.t === 'error' && m.code === 'noRematchOffer');
+
+    // Back on it, with another page of the same browser on the home page.
+    a.send({ t: 'sub', topic: `game:${view.id}` });
+    await b.waitGame(view.id, (g) => g.players.white.online);
+    const elsewhere = client();
+    elsewhere.cookie = a.cookie;
+    await elsewhere.connect();
+    b.send({ t: 'rematch', game: view.id, action: 'accept' });
+    await a.waitFor((m) => m.t === 'redirect');
+    await b.waitFor((m) => m.t === 'redirect');
+    elsewhere.send({ t: 'ping' });
+    await elsewhere.waitFor((m) => m.t === 'pong');
+    expect(elsewhere.messages.some((m) => m.t === 'redirect')).toBe(false);
+  });
+
   it('pairs compatible seeks automatically and keeps the lobby updated', async () => {
     server = await startServer();
     const a = client();

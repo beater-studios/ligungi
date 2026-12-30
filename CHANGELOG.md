@@ -11,6 +11,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The analysis board and the studies also have the large board on a tablet held upright, with the hands above and below it, and the moves and the comments under it.
 - The choices for what a tap on a tower shows (Preferences) also apply to tablets held upright.
 - A change of email still waiting for confirmation can be cancelled on the account page, and a new password cancels it too.
+- Arena games can't be aborted, as on lichess: resigning before the first move is a loss, and whoever doesn't make their first move within a minute is paused until they come back, even with the page open.
 - When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
 
 ### Fixed
@@ -21,6 +22,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - On tablets held on their side and small windows, a study's buttons were far below the board. They are right under it.
 - On a device whose clock was ahead, the Puzzle Streak and Puzzle Storm records of the account disappeared after a run, and the run was not saved. A run that could not be sent also no longer goes to someone else's account on a shared browser, nor is it saved twice.
 - Opening a finished game and saving a long study are faster.
+- When the site opened while the server was restarting or the connection failed, it stayed signed out until reloaded. It now signs you back in on its own, and a Streak or Storm run finished meanwhile goes to your account.
+- An open seek, or a challenge sent from a profile, is withdrawn when a tournament, a scheduled game or a rematch starts for its player, so nobody ends up in two games at once.
+- A rematch offer ends when its player leaves the game, and a rematch no longer takes over a page that shows something else.
+- In Puzzle Racer, a move lost with the connection, or pressing Skip twice, could freeze the score until the end of the race. The page goes back to where the race really is, also after a reload in the middle of a puzzle.
 
 ## [0.30.1] - 2026-12-29
 

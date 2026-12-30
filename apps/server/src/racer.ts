@@ -41,6 +41,8 @@ interface Racer {
   readonly guest: number | null;
   index: number;
   progress: PuzzleProgress | null;
+  /** The right moves so far on the current puzzle. */
+  moves: string[];
   score: number;
   combo: number;
   skipUsed: boolean;
@@ -147,6 +149,7 @@ export class Racers {
       guest: player.userId ? null : 1000 + Math.floor(this.#options.random() * 9000),
       index: 0,
       progress: null,
+      moves: [],
       score: 0,
       combo: 0,
       skipUsed: false,
@@ -252,6 +255,7 @@ export class Racers {
 
   #next(race: Race, racer: Racer): void {
     racer.index++;
+    racer.moves = [];
     const entry = racer.index < race.puzzles.length ? puzzleEntry(race.puzzles[racer.index]!) : undefined;
     racer.progress = entry ? startPuzzle(entry.puzzle) : null;
   }
@@ -273,8 +277,10 @@ export class Racers {
       racer.combo++;
       this.#score(race, racer, 1 + racerBonus(racer.combo));
     } else racer.combo = 0;
-    if (next) racer.progress = next;
-    else this.#next(race, racer);
+    if (next) {
+      racer.progress = next;
+      racer.moves.push(text);
+    } else this.#next(race, racer);
     this.#options.onChange(race.id);
     return right;
   }
@@ -311,7 +317,7 @@ export class Racers {
       players: race.racers.map((racer) => ({ ...this.#ref(racer), score: racer.score, me: racer === mine })),
       // A later player of a public race may have raced its puzzles before: never against their own ghost.
       ghosts: viewer.userId ? race.ghosts.filter((ghost) => ghost.user?.id !== viewer.userId) : race.ghosts,
-      you: mine ? { index: mine.index, score: mine.score, combo: mine.combo, skipUsed: mine.skipUsed } : null,
+      you: mine ? { index: mine.index, moves: [...mine.moves], score: mine.score, combo: mine.combo, skipUsed: mine.skipUsed } : null,
     };
   }
 

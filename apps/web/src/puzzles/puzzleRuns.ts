@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { PUZZLE_RUN_BATCH, PUZZLE_RUN_KINDS, PUZZLE_RUN_RECENT_MS, type PuzzleRun, type PuzzleRunKind, type PuzzleRunsView } from '@ligungi/protocol';
-import { useCallback } from 'preact/hooks';
+import { useCallback, useEffect } from 'preact/hooks';
 import { api, refusedForGood } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -69,8 +69,11 @@ export const runRecords = (view: PuzzleRunsView, kind: PuzzleRunKind, now = Date
     now,
   );
 
-/** A run waiting for the account that played it. One kept before the account was written with it goes to whoever is signed in. */
-type PendingRun = PuzzleRun & { readonly user?: string };
+/**
+ * A run waiting for the account that played it. One kept before the account was written with it goes to whoever is signed
+ * in; `null` was played before the server said who that is.
+ */
+type PendingRun = PuzzleRun & { readonly user?: string | null };
 
 const readPending = (): PendingRun[] => {
   const value = pending.read();
@@ -82,13 +85,27 @@ const writePending = (runs: readonly PendingRun[]): void => pending.write(runs.l
 const sendRuns = (account: string | undefined, runs: readonly PuzzleRun[]) =>
   api.post<PuzzleRunsView>('/api/puzzles/runs', { account, runs: runs.map(({ kind, score, at }) => ({ kind, score, at })) });
 
+/** Nobody was signed in after all: the runs played before the server said so stay in the browser, as any guest's. */
+const keepAsGuest = (): void => {
+  const waiting = readPending();
+  const mine = waiting.filter((run) => run.user === null);
+  if (mine.length === 0) return;
+  writeLocal([...readLocal(), ...mine.map(({ kind, score, at }) => ({ kind, score, at }))]);
+  writePending(waiting.filter((run) => run.user !== null));
+};
+
 /**
  * The player's Streak and Storm runs: on the account when signed in, in the browser otherwise. Runs played without an
  * account stay in the browser, since the account's records are ranked; only a signed-in player's run that could not be
  * sent is sent on the next visit.
  */
 export const usePuzzleRuns = () => {
-  const user = useStore(session).user?.id;
+  const { user: account, loaded, unknown } = useStore(session);
+  const user = account?.id;
+  // Before the sync below reads what the browser kept.
+  useEffect(() => {
+    if (loaded && !unknown && !user) keepAsGuest();
+  }, [loaded, unknown, user]);
   const { view, setView } = useAccountSync<PendingRun[], PuzzleRunsView>({
     readLocal,
     isEmpty: (local) => local.length === 0,
@@ -96,7 +113,7 @@ export const usePuzzleRuns = () => {
     upload: (waiting) => sendRuns(user, waiting),
     load: () => api.get<PuzzleRunsView>('/api/puzzles/runs'),
     clearLocal: () => writeLocal([]),
-    readPending: (account) => readPending().filter((run) => run.user === undefined || run.user === account),
+    readPending: (account) => readPending().filter((run) => run.user === undefined || run.user === null || run.user === account),
     // Read again: another tab, or a run just finished, may have added to it meanwhile.
     clearPending: (sent) =>
       writePending(readPending().filter((run) => !sent.some((other) => other.user === run.user && other.kind === run.kind && other.at === run.at))),
@@ -112,9 +129,10 @@ export const usePuzzleRuns = () => {
         sendRuns(user, [run]).catch((error: unknown) => {
           if (!refusedForGood(error)) writePending([...readPending(), { ...run, user }]);
         });
+      else if (unknown) writePending([...readPending(), { ...run, user: null }]);
       else writeLocal([...readLocal(), run]);
     },
-    [user],
+    [user, unknown],
   );
 
   return { view, record };

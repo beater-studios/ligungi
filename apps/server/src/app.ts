@@ -390,6 +390,7 @@ const createDeps = (config: ServerConfig) => {
     busy: (userId) => !emails.canAct(userId) || games.live().some((room) => Object.values(room.seats).some((seat) => seat.userId === userId)),
     changed: publishArena,
     gameStarted: (room) => {
+      lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
     },
     notice: (userId, kind, details) => notice(userId, kind, details),
@@ -439,6 +440,7 @@ const createDeps = (config: ServerConfig) => {
     changed: publishSwiss,
     // Every player is paired, on the site or not: each page of theirs goes to the game, unless it shows another game of theirs.
     gameStarted: (room) => {
+      lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) {
         if (!seat.userId) continue;
         for (const client of hub.clients()) {
@@ -626,6 +628,7 @@ const createDeps = (config: ServerConfig) => {
     },
     listChanged: publishScheduledList,
     gameStarted: (room) => {
+      lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) hub.toSession(seat.sessionId, seat.userId, { t: 'redirect', path: `/${room.id}` });
     },
   });
@@ -684,6 +687,21 @@ const createDeps = (config: ServerConfig) => {
   const stopSpectatorPublishing = () => {
     for (const timer of spectatorTimers.values()) clearTimeout(timer);
     spectatorTimers.clear();
+  };
+
+  /**
+   * A rematch of `previous` started: it opens on the pages of its players still on that game, never on one of theirs
+   * showing something else. A correspondence rematch may find a player away, so it is told as any other turn.
+   */
+  const rematchStarted = (previous: GameRoom, room: GameRoom): void => {
+    for (const client of hub.subscribers(`game:${previous.id}`)) {
+      if (room.colorOf(client.player.sessionId, client.player.userId)) hub.send(client, { t: 'redirect', path: `/${room.id}` });
+    }
+    if (room.daysPerMove === null) lobby.playing(Object.values(room.seats));
+    else {
+      for (const seat of Object.values(room.seats)) if (seat.userId) sendTurns(seat.userId);
+      pushTurn(room);
+    }
   };
 
   /** Called whenever a socket subscribes to a game or leaves it: the players' presence, then the spectator count. */
@@ -868,6 +886,7 @@ const createDeps = (config: ServerConfig) => {
     seekStore,
     lobby,
     updatePresence,
+    rematchStarted,
     spectatorCount,
     onlineUsers,
     seatsBlocked,

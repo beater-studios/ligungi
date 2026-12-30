@@ -321,10 +321,12 @@ export class Lobby {
     if (challenge.settings.daysPerMove && !player.userId) return 'correspondenceNeedsAccount';
     if (challenge.settings.rated && !player.userId) return 'loginForRated';
     if (this.#ratedBlocked(player, challenge.settings)) return 'ratedBlocked';
-    const room = this.#start(challenge.settings, challenge.owner, player);
+    // No longer open before the game starts, which cancels the other challenges its players sent.
     challenge.status = 'accepted';
+    const room = this.#start(challenge.settings, challenge.owner, player);
     challenge.gameId = room.id;
     this.#changed(challenge);
+    this.#options.onSeeksChange();
     return { gameId: room.id };
   }
 
@@ -413,15 +415,35 @@ export class Lobby {
       firstPlayer: settings.randomFirst ? pickColor('random') : 'white',
       players: ownerColor === 'white' ? { white: owner, black: acceptor } : { white: acceptor, black: owner },
     });
-    // Players stop seeking live games once one starts, so they are never paired into two at once. A correspondence
-    // game keeps no one busy, so it leaves seeks alone, and correspondence seeks always wait for an answer.
-    if (!settings.daysPerMove) {
-      for (const [id, seek] of this.#seeks) {
-        if (!seek.settings.daysPerMove && (samePerson(seek.owner, owner) || samePerson(seek.owner, acceptor))) this.#seeks.delete(id);
-      }
-    }
+    if (!settings.daysPerMove) this.#stopSeeking([owner, acceptor]);
     this.#options.onGameStart(room);
     return room;
+  }
+
+  /**
+   * A live game of these players started outside the lobby (a tournament, a scheduled game, a rematch): what they had
+   * open for another live one goes.
+   */
+  playing(players: readonly Player[]): void {
+    if (this.#stopSeeking(players)) this.#options.onSeeksChange();
+  }
+
+  /**
+   * Players stop looking for live games once one starts, so they are never put into two at once: their live seeks go,
+   * and the live challenges they sent from a profile are canceled (links stay: they are meant to be opened later). A
+   * correspondence game keeps no one busy, so correspondence seeks and challenges always wait for an answer. Returns
+   * whether a seek went.
+   */
+  #stopSeeking(players: readonly Player[]): boolean {
+    const theirs = (owner: Player) => players.some((player) => samePerson(owner, player));
+    const seeks = [...this.#seeks.values()].filter((seek) => !seek.settings.daysPerMove && theirs(seek.owner));
+    for (const seek of seeks) this.#dropSeek(seek);
+    const sent = [...this.#challenges.values()].filter((c) => c.status === 'open' && c.destination && !c.settings.daysPerMove && theirs(c.owner));
+    for (const challenge of sent) {
+      challenge.status = 'canceled';
+      this.#changed(challenge);
+    }
+    return seeks.length > 0;
   }
 
   /**

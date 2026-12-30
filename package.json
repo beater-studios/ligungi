@@ -35,8 +35,9 @@
     "tune": "node scripts/tune.ts",
     "build": "npm run build -w @ligungi/web",
     "start": "STATIC_DIR=../web/dist npm run start -w @ligungi/server",
-    "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:scripts",
+    "test:scripts": "node --test \"scripts/**/*.test.ts\"",
+    "typecheck": "tsc -p . && npm run typecheck --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -48,7 +49,9 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@types/node": "24.19.5",
     "lockfile-lint": "5.1.1",
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   }
 }

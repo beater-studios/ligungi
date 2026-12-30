@@ -3,11 +3,12 @@ name: Docker
 on:
   push:
     branches: [main]
+  # Every one: the image takes in most of the repository, and one that only fails on main leaves the deploy without an image.
   pull_request:
-    paths: ['Dockerfile', '.dockerignore', 'package-lock.json', 'scripts/komugi-assets.sh', '.github/workflows/docker.yml']
-  # New vulnerabilities in the base image or the dependencies show up without any change here.
+  # New vulnerabilities in the image the site runs show up without any change here.
   schedule:
     - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,9 +20,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Pull requests and the weekly run: build and scan only, with no write access.
+  # Pull requests: build and scan only, with no write access.
   image:
-    if: github.event_name != 'push'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -42,16 +43,49 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: scripts/komugi-assets.sh
       - run: docker build --tag ligungi:ci .
-      # Fails on critical or high vulnerabilities that have a fix. Trivy runs from its image, pinned by tag and digest,
-      # rather than trivy-action: its owner's IP allow list keeps gh actions-lock --verify from checking the action, and
-      # its tags were briefly compromised in March 2026 (GHSA-69fq-xp46-6x23).
-      - run: >-
-          docker run --rm
-          -v /var/run/docker.sock:/var/run/docker.sock
-          -v "$PWD:/work" -w /work
-          aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-          image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
-          --format sarif --output trivy.sarif ligungi:ci
+      # Fails on critical or high vulnerabilities that have a fix.
+      - run: |
+          trivy="$(.github/tools/image.sh trivy)"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$trivy" \
+            image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --format sarif --output trivy.sarif ligungi:ci
+      - if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+
+  # Every week: the image the site runs, as it was published. A new build would not do: it takes Alpine's latest fixes, so it
+  # would pass while the one in production waits for them. When this fails, building the image again (the publish job of the
+  # latest commit) and deploying it brings the fixes.
+  published:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # Checks out the code.
+      security-events: write # Uploads the Trivy results to code scanning.
+    env:
+      IMAGE: ghcr.io/beater-studios/ligungi
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: running
+        run: |
+          if ! commit="$(curl -fsS --max-time 20 --retry 3 https://ligungi.org/api/version | jq -er '.commit | select(test("^[0-9a-f]{7,40}$"))')"; then
+            echo "::warning::The site did not say which commit it runs: scanning the latest image of main."
+            commit="$GITHUB_SHA"
+          fi
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .sha)"
+          echo "image=$IMAGE:$sha" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          trivy="$(.github/tools/image.sh trivy)"
+          docker run --rm -v "$PWD:/work" -w /work "$trivy" \
+            image --image-src remote --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --format sarif --output trivy.sarif "$RUNNING"
+        env:
+          RUNNING: ${{ steps.running.outputs.image }}
       - if: ${{ !cancelled() }}
         uses: github/codeql-action/upload-sarif@v4.39.7
         with:
@@ -95,13 +129,10 @@ jobs:
           --build-arg "VITE_CF_ANALYTICS_TOKEN=$CF_ANALYTICS_TOKEN" .
         env:
           CF_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}
-      - run: >-
-          docker run --rm
-          -v /var/run/docker.sock:/var/run/docker.sock
-          -v "$PWD:/work" -w /work
-          aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-          image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
-          --format sarif --output trivy.sarif "$IMAGE:$GITHUB_SHA"
+      - run: |
+          trivy="$(.github/tools/image.sh trivy)"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$trivy" \
+            image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --format sarif --output trivy.sarif "$IMAGE:$GITHUB_SHA"
       - if: ${{ !cancelled() }}
         uses: github/codeql-action/upload-sarif@v4.39.7
         with:

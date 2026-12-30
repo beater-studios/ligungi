@@ -8,9 +8,9 @@ import { join } from 'node:path';
 
 /**
  * Publishes a GitHub release, with its tag, for each version of CHANGELOG.md newer than the latest release, from the
- * commit that bumped the root package.json to it. [Unreleased] is never published. Releases that already exist and
- * have no notes get them from the changelog. Each new release carries the CycloneDX SBOM of its commit. Run by CI on
- * every push to main; `--dry-run` only prints the plan.
+ * first commit with that version in the root package.json whose checks passed. [Unreleased] is never published.
+ * Releases that already exist and have no notes get them from the changelog. Each new release carries the CycloneDX
+ * SBOM of its commit. Run by CI on every push to main; `--dry-run` only prints the plan.
  */
 
 interface Entry {
@@ -72,17 +72,72 @@ const run = (command: string, args: string[], input?: string): string =>
 
 const tagOf = (version: string) => `v${version}`;
 
-/** The first commit whose root package.json carries the version: the release commit. */
+const versionAt = (commit: string): string | undefined => (JSON.parse(run('git', ['show', `${commit}:package.json`])) as { version?: string }).version;
+
+/** The first commit whose root package.json carries the version. */
 const bumpCommit = (version: string): string => {
   const commits = run('git', ['log', '--reverse', '--format=%H', `-S"version": "${version}"`, 'HEAD', '--', 'package.json'])
     .split('\n')
     .filter(Boolean);
-  for (const commit of commits) {
-    const manifest = JSON.parse(run('git', ['show', `${commit}:package.json`])) as { version?: string };
-    if (manifest.version === version) return commit;
-  }
-  throw new Error(`no commit bumps package.json to ${version}`);
+  const bump = commits.find((commit) => versionAt(commit) === version);
+  if (!bump) throw new Error(`no commit bumps package.json to ${version}`);
+  return bump;
 };
+
+/** A run of a check on a commit; the ids grow with time. */
+export interface CheckRun {
+  readonly id: number;
+  readonly name: string;
+  readonly conclusion: string;
+}
+
+/** The jobs of ci.yml a release waits for, the same as in its `needs`. */
+const REQUIRED = ['check', 'audit'];
+
+/** Whether every required check passed the last time it ran. */
+export const checksPassed = (runs: readonly CheckRun[]): boolean =>
+  REQUIRED.every((name) => {
+    const [last] = runs.filter((check) => check.name === name).sort((a, b) => b.id - a.id);
+    return last?.conclusion === 'success';
+  });
+
+/**
+ * The commit to tag: from the one that brought the version on, oldest first, the first whose checks passed while the
+ * version was still that one. The bump itself, unless its checks failed or never ran and a later commit fixed it.
+ */
+export const releaseCommit = (commits: Iterable<string>, hasVersion: (commit: string) => boolean, passed: (commit: string) => boolean): string | null => {
+  for (const commit of commits) {
+    if (!hasVersion(commit)) return null;
+    if (passed(commit)) return commit;
+  }
+  return null;
+};
+
+const checkedCommit = (version: string): string | null => {
+  const head = run('git', ['rev-parse', 'HEAD']);
+  const bump = bumpCommit(version);
+  const later = run('git', ['rev-list', '--reverse', '--first-parent', `${bump}..HEAD`])
+    .split('\n')
+    .filter(Boolean);
+  // This job only runs after the checks of the commit it is on.
+  const passed = (commit: string) => commit === head || checksPassed(checkRuns(commit));
+  return releaseCommit([bump, ...later], (commit) => versionAt(commit) === version, passed);
+};
+
+const checkRuns = (commit: string): CheckRun[] =>
+  run('gh', [
+    'api',
+    '--paginate',
+    `repos/{owner}/{repo}/commits/${commit}/check-runs?per_page=100`,
+    '--jq',
+    '.check_runs[] | select(.app.slug == "github-actions") | [.id, .name, .conclusion // ""] | @tsv',
+  ])
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [id, name, conclusion] = line.split('\t');
+      return { id: Number(id), name: name!, conclusion: conclusion ?? '' };
+    });
 
 /**
  * Writes the CycloneDX SBOM of a commit, from its lockfile, into `dir`. Built tools are listed too, marked optional
@@ -153,7 +208,13 @@ const main = () => {
       args.push('--verify-tag');
       console.log(`${tag}: publishing the release of the existing tag, with its SBOM`);
     } else {
-      commit = bumpCommit(entry.version);
+      const checked = checkedCommit(entry.version);
+      if (!checked) {
+        // Only an older version can get here, and the newer ones must not wait for it.
+        console.log(`::warning::${tag} is not published: no commit with that version passed its checks`);
+        continue;
+      }
+      commit = checked;
       args.push('--target', commit);
       console.log(`${tag}: tagging ${commit.slice(0, 7)} and publishing the release, with its SBOM`);
     }

@@ -47,3 +47,14 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  # The tools the workflows run from an image.
+  - package-ecosystem: docker
+    directory: /.github/tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci

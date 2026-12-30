@@ -120,7 +120,7 @@ A change is accepted when all of the above holds, every required check passes, t
 
 The site and the server share one version, in the root `package.json`, following [Semantic Versioning](https://semver.org/): bump the patch for fixes, the minor for new features and the major for breaking changes (for example to the API or to stored data). Each build records its version and git commit; the site shows them in the footer and the server answers them at `GET /api/version`.
 
-Every user-visible change gets a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new version and bumps `package.json` in the same commit. Once the checks pass on `main`, CI tags that commit `vX.Y.Z` and publishes a GitHub release with the version's changelog notes ([scripts/release.ts](scripts/release.ts)); `[Unreleased]` is never published.
+Every user-visible change gets a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new version and bumps `package.json` in the same commit. Once the checks pass on `main`, CI tags that commit (or, if its checks failed, the first later one that passed) `vX.Y.Z` and publishes a GitHub release with the version's changelog notes ([scripts/release.ts](scripts/release.ts)); `[Unreleased]` is never published.
 
 ### Reproducing a build
 

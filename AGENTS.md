@@ -23,8 +23,8 @@ Read [docs/architecture.md](docs/architecture.md) before structural changes, [do
 ```sh
 npm install
 npm run dev                      # server :4000 + Vite :5173
-npm run typecheck                # all workspaces
-npm test                         # all workspaces (vitest)
+npm run typecheck                # all workspaces and scripts/
+npm test                         # all workspaces (vitest) and scripts/ (node --test)
 npm test -w @ligungi/engine      # one workspace
 npm run coverage                 # statement coverage per workspace (@vitest/coverage-v8)
 npm run build                    # builds apps/web/dist
@@ -34,7 +34,7 @@ npm run a11y:browser             # WCAG checks in headless Chrome, after npm run
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
 
-A change is not done until `npm run typecheck`, `npm test`, `npm run build` and `npm run format:check` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint`, `dco` (every commit signed off, `dco.yml`), `reuse` (every file has its copyright and license) and `coverage` (each workspace's coverage floor, `npm run coverage`) and `a11y` (WCAG checks in a real browser, `npm run a11y:browser`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`, whose `publish` job on `main` pushes the image to `ghcr.io/beater-studios/ligungi` with a build provenance attestation; the deploy runs only that image), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
+A change is not done until `npm run typecheck`, `npm test`, `npm run build` and `npm run format:check` pass. CI runs the same checks plus `npm audit --omit=dev --audit-level=high`, `npm run lint:lockfile` (every package from the npm registry over HTTPS, with an integrity hash), CodeQL (`.github/workflows/codeql.yml`) and vet, which flags malicious packages, serious vulnerabilities and licenses that cannot be combined with the AGPL (`.github/workflows/vet.yml`, policy in `.github/vet/policy.yml`). Pull requests into `main` need `check`, `audit`, `vet`, both CodeQL `analyze` jobs, `verify` (the actions lockfile), `zizmor`, `actionlint`, `dco` (every commit signed off, `dco.yml`), `reuse` (every file has its copyright and license) and `coverage` (each workspace's coverage floor, `npm run coverage`) and `a11y` (WCAG checks in a real browser, `npm run a11y:browser`) to pass. Other workflows: zizmor and actionlint (`zizmor.yml`), the actions lockfile check (`actions-lock.yml`), hadolint and a Trivy scan of the built image (`docker.yml`, on every pull request; its `publish` job on `main` pushes the image to `ghcr.io/beater-studios/ligungi` with a build provenance attestation, the deploy runs only that image, and its weekly `published` job scans the one in production), the weekly check of the tools pinned by hand (`tools.yml`), and OpenSSF Scorecard (`scorecard.yml`). CodeRabbit reviews pull requests with the instructions in `.coderabbit.yaml`; keep them in line with this file.
 
 ## Game rules
 
@@ -56,7 +56,7 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 - `.npmrc` enforces exact versions (`save-exact`), a 7-day release age (`min-release-age`), no install scripts (`ignore-scripts`) and registry-only packages. Never override these settings.
 - Ask before adding any dependency. Prefer Node built-ins and the existing stack. Each workspace declares the tools it uses (`typescript`, `vitest`), with exact versions.
 - The Node version is pinned in `.nvmrc` and the Dockerfile image, and the `engines` floor is the latest patched release. When a Node security release comes out, bump all three together.
-- The Dockerfile image is pinned by tag and digest (`node:<version>-alpine@sha256:...`); keep both parts when changing it, so Dependabot still sees the version, and never pin by digest alone. Container images run in workflows (`docker run`) are pinned the same way.
+- The Dockerfile image is pinned by tag and digest (`node:<version>-alpine@sha256:...`); keep both parts when changing it, so Dependabot still sees the version, and never pin by digest alone. Container images run in workflows (`docker run`) are pinned the same way, in `.github/tools/Dockerfile`, where Dependabot sees them: a workflow asks `.github/tools/image.sh <name>` and never names one itself. A tool pinned anywhere else gets a line in `tools.yml`.
 - Workflow actions use a full version tag (`actions/checkout@v7.0.1`) and are locked to exact commits, transitive dependencies included, in `.github/workflows/actions.lock`, which the runner checks at the start of every job. When you change a workflow or an `action.yml`, run `gh actions-lock` in the same change and commit the lockfile with it. Never edit `.github/workflows/actions.lock` by hand, never use `--accept-moved`, and treat a changed `owner_id` or `repo_id` in the lockfile as blocking until investigated.
 - Workflows keep `permissions: contents: read` at the top and grant more only to the job that needs it; every job has `timeout-minutes`, checkout uses `persist-credentials: false`, event data never goes straight into `run:` (pass it through `env:`), and pull requests run with `pull_request`, never `pull_request_target`.
 - The Docker image runs as a non-root user (`USER 1000:1000`) with a `HEALTHCHECK`; keep both.
@@ -99,7 +99,8 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 ## Versions
 
 - One version for the whole project, in the root `package.json` (semver). Do not bump it unless asked; add user-visible changes under `[Unreleased]` in `CHANGELOG.md`.
-- Tags and GitHub releases are published by the `release` job in `ci.yml` (`scripts/release.ts`) from the commit that moves `[Unreleased]` to a new version and bumps `package.json`; never create them by hand. The newest version in `CHANGELOG.md` must match `package.json`, or the job fails.
+- A minor release reviews [docs/security-assessment.md](docs/security-assessment.md) (new entry points, new kinds of data, who can do what) and updates the version and the date at its top.
+- Tags and GitHub releases are published by the `release` job in `ci.yml` (`scripts/release.ts`) from the commit that moves `[Unreleased]` to a new version and bumps `package.json` (or the first later one whose checks passed); never create them by hand. The newest version in `CHANGELOG.md` must match `package.json`, or the job fails.
 
 ## Git
 

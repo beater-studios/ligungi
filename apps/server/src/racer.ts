@@ -19,7 +19,7 @@ import {
   type RacerRef,
 } from '@ligungi/protocol';
 import { attempt } from './attempt.ts';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import type { Player } from './games.ts';
 import { randomId } from './ids.ts';
 import { isPuzzle, puzzleEntry } from './puzzles.ts';
@@ -56,8 +56,6 @@ interface Race {
   readonly instanceId: string | null;
   readonly owner: string;
   readonly setId: string;
-  /** Whether the puzzle set is already saved (a public race reusing an earlier set). */
-  readonly savedSet: boolean;
   readonly puzzles: readonly string[];
   readonly racers: Racer[];
   readonly ghosts: readonly RaceGhostView[];
@@ -164,7 +162,6 @@ export class Racers {
       instanceId,
       owner: owner.sessionId,
       setId: set?.id ?? randomId(10),
-      savedSet: set !== null,
       puzzles: set?.puzzles ?? this.#options.sequence(),
       racers: [this.#racer(owner)],
       ghosts: set?.ghosts ?? [],
@@ -375,24 +372,20 @@ export class Racers {
   }
 
   #save(race: Race, at: number): void {
+    // Kept: who scored (no record to beat nor ghost to show otherwise) and, of a private race, only the accounts, for
+    // their records, since nobody races its puzzles again.
+    const kept = race.racers.filter((racer) => racer.score > 0 && (race.kind === 'public' || racer.player.userId !== null));
+    if (kept.length === 0) return;
     const insertResult = this.#db.prepare('insert into race_results (set_id, user_id, guest, score, points, created_at) values (?, ?, ?, ?, ?, ?)');
-    this.#db.exec('begin');
-    try {
-      if (!race.savedSet) {
-        this.#db
-          .prepare('insert into race_sets (id, puzzles, public, created_at) values (?, ?, ?, ?)')
-          .run(race.setId, JSON.stringify(race.puzzles), race.kind === 'public' ? 1 : 0, at);
-      }
-      // A racer who never scored is not kept: no record to beat, and nothing to show as a ghost.
-      for (const racer of race.racers) {
-        if (racer.score === 0) continue;
+    transaction(this.#db, () => {
+      // A set raced before is there already, unless its last results are gone since.
+      this.#db
+        .prepare('insert into race_sets (id, puzzles, public, created_at) values (?, ?, ?, ?) on conflict (id) do nothing')
+        .run(race.setId, JSON.stringify(race.kind === 'public' ? race.puzzles : []), race.kind === 'public' ? 1 : 0, at);
+      for (const racer of kept) {
         insertResult.run(race.setId, racer.player.userId, racer.guest, racer.score, JSON.stringify(racer.points), at);
       }
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   /** The player's race scores of the last days and best ever. */

@@ -185,7 +185,9 @@ describe('the signals of a rated live game, for the moderators', () => {
     a.send({ t: 'signals', game: id, exempt: 'typed' });
     await settle(a);
     const ended = rowsOf(db, id);
-    expect(JSON.parse(ended.white!.move_times)).toEqual([
+    // With how many moves there were to choose from, counted as each was played.
+    expect(JSON.parse(ended.white!.move_times).every((time: number[]) => time.length === 4 && time[3]! > 50)).toBe(true);
+    expect(JSON.parse(ended.white!.move_times).map((time: number[]) => time.slice(0, 3))).toEqual([
       [0, 9_000, 0],
       [2, 3_000, 0],
       [4, 8_000, 0],

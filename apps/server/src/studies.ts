@@ -16,7 +16,7 @@ import {
   type StudyView,
   type StudyVisibility,
 } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { randomId } from './ids.ts';
 
 interface StudyRow {
@@ -276,17 +276,12 @@ export class Studies {
   create(ownerId: string, title: string, description: string, visibility: StudyVisibility, topics: readonly StudyTopic[], chapter: ChapterInput): string {
     const id = randomId(8);
     const now = this.#now();
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db
         .prepare('insert into studies (id, owner_id, title, description, visibility, topics, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
         .run(id, ownerId, title, description, visibility, topics.join(','), now, now);
       this.#insertChapter(id, chapter, 0, now);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
     return id;
   }
 
@@ -350,10 +345,10 @@ export class Studies {
     ids.splice(from, 1);
     ids.splice(Math.max(0, Math.min(ids.length, index)), 0, chapterId);
     const update = this.#db.prepare('update study_chapters set position = ? where id = ?');
-    this.#db.exec('begin');
-    ids.forEach((id, position) => update.run(position, id));
-    this.#db.exec('commit');
-    this.#touch(studyId, this.#now());
+    transaction(this.#db, () => {
+      ids.forEach((id, position) => update.run(position, id));
+      this.#touch(studyId, this.#now());
+    });
   }
 
   #insertChapter(studyId: string, chapter: ChapterInput, position: number, now: number): string {

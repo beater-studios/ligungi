@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { hashRecoveryCode, isRecoveryCode, matchStep, newRecoveryCodes, newSecret, normalizeCode, TOTP_STEP_MS } from './totp.ts';
 
 /** A setup not confirmed within 30 minutes is dropped: its secret is of no use and should not linger. */
@@ -80,7 +80,7 @@ export class TwoFactor {
     }
     const step = matchStep(row.secret, normalizeCode(input), this.#now());
     if (step === null) return 'wrongTwoFactorCode';
-    return this.#transaction(() => {
+    return transaction(this.#db, () => {
       this.#db.prepare('update two_factor set enabled_at = ?, last_step = ? where user_id = ?').run(this.#now(), step, userId);
       return this.#replaceRecoveryCodes(userId);
     });
@@ -106,11 +106,11 @@ export class TwoFactor {
 
   /** New recovery codes; the old ones stop working. */
   regenerate(userId: string): string[] {
-    return this.#transaction(() => this.#replaceRecoveryCodes(userId));
+    return transaction(this.#db, () => this.#replaceRecoveryCodes(userId));
   }
 
   disable(userId: string): void {
-    this.#transaction(() => {
+    transaction(this.#db, () => {
       this.#db.prepare('delete from recovery_codes where user_id = ?').run(userId);
       this.#db.prepare('delete from two_factor where user_id = ?').run(userId);
     });
@@ -122,17 +122,5 @@ export class TwoFactor {
     const insert = this.#db.prepare('insert into recovery_codes (user_id, code_hash) values (?, ?)');
     for (const code of codes) insert.run(userId, hashRecoveryCode(normalizeCode(code)));
     return codes;
-  }
-
-  #transaction<T>(work: () => T): T {
-    this.#db.exec('begin');
-    try {
-      const result = work();
-      this.#db.exec('commit');
-      return result;
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
   }
 }

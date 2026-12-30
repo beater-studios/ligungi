@@ -51,6 +51,11 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
   searchLimiter: new RateLimiter(30, 60_000, now, { [DISCORD_PROXY]: 600 }),
   /** The same by address, whatever the session, so opening sessions does not multiply them. */
   searchIpLimiter: new RateLimiter(120, 60_000, now, { [DISCORD_PROXY]: 1200 }),
+  /**
+   * The draft explorer, the puzzle ranking and new puzzle runs, by address: open to anyone, and each adds up many rows.
+   * A player stepping through a draft asks for a position every second or two.
+   */
+  statsIpLimiter: new RateLimiter(300, 60_000, now, { [DISCORD_PROXY]: 3000 }),
   /** Games opened by address: one that is not in memory is read from the database and replayed. */
   gameIpLimiter: new RateLimiter(300, 60_000, now, { [DISCORD_PROXY]: 3000 }),
   /**
@@ -90,8 +95,8 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
    * army sends one per piece, so this leaves room to undo and start again.
    */
   queueLimiter: new RateLimiter(60, 20_000, now),
-  /** Chat messages per player and minute, and changes to the chat of a game. */
-  chatLimiter: new RateLimiter(15, 60_000, now),
+  /** Chat messages per player, and changes to the chat of a game: 15 a minute and 1000 a day, each one kept for weeks. */
+  chatLimiter: new LayeredLimiter(new RateLimiter(15, 60_000, now), new RateLimiter(1000, DAY, now)),
   /** Turning notifications with the site closed on or off per session: each page load of a device with them on checks in once. */
   pushLimiter: new RateLimiter(30, 60_000, now),
   /**

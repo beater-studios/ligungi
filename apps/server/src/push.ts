@@ -3,7 +3,7 @@
 
 import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import { PUSH_DEVICES_MAX, isPushEndpoint, type PushPayload, type PushSubscriptionInput } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 
 /** The VAPID keys (RFC 8292) and the contact the push services see. */
 export interface PushConfig {
@@ -102,6 +102,22 @@ const logFailure = (what: string, error: unknown): void => {
 };
 
 const SEND_TIMEOUT_MS = 10_000;
+/** A device is forgotten after this many refused deliveries in a row: not at the first, which may be a passing mistake in the server's own keys. */
+const REFUSALS_MAX = 10;
+/** The answers of a push service that refuses the message itself, not one that is busy or failing. */
+const REFUSED = new Set([400, 401, 403]);
+
+/** Whether a device's public key is a point of the P-256 curve; nothing can be encrypted for any other. */
+export const isDeviceKey = (p256dh: string): boolean => {
+  try {
+    const ecdh = createECDH('prime256v1');
+    ecdh.generateKeys();
+    ecdh.computeSecret(Buffer.from(p256dh, 'base64url'));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * The devices where each player turned on notifications with the site closed. A device belongs to the session that
@@ -124,14 +140,18 @@ export class Push {
     return this.#config?.publicKey ?? null;
   }
 
-  /** Saves the device for the player, moving it from whoever had it before (another account in the same browser). */
+  /**
+   * Saves the device for the player, moving it from whoever had it before (another account in the same browser). Each
+   * visit of a device saves it again, so past `PUSH_DEVICES_MAX` the ones not seen for longest go.
+   */
   subscribe(userId: string, sessionId: string, device: PushSubscriptionInput): void {
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db
         .prepare(
           `insert into push_subscriptions (endpoint, user_id, session_id, p256dh, auth, created_at) values (?, ?, ?, ?, ?, ?)
-           on conflict (endpoint) do update set user_id = excluded.user_id, session_id = excluded.session_id, p256dh = excluded.p256dh, auth = excluded.auth`,
+           on conflict (endpoint) do update set user_id = excluded.user_id, session_id = excluded.session_id, p256dh = excluded.p256dh, auth = excluded.auth,
+             created_at = excluded.created_at,
+             refused = case when p256dh = excluded.p256dh and auth = excluded.auth then refused else 0 end`,
         )
         .run(device.endpoint, userId, sessionId, device.p256dh, device.auth, this.#now());
       this.#db
@@ -139,11 +159,7 @@ export class Push {
           'delete from push_subscriptions where user_id = ?1 and endpoint not in (select endpoint from push_subscriptions where user_id = ?1 order by created_at desc, rowid desc limit ?2)',
         )
         .run(userId, PUSH_DEVICES_MAX);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   unsubscribe(userId: string, endpoint: string): void {
@@ -182,6 +198,14 @@ export class Push {
       this.unsubscribe(userId, row.endpoint);
       return;
     }
+    let body: Buffer;
+    try {
+      body = encryptPayload(payload, row);
+    } catch (error) {
+      logFailure(`encrypting for ${new URL(row.endpoint).hostname}`, error);
+      this.unsubscribe(userId, row.endpoint);
+      return;
+    }
     try {
       const response = await this.#fetch(row.endpoint, {
         method: 'POST',
@@ -193,14 +217,19 @@ export class Push {
           urgency: delivery.urgency,
           topic: delivery.topic.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32),
         },
-        body: encryptPayload(payload, row),
+        body,
         redirect: 'error',
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
       // Nothing in the answer is needed; dropping it frees the connection.
       await response.body?.cancel().catch(() => undefined);
       if (response.status === 404 || response.status === 410) this.unsubscribe(userId, row.endpoint);
-      else if (!response.ok) logFailure(`sending to ${new URL(row.endpoint).hostname}`, new Error(`HTTP ${response.status}`));
+      else if (response.ok) this.#db.prepare('update push_subscriptions set refused = 0 where endpoint = ? and refused > 0').run(row.endpoint);
+      else logFailure(`sending to ${new URL(row.endpoint).hostname}`, new Error(`HTTP ${response.status}`));
+      if (REFUSED.has(response.status)) {
+        this.#db.prepare('update push_subscriptions set refused = refused + 1 where endpoint = ?').run(row.endpoint);
+        this.#db.prepare('delete from push_subscriptions where endpoint = ? and refused >= ?').run(row.endpoint, REFUSALS_MAX);
+      }
     } catch (error) {
       logFailure(`sending to ${new URL(row.endpoint).hostname}`, error);
     }

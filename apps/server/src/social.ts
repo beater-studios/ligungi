@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { CHALLENGE_POLICIES, FOLLOW_POLICIES, type FollowPolicy, type ChallengePolicy, type UserRef } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 
 /** Who may challenge or follow whom, blocks and follows between players. */
 export class Social {
@@ -61,16 +61,11 @@ export class Social {
    * between them, in both directions, are removed. Returns false when the block already existed.
    */
   block(userId: string, targetId: string): boolean {
-    this.#db.exec('begin');
-    try {
+    return transaction(this.#db, () => {
       const result = this.#db.prepare('insert or ignore into blocks (user_id, blocked_id, created_at) values (?, ?, ?)').run(userId, targetId, this.#now());
       this.#db.prepare('delete from follows where (user_id = ?1 and followed_id = ?2) or (user_id = ?2 and followed_id = ?1)').run(userId, targetId);
-      this.#db.exec('commit');
       return result.changes > 0;
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   unblock(userId: string, targetId: string): void {

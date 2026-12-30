@@ -12,6 +12,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The choices for what a tap on a tower shows (Preferences) also apply to tablets held upright.
 - A change of email still waiting for confirmation can be cancelled on the account page, and a new password cancels it too.
 - Arena games can't be aborted, as on lichess: resigning before the first move is a loss, and whoever doesn't make their first move within a minute is paused until they come back, even with the page open.
+- An account whose email is not confirmed within 7 days is deleted, which frees its username and address, and only confirmed ones count among the site's players.
+- The draft explorer counts a game as soon as it ends, instead of every 10 minutes.
 - When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
 
 ### Fixed

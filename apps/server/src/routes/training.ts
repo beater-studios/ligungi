@@ -21,7 +21,7 @@ import { isPuzzle, PUZZLE_COUNT } from '../puzzles.ts';
 
 /** Training: lessons, practice, the draft explorer, puzzles, puzzle runs and Puzzle Racer. */
 export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
-  const { activityCaller, config, explorer, holidays, milestones, puzzleLimiter, puzzles, raceLimiter, racers, users } = deps;
+  const { activityCaller, config, explorer, holidays, milestones, puzzleLimiter, puzzles, raceLimiter, racers, statsIpLimiter, users } = deps;
   router
     .add('GET', '/api/lessons/progress', (ctx) => sendJson(ctx.res, 200, users.training.lessonProgress(requireUser(ctx))))
     .add('POST', '/api/lessons/progress', async (ctx) => {
@@ -32,7 +32,8 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       users.training.saveLessonProgress(userId, progress);
       sendJson(ctx.res, 200, users.training.lessonProgress(userId));
     })
-    .add('GET', '/api/explorer', (ctx) => {
+    .add('GET', '/api/explorer', async (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const params = ctx.url.searchParams;
       const mode = EXPLORER_MODES.find((value) => value === params.get('mode'));
       if (!mode) throw new HttpError('invalidMode');
@@ -48,7 +49,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
         }
         if (position.phase !== 'draft' || position.mode !== mode) throw new HttpError('invalidExplorerQuery');
       }
-      sendJson(ctx.res, 200, explorer.query(mode, band, params.get('rated') === '1', fen));
+      sendJson(ctx.res, 200, await explorer.query(mode, band, params.get('rated') === '1', fen));
     })
     .add('GET', '/api/practice/progress', (ctx) => sendJson(ctx.res, 200, users.training.practiceProgress(requireUser(ctx))))
     .add('POST', '/api/practice/progress', async (ctx) => {
@@ -115,6 +116,7 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('GET', '/api/puzzles/sequence', (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const kind = PUZZLE_RUN_KINDS.find((value) => value === ctx.url.searchParams.get('kind'));
       if (!kind) throw new HttpError('invalidPuzzleRun');
       sendJson(ctx.res, 200, { ids: puzzles.sequence(kind) });

@@ -3,7 +3,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { EMAIL_REQUIRED_FROM, MAIL_FLOWS, normalizeEmail, type AccountEmail, type MailFlow, type MailPlan, type ModMailbox } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { composeMail, type MailKind, type MailLang } from './mail-texts.ts';
 import type { MailRoutes } from './mail.ts';
 
@@ -283,23 +283,17 @@ export class Emails {
     const row = this.#token(token, ['verify', 'change']);
     if (!row) return 'invalidToken';
     const now = this.#options.now();
-    this.#db.exec('begin');
-    try {
+    return transaction(this.#db, () => {
       this.#db.prepare('update email_tokens set used_at = ? where hash = ?').run(now, row.hash);
       if (this.taken(row.email, row.user_id)) {
-        this.#db.exec('commit');
         return 'emailTaken';
       }
       this.#db
         .prepare('update users set email = ?, email_key = ?, email_verified_at = ? where id = ?')
         .run(row.email, normalizeEmail(row.email), now, row.user_id);
       this.dropLinks(row.user_id);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
-    return { userId: row.user_id };
+      return { userId: row.user_id };
+    });
   }
 
   /** The account a password reset link is for, using it up; `null` for a link that is unknown, expired or used. */

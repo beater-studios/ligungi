@@ -14,3 +14,10 @@ export const attempt = (what: string, work: () => void): boolean => {
     return false;
   }
 };
+
+/** `tell`, with each failure logged instead of thrown: for what is told once a change is made, which must not stop halfway. */
+export const attempted =
+  <A extends readonly unknown[]>(what: string, tell: (...args: A) => unknown) =>
+  (...args: A): void => {
+    attempt(what, () => tell(...args));
+  };

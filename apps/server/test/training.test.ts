@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { applyMove, initialPosition, parseMove, toFen } from '@ligungi/engine';
 import { describe, expect, it } from 'vitest';
 import {
@@ -16,6 +19,7 @@ import {
 import { puzzleInfo } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import { KEEP_PAST_DAILY_DAYS, PAST_DAILY_PUZZLES } from '../src/daily-history.ts';
+import { openDatabase } from '../src/db.ts';
 import { PuzzleStore } from '../src/puzzles.ts';
 import { signup, solutionOf, solvePuzzle, useServer, type TestServer } from './helpers.ts';
 
@@ -114,8 +118,10 @@ describe('lessons', () => {
 
 describe('draft explorer', () => {
   it('counts the drafts of finished games by position, with results, filters and the games it leaves out', async () => {
-    server = await startServer();
-    const insert = server.app.db.prepare(
+    const dir = mkdtempSync(join(tmpdir(), 'ligungi-explorer-'));
+    const databasePath = join(dir, 'test.db');
+    const db = openDatabase(databasePath);
+    const insert = db.prepare(
       `insert into games (id, mode, rated, first_player, white_session, white_name, black_session, black_name, moves, status, winner, reason,
          white_rating, black_rating, voided, free_draft, created_at, updated_at)
        values (?, 'advanced', ?, ?, 'w', 'White', 'b', 'Black', ?, 'ended', ?, 'resign', ?, ?, ?, ?, 0, 0)`,
@@ -126,6 +132,8 @@ describe('draft explorer', () => {
     insert.run('voided', 1, 'white', 'M*e1 M*e9 P*d1 done', 'white', 1300, 1300, 1, 0);
     insert.run('free', 0, 'white', 'M*e1 M*e9 P*d1 done', 'white', null, null, 0, 1);
     insert.run('blackFirst', 1, 'black', 'M*e9 M*e1 P*d9 done', 'black', 1300, 1300, 0, 0);
+    db.close();
+    server = await startServer({ databasePath });
     const a = client();
 
     const start = (await a.request<ExplorerView>('GET', '/api/explorer?mode=advanced')).data;
@@ -150,6 +158,7 @@ describe('draft explorer', () => {
     expect((await a.request('GET', '/api/explorer?mode=advanced&band=nope')).data).toMatchObject({ code: 'invalidExplorerQuery' });
     const playFen = toFen(initialPosition('intro'));
     expect((await a.request('GET', `/api/explorer?mode=advanced&fen=${encodeURIComponent(playFen)}`)).data).toMatchObject({ code: 'invalidExplorerQuery' });
+    rmSync(dir, { recursive: true, force: true });
   });
 });
 

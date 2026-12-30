@@ -31,7 +31,7 @@ import {
 } from '@ligungi/protocol';
 import { puzzleInfo, solvesPuzzle, type Puzzle, type PuzzleInfo, type PuzzleTheme } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { HttpError } from './http.ts';
 import { PERMANENT_SUSPENSION } from './moderation.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, updateRating, type Rating } from './glicko.ts';
@@ -53,6 +53,8 @@ const RUN_CURVES: Readonly<Record<PuzzleRunKind | 'racer', { readonly start: num
   racer: { start: 1000, step: 12, count: 80 },
 };
 const RUN_POOL = 6;
+/** How long the other players' part of the ranking is kept: adding up everyone's tries for each visit would hold the games. */
+const RANKING_CACHE_MS = 60_000;
 /** Streak and Storm runs kept per player, kind and day (UTC). */
 const RUNS_A_DAY = 500;
 
@@ -118,6 +120,12 @@ interface Contender {
   readonly recent: { readonly solved: number; readonly tries: number };
 }
 
+const byName = (a: Contender, b: Contender): number => a.player.user.name.toLowerCase().localeCompare(b.player.user.name.toLowerCase());
+
+/** The place of `you`, on the ranking or not, among the players on it. */
+const placeAmong = (list: readonly Contender[], you: Contender, figure: (one: Contender) => number): number =>
+  1 + list.filter((one) => one.joined && one.id !== you.id && figure(one) > figure(you)).length;
+
 interface StoredRating extends Rating {
   readonly games: number;
 }
@@ -157,6 +165,8 @@ export class PuzzleStore {
   readonly #startedAt: number;
   /** By player, when they first opened each puzzle they have not tried yet. */
   readonly #opened = new Map<string, Map<string, number>>();
+  /** The players on the ranking, as last read. */
+  #joined: { readonly at: number; readonly players: readonly Contender[] } | null = null;
 
   constructor(db: Db, now: () => number, random: () => number = Math.random) {
     this.#db = db;
@@ -318,8 +328,7 @@ export class PuzzleStore {
     const puzzleAfter = updateRating(puzzle, before, win ? 0 : 1);
     const after: StoredRating = { ...player, games: before.games + 1 };
     const change = Math.round(after.rating) - Math.round(before.rating);
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db
         .prepare(
           `insert into puzzle_ratings (user_id, rating, deviation, volatility, games) values (?, ?, ?, ?, ?)
@@ -337,11 +346,7 @@ export class PuzzleStore {
         .prepare('insert into puzzle_attempts (user_id, puzzle_id, win, rating, change, created_at) values (?, ?, ?, ?, ?, ?)')
         .run(userId, id, win ? 1 : 0, Math.round(after.rating), change, this.#now());
       if (win) this.#keepDaily(userId, id, this.#now());
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
     return { win, rating: ratingView(after), change, counted: true, timed: true, invite: win ? this.#invitePlace(userId) : null };
   }
 
@@ -357,13 +362,30 @@ export class PuzzleStore {
 
   setOnRanking(userId: string, on: boolean): void {
     this.#db.prepare('update users set puzzle_ranking = ? where id = ?').run(on ? 1 : 0, userId);
+    this.#joined = null;
+  }
+
+  /** The players on the ranking changed other than by their tries: one was banned, deleted or renamed. */
+  rankingChanged(): void {
+    this.#joined = null;
   }
 
   /**
    * The players on the ranking who tried a puzzle lately, with the viewer among them whatever they chose, to know the
-   * place they have or would take. Banned players are left out, and so are the puzzles solved without an account.
+   * place they have or would take. The viewer's own tries always count at once, the others' within `RANKING_CACHE_MS`.
    */
   #contenders(viewerId: string | null): Contender[] {
+    const now = this.#now();
+    if (!this.#joined || now - this.#joined.at >= RANKING_CACHE_MS) this.#joined = { at: now, players: this.#readContenders(null) };
+    if (viewerId === null) return [...this.#joined.players];
+    return [...this.#joined.players.filter((one) => one.id !== viewerId), ...this.#readContenders(viewerId)];
+  }
+
+  /**
+   * Everyone on the ranking, or only `userId` whatever they chose. Banned players are left out, and so are the puzzles
+   * solved without an account.
+   */
+  #readContenders(userId: string | null): Contender[] {
     const rows = this.#db
       .prepare(
         `select users.id, users.username, users.country, users.puzzle_ranking = 1 as joined, puzzle_ratings.rating, puzzle_ratings.deviation,
@@ -372,12 +394,11 @@ export class PuzzleStore {
          from users
            join puzzle_ratings on puzzle_ratings.user_id = users.id
            join puzzle_attempts tries on tries.user_id = users.id and tries.rating is not null
-         where (users.puzzle_ranking = 1 or users.id = ?2)
+         where ${userId === null ? 'users.puzzle_ranking = 1' : 'users.id = ?2'}
            and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})
-         group by users.id having recent_tries > 0
-         order by users.username_key`,
+         group by users.id having recent_tries > 0`,
       )
-      .all(this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, viewerId) as unknown as ContenderRow[];
+      .all(this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, ...(userId === null ? [] : [userId])) as unknown as ContenderRow[];
     return rows.map((row) => ({
       id: row.id,
       joined: row.joined === 1,
@@ -392,7 +413,9 @@ export class PuzzleStore {
   /** The place the player would take on the ranking, when it is worth asking them to join. */
   #invitePlace(userId: string): number | null {
     if (this.#rankingChoice(userId) !== null) return null;
-    const place = this.ranking(userId).you?.place ?? null;
+    const contenders = this.#contenders(userId).filter((one) => !one.provisional);
+    const you = contenders.find((one) => one.id === userId);
+    const place = you ? placeAmong(contenders, you, (one) => one.rating) : null;
     return place !== null && place <= PUZZLE_RANKING_TOP ? place : null;
   }
 
@@ -423,12 +446,11 @@ export class PuzzleStore {
     const contenders = this.#contenders(viewerId);
     const established = contenders.filter((one) => !one.provisional);
     const solvers = contenders.filter((one) => one.recent.solved > 0);
-    const others = (list: readonly Contender[]) => list.filter((one) => one.joined && one.id !== viewerId);
     const you = contenders.find((one) => one.id === viewerId);
     const placeOf = (list: readonly Contender[], figure: (one: Contender) => number): number | null =>
-      you && list.includes(you) ? 1 + others(list).filter((one) => figure(one) > figure(you)).length : null;
+      you && list.includes(you) ? placeAmong(list, you, figure) : null;
     const table = <T>(list: readonly Contender[], figure: (one: Contender) => number, row: (one: Contender, rank: number) => T): T[] => {
-      const joined = list.filter((one) => one.joined).sort((a, b) => figure(b) - figure(a) || b.all.solved - a.all.solved);
+      const joined = list.filter((one) => one.joined).sort((a, b) => figure(b) - figure(a) || b.all.solved - a.all.solved || byName(a, b));
       return joined.slice(0, PUZZLE_RANKING_TOP).map((one) => row(one, 1 + joined.filter((other) => figure(other) > figure(one)).length));
     };
     const stored = viewerId === null ? null : this.ratingView(viewerId);
@@ -516,13 +538,27 @@ export class PuzzleStore {
   /** The puzzles of a new timed run or race, in order, getting harder along its curve; every mode is mixed. */
   sequence(kind: PuzzleRunKind | 'racer'): string[] {
     const { start, step, count } = RUN_CURVES[kind];
-    const pool = [...this.#liveRatings()].map(([id, rating]) => ({ id, rating, tie: this.#random() }));
+    // In random order among those of the same rating, so none of them always comes first.
+    const pool = [...this.#liveRatings()].map(([id, rating]) => ({ id, rating, tie: this.#random() })).sort((a, b) => a.rating - b.rating || a.tie - b.tie);
     const ids: string[] = [];
+    // The puzzles below the target, which only rises, are `pool[0..above)`.
+    let above = 0;
     while (ids.length < count && pool.length > 0) {
       const target = start + ids.length * step;
-      pool.sort((a, b) => Math.abs(a.rating - target) - Math.abs(b.rating - target) || a.tie - b.tie);
-      const [picked] = pool.splice(Math.floor(this.#random() * Math.min(RUN_POOL, pool.length)), 1);
-      ids.push(picked!.id);
+      while (above < pool.length && pool[above]!.rating < target) above++;
+      // The closest ones are a run of neighbors around the target.
+      let from = above;
+      let to = above;
+      while (to - from < Math.min(RUN_POOL, pool.length)) {
+        const below = pool[from - 1];
+        const over = pool[to];
+        if (!over || (below && target - below.rating <= over.rating - target)) from--;
+        else to++;
+      }
+      const at = from + Math.floor(this.#random() * (to - from));
+      ids.push(pool[at]!.id);
+      pool.splice(at, 1);
+      if (at < above) above--;
     }
     return ids;
   }
@@ -582,17 +618,12 @@ export class PuzzleStore {
        on conflict (user_id, kind, created_at) do update set score = max(score, excluded.score)`,
     );
     const { created_at: joined } = this.#db.prepare('select created_at from users where id = ?').get(userId) as { created_at: number };
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       for (const run of runs) {
         const at = Math.max(run.at, joined);
         insert.run(userId, run.kind, run.score, at, at - (at % DAY_MS));
       }
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   /** The puzzle of a day (`YYYY-MM-DD`, in UTC), the same for everyone. */

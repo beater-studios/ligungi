@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { DAY_MS } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import type { Users } from './users.ts';
 
 /** Six months, the time Brazil's ECA Digital (Lei 15.211/2025, art. 27) has such records kept. */
@@ -68,8 +68,7 @@ export class ChatHolds {
   /** `false` when the game has no messages. */
   hold(gameId: string, days: number): boolean {
     const now = this.#now();
-    this.#db.exec('begin immediate');
-    try {
+    return transaction(this.#db, () => {
       const record = this.#record(gameId, now);
       if (record) {
         this.#db
@@ -77,12 +76,8 @@ export class ChatHolds {
           .run(gameId, JSON.stringify(record, null, 2), now, now + days * DAY_MS);
         this.#db.prepare('delete from chat_lines where game_id = ?').run(gameId);
       }
-      this.#db.exec('commit');
       return record !== null;
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
   }
 
   /** Takes what the players wrote out of the record, and keeps the rest: what the law asks for once the authorities have the report. */

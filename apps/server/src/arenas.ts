@@ -43,7 +43,8 @@ import {
   type UserRef,
   arenaMinPlayers,
 } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { attempt, attempted } from './attempt.ts';
+import { transaction, type Db } from './db.ts';
 import type { Games } from './games.ts';
 import { PROVISIONAL_DEVIATION } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -396,7 +397,15 @@ export class Arenas {
     this.#db = db;
     this.#games = games;
     this.#users = users;
-    this.#options = options;
+    // Told once something is stored, one by one: a failure in one neither undoes it nor keeps the others from being told.
+    this.#options = {
+      ...options,
+      notice: attempted('arena notice', options.notice),
+      push: attempted('arena push', options.push),
+      announce: attempted('arena announcement', options.announce),
+      gameStarted: attempted('arena game start', options.gameStarted),
+      changed: attempted('arena change', options.changed),
+    };
   }
 
   /** Creates an Arena (the weekly one, or one for tests and local runs with its own start and length). */
@@ -430,6 +439,7 @@ export class Arenas {
     this.#awardSeasons(now);
     const rows = this.#db.prepare(`select * from arenas where status in ('created', 'started') order by starts_at`).all() as unknown as ArenaRow[];
     for (const row of rows) {
+      if (row.status === 'started') this.#scoreMissed(row);
       if (row.status === 'created') this.#beforeStart(row, now);
       else if (now < this.#endsAt(row)) this.#pair(row, now);
       // The games still running at the end count: the final standings wait for them, up to the overtime.
@@ -478,11 +488,19 @@ export class Arenas {
     return null;
   }
 
-  /** An Arena game is over: score it, unless it was aborted or ended after the final standings (the overtime ran out). */
   gameFinished(room: GameRoom): void {
     if (!room.arena) return;
+    const arenaId = transaction(this.#db, () => this.#score(room));
+    if (arenaId) this.#options.changed(arenaId);
+  }
+
+  /**
+   * An Arena game is over: score it, unless it was aborted or ended after the final standings (the overtime ran out).
+   * Returns the Arena it changed.
+   */
+  #score(room: GameRoom): string | null {
     const pairing = this.#db.prepare('select * from arena_pairings where game_id = ?').get(room.id) as PairingRow | undefined;
-    if (!pairing || pairing.status !== 'started') return;
+    if (!pairing || pairing.status !== 'started') return null;
     const row = this.#row(pairing.arena_id);
     const now = this.#options.now();
     const counts = row !== undefined && row.status === 'started' && room.status === 'ended';
@@ -501,8 +519,7 @@ export class Arenas {
           }
         }
       }
-      if (row) this.#options.changed(row.id);
-      return;
+      return row?.id ?? null;
     }
     const points: Record<Color, { points: number; doubled: boolean; berserk: boolean }> = {
       white: { points: 0, doubled: false, berserk: false },
@@ -541,7 +558,7 @@ export class Arenas {
         now,
         room.id,
       );
-    this.#options.changed(row.id);
+    return row.id;
   }
 
   view(arenaId: string, viewerId: string | null): ArenaView | null {
@@ -713,13 +730,16 @@ export class Arenas {
       const last = view.arenas[view.arenas.length - 1]!;
       // A champion whose account is gone keeps the title, as a deleted account, without a trophy or a notice.
       const ghost = winner?.user.deleted ? winner.user.id.slice('deleted:'.length) : null;
-      this.#db
-        .prepare('insert into arena_seasons (season, champion_id, champion_ghost, players, awarded_at) values (?, ?, ?, ?, ?)')
-        .run(season, ghost === null ? (winner?.user.id ?? null) : null, ghost, players, now);
+      transaction(this.#db, () => {
+        this.#db
+          .prepare('insert into arena_seasons (season, champion_id, champion_ghost, players, awarded_at) values (?, ?, ?, ?, ?)')
+          .run(season, ghost === null ? (winner?.user.id ?? null) : null, ghost, players, now);
+        if (!winner || ghost !== null) return;
+        this.#db
+          .prepare(`insert into trophies (user_id, kind, arena_id, place, players, season, created_at) values (?, 'seasonChampion', ?, 1, ?, ?, ?)`)
+          .run(winner.user.id, last.id, players, season, now);
+      });
       if (!winner || ghost !== null) continue;
-      this.#db
-        .prepare(`insert into trophies (user_id, kind, arena_id, place, players, season, created_at) values (?, 'seasonChampion', ?, 1, ?, ?, ?)`)
-        .run(winner.user.id, last.id, players, season, now);
       this.#options.notice(winner.user.id, 'seasonChampion', { subject: season });
       this.#options.announce({ kind: 'season', season, champion: winner.user, points: winner.points, counted: view.counted, players });
     }
@@ -743,6 +763,15 @@ export class Arenas {
 
   #endsAt(row: ArenaRow): number {
     return (row.started_at ?? row.starts_at) + row.duration * MINUTE;
+  }
+
+  /** Scores the games that ended while their result could not be stored. */
+  #scoreMissed(row: ArenaRow): void {
+    const started = this.#db.prepare(`select game_id from arena_pairings where arena_id = ? and status = 'started'`).all(row.id) as Array<{ game_id: string }>;
+    for (const { game_id } of started) {
+      const room = this.#games.get(game_id);
+      if (room && room.status !== 'started') this.gameFinished(room);
+    }
   }
 
   /** Whether an Arena game is still being played (a game lost to a restart is not). */
@@ -876,31 +905,62 @@ export class Arenas {
     const { pairs, waits } = pairRound(candidates, this.#options.random, { now, playing, elsewhere });
     const waitsChanged = JSON.stringify([...waits]) !== JSON.stringify([...(this.#waits.get(row.id) ?? [])]);
     this.#waits.set(row.id, waits);
-    for (const pair of pairs) {
-      const seat = (userId: string) => ({ sessionId: sessions.get(userId)!.session, userId, name: sessions.get(userId)!.name });
-      const room = this.#games.create({
-        mode: row.mode,
-        rated: true,
-        timeControl: { initial: row.clock_initial, increment: row.clock_increment },
-        daysPerMove: null,
-        freeDraft: false,
-        players: { white: seat(pair.white), black: seat(pair.black) },
-        arena: row.id,
+    // One game that cannot be created leaves the other pairs with theirs; its players are paired again at the next tick.
+    for (const pair of pairs)
+      attempt(`pairing in arena ${row.id}`, () => {
+        const seat = (userId: string) => ({ sessionId: sessions.get(userId)!.session, userId, name: sessions.get(userId)!.name });
+        const room = this.#games.together(() => {
+          const created = this.#games.create({
+            mode: row.mode,
+            rated: true,
+            timeControl: { initial: row.clock_initial, increment: row.clock_increment },
+            daysPerMove: null,
+            freeDraft: false,
+            players: { white: seat(pair.white), black: seat(pair.black) },
+            arena: row.id,
+          });
+          const rating = (color: Color) => created.seats[color].rating ?? Math.round(this.#users.rating(created.seats[color].userId!, row.mode).rating);
+          this.#db
+            .prepare(
+              `insert into arena_pairings (game_id, arena_id, white_user, black_user, white_rating, black_rating, status, created_at) values (?, ?, ?, ?, ?, ?, 'started', ?)`,
+            )
+            .run(created.id, row.id, pair.white, pair.black, rating('white'), rating('black'), now);
+          return created;
+        });
+        this.#options.gameStarted(room);
       });
-      const rating = (color: Color) => room.seats[color].rating ?? Math.round(this.#users.rating(room.seats[color].userId!, row.mode).rating);
-      this.#db
-        .prepare(
-          `insert into arena_pairings (game_id, arena_id, white_user, black_user, white_rating, black_rating, status, created_at) values (?, ?, ?, ?, ?, ?, 'started', ?)`,
-        )
-        .run(room.id, row.id, pair.white, pair.black, rating('white'), rating('black'), now);
-      this.#options.gameStarted(room);
-    }
     if (pairs.length || waitsChanged) this.#options.changed(row.id);
   }
 
+  /** Closes an Arena: its places and trophies are stored together, so if that fails the next tick does it again whole. */
   #finish(row: ArenaRow, now: number): void {
+    const { played, awards } = transaction(this.#db, () => this.#storeResults(row, now));
     this.#waits.delete(row.id);
     this.#seen.delete(row.id);
+    const players = played.length;
+    for (const s of played) {
+      const kind = awards.get(s.user.id);
+      this.#options.notice(s.user.id, 'arenaResult', { ref: row.id, subject: `${s.rank}/${players}${kind ? `/${kind}` : ''}` });
+    }
+    const championId = [...awards].find(([, kind]) => kind === 'arenaChampion')?.[0] ?? null;
+    const champion = championId ? (played.find((s) => s.user.id === championId)?.user ?? null) : null;
+    const previous = this.#db
+      .prepare(`select user_id from trophies where kind = 'arenaChampion' and arena_id != ? order by created_at desc, id desc limit 1`)
+      .get(row.id) as { user_id: string } | undefined;
+    if (this.#options.schedule) this.#ensureUpcoming(now);
+    this.#options.announce({
+      kind: 'finished',
+      arena: row.id,
+      players,
+      podium: played.slice(0, 3).map((s) => ({ user: s.user, rank: s.rank, score: s.score })),
+      champion,
+      previousChampion: previous?.user_id ?? null,
+      next: this.#nextStart(),
+    });
+    this.#options.changed(row.id);
+  }
+
+  #storeResults(row: ArenaRow, now: number): { readonly played: readonly ArenaStanding[]; readonly awards: ReadonlyMap<string, TrophyKind> } {
     this.#db.prepare(`update arenas set status = 'finished', finished_at = ? where id = ?`).run(now, row.id);
     const finished = { ...row, status: 'finished' as const, finished_at: now };
     const standings = this.#standings(finished, true);
@@ -924,24 +984,8 @@ export class Arenas {
     for (const s of played) {
       const kind = awards.get(s.user.id);
       if (kind) insert.run(s.user.id, kind, row.id, s.rank, players, row.season, now);
-      this.#options.notice(s.user.id, 'arenaResult', { ref: row.id, subject: `${s.rank}/${players}${kind ? `/${kind}` : ''}` });
     }
-    const championId = [...awards].find(([, kind]) => kind === 'arenaChampion')?.[0] ?? null;
-    const champion = championId ? (played.find((s) => s.user.id === championId)?.user ?? null) : null;
-    const previous = this.#db
-      .prepare(`select user_id from trophies where kind = 'arenaChampion' and arena_id != ? order by created_at desc, id desc limit 1`)
-      .get(row.id) as { user_id: string } | undefined;
-    if (this.#options.schedule) this.#ensureUpcoming(now);
-    this.#options.announce({
-      kind: 'finished',
-      arena: row.id,
-      players,
-      podium: played.slice(0, 3).map((s) => ({ user: s.user, rank: s.rank, score: s.score })),
-      champion,
-      previousChampion: previous?.user_id ?? null,
-      next: this.#nextStart(),
-    });
-    this.#options.changed(row.id);
+    return { played, awards };
   }
 
   #view(row: ArenaRow): (viewerId: string | null) => ArenaView {

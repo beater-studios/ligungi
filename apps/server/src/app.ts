@@ -4,6 +4,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { moveToString, opposite, toFen, type Color } from '@ligungi/engine';
 import {
+  DAY_MS,
   CORRESPONDENCE_WAIT_DAYS,
   ERROR_MESSAGES,
   SHORT_LINKS,
@@ -22,6 +23,7 @@ import { attempt } from './attempt.ts';
 import { EPHEMERAL_SESSION, migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { Achievements } from './achievements.ts';
 import { Holidays } from './holidays.ts';
+import { sweepLeftovers } from './leftovers.ts';
 import { Milestones } from './milestones.ts';
 import { Wrapped } from './wrapped.ts';
 import { arenaMessage } from './arena-announce.ts';
@@ -74,13 +76,15 @@ import { SeekStore } from './seeks.ts';
 import { Studies } from './studies.ts';
 import { Tv } from './tv.ts';
 import { TwoFactor } from './two-factor.ts';
-import { ANONYMOUS_NAME, Users } from './users.ts';
+import { DELETED_NAME, ANONYMOUS_NAME, Users } from './users.ts';
 import { SOCKETS_PER_SESSION, createLimits, socketsPerNetwork } from './limits.ts';
 import { createPlayerLists } from './player-lists.ts';
 import { createSocketHandler } from './ws.ts';
 
 const HEARTBEAT_MS = 30_000;
 const SESSION_SWEEP_MS = 6 * 3_600_000;
+/** An account whose email is never confirmed is deleted after this long, as the privacy page says. */
+const UNCONFIRMED_KEPT_DAYS = 7;
 /**
  * Expired challenges are canceled within this delay even if nobody opens them (the receiver's list updates), and the
  * seeks of an owner who did not come back close this soon after their grace.
@@ -190,6 +194,7 @@ const createDeps = (config: ServerConfig) => {
     searchLimiter,
     searchIpLimiter,
     gameIpLimiter,
+    statsIpLimiter,
     guestChallengeLimiter,
     activityLimiter,
     puzzleLimiter,
@@ -340,11 +345,14 @@ const createDeps = (config: ServerConfig) => {
     },
     ratingsChanged: (userIds) => discord.ratingsChanged(userIds),
     finished: (room) => {
-      arenas.gameFinished(room);
-      swiss.gameFinished(room);
-      achievements.gameFinished(room);
-      holidays.gameFinished([room.seats.white.userId, room.seats.black.userId]);
-      milestones.gameFinished([room.seats.white.userId, room.seats.black.userId]);
+      const players = [room.seats.white.userId, room.seats.black.userId];
+      // Each on its own: one that fails must not keep the game out of the others.
+      attempt('arena result', () => arenas.gameFinished(room));
+      attempt('swiss result', () => swiss.gameFinished(room));
+      attempt('achievements', () => achievements.gameFinished(room));
+      attempt('holidays', () => holidays.gameFinished(players));
+      attempt('milestones', () => milestones.gameFinished(players));
+      attempt('draft explorer', () => explorer.gameEnded(room.id));
       // The chat now says when it closes.
       publishChat(room);
     },
@@ -505,7 +513,7 @@ const createDeps = (config: ServerConfig) => {
         return race ? { t: 'race', race } : { t: 'error', code: 'raceNotFound', message: ERROR_MESSAGES.raceNotFound };
       }),
   });
-  const explorer = new DraftExplorer(db, config.now);
+  const explorer: DraftExplorer = new DraftExplorer(db, config.now);
   const studies = new Studies(db, config.now);
   /** A live game as the TV lists it: its summary, its spectators and its last moves. */
   const tvGame = (room: GameRoom): TvGame => {
@@ -814,10 +822,22 @@ const createDeps = (config: ServerConfig) => {
     }
   };
 
+  /** Deletes an account and every trace of it, except its finished games, which stay under an anonymous name. */
+  const deleteAccount = (userId: string): void => {
+    lobby.removeUser(userId);
+    games.anonymizeUser(userId, DELETED_NAME);
+    posts.forgetUser(userId);
+    discord.forget(userId);
+    users.delete(userId);
+    puzzles.rankingChanged();
+    closeUserSockets(userId);
+  };
+
   return {
     config,
     db,
     sessions,
+    deleteAccount,
     twoFactor,
     moderation,
     networks,
@@ -873,6 +893,7 @@ const createDeps = (config: ServerConfig) => {
     searchLimiter,
     searchIpLimiter,
     gameIpLimiter,
+    statsIpLimiter,
     guestChallengeLimiter,
     lobbyLimiter,
     socialLimiter,
@@ -1146,8 +1167,15 @@ export const createApp = (config: ServerConfig): App => {
     attempt('network sweep', () => networks.sweep());
     attempt('komugi try sweep', () => deps.komugiTries.sweep());
     attempt('game signal sweep', () => games.signals.sweep());
+    attempt('unconfirmed account sweep', () => {
+      const now = config.now();
+      for (const userId of deps.users.unconfirmed(now - UNCONFIRMED_KEPT_DAYS * DAY_MS, now)) deps.deleteAccount(userId);
+    });
+    sweepLeftovers(db, config.now());
   };
   sweepAccounts();
+  deps.wrapped.prepare();
+  void deps.explorer.prepare().catch((error: unknown) => console.error('reading the games for the draft explorer failed', error));
   const sessionSweep = setInterval(sweepAccounts, SESSION_SWEEP_MS);
   sessionSweep.unref();
 
@@ -1195,6 +1223,8 @@ export const createApp = (config: ServerConfig): App => {
         deps.stopSwissPublishing();
         deps.stopSpectatorPublishing();
         deps.stopLiveExpiry();
+        deps.wrapped.close();
+        deps.explorer.close();
         for (const client of hub.clients()) client.socket.terminate();
         wss.close();
         server.close(() => {

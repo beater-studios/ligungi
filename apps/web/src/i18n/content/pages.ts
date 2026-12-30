@@ -27,7 +27,7 @@ export type LongPage = (typeof LONG_PAGES)[number];
 export const opensLongPage = (pathname: string): boolean => pathname === '/learn' || LONG_PAGES.some((page) => pathname === `/${page}`);
 
 /** Date of the terms and privacy policy in force, shown at their top. */
-export const LEGAL_UPDATED = '2026-12-29';
+export const LEGAL_UPDATED = '2026-12-30';
 
 /** Date of the accessibility statement, shown at its top. */
 export const ACCESSIBILITY_UPDATED = '2026-12-07';

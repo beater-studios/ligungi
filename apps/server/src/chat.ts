@@ -18,6 +18,12 @@ import type { Moderation } from './moderation.ts';
 import type { GameRoom } from './room.ts';
 import type { Users } from './users.ts';
 
+/**
+ * Messages kept per game, the newest: many times what the players see (`CHAT_LINES_MAX`), for a correspondence game that
+ * goes on for weeks. A game with an open report keeps them all until it is closed.
+ */
+export const CHAT_KEPT_LINES = 1000;
+
 interface LineRow {
   id: number;
   user_id: string;
@@ -25,6 +31,10 @@ interface LineRow {
   phrase: string | null;
   created_at: number;
 }
+
+/** The messages no open report holds. */
+const UNREPORTED = `not exists (
+  select 1 from reports where reports.game_id = chat_lines.game_id and reports.chat = 1 and reports.status = 'open')`;
 
 type ChatRoom = Pick<GameRoom, 'id' | 'seats' | 'status' | 'endedAt'>;
 
@@ -100,6 +110,11 @@ export class Chats {
     const { lastInsertRowid } = this.#db
       .prepare('insert into chat_lines (game_id, user_id, text, phrase, created_at) values (?, ?, ?, ?, ?)')
       .run(room.id, room.seats[color].userId, text, phrase, at);
+    this.#db
+      .prepare(
+        `delete from chat_lines where game_id = ?1 and id <= (select id from chat_lines where game_id = ?1 order by id desc limit 1 offset ?2) and ${UNREPORTED}`,
+      )
+      .run(room.id, CHAT_KEPT_LINES);
     return { id: Number(lastInsertRowid), by: color, text, phrase, at };
   }
 
@@ -152,12 +167,7 @@ export class Chats {
    */
   sweep(): void {
     this.#db.prepare('delete from chat_holds where until_at <= ?').run(this.#now());
-    this.#db
-      .prepare(
-        `delete from chat_lines where created_at <= ? and not exists (
-           select 1 from reports where reports.game_id = chat_lines.game_id and reports.chat = 1 and reports.status = 'open')`,
-      )
-      .run(this.#now() - CHAT_KEPT_MS);
+    this.#db.prepare(`delete from chat_lines where created_at <= ? and ${UNREPORTED}`).run(this.#now() - CHAT_KEPT_MS);
     this.#db.exec(
       `delete from chat_mutes where game_id not in (select id from games where status = 'started')
          and game_id not in (select game_id from chat_lines)`,

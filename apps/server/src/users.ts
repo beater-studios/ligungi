@@ -13,7 +13,7 @@ import {
   type UserRef,
 } from '@ligungi/protocol';
 import { Contributors } from './contributors.ts';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import { Looks } from './looks.ts';
 import { DEFAULT_RATING, PROVISIONAL_DEVIATION, type Rating } from './glicko.ts';
 import { randomId } from './ids.ts';
@@ -53,6 +53,9 @@ const toRecord = (row: UserRow): UserRecord => ({
 export interface StoredRating extends Rating {
   readonly games: number;
 }
+
+/** An account made with an email that was never confirmed; the ones from before emails were asked for are not. */
+const UNCONFIRMED = '(email_at_signup = 1 and email_verified_at is null)';
 
 export class Users {
   readonly #db: Db;
@@ -96,8 +99,7 @@ export class Users {
   rename(userId: string, username: string): boolean {
     const taken = this.findByName(username);
     if (taken && taken.id !== userId) return false;
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db.prepare('update users set username = ?, username_key = ? where id = ?').run(username, username.toLowerCase(), userId);
       for (const color of ['white', 'black'] as const) {
         this.#db.prepare(`update games set ${color}_name = ? where ${color}_user = ?`).run(username, userId);
@@ -105,11 +107,7 @@ export class Users {
       this.#db.prepare('update challenges set owner_name = ? where owner_user = ?').run(username, userId);
       this.#db.prepare('update challenges set destination_name = ? where destination_user = ?').run(username, userId);
       this.#db.prepare('update seeks set owner_name = ? where owner_user = ?').run(username, userId);
-      this.#db.exec('commit');
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
     // The emblem of a player who chose none comes from their name.
     this.looks.refresh(userId);
     return true;
@@ -168,8 +166,7 @@ export class Users {
 
   /** Removes the account and everything tied to it except finished games, which the caller anonymizes. */
   delete(userId: string): void {
-    this.#db.exec('begin');
-    try {
+    transaction(this.#db, () => {
       this.#db.prepare('delete from follows where user_id = ? or followed_id = ?').run(userId, userId);
       this.#db.prepare('delete from blocks where user_id = ? or blocked_id = ?').run(userId, userId);
       this.#db.prepare('delete from notices where user_id = ? or actor_id = ?').run(userId, userId);
@@ -224,12 +221,8 @@ export class Users {
       this.#db.prepare('update swiss_pairings set white_user = null, white_ghost = ? where white_user = ?').run(ghost, userId);
       this.#db.prepare('update swiss_pairings set black_user = null, black_ghost = ? where black_user = ?').run(ghost, userId);
       this.#db.prepare('delete from users where id = ?').run(userId);
-      this.#db.exec('commit');
-      this.looks.refresh();
-    } catch (error) {
-      this.#db.exec('rollback');
-      throw error;
-    }
+    });
+    this.looks.refresh();
   }
 
   /** Bio, country and linked profiles; read back through the same validation, so a bad stored value shows as empty. */
@@ -249,16 +242,33 @@ export class Users {
     this.#db.prepare('update users set bio = ?, country = ?, links = ? where id = ?').run(details.bio, details.country, JSON.stringify(details.links), userId);
   }
 
+  /** The accounts there are, those still waiting for their first email confirmation left out. */
   count(): number {
-    return (this.#db.prepare('select count(*) as n from users').get() as { n: number }).n;
+    return (this.#db.prepare(`select count(*) as n from users where not ${UNCONFIRMED}`).get() as { n: number }).n;
   }
 
-  /** The newest accounts, newest first; banned ones (suspended for good) are left out. */
+  /**
+   * The accounts made before `since` whose email was never confirmed: they could do nothing yet, but hold a username and
+   * an address that may be someone else's. One with a link still valid at `now` is not among them, nor one that brought
+   * games played as a guest.
+   */
+  unconfirmed(since: number, now: number): string[] {
+    const rows = this.#db
+      .prepare(
+        `select id from users where created_at < ? and ${UNCONFIRMED}
+           and not exists (select 1 from email_tokens where user_id = users.id and used_at is null and expires_at > ?)
+           and not exists (select 1 from games where white_user = users.id) and not exists (select 1 from games where black_user = users.id)`,
+      )
+      .all(since, now) as Array<{ id: string }>;
+    return rows.map(({ id }) => id);
+  }
+
+  /** The newest accounts, newest first; banned ones (suspended for good) and those that never confirmed their email are left out. */
   newest(limit: number): NewPlayer[] {
     const rows = this.#db
       .prepare(
         `select id, username, country, created_at from users
-         where suspended_until is null or suspended_until < ${PERMANENT_SUSPENSION}
+         where (suspended_until is null or suspended_until < ${PERMANENT_SUSPENSION}) and not ${UNCONFIRMED}
          order by created_at desc, rowid desc limit ?`,
       )
       .all(limit) as Array<{ id: string; username: string; country: string | null; created_at: number }>;

@@ -29,8 +29,10 @@ import {
   type WrappedRecord,
   type WrappedView,
 } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { attempt } from './attempt.ts';
+import { transaction, type Db } from './db.ts';
 import { replayRow, timeControlOf, type GameRow } from './game-history.ts';
+import { inSlices } from './slices.ts';
 import type { Users } from './users.ts';
 
 /** A stored game with the moves on the board after the draft, kept since they were counted. */
@@ -47,6 +49,8 @@ const COUNTED = `status = 'ended' and voided = 0 and ${seat('white')} and ${seat
 const CACHE_MS = 10 * 60_000;
 /** The shape of a kept year in review; one kept with another is made again. */
 const SNAPSHOT_VERSION = 3;
+/** The same for the kept pass over the year. */
+const PASS_VERSION = 1;
 const PUZZLE_POINTS = 40;
 const SOME_OPPONENTS = 9;
 
@@ -68,16 +72,23 @@ interface PlayerStats {
   mates: Partial<Record<Role, number>>;
 }
 
-/** The community's longest mate, with its players by id, read again when shown. */
-type Community = Omit<WrappedCommunity, 'longest'> & {
-  readonly longest: { readonly id: string; readonly moves: number; readonly white: string | null; readonly black: string | null } | null;
-};
+/** The community's longest mate by the id of its game, read again when shown. */
+type Community = Omit<WrappedCommunity, 'longest'> & { readonly longest: string | null };
+
+/** What the games of the year add up to; every figure is a sum, so a voided game can be taken out of it. */
+interface YearTally {
+  games: number;
+  moves: number;
+  checkmates: number;
+  readonly mates: Partial<Record<Role, number>>;
+  readonly stats: Map<string, PlayerStats>;
+}
 
 interface YearPass {
   readonly at: number;
   /** Made once the year was over, so it no longer changes but for a voided game. */
   readonly closed: boolean;
-  readonly stats: ReadonlyMap<string, PlayerStats>;
+  readonly tally: YearTally;
   readonly community: Community;
 }
 
@@ -109,8 +120,12 @@ const emptyStats = (): PlayerStats => ({
   mates: {},
 });
 
+const emptyTally = (): YearTally => ({ games: 0, moves: 0, checkmates: 0, mates: {}, stats: new Map() });
+
 const add = <K extends string>(counts: Partial<Record<K, number>>, key: K, by = 1): void => {
-  counts[key] = (counts[key] ?? 0) + by;
+  const count = (counts[key] ?? 0) + by;
+  if (count === 0) delete counts[key];
+  else counts[key] = count;
 };
 
 const top = <K extends string>(counts: Partial<Record<K, number>>): { role: K; count: number } | null => {
@@ -123,6 +138,68 @@ const roleOf = (position: Position, move: Move): Role | null => {
   if (move.kind === 'drop') return move.role;
   if (move.kind === 'move') return topOf(position.board[move.from]!)?.role ?? null;
   return null;
+};
+
+/** Whether a finished game was between two accounts, as `COUNTED` asks. */
+const isCounted = (row: GameRow): boolean =>
+  (['white', 'black'] as const).every((color) => row[`${color}_user`] !== null || row[`${color}_name`] === DELETED_NAME) &&
+  (row.white_user === null || row.white_user !== row.black_user);
+
+/** Adds a finished game to the tally (`by` 1), or takes one out of it (`by` -1). */
+const countGame = (tally: YearTally, row: Row, by: 1 | -1): void => {
+  // A deleted account's side is counted in nobody's year.
+  const nobody = emptyStats();
+  const of = (userId: string | null): PlayerStats => {
+    if (!userId) return nobody;
+    let found = tally.stats.get(userId);
+    if (!found) tally.stats.set(userId, (found = emptyStats()));
+    return found;
+  };
+  const white = of(row.white_user);
+  const black = of(row.black_user);
+  const length = row.board_moves ?? 0;
+  const fast = isFast(row);
+  for (const player of [white, black]) {
+    player.games += by;
+    player.length += by * length;
+    if (fast) player.fast += by;
+  }
+  tally.games += by;
+  tally.moves += by * length;
+  if (row.reason === 'mate') tally.checkmates += by;
+  let replay: ReturnType<typeof replayRow> | null = null;
+  try {
+    replay = replayRow(row);
+  } catch {
+    // Unreadable: the game counts, its moves do not.
+  }
+  let last: { role: Role | null; color: Color } | null = null;
+  for (const [i, move] of (replay?.moves ?? []).entries()) {
+    const position = replay!.positions[i]!;
+    const player = position.turn === 'white' ? white : black;
+    if (position.phase !== 'play' || move.kind === 'done') continue;
+    player.plays += by;
+    if (move.kind === 'drop') player.drops += by;
+    if (move.kind === 'move') {
+      if (move.action === 'capture') player.captures += by;
+      if (move.action === 'stack' && position.board[move.to]!.length === 2) player.towers += by;
+      if (move.betray?.length) player.betrayals += by;
+      player.squares += by * Math.hypot(fileOf(move.to) - fileOf(move.from), rankOf(move.to) - rankOf(move.from));
+      const role = roleOf(position, move);
+      if (role) add(player.moved, role, by);
+    }
+    last = { role: roleOf(position, move), color: position.turn };
+  }
+  if (row.reason === 'mate' && last?.role && last.color === row.winner) {
+    add(tally.mates, last.role, by);
+    add((last.color === 'white' ? white : black).mates, last.role, by);
+  }
+  for (const [color, player] of [
+    ['white', white],
+    ['black', black],
+  ] as const) {
+    if (player.games === 0) tally.stats.delete(row[`${color}_user`] ?? '');
+  }
 };
 
 const isFast = (row: GameRow): boolean => {
@@ -263,6 +340,10 @@ export class Wrapped {
   readonly #ready: (userId: string) => void;
   readonly #dailyDays: WrappedOptions['dailyDays'];
   #pass: YearPass | null = null;
+  #making: Promise<YearPass> | null = null;
+  /** How many games were voided since the server started: a pass being made then starts again. */
+  #voids = 0;
+  #stopped = false;
 
   constructor(db: Db, users: Users, { now, ready, dailyDays }: WrappedOptions) {
     this.#db = db;
@@ -287,90 +368,116 @@ export class Wrapped {
     return this.#now() >= WRAPPED.yearEnd;
   }
 
-  #yearPass(): YearPass {
-    const now = this.#now();
+  /** Makes the pass over the year ahead of the first visit, once the year is over. */
+  prepare(): void {
+    if (!this.#closed()) return;
+    this.#yearPass().catch((error: unknown) => {
+      if (!this.#stopped) console.error('the pass over the year failed', error);
+    });
+  }
+
+  close(): void {
+    this.#stopped = true;
+  }
+
+  /**
+   * The pass over the year: the last one, the one kept in the database once the year is over, or a new one, made in
+   * slices. Everyone who asks meanwhile waits for the same one.
+   */
+  async #yearPass(): Promise<YearPass> {
+    if (this.#pass && this.#current(this.#pass)) return this.#pass;
+    this.#making ??= this.#makePass().finally(() => {
+      this.#making = null;
+    });
+    return this.#making;
+  }
+
+  #current(pass: YearPass): boolean {
+    return this.#closed() ? pass.closed : this.#now() - pass.at < CACHE_MS;
+  }
+
+  async #makePass(): Promise<YearPass> {
     const closed = this.#closed();
-    if (this.#pass && (closed ? this.#pass.closed : now - this.#pass.at < CACHE_MS)) return this.#pass;
-    const rows = this.#db.prepare(`select * from games where ${COUNTED} order by ended_at`).all() as unknown as Row[];
-    const stats = new Map<string, PlayerStats>();
-    const of = (userId: string) => {
-      let found = stats.get(userId);
-      if (!found) stats.set(userId, (found = emptyStats()));
-      return found;
-    };
-    let moves = 0;
-    const mates: Partial<Record<Role, number>> = {};
-    let longest: Row | null = null;
-    // A deleted account's side is counted in nobody's year.
-    const nobody = emptyStats();
-    for (const row of rows) {
-      const white = row.white_user ? of(row.white_user) : nobody;
-      const black = row.black_user ? of(row.black_user) : nobody;
-      const fast = isFast(row);
-      for (const player of [white, black]) {
-        player.games++;
-        player.length += row.board_moves ?? 0;
-        if (fast) player.fast++;
-      }
-      moves += row.board_moves ?? 0;
-      let replay: ReturnType<typeof replayRow>;
-      try {
-        replay = replayRow(row);
-      } catch {
-        continue;
-      }
-      let last: { role: Role | null; color: Color } | null = null;
-      replay.moves.forEach((move, i) => {
-        const position = replay.positions[i]!;
-        const player = position.turn === 'white' ? white : black;
-        if (position.phase !== 'play' || move.kind === 'done') return;
-        player.plays++;
-        if (move.kind === 'drop') player.drops++;
-        if (move.kind === 'move') {
-          if (move.action === 'capture') player.captures++;
-          if (move.action === 'stack' && position.board[move.to]!.length === 2) player.towers++;
-          if (move.betray?.length) player.betrayals++;
-          player.squares += Math.hypot(fileOf(move.to) - fileOf(move.from), rankOf(move.to) - rankOf(move.from));
-          const role = roleOf(position, move);
-          if (role) add(player.moved, role);
-        }
-        last = { role: roleOf(position, move), color: position.turn };
-      });
-      const final = last as { role: Role | null; color: Color } | null;
-      if (row.reason === 'mate' && final?.role && final.color === row.winner) {
-        add(mates, final.role);
-        add((final.color === 'white' ? white : black).mates, final.role);
-        if (!longest || (row.board_moves ?? 0) > (longest.board_moves ?? 0)) longest = row;
-      }
+    const kept = closed ? this.#keptPass() : null;
+    if (kept) return (this.#pass = kept);
+    for (;;) {
+      const voids = this.#voids;
+      const tally = emptyTally();
+      const rows = this.#db.prepare(`select id from games where ${COUNTED}`).all() as Array<{ id: string }>;
+      const one = this.#db.prepare(`select * from games where id = ? and ${COUNTED}`);
+      const done = await inSlices(
+        rows,
+        ({ id }) => {
+          const row = one.get(id) as Row | undefined;
+          if (row) countGame(tally, row, 1);
+        },
+        () => this.#stopped || this.#voids !== voids,
+      );
+      if (this.#stopped) throw new Error('the server is closing');
+      // A game voided meanwhile may have been counted already.
+      if (!done || this.#voids !== voids) continue;
+      const pass: YearPass = { at: this.#now(), closed, tally, community: this.#community(tally) };
+      if (closed) attempt('keeping the pass over the year', () => this.#keepPass(pass));
+      return (this.#pass = pass);
     }
-    const players = [...stats.keys()];
+  }
+
+  /** What the community did, from the tally and a few counts of its own. */
+  #community(tally: YearTally): Community {
     const countries = new Map<Country, number>();
     const byCountry = this.#db.prepare('select country from users where id = ?');
-    for (const id of players) {
+    for (const id of tally.stats.keys()) {
       const country = toCountry((byCountry.get(id) as { country: string | null } | undefined)?.country ?? null);
       if (country) countries.set(country, (countries.get(country) ?? 0) + 1);
     }
     const count = (sql: string) => (this.#db.prepare(sql).get(WRAPPED.yearStart, WRAPPED.yearEnd) as { n: number }).n;
-    const longestRow = longest as Row | null;
-    const community: Community = {
-      games: rows.length,
-      moves,
+    return {
+      games: tally.games,
+      moves: tally.moves,
       puzzles: count('select count(*) as n from puzzle_attempts where win = 1 and created_at >= ? and created_at < ?'),
       accounts: count('select count(*) as n from users where created_at >= ? and created_at < ?'),
       countries: [...countries.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([country]) => country),
-      checkmates: rows.filter(({ reason }) => reason === 'mate').length,
-      mates: top(mates),
-      longest: longestRow
-        ? {
-            id: longestRow.id,
-            moves: longestRow.board_moves ?? 0,
-            white: longestRow.white_user,
-            black: longestRow.black_user,
-          }
-        : null,
+      checkmates: tally.checkmates,
+      mates: top(tally.mates),
+      longest: this.#longestMate(),
     };
-    this.#pass = { at: now, closed, stats, community };
-    return this.#pass;
+  }
+
+  #longestMate(): string | null {
+    const row = this.#db.prepare(`select id from games where ${COUNTED} and reason = 'mate' order by coalesce(board_moves, 0) desc, ended_at limit 1`).get() as
+      { id: string } | undefined;
+    return row?.id ?? null;
+  }
+
+  /** The pass kept once the year was over: the community's in one row, and each player's in theirs, which goes with their account. */
+  #keptPass(): YearPass | null {
+    const year = this.#db.prepare('select data, created_at from wrapped_years where year = ? and version = ?').get(WRAPPED.year, PASS_VERSION) as
+      { data: string; created_at: number } | undefined;
+    if (!year) return null;
+    const { community, ...counts } = JSON.parse(year.data) as Omit<YearTally, 'stats'> & { community: Community };
+    const rows = this.#db.prepare('select user_id, data from wrapped_players where year = ?').all(WRAPPED.year) as Array<{ user_id: string; data: string }>;
+    const stats = new Map(rows.map((row) => [row.user_id, JSON.parse(row.data) as PlayerStats]));
+    return { at: year.created_at, closed: true, tally: { ...counts, stats }, community };
+  }
+
+  #keepPass({ at, tally, community }: YearPass): void {
+    const { stats, ...counts } = tally;
+    transaction(this.#db, () => {
+      this.#db.prepare('delete from wrapped_players where year = ?').run(WRAPPED.year);
+      // An account deleted while the pass was being made has no row to go with.
+      const insert = this.#db.prepare('insert into wrapped_players (user_id, year, data) select id, ?, ? from users where id = ?');
+      for (const [userId, player] of stats) insert.run(WRAPPED.year, JSON.stringify(player), userId);
+      this.#db
+        .prepare('insert or replace into wrapped_years (year, version, data, created_at) values (?, ?, ?, ?)')
+        .run(WRAPPED.year, PASS_VERSION, JSON.stringify({ ...counts, community }), at);
+    });
+  }
+
+  /** The community's longest mate with its players as they are now. */
+  #longest(gameId: string): WrappedCommunity['longest'] {
+    const row = this.#db.prepare('select white_user, black_user, board_moves from games where id = ?').get(gameId) as
+      Pick<Row, 'white_user' | 'black_user' | 'board_moves'> | undefined;
+    return row ? { id: gameId, moves: row.board_moves ?? 0, white: this.#ref(row.white_user, 'white'), black: this.#ref(row.black_user, 'black') } : null;
   }
 
   /** When a player opens the site while it points to the year in review: what the invitation says, and the notice that theirs is ready. */
@@ -384,15 +491,15 @@ export class Wrapped {
     return { own, look: this.#users.looks.look(userId) };
   }
 
-  view(userId: string | null, timeZone: string | null): WrappedView {
-    const pass = this.#yearPass();
+  async view(userId: string | null, timeZone: string | null): Promise<WrappedView> {
+    const pass = await this.#yearPass();
     const { longest, ...rest } = pass.community;
     const community: WrappedCommunity = {
       ...rest,
-      longest: longest && { ...longest, white: this.#ref(longest.white, 'white'), black: this.#ref(longest.black, 'black') },
+      longest: longest === null ? null : this.#longest(longest),
     };
     if (!userId) return { year: WRAPPED.year, community, player: null, short: null };
-    const games = pass.stats.get(userId)?.games ?? 0;
+    const games = pass.tally.stats.get(userId)?.games ?? 0;
     if (games < WRAPPED_MIN_GAMES) return { year: WRAPPED.year, community, player: null, short: { games } };
     return { year: WRAPPED.year, community, player: this.#show(userId, this.#snapshot(userId, pass, timeZone)), short: null };
   }
@@ -457,14 +564,25 @@ export class Wrapped {
 
   /**
    * A voided game leaves the year of both its players: their kept years in review are made again the next time they
-   * open them, and so is the community's.
+   * open them, and the game is taken out of the pass over the year.
    */
   gameVoided(gameId: string): void {
-    const row = this.#db.prepare('select white_user, black_user, ended_at from games where id = ?').get(gameId) as
-      { white_user: string | null; black_user: string | null; ended_at: number | null } | undefined;
+    const row = this.#db.prepare('select * from games where id = ?').get(gameId) as Row | undefined;
     if (!row?.ended_at || row.ended_at < WRAPPED.yearStart || row.ended_at >= WRAPPED.yearEnd) return;
-    this.#db.prepare('delete from wrapped_snapshots where year = ? and user_id in (?, ?)').run(WRAPPED.year, row.white_user, row.black_user);
+    this.#voids++;
+    // The open year is counted again every few minutes; one that is over only changes here.
+    const pass = !this.#closed() ? null : this.#pass?.closed ? this.#pass : this.#keptPass();
     this.#pass = null;
+    transaction(this.#db, () => {
+      this.#db.prepare('delete from wrapped_snapshots where year = ? and user_id in (?, ?)').run(WRAPPED.year, row.white_user, row.black_user);
+      // If the rest fails, the pass is made again from the games.
+      this.#db.prepare('delete from wrapped_years where year = ?').run(WRAPPED.year);
+    });
+    if (!pass) return;
+    if (isCounted(row)) countGame(pass.tally, row, -1);
+    const after: YearPass = { ...pass, community: this.#community(pass.tally) };
+    this.#keepPass(after);
+    this.#pass = after;
   }
 
   /** The player's kept years in review, for their data copy. */
@@ -478,8 +596,17 @@ export class Wrapped {
     return rows.map((row) => ({ year: row.year, timeZone: row.time_zone, createdAt: row.created_at, data: JSON.parse(row.data) as unknown }));
   }
 
+  /** What the player's games of a year that is over add up to, for their data copy. */
+  totalsFor(userId: string): Array<{ year: number; totals: unknown }> {
+    const rows = this.#db.prepare('select year, data from wrapped_players where user_id = ? order by year').all(userId) as Array<{
+      year: number;
+      data: string;
+    }>;
+    return rows.map(({ year, data }) => ({ year, totals: JSON.parse(data) as unknown }));
+  }
+
   #player(userId: string, pass: YearPass, zone: string): Snapshot {
-    const stats = pass.stats.get(userId)!;
+    const stats = pass.tally.stats.get(userId)!;
     const user = this.#db.prepare('select created_at from users where id = ?').get(userId) as { created_at: number };
     const rows = this.#db
       .prepare(`select * from games where ${COUNTED} and (white_user = ?1 or black_user = ?1) order by ended_at`)
@@ -543,7 +670,7 @@ export class Wrapped {
       rows.map((row) => row.ended_at!),
       zone,
     );
-    const all = [...pass.stats.values()].filter((s) => s.games >= WRAPPED_MIN_GAMES).map(traitsOf);
+    const all = [...pass.tally.stats.values()].filter((s) => s.games >= WRAPPED_MIN_GAMES).map(traitsOf);
     const averages = Object.fromEntries(
       (['towers', 'captures', 'drops', 'betrayals', 'length', 'fast'] as const).map((trait) => [trait, all.reduce((sum, t) => sum + t[trait], 0) / all.length]),
     ) as Record<Exclude<StyleTrait, 'night'>, number>;

@@ -102,7 +102,7 @@ export interface RoomHooks {
   readonly onChange: (room: GameRoom) => void;
   /** `color` changed their queue of moves and nothing was played: persist, and tell only them, since the queue is their secret. */
   readonly onQueue: (room: GameRoom, color: Color) => void;
-  /** The game just ended (not aborted): update ratings before the final broadcast. */
+  /** The game just ended (not aborted): `onChange` follows, which saves its end and rates it before the broadcast. */
   readonly onEnd: (room: GameRoom) => void;
   /** Both players asked for a rematch: create it and return its id. */
   readonly onRematch: (room: GameRoom) => string;
@@ -112,13 +112,16 @@ export interface RoomHooks {
 
 export type Action = 'offer' | 'accept' | 'decline';
 
+/** `trouble` is 1 when played in time trouble, and `options` is how many legal moves there were to choose from. */
+export type MoveTime = readonly [ply: number, thinkMs: number, trouble: number, options: number];
+
 /**
  * One player's fair play signals in a rated live game, for the moderators: the think time of each of their moves in
  * the play phase, as the server measured it, and what their page reported during their own turns.
  */
 export interface SeatSignals {
-  /** `[ply, think time in ms, 1 when played in time trouble]`, in order. */
-  readonly times: Array<readonly [number, number, number]>;
+  /** One per move, in order; games played before the legal moves were counted have the first three items only. */
+  readonly times: Array<MoveTime | readonly [ply: number, thinkMs: number, trouble: number]>;
   leaves: number;
   awayMs: number;
   untrusted: number;
@@ -374,7 +377,7 @@ export class GameRoom {
     const next = this.game.position.turn;
     if (this.signals && phase === 'play' && this.#turnKnown) {
       const trouble = this.clock !== null && (this.clock.timeLeft(color, now) < RHYTHM.timeTroubleMs || this.clock.overtime(color, now));
-      this.signals[color].times.push([ply, now - this.#turnStartedAt, trouble ? 1 : 0]);
+      this.signals[color].times.push([ply, now - this.#turnStartedAt, trouble ? 1 : 0, legalMoves(this.game.positions[ply]!).length]);
       this.signalsChanged = true;
     }
     this.#turnKnown = true;
@@ -927,7 +930,7 @@ export class GameRoom {
     this.deadline = null;
     this.dispose();
     // The game is over whatever happens to its ratings: without the rest, its players would never see it end.
-    if (status === 'ended') attempt(`rating of game ${this.id}`, () => this.#hooks.onEnd(this));
+    if (status === 'ended') attempt(`end of game ${this.id}`, () => this.#hooks.onEnd(this));
     this.#hooks.onChange(this);
     this.#hooks.onFinish?.(this);
   }

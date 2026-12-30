@@ -1740,7 +1740,7 @@
     "noGames": "Nenhuma partida seguiu daqui ainda.",
     "draftOver": "O draft terminou nesta posição.",
     "analyse": "Abrir na análise",
-    "updated": "Estatísticas de {date}, atualizadas a cada 10 minutos.",
+    "updated": "Estatísticas de {date}, atualizadas quando as partidas terminam.",
     "bands": {
       "all": "Todas",
       "below1400": "Abaixo de 1400",

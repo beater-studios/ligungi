@@ -62,6 +62,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     komugiTries,
     notice,
     publishGame,
+    explorer,
     puzzles,
     refreshChats,
     reportLimiter,
@@ -264,6 +265,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       if (!SUSPENSION_DAYS.includes(days as number | null)) throw new HttpError('invalidSuspension');
       const text = reasonOf(reason);
       moderation.suspend(target.id, days as number | null, text);
+      puzzles.rankingChanged();
       // Out everywhere at once: no session, no socket, nothing left waiting in the lobby, and the games in progress lost.
       lobby.cancelUser(target.id);
       games.forfeitAll(target.id);
@@ -279,6 +281,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const { reason } = (await ctx.body()) as { reason?: unknown };
       const text = reasonOf(reason);
       moderation.unsuspend(target.id);
+      puzzles.rankingChanged();
       moderation.log('unsuspend', moderator.name, { id: target.id, name: target.name }, text);
       notice(target.id, 'suspensionLifted');
       sendJson(ctx.res, 200, { ok: true });
@@ -314,6 +317,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) throw new HttpError('invalidUsername');
       const text = reasonOf(reason);
       if (!users.rename(target.id, username)) throw new HttpError('usernameTaken');
+      puzzles.rankingChanged();
       games.renameUser(target.id, username);
       lobby.renameUser(target.id, username);
       // Their sockets carry the old name: reconnecting picks up the new one.
@@ -344,6 +348,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       holidays.gameVoided([room.seats.white.userId, room.seats.black.userId]);
       milestones.gameVoided([room.seats.white.userId, room.seats.black.userId]);
       wrapped.gameVoided(room.id);
+      explorer.gameVoided(room.id);
       moderation.log('void', moderator.name, null, text, room.id);
       for (const seat of Object.values(room.seats)) if (seat.userId) notice(seat.userId, 'gameVoided', { ref: room.id });
       publishGame(room);

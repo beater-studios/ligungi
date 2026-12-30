@@ -67,6 +67,7 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 - Runtime dependencies stay minimal (only `ws`). Do not add one without asking.
 - Errors are stable codes from `packages/@ligungi/protocol/src/errors.ts` (`HttpError(code)`, WebSocket `{ t: 'error', code, message }`). Each code has one HTTP status, in `ERROR_STATUS` (`apps/server/src/errors.ts`). Add new codes there, with their English message both in `ERROR_MESSAGES` and in `apps/web/src/i18n/locales/en.json` (`errors`), the same text (a test checks it).
 - SQL always uses bound parameters. Never interpolate user input into SQL.
+- Writes that belong together go through `transaction` (`db.ts`), and those made with a new game through `Games.together`; tell players only after it. Work over every game runs with `inSlices`.
 - Schema changes are new entries appended to `MIGRATIONS` in `apps/server/src/db.ts`. Never edit an existing migration.
 - Do not weaken the security checks: JSON content type and same-origin for writes, origin check on WebSocket, and the headers in `app.ts` (CSP, `X-Frame-Options`, `Permissions-Policy`, HSTS behind HTTPS), the `__Host-sid` session cookie (`auth.ts`), and the rate limits (defined in `limits.ts`, applied in `routes/`).
 

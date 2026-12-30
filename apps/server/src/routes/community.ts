@@ -37,6 +37,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     onlineUsers,
     playersView,
     puzzles,
+    statsIpLimiter,
     rankingView,
     refreshChats,
     socialLimiter,
@@ -70,10 +71,10 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('GET', '/api/holidays', (ctx) => sendJson(ctx.res, 200, holidays.view(ctx.session.userId)))
     // The moderators see it before it opens, to check it.
-    .add('GET', '/api/wrapped', (ctx) => {
+    .add('GET', '/api/wrapped', async (ctx) => {
       if (!wrappedOpen(config.now()) && !moderation.isModerator(ctx.session.userId)) throw new HttpError('wrappedClosed');
       requireSearch(deps, ctx);
-      sendJson(ctx.res, 200, wrapped.view(ctx.session.userId, ctx.url.searchParams.get('tz')));
+      sendJson(ctx.res, 200, await wrapped.view(ctx.session.userId, ctx.url.searchParams.get('tz')));
     })
     .add('GET', '/api/users/:name', (ctx) => {
       const user = findUser(ctx.params.name!);
@@ -224,7 +225,10 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     })
     .add('GET', '/api/players', (ctx) => sendJson(ctx.res, 200, playersView(ctx.session.userId, ctx.session.id)))
     .add('GET', '/api/ranking', (ctx) => sendJson(ctx.res, 200, rankingView(null, ctx.url.searchParams, ctx.session.userId)))
-    .add('GET', '/api/ranking/puzzles', (ctx) => sendJson(ctx.res, 200, puzzles.ranking(ctx.session.userId)))
+    .add('GET', '/api/ranking/puzzles', (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, puzzles.ranking(ctx.session.userId));
+    })
     .add('GET', '/api/ranking/:mode', (ctx) => {
       const mode = ctx.params.mode as Mode;
       if (!MODES.includes(mode)) throw new HttpError('invalidMode');

@@ -827,7 +827,51 @@ const MIGRATIONS = [
   `
   alter table discord_links add column sign_in integer not null default 1;
   `,
+  // The pass over the games of a year that is over (wrapped.ts), so a restart does not replay them all again: the
+  // community's figures, and each player's, which go with their account.
+  `
+  create table wrapped_years (
+    year integer primary key,
+    version integer not null,
+    data text not null,
+    created_at integer not null
+  );
+  create table wrapped_players (
+    user_id text not null references users(id) on delete cascade,
+    year integer not null,
+    data text not null,
+    primary key (user_id, year)
+  ) without rowid;
+  `,
+  // Deliveries in a row the push service refused, to forget a device that refuses them all (push.ts).
+  `
+  alter table push_subscriptions add column refused integer not null default 0;
+  `,
+  // Private races keep only the scores of the accounts in them: nobody races their puzzles again (racer.ts).
+  `
+  delete from race_results where user_id is null and set_id in (select id from race_sets where public = 0);
+  update race_sets set puzzles = '[]' where public = 0;
+  delete from race_sets where id not in (select set_id from race_results);
+  `,
 ];
+
+/**
+ * Runs `work` (never asynchronous) in one transaction: everything it writes is kept, or nothing when it throws. Inside
+ * another transaction it is part of that one, so its error has to reach the outer one.
+ */
+export const transaction = <T>(db: Db, work: () => T): T => {
+  if (db.isTransaction) return work();
+  db.exec('begin immediate');
+  try {
+    const result = work();
+    db.exec('commit');
+    return result;
+  } catch (error) {
+    // SQLite already undid it by itself after some errors, such as a full disk.
+    if (db.isTransaction) db.exec('rollback');
+    throw error;
+  }
+};
 
 export const openDatabase = (path: string): Db => {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -841,10 +885,10 @@ export const openDatabase = (path: string): Db => {
     throw new Error(`The database is at version ${version} and this server knows only up to ${MIGRATIONS.length}: run a newer version or restore a backup`);
   }
   for (let i = version; i < MIGRATIONS.length; i++) {
-    db.exec('begin');
-    db.exec(MIGRATIONS[i]!);
-    db.exec(`pragma user_version = ${i + 1}`);
-    db.exec('commit');
+    transaction(db, () => {
+      db.exec(MIGRATIONS[i]!);
+      db.exec(`pragma user_version = ${i + 1}`);
+    });
   }
   return db;
 };

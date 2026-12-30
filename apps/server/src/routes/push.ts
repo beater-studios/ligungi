@@ -4,6 +4,7 @@
 import type { AppDeps } from '../app.ts';
 import { isErrorCode, parsePushSubscription, type PushInfo } from '@ligungi/protocol';
 import { HttpError, sendJson, type Router } from '../http.ts';
+import { isDeviceKey } from '../push.ts';
 import { requireUser } from './guards.ts';
 
 /** Notifications with the site closed: the server's public key, and turning them on or off for this device. */
@@ -20,6 +21,7 @@ export const registerPushRoutes = (router: Router, deps: AppDeps): void => {
       if (!pushLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
       const device = parsePushSubscription(await ctx.body());
       if (isErrorCode(device)) throw new HttpError(device);
+      if (!isDeviceKey(device.p256dh)) throw new HttpError('invalidPushSubscription');
       push.subscribe(userId, ctx.session.id, device);
       sendJson(ctx.res, 200, { ok: true });
     })

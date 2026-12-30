@@ -1740,7 +1740,7 @@
     "noGames": "No game went on from here yet.",
     "draftOver": "The draft ended in this position.",
     "analyse": "Open in the analysis",
-    "updated": "Statistics from {date}, updated every 10 minutes.",
+    "updated": "Statistics from {date}, updated as games end.",
     "bands": {
       "all": "All",
       "below1400": "Below 1400",

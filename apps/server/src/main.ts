@@ -12,8 +12,17 @@ app.server.listen(config.port, config.host, () => {
   console.log(`ligungi server listening on http://${config.host}:${config.port}`);
 });
 
+/** How long closing may take; the deploy waits a little longer before it ends the process by force. */
+const SHUTDOWN_MS = 10_000;
+let closing = false;
 const shutdown = () => {
+  if (closing) return;
+  closing = true;
   console.log('shutting down');
+  setTimeout(() => {
+    console.error('shutting down took too long');
+    process.exit(1);
+  }, SHUTDOWN_MS).unref();
   void app.close().then(() => process.exit(0));
 };
 process.on('SIGINT', shutdown);

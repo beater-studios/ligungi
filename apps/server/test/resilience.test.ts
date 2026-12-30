@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { get } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { legalMoves, moveToString } from '@ligungi/engine';
 import type { GameView } from '@ligungi/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -209,6 +211,33 @@ describe('the database', () => {
     expect(db.prepare('pragma busy_timeout').get()).toEqual({ timeout: 5000 });
     db.close();
   });
+});
+
+describe('starting and stopping', () => {
+  it('refuses a database from a later version', () => {
+    const path = join(dir, 'test.db');
+    const db = openDatabase(path);
+    const { user_version: version } = db.prepare('pragma user_version').get() as { user_version: number };
+    db.exec(`pragma user_version = ${version + 1}`);
+    db.close();
+    expect(() => openDatabase(path)).toThrow(`The database is at version ${version + 1}`);
+  });
+
+  it('closes cleanly when told to stop, even more than once', async () => {
+    const child = spawn(process.execPath, [fileURLToPath(new URL('../src/main.ts', import.meta.url))], {
+      env: { PATH: process.env.PATH, PORT: '0', HOST: '127.0.0.1', DATABASE_PATH: join(dir, 'test.db'), ARENAS: 'off' },
+    });
+    let output = '';
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+    await vi.waitFor(() => expect(output).toContain('listening'), { timeout: 8000 });
+    child.kill('SIGTERM');
+    child.kill('SIGINT');
+    expect(await exited).toBe(0);
+    expect(output.match(/shutting down/g)).toHaveLength(1);
+    // Closing the database folds its journal into the file: left behind, it means the process was cut short.
+    expect(readdirSync(dir)).toEqual(['test.db']);
+  }, 15_000);
 });
 
 describe('interrupted downloads', () => {

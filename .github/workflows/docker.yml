@@ -13,8 +13,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: docker-${{ github.ref }}
-  cancel-in-progress: true
+  # Each commit of main has a group of its own, so no push cancels the publication of an earlier one: the deploy would
+  # find no image for it, or one without its provenance.
+  group: docker-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Pull requests and the weekly run: build and scan only, with no write access.

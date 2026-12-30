@@ -835,6 +835,11 @@ export const openDatabase = (path: string): Db => {
   // The command line (`cli.ts`) may be writing to the same file: wait for it instead of failing at once.
   db.exec('pragma busy_timeout = 5000; pragma journal_mode = wal; pragma foreign_keys = on;');
   const { user_version: version } = db.prepare('pragma user_version').get() as { user_version: number };
+  // An earlier version of the server started on the database of a later one would write to a schema it does not know.
+  if (version > MIGRATIONS.length) {
+    db.close();
+    throw new Error(`The database is at version ${version} and this server knows only up to ${MIGRATIONS.length}: run a newer version or restore a backup`);
+  }
   for (let i = version; i < MIGRATIONS.length; i++) {
     db.exec('begin');
     db.exec(MIGRATIONS[i]!);

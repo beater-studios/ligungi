@@ -165,6 +165,7 @@ describe('komugi player', () => {
       sims: LEVELS.sharp.playouts,
       maxMs: LEVELS.sharp.capMs,
       batch: LEVELS.sharp.batch.wasm1t,
+      inTreeMate: 'auto',
     });
   });
 

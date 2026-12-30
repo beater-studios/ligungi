@@ -1170,6 +1170,7 @@
     "lengthBetween": "{from} to {to} moves",
     "lengthOver": "Over {n} moves",
     "chartLabel": "{games, plural, one {{mode} rating over # game: from {from} to {to}, peaking at {peak}.} other {{mode} rating over # games: from {from} to {to}, peaking at {peak}.}}",
+    "chartLabelLatest": "{games, plural, one {{mode} rating over the latest game: from {from} to {to}. All-time peak: {peak}.} other {{mode} rating over the latest # games: from {from} to {to}. All-time peak: {peak}.}}",
     "showTable": "Show the points as a table (last 50 games)",
     "date": "Date",
     "ratingColumn": "Rating",
@@ -2114,6 +2115,7 @@
     "hide": "Hide study",
     "unhide": "Show study again",
     "empty": "This chapter has no moves yet.",
+    "variationKeys": "Shift with the up or down arrow goes to another variation.",
     "emptyAuthor": "Play on the board to write the chapter. A different move where there already is a continuation starts a variation.",
     "moveComment": "Comment on this move",
     "chapterIntro": "Chapter introduction",
@@ -3963,6 +3965,10 @@
     "back": "Back",
     "next": "Next",
     "skip": "Skip the tour",
+    "missed": {
+      "title": "The tour could not start",
+      "text": "This page is taking too long to show what the tour points at. Check your connection and try again."
+    },
     "finish": "Done",
     "lessons": "Go to the lessons",
     "page": {
@@ -4174,10 +4180,15 @@
       "line": "<b>{mine}</b> of the <b>{total}</b> games between players in {year} were yours",
       "oneIn": "That is 1 in every {n} games."
     },
+    "shareThis": "Share",
     "shareAll": "Share all",
     "sharing": "Preparing…",
     "shareText": "My {year} on ligungi",
     "shareFailed": "The image could not be made on this device.",
+    "shareAgain": "The pictures are ready. Tap again to share them.",
+    "shareMissing": "{n, plural, one {# screen could not be turned into a picture.} other {# screens could not be turned into pictures.}}",
+    "carousel": "carousel",
+    "screen": "screen",
     "strip": "Your {year} on ligungi is ready",
     "stripText": "Your games, your pieces and your player profile, in a few screens.",
     "stripGuest": "ligungi's {year} is ready",

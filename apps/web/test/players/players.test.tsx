@@ -55,6 +55,22 @@ describe('the ranking', () => {
     expect(text).toContain('1820');
     expect(findAll('a[href="/@/carol"]').length).toBeGreaterThan(0);
   });
+
+  it('asks once for each mode, going from one to another', async () => {
+    server.get('/api/ranking/:mode', (_, { mode }) => ({
+      mode,
+      rows: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+      modes: perMode({ players: 0, you: null }),
+      you: null,
+    }));
+    await openSite('/ranking/advanced?page=2');
+    await click(findAll('a[href="/ranking/beginner"]').at(-1));
+    expect(server.callsTo('/api/ranking/beginner')).toHaveLength(1);
+    expect(server.callsTo('/api/ranking/beginner')[0]!.query.get('page')).not.toBe('2');
+  });
 });
 
 describe('the puzzle ranking', () => {

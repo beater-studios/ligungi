@@ -57,7 +57,10 @@ const Row = ({ row, me }: { row: RankingRow; me: boolean }) => {
   );
 };
 
-/** The full leaderboard of one mode, paged, with search, a follow filter and a shortcut to the viewer's place. */
+/**
+ * The full leaderboard of one mode, paged, with search, a follow filter and a shortcut to the viewer's place. Its route
+ * gives each mode a page of its own (`key`), so the page and the search of one never go to the server for another.
+ */
 export const RankingPage = ({ mode }: { mode?: Mode }) => {
   const t = useT();
   const { user } = useStore(session);
@@ -70,13 +73,6 @@ export const RankingPage = ({ mode }: { mode?: Mode }) => {
   const [onlyFollowed, setOnlyFollowed] = useState(false);
   const scrollToMe = useRef(false);
   const request = useRef(0);
-
-  useEffect(() => {
-    setPage(1);
-    setInput('');
-    setQuery('');
-    setOnlyFollowed(false);
-  }, [mode]);
 
   useEffect(() => {
     const next = input.trim();

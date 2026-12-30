@@ -134,6 +134,7 @@ const { h, render } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { App } = await import('../../src/app.tsx');
 const { navigate } = await import('../../src/core/router.ts');
+const { loadEveryPage } = await import('../../src/core/page.tsx');
 const { accountEmail, session, wrappedInvite } = await import('../../src/core/session.ts');
 const { socket } = await import('../../src/core/socket.ts');
 const { prefs } = await import('../../src/prefs/prefs.ts');
@@ -141,6 +142,9 @@ const { engineRest } = await import('../../src/game/engineRest.ts');
 const { doneTours, tourState } = await import('../../src/tour/tour.ts');
 /** The preferences of a first visit, given back to every test. */
 const DEFAULT_PREFS = prefs.get();
+
+// The pages are there from the start, so a test sees one as soon as it is opened.
+await loadEveryPage();
 
 const root = document.createElement('div');
 document.body.append(root);

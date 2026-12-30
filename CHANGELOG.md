@@ -21,6 +21,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - A scheduled game loses its opponent when one blocks the other, and is called off without a no-show when the site was down at its time. Someone who signs up in the last 10 minutes no longer costs a no-show to a creator who is not there.
 - An Arena or a Swiss the site was down for is canceled instead of starting late.
 - When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
+- The site opens faster: the first visit downloads about 30% less code, and each page's own part when you go to it.
+- In a study and on the analysis board, the moves of the list can be reached and opened with the keyboard. In a study, Shift with the up or down arrow goes to another variation.
 
 ### Fixed
 
@@ -86,6 +88,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The seconds won or lost with the last move no longer stay on the page after a Puzzle Storm run ends.
 - The board editor shows every piece in the hands of a position, also those its mode does not have, so they can be taken out.
 - In the screen reader mode, a wrong try is read every time, a resignation waiting to be confirmed is dropped when a move is played, the numbered moves no longer apply to another position, and typing is faster.
+- The tour of the site waits for a page that takes long to load, instead of skipping steps or closing without a word, says when it could not start, and follows a button that moves. With the keyboard, Tab stays in it, and closing it takes you back to where you were.
+- A dialog no longer closes when you select its text and let go outside it, and the page behind it no longer scrolls.
+- The time left in correspondence games, in the bell and on the home page, goes down by itself instead of staying as it was when the page opened.
+- The home page no longer moves when your games in progress arrive, nor any page when the holiday decorations do.
+- The holiday events no longer show as paused for a moment while the site opens.
+- With a screen reader, the player search in the header says which name the arrows are on, and the header says when the site is reconnecting.
+- Turning off the usage statistics in one tab turns them off in the others too.
+- In the search for games, a rating or a number of moves written with decimals no longer makes the search fail.
+- The list of players comes back on its own after an update of it fails.
+- The links of the preferences' index take the keyboard to the section too, and respect the choice for less motion.
+- The warnings about the colors of a custom board compare them with the pieces you chose, not always with the ivory ones.
+- On the profile of someone with more than 2,000 rated games in a mode, the number of rated games stopped at 2,000.
 
 ## [0.30.1] - 2026-12-29
 

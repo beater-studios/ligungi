@@ -75,14 +75,17 @@ export const prizeKey = (players: number): 'champion' | 'podium' | 'top' => {
 export const trophyTitle = (t: Messages, trophy: Pick<TrophyView, 'kind' | 'place' | 'players' | 'at'>): string =>
   `${t.arena.trophies[trophy.kind]} · ${t.arena.place(trophy.place, trophy.players)} · ${t.arena.trophyContext(formatDate(t, trophy.at))}`;
 
-/** The server's clock, moving every second while `on`, for the countdowns. */
-export const useNow = (on = true): number => {
+/** The server's clock, moving while `on`: every second for the countdowns, or every `ms` for what changes slowly. */
+export const useNow = (on = true, ms = 1000): number => {
   const [now, setNow] = useState(serverNow);
   useEffect(() => {
     if (!on) return;
-    const timer = setInterval(() => setNow(serverNow()), 1000);
+    const update = () => setNow(serverNow());
+    // Turned on again after a while off, it does not wait for the first tick to be right.
+    setNow((shown) => (serverNow() - shown >= ms ? serverNow() : shown));
+    const timer = setInterval(update, ms);
     return () => clearInterval(timer);
-  }, [on]);
+  }, [on, ms]);
   return now;
 };
 

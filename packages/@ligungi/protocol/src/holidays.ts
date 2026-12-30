@@ -24,6 +24,12 @@ export const HOLIDAYS = {
 
 export const holidaysOpen = (now: number): boolean => now >= HOLIDAYS.from && now < HOLIDAYS.to;
 
+/**
+ * On the page's root element, the room for the holidays' garland under the header. The server puts it in the pages it
+ * sends, so that nothing moves when the site dresses up.
+ */
+export const HOLIDAY_ROOM_CLASS = 'ligungi-holiday-room';
+
 export type HolidayArena = 'christmas' | 'newYear';
 
 /** The holiday Arena that starts at `startsAt`, if any: the weekly Arena of that day, with its own name and rewards. */

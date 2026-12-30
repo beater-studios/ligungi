@@ -16,10 +16,32 @@ import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
 
+/** A connection that comes back at once is no news; one that takes longer is, also to who does not see the icon. */
+const ANNOUNCE_AFTER_MS = 3000;
+
+const Reconnecting = () => {
+  const t = useT();
+  const down = useStore(socket.status) !== 'open';
+  const [announced, setAnnounced] = useState(false);
+  useEffect(() => {
+    setAnnounced(false);
+    if (!down) return;
+    const timer = setTimeout(() => setAnnounced(true), ANNOUNCE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [down]);
+  return (
+    <>
+      {down && <span class="link ligungi-reconnecting" title={t.nav.reconnecting} data-icon={icons.ChasingArrows} aria-hidden="true" />}
+      <span class="ligungi-sr-only" role="status">
+        {announced && t.nav.reconnecting}
+      </span>
+    </>
+  );
+};
+
 export const Header = () => {
   const t = useT();
   const { user } = useStore(session);
-  const status = useStore(socket.status);
   const logo = useLogo();
   const toggle = useRef<HTMLInputElement>(null);
   const { path } = useLocation();
@@ -130,7 +152,7 @@ export const Header = () => {
         </nav>
       </div>
       <div class="site-buttons">
-        {status !== 'open' && <span class="link ligungi-reconnecting" title={t.nav.reconnecting} data-icon={icons.ChasingArrows} />}
+        <Reconnecting />
         <HeaderSearch />
         {user && <ChallengeBell />}
         {!user && (

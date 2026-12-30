@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, type Mode } from '@ligungi/engine';
-import { GAME_LENGTHS, type ModeRecord, type ModeStats, type UserProfile } from '@ligungi/protocol';
+import { GAME_LENGTHS, RATING_HISTORY_MAX, type ModeRecord, type ModeStats, type UserProfile } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
@@ -13,12 +13,14 @@ import { RatingHistoryChart } from './RatingHistoryChart.tsx';
 /** Rows of the table view: the latest games, newest first. */
 const TABLE_ROWS = 50;
 
+const gamesOf = ({ wins, draws, losses }: ModeRecord): number => wins + draws + losses;
+
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** Wins, draws and losses as a bar and in words, the way the rating cards show them. */
 export const RecordRow = ({ label, record }: { label: string; record: ModeRecord }) => {
   const t = useT();
-  const total = record.wins + record.draws + record.losses;
+  const total = gamesOf(record);
   const share = (n: number) => `${(n / total) * 100}%`;
   return (
     <div class="ligungi-history__record">
@@ -82,7 +84,8 @@ export const RatingHistory = ({ profile, titleHidden = false }: { profile: UserP
         <>
           <RatingHistoryChart
             points={history}
-            label={t.profile.chartLabel(
+            // The server sends only the latest games of a long history, and says the peak of all of them.
+            label={(history.length === RATING_HISTORY_MAX ? t.profile.chartLabelLatest : t.profile.chartLabel)(
               t.modes[mode],
               history.length,
               history[0]?.rating ?? 0,
@@ -116,7 +119,7 @@ export const RatingHistory = ({ profile, titleHidden = false }: { profile: UserP
             )}
             <div>
               <dt>{t.profile.ratedGamesLabel}</dt>
-              <dd>{history.length}</dd>
+              <dd>{gamesOf(stats.byColor.white) + gamesOf(stats.byColor.black)}</dd>
             </div>
           </dl>
           <div class="ligungi-history__records">

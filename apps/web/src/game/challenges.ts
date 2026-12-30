@@ -10,12 +10,13 @@ import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { playSound } from '../sound.ts';
 import { createStore } from '../core/store.ts';
+import { withDeadline, type TimedGame } from './deadlines.ts';
 
 /** Open challenges sent to the signed-in user from their profile, kept up to date by the server. */
 export const incoming = createStore<readonly ChallengeView[]>([]);
 
 /** The signed-in user's correspondence games waiting for their move, kept up to date by the server. */
-export const turns = createStore<readonly GameSummary[]>([]);
+export const turns = createStore<readonly TimedGame[]>([]);
 
 /** What the server recorded for the signed-in user while they were away or looking elsewhere: followers and moderation. */
 export const notices = createStore<readonly NoticeView[]>([]);
@@ -154,7 +155,7 @@ export const watchIncoming = (): void => {
       for (const game of arrived) notify(turnNotice(game, waitingColor(game, me) ?? game.turn ?? 'white'));
       turnsSeeded = true;
       waiting = new Set(message.games.map((game) => game.id));
-      turns.set(message.games);
+      turns.set(message.games.map(withDeadline));
       return;
     }
     if (message.t === 'notices') {

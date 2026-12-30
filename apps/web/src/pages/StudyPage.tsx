@@ -37,7 +37,7 @@ import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { StudyModTools } from './study/StudyModTools.tsx';
 import { useStudyChapter } from './study/useStudyChapter.ts';
-import { addMove, deleteAt, lineEnd, nodeAt, positionAt, promote, updateAt, withoutShapes, type Path } from '../study/studyTree.ts';
+import { addMove, besideLine, deleteAt, hasVariations, lineEnd, nodeAt, positionAt, promote, updateAt, withoutShapes, type Path } from '../study/studyTree.ts';
 
 const NOTICE_MS = 4000;
 
@@ -172,16 +172,18 @@ export const StudyPage = ({ id }: { id: string }) => {
   useEffect(() => {
     if (!tree) return;
     const onKey = (event: KeyboardEvent) => {
-      if (isTaken(event)) return;
+      if (isTaken(event, { shift: true })) return;
       const here = nodeAt(tree, path);
-      const keys: Record<string, Path> = {
-        ArrowLeft: path.slice(0, -1),
-        ArrowRight: here?.children.length ? [...path, 0] : path,
-        ArrowUp: [],
-        Home: [],
-        ArrowDown: lineEnd(tree, path),
-        End: lineEnd(tree, path),
-      };
+      const keys: Record<string, Path | null> = event.shiftKey
+        ? { ArrowUp: besideLine(tree, path, -1), ArrowDown: besideLine(tree, path, 1) }
+        : {
+            ArrowLeft: path.slice(0, -1),
+            ArrowRight: here?.children.length ? [...path, 0] : path,
+            ArrowUp: [],
+            Home: [],
+            ArrowDown: lineEnd(tree, path),
+            End: lineEnd(tree, path),
+          };
       const next = keys[event.key];
       if (!next) return;
       event.preventDefault();
@@ -358,6 +360,7 @@ export const StudyPage = ({ id }: { id: string }) => {
         <div class="analyse__moves areplay" role="group" aria-label={t.analysis.moveList} tabIndex={0}>
           {start && tree && <StudyMoves start={start} root={tree} current={path} onSelect={setPath} empty={editable ? t.study.emptyAuthor : t.study.empty} />}
         </div>
+        {tree && hasVariations(tree) && <p class="ligungi-study__keys">{t.study.variationKeys}</p>}
         {/* The draft's "done", as on the analysis board: without it a chapter that starts in the draft never reaches the play phase. */}
         {editable && position?.phase === 'draft' && legal.some((m) => m.kind === 'done') && (
           <div class="ligungi-analysis-done">

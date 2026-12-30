@@ -22,7 +22,9 @@
 
   width: min(32rem, 100%);
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
+  overscroll-behavior: contain;
 
   .dialog-content {
     padding: 1.5em 2em 2em;

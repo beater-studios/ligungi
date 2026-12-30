@@ -10,6 +10,8 @@ import { navigate, useLocation } from '../core/router.ts';
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 150;
+const LIST_ID = 'header-search-results';
+const optionId = (index: number) => `${LIST_ID}-${index}`;
 
 export const HeaderSearch = () => {
   const t = useT();
@@ -91,6 +93,7 @@ export const HeaderSearch = () => {
     }
   };
 
+  const listed = open && results !== null && results.length > 0;
   return (
     <div id="clinput" class="ligungi-search" role="search" ref={box}>
       <button
@@ -104,7 +107,13 @@ export const HeaderSearch = () => {
       />
       <input
         ref={input}
-        type="search"
+        type="text"
+        inputMode="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={listed}
+        aria-controls={LIST_ID}
+        aria-activedescendant={listed ? optionId(active) : undefined}
         spellcheck={false}
         autoComplete="off"
         placeholder={t.search.placeholder}
@@ -116,12 +125,15 @@ export const HeaderSearch = () => {
         onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
         onKeyDown={onKey}
       />
-      {open && results && (
-        <ul class="ligungi-search__results" role="listbox">
-          {results.length === 0 && <li class="ligungi-search__empty">{found?.error ?? t.search.noResults}</li>}
+      {listed && (
+        <ul id={LIST_ID} class="ligungi-search__results" role="listbox" aria-label={t.search.label}>
           {results.map((result, index) => (
-            <li key={result.user.id} role="option" aria-selected={index === active}>
+            <li key={result.user.id} role="none">
               <a
+                id={optionId(index)}
+                role="option"
+                aria-selected={index === active}
+                tabIndex={-1}
                 class={`user-link ${result.online ? 'online' : 'offline'}${index === active ? ' active' : ''}`}
                 href={`/@/${result.user.name}`}
                 onMouseEnter={() => setActive(index)}
@@ -133,6 +145,9 @@ export const HeaderSearch = () => {
           ))}
         </ul>
       )}
+      <div role="status">
+        {open && results?.length === 0 && <p class="ligungi-search__results ligungi-search__empty">{found?.error ?? t.search.noResults}</p>}
+      </div>
     </div>
   );
 };

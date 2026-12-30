@@ -1170,6 +1170,7 @@
     "lengthBetween": "De {from} a {to} lances",
     "lengthOver": "Mais de {n} lances",
     "chartLabel": "{games, plural, =0 {Rating em {mode} ao longo de # partidas: de {from} a {to}, com pico de {peak}.} one {Rating em {mode} ao longo de # partida: de {from} a {to}, com pico de {peak}.} other {Rating em {mode} ao longo de # partidas: de {from} a {to}, com pico de {peak}.}}",
+    "chartLabelLatest": "{games, plural, =0 {Rating em {mode} nas últimas # partidas: de {from} a {to}. Pico de todos os tempos: {peak}.} one {Rating em {mode} na última partida: de {from} a {to}. Pico de todos os tempos: {peak}.} other {Rating em {mode} nas últimas # partidas: de {from} a {to}. Pico de todos os tempos: {peak}.}}",
     "showTable": "Ver os pontos em tabela (últimas 50 partidas)",
     "date": "Data",
     "ratingColumn": "Rating",
@@ -2114,6 +2115,7 @@
     "hide": "Ocultar estudo",
     "unhide": "Mostrar estudo de novo",
     "empty": "Este capítulo ainda não tem lances.",
+    "variationKeys": "Shift com a seta para cima ou para baixo passa para outra variante.",
     "emptyAuthor": "Jogue no tabuleiro para escrever o capítulo. Um lance diferente num ponto que já tem continuação abre uma variante.",
     "moveComment": "Comentário do lance",
     "chapterIntro": "Texto de abertura do capítulo",
@@ -3963,6 +3965,10 @@
     "back": "Voltar",
     "next": "Próximo",
     "skip": "Pular o tour",
+    "missed": {
+      "title": "Não foi possível começar o tour",
+      "text": "Esta página está demorando para mostrar o que o tour aponta. Confira sua conexão e tente de novo."
+    },
     "finish": "Concluir",
     "lessons": "Ir para as lições",
     "page": {
@@ -4174,10 +4180,15 @@
       "line": "<b>{mine}</b> das <b>{total}</b> partidas entre jogadores em {year} foram suas",
       "oneIn": "É 1 a cada {n} partidas."
     },
+    "shareThis": "Compartilhar",
     "shareAll": "Compartilhar todas",
     "sharing": "Preparando…",
     "shareText": "Meu {year} no ligungi",
     "shareFailed": "Não foi possível gerar a imagem neste aparelho.",
+    "shareAgain": "As imagens estão prontas. Toque de novo para compartilhar.",
+    "shareMissing": "{n, plural, one {Não foi possível gerar a imagem de # tela.} other {Não foi possível gerar a imagem de # telas.}}",
+    "carousel": "carrossel",
+    "screen": "tela",
     "strip": "Seu {year} no ligungi está pronto",
     "stripText": "Suas partidas, suas peças e seu perfil de jogador, em algumas telas.",
     "stripGuest": "O {year} do ligungi está pronto",

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { positionOptionsOf, opposite, type Color } from '@ligungi/engine';
-import { isByoyomi, type UserProfile } from '@ligungi/protocol';
+import { positionOptionsOf, opposite, type Color, type Move } from '@ligungi/engine';
+import { isByoyomi, type LiveGame } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../core/api.ts';
+import { api, ApiError } from '../core/api.ts';
 import { BoardView } from '../components/BoardView.tsx';
 import { ClockBox, UserBox, type RoundClock, type RoundPlayer } from '../game/RoundLayout.tsx';
 import { replayGame } from '../game/replay.ts';
@@ -12,12 +12,14 @@ import { playerName, useT } from '../i18n/index.ts';
 import { useLocation } from '../core/router.ts';
 import { useGameSocket } from './game/useGameSocket.ts';
 
-/** How often the page asks whether the player started another game. */
+/** How often the page asks whether the player started a game, and how often while one goes on, which rarely changes. */
 export const OVERLAY_POLL_MS = 5000;
+export const PLAYING_POLL_MS = 15_000;
+/** Without an answer it asks less and less often, down to this. */
+const MAX_POLL_MS = 60_000;
 
-/** The player's live game on the board now (not a correspondence one), the latest if there are several. */
-const liveGame = (profile: UserProfile): string | null =>
-  profile.playing.filter((game) => game.status === 'started' && game.daysPerMove === null).sort((a, b) => b.createdAt - a.createdAt)[0]?.id ?? null;
+/** The same list every time, so the board is only drawn again when something on it changes. */
+const NO_MOVES: readonly Move[] = [];
 
 /** One game, drawn the way any spectator sees it, from the streamer's side. */
 const OverlayGame = ({ id, name, coordinates }: { id: string; name: string; coordinates: boolean | undefined }) => {
@@ -71,7 +73,7 @@ const OverlayGame = ({ id, name, coordinates }: { id: string; name: string; coor
           <BoardView
             position={replay.game.position}
             movableColor={null}
-            moves={[]}
+            moves={NO_MOVES}
             lastMove={replay.moves[replay.moves.length - 1] ?? null}
             orientation={bottom}
             handElements={hands}
@@ -112,19 +114,28 @@ export const OverlayPage = ({ name }: { name: string }) => {
   // The last game stays on screen until the next one starts.
   useEffect(() => {
     let alive = true;
-    const check = () =>
-      api
-        .get<UserProfile>(`/api/users/${encodeURIComponent(name)}`)
-        .then((profile) => {
-          const live = liveGame(profile);
-          if (alive && live) setGame(live);
-        })
-        .catch(() => undefined);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
+    const check = async (): Promise<void> => {
+      let wait = OVERLAY_POLL_MS;
+      try {
+        const { gameId } = await api.get<LiveGame>(`/api/users/${encodeURIComponent(name)}/live`);
+        if (!alive) return;
+        failures = 0;
+        if (gameId) {
+          setGame(gameId);
+          wait = PLAYING_POLL_MS;
+        }
+      } catch (error) {
+        if (!alive || (error instanceof ApiError && error.code === 'userNotFound')) return;
+        wait = Math.min(MAX_POLL_MS, OVERLAY_POLL_MS * 2 ** ++failures);
+      }
+      timer = setTimeout(() => void check(), wait);
+    };
     void check();
-    const timer = setInterval(check, OVERLAY_POLL_MS);
     return () => {
       alive = false;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
   }, [name]);
 

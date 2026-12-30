@@ -123,6 +123,34 @@ describe('reading a study', () => {
     expect(find('.ligungi-study__comment').textContent).toBe('Start here.');
   });
 
+  it('is read whole with the keyboard: Tab stops at one move, and Shift with an arrow goes to the other variations', async () => {
+    serve(study(), {
+      ...ROOT,
+      children: [...ROOT.children, { move: OTHER, comment: 'Another way.', shapes: [], children: [] }],
+    });
+    await openSite('/study/study001', { account: ALICE });
+    expect(pageText()).toContain('Shift with the up or down arrow goes to another variation.');
+    const stops = () => moves().filter((move) => move.tabIndex === 0);
+    expect(moves().every((move) => move.getAttribute('role') === 'button')).toBe(true);
+    expect(stops()).toEqual([moves()[0]]);
+    const key = async (name: string, shiftKey = false) => {
+      await act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true, cancelable: true })));
+      await settle();
+    };
+    act(() => moves()[0]!.focus());
+    await key('Enter');
+    expect(find('.ligungi-study__comment').textContent).toBe('The general steps up.');
+    // The focus goes with the move on the board, so the next key and Tab go on from there.
+    await key('ArrowRight');
+    expect(document.activeElement).toBe(find('move.active'));
+    expect(stops()).toEqual([find('move.active')]);
+    await key('ArrowDown', true);
+    expect(find('.ligungi-study__comment').textContent).toBe('Another way.');
+    expect(document.activeElement).toBe(find('move.active'));
+    await key('ArrowUp', true);
+    expect(find('.ligungi-study__comment').textContent).toBe('The general steps up.');
+  });
+
   it('opens the chapter and the move a link asks for', async () => {
     serve(study());
     await openSite('/study/study001?chapter=chap0002&move=0', { account: ALICE });

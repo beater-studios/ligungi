@@ -6,6 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { arenaName, arenaPerks, arenaTime, countdown, useNow } from '../../arena/arena.ts';
 import { Trophy } from '../../arena/Trophy.tsx';
 import { api } from '../../core/api.ts';
+import { usePageVisible } from '../../core/usePageVisible.ts';
 import { speedText, useT } from '../../i18n/index.ts';
 import { swissNext } from '../../swiss/swiss.ts';
 
@@ -21,7 +22,9 @@ export const NextArena = () => {
   const a = t.arena;
   // undefined while the first answer is on its way; null when there is no Arena to show.
   const [arena, setArena] = useState<ArenaView | null | undefined>(undefined);
+  const visible = usePageVisible();
   useEffect(() => {
+    if (!visible) return;
     let live = true;
     const load = () =>
       api
@@ -34,8 +37,8 @@ export const NextArena = () => {
       live = false;
       clearInterval(timer);
     };
-  }, []);
-  const now = useNow(Boolean(arena));
+  }, [visible]);
+  const now = useNow(Boolean(arena) && visible);
   if (arena === null) return null;
   // Until the answer arrives (and in the prerendered page), the card keeps its place with the next weekly Arena's fixed
   // settings, its lines hidden, so nothing below it moves when they fill in.

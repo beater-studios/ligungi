@@ -6,7 +6,7 @@ import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream';
-import { acceptedLang, ERROR_MESSAGES, type ErrorCode, type OfferedLanguage } from '@ligungi/protocol';
+import { acceptedLang, ERROR_MESSAGES, HOLIDAY_ROOM_CLASS, type ErrorCode, type OfferedLanguage } from '@ligungi/protocol';
 import type { NewSession, Session } from './auth.ts';
 import type { TrustProxy } from './config.ts';
 import { ERROR_STATUS } from './errors.ts';
@@ -256,6 +256,8 @@ export const serveStatic = (
   signedIn: () => boolean = () => false,
   /** The `If-None-Match` header: the version of the file the browser already has. */
   known?: string,
+  /** Asked only for a page route: whether the site is dressed for the holidays, which takes some room under the header. */
+  festive: () => boolean = () => false,
 ): boolean => {
   const { pathname } = url;
   const base = resolve(root);
@@ -268,6 +270,7 @@ export const serveStatic = (
   let file = candidate;
   let stats = safeStat(file);
   const headers: Record<string, string> = {};
+  let room = false;
   if (!stats?.isFile()) {
     if (extname(pathname)) return false;
     const { lang, fixed } = pageLang(url.searchParams, acceptLanguage, langsOf(base));
@@ -278,8 +281,9 @@ export const serveStatic = (
     headers['content-language'] = lang;
     const vary = [...(fixed ? [] : ['Accept-Language']), ...(personal ? ['Cookie'] : [])];
     if (vary.length) headers['vary'] = vary.join(', ');
+    room = festive();
   }
-  const etag = etagOf(relative(base, file), stats);
+  const etag = etagOf(`${relative(base, file)}${room ? '+holiday' : ''}`, stats);
   const shared = {
     etag,
     // Classified by the file served, not the address asked for: an encoded alias (/komugi/ort-1%2F..%2Fmodels.json)
@@ -291,16 +295,20 @@ export const serveStatic = (
     res.writeHead(304, shared).end();
     return true;
   }
+  const page = room ? withHolidayRoom(readFileSync(file)) : null;
   res.writeHead(200, {
     'content-type': NAMED_MIME[pathname] ?? MIME[extname(file)] ?? 'application/octet-stream',
-    'content-length': stats.size,
+    'content-length': page?.length ?? stats.size,
     ...shared,
   });
   if (headOnly) res.end();
+  else if (page) res.end(page);
   // Unlike `pipe`, closes the file when the client leaves before the end.
   else pipeline(createReadStream(file), res, () => {});
   return true;
 };
+
+const withHolidayRoom = (page: Buffer): Buffer => Buffer.from(page.toString('utf8').replace('<html ', `<html class="${HOLIDAY_ROOM_CLASS}" `));
 
 /**
  * The version of a file. Its path counts too: one address serves the page of each language, and two of them may have the

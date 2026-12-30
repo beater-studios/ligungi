@@ -4,7 +4,7 @@
 import { initialPosition, toFen } from '@ligungi/engine';
 import { emptyRoot, type StudyRoot } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
-import { addMove, deleteAt, lineEnd, lineRoot, nodeAt, positionAt, promote, updateAt } from '../../src/study/studyTree.ts';
+import { addMove, besideLine, deleteAt, hasVariations, lineEnd, lineRoot, nodeAt, positionAt, promote, updateAt } from '../../src/study/studyTree.ts';
 
 const moves = (root: StudyRoot): string[] => root.children.map((child) => child.move);
 
@@ -46,6 +46,21 @@ describe('study tree', () => {
     expect(deleted.path).toEqual([0]);
     expect(nodeAt(deleted.root, [0])!.children).toEqual([]);
     expect(deleteAt(tree, []).root).toBe(tree);
+  });
+
+  it('goes around the lines of the last branch, from anywhere in them', () => {
+    let tree = lineRoot(['e3e4', 'e7e6', 'd3d4']);
+    expect(hasVariations(tree)).toBe(false);
+    expect(besideLine(tree, [0, 0], 1)).toBeNull();
+    tree = addMove(tree, [], 'c3c4').root;
+    tree = addMove(tree, [0], 'd7d6').root;
+    expect(hasVariations(tree)).toBe(true);
+    expect(besideLine(tree, [0], 1)).toEqual([1]);
+    expect(besideLine(tree, [1], 1)).toEqual([0]);
+    expect(besideLine(tree, [0], -1)).toEqual([1]);
+    // From inside a line, its nearest branch.
+    expect(besideLine(tree, [0, 0, 0], 1)).toEqual([0, 1]);
+    expect(besideLine(tree, [], 1)).toBeNull();
   });
 
   it('updates one node without touching the others', () => {

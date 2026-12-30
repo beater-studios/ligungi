@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DAY_MS, HOLIDAY_ROOM_CLASS, HOLIDAYS } from '@ligungi/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { signup, useServer, type TestServer } from './helpers.ts';
 
@@ -143,5 +144,23 @@ describe('the files of the site', () => {
     });
     const lang = async (accept: string) => (await fetch(`${server.base}/`, { headers: { 'accept-language': accept } })).headers.get('content-language');
     expect([await lang('zh-TW'), await lang('zh-CN'), await lang('zh'), await lang('de')]).toEqual(['zh-Hant', 'zh-Hans', 'zh-Hans', 'en']);
+  });
+
+  it('leave room for the decorations from the start while the holidays are on', async () => {
+    const clock = { now: HOLIDAYS.from - DAY_MS };
+    const staticDir = build([{ code: 'en', locale: 'en' }]);
+    writeFileSync(join(staticDir, 'pages', 'en', 'home.auto.html'), '<!doctype html><html lang="en"><p>Olá</p></html>');
+    const server = await start({ now: () => clock.now, staticDir });
+    const get = (headers: Record<string, string> = {}) => fetch(`${server.base}/`, { headers });
+    const plain = await get();
+    expect(await plain.text()).toContain('<html lang="en">');
+    clock.now = HOLIDAYS.from + DAY_MS;
+    // Another page to the browser that kept the plain one.
+    const dressed = await get({ 'if-none-match': plain.headers.get('etag')! });
+    expect(dressed.status).toBe(200);
+    expect(await dressed.text()).toBe(`<!doctype html><html class="${HOLIDAY_ROOM_CLASS}" lang="en"><p>Olá</p></html>`);
+    expect((await get({ 'if-none-match': dressed.headers.get('etag')! })).status).toBe(304);
+    server.app.db.prepare(`insert into site_settings (key, value) values ('holidays', 'off')`).run();
+    expect(await (await get()).text()).toContain('<html lang="en">');
   });
 });

@@ -120,8 +120,8 @@ const DARK_BOARD = 0.25;
 const MIN_LINE_CONTRAST = 3;
 /** Piece faces need little contrast (they have a rim and a border), but must not melt into the board. */
 const MIN_PIECE_CONTRAST = 1.2;
-const WHITE_FACE = '#f6f1e7';
-const BLACK_FACE = '#232323';
+/** The faces of the ivory pieces, the default ones. */
+const IVORY_FACES = ['#f6f1e7', '#232323'] as const;
 
 export type BoardWarning = 'lines' | 'whitePieces' | 'blackPieces' | 'marks';
 
@@ -131,7 +131,8 @@ export interface CustomBoardStyle {
   readonly warnings: readonly BoardWarning[];
 }
 
-export const customBoardStyle = ({ board, line }: CustomBoard): CustomBoardStyle => {
+/** `faces`: the pieces the player uses, white and black, which the board must not hide. */
+export const customBoardStyle = ({ board, line }: CustomBoard, faces: readonly [string, string] = IVORY_FACES): CustomBoardStyle => {
   const surface = parse(board);
   // The marks players know from the wood themes come first, as long as they stand out; otherwise the clearest set.
   const order = luminance(board) < DARK_BOARD ? [1, 2, 0] : [0, 2, 1];
@@ -146,8 +147,8 @@ export const customBoardStyle = ({ board, line }: CustomBoard): CustomBoardStyle
   for (const name of MARK_NAMES) vars[`--gg-custom-${name}`] = `rgba(${best.marks[name].join(', ')})`;
   const warnings: BoardWarning[] = [];
   if (contrast(board, line) < MIN_LINE_CONTRAST) warnings.push('lines');
-  if (contrast(board, WHITE_FACE) < MIN_PIECE_CONTRAST) warnings.push('whitePieces');
-  if (contrast(board, BLACK_FACE) < MIN_PIECE_CONTRAST) warnings.push('blackPieces');
+  if (contrast(board, faces[0]) < MIN_PIECE_CONTRAST) warnings.push('whitePieces');
+  if (contrast(board, faces[1]) < MIN_PIECE_CONTRAST) warnings.push('blackPieces');
   if (best.visibility < MIN_MARK_DIFFERENCE) warnings.push('marks');
   return { vars, warnings };
 };

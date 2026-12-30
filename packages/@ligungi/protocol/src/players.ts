@@ -47,6 +47,11 @@ export interface ModeStats {
   readonly byLength: readonly ModeRecord[];
 }
 
+/** `GET /api/users/:name/live`: the game the player has on the board now (never a correspondence one), for the streaming overlay. */
+export interface LiveGame {
+  readonly gameId: string | null;
+}
+
 /** What a player can have helped build the site with: the contributor mark on their profile, given only by the server command. */
 export const CONTRIBUTION_AREAS = ['code', 'rules', 'translations'] as const;
 export type ContributionArea = (typeof CONTRIBUTION_AREAS)[number];

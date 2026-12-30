@@ -3,9 +3,11 @@
 
 import { SWISS_RESULTS, nextSwissStart, type SwissPairing, type SwissSheetEntry, type SwissSummary, type SwissView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
-import { arenaTime, countdown, timeZone, useNow } from '../arena/arena.ts';
+import { arenaTime, countdown, timeZone } from '../arena/arena.ts';
 import { LoadError } from '../components/LoadError.tsx';
+import { Ticking } from '../components/Ticking.tsx';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { formatDate, refName, speedText, useT, type Messages } from '../i18n/index.ts';
@@ -216,7 +218,6 @@ export const SwissPage = ({ id }: { id?: string }) => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const now = useNow(view !== null && (view.status === 'created' || view.status === 'started'));
 
   // Before the data arrives (and in the prerendered page crawlers read), what the Swiss is and how it works.
   if (!view) {
@@ -230,7 +231,7 @@ export const SwissPage = ({ id }: { id?: string }) => {
         {failed ? (
           <LoadError error={failed} onRetry={reload} />
         ) : (
-          <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(now))}</p>
+          <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(serverNow()))}</p>
         )}
         <How />
         {!id && <RecentList recent={recent} />}
@@ -274,7 +275,9 @@ export const SwissPage = ({ id }: { id?: string }) => {
           {inBreak && view.nextRoundAt !== null ? (
             <>
               <span>{s.nextRoundIn(view.round + 1)}</span>
-              <strong>{countdown(view.nextRoundAt - now)}</strong>
+              <strong>
+                <Ticking>{(now) => countdown(view.nextRoundAt! - now)}</Ticking>
+              </strong>
             </>
           ) : (
             <>
@@ -288,7 +291,6 @@ export const SwissPage = ({ id }: { id?: string }) => {
   );
 
   if (view.status === 'created') {
-    const late = now >= view.startsAt;
     const joinedCount = view.standings.length;
     return (
       <main class="ligungi-page ligungi-arena ligungi-swiss">
@@ -315,7 +317,9 @@ export const SwissPage = ({ id }: { id?: string }) => {
             <section class="ligungi-card ligungi-arena__countdown">
               <div>
                 <span class="ligungi-arena__label">{a.startsIn}</span>
-                <strong>{countdown(view.startsAt - now)}</strong>
+                <strong>
+                  <Ticking>{(now) => countdown(view.startsAt - now)}</Ticking>
+                </strong>
               </div>
               <div class="ligungi-arena__cta">
                 {user ? (
@@ -335,7 +339,9 @@ export const SwissPage = ({ id }: { id?: string }) => {
             </section>
             {error && <p class="error">{error}</p>}
             <section class="ligungi-card ligungi-arena__facts">
-              <p>{late ? a.waitingStart(view.minPlayers) : a.minPlayers(view.minPlayers, joinedCount)}</p>
+              <p>
+                <Ticking>{(now) => (now >= view.startsAt ? a.waitingStart(view.minPlayers) : a.minPlayers(view.minPlayers, joinedCount))}</Ticking>
+              </p>
             </section>
             <section class="ligungi-card ligungi-arena__joined">
               <h2>{a.playersTitle(joinedCount)}</h2>

@@ -9,12 +9,8 @@ import { faqItems, Markdown } from '../i18n/content/markdown.tsx';
 import { useT } from '../i18n/index.ts';
 import { LagPanel, LagRegions } from '../lag/Lag.tsx';
 import { NewsList } from '../news/NewsList.tsx';
+import { INFO_KINDS, type InfoKind } from './infoKinds.ts';
 import { PressAssets } from './PressKit.tsx';
-
-export const INFO_KINDS = ['about', 'news', 'faq', 'contact', 'costs', 'lag', 'sites', 'mentions', 'press', 'terms', 'privacy', 'accessibility'] as const;
-export type InfoKind = (typeof INFO_KINDS)[number];
-
-export const isInfoKind = (value: string): value is InfoKind => (INFO_KINDS as readonly string[]).includes(value);
 
 /** The pages that say when they were last updated. */
 const UPDATED: Partial<Record<InfoKind, string>> = {

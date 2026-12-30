@@ -41,6 +41,7 @@ import {
 import { enableNotifications, notifyPermission } from '../notify.ts';
 import { playSound } from '../sound.ts';
 import { speakSample } from '../blind/speech.ts';
+import { goToSection } from '../core/motion.ts';
 import { useStore } from '../core/store.ts';
 import { useHolidayLooks } from '../holiday/looks.ts';
 import { TowerTapPreview } from '../prefs/TowerTapPreview.tsx';
@@ -72,11 +73,12 @@ const Group = ({
 );
 
 /** A Samurai stepping forward from the start, said in the chosen form when the player tries the voice. */
-const SAMPLE = (() => {
+const trySpeech = (): void => {
   const start = initialPosition('beginner');
-  const move = legalMoves(start).find((m) => m.kind === 'move' && topOf(start.board[m.from]!)?.role === 'samurai' && m.action === 'move');
-  return { start, move: move ?? legalMoves(start)[0]! };
-})();
+  const moves = legalMoves(start);
+  const move = moves.find((m) => m.kind === 'move' && topOf(start.board[m.from]!)?.role === 'samurai' && m.action === 'move') ?? moves[0];
+  if (move) speakSample(start, move);
+};
 
 /** How moves are said and where, under the spoken moves choice. */
 const SpeechSettings = () => {
@@ -109,7 +111,7 @@ const SpeechSettings = () => {
             />
           ))}
           <small class="form-help">{s.spokenPlacesHelp}</small>
-          <button type="button" class="button button-empty" onClick={() => speakSample(SAMPLE.start, SAMPLE.move)}>
+          <button type="button" class="button button-empty" onClick={trySpeech}>
             {s.test}
           </button>
         </fieldset>
@@ -170,8 +172,8 @@ const CustomPieceColors = () => {
 /** The colors of the custom board theme, with what would make that board hard to read. */
 const CustomBoardColors = () => {
   const s = useT().settings;
-  const { customBoard } = useStore(prefs);
-  const { warnings } = customBoardStyle(customBoard);
+  const { customBoard, customPieces, pieceShape, komaPalette, discPalette } = useStore(prefs);
+  const { warnings } = customBoardStyle(customBoard, paletteFaces(pieceShape === 'koma' ? komaPalette : discPalette, customPieces));
   const set = (patch: Partial<Prefs['customBoard']>) => updatePrefs({ customBoard: { ...customBoard, ...patch } });
   const text: Record<BoardWarning, string> = {
     lines: s.customWarnLines,
@@ -245,12 +247,7 @@ export const SettingsPage = () => {
     <SettingsShell active="settings" title={s.title}>
       <nav class="ligungi-chips ligungi-prefs-index" aria-label={s.groupsIndex}>
         {GROUPS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            class="ligungi-chip"
-            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          >
+          <button key={id} type="button" class="ligungi-chip" onClick={() => goToSection(id)}>
             {label(s)}
           </button>
         ))}

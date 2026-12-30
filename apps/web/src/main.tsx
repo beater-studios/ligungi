@@ -10,7 +10,7 @@ import '@ligungi/board/gungiground.css';
 import './styles/ligungi.scss';
 import { render } from 'preact';
 import { App } from './app.tsx';
-import { isOverlay } from './routes.tsx';
+import { isOverlay, loadRoute, watchLinks } from './routes.tsx';
 import { showConsoleNotice } from './consoleNotice.ts';
 import { watchIncoming } from './game/challenges.ts';
 import { watchConnection } from './core/connection.ts';
@@ -66,6 +66,8 @@ Promise.all([
   loadLanguage(lang),
   longPage ? loadPages(lang) : undefined,
   news ? loadNews(lang, news) : undefined,
+  // The page takes over the HTML the server sent only once its code is here; one that fails says so by itself.
+  loadRoute(pathname).catch(() => undefined),
 ])
   .catch(() => undefined)
   .finally(() => {
@@ -81,6 +83,7 @@ Promise.all([
       root,
     );
     goToTarget();
+    watchLinks();
     if (import.meta.env.PROD) showConsoleNotice();
   });
 if (inActivity) {

@@ -101,3 +101,19 @@ describe('the memory training preference', () => {
     expect((await loadPrefs()).prefs.get().pieceVisibility).toBe('shown');
   });
 });
+
+describe('preferences saved with something else in them', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it('fall back one by one, and carry nothing the site does not know', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ theme: 'purple', sound: 'yes', coordinates: 1, pieceShape: 'koma', oldOption: true }));
+    const { prefs } = await loadPrefs();
+    const saved = prefs.get();
+    expect(saved.theme).toBe('auto');
+    expect(saved.sound).toBe(true);
+    expect(typeof saved.coordinates).toBe('boolean');
+    expect(saved.pieceShape).toBe('koma');
+    expect(saved).not.toHaveProperty('oldOption');
+  });
+});

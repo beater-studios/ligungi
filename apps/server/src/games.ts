@@ -341,6 +341,12 @@ export class Games {
       .map((room) => room.summary());
   }
 
+  /** The game a player has on the board now, a correspondence one aside; the latest when there are several. */
+  liveGameOf(userId: string): string | null {
+    const rooms = this.ongoing().filter((room) => room.daysPerMove === null && room.colorOf('', userId) !== null);
+    return rooms.sort((a, b) => b.createdAt - a.createdAt)[0]?.id ?? null;
+  }
+
   exists(id: string): boolean {
     return this.#rooms.has(id) || Boolean(this.#db.prepare('select 1 from games where id = ?').get(id));
   }

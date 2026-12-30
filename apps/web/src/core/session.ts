@@ -32,11 +32,19 @@ export const accountEmail = createStore<AccountEmail | null>(null);
 /** The signed-in player's invitation to the year in review, while there is one. */
 export const wrappedInvite = createStore<WrappedInvite | null>(null);
 
+/** How long the answer about the account can stand in for asking again, for the page that opens right after it. */
+const FRESH_MS = 10_000;
+let latest: { readonly me: Me; readonly at: number } | null = null;
+export const freshMe = (): Me | null => (latest && performance.now() - latest.at < FRESH_MS ? latest.me : null);
+
 /** Counts what tells who is signed in: each question to the server, a sign-in and a sign-out. */
 let count = 0;
 /** The latest of them the page shows, so an answer that comes late does not undo what came after it was asked for. */
 let shown = 0;
-const noteAccount = (): void => void (shown = ++count);
+const noteAccount = (): void => {
+  shown = ++count;
+  latest = null;
+};
 
 export const loadSession = async (): Promise<Me> => {
   const number = ++count;
@@ -45,6 +53,7 @@ export const loadSession = async (): Promise<Me> => {
   noteServerTime(me.now, performance.now() - asked);
   if (number < shown) return me;
   shown = number;
+  latest = { me, at: performance.now() };
   if (!me.moderator) forgetKomugiComparisons();
   session.set({ loaded: true, user: me.user, moderator: me.moderator });
   accountEmail.set(me.email);

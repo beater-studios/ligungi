@@ -160,11 +160,7 @@
 // The streaming overlays, the zen mode and Discord's window keep the page bare.
 $dressed: '.ligungi-decor body:not(.ligungi-zen, .ligungi-overlay, .ligungi-discord)';
 
-// Room for the garland under the header. lila measures its boards with this margin, so they still fit the window.
-#{$dressed} {
-  ---site-header-margin: 30px;
-}
-
+// It hangs in the room `styles/ligungi/layout/_holiday-room.scss` leaves under the header.
 #{$dressed} #main-wrap {
   position: relative;
 
@@ -215,8 +211,6 @@ $dressed: '.ligungi-decor body:not(.ligungi-zen, .ligungi-overlay, .ligungi-disc
 // On a phone a game needs every line of the screen.
 @include mq-is-col1 {
   .ligungi-decor body:has(:is(main.round, main.analyse)) {
-    ---site-header-margin: 0px;
-
     #main-wrap::before,
     #main-wrap::after {
       content: none;
@@ -227,8 +221,6 @@ $dressed: '.ligungi-decor body:not(.ligungi-zen, .ligungi-overlay, .ligungi-disc
 // So does a tablet held upright, where the board fills the width.
 @media (min-width: 800px) and (max-width: 1199.98px) and (orientation: portrait) {
   .ligungi-decor body:has(:is(main.round, main.analyse)) {
-    ---site-header-margin: 0px;
-
     #main-wrap::before,
     #main-wrap::after {
       content: none;

@@ -10,6 +10,7 @@ import {
   SHORT_LINKS,
   TV_RECENT_MOVES,
   WRAPPED,
+  holidaysOpen,
   type AchievementId,
   type ChatLine,
   type EngineRest,
@@ -1156,10 +1157,11 @@ export const createApp = (config: ServerConfig): App => {
         return;
       }
       const signedIn = () => Boolean(sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId);
+      const festive = () => deps.holidays.on && holidaysOpen(config.now());
       if (
         (req.method === 'GET' || req.method === 'HEAD') &&
         config.staticDir &&
-        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn, req.headers['if-none-match'])
+        serveStatic(config.staticDir, url, req.headers['accept-language'], res, req.method === 'HEAD', signedIn, req.headers['if-none-match'], festive)
       )
         return;
       sendText(res, 404, 'Not found');

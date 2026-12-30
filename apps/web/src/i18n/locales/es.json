@@ -1170,6 +1170,7 @@
     "lengthBetween": "De {from} a {to} jugadas",
     "lengthOver": "Más de {n} jugadas",
     "chartLabel": "{games, plural, one {Rating en {mode} a lo largo de # partida: de {from} a {to}, con un máximo de {peak}.} other {Rating en {mode} a lo largo de # partidas: de {from} a {to}, con un máximo de {peak}.}}",
+    "chartLabelLatest": "{games, plural, one {Rating en {mode} en la última partida: de {from} a {to}. Máximo histórico: {peak}.} other {Rating en {mode} en las últimas # partidas: de {from} a {to}. Máximo histórico: {peak}.}}",
     "showTable": "Ver los puntos en una tabla (últimas 50 partidas)",
     "date": "Fecha",
     "ratingColumn": "Rating",
@@ -2114,6 +2115,7 @@
     "hide": "Ocultar estudio",
     "unhide": "Mostrar el estudio de nuevo",
     "empty": "Este capítulo todavía no tiene jugadas.",
+    "variationKeys": "Mayús con la flecha arriba o abajo pasa a otra variante.",
     "emptyAuthor": "Juega en el tablero para escribir el capítulo. Una jugada distinta donde ya hay continuación abre una variante.",
     "moveComment": "Comentario de la jugada",
     "chapterIntro": "Texto de apertura del capítulo",
@@ -3963,6 +3965,10 @@
     "back": "Atrás",
     "next": "Siguiente",
     "skip": "Saltar el recorrido",
+    "missed": {
+      "title": "No se pudo empezar el recorrido",
+      "text": "Esta página está tardando en mostrar lo que señala el recorrido. Revisa tu conexión e inténtalo de nuevo."
+    },
     "finish": "Terminar",
     "lessons": "Ir a las lecciones",
     "page": {
@@ -4174,10 +4180,15 @@
       "line": "<b>{mine}</b> de las <b>{total}</b> partidas entre jugadores en {year} fueron tuyas",
       "oneIn": "Es 1 de cada {n} partidas."
     },
+    "shareThis": "Compartir",
     "shareAll": "Compartir todas",
     "sharing": "Preparando…",
     "shareText": "Mi {year} en ligungi",
     "shareFailed": "No se pudo generar la imagen en este dispositivo.",
+    "shareAgain": "Las imágenes están listas. Toca otra vez para compartirlas.",
+    "shareMissing": "{n, plural, one {No se pudo generar la imagen de # pantalla.} other {No se pudo generar la imagen de # pantallas.}}",
+    "carousel": "carrusel",
+    "screen": "pantalla",
     "strip": "Tu {year} en ligungi está listo",
     "stripText": "Tus partidas, tus piezas y tu perfil de jugador, en unas pocas pantallas.",
     "stripGuest": "El {year} de ligungi está listo",

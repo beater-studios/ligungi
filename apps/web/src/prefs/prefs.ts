@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { HOLIDAY_ROOM_CLASS } from '@ligungi/protocol';
 import { PIECE_STYLES, PIECE_VISIBILITIES, TOWER_CONTENTS, type PieceStyle, type PieceVisibility, type TowerContents } from '@ligungi/board';
 import { customBoardStyle, DEFAULT_CUSTOM_BOARD, isHexColor, type CustomBoard } from './boardColors.ts';
 import { customPieceStyle, DEFAULT_CUSTOM_PIECES, type CustomPieces } from './pieceColors.ts';
 import { isLang, LANGS, localeOf, matchLang, type Lang } from '../i18n/languages.ts';
 import { createStore } from '../core/store.ts';
-import { HOLIDAY_BOARDS, HOLIDAY_PIECES, holiday, type HolidayBoard, type HolidayPieces } from '../holiday/holiday.ts';
+import { HOLIDAY_BOARDS, HOLIDAY_PIECES, holiday, holidaysOff, type HolidayBoard, type HolidayPieces } from '../holiday/holiday.ts';
 
 export { LANGS, type Lang };
 export type Theme = Prefs['theme'];
@@ -211,15 +212,21 @@ const validCustomPieces = (value: unknown): CustomPieces => {
 
 const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T): T => options.find((option) => option === value) ?? fallback;
 
+const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
+
+/** Only the preferences known today, each checked: what the browser kept may be from another version, or edited by hand. */
 const load = (): Prefs => {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof Prefs, unknown>>;
-    const merged = { ...DEFAULTS, ...stored } as Prefs;
     // The beginner aids are the defaults for new visitors only: players who saved preferences before they existed
     // keep the board they knew (kanji, no movement guides) until they choose otherwise.
     const returning = Object.keys(stored).length > 0;
     return {
-      ...merged,
+      theme: oneOf(THEMES, stored.theme, DEFAULTS.theme),
+      sound: bool(stored.sound, DEFAULTS.sound),
+      coordinates: bool(stored.coordinates, DEFAULTS.coordinates),
+      animation: bool(stored.animation, DEFAULTS.animation),
+      hoverReach: bool(stored.hoverReach, DEFAULTS.hoverReach),
       pieceNames: stored.pieceNames === 'ja' ? 'ja' : 'local',
       moveGuides: typeof stored.moveGuides === 'boolean' ? stored.moveGuides : !returning && DEFAULTS.moveGuides,
       pieceStyle: oneOf(PIECE_STYLES, stored.pieceStyle, returning ? 'kanji' : DEFAULTS.pieceStyle),
@@ -270,8 +277,8 @@ const load = (): Prefs => {
       customBoard: validCustomBoard(stored.customBoard),
       boardView: oneOf(BOARD_VIEWS, stored.boardView, DEFAULTS.boardView),
       // Older versions had a free 0-100 slider; snap those values to the sizes offered today.
-      zoom: Number.isFinite(Number(stored.zoom)) ? nearestBoardSize(stored.zoom) : DEFAULTS.zoom,
-      lang: isLang(merged.lang) ? merged.lang : 'auto',
+      zoom: typeof stored.zoom === 'number' && Number.isFinite(stored.zoom) ? nearestBoardSize(stored.zoom) : DEFAULTS.zoom,
+      lang: isLang(stored.lang) ? stored.lang : 'auto',
     };
   } catch {
     return DEFAULTS;
@@ -337,6 +344,9 @@ const apply = () => {
   for (const name of HOLIDAY_PIECES) root.classList.toggle(`gg-pieces-${name}`, name === holidayPieces);
   for (const name of ['christmas', 'newYear']) root.classList.toggle(`ligungi-decor--${name}`, name === now && current.holidayDecor);
   root.classList.toggle('ligungi-decor', now !== null && current.holidayDecor);
+  // The server already leaves this room in the page it sends, so it stays until the site knows whether it dresses up.
+  const waiting = holidaysOff.get() === undefined && root.classList.contains(HOLIDAY_ROOM_CLASS);
+  root.classList.toggle(HOLIDAY_ROOM_CLASS, (now !== null || waiting) && current.holidayDecor);
   for (const property of Object.entries(customPieceStyle(customPieces).vars)) root.style.setProperty(...property);
   for (const font of KANJI_FONTS) root.classList.toggle(`ligungi-kanji-${font}`, font === kanjiFont);
   root.lang = localeOf(resolveLang(lang));
@@ -344,6 +354,7 @@ const apply = () => {
 };
 systemLight?.addEventListener('change', apply);
 holiday.subscribe(apply);
+holidaysOff.subscribe(apply);
 window.addEventListener('languagechange', apply);
 
 /** Whether the browser kept the last choice: storage may be blocked or full. */

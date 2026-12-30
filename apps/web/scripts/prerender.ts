@@ -30,7 +30,7 @@ const installBrowserShims = (): void => {
     Object.assign(location, { pathname: parsed.pathname, search: parsed.search, hash: parsed.hash, href: parsed.href });
   };
   const noop = () => undefined;
-  const element = () => ({ classList: { toggle: noop, add: noop, remove: noop }, style: { setProperty: noop }, lang: '' });
+  const element = () => ({ classList: { toggle: noop, add: noop, remove: noop, contains: () => false }, style: { setProperty: noop }, lang: '' });
   const storage = new Map<string, string>();
   const globals: Record<string, unknown> = {
     window: globalThis,

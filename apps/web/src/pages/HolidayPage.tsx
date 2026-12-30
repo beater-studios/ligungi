@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { OptionCards, SettingRow, Toggle } from '../components/ui.tsx';
+import { goToSection } from '../core/motion.ts';
 import { serverNow } from '../core/serverClock.ts';
 import { useStore } from '../core/store.ts';
 import { EventCard } from '../events/EventCard.tsx';
@@ -55,12 +56,7 @@ export const HolidayPage = () => {
               : []),
           ] as const
         ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            class="ligungi-chip"
-            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          >
+          <button key={id} type="button" class="ligungi-chip" onClick={() => goToSection(id)}>
             {label}
           </button>
         ))}

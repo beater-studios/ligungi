@@ -117,8 +117,7 @@
   gap: 0.3rem;
 }
 
-// On the study page the topics sit under the author line (or the notice about the public list), with some room.
-.ligungi-study__by + .ligungi-studies__tags,
+// On the study page the topics sit under the notice about the public list, with some room.
 .ligungi-study__listed-from + .ligungi-studies__tags {
   margin-top: 0.6rem;
 }
@@ -156,19 +155,6 @@
 .ligungi-studies__likes::before {
   margin-inline-end: 0.3em;
   color: $c-bad;
-}
-
-.ligungi-study__title {
-  margin: 0;
-  color: $c-font-clear;
-  font-size: 1.15em;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.ligungi-study__by {
-  color: $c-font-dim;
-  font-size: 0.9em;
 }
 
 // The author's own public study before their account is a week old: where it already shows, and when it joins the list.
@@ -401,10 +387,20 @@
   color: #fff;
 }
 
-.ligungi-study__hint {
+.ligungi-study__hint,
+.ligungi-study__keys {
   margin: 0;
   color: $c-font-dim;
   font-size: 0.8em;
+}
+
+// About the keyboard, so not on a device without one at hand.
+.ligungi-study__keys {
+  padding: 0.5rem 0.75rem;
+
+  @media (hover: none) {
+    display: none;
+  }
 }
 
 .ligungi-study__save {

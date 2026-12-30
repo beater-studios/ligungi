@@ -133,7 +133,11 @@ export const PlayersPage = () => {
     (alive) =>
       api
         .get<PlayersView>('/api/players')
-        .then((next) => alive() && setView(next))
+        .then((next) => {
+          if (!alive()) return;
+          setView(next);
+          setError(null);
+        })
         .catch((err: Error) => alive() && setError(err.message)),
     REFRESH_MS,
     [user?.id],

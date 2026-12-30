@@ -10,9 +10,10 @@ import { turns, waitingColor } from '../game/challenges.ts';
 import { CreateGame, type CreateTarget } from '../game/CreateGame.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { formatClock, playerName, settingsText, speedText, useT } from '../i18n/index.ts';
-import { arenaTime } from '../arena/arena.ts';
+import { timeLeftOf, withDeadline, type TimedGame } from '../game/deadlines.ts';
+import { arenaTime, useNow } from '../arena/arena.ts';
 import { navigate, useLocation } from '../core/router.ts';
-import { session } from '../core/session.ts';
+import { freshMe, session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
 import { NextEventCard } from '../events/EventCard.tsx';
@@ -31,6 +32,12 @@ import { QUICK_MODE_KEY, QuickGame, SeekRow, storedQuickMode } from './home/Quic
 import { DailyPuzzleCard, Training } from './home/Training.tsx';
 import { ScheduledRow } from '../scheduled/ScheduledRow.tsx';
 
+interface HomeAccount {
+  readonly playing: readonly TimedGame[];
+  readonly puzzleRating: Me['puzzleRating'];
+}
+const accountOf = (me: Me | null): HomeAccount | null => me && { playing: me.playing.map(withDeadline), puzzleRating: me.puzzleRating };
+
 /** How long the lobby has to show a quick game the server took. */
 const LOBBY_WAIT_MS = 3_000;
 
@@ -40,7 +47,8 @@ export const HomePage = () => {
   const { search } = useLocation();
   const lobbyLoad = useLoad(`lobby ${user?.id}`, () => api.get<LobbyView>('/api/lobby'));
   const lobby = lobbyLoad.data;
-  const [me, setMe] = useState<Me | null>(null);
+  // What the page opened with, so the games in progress are there from the first paint instead of pushing it down.
+  const [me, setMe] = useState<HomeAccount | null>(() => accountOf(freshMe()));
   const [mode, setMode] = useState<Mode>(storedQuickMode);
   const [create, setCreate] = useState<CreateTarget | null>(null);
   const [fromDiscord, setFromDiscord] = useState(false);
@@ -108,7 +116,7 @@ export const HomePage = () => {
     let live = true;
     api
       .get<Me>('/api/me')
-      .then((next) => live && setMe(next))
+      .then((next) => live && setMe(accountOf(next)))
       .catch(() => {});
     return () => {
       live = false;
@@ -182,24 +190,28 @@ export const HomePage = () => {
   const standing = scheduled?.standing ?? null;
   // The viewer's side, known only with an account (an anonymous game has no user to match).
   const isMyTurn = (game: GameSummary) => waitingColor(game, user?.id ?? null) !== null;
+  const now = useNow(Boolean(me?.playing.some((game) => game.deadlineAt !== null)), 60_000);
   const ongoing = [...(me?.playing ?? [])].sort((a, b) => Number(isMyTurn(b)) - Number(isMyTurn(a)));
 
   return (
     <main class="ligungi-page ligungi-home">
-      {ongoing.map((game) => (
-        <section key={game.id} class={`ligungi-card ligungi-live-strip${isMyTurn(game) ? ' is-my-turn' : ''}`}>
-          <span class="ligungi-live-badge">{isMyTurn(game) ? t.nav.yourTurn : t.home.yourGame}</span>
-          <span class="ligungi-live-strip__text">
-            {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
-            {game.daysPerMove !== null && game.deadlineIn !== null && (
-              <small class="ligungi-live-strip__deadline">{isMyTurn(game) ? t.nav.timeLeft(formatClock(game.deadlineIn)) : t.home.theirTurn}</small>
-            )}
-          </span>
-          <a class="button" href={`/${game.id}`}>
-            {t.home.resume}
-          </a>
-        </section>
-      ))}
+      {ongoing.map((game) => {
+        const left = timeLeftOf(game, now);
+        return (
+          <section key={game.id} class={`ligungi-card ligungi-live-strip${isMyTurn(game) ? ' is-my-turn' : ''}`}>
+            <span class="ligungi-live-badge">{isMyTurn(game) ? t.nav.yourTurn : t.home.yourGame}</span>
+            <span class="ligungi-live-strip__text">
+              {playerName(t, game.players.white)} × {playerName(t, game.players.black)} · {t.modes[game.mode]} · {speedText(t, game)}
+              {game.daysPerMove !== null && left !== null && (
+                <small class="ligungi-live-strip__deadline">{isMyTurn(game) ? t.nav.timeLeft(formatClock(left)) : t.home.theirTurn}</small>
+              )}
+            </span>
+            <a class="button" href={`/${game.id}`}>
+              {t.home.resume}
+            </a>
+          </section>
+        );
+      })}
       <EmailInvite />
       <NewYearStrip />
       <WrappedStrip />
@@ -283,8 +295,6 @@ export const HomePage = () => {
 
         <div class="ligungi-home__side">
           <NextArena />
-          <NextEventCard />
-          <HolidayCard />
           <div class="ligungi-home__actions" data-tour="create">
             <button type="button" class="button ligungi-button-good" onClick={() => setCreate('lobby')}>
               {t.nav.createGame}
@@ -296,12 +306,15 @@ export const HomePage = () => {
               {t.nav.playComputer}
             </a>
           </div>
+          <NextEventCard />
+          <HolidayCard />
 
           {user ? (
             <>
+              <Training puzzleRating={me?.puzzleRating ?? null} />
+              {/* Last, since they show up only once the server has answered. */}
               <OnlineFriends />
               <FollowFeed />
-              <Training puzzleRating={me?.puzzleRating ?? null} />
             </>
           ) : (
             <>

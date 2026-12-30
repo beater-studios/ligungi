@@ -56,4 +56,12 @@ describe('consent to the analytics', () => {
     expect(localStorage.getItem('ligungi.consent')).toBe('rejected');
     expect(beacon()).toBeNull();
   });
+
+  it('follows the answer given in another tab', async () => {
+    const { consent } = await load('token-1');
+    localStorage.setItem('ligungi.consent', 'accepted');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'ligungi.consent', newValue: 'accepted' }));
+    expect(consent.get()).toBe('accepted');
+    expect(beacon()).not.toBeNull();
+  });
 });

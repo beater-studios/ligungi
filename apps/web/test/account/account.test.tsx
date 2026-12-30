@@ -303,7 +303,7 @@ describe('privacy', () => {
 
     await click(option('acc-challenges', 'Nobody'));
     expect(server.callsTo('/api/account/settings', 'POST')[0]?.body).toEqual({ challengePolicy: 'nobody' });
-    expect(find('[role="status"]').textContent).toBe('Preference saved.');
+    expect(find('main [role="status"]').textContent).toBe('Preference saved.');
     expect(option('acc-challenges', 'Nobody')?.checked).toBe(true);
 
     await click(find('#acc-chat'));

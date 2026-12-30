@@ -16,8 +16,8 @@ interface SeasonalEvent {
 }
 
 /**
- * The events of the site that come once a year. The page of events and the countdowns follow this list by themselves: a
- * new event, or the dates of next year's, only has to be added here.
+ * The events of the site that come once a year. The page of events and the countdowns follow this list by themselves. The
+ * dates of the holidays are the protocol's (`HOLIDAYS`), since the server follows them too: next year's are set there.
  */
 const EVENTS: readonly SeasonalEvent[] = [{ id: 'holidays', href: '/holidays', editions: [HOLIDAY_DATES] }];
 

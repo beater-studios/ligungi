@@ -7,8 +7,8 @@ import { useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 import { socket } from '../../core/socket.ts';
 import { withJapanese } from '../../components/Japanese.tsx';
-import { komugiPlays } from '../../komugi/bridge.ts';
-import { useReviewOpen } from '../analysis/useReview.ts';
+import { komugiPlays } from '../../komugi/plays.ts';
+import { useReviewOpen } from '../analysis/reviewOpen.ts';
 
 /** Sends a game command of the viewer: resign, abort or claim, and the answers to draw, takeback and rematch offers. */
 export const gameCommands = (gameId: string) => ({

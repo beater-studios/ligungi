@@ -7,7 +7,7 @@ import { accountEmail, loadSession, session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
 import { useSignOut } from '../../layout/useSignOut.ts';
 import { useT } from '../../i18n/index.ts';
-import { INFO_KINDS } from '../InfoPage.tsx';
+import { INFO_KINDS } from '../infoKinds.ts';
 import { deadlineDate, EmailSettings } from './EmailSettings.tsx';
 
 /**

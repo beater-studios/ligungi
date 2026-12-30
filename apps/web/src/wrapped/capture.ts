@@ -72,29 +72,26 @@ const rooted = (selectors: readonly string[]): string =>
     )
     .join(', ');
 
-/** The rules of the site's style sheets that reach the slide, and the fonts it uses. */
-const stylesFor = (root: Element): string => {
-  const families = new Set<string>();
-  for (const element of [root, ...root.querySelectorAll('*')]) {
-    for (const name of getComputedStyle(element).fontFamily.split(',')) families.add(unquote(name));
-  }
-  const reaches = (selector: string): boolean => {
-    const plain = selector.replace(PSEUDO, '').trim();
-    if (!plain) return false;
-    try {
-      return root.matches(plain) || root.querySelector(plain) !== null;
-    } catch {
-      return false;
-    }
-  };
-  const out: string[] = [];
+interface SiteStyles {
+  readonly fonts: ReadonlyArray<{ readonly family: string; readonly css: string }>;
+  readonly rules: ReadonlyArray<{ readonly selectors: ReadonlyArray<{ readonly text: string; readonly plain: string }>; readonly css: string }>;
+}
+
+let read: { readonly window: string; readonly styles: SiteStyles } | null = null;
+
+/** The site's fonts and the rules that apply to this window, read once: a year has some twenty screens to draw. */
+const siteStyles = (): SiteStyles => {
+  const size = `${window.innerWidth}x${window.innerHeight}/${document.styleSheets.length}`;
+  if (read?.window === size) return read.styles;
+  const fonts: Array<SiteStyles['fonts'][number]> = [];
+  const found: Array<SiteStyles['rules'][number]> = [];
   const visit = (rules: CSSRuleList) => {
     for (const rule of rules) {
       if (rule instanceof CSSFontFaceRule) {
-        if (families.has(unquote(rule.style.getPropertyValue('font-family')))) out.push(rule.cssText);
+        fonts.push({ family: unquote(rule.style.getPropertyValue('font-family')), css: rule.cssText });
       } else if (rule instanceof CSSStyleRule) {
-        const kept = splitSelectors(rule.selectorText).filter(reaches);
-        if (kept.length) out.push(`${rooted(kept)} { ${rule.style.cssText} }`);
+        const selectors = splitSelectors(rule.selectorText).map((text) => ({ text, plain: text.replace(PSEUDO, '').trim() }));
+        found.push({ selectors, css: rule.style.cssText });
       } else if (rule instanceof CSSMediaRule) {
         if (matchMedia(rule.conditionText).matches) visit(rule.cssRules);
       } else if (rule instanceof CSSSupportsRule || (typeof CSSLayerBlockRule !== 'undefined' && rule instanceof CSSLayerBlockRule)) {
@@ -108,6 +105,30 @@ const stylesFor = (root: Element): string => {
     } catch {
       // A sheet from another origin cannot be read; the site has none.
     }
+  }
+  read = { window: size, styles: { fonts, rules: found } };
+  return read.styles;
+};
+
+/** The rules of the site's style sheets that reach the slide, and the fonts it uses. */
+const stylesFor = (root: Element): string => {
+  const families = new Set<string>();
+  for (const element of [root, ...root.querySelectorAll('*')]) {
+    for (const name of getComputedStyle(element).fontFamily.split(',')) families.add(unquote(name));
+  }
+  const reaches = (plain: string): boolean => {
+    if (!plain) return false;
+    try {
+      return root.matches(plain) || root.querySelector(plain) !== null;
+    } catch {
+      return false;
+    }
+  };
+  const { fonts, rules } = siteStyles();
+  const out = fonts.filter(({ family }) => families.has(family)).map(({ css }) => css);
+  for (const { selectors, css } of rules) {
+    const kept = selectors.filter(({ plain }) => reaches(plain));
+    if (kept.length) out.push(`${rooted(kept.map(({ text }) => text))} { ${css} }`);
   }
   return out.join('\n');
 };
@@ -130,6 +151,7 @@ const inlineUrls = async (css: string): Promise<string> => {
 /** Draws an SVG with HTML inside, waiting a moment more: some browsers decode it before its fonts are ready. */
 const draw = async (svg: string): Promise<Blob | null> => {
   const image = new Image();
+  // Not a blob: address, though lighter: some browsers refuse to read back a canvas an SVG with HTML from one was drawn on.
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
   const canvas = document.createElement('canvas');
@@ -194,18 +216,19 @@ export const captureSlide = async (slide: HTMLElement): Promise<Blob | null> => 
   return draw(svg);
 };
 
-/**
- * Shares the pictures where the device has a share sheet for files (phones and tablets), else downloads them. `false`
- * when the player closed the sheet.
- */
-export const shareFiles = async (files: readonly File[], text: string): Promise<boolean> => {
+/** `late`: the browser opens the share sheet only right after a tap, and the pictures took longer than that. */
+export type Shared = 'done' | 'closed' | 'late' | 'failed';
+
+/** Shares the pictures where the device has a share sheet for files (phones and tablets), else downloads them. */
+export const shareFiles = async (files: readonly File[], text: string): Promise<Shared> => {
   const touch = matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [...files] })) {
     try {
       await navigator.share({ files: [...files], text });
-      return true;
+      return 'done';
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return false;
+      const name = error instanceof DOMException ? error.name : '';
+      return name === 'AbortError' ? 'closed' : name === 'NotAllowedError' ? 'late' : 'failed';
     }
   }
   for (const file of files) {
@@ -217,5 +240,5 @@ export const shareFiles = async (files: readonly File[], text: string): Promise<
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  return true;
+  return 'done';
 };

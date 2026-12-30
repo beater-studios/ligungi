@@ -294,6 +294,14 @@ describe('the year in review', () => {
     expect(pageText()).toContain('3 Arenas, the best: Arena of December 24');
   });
 
+  it('says a small share is there, and calls only accounts of the first year the first', async () => {
+    const few = player({ joinedAt: Date.UTC(2027, 5, 1), games: { ...player().games, total: 5 } });
+    server.get('/api/wrapped', view({ community: { ...COMMUNITY, games: 20_000 }, player: few }));
+    await openSite('/wrapped', { account: ALICE });
+    expect(find('.ligungi-wrapped__slide.is-share').textContent).toContain('<0.1%');
+    expect(document.querySelector('.ligungi-wrapped__tag')).toBeNull();
+  });
+
   it('asks a player with few games for more, and shows the community', async () => {
     server.get('/api/wrapped', view({ short: { games: 3 } }));
     await openSite('/wrapped', { account: ALICE });
@@ -306,6 +314,9 @@ describe('the year in review', () => {
     await openSite('/wrapped');
     expect(slideIds()).toEqual(['is-community', 'is-values', 'is-support', 'is-guest']);
     expect(pageText()).toContain('Your 2027 starts here');
+    // It is about ligungi, with buttons a picture would only draw.
+    const { buildSlides } = await import('../src/wrapped/slides.tsx');
+    expect(buildSlides(view()).find(({ id }) => id === 'guest')?.share).toBe(false);
   });
 
   it('says when it opens before its day', async () => {

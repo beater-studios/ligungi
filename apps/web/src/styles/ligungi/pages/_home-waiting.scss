@@ -101,18 +101,6 @@
   }
 }
 
-@keyframes ligungi-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ligungi-pulse {
-  to {
-    opacity: 0.25;
-  }
-}
-
 .ligungi-modal__summary {
   font-weight: bold;
 }

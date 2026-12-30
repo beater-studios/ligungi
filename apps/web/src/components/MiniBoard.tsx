@@ -4,6 +4,7 @@
 import { parseFen, topOf, type Color, type Position, type Square } from '@ligungi/engine';
 import { PieceGlyph } from './PieceGlyph.tsx';
 import { visualSquares as visualOrder } from '@ligungi/board';
+import { useMemo } from 'preact/hooks';
 
 interface MiniBoardProps {
   readonly position?: Position;
@@ -15,8 +16,7 @@ interface MiniBoardProps {
   readonly label?: string;
 }
 
-/** Static, non-interactive board for lists, TV and diagrams. */
-export const MiniBoard = ({ position, fen, orientation = 'white', marks, label }: MiniBoardProps) => {
+const draw = ({ position, fen, orientation = 'white', marks, label }: MiniBoardProps) => {
   const pos = position ?? (fen ? parseFen(fen) : undefined);
   if (!pos) return null;
   return (
@@ -37,4 +37,10 @@ export const MiniBoard = ({ position, fen, orientation = 'white', marks, label }
       })}
     </div>
   );
+};
+
+/** Static, non-interactive board for lists, TV and diagrams. Drawn again only when it changes, not with the list around it. */
+export const MiniBoard = (props: MiniBoardProps) => {
+  const { position, fen, orientation, marks, label } = props;
+  return useMemo(() => draw(props), [position, fen, orientation, marks, label]);
 };

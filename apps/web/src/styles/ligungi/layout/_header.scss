@@ -114,10 +114,6 @@ body:has(main.ligungi-auth) #clinput {
     background: none;
     cursor: pointer;
   }
-
-  input::-webkit-search-cancel-button {
-    display: none;
-  }
 }
 
 .ligungi-search__results {

@@ -18,12 +18,20 @@ const formFrom = (search: string): Form => {
   return Object.fromEntries(GAME_SEARCH_FIELDS.map((field) => [field, params.get(field) ?? ''])) as Form;
 };
 
+/** What a number field accepts (`1500.0`, `1e3`) goes to the server as the whole number it stands for, and the rest not at all. */
+const NUMBERS: ReadonlySet<GameSearchField> = new Set(['ratingMin', 'ratingMax', 'movesMin', 'movesMax']);
+const wholeNumber = (value: string): string => {
+  const number = Math.trunc(Number(value));
+  return Number.isSafeInteger(number) && number >= 0 ? String(number) : '';
+};
+
 /** The fields that only make sense with a player (its color, opponent, own result) are dropped without one. */
-const queryOf = (form: Form, page = 1): string => {
+export const queryOf = (form: Form, page = 1): string => {
   const params = new URLSearchParams();
   const withPlayer = form.player.trim() !== '';
   for (const field of GAME_SEARCH_FIELDS) {
-    const value = form[field].trim();
+    const text = form[field].trim();
+    const value = text && NUMBERS.has(field) ? wholeNumber(text) : text;
     if (!value) continue;
     if (!withPlayer && (field === 'color' || field === 'vs' || (field === 'result' && (value === 'win' || value === 'loss')))) continue;
     params.set(field, value);

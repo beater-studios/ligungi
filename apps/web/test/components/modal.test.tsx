@@ -45,4 +45,36 @@ describe('a modal dialog', () => {
     });
     expect(document.activeElement).toBe(opener);
   });
+
+  it('closes with a click on what is around it, but not with a selection that ends there', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const onClose = vi.fn();
+    act(() => render(h(Modal, { title: 'Import', onClose, children: h('textarea', { id: 'record' }) }), root));
+    const around = root.querySelector<HTMLElement>('.ligungi-modal')!;
+    const press = (element: Element) => act(() => void element.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    press(root.querySelector('#record')!);
+    act(() => around.click());
+    expect(onClose).not.toHaveBeenCalled();
+    press(around);
+    act(() => around.click());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => render(null, root));
+  });
+
+  it('keeps the page behind still until the last of two closes', () => {
+    const root = document.createElement('div');
+    const over = document.createElement('div');
+    const style = document.documentElement.style;
+    style.overflow = 'clip';
+    const open = (into: Element) => act(() => render(h(Modal, { title: 'One', onClose: () => undefined, children: null }), into));
+    open(root);
+    open(over);
+    expect(style.overflow).toBe('hidden');
+    act(() => render(null, root));
+    expect(style.overflow).toBe('hidden');
+    act(() => render(null, over));
+    expect(style.overflow).toBe('clip');
+    style.overflow = '';
+  });
 });

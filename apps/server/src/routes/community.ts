@@ -13,6 +13,7 @@ import {
   wrappedOpen,
   type FriendView,
   type Leaderboard,
+  type LiveGame,
   type AchievementsView,
   type UserProfile,
   type UserRef,
@@ -103,6 +104,10 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
         recent: games.history.recentFor(user.id, 20),
       };
       sendJson(ctx.res, 200, profile);
+    })
+    .add('GET', '/api/users/:name/live', (ctx) => {
+      const live: LiveGame = { gameId: games.liveGameOf(findUser(ctx.params.name!).id) };
+      sendJson(ctx.res, 200, live);
     })
     .add('GET', '/api/users/:name/stats/:mode', (ctx) => {
       const user = findUser(ctx.params.name!);

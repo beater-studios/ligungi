@@ -46,14 +46,14 @@ describe('the coordinate trainer', () => {
     const first = asked();
     await click(squareButton(first));
     expect(find('.ligungi-coords__score').textContent).toBe('Score: 1');
-    expect(find('.ligungi-sr-only[role="status"]').textContent?.trim()).toBe('Right.');
+    expect(find('main .ligungi-sr-only[role="status"]').textContent?.trim()).toBe('Right.');
     expect(asked()).not.toBe(first);
 
     const wrong = visualSquares('white').find((square) => square !== asked())!;
     await click(squareButton(wrong));
     expect(find('.ligungi-coords__score').textContent).toBe('Score: 1');
     expect(squareButton(wrong).classList.contains('is-bad')).toBe(true);
-    expect(find('.ligungi-sr-only[role="status"]').textContent?.trim()).toBe('Wrong.');
+    expect(find('main .ligungi-sr-only[role="status"]').textContent?.trim()).toBe('Wrong.');
 
     await timeUp();
     expect(find('.ligungi-coords__result').textContent).toContain('1 right. New best!');

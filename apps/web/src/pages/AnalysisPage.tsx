@@ -41,6 +41,7 @@ import { useWordedCheck } from '../prefs/pieceVisibility.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { isTaken } from '../core/shortcuts.ts';
+import { moveButton, useMoveFocus } from '../components/moveButton.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { useDrawing } from '../game/drawing.ts';
@@ -213,6 +214,7 @@ export const AnalysisPage = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [current, replay.moves.length]);
+  useMoveFocus(tree, current);
 
   useEffect(() => {
     // The column scrolls, not the list in it. Its place is measured on screen: the list's own offsets start elsewhere.
@@ -245,7 +247,13 @@ export const AnalysisPage = () => {
       const mark = review.marks.get(j);
       const label = mark ? `${full ?? text}, ${t.analysis.review.marks[mark]}` : full;
       rows.push(
-        <move key={`m${j}`} class={[j + 1 === current ? 'active' : '', mark ?? ''].join(' ').trim()} title={label} aria-label={label} onClick={() => go(j + 1)}>
+        <move
+          key={`m${j}`}
+          class={[j + 1 === current ? 'active' : '', mark ?? ''].join(' ').trim()}
+          title={label}
+          aria-label={label}
+          {...moveButton(j + 1 === current, j === Math.max(0, current - 1), () => go(j + 1))}
+        >
           {text}
           {mark && <glyph aria-hidden="true">{MARK_SYMBOL[mark]}</glyph>}
         </move>,

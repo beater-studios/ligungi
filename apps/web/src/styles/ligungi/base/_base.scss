@@ -12,20 +12,21 @@ $kanji-font: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif C
   }
 }
 
-#top .ligungi-mark {
-  font-family: $kanji-font;
-  font-weight: 700;
-  line-height: 1;
-}
-
 .ligungi-reconnecting {
   color: $c-bad;
   animation: ligungi-spin 1.5s linear infinite;
 }
 
+// Shared by the partials that spin or fade something while it waits.
 @keyframes ligungi-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes ligungi-pulse {
+  to {
+    opacity: 0.25;
   }
 }
 

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toFen } from '@ligungi/engine';
 import {
   ONLINE_LIST_MAX,
@@ -184,6 +184,24 @@ describe('community', () => {
     expect((await a.request<GameSummary[]>('GET', '/api/tv')).data).toEqual([]);
     const [ended] = (await a.request<GameSummary[]>('GET', '/api/users/knov/games')).data;
     expect(ended).toMatchObject({ id, status: 'ended', clock: null });
+  });
+
+  it('says which game a player has on the board, for their stream overlay, and only a live one', async () => {
+    server = await startServer();
+    const a = client();
+    const b = client();
+    await signup(a, 'Gon');
+    await signup(b, 'Killua');
+    const live = (name: string) => client().request('GET', `/api/users/${name}/live`);
+    expect((await live('gon')).data).toEqual({ gameId: null });
+    // One by correspondence stays off the overlay.
+    await startGame(a, b, { ...casual, timeControl: null, daysPerMove: 3 });
+    expect((await live('gon')).data).toEqual({ gameId: null });
+    const { id } = await startGame(a, b);
+    expect((await live('gon')).data).toEqual({ gameId: id });
+    expect(await live('nobody')).toMatchObject({ status: 404, data: { code: 'userNotFound' } });
+    a.send({ t: 'resign', game: id });
+    await vi.waitFor(async () => expect((await live('gon')).data).toEqual({ gameId: null }));
   });
 
   it("lists each live game's last moves and spectators on the TV", async () => {

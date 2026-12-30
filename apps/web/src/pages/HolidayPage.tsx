@@ -3,6 +3,7 @@
 
 import { useEffect } from 'preact/hooks';
 import { OptionCards, SettingRow, Toggle } from '../components/ui.tsx';
+import { serverNow } from '../core/serverClock.ts';
 import { useStore } from '../core/store.ts';
 import { EventCard } from '../events/EventCard.tsx';
 import { eventsAt } from '../events/events.ts';
@@ -34,7 +35,7 @@ export const HolidayPage = () => {
     if (view && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [view !== null]);
   if (!now) {
-    const event = eventsAt(new Date()).find(({ id }) => id === 'holidays')!;
+    const event = eventsAt(new Date(serverNow())).find(({ id }) => id === 'holidays')!;
     return (
       <main class="ligungi-page ligungi-events">
         <EventCard event={event} heading="h1" />

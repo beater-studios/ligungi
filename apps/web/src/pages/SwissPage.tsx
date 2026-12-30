@@ -4,6 +4,7 @@
 import { SWISS_RESULTS, nextSwissStart, type SwissPairing, type SwissSheetEntry, type SwissSummary, type SwissView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { arenaTime, countdown, timeZone, useNow } from '../arena/arena.ts';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -211,7 +212,7 @@ export const SwissPage = ({ id }: { id?: string }) => {
   const s = t.swiss;
   const a = t.arena;
   const { user } = useStore(session);
-  const { view, setView, recent, missing } = useSwiss(id ?? null);
+  const { view, setView, recent, missing, error: failed, reload } = useSwiss(id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -226,7 +227,11 @@ export const SwissPage = ({ id }: { id?: string }) => {
             <h1>{s.title}</h1>
           </div>
         </section>
-        <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(now))}</p>
+        {failed ? (
+          <LoadError error={failed} onRetry={reload} />
+        ) : (
+          <p class="ligungi-notice">{!missing ? t.common.loading : id ? t.errors.swissNotFound : swissNext(t, nextSwissStart(now))}</p>
+        )}
         <How />
         {!id && <RecentList recent={recent} />}
       </main>

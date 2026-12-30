@@ -5,6 +5,7 @@ import type { Mode } from '@ligungi/engine';
 import { type GameSummary, type LobbyView, type Me, type ScheduledGameView, type ScheduledList, type SeekView, type TimeControl } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { turns, waitingColor } from '../game/challenges.ts';
 import { CreateGame, type CreateTarget } from '../game/CreateGame.tsx';
 import { Modal } from '../components/Modal.tsx';
@@ -34,7 +35,8 @@ export const HomePage = () => {
   const t = useT();
   const { user } = useStore(session);
   const { search } = useLocation();
-  const [lobby, setLobby] = useState<LobbyView | null>(null);
+  const lobbyLoad = useLoad(`lobby ${user?.id}`, () => api.get<LobbyView>('/api/lobby'));
+  const lobby = lobbyLoad.data;
   const [me, setMe] = useState<Me | null>(null);
   const [mode, setMode] = useState<Mode>(storedQuickMode);
   const [create, setCreate] = useState<CreateTarget | null>(null);
@@ -44,7 +46,8 @@ export const HomePage = () => {
   const [joinId, setJoinId] = useState<string | null>(null);
   const [joining, setJoining] = useState<SeekView | null>(null);
   const [tab, setTab] = useState<'live' | 'correspondence' | 'scheduled'>('live');
-  const [scheduled, setScheduled] = useState<ScheduledList | null>(null);
+  const scheduledLoad = useLoad(`scheduled ${user?.id}`, () => api.get<ScheduledList>('/api/scheduled'));
+  const scheduled = scheduledLoad.data;
   const correspondence = lobby?.seeks.filter((seek) => seek.settings.daysPerMove) ?? [];
   const liveSeeks = lobby?.seeks.filter((seek) => !seek.settings.daysPerMove) ?? [];
   // Correspondence seeks wait for days, so they never hold the quick pairing grid.
@@ -75,40 +78,36 @@ export const HomePage = () => {
   useEffect(() => {
     const unsubscribe = socket.subscribe('lobby');
     const off = socket.on((message) => {
-      if (message.t === 'lobby') setLobby(message.lobby);
+      if (message.t === 'lobby') lobbyLoad.set(() => message.lobby);
     });
-    api
-      .get<LobbyView>('/api/lobby')
-      .then(setLobby)
-      .catch(() => {});
     return () => {
       unsubscribe();
       off();
     };
-  }, [user?.id]);
+  }, [lobbyLoad.set]);
 
   useEffect(() => {
     const unsubscribe = socket.subscribe('scheduled');
     const off = socket.on((message) => {
-      if (message.t === 'scheduled') setScheduled(message.list);
+      if (message.t === 'scheduled') scheduledLoad.set(() => message.list);
     });
-    api
-      .get<ScheduledList>('/api/scheduled')
-      .then(setScheduled)
-      .catch(() => {});
     return () => {
       unsubscribe();
       off();
     };
-  }, [user?.id]);
+  }, [scheduledLoad.set]);
 
   // Reloaded when a correspondence move arrives, so the strips below say whose turn it is.
   const waiting = useStore(turns);
   useEffect(() => {
+    let live = true;
     api
       .get<Me>('/api/me')
-      .then(setMe)
+      .then((next) => live && setMe(next))
       .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [user?.id, waiting]);
 
   // A correspondence game just created waits in its own tab, so show that tab.

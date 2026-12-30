@@ -241,7 +241,14 @@
     "pageTitle": "No connection",
     "pageText": "ligungi could not be reached. Check your internet connection and try again.",
     "offlineWorks": "These still work without internet:",
-    "retry": "Try again"
+    "retry": "Try again",
+    "loadFailed": "Could not load this page"
+  },
+  "broken": {
+    "title": "This page stopped working",
+    "text": "Something in it failed. Reloading usually fixes it, and your games go on on the server meanwhile.",
+    "reload": "Reload",
+    "home": "Home page"
   },
   "board": {
     "white": "White",
@@ -2576,7 +2583,9 @@
     "zenKey": "Z key for zen mode",
     "zenKeyHelp": "Pressing Z in a game turns zen mode on or off. Turn this off if you control the computer by voice or press keys by accident.",
     "animation": "Piece animation",
-    "saved": "Preferences are saved in this browser."
+    "saved": "Preferences are saved in this browser.",
+    "notSaved": "This browser is not letting ligungi save your choices: they last only until you close this page.",
+    "languageFailed": "That language could not be loaded. Reload the page and try again."
   },
   "trainer": {
     "hint": "Click the piece to see where it can go, and move it freely.",

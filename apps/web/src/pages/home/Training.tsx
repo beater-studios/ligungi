@@ -6,6 +6,7 @@ import { LESSON_STAGES } from '@ligungi/content';
 import { initialPosition } from '@ligungi/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../core/api.ts';
+import { serverNow } from '../../core/serverClock.ts';
 import { session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
 import { MiniBoard } from '../../components/MiniBoard.tsx';
@@ -56,7 +57,7 @@ const MINUTE_MS = 60_000;
 const useNow = (): number | null => {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    const update = () => setNow(Date.now());
+    const update = () => setNow(serverNow());
     update();
     const timer = setInterval(update, MINUTE_MS / 2);
     return () => clearInterval(timer);

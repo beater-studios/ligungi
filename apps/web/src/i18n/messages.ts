@@ -127,14 +127,28 @@ const loaded = new Map<Lang, Messages>([['en', ENGLISH]]);
 /** Bumped when a language finishes loading, so the screens showing it render again. */
 export const loads = createStore(0);
 
-/** Fetches a language's messages once; until then (or when it fails) the site shows English. */
-export const loadLanguage = async (lang: Lang): Promise<void> => {
+const loading = new Map<Lang, Promise<boolean>>();
+
+/**
+ * Fetches a language's messages once; until then the site shows English. Answers whether they are in: a language that
+ * failed to load is asked for again on the next call.
+ */
+export const loadLanguage = (lang: Lang): Promise<boolean> => {
   const file = FILES[`./locales/${lang}.json`];
-  if (loaded.has(lang) || !isLang(lang) || !file) return;
-  try {
-    loaded.set(lang, buildMessages(lang, await file()));
-    loads.set((n) => n + 1);
-  } catch {}
+  if (loaded.has(lang) || !isLang(lang) || !file) return Promise.resolve(true);
+  let promise = loading.get(lang);
+  if (!promise) {
+    promise = file()
+      .then((translation) => {
+        loaded.set(lang, buildMessages(lang, translation));
+        loads.set((n) => n + 1);
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => loading.delete(lang));
+    loading.set(lang, promise);
+  }
+  return promise;
 };
 
 /** For the prerender and the tests, which use every language. */

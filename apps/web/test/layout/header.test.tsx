@@ -196,6 +196,33 @@ describe('the menu under the player name', () => {
     await settle();
     expect(find('.ligungi-dasher .head').textContent).toBe('Idioma');
   });
+
+  it('stays in the last language picked, whichever loads first', async () => {
+    const messages = await import('../../src/i18n/messages.ts');
+    const { setLanguage } = await import('../../src/i18n/index.ts');
+    const waiting: ((loaded: boolean) => void)[] = [];
+    const load = vi.spyOn(messages, 'loadLanguage').mockImplementation(() => new Promise((resolve) => waiting.push(resolve)));
+    const first = setLanguage('es');
+    const last = setLanguage('en');
+    waiting[1]!(true);
+    await last;
+    waiting[0]!(true);
+    await first;
+    expect(prefs.get().lang).toBe('en');
+    load.mockRestore();
+  });
+
+  it('keeps the language, and says so, when the messages of the other one cannot be loaded', async () => {
+    const messages = await import('../../src/i18n/messages.ts');
+    const load = vi.spyOn(messages, 'loadLanguage').mockResolvedValue(false);
+    await openSite('/learn');
+    await open();
+    await click(findAll('.ligungi-dasher .sub')[0]);
+    await click(find('.ligungi-dasher .langs button[lang^="es"]'));
+    expect(prefs.get().lang).not.toBe('es');
+    expect(find('.ligungi-dasher [role="alert"]').textContent).toBe(messages.ENGLISH.settings.languageFailed);
+    load.mockRestore();
+  });
 });
 
 describe('the notification bell', () => {

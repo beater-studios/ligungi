@@ -241,7 +241,14 @@
     "pageTitle": "Sin conexión",
     "pageText": "No se pudo abrir ligungi. Revisa tu conexión a internet y vuelve a intentarlo.",
     "offlineWorks": "Estas páginas siguen funcionando sin internet:",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "loadFailed": "No se pudo cargar esta página"
+  },
+  "broken": {
+    "title": "Esta página dejó de funcionar",
+    "text": "Algo en ella falló. Recargar suele arreglarlo, y tus partidas siguen en el servidor mientras tanto.",
+    "reload": "Recargar",
+    "home": "Página de inicio"
   },
   "board": {
     "white": "Blancas",
@@ -2576,7 +2583,9 @@
     "zenKey": "Tecla Z para el modo zen",
     "zenKeyHelp": "Pulsar Z en una partida activa o desactiva el modo zen. Desactívalo si controlas la computadora por voz o pulsas teclas sin querer.",
     "animation": "Animación de las piezas",
-    "saved": "Las preferencias se guardan en este navegador."
+    "saved": "Las preferencias se guardan en este navegador.",
+    "notSaved": "Este navegador no deja que ligungi guarde tus elecciones: duran solo hasta que cierres esta página.",
+    "languageFailed": "No se pudo cargar ese idioma. Recarga la página y vuelve a intentarlo."
   },
   "trainer": {
     "hint": "Haz clic en la pieza para ver sus destinos y muévela libremente.",

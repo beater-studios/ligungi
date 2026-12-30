@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { MoveListPreview } from '../prefs/MoveListPreview.tsx';
 import { PiecePreview } from '../prefs/PiecePreview.tsx';
 import { PIECE_STYLES, PIECE_VISIBILITIES, TOWER_CONTENTS } from '@ligungi/board';
@@ -32,6 +33,7 @@ import {
   TOWER_TAPS,
   TURN_SOUNDS,
   prefs,
+  prefsKept,
   updatePrefs,
   type Prefs,
   type SpeechPlace,
@@ -207,6 +209,8 @@ export const SettingsPage = () => {
   const current = useStore(prefs);
   const permission = useStore(notifyPermission);
   const worn = useHolidayLooks();
+  const kept = useStore(prefsKept);
+  const [languageFailed, setLanguageFailed] = useState(false);
   /** The holiday's board or pieces cover the player's own, so none of these is the current one; picking one takes them off. */
   const covered = (
     <>
@@ -254,8 +258,13 @@ export const SettingsPage = () => {
       <form class="form3 ligungi-prefs" onSubmit={(e) => e.preventDefault()}>
         <Group id="prefs-appearance" title={s.groupAppearance} help={s.groupAppearanceHelp} preview={<PiecePreview />}>
           {choice('lang', s.language, [['auto', s.auto], ...LANGS.map((lang): [Prefs['lang'], string] => [lang, languageName(lang)])], {
-            onChange: (lang) => void setLanguage(lang),
+            onChange: (lang) => void setLanguage(lang).then((done) => setLanguageFailed(!done)),
           })}
+          {languageFailed && (
+            <p class="error" role="alert">
+              {s.languageFailed}
+            </p>
+          )}
           {choice(
             'theme',
             s.theme,
@@ -510,7 +519,13 @@ export const SettingsPage = () => {
           {toggle('screenReader', t.blind.setting, t.blind.settingHelp)}
         </Group>
       </form>
-      <p class="ligungi-notice">{s.saved}</p>
+      {kept ? (
+        <p class="ligungi-notice">{s.saved}</p>
+      ) : (
+        <p class="error" role="alert">
+          {s.notSaved}
+        </p>
+      )}
     </SettingsShell>
   );
 };

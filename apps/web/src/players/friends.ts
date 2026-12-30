@@ -16,22 +16,26 @@ export const sortFriends = (list: readonly FriendView[]): FriendView[] =>
     (a, b) => Number(b.online) - Number(a.online) || Number(Boolean(b.playing)) - Number(Boolean(a.playing)) || a.user.name.localeCompare(b.user.name),
   );
 
-/** Followed players, refreshed periodically while the user is signed in. */
-export const useFriends = (): FriendView[] | null => {
+/** Followed players, refreshed periodically while the user is signed in. `error`: why there is no list; a failed refresh keeps the last one. */
+export const useFriends = (): { readonly friends: FriendView[] | null; readonly error: Error | null; readonly reload: () => void } => {
   const { user } = useStore(session);
   const [friends, setFriends] = useState<FriendView[] | null>(null);
-  useEffect(() => {
-    if (!user) setFriends(null);
-  }, [user?.id]);
+  const [error, setError] = useState<Error | null>(null);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => setFriends(null), [user?.id]);
   usePolling(
     (alive) =>
       api
         .get<FriendView[]>('/api/following')
-        .then((list) => alive() && setFriends(sortFriends(list)))
-        .catch(() => {}),
+        .then((list) => {
+          if (!alive()) return;
+          setFriends(sortFriends(list));
+          setError(null);
+        })
+        .catch((err: Error) => alive() && setError(err)),
     REFRESH_MS,
-    [user?.id],
+    [user?.id, asked],
     user !== null,
   );
-  return friends;
+  return { friends, error: friends ? null : error, reload: () => (setError(null), setAsked((n) => n + 1)) };
 };

@@ -11,6 +11,6 @@ export { ACCESSIBILITY_UPDATED, LEGAL_UPDATED, LONG_PAGES, loadAllPages, loadPag
 export const usePage = (page: LongPage): string | null => {
   const lang = resolveLang(useStore(prefs).lang);
   useStore(loads);
-  useEffect(() => void loadPages(lang), [lang]);
+  useEffect(() => void loadPages(lang), [lang, page]);
   return pageSource(lang, page);
 };

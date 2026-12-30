@@ -20,6 +20,8 @@ import { socket } from '../core/socket.ts';
 import { playSound, playTurnSound, TURN_SOUND_DELAY_MS } from '../sound.ts';
 import { moveSound } from '../blind/speech.ts';
 import { useStore } from '../core/store.ts';
+import { notFound } from '../core/api.ts';
+import { LoadError } from '../components/LoadError.tsx';
 import { GameControls, gameCommands, type Declined } from './game/GameControls.tsx';
 import { GameChat, openChat } from './game/GameChat.tsx';
 import { GameInfo, GameResult, useResultAbove } from './game/GameInfo.tsx';
@@ -54,7 +56,7 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
   const fromHash = useRef(true);
   /** The opponent turned down the viewer's offer: said once, until the next move or offer. */
   const [declined, setDeclined] = useState<Declined | null>(null);
-  const { view, receivedAt, error, spectators } = useGameSocket(id, setNotice);
+  const { view, receivedAt, error, reload, spectators } = useGameSocket(id, setNotice);
   const outgoing = useOutgoingMove(view);
   const { chat, setChat, addLine, unread, markSeen } = useGameChat(id, view?.you ?? null);
 
@@ -304,11 +306,11 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     };
   }, [myTurn]);
 
-  if (error) {
+  if (error && !view) {
     return (
       <main class="page-small box box-pad page">
-        <h1 class="box__top">{t.game.notFound}</h1>
-        <p>{error}</p>
+        <h1 class="box__top">{notFound(error) ? t.game.notFound : t.connection.loadFailed}</h1>
+        <LoadError error={error} onRetry={reload} />
       </main>
     );
   }

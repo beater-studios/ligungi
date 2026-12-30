@@ -13,7 +13,9 @@ vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await i
 const { board, drawOnBoard, playOnBoard } = await import('../support/board.ts');
 const { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } = await import('../support/site.tsx');
 const { ALICE, BOB } = await import('../support/fixtures.ts');
-const { failure } = await import('../support/server.ts');
+const { socket } = await import('../../src/core/socket.ts');
+const { ENGLISH } = await import('../../src/i18n/index.ts');
+const { failure, unreachable } = await import('../support/server.ts');
 
 beforeEach(resetSite);
 
@@ -239,6 +241,72 @@ describe('writing a study', () => {
     await playOnBoard(FIRST);
     await waitForSave();
     expect(find('.ligungi-study__save').textContent).toBe('Could not save. Check your connection.');
+    // Nothing waits for the next test.
+    server.post('/api/studies/:id/chapters/:chapter', { ok: true });
+    await act(() => socket.reconnect());
+    await settle();
+  });
+
+  it('keeps a change that could not be saved, over the chapter of the server too, and sends it when the connection returns', async () => {
+    serve(mine(), { comment: '', shapes: [], children: [] });
+    server.post('/api/studies/:id/chapters/:chapter', unreachable);
+    await openSite('/study/study001', { account: ALICE });
+    await playOnBoard(FIRST);
+    await waitForSave();
+    await openSite('/learn', { account: ALICE });
+    await openSite('/study/study001', { account: ALICE });
+    expect(moves()).toHaveLength(1);
+    expect(find('.ligungi-study__save').textContent).toBe('Could not save. Check your connection.');
+
+    const sent: unknown[] = [];
+    server.post('/api/studies/:id/chapters/:chapter', (call) => {
+      sent.push((call.body as { root: StudyRoot }).root.children.map((child) => child.move));
+      return { ok: true };
+    });
+    await act(() => socket.reconnect());
+    await settle();
+    expect(sent).toEqual([[FIRST]]);
+    expect(find('.ligungi-study__save').textContent).toBe('Saved');
+  });
+
+  it('sends what is still on its way again when the page closes', async () => {
+    serve(mine(), { comment: '', shapes: [], children: [] });
+    let answer: (value: unknown) => void = () => undefined;
+    server.post('/api/studies/:id/chapters/:chapter', () => new Promise((resolve) => (answer = resolve)));
+    await openSite('/study/study001', { account: ALICE });
+    await playOnBoard(FIRST);
+    await waitForSave();
+    const posts = () => server.callsTo('/api/studies/study001/chapters/chap0001', 'POST').length;
+    expect(posts()).toBe(1);
+    const first = answer;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(posts()).toBe(2);
+    first({ ok: true });
+    await settle();
+    expect(find('.ligungi-study__save').textContent).toBe('Saved');
+  });
+
+  it('says why the server refused a change, and does not send it again', async () => {
+    serve(mine(), { comment: '', shapes: [], children: [] });
+    server.post('/api/studies/:id/chapters/:chapter', failure(400, 'chapterTooLarge'));
+    await openSite('/study/study001', { account: ALICE });
+    await playOnBoard(FIRST);
+    await waitForSave();
+    expect(find('.ligungi-study__save').textContent).toBe(ENGLISH.errors.chapterTooLarge);
+    const posts = server.callsTo('/api/studies/study001/chapters/chap0001', 'POST').length;
+    await act(() => socket.reconnect());
+    await settle();
+    expect(server.callsTo('/api/studies/study001/chapters/chap0001', 'POST')).toHaveLength(posts);
+  });
+
+  it('says when a chapter cannot be opened, keeping the study, and asks again', async () => {
+    serve(mine());
+    server.get('/api/studies/:id/chapters/:chapter', unreachable);
+    await openSite('/study/study001', { account: ALICE });
+    expect(pageText()).toContain('Beginner openings');
+    server.get('/api/studies/:id/chapters/:chapter', (_, { chapter: id = '' }) => chapter({ id, root: ROOT }));
+    await click(find('.ligungi-load-error button'));
+    expect(moves()).toHaveLength(2);
   });
 });
 

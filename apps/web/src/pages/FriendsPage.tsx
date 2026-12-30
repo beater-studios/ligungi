@@ -6,6 +6,7 @@ import type { FriendView } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { FeedList, useFeed } from '../players/ActivityFeed.tsx';
 import { CreateGame } from '../game/CreateGame.tsx';
+import { LoadError } from '../components/LoadError.tsx';
 import { Checkbox, Select } from '../components/ui.tsx';
 import { useT } from '../i18n/index.ts';
 import { CommunityNav } from '../players/CommunityNav.tsx';
@@ -56,12 +57,12 @@ const FriendRow = ({ friend, mode, onChallenge }: { friend: FriendView; mode: Mo
 export const FriendsPage = () => {
   const t = useT();
   const { user } = useStore(session);
-  const friends = useFriends();
+  const { friends, error, reload } = useFriends();
   const [onlineFirst, setOnlineFirst] = useState(true);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('advanced');
   const [challenging, setChallenging] = useState<string | null>(null);
-  const feed = useFeed(Boolean(user));
+  const feed = useFeed(user?.id ?? null);
 
   const needle = query.trim().toLowerCase();
   const list = (friends ?? []).filter((friend) => !needle || friend.user.name.toLowerCase().includes(needle));
@@ -77,7 +78,7 @@ export const FriendsPage = () => {
           <p>{t.friends.login}</p>
         </section>
       )}
-      {user && !friends && <p class="ligungi-notice">{t.common.loading}</p>}
+      {user && !friends && (error ? <LoadError error={error} onRetry={reload} /> : <p class="ligungi-notice">{t.common.loading}</p>)}
       {friends?.length === 0 && (
         <section class="ligungi-card ligungi-friends-page__note">
           <h1>{t.friends.title}</h1>
@@ -124,10 +125,16 @@ export const FriendsPage = () => {
           )}
         </section>
       )}
-      {user && feed && (
+      {user && (feed.data || feed.error) && (
         <section id="feed" class="ligungi-card ligungi-friends-page__feed">
           <h2>{t.activity.feedTitle}</h2>
-          {feed.length > 0 ? <FeedList items={feed} /> : <p class="ligungi-notice">{friends?.length ? t.activity.feedEmpty : t.activity.feedNoFollows}</p>}
+          {!feed.data ? (
+            feed.error && <LoadError error={feed.error} onRetry={feed.reload} />
+          ) : feed.data.length > 0 ? (
+            <FeedList items={feed.data} />
+          ) : (
+            friends && <p class="ligungi-notice">{friends.length ? t.activity.feedEmpty : t.activity.feedNoFollows}</p>
+          )}
         </section>
       )}
       {user && <p class="ligungi-friends-page__hint">{t.friends.hint}</p>}

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import type { RaceGhostView, RacerRecordsView, RacerRef } from '@ligungi/protocol';
 import type { Messages } from '../i18n/index.ts';
 import { bestScores, type RunRecords } from './puzzleRuns.ts';
@@ -22,7 +23,7 @@ export const ghostScore = (ghost: RaceGhostView, ms: number): number => {
 };
 
 /** The best race of today and of the last 7 days, in the player's own time zone, and the best ever. */
-export const racerRecords = (view: RacerRecordsView, now = Date.now()): RunRecords => bestScores(view.recent, view.best, now);
+export const racerRecords = (view: RacerRecordsView, now = serverNow()): RunRecords => bestScores(view.recent, view.best, now);
 
 const readGhosts = (): boolean => {
   try {

@@ -72,6 +72,15 @@ export const AnalysisPage = () => {
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, []);
 
+  /** Counts the positions put on the board, so a game that comes late does not take the place of what came after it. */
+  const boards = useRef(0);
+  const putOn = (...board: Parameters<typeof local.reset>) => {
+    boards.current++;
+    setError(null);
+    local.reset(...board);
+  };
+  useEffect(() => () => void boards.current++, []);
+
   useEffect(() => {
     const params = new URLSearchParams(search);
     const gameId = params.get('game');
@@ -82,17 +91,20 @@ export const AnalysisPage = () => {
     if (side) setOrientation(side);
     // The Tools menu opens the import dialog through ?import.
     if (params.has('import')) setImporting(true);
+    const asked = ++boards.current;
+    setError(null);
     if (gameId) {
       api
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
+          if (asked !== boards.current) return;
           const moves = game.moves.map(parseMove).filter((m): m is Move => Boolean(m));
-          local.reset(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
+          putOn(initialPosition(game.mode, game.firstPlayer, positionOptionsOf(game)), moves);
           setMode(game.mode);
           setSource(gameId);
           if (!side && game.you) setOrientation(game.you);
         })
-        .catch((err: Error) => setError(err.message));
+        .catch((err: Error) => asked === boards.current && setError(err.message));
     } else if (fen) {
       // A set-up position, with the moves played from it when they came along (an imported game, a game against the computer).
       const moves = (params.get('moves') ?? '')
@@ -100,7 +112,7 @@ export const AnalysisPage = () => {
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
       try {
-        local.reset(parseFen(fen), moves);
+        putOn(parseFen(fen), moves);
       } catch {
         setError(t.analysis.invalidFen);
       }
@@ -110,7 +122,7 @@ export const AnalysisPage = () => {
         .split(',')
         .map(parseMove)
         .filter((m): m is Move => Boolean(m));
-      local.reset(
+      putOn(
         initialPosition(queryMode, first, {
           freeDraft: params.get('free') === '1',
           doneWithLast: params.get('last') === '1',
@@ -211,8 +223,7 @@ export const AnalysisPage = () => {
   const loadFen = (event: Event) => {
     event.preventDefault();
     try {
-      local.reset(parseFen(fenInput));
-      setError(null);
+      putOn(parseFen(fenInput));
       setSource(null);
     } catch {
       setError(t.analysis.invalidFen);
@@ -361,7 +372,7 @@ export const AnalysisPage = () => {
         <div class="ligungi-tools box">
           <div class="form3 ligungi-row">
             <Select ariaLabel={t.common.mode} value={mode} options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} onChange={setMode} />
-            <button type="button" class="button" onClick={() => (local.reset(initialPosition(mode)), setSource(null))}>
+            <button type="button" class="button" onClick={() => (putOn(initialPosition(mode)), setSource(null))}>
               {t.analysis.newPosition}
             </button>
           </div>

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import { AFTER_DRAFT, MODES, MODE_RULES, offersPartialBetrayal, type AfterDraft, type Mode } from '@ligungi/engine';
 import {
   BYOYOMI_PERIODS_MAX,
@@ -50,7 +51,7 @@ const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** The first full hour at least an hour away, as a starting point for the time of a scheduled game. */
 const defaultStart = (): Date => {
-  const start = new Date(Date.now() + 60 * 60_000);
+  const start = new Date(serverNow() + 60 * 60_000);
   start.setMinutes(0, 0, 0);
   start.setHours(start.getHours() + 1);
   return start;
@@ -547,7 +548,7 @@ export const CreateGame = ({ target, to, onClose }: { target: CreateTarget; to?:
                       class="form-control"
                       required
                       min={localDate(new Date())}
-                      max={localDate(new Date(Date.now() + SCHEDULE.maxAheadMs))}
+                      max={localDate(new Date(serverNow() + SCHEDULE.maxAheadMs))}
                       value={date}
                       onInput={(e) => setDate((e.target as HTMLInputElement).value)}
                     />

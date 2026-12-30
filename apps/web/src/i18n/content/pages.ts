@@ -45,18 +45,31 @@ const loaded = new Map<string, string>();
 const loading = new Map<string, Promise<void>>();
 export const loads = createStore(0);
 
-/** Fetches a language's long pages once; a page missing or unusable in that language stays in English. */
+/** Languages with pages that could not be read, shown in English until the next call reads them. */
+const failed = new Set<Lang>();
+
+/** Fetches a language's long pages once; a page missing or unusable in that language stays in English. Never fails. */
 export const loadPages = (lang: Lang): Promise<void> => {
   if (lang === 'en') return Promise.resolve();
   let promise = loading.get(lang);
   if (!promise) {
     promise = Promise.all(
       LONG_PAGES.map(async (page) => {
-        const file = FILES[`./${lang}/${page}.md`];
-        const source = file ? await file().catch(() => '') : '';
-        loaded.set(`${lang}/${page}`, usablePage(page, source) ? source : english(page));
+        const key = `${lang}/${page}`;
+        if (loaded.has(key)) return true;
+        const source = await (FILES[`./${key}.md`]?.() ?? Promise.resolve('')).catch(() => null);
+        if (source === null) return false;
+        loaded.set(key, usablePage(page, source) ? source : english(page));
+        return true;
       }),
-    ).then(() => loads.set((n) => n + 1));
+    ).then((read) => {
+      if (read.every(Boolean)) failed.delete(lang);
+      else {
+        failed.add(lang);
+        loading.delete(lang);
+      }
+      loads.set((n) => n + 1);
+    });
     loading.set(lang, promise);
   }
   return promise;
@@ -66,4 +79,5 @@ export const loadPages = (lang: Lang): Promise<void> => {
 export const loadAllPages = (): Promise<unknown> => Promise.all(LANGS.map(loadPages));
 
 /** A page's Markdown in a language; `null` while that language's pages are still loading. */
-export const pageSource = (lang: Lang, page: LongPage): string | null => (lang === 'en' ? english(page) : (loaded.get(`${lang}/${page}`) ?? null));
+export const pageSource = (lang: Lang, page: LongPage): string | null =>
+  lang === 'en' ? english(page) : (loaded.get(`${lang}/${page}`) ?? (failed.has(lang) ? english(page) : null));

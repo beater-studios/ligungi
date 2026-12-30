@@ -16,10 +16,14 @@ export const HeaderSearch = () => {
   const { path } = useLocation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<UserSearchResult[] | null>(null);
+  /** The players found, and for what: the list of the text before stays on the screen while the new one is on its way. */
+  const [found, setFound] = useState<{ readonly term: string; readonly list: readonly UserSearchResult[]; readonly error: string | null } | null>(null);
+  const results = found?.list ?? null;
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  /** Enter was pressed before the results of the text typed arrived: the first of them opens when they do. */
+  const entered = useRef(false);
 
   useEffect(() => {
     setOpen(false);
@@ -29,6 +33,7 @@ export const HeaderSearch = () => {
   useEffect(() => {
     document.body.classList.toggle('clinput', open);
     if (!open) {
+      entered.current = false;
       if (document.activeElement === input.current) input.current?.blur();
       return;
     }
@@ -41,8 +46,9 @@ export const HeaderSearch = () => {
 
   useEffect(() => {
     const term = query.trim();
+    entered.current = false;
     if (term.length < MIN_LENGTH) {
-      setResults(null);
+      setFound(null);
       return;
     }
     let alive = true;
@@ -51,10 +57,11 @@ export const HeaderSearch = () => {
         .get<UserSearchResult[]>(`/api/users?q=${encodeURIComponent(term)}`)
         .then((list) => {
           if (!alive) return;
-          setResults(list);
+          setFound({ term, list, error: null });
           setActive(0);
+          if (entered.current && list[0]) go(list[0].user.name);
         })
-        .catch(() => alive && setResults([]));
+        .catch((err: Error) => alive && setFound({ term, list: [], error: err.message }));
     }, DEBOUNCE_MS);
     return () => {
       alive = false;
@@ -66,6 +73,11 @@ export const HeaderSearch = () => {
 
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') setOpen(false);
+    if (event.key === 'Enter' && found?.term !== query.trim()) {
+      event.preventDefault();
+      entered.current = true;
+      return;
+    }
     if (!results?.length) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -106,7 +118,7 @@ export const HeaderSearch = () => {
       />
       {open && results && (
         <ul class="ligungi-search__results" role="listbox">
-          {results.length === 0 && <li class="ligungi-search__empty">{t.search.noResults}</li>}
+          {results.length === 0 && <li class="ligungi-search__empty">{found?.error ?? t.search.noResults}</li>}
           {results.map((result, index) => (
             <li key={result.user.id} role="option" aria-selected={index === active}>
               <a

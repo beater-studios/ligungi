@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../../core/serverClock.ts';
 import { arenaSeason } from '@ligungi/protocol';
 import { useState } from 'preact/hooks';
 import { inActivity } from '../../discord/activity.ts';
@@ -29,7 +30,7 @@ const readVisits = (): Visits => {
  * Counts the days this browser opened the site, kept only in this browser and never sent: just how many days, and
  * the last one, so the support card waits for a returning player.
  */
-export const recordVisit = (now: number = Date.now()): void => {
+export const recordVisit = (now: number = serverNow()): void => {
   const today = new Date(now).toISOString().slice(0, 10);
   const visits = readVisits();
   if (visits.last === today || visits.days >= SUPPORT_AFTER_DAYS) return;
@@ -70,7 +71,7 @@ export const SupportCardView = ({ onClose }: { onClose: () => void }) => {
  * Discord Activity, and closed with the X until the next Arena season. A newcomer does not know the site yet, so it waits.
  */
 export const SupportCard = () => {
-  const [season] = useState(() => arenaSeason(Date.now()));
+  const [season] = useState(() => arenaSeason(serverNow()));
   const [hidden, setHidden] = useState(() => inActivity || dismissed(season) || readVisits().days < SUPPORT_AFTER_DAYS);
   if (hidden) return null;
   const close = () => {

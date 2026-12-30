@@ -6,8 +6,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { arenaName, arenaPerks, arenaTime, countdown, prizeKey, seasonLabel, timeZone, useArena, useNow } from '../arena/arena.ts';
 import { ShareImage } from '../arena/ShareImage.tsx';
 import { Trophy } from '../arena/Trophy.tsx';
+import { LoadError } from '../components/LoadError.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { session } from '../core/session.ts';
 import { socket } from '../core/socket.ts';
 import { useStore } from '../core/store.ts';
@@ -207,7 +209,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
   const t = useT();
   const a = t.arena;
   const { user } = useStore(session);
-  const { view, setView, recent, missing } = useArena(id ?? null);
+  const { view, setView, recent, missing, error: failed, reload } = useArena(id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const now = useNow(view !== null && (view.status === 'created' || view.status === 'started'));
@@ -220,7 +222,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
     view.you.game === null &&
     (connection !== 'open' || view.standings.some((s) => s.user.id === user?.id && s.state === 'away'));
   const [unseenSince, setUnseenSince] = useState<number | null>(null);
-  useEffect(() => setUnseenSince(unseen ? Date.now() : null), [unseen]);
+  useEffect(() => setUnseenSince(unseen ? serverNow() : null), [unseen]);
 
   // Before the data arrives (and in the prerendered page crawlers read), what the Arena is and how it works.
   if (!view) {
@@ -232,7 +234,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
             <h1>{a.title}</h1>
           </div>
         </section>
-        <p class="ligungi-notice">{missing ? t.errors.arenaNotFound : t.common.loading}</p>
+        {failed ? <LoadError error={failed} onRetry={reload} /> : <p class="ligungi-notice">{missing ? t.errors.arenaNotFound : t.common.loading}</p>}
         <section class="ligungi-card ligungi-arena__how">
           <h2>{a.howTitle}</h2>
           <ul>

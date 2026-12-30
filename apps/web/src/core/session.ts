@@ -4,6 +4,7 @@
 import type { AccountEmail, Me, UserRef, WrappedInvite } from '@ligungi/protocol';
 import { rememberPlaying } from '../game/playing.ts';
 import { api } from './api.ts';
+import { noteServerTime } from './serverClock.ts';
 import { socket } from './socket.ts';
 import { createStore } from './store.ts';
 
@@ -31,7 +32,9 @@ export const accountEmail = createStore<AccountEmail | null>(null);
 export const wrappedInvite = createStore<WrappedInvite | null>(null);
 
 export const loadSession = async (): Promise<Me> => {
+  const asked = performance.now();
   const me = await api.get<Me>('/api/me');
+  noteServerTime(me.now, performance.now() - asked);
   session.set({ loaded: true, user: me.user, moderator: me.moderator });
   accountEmail.set(me.email);
   wrappedInvite.set(me.wrapped);

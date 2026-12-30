@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import { PUZZLE_RUN_BATCH, PUZZLE_RUN_KINDS, PUZZLE_RUN_RECENT_MS, type PuzzleRun, type PuzzleRunKind, type PuzzleRunsView } from '@ligungi/protocol';
 import { useCallback, useEffect } from 'preact/hooks';
 import { api, refusedForGood } from '../core/api.ts';
@@ -33,14 +34,14 @@ const readLocal = (): PuzzleRun[] => {
 };
 
 const writeLocal = (runs: readonly PuzzleRun[]): void => {
-  const since = Date.now() - PUZZLE_RUN_RECENT_MS;
+  const since = serverNow() - PUZZLE_RUN_RECENT_MS;
   const best = bestOf(runs);
   const kept = runs.filter((run) => run.at >= since || run.score === best[run.kind]);
   store.write(kept.length ? kept.slice(-PUZZLE_RUN_BATCH) : null);
 };
 
 const localView = (runs: readonly PuzzleRun[]): PuzzleRunsView => {
-  const since = Date.now() - PUZZLE_RUN_RECENT_MS;
+  const since = serverNow() - PUZZLE_RUN_RECENT_MS;
   return { runs: runs.filter((run) => run.at >= since), best: bestOf(runs) };
 };
 
@@ -51,7 +52,7 @@ export interface RunRecords {
 }
 
 /** The best score today (the viewer's calendar day) and in the last 7 days among `recent`, with the best ever beside them. */
-export const bestScores = (recent: readonly { readonly score: number; readonly at: number }[], ever: number, now = Date.now()): RunRecords => {
+export const bestScores = (recent: readonly { readonly score: number; readonly at: number }[], ever: number, now = serverNow()): RunRecords => {
   const day = new Date(now).toDateString();
   const best = (scores: readonly number[]) => Math.max(0, ...scores);
   return {
@@ -62,7 +63,7 @@ export const bestScores = (recent: readonly { readonly score: number; readonly a
 };
 
 /** The best score of a kind today, in the last 7 days and ever. */
-export const runRecords = (view: PuzzleRunsView, kind: PuzzleRunKind, now = Date.now()): RunRecords =>
+export const runRecords = (view: PuzzleRunsView, kind: PuzzleRunKind, now = serverNow()): RunRecords =>
   bestScores(
     view.runs.filter((run) => run.kind === kind),
     view.best[kind],

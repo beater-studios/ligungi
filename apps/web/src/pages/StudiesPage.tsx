@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES, type Mode } from '@ligungi/engine';
-import { STUDY_QUERY_MAX, STUDY_TOPICS, isStudyTopic, type StudyList, type StudyListItem, type StudySort, type StudyTopic } from '@ligungi/protocol';
+import { STUDY_QUERY_MAX, STUDY_TOPICS, isStudyTopic, type StudyList, type StudySort, type StudyTopic } from '@ligungi/protocol';
 import { Field, FieldRow, Select } from '../components/ui.tsx';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { NewStudyModal } from '../study/StudyForms.tsx';
 import { formatDate, timeAgo, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
@@ -43,36 +45,46 @@ export const StudiesPage = () => {
     return query ? `/study?${query}` : '/study';
   };
   const [query, setQuery] = useState('');
-  const [list, setList] = useState<StudyListItem[] | null>(null);
-  const [more, setMore] = useState(false);
-  const [page, setPage] = useState(1);
-  const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(params.has('new'));
 
-  const load = (pageToLoad: number, append: boolean) => {
-    const q = new URLSearchParams({
-      q: query.trim(),
-      page: String(pageToLoad),
+  /** The text searched for: what is typed, once the typing pauses. */
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTerm(query.trim()), query ? SEARCH_DELAY_MS : 0);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const addressOf = (page: number) =>
+    `/api/studies?${new URLSearchParams({
+      q: term,
+      page: String(page),
       ...(mine ? { list: 'mine' } : liked ? { list: 'liked' } : sort === 'liked' ? { sort } : {}),
       ...(mode ? { mode } : {}),
       ...(topic ? { topic } : {}),
       ...(author ? { author } : {}),
-    });
-    api
-      .get<StudyList>(`/api/studies?${q.toString()}`)
-      .then((result) => {
-        setList((previous) => (append && previous ? [...previous, ...result.studies] : [...result.studies]));
-        setMore(result.more);
-        setPage(pageToLoad);
-        setError(null);
-      })
-      .catch((err: Error) => setError(err.message));
-  };
+    }).toString()}`;
+  const { data, error, reload, set } = useLoad(addressOf(1), async () => ({ ...(await api.get<StudyList>(addressOf(1))), page: 1 }));
+  // The list before stays on the screen while the next one is on its way.
+  const before = useRef(data);
+  if (data || error) before.current = data;
+  const shown = before.current;
+  const list = shown?.studies ?? null;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => load(1, false), query ? SEARCH_DELAY_MS : 0);
-    return () => window.clearTimeout(timer);
-  }, [query, mine, liked, sort, mode, topic, author]);
+  const [moreError, setMoreError] = useState<string | null>(null);
+  useEffect(() => setMoreError(null), [data]);
+  const loadMore = async () => {
+    if (!data) return;
+    setMoreError(null);
+    try {
+      const next = await api.get<StudyList>(addressOf(data.page + 1));
+      set(
+        (current) =>
+          current && (current.page === data.page ? { studies: [...current.studies, ...next.studies], more: next.more, page: data.page + 1 } : current),
+      );
+    } catch (err) {
+      setMoreError((err as Error).message);
+    }
+  };
 
   return (
     <main class="ligungi-page ligungi-studies">
@@ -147,7 +159,7 @@ export const StudiesPage = () => {
             )}
           </div>
         )}
-        {error && <p class="ligungi-error">{error}</p>}
+        {error && !data && <LoadError error={error} onRetry={reload} />}
         {list && list.length === 0 && (
           <p class="ligungi-empty">{query ? t.study.noMatch : mine ? t.study.noneMine : liked ? t.study.noneLiked : t.study.none}</p>
         )}
@@ -190,11 +202,16 @@ export const StudiesPage = () => {
             ))}
           </ul>
         )}
-        {more && (
+        {shown?.more && (
           <div class="ligungi-actions">
-            <button type="button" class="button button-empty" onClick={() => load(page + 1, true)}>
+            <button type="button" class="button button-empty" disabled={!data} onClick={() => void loadMore()}>
               {t.study.more}
             </button>
+            {moreError && (
+              <p class="error" role="alert">
+                {moreError}
+              </p>
+            )}
           </div>
         )}
       </section>

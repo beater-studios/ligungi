@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { seasonRange, type SeasonView } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
 import { arenaTime, nextSeason, previousSeason, seasonLabel } from '../arena/arena.ts';
 import { Trophy } from '../arena/Trophy.tsx';
-import { api } from '../core/api.ts';
+import { LoadError } from '../components/LoadError.tsx';
+import { api, notFound } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { formatDate, refName, useT } from '../i18n/index.ts';
@@ -19,20 +21,8 @@ export const SeasonPage = ({ id }: { id?: string }) => {
   const t = useT();
   const a = t.arena;
   const { user } = useStore(session);
-  const [view, setView] = useState<SeasonView | null>(null);
-  const [missing, setMissing] = useState(false);
-  useEffect(() => {
-    let live = true;
-    setView(null);
-    setMissing(false);
-    api
-      .get<SeasonView>(id ? `/api/arena/season/${id}` : '/api/arena/season')
-      .then((season) => live && setView(season))
-      .catch(() => live && setMissing(true));
-    return () => {
-      live = false;
-    };
-  }, [id]);
+  const path = id ? `/api/arena/season/${id}` : '/api/arena/season';
+  const { data: view, error, reload } = useLoad(path, () => api.get<SeasonView>(path));
 
   if (!view) {
     return (
@@ -43,7 +33,11 @@ export const SeasonPage = ({ id }: { id?: string }) => {
             <h1>{a.seasonStandings}</h1>
           </div>
         </section>
-        <p class="ligungi-notice">{missing ? t.errors.seasonNotFound : t.common.loading}</p>
+        {error && !notFound(error) ? (
+          <LoadError error={error} onRetry={reload} />
+        ) : (
+          <p class="ligungi-notice">{error ? t.errors.seasonNotFound : t.common.loading}</p>
+        )}
       </main>
     );
   }
@@ -73,7 +67,7 @@ export const SeasonPage = ({ id }: { id?: string }) => {
         </div>
         <nav class="ligungi-season__nav" aria-label={a.seasonsNav}>
           {previous && <a href={`/arena/season/${previous}`}>{seasonLabel(t, previous)}</a>}
-          {seasonRange(following).from <= Date.now() && <a href={`/arena/season/${following}`}>{seasonLabel(t, following)}</a>}
+          {seasonRange(following).from <= serverNow() && <a href={`/arena/season/${following}`}>{seasonLabel(t, following)}</a>}
         </nav>
       </section>
 

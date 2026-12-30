@@ -12,9 +12,10 @@ import {
   type ModRatings,
   type ReportView,
 } from '@ligungi/protocol';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
 import { ModLog } from '../mod/ModLog.tsx';
+import { Loaded } from '../components/Loaded.tsx';
 import { Disclosure, Field, SettingRow, SubmitButton, Toggle } from '../components/ui.tsx';
 import { formatDate, useT } from '../i18n/index.ts';
 import { session } from '../core/session.ts';
@@ -291,52 +292,6 @@ export const ModPage = () => {
   const t = useT();
   const { loaded, moderator } = useStore(session);
   const [tab, setTab] = useState<'open' | 'closed' | 'puzzles' | 'ratings' | 'holidays' | 'emails' | 'log'>('open');
-  const [holidays, setHolidays] = useState<ModHolidays | null>(null);
-  const [reports, setReports] = useState<ReportView[] | null>(null);
-  const [log, setLog] = useState<ModLogEntry[] | null>(null);
-  const [puzzles, setPuzzles] = useState<ModPuzzles | null>(null);
-  const [ratings, setRatings] = useState<ModRatings | null>(null);
-  const [emails, setEmails] = useState<ModEmails | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = () => {
-    setError(null);
-    if (tab === 'log') {
-      api
-        .get<ModLogEntry[]>('/api/mod/log')
-        .then(setLog)
-        .catch((err: Error) => setError(err.message));
-    } else if (tab === 'puzzles') {
-      api
-        .get<ModPuzzles>('/api/mod/puzzles')
-        .then(setPuzzles)
-        .catch((err: Error) => setError(err.message));
-    } else if (tab === 'ratings') {
-      api
-        .get<ModRatings>('/api/mod/ratings')
-        .then(setRatings)
-        .catch((err: Error) => setError(err.message));
-    } else if (tab === 'emails') {
-      api
-        .get<ModEmails>('/api/mod/emails')
-        .then(setEmails)
-        .catch((err: Error) => setError(err.message));
-    } else if (tab === 'holidays') {
-      api
-        .get<ModHolidays>('/api/mod/holidays')
-        .then(setHolidays)
-        .catch((err: Error) => setError(err.message));
-    } else {
-      setReports(null);
-      api
-        .get<ReportView[]>(`/api/mod/reports?status=${tab}`)
-        .then(setReports)
-        .catch((err: Error) => setError(err.message));
-    }
-  };
-  useEffect(() => {
-    if (moderator) load();
-  }, [tab, moderator]);
 
   if (loaded && !moderator) {
     return (
@@ -368,34 +323,56 @@ export const ModPage = () => {
           ))}
         </div>
       </header>
-      {error && <p class="error">{error}</p>}
-      {tab === 'log' ? (
-        log && (
-          <section class="ligungi-card ligungi-mod__log">
-            <ModLog entries={log} />
-          </section>
-        )
+      {!moderator ? null : tab === 'log' ? (
+        <Loaded<ModLogEntry[]> key={tab} path="/api/mod/log">
+          {(entries) => (
+            <section class="ligungi-card ligungi-mod__log">
+              <ModLog entries={entries} />
+            </section>
+          )}
+        </Loaded>
       ) : tab === 'puzzles' ? (
-        puzzles && <PuzzlesReview view={puzzles} />
+        <Loaded<ModPuzzles> key={tab} path="/api/mod/puzzles">
+          {(view) => <PuzzlesReview view={view} />}
+        </Loaded>
       ) : tab === 'ratings' ? (
-        ratings && <RatingsReview view={ratings} />
+        <Loaded<ModRatings> key={tab} path="/api/mod/ratings">
+          {(view) => <RatingsReview view={view} />}
+        </Loaded>
       ) : tab === 'emails' ? (
-        emails && <EmailsReview view={emails} />
+        <Loaded<ModEmails> key={tab} path="/api/mod/emails">
+          {(view) => <EmailsReview view={view} />}
+        </Loaded>
       ) : tab === 'holidays' ? (
-        holidays && (
-          <>
-            <HolidaySwitch on={holidays.on} onChanged={setHolidays} />
-            <FirstMateCard review={holidays.firstMate} onConfirmed={(firstMate) => setHolidays({ ...holidays, firstMate })} />
-          </>
-        )
-      ) : reports === null ? null : reports.length === 0 ? (
-        <p class="ligungi-card ligungi-mod__empty">{t.mod.noReports}</p>
+        <Loaded<ModHolidays> key={tab} path="/api/mod/holidays">
+          {(holidays, { set }) => (
+            <>
+              <HolidaySwitch on={holidays.on} onChanged={set} />
+              <FirstMateCard review={holidays.firstMate} onConfirmed={(firstMate) => set({ ...holidays, firstMate })} />
+            </>
+          )}
+        </Loaded>
       ) : (
-        <ul class="ligungi-mod__reports">
-          {reports.map((report) => (
-            <ReportCard key={report.id} report={report} onClosed={load} />
-          ))}
-        </ul>
+        <Loaded<ReportView[]> key={tab} path={`/api/mod/reports?status=${tab}`}>
+          {(reports, { reload, set }) =>
+            reports.length === 0 ? (
+              <p class="ligungi-card ligungi-mod__empty">{t.mod.noReports}</p>
+            ) : (
+              <ul class="ligungi-mod__reports">
+                {reports.map((report) => (
+                  <ReportCard
+                    key={report.id}
+                    report={report}
+                    onClosed={() => {
+                      set(reports.filter(({ id }) => id !== report.id));
+                      reload();
+                    }}
+                  />
+                ))}
+              </ul>
+            )
+          }
+        </Loaded>
       )}
     </main>
   );

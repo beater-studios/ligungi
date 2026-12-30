@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import { opposite, type Color, type Move } from '@ligungi/engine';
 import { type PuzzleRunKind } from '@ligungi/protocol';
 import { STORM_PENALTY_MS, STORM_TIME_MS, stormBonus } from '@ligungi/content';
@@ -151,7 +152,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     const score = state.played.filter((played) => played.outcome === 'won').length;
     if (view) setBefore(runRecords(view, kind));
     if (kind === 'streak') streakStore.write(null);
-    record({ kind, score, at: Date.now() });
+    record({ kind, score, at: serverNow() });
     playSound('notify');
     refresh();
   };

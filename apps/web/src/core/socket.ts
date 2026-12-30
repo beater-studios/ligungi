@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ClientMessage, ServerMessage, Topic } from '@ligungi/protocol';
+import { noteServerTime } from './serverClock.ts';
 import { createStore } from './store.ts';
 
 export type SocketStatus = 'connecting' | 'open' | 'closed';
@@ -59,9 +60,21 @@ class Socket {
     };
     ws.onmessage = (event) => {
       this.#heard();
-      const message = JSON.parse(String(event.data)) as ServerMessage;
-      if (message.t === 'pong') this.#answered(message.server);
-      for (const listener of this.#listeners) listener(message);
+      let message: ServerMessage;
+      try {
+        message = JSON.parse(String(event.data)) as ServerMessage;
+      } catch (error) {
+        return console.error(error);
+      }
+      if (message.t === 'pong') this.#answered(message);
+      // One part of the page failing on a message does not keep it from the others.
+      for (const listener of this.#listeners) {
+        try {
+          listener(message);
+        } catch (error) {
+          console.error(error);
+        }
+      }
     };
     ws.onclose = () => {
       this.#drop();
@@ -87,10 +100,12 @@ class Socket {
     this.#expect(ms);
   }
 
-  #answered(server: number): void {
+  #answered({ server, now }: Extract<ServerMessage, { t: 'pong' }>): void {
     const sent = this.#pinged.shift();
     if (sent === undefined) return;
-    this.#trips = [...this.#trips, performance.now() - sent].slice(-TRIPS);
+    const trip = performance.now() - sent;
+    noteServerTime(now, trip);
+    this.#trips = [...this.#trips, trip].slice(-TRIPS);
     const sorted = [...this.#trips].sort((a, b) => a - b);
     this.lag.set({ ping: Math.max(1, Math.round(sorted[(sorted.length - 1) >> 1]!)), server });
   }

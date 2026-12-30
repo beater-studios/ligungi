@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import type { PieceNames } from '@ligungi/board';
 import type { AfterDraft, Outcome } from '@ligungi/engine';
 import { DAY_MS, DELETED_NAME, formatTimeControl, isErrorCode, type GameSettings, type TimeControl, type UserRef } from '@ligungi/protocol';
@@ -11,10 +12,20 @@ import { ENGLISH, listText, loadAllLanguages, loadLanguage, loads, messagesFor, 
 
 export { ENGLISH, listText, loadAllLanguages, loadLanguage, messagesFor, pieceNamesFor, type Messages };
 
-/** Switches the language once its messages are in, so the page does not show English in between. */
-export const setLanguage = async (lang: Prefs['lang']): Promise<void> => {
-  await loadLanguage(resolveLang(lang));
+let languageAsked = 0;
+
+/**
+ * Switches the language once its messages are in, so the page does not show English in between. Without them nothing
+ * changes, and the answer is `false`: the choice would be kept while every text stayed in English. Of two languages picked
+ * in a row, the last one stays, whichever loads first.
+ */
+export const setLanguage = async (lang: Prefs['lang']): Promise<boolean> => {
+  const asked = ++languageAsked;
+  const loaded = await loadLanguage(resolveLang(lang));
+  if (asked !== languageAsked) return true;
+  if (!loaded) return false;
   updatePrefs({ lang });
+  return true;
 };
 
 // A language chosen another way (another tab, the browser languages) loads too.
@@ -127,7 +138,7 @@ export const countryName = (t: Messages, code: string): string => {
 export const formatDate = (t: Messages, ms: number): string => new Date(ms).toLocaleDateString(t.locale, { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** How long ago `ms` was, in the language's words ("3 min ago", "yesterday"); past a week, the date. */
-export const timeAgo = (t: Messages, ms: number, now = Date.now()): string => {
+export const timeAgo = (t: Messages, ms: number, now = serverNow()): string => {
   // A server clock slightly ahead of the browser's must not turn the past into the future ("in 2 min").
   const seconds = Math.min(0, Math.round((ms - now) / 1000));
   const format = new Intl.RelativeTimeFormat(t.locale, { numeric: 'auto', style: 'short' });

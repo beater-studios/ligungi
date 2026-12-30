@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { FeedList, useFeed } from '../../players/ActivityFeed.tsx';
+import { session } from '../../core/session.ts';
+import { useStore } from '../../core/store.ts';
 import { useT } from '../../i18n/index.ts';
 import { icons } from '../../icons.ts';
 import { useFriends } from '../../players/friends.ts';
 
 export const OnlineFriends = () => {
   const t = useT();
-  const friends = useFriends();
+  const { friends } = useFriends();
   const online = friends?.filter((friend) => friend.online) ?? [];
   if (online.length === 0) return null;
   return (
@@ -37,7 +39,7 @@ const HOME_FEED = 5;
 
 export const FollowFeed = () => {
   const t = useT();
-  const items = useFeed(true);
+  const items = useFeed(useStore(session).user?.id ?? null).data;
   if (!items || items.length === 0) return null;
   return (
     <section class="ligungi-card ligungi-home__feed">

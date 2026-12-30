@@ -139,13 +139,20 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
 
   const refuse = (error: unknown) => {
     if (error instanceof ApiError && error.code === 'noPuzzleLeft') return setProblem('allSolved');
-    setProblem({ text: error instanceof ApiError ? error.message : t.connection.pageText });
+    setProblem({ text: (error as Error).message });
   };
 
   useEffect(() => {
     if (!daily) return;
     setProblem(null);
-    api.get<DailyPuzzle>('/api/puzzles/daily').then(setDailyPuzzle).catch(refuse);
+    let live = true;
+    api
+      .get<DailyPuzzle>('/api/puzzles/daily')
+      .then((next) => live && setDailyPuzzle(next))
+      .catch((error: unknown) => live && refuse(error));
+    return () => {
+      live = false;
+    };
   }, [daily, asked]);
 
   const known = useMemo(() => (entries ? new Set(entries.map((entry) => entry.puzzle.id)) : null), [entries]);
@@ -172,10 +179,15 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     setProblem(null);
     const params = new URLSearchParams(filterQuery(filter).slice(1));
     if (!user) params.set('exclude', readLocalSolved().join(','));
+    // Another filter picked meanwhile asks again: only the puzzle of the last one opens.
+    let live = true;
     api
       .get<{ id: string }>(`/api/puzzles/next?${params.toString()}`)
-      .then((next) => navigate(`/puzzles/${next.id}${filterQuery(filter)}`, true))
-      .catch(refuse);
+      .then((next) => live && navigate(`/puzzles/${next.id}${filterQuery(filter)}`, true))
+      .catch((error: unknown) => live && refuse(error));
+    return () => {
+      live = false;
+    };
   }, [daily, id, loaded, user?.id, entries !== null, search, asked]);
 
   const begin = (entry: PuzzleEntry) => {
@@ -242,9 +254,9 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
     const { id: puzzleId } = current.puzzle;
     const today = utcToday();
     if (daily) {
-      if (dailyPuzzle?.id !== puzzleId || dailyPuzzle.day !== today) return;
-      if (user) void sendDailySolved(user.id, puzzleId, moves, today);
-      else addLocalDailyDay(today);
+      if (dailyPuzzle?.id !== puzzleId) return;
+      if (user) void sendDailySolved(user.id, puzzleId, moves, dailyPuzzle.day);
+      else if (dailyPuzzle.day === today) addLocalDailyDay(today);
     } else if (!user) {
       void (view ? Promise.resolve(view.daily) : dailyDayOf(puzzleId)).then((day) => {
         if (day === today) addLocalDailyDay(today);

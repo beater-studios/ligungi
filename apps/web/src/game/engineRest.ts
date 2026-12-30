@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ARENA, SWISS, nextArenaStart, nextSwissStart, type EngineRest } from '@ligungi/protocol';
+import { serverNow } from '../core/serverClock.ts';
 import { socket } from '../core/socket.ts';
 import { createStore } from '../core/store.ts';
 import type { Messages } from '../i18n/index.ts';
@@ -48,13 +49,13 @@ export const offlineRest = (now: number, last: { readonly rest: EngineRest | nul
 
 socket.on((message) => {
   if (message.t !== 'engineRest') return;
-  told = { rest: message.rest, at: Date.now() };
+  told = { rest: message.rest, at: serverNow() };
   engineRest.set(message.rest);
 });
 // Without a connection the socket tries again every few seconds, which also keeps this up to date.
 socket.status.subscribe(() => {
   if (socket.status.get() === 'open') return;
-  const rest = offlineRest(Date.now(), told);
+  const rest = offlineRest(serverNow(), told);
   if (JSON.stringify(rest) !== JSON.stringify(engineRest.get())) engineRest.set(rest);
 });
 

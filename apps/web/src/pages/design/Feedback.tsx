@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { LoadError } from '../../components/LoadError.tsx';
 import { icons } from '../../icons.ts';
 import { Example, Section } from './parts.tsx';
 
@@ -27,6 +28,9 @@ export const FeedbackSection = () => (
         <div class="ligungi-toast__box ligungi-toast__box--bad">You are offline. This page stays open and reconnects when the internet is back.</div>
         <div class="ligungi-toast__box ligungi-toast__box--good">Back online.</div>
       </div>
+    </Example>
+    <Example label="Something that did not load (LoadError, with useLoad): never an empty list, nor loading for ever">
+      <LoadError error={new Error('ligungi could not be reached.')} onRetry={() => undefined} />
     </Example>
     <Example label="Confirmation (Modal + .ligungi-modal__actions): secondary first, then the action">
       <div>

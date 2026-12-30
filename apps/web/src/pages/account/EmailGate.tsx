@@ -3,9 +3,9 @@
 
 import { EMAIL_REQUIRED_FROM } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
-import { navigate } from '../../core/router.ts';
-import { accountEmail, loadSession, logout, session } from '../../core/session.ts';
+import { accountEmail, loadSession, session } from '../../core/session.ts';
 import { useStore } from '../../core/store.ts';
+import { useSignOut } from '../../layout/useSignOut.ts';
 import { useT } from '../../i18n/index.ts';
 import { INFO_KINDS } from '../InfoPage.tsx';
 import { deadlineDate, EmailSettings } from './EmailSettings.tsx';
@@ -35,6 +35,7 @@ export const EmailGate = () => {
   const e = t.email;
   const state = useStore(accountEmail);
   const [still, setStill] = useState(false);
+  const { busy, error, signOut } = useSignOut();
 
   // The link is often opened on another device or tab: the page asks again when it comes back into view.
   useEffect(() => {
@@ -49,10 +50,6 @@ export const EmailGate = () => {
   const check = async () => {
     const me = await loadSession().catch(() => null);
     setStill(me?.email?.restricted ?? true);
-  };
-  const signOut = async () => {
-    await logout();
-    navigate('/');
   };
   const isNew = state.requiredFrom !== EMAIL_REQUIRED_FROM && state.address !== null;
   return (
@@ -69,10 +66,11 @@ export const EmailGate = () => {
         <EmailSettings />
         <p class="ligungi-email-gate__meanwhile">{e.gateMeanwhile}</p>
         <div class="ligungi-actions">
-          <button type="button" class="button button-empty" onClick={() => void signOut()}>
+          <button type="button" class="button button-empty" disabled={busy} onClick={() => void signOut()}>
             {e.signOut}
           </button>
         </div>
+        <div aria-live="polite">{error && <p class="error">{error}</p>}</div>
       </section>
     </main>
   );

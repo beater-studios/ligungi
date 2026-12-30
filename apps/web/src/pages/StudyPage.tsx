@@ -19,6 +19,7 @@ import { sayMove } from '../blind/speech.ts';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
 import { SideBlock, SideCard, SideHead } from '../components/SideCard.tsx';
 import { BoardView } from '../components/BoardView.tsx';
+import { LoadError } from '../components/LoadError.tsx';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
 import { ReportButton } from '../mod/ReportButton.tsx';
 import { ChapterSettingsModal, NewChapterModal, StudySettingsModal } from '../study/StudyForms.tsx';
@@ -57,6 +58,9 @@ export const StudyPage = ({ id }: { id: string }) => {
     chapterId,
     chapter,
     setChapter,
+    reload,
+    chapterFailed,
+    reloadChapter,
     root,
     setRoot,
     path,
@@ -187,11 +191,11 @@ export const StudyPage = ({ id }: { id: string }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [tree, path]);
 
-  if (failed && !study) {
+  if (failed) {
     return (
       <main class="page-small box box-pad page">
         <h1 class="box__top">{t.study.title}</h1>
-        <p class="ligungi-error">{failed}</p>
+        <LoadError error={failed} onRetry={reload} />
         <p>
           <a href="/study">{t.study.backToList}</a>
         </p>
@@ -326,6 +330,7 @@ export const StudyPage = ({ id }: { id: string }) => {
             {notice}
           </p>
         )}
+        {chapterFailed && <LoadError error={chapterFailed} onRetry={reloadChapter} />}
         {hands && position && (
           <BoardView
             training="color"
@@ -415,8 +420,8 @@ export const StudyPage = ({ id }: { id: string }) => {
                   {t.study.deleteFromHere}
                 </button>
               )}
-              <span class={`ligungi-study__save${saveState === 'error' ? ' error' : ''}`} role="status">
-                {t.study.saveStates[saveState]}
+              <span class={`ligungi-study__save${saveState.status === 'error' ? ' error' : ''}`} role="status">
+                {saveState.refusal ?? t.study.saveStates[saveState.status]}
               </span>
             </div>
           </div>

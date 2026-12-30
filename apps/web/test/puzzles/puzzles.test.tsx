@@ -570,6 +570,37 @@ describe('a puzzle', () => {
   });
 });
 
+describe('the puzzle of the day on a device whose date is wrong', () => {
+  it('counts for the day the server says', async () => {
+    const info = puzzleInfo(MATE_IN_1);
+    const { noteServerTime } = await import('../../src/core/serverClock.ts');
+    const serverTime = Date.now() - 3 * 86_400_000;
+    const day = new Date(serverTime).toISOString().slice(0, 10);
+    const daily: DailyPuzzle = {
+      id: MATE_IN_1.id,
+      day,
+      fen: MATE_IN_1.fen,
+      color: info.color,
+      kind: info.kind,
+      moves: info.moves,
+      rating: 1100,
+      plays: 3,
+      mine: null,
+    };
+    server.get('/api/puzzles/daily', daily).get('/api/puzzles/:id', (_, { id = '' }) => view(id));
+    noteServerTime(serverTime, 0);
+    try {
+      await openSite('/puzzles/daily');
+      await settle(10);
+      await playOnBoard(MATE_IN_1.line[0]!);
+      await settle(5);
+      expect(JSON.parse(localStorage.getItem('ligungi.dailyPuzzleDays') ?? '[]')).toEqual([day]);
+    } finally {
+      noteServerTime(Date.now(), 0);
+    }
+  });
+});
+
 describe('a try that does not reach the account', () => {
   const attempt = `/api/puzzles/${MATE_IN_1.id}/attempt`;
   const won: PuzzleAttemptResult = { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, invite: null };

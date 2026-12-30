@@ -121,4 +121,6 @@ export interface Me {
   readonly email: AccountEmail | null;
   /** The year in review, while the site points to it; `null` at other times and without an account. */
   readonly wrapped: WrappedInvite | null;
+  /** The server's clock, which the page counts by: the device's own may be off. */
+  readonly now: number;
 }

@@ -121,7 +121,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     }
     switch (message.t) {
       case 'ping':
-        hub.send(client, { t: 'pong', server: lag.ms });
+        hub.send(client, { t: 'pong', server: lag.ms, now: deps.config.now() });
         return;
       case 'sub': {
         const topic = message.topic;

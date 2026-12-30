@@ -12,9 +12,11 @@ import { Swatch, boardFaces, boardThemeLabel, paletteFaces, paletteLabel, shapeL
 import { BOARD_THEMES, LANGS, OPPONENT_PIECES, PIECE_PALETTES, PIECE_SHAPES, THEMES, prefs, resolveLang, updatePrefs } from '../prefs/prefs.ts';
 import { HOLIDAY_BOARD_FACES, HOLIDAY_PIECE_FACES, holidayName, useHolidayLooks } from '../holiday/looks.ts';
 import { LagStatus } from '../lag/Lag.tsx';
-import { navigate, useLocation } from '../core/router.ts';
-import { logout, session, wrappedInvite } from '../core/session.ts';
+import { useLocation } from '../core/router.ts';
+import { serverNow } from '../core/serverClock.ts';
+import { session, wrappedInvite } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
+import { useSignOut } from './useSignOut.ts';
 
 type DasherView = 'main' | 'language' | 'theme' | 'board' | 'pieces';
 
@@ -38,10 +40,13 @@ export const Dasher = () => {
   const worn = useHolidayLooks();
   const { shown, setShown, ref } = useDropdown();
   const [view, setView] = useState<DasherView>('main');
+  const { busy, error, signOut } = useSignOut();
+  const [languageFailed, setLanguageFailed] = useState(false);
   const { path } = useLocation();
   useEffect(() => setShown(false), [path]);
   useEffect(() => {
     if (!shown) setView('main');
+    setLanguageFailed(false);
   }, [shown]);
   const lang = resolveLang(current.lang);
   const s = t.settings;
@@ -85,7 +90,7 @@ export const Dasher = () => {
                     {holidayName(t, worn.now)}
                   </a>
                 )}
-                {(wrappedFeatured(Date.now()) || (moderator && Date.now() < WRAPPED.until)) && (
+                {(wrappedFeatured(serverNow()) || (moderator && serverNow() < WRAPPED.until)) && (
                   <a class="text ligungi-dasher__holiday" href="/wrapped">
                     {own ? t.wrapped.menu(WRAPPED.year) : t.wrapped.title(WRAPPED.year)}
                   </a>
@@ -115,9 +120,14 @@ export const Dasher = () => {
                 )}
                 {user && (
                   <form class="logout" onSubmit={(e) => e.preventDefault()}>
-                    <button type="button" class="text" data-icon={icons.Power} onClick={() => void logout().then(() => navigate('/'))}>
+                    <button type="button" class="text" data-icon={icons.Power} disabled={busy} onClick={() => void signOut()}>
                       {t.nav.signOut}
                     </button>
+                    {error && (
+                      <p class="error" role="alert">
+                        {error}
+                      </p>
+                    )}
                   </form>
                 )}
               </div>
@@ -156,12 +166,17 @@ export const Dasher = () => {
                       lang={option === 'auto' ? undefined : localeOf(option)}
                       class={current.lang === option ? 'current' : ''}
                       aria-pressed={current.lang === option}
-                      onClick={() => void setLanguage(option)}
+                      onClick={() => void setLanguage(option).then((done) => setLanguageFailed(!done))}
                     >
                       {option === 'auto' ? t.settings.auto : languageName(option)}
                     </button>
                   ))}
                 </div>
+                {languageFailed && (
+                  <p class="error" role="alert">
+                    {t.settings.languageFailed}
+                  </p>
+                )}
               </form>
             </div>
           )}

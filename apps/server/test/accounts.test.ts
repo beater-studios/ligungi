@@ -28,6 +28,8 @@ describe('accounts', () => {
     const c = client();
     await signup(c, 'Komugi');
     const me = (await c.request<Me>('GET', '/api/me')).data;
+    // The page corrects a device whose clock is off with it.
+    expect(Math.abs(me.now - Date.now())).toBeLessThan(5_000);
     expect(me.user?.name).toBe('Komugi');
     expect(me.puzzleRating).toEqual({ rating: 1500, provisional: true, games: 0 });
     expect((await register(c, 'komugi', { password: 'outrasenha', birthDate: '1990-01-01' })).status).toBe(409);

@@ -4,6 +4,7 @@
 import { WRAPPED, wrappedFeatured } from '@ligungi/protocol';
 import { useEffect } from 'preact/hooks';
 import { navigate } from '../core/router.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { errorText, useT } from '../i18n/index.ts';
 import { markWrappedSeen } from '../wrapped/seen.ts';
 import { buildSlides } from '../wrapped/slides.tsx';
@@ -17,7 +18,7 @@ export const WrappedPage = () => {
   const open = state !== null && 'view' in state;
   useEffect(() => {
     // A moderator's look before it opens does not count: the home page still invites them on the day.
-    if (open && wrappedFeatured(Date.now())) markWrappedSeen();
+    if (open && wrappedFeatured(serverNow())) markWrappedSeen();
   }, [open]);
   const close = () => navigate('/');
   if (state && 'view' in state) return <Story slides={buildSlides(state.view)} onClose={close} />;

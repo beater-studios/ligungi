@@ -18,6 +18,7 @@ import { loadPages, opensLongPage } from './i18n/content/index.ts';
 import { loadLanguage } from './i18n/index.ts';
 import { LATEST, loadNews, newsSeen, RELEASES } from './news/news.ts';
 import { NEWS_SHOWN } from './news/NewsList.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
 import { watchPush } from './push.ts';
 import { recordVisit } from './pages/home/SupportCard.tsx';
@@ -69,7 +70,13 @@ Promise.all([
     if (import.meta.env.PROD && !inActivity) watchPush();
     socket.watch(isOverlay(window.location.pathname));
     socket.connect();
-    render(<App />, root);
+    // The pages have their own; this one is for the parts around them.
+    render(
+      <ErrorBoundary at="">
+        <App />
+      </ErrorBoundary>,
+      root,
+    );
     if (import.meta.env.PROD) showConsoleNotice();
   });
 if (inActivity) {

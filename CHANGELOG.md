@@ -26,6 +26,12 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - An open seek, or a challenge sent from a profile, is withdrawn when a tournament, a scheduled game or a rematch starts for its player, so nobody ends up in two games at once.
 - A rematch offer ends when its player leaves the game, and a rematch no longer takes over a page that shows something else.
 - In Puzzle Racer, a move lost with the connection, or pressing Skip twice, could freeze the score until the end of the race. The page goes back to where the race really is, also after a reload in the middle of a puzzle.
+- What does not load now says so, with a button to try again, and is asked for again when the connection returns. Before, some pages stayed empty, showed as if there was nothing, or never finished loading.
+- Going quickly from one player, tournament, game or search to another could show the previous one. Enter in the player search could also open someone other than the name typed.
+- In a study, a change that could not be saved is kept and sent when the connection returns, even after opening another chapter, and the reason shows when it is refused.
+- The countdowns, the puzzle of the day and the holidays follow the server's clock, so they are right on a device whose date or time is wrong.
+- An error in one part of a page no longer leaves the whole site blank: a message offers to reload or go to the home page.
+- When accepting or canceling a challenge, signing out, downloading your data or changing the language fails, the page says so. The preferences also say when the browser does not keep them.
 
 ## [0.30.1] - 2026-12-29
 

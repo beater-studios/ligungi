@@ -27,5 +27,5 @@ it('comes with the answer to a ping', async () => {
   await c.connect();
   c.send({ t: 'ping' });
   const pong = await c.waitFor((message) => message.t === 'pong');
-  expect(pong).toEqual({ t: 'pong', server: expect.any(Number) as number });
+  expect(pong).toEqual({ t: 'pong', server: expect.any(Number) as number, now: expect.any(Number) as number });
 });

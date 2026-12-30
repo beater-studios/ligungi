@@ -4,7 +4,9 @@
 import { MODES, type Mode } from '@ligungi/engine';
 import { GAME_LENGTHS, type ModeRecord, type ModeStats, type UserProfile } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { formatDate, useT } from '../i18n/index.ts';
 import { RatingHistoryChart } from './RatingHistoryChart.tsx';
 
@@ -46,20 +48,10 @@ export const RatingHistory = ({ profile, titleHidden = false }: { profile: UserP
   const played = MODES.filter((mode) => profile.ratings[mode].games > 0);
   const mostPlayed = [...played].sort((a, b) => profile.ratings[b].games - profile.ratings[a].games)[0];
   const [mode, setMode] = useState<Mode | undefined>(mostPlayed);
-  const [stats, setStats] = useState<ModeStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const name = profile.user.name;
-
+  const path = `/api/users/${encodeURIComponent(name)}/stats/${mode}`;
+  const { data: stats, error, reload } = useLoad(mode ? path : null, () => api.get<ModeStats>(path));
   useEffect(() => setMode(mostPlayed), [name]);
-  useEffect(() => {
-    if (!mode) return;
-    setStats(null);
-    setError(null);
-    api
-      .get<ModeStats>(`/api/users/${encodeURIComponent(name)}/stats/${mode}`)
-      .then(setStats)
-      .catch((err: Error) => setError(err.message));
-  }, [name, mode]);
 
   if (!mode) return null;
   const history = stats?.history ?? [];
@@ -84,7 +76,7 @@ export const RatingHistory = ({ profile, titleHidden = false }: { profile: UserP
           </div>
         )}
       </header>
-      {error && <p class="error">{error}</p>}
+      {error && !stats && <LoadError error={error} onRetry={reload} />}
       {!stats && !error && <p class="ligungi-notice">{t.common.loading}</p>}
       {stats && (
         <>

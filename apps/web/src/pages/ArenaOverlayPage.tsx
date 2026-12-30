@@ -11,6 +11,7 @@ import { Trophy } from '../arena/Trophy.tsx';
 import { BoardView } from '../components/BoardView.tsx';
 import { MiniBoard } from '../components/MiniBoard.tsx';
 import { useLocation } from '../core/router.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { PlayerEmblem } from '../emblems/Emblem.tsx';
 import { useDrawing } from '../game/drawing.ts';
 import { useMoveText } from '../game/notation.ts';
@@ -419,7 +420,7 @@ const GameScreen = ({
   useEffect(() => {
     if (topHand.current && bottomHand.current) setHands({ top: topHand.current, bottom: bottomHand.current });
   }, [view !== null]);
-  if (!view || !replay || !position) return <div class="screen">{error && <p class="result">{error}</p>}</div>;
+  if (!view || !replay || !position) return <div class="screen">{error && <p class="result">{error.message}</p>}</div>;
   const panel = (color: Color) => <PlayerPanel view={view} color={color} receivedAt={receivedAt} arena={arena} looks={looks} />;
   return (
     <div class="screen game">
@@ -641,7 +642,7 @@ export const ArenaOverlayPage = ({ id }: { id?: string }) => {
     if (view?.status === 'finished' || view?.status === 'canceled') check();
   }, [view?.status]);
   useEffect(() => setFollowed(NO_GAME), [arena]);
-  useEffect(() => setFollowed((state) => followGames(state, games, Date.now())), [games.join(' '), now]);
+  useEffect(() => setFollowed((state) => followGames(state, games, serverNow())), [games.join(' '), now]);
 
   const shown = pinned ?? followed.game;
   const screen = (view: ArenaView) => {

@@ -346,10 +346,16 @@ systemLight?.addEventListener('change', apply);
 holiday.subscribe(apply);
 window.addEventListener('languagechange', apply);
 
+/** Whether the browser kept the last choice: storage may be blocked or full. */
+export const prefsKept = createStore(true);
+
 prefs.subscribe(() => {
   try {
     localStorage.setItem(KEY, JSON.stringify(prefs.get()));
-  } catch {}
+    prefsKept.set(true);
+  } catch {
+    prefsKept.set(false);
+  }
   apply();
 });
 apply();

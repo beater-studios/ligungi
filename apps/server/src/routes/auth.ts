@@ -16,6 +16,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
   const {
     authLimiter,
     closeSessionSockets,
+    config,
     discord,
     emails,
     games,
@@ -65,6 +66,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
         holidays: holidays.on,
         email: ctx.session.userId ? emails.state(ctx.session.userId) : null,
         wrapped: ctx.session.userId ? wrapped.visited(ctx.session.userId) : null,
+        now: config.now(),
       };
       sendJson(ctx.res, 200, me);
     })

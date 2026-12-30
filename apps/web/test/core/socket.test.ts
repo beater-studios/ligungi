@@ -24,10 +24,27 @@ describe('the WebSocket of the site', () => {
     const before = opened();
     for (let i = 0; i < 4; i++) {
       await vi.advanceTimersByTimeAsync(25_000);
-      latest().receive({ t: 'pong', server: 1 });
+      latest().receive({ t: 'pong', server: 1, now: Date.now() });
     }
     expect([opened(), pings()]).toEqual([before, 4]);
     expect(socket.status.get()).toBe('open');
+  });
+
+  it('gives each message to every part of the page, even when one of them fails on it', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const heard = vi.fn();
+    const off = [
+      socket.on(() => {
+        throw new Error('broken');
+      }),
+      socket.on(heard),
+    ];
+    latest().receive({ t: 'engineRest', rest: null });
+    latest().onmessage?.({ data: 'not JSON' });
+    expect(heard).toHaveBeenCalledOnce();
+    expect(error).toHaveBeenCalledTimes(2);
+    for (const stop of off) stop();
+    error.mockRestore();
   });
 
   it('opens another connection, with the same topics, when one goes silent without closing', async () => {
@@ -45,7 +62,7 @@ describe('the WebSocket of the site', () => {
     // Nothing the dead one still delivers reaches the page.
     const heard = vi.fn();
     const off = socket.on(heard);
-    dead.receive({ t: 'pong', server: 1 });
+    dead.receive({ t: 'pong', server: 1, now: Date.now() });
     expect(heard).not.toHaveBeenCalled();
     off();
     leave();
@@ -55,7 +72,7 @@ describe('the WebSocket of the site', () => {
     const before = opened();
     socket.probe();
     expect(pings()).toBe(1);
-    latest().receive({ t: 'pong', server: 1 });
+    latest().receive({ t: 'pong', server: 1, now: Date.now() });
     await vi.advanceTimersByTimeAsync(4_000);
     expect(opened()).toBe(before);
 
@@ -78,7 +95,7 @@ describe('the WebSocket of the site', () => {
     const trip = async (ms: number, server = 1) => {
       socket.measure();
       await vi.advanceTimersByTimeAsync(ms);
-      latest().receive({ t: 'pong', server });
+      latest().receive({ t: 'pong', server, now: Date.now() });
     };
     await trip(40);
     expect(socket.lag.get()).toEqual({ ping: 40, server: 1 });

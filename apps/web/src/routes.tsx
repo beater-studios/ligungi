@@ -158,7 +158,7 @@ export const ROUTES: Route<VNode>[] = [
   { pattern: PLAYER_OVERLAY, render: ([name]) => <OverlayPage name={name!} /> },
   { pattern: /^\/arena\/overlay$/, render: () => <ArenaOverlayPage /> },
   { pattern: /^\/arena\/([A-Za-z0-9]{8})\/overlay$/, render: ([id]) => <ArenaOverlayPage key={id} id={id!} /> },
-  { pattern: /^\/challenge\/([A-Za-z0-9]+)$/, render: ([id]) => <ChallengePage id={id!} /> },
+  { pattern: /^\/challenge\/([A-Za-z0-9]+)$/, render: ([id]) => <ChallengePage key={id} id={id!} /> },
   { pattern: /^\/scheduled\/([A-Za-z0-9]{8})$/, render: ([id]) => <ScheduledPage key={id} id={id!} /> },
   { pattern: /^\/([A-Za-z0-9]{8})$/, render: ([id]) => <GamePage id={id!} /> },
 ];

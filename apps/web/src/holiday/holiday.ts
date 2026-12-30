@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { serverNow } from '../core/serverClock.ts';
 import { socket } from '../core/socket.ts';
 import { createStore } from '../core/store.ts';
 
@@ -60,7 +61,7 @@ const preview = (): Holiday | 'off' | null => {
 export const startHolidays = (allowed: boolean, styles: () => Promise<unknown> = () => import('./holiday.scss')): Promise<void> => {
   const shown = preview();
   let on = allowed;
-  const current = () => (shown === 'off' ? null : (shown ?? (on ? holidayOn(new Date()) : null)));
+  const current = () => (shown === 'off' ? null : (shown ?? (on ? holidayOn(new Date(serverNow())) : null)));
   const update = async (): Promise<void> => {
     if (current() === holiday.get()) return;
     try {

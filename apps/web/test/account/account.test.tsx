@@ -374,7 +374,7 @@ describe('the data and the account', () => {
   it('offers the data download, and deletes the account only with the password and the confirmation', async () => {
     server.post('/api/account/delete', { ok: true });
     await openSite('/account/data', { account: ALICE });
-    expect(find<HTMLAnchorElement>('.ligungi-account__download').getAttribute('href')).toBe('/api/account/export');
+    expect(find('.ligungi-account__download').textContent).toBe('Download my data');
 
     const remove = find<HTMLButtonElement>('form.ligungi-danger button[type="submit"]');
     expect(remove.disabled).toBe(true);

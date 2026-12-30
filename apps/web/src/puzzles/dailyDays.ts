@@ -3,13 +3,14 @@
 
 import { DAILY_PUZZLE_WEEK, dailyStreak, dailyWeek, type DailyPuzzleDays, type PuzzleView } from '@ligungi/protocol';
 import { api } from '../core/api.ts';
+import { serverNow } from '../core/serverClock.ts';
 import { localJson } from '../syncedProgress.ts';
 
 const store = localJson('ligungi.dailyPuzzleDays');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Today, in UTC, as the puzzle of the day counts days. */
-export const utcToday = (): string => new Date().toISOString().slice(0, 10);
+export const utcToday = (): string => new Date(serverNow()).toISOString().slice(0, 10);
 
 /** The waits before each try at asking the server which day a puzzle is of. */
 const ASK_AFTER_MS = [0, 5_000, 30_000];

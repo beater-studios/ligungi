@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { defaultEmblem, type Emblem as EmblemParts, type EmblemLevels, type PlayerLook } from '@ligungi/protocol';
+import { defaultEmblem, parseEmblem, type Emblem as EmblemParts, type EmblemLevels, type PlayerLook } from '@ligungi/protocol';
 import { useId } from 'preact/hooks';
 import { cake, COLORS, DRAWINGS, METALS, paperCranes, PATTERNS } from './drawings.ts';
 import { FestiveFrame, isFestive } from './FestiveFrame.tsx';
@@ -107,7 +107,13 @@ export const EmblemPicture = ({
   );
 };
 
+/** A page left open since before a new version does not have the drawings of the parts that came with it. */
+const known = (emblem: EmblemParts | null): EmblemParts | null => {
+  const parsed = parseEmblem(emblem);
+  return typeof parsed === 'string' ? null : parsed;
+};
+
 /** A player's emblem: the one they chose, or the one their name gives. */
 export const PlayerEmblem = ({ name, look, size }: { readonly name: string; readonly look: PlayerLook; readonly size: number }) => (
-  <EmblemPicture emblem={look.emblem ?? defaultEmblem(name)} size={size} levels={look.levels} />
+  <EmblemPicture emblem={known(look.emblem) ?? defaultEmblem(name)} size={size} levels={look.levels} />
 );

@@ -28,6 +28,9 @@ const LATER = new Set([401, 403, 408, 429]);
 export const refusedForGood = (error: unknown): error is ApiError =>
   error instanceof ApiError && error.code !== null && error.status >= 400 && error.status < 500 && !LATER.has(error.status);
 
+/** Whether what was asked for does not exist, rather than having failed to load. */
+export const notFound = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
+
 const extraHeaders: Record<string, string> = {};
 
 /** Adds a header to every request from now on, as the Discord Activity does to say where the page runs. */
@@ -35,8 +38,11 @@ export const addRequestHeader = (name: string, value: string): void => {
   extraHeaders[name] = value;
 };
 
-const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-  const res = await fetch(path, {
+/** A request that got no answer: no connection, or the server is out of reach. The browser's own message is in English and says little. */
+const unreachable = (): ApiError => new ApiError(0, null, getT().connection.pageText);
+
+const ask = (method: string, path: string, body?: unknown): Promise<Response> =>
+  fetch(path, {
     method,
     credentials: 'same-origin',
     headers: {
@@ -44,21 +50,40 @@ const request = async <T>(method: string, path: string, body?: unknown): Promise
       ...extraHeaders,
     },
     ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
+  }).catch(() => {
+    throw unreachable();
   });
-  const text = await res.text();
+
+const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  const res = await ask(method, path, body);
+  const text = await res.text().catch(() => {
+    throw unreachable();
+  });
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {}
-  if (!res.ok) {
-    const { code, error } = (data ?? {}) as { code?: ErrorCode; error?: string };
-    throw new ApiError(res.status, code ?? null, errorText(getT(), code, error), (data ?? {}) as Record<string, unknown>);
-  }
+  if (!res.ok) throw refusal(res.status, data);
   return data as T;
+};
+
+const refusal = (status: number, data: unknown): ApiError => {
+  const { code, error } = (data ?? {}) as { code?: ErrorCode; error?: string };
+  return new ApiError(status, code ?? null, errorText(getT(), code, error), (data ?? {}) as Record<string, unknown>);
+};
+
+/** A file the server makes, to save with `saveFile`. */
+const file = async (path: string): Promise<Blob> => {
+  const res = await ask('GET', path);
+  if (!res.ok) throw refusal(res.status, await res.json().catch(() => null));
+  return res.blob().catch(() => {
+    throw unreachable();
+  });
 };
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
+  file,
 };

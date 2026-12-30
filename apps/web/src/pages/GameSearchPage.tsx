@@ -4,7 +4,9 @@
 import { MODES } from '@ligungi/engine';
 import { GAME_REASONS, GAME_SEARCH_PAGES_MAX, type GameSearchResult, type GameSummary } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { Field, Select, SubmitButton } from '../components/ui.tsx';
 import { formatDate, playerName, speedText, useT } from '../i18n/index.ts';
 import { navigate, useLocation } from '../core/router.ts';
@@ -72,24 +74,11 @@ export const GameSearchPage = () => {
   const { search } = useLocation();
   const [form, setForm] = useState<Form>(() => formFrom(search));
   const [open, setOpen] = useState(() => ADVANCED.some((field) => formFrom(search)[field] !== ''));
-  const [games, setGames] = useState<GameSummary[] | null>(null);
-  const [more, setMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const page = pageFrom(search);
+  const { data, error, reload } = useLoad(search, () => api.get<GameSearchResult>(`/api/games/search?${queryOf(formFrom(search), page)}`));
+  const games = data?.games ?? null;
 
-  useEffect(() => {
-    const current = formFrom(search);
-    setForm(current);
-    setGames(null);
-    api
-      .get<GameSearchResult>(`/api/games/search?${queryOf(current, page)}`)
-      .then((result) => {
-        setGames([...result.games]);
-        setMore(result.more);
-        setError(null);
-      })
-      .catch((err: Error) => setError(err.message));
-  }, [search]);
+  useEffect(() => setForm(formFrom(search)), [search]);
 
   const set = (field: keyof Form) => (value: string) => setForm((previous) => ({ ...previous, [field]: value }));
   const text = (field: keyof Form, type: 'text' | 'number' | 'date' = 'text', limits: { min?: number; max?: number; step?: number } = {}) => {
@@ -216,7 +205,7 @@ export const GameSearchPage = () => {
         </form>
       </section>
       <section class="ligungi-card ligungi-game-search__results" aria-label={s.resultsLabel}>
-        {error && <p class="error">{error}</p>}
+        {error && !data && <LoadError error={error} onRetry={reload} />}
         {!error && games === null && <p class="ligungi-notice">{t.common.loading}</p>}
         {games?.length === 0 && <p class="ligungi-notice">{s.none}</p>}
         {games && games.length > 0 && (
@@ -235,11 +224,11 @@ export const GameSearchPage = () => {
             </ul>
           </>
         )}
-        {(page > 1 || more) && (
+        {data && (page > 1 || data.more) && (
           <nav class="ligungi-game-search__pager" aria-label={s.pages}>
             {page > 1 ? <a href={pageHref(page - 1)}>{s.previous}</a> : <span />}
             <span aria-current="page">{s.page(page)}</span>
-            {more && page < GAME_SEARCH_PAGES_MAX ? <a href={pageHref(page + 1)}>{s.next}</a> : <span />}
+            {data.more && page < GAME_SEARCH_PAGES_MAX ? <a href={pageHref(page + 1)}>{s.next}</a> : <span />}
           </nav>
         )}
       </section>

@@ -16,6 +16,10 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - After too many tries, the message says how long to wait.
 - Asking for the confirmation email again no longer ends the link sent before: whichever arrives works.
 - The draft explorer counts a game as soon as it ends, instead of every 10 minutes.
+- A tie in a season's standings that Arenas played and best result do not settle goes to who reached the points first, instead of the name.
+- The Arena's top 10% trophy starts at 31 players. With fewer, the top 10% was already the podium.
+- A scheduled game loses its opponent when one blocks the other, and is called off without a no-show when the site was down at its time. Someone who signs up in the last 10 minutes no longer costs a no-show to a creator who is not there.
+- An Arena or a Swiss the site was down for is canceled instead of starting late.
 - When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
 
 ### Fixed
@@ -53,6 +57,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Changing two privacy choices in a row could leave the page showing something other than what was saved.
 - Leaving the page while two-step verification was being turned on, or signing out during the tour of the site, could leave the page in the wrong state.
 - When Discord does not answer, the roles and the posts of an account unlinked or deleted are removed as soon as it does, and checking the link says so. A game Discord refused to post can be posted again.
+- Reloading the page, or losing the connection for a moment, no longer withdraws a challenge sent from a profile.
+- After a restart of the site, the clock of a game goes on from where it was, instead of giving back the time of the current move.
 - When a weekly Arena does not start, the message on Discord says how many players that Arena needed.
 
 ## [0.30.1] - 2026-12-29

@@ -76,11 +76,13 @@ export interface RacerOptions {
   readonly sequence: () => string[];
   /** Called after any change, to send the race to whoever follows it. */
   readonly onChange: (raceId: string) => void;
+  /** Called instead of `onChange` after a player moved or skipped: only the scores and their own progress changed. */
+  readonly onMove?: (raceId: string, player: Player) => void;
   /** Runs `fn` after `ms`; tests replace it. */
   readonly schedule?: (fn: () => void, ms: number) => void;
 }
 
-const samePlayer = (a: Player, b: Player) => a.sessionId === b.sessionId || (a.userId !== null && a.userId === b.userId);
+export const samePlayer = (a: Player, b: Player) => a.sessionId === b.sessionId || (a.userId !== null && a.userId === b.userId);
 
 /**
  * Puzzle Racer races, in memory: their players, the moves they play and the score, checked here against each puzzle's
@@ -294,7 +296,7 @@ export class Racers {
       racer.progress = next;
       racer.moves.push(text);
     } else this.#next(race, racer);
-    this.#options.onChange(race.id);
+    this.#moved(race, player);
     return right;
   }
 
@@ -304,8 +306,13 @@ export class Racers {
     if (!live || live.racer.skipUsed) return false;
     live.racer.skipUsed = true;
     this.#next(live.race, live.racer);
-    this.#options.onChange(live.race.id);
+    this.#moved(live.race, player);
     return true;
+  }
+
+  #moved(race: Race, player: Player): void {
+    if (this.#options.onMove) this.#options.onMove(race.id, player);
+    else this.#options.onChange(race.id);
   }
 
   #ref(racer: { player: Player; guest: number | null }): RacerRef {
@@ -314,22 +321,33 @@ export class Racers {
   }
 
   view(raceId: string, viewer: Player): RaceView | null {
+    return this.viewer(raceId)?.(viewer) ?? null;
+  }
+
+  /** The race for many viewers: read once, with only what is each one's own per call. */
+  viewer(raceId: string): ((viewer: Player) => RaceView) | null {
     const race = this.#race(raceId);
     if (!race) return null;
     const now = this.#now();
-    const mine = race.racers.find((racer) => samePlayer(racer.player, viewer));
-    return {
+    const players = race.racers.map((racer) => ({ racer, ref: { ...this.#ref(racer), score: racer.score } }));
+    const base = {
       id: race.id,
       kind: race.kind,
       status: race.status,
-      owner: race.owner === viewer.sessionId,
       startsIn: race.startsAt === null ? null : race.startsAt - now,
       endsIn: race.endsAt === null ? null : race.endsAt - now,
       puzzles: race.status === 'waiting' ? null : race.puzzles,
-      players: race.racers.map((racer) => ({ ...this.#ref(racer), score: racer.score, me: racer === mine })),
-      // A later player of a public race may have raced its puzzles before: never against their own ghost.
-      ghosts: viewer.userId ? race.ghosts.filter((ghost) => ghost.user?.id !== viewer.userId) : race.ghosts,
-      you: mine ? { index: mine.index, moves: [...mine.moves], score: mine.score, combo: mine.combo, skipUsed: mine.skipUsed } : null,
+    } as const;
+    return (viewer) => {
+      const mine = race.racers.find((racer) => samePlayer(racer.player, viewer));
+      return {
+        ...base,
+        owner: race.owner === viewer.sessionId,
+        players: players.map(({ racer, ref }) => ({ ...ref, me: racer === mine })),
+        // A later player of a public race may have raced its puzzles before: never against their own ghost.
+        ghosts: viewer.userId ? race.ghosts.filter((ghost) => ghost.user?.id !== viewer.userId) : race.ghosts,
+        you: mine ? { index: mine.index, moves: [...mine.moves], score: mine.score, combo: mine.combo, skipUsed: mine.skipUsed } : null,
+      };
     };
   }
 
@@ -387,8 +405,11 @@ export class Racers {
 
   #save(race: Race, at: number): void {
     // Kept: who scored (no record to beat nor ghost to show otherwise) and, of a private race, only the accounts, for
-    // their records, since nobody races its puzzles again.
-    const kept = race.racers.filter((racer) => racer.score > 0 && (race.kind === 'public' || racer.player.userId !== null));
+    // their records, since nobody races its puzzles again. An account deleted during the race keeps nothing.
+    const account = this.#db.prepare('select 1 from users where id = ?');
+    const kept = race.racers.filter(
+      ({ score, player: { userId } }) => score > 0 && (userId === null ? race.kind === 'public' : account.get(userId) !== undefined),
+    );
     if (kept.length === 0) return;
     const insertResult = this.#db.prepare('insert into race_results (set_id, user_id, guest, score, points, created_at) values (?, ?, ?, ?, ?, ?)');
     transaction(this.#db, () => {

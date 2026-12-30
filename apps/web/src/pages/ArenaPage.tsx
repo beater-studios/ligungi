@@ -474,7 +474,7 @@ export const ArenaPage = ({ id }: { id?: string }) => {
     <main class="ligungi-page ligungi-arena ligungi-arena--over">
       {header}
       {view.status === 'canceled' ? (
-        <p class="ligungi-card ligungi-arena__canceled">{a.canceled(view.minPlayers)}</p>
+        <p class="ligungi-card ligungi-arena__canceled">{view.standings.length >= view.minPlayers ? a.canceledLate : a.canceled(view.minPlayers)}</p>
       ) : (
         <>
           {view.standings.length > 0 && <Podium standings={view.standings} />}

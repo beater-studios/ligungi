@@ -8,12 +8,12 @@ import { requireUser } from './guards.ts';
 
 /** Scheduled games: the list, one game's page, proposing, signing up, leaving and "I'm here", and a player's open ones. */
 export const registerScheduledRoutes = (router: Router, deps: AppDeps): void => {
-  const { config, findUser, lobbyLimiter, posts, scheduled } = deps;
+  const { config, findUser, lobbyLimiter, posts, scheduled, statsIpLimiter } = deps;
 
   /** A signed-in player's write, within the lobby's rate limit; answers with the game as it is now. */
   const act = (ctx: Context, action: (id: string, userId: string) => ErrorCode | null) => {
     const userId = requireUser(ctx);
-    if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+    if (!lobbyLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
     const id = ctx.params.id!;
     const error = action(id, userId);
     if (error) throw new HttpError(error);
@@ -21,10 +21,13 @@ export const registerScheduledRoutes = (router: Router, deps: AppDeps): void => 
   };
 
   router
-    .add('GET', '/api/scheduled', (ctx) => sendJson(ctx.res, 200, scheduled.list(ctx.session.userId)))
+    .add('GET', '/api/scheduled', (ctx) => {
+      if (!statsIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, scheduled.list(ctx.session.userId));
+    })
     .add('POST', '/api/scheduled', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      if (!lobbyLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const body = await ctx.body();
       const input = parseSchedule(body, config.now());
       if (isErrorCode(input)) throw new HttpError(input);

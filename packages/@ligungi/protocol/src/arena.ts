@@ -23,7 +23,10 @@ export const ARENA = {
   weekday: 6,
   hour: 18,
   minute: 0,
-  /** Players needed at the start; with fewer, the Arena waits `startGraceMinutes` and is then canceled. */
+  /**
+   * Players needed at the start; with fewer, the Arena waits `startGraceMinutes` and is then canceled. So is one the
+   * server could not start by then.
+   */
   minPlayers: 4,
   startGraceMinutes: 10,
   /** No new pairings this close to the end, so the games still running at the end are few. */
@@ -77,11 +80,12 @@ export type ArenaStatus = (typeof ARENA_STATUSES)[number];
 export const TROPHY_KINDS = ['arenaChampion', 'arenaSecond', 'arenaThird', 'arenaTop', 'seasonChampion'] as const;
 export type TrophyKind = (typeof TROPHY_KINDS)[number];
 
-/** Which trophies an Arena gives, from the players with at least one game counted: 4 for a champion, 8 for the podium, 16 for the top 10%. */
+/** Which trophies an Arena gives, from the players with at least one game counted: 4 for a champion, 8 for the podium, 31 for the top 10%. */
 export const arenaPrizes = (players: number): { readonly champion: boolean; readonly podium: boolean; readonly top: boolean } => ({
   champion: players >= ARENA.minPlayers,
   podium: players >= 8,
-  top: players >= 16,
+  // The first number of players whose top 10% goes past the podium, which has its own trophies.
+  top: players >= 31,
 });
 
 /** How many of the first places count as the top 10%. */

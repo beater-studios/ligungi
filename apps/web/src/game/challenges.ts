@@ -75,7 +75,9 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
     case 'scheduledLeft':
     case 'scheduledCanceled':
     case 'scheduledMissed':
-      return n[notice.kind](notice.actor ?? t.common.anonymous);
+      if (subject === 'outage') return n.scheduledOff;
+      // Without a name, the account was deleted.
+      return n[notice.kind](notice.actor ?? t.common.deletedAccount);
     case 'scheduledSoon':
       return (subject === 'hour' ? n.scheduledHour : n.scheduledSoon)(notice.actor ?? t.common.anonymous);
     case 'scheduledNoShow':

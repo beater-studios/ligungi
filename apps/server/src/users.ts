@@ -144,6 +144,15 @@ export class Users {
     return row ? { ...row } : { ...DEFAULT_RATING, games: 0 };
   }
 
+  /** The ratings of many players in one mode, read together: `rating` of each. */
+  ratingsOf(userIds: readonly string[], mode: Mode): (userId: string) => StoredRating {
+    const rows = this.#db
+      .prepare('select user_id, rating, deviation, volatility, games from ratings where mode = ? and user_id in (select value from json_each(?))')
+      .all(mode, JSON.stringify(userIds)) as unknown as Array<StoredRating & { user_id: string }>;
+    const stored = new Map(rows.map(({ user_id, ...rating }) => [user_id, rating]));
+    return (userId) => stored.get(userId) ?? { ...DEFAULT_RATING, games: 0 };
+  }
+
   /** Saves a rating; `played` marks a rated game just played, which keeps the player on the leaderboard (a voided game does not). */
   saveRating(userId: string, mode: Mode, rating: StoredRating, played = false): void {
     this.#db

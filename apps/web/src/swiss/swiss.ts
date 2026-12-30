@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { tournamentClock, type SwissList, type SwissPairing, type SwissView } from '@ligungi/protocol';
+import { SWISS, tournamentClock, type SwissList, type SwissPairing, type SwissView } from '@ligungi/protocol';
 import { arenaTime } from '../arena/arena.ts';
 import { useTournament } from '../arena/useTournament.ts';
 import { speedText, type Messages } from '../i18n/index.ts';
@@ -20,6 +20,16 @@ export const boardResult = (pairing: SwissPairing): 'playing' | 'draw' | 'white'
   if (pairing.status === 'forfeit') return pairing.winner === null ? 'bothForfeit' : pairing.winner === 'black' ? 'blackForfeit' : 'whiteForfeit';
   return pairing.winner ?? 'draw';
 };
+
+/** The Swiss is canceled at the first look at its schedule after the wait, every 2 seconds: later than this, the server was down. */
+const ON_TIME_MS = 10_000;
+
+/**
+ * Whether a canceled Swiss had its players and only the site being down kept it from starting. The standings alone do
+ * not say: they include who joined but could not play then.
+ */
+export const canceledByOutage = ({ standings, minPlayers, startsAt, finishedAt }: SwissView): boolean =>
+  standings.length >= minPlayers && finishedAt !== null && finishedAt > startsAt + SWISS.startGraceMinutes * 60_000 + ON_TIME_MS;
 
 /** A Swiss tournament followed live: `id` names one, or, without it, the one running or the next, with the latest finished ones. */
 export const useSwiss = (id: string | null) =>

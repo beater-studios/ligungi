@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import type { DiscordLinkView, Me, ScheduledGameView, ServerMessage } from '@ligungi/protocol';
 import { describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
-import { SEEK_GRACE_MS } from '../src/lobby.ts';
+import { AWAY_GRACE_MS } from '../src/lobby.ts';
 import { POST_INTERVAL_MS, POST_KEPT_MS } from '../src/matchmaking.ts';
 import { casual, useServer, type Client, type TestServer, register } from './helpers.ts';
 
@@ -155,16 +155,16 @@ describe('posting an open game on Discord', () => {
     // A reload, or a phone that put the tab away: back in time, the game stays.
     gon.disconnect();
     await expect.poll(() => server.app.lobby.seek(seekId!)?.leftAt).toBeDefined();
-    clock.now += SEEK_GRACE_MS - 1000;
+    clock.now += AWAY_GRACE_MS - 1000;
     server.app.lobby.sweep();
     await gon.connect();
-    clock.now += SEEK_GRACE_MS;
+    clock.now += AWAY_GRACE_MS;
     server.app.lobby.sweep();
     expect((await lobby()).data.seeks.map(({ id }) => id)).toEqual([seekId]);
     // Gone for good.
     gon.disconnect();
     await expect.poll(() => server.app.lobby.seek(seekId!)?.leftAt).toBeDefined();
-    clock.now += SEEK_GRACE_MS;
+    clock.now += AWAY_GRACE_MS;
     server.app.lobby.sweep();
     expect((await lobby()).data.seeks).toEqual([]);
     await settle(server);

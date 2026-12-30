@@ -112,7 +112,7 @@ export interface SwissOptions {
   readonly announce: (event: SwissEvent) => void;
   /** The engines may start or stop resting for a Swiss. */
   readonly engineRestChanged: () => void;
-  /** An account kept out of new games until it confirms its email: it sits out the rounds paired meanwhile. */
+  /** An account that cannot play now (suspended, or yet to confirm its email): it sits out the rounds paired meanwhile. */
   readonly sidelined?: (userId: string) => boolean;
 }
 
@@ -484,7 +484,7 @@ export class SwissTournaments {
   }
 
   #beforeStart(row: SwissRow, now: number): void {
-    const joined = () => this.#active(row.id).length;
+    const expected = () => this.#active(row.id).filter((player) => !this.#options.sidelined?.(player.user_id));
     if (!row.announced && now >= row.starts_at - SWISS.announceMinutes * MINUTE) {
       this.#db.prepare('update swiss set announced = 1 where id = ?').run(row.id);
       if (now < row.starts_at)
@@ -493,19 +493,21 @@ export class SwissTournaments {
           swiss: row.id,
           startsAt: row.starts_at,
           timeControl: { initial: row.clock_initial, increment: row.clock_increment },
-          joined: joined(),
+          joined: expected().length,
         });
     }
     if (!row.reminded && now >= row.starts_at - SWISS.reminderMinutes * MINUTE) {
       this.#db.prepare('update swiss set reminded = 1 where id = ?').run(row.id);
-      if (now < row.starts_at) for (const player of this.#active(row.id)) this.#options.notice(player.user_id, 'swissSoon', { ref: row.id });
+      if (now < row.starts_at) for (const player of expected()) this.#options.notice(player.user_id, 'swissSoon', { ref: row.id });
     }
     if (now < row.starts_at) return;
-    const count = joined();
-    if (count >= row.min_players) {
+    const count = expected().length;
+    // Past the wait it never starts, whoever joined: the server was down at its time, and nobody expects it any more.
+    const late = now >= row.starts_at + SWISS.startGraceMinutes * MINUTE;
+    if (!late && count >= row.min_players) {
       // Stored as started together with its first round.
       this.#pairRound({ ...row, status: 'started', started_at: now }, now);
-    } else if (now >= row.starts_at + SWISS.startGraceMinutes * MINUTE) {
+    } else if (late) {
       this.#db.prepare(`update swiss set status = 'canceled', finished_at = ? where id = ?`).run(now, row.id);
       if (this.#options.schedule) this.#ensureUpcoming(now);
       this.#options.announce({ kind: 'canceled', swiss: row.id, joined: count, next: this.#nextStart() });

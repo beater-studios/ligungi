@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { legalMoves, moveToString, parseFen } from '@ligungi/engine';
-import { RACE_COUNTDOWN_MS, RACE_MAX_PLAYERS, RACE_PUBLIC_WAIT_MS, RACE_TIME_MS, racerBonus } from '@ligungi/protocol';
+import { RACE_COUNTDOWN_MS, RACE_MAX_PLAYERS, RACE_PUBLIC_WAIT_MS, RACE_TIME_MS, racerBonus, type ServerMessage } from '@ligungi/protocol';
+import { PUZZLES } from '@ligungi/content/puzzles';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../src/db.ts';
 import type { Player } from '../src/games.ts';
@@ -270,23 +271,63 @@ describe('Puzzle Racer edge cases', () => {
   });
 
   it('ends the race even when its results cannot be kept', () => {
-    const { racers, advance, db } = setup();
-    const ghost: Player = { sessionId: 'sx', userId: 'gone', name: 'Gone' };
-    const id = racers.create(ghost, 'friends')!;
-    racers.start(id, ghost);
+    const { racers, advance, db, users } = setup();
+    const gon: Player = { sessionId: 'sx', userId: users.create('Gon', 'x')!.id, name: 'Gon' };
+    const id = racers.create(gon, 'friends')!;
+    racers.start(id, gon);
     advance(RACE_COUNTDOWN_MS);
-    racers.move(id, ghost, 0, MATERIAL.line[0]!);
+    racers.move(id, gon, 0, MATERIAL.line[0]!);
     advance(RACE_TIME_MS + 1_000);
-    // The account does not exist, so keeping its result breaks the foreign key: the race still ends.
+    db.exec(`create trigger broken before insert on race_results begin select raise(abort, 'broken'); end`);
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(racers.view(id, ghost)!.status).toBe('finished');
+    expect(racers.view(id, gon)!.status).toBe('finished');
     expect(errors).toHaveBeenCalled();
     errors.mockRestore();
     expect((db.prepare('select count(*) as n from race_results').get() as { n: number }).n).toBe(0);
   });
+
+  it('keeps the results of the others when an account is deleted during the race', () => {
+    const { racers, advance, db, users } = setup();
+    const player = (name: string): Player => ({ sessionId: `s-${name}`, userId: users.create(name, 'x')!.id, name });
+    const [gon, killua] = [player('Gon'), player('Killua')];
+    const id = racers.joinPublic(gon);
+    racers.joinPublic(killua);
+    advance(RACE_PUBLIC_WAIT_MS);
+    for (const racer of [gon, killua]) expect(racers.move(id, racer, 0, MATERIAL.line[0]!)).toBe(true);
+    users.delete(killua.userId!);
+    advance(RACE_TIME_MS + 1_000);
+    expect(racers.view(id, gon)!.status).toBe('finished');
+    expect(db.prepare('select user_id from race_results').all()).toEqual([{ user_id: gon.userId }]);
+  });
 });
 
 describe('Puzzle Racer routes', () => {
+  it('sends a move to its player at once, and the scores to the others gathered', async () => {
+    const clock = { now: Date.UTC(2026, 11, 10) };
+    server = await startServer({ now: () => clock.now });
+    const [gon, killua] = [new Client(server.base), new Client(server.base)] as const;
+    const { id } = (await gon.request<{ id: string }>('POST', '/api/racer')).data;
+    await killua.request('POST', `/api/racer/${id}/join`, {});
+    await gon.request('POST', `/api/racer/${id}/start`);
+    clock.now += RACE_COUNTDOWN_MS;
+    const { puzzles } = (await gon.request<{ puzzles: string[] }>('GET', `/api/racer/${id}`)).data;
+    const lines = puzzles.slice(0, 2).map((puzzle) => PUZZLES.find((entry) => entry.id === puzzle)!.line.filter((_, i) => i % 2 === 0));
+    await Promise.all([gon.connect(), killua.connect()]);
+    type Race = Extract<ServerMessage, { t: 'race' }>;
+    const isRace = (m: ServerMessage): m is Race => m.t === 'race';
+    for (const c of [gon, killua]) {
+      c.send({ t: 'sub', topic: `race:${id}` });
+      await c.waitFor(isRace);
+    }
+    const before = killua.messages.filter(isRace).length;
+    lines.forEach((line, puzzle) => line.forEach((move) => gon.send({ t: 'raceMove', race: id, puzzle, move })));
+    const score = lines.flat().length;
+    await gon.waitFor((m) => isRace(m) && m.race.you?.score === score);
+    expect(killua.messages.filter(isRace)).toHaveLength(before);
+    await killua.waitFor((m) => isRace(m) && m.race.players[0]!.score === score);
+    expect(killua.messages.filter(isRace)).toHaveLength(before + 1);
+  });
+
   let server: TestServer | undefined;
   afterEach(async () => {
     await server?.close();

@@ -317,6 +317,7 @@ describe('tournaments', () => {
     const [a, b, c, d] = base.ids(4) as [string, string, string, string];
     const scheduled = new ScheduledGames(base.db, base.games, base.users, {
       now: base.now,
+      random: Math.random,
       notice: () => {},
       push: () => {},
       changed: () => {},

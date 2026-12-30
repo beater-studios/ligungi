@@ -18,7 +18,10 @@ export const SWISS = {
   weekday: 0,
   hour: 18,
   minute: 0,
-  /** Players needed at the start; with fewer, the Swiss waits `startGraceMinutes` and is then canceled. */
+  /**
+   * Players needed at the start; with fewer, the Swiss waits `startGraceMinutes` and is then canceled. So is one the
+   * server could not start by then.
+   */
   minPlayers: 4,
   startGraceMinutes: 10,
   /**

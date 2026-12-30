@@ -292,6 +292,17 @@ describe('the Weekly Arena', () => {
     expect(cta.querySelector('a')?.getAttribute('href')).toMatch(/^\/login/);
   });
 
+  it('says why an Arena was canceled', async () => {
+    const canceled = (accounts: (typeof ALICE)[]) =>
+      arena({ status: 'canceled', finishedAt: START, players: accounts.length, standings: accounts.map((account, i) => standing(i + 1, account, 0)) });
+    server.get('/api/arena/:id', canceled([ALICE, BOB]));
+    await openSite('/arena/arena001');
+    expect(find('.ligungi-arena__canceled').textContent).toBe('This Arena was canceled: fewer than 4 players joined.');
+    server.get('/api/arena/:id', canceled([ALICE, BOB, CAROL, user('dave')]));
+    await openSite('/arena/arena002');
+    expect(find('.ligungi-arena__canceled').textContent).toBe('This Arena was canceled: the site was down at its start time.');
+  });
+
   it('says so when the Arena does not exist', async () => {
     server.get('/api/arena', { current: null, recent: [] } satisfies ArenaList);
     await openSite('/arena', { account: ALICE });

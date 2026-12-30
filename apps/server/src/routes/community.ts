@@ -43,6 +43,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     socialLimiter,
     users,
     moderation,
+    scheduled,
     wrapped,
     config,
   } = deps;
@@ -193,6 +194,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       if (!users.social.hasBlocked(userId, target.id) && users.social.blockCount(userId) >= MAX_BLOCKS) throw new HttpError('tooManyBlocks');
       users.social.block(userId, target.id);
       lobby.cancelBetween(userId, target.id);
+      scheduled.cancelBetween(userId, target.id);
       refreshChats(userId);
       sendJson(ctx.res, 200, { blocked: true, followed: false, canFollow: false, canChallenge: false, ...users.social.followCounts(target.id) });
     })

@@ -32,8 +32,8 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
     correspondenceGames,
     users,
   } = deps;
-  const lobbyWrite = (ctx: { session: { id: string } }) => {
-    if (!lobbyLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+  const lobbyWrite = ({ session }: Context) => {
+    if (!lobbyLimiter.allow(session.userId ?? session.id)) throw new HttpError('tooManyAttempts');
   };
   const openGame = (ctx: Context): GameRoom => {
     if (!gameIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');

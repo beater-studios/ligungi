@@ -30,7 +30,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     lobby,
     lobbyView,
     publishArena,
-    publishLobby,
+    publishOnline,
     queueLimiter,
     racers,
     rematchStarted,
@@ -90,11 +90,8 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
         });
       }
       attempt('leaving the lobby', () => {
-        if (!hub.hasSession(player.sessionId)) {
-          lobby.ownerLeft(player.sessionId);
-          lobby.cancelDirectedOf(player.sessionId);
-        }
-        publishLobby();
+        if (!hub.hasSession(player.sessionId)) lobby.ownerLeft(player.sessionId);
+        publishOnline();
       });
     });
     hub.send(client, { t: 'engineRest', rest: engineRest() });
@@ -104,7 +101,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
       sendTurns(player.userId);
       sendNotices(player.userId);
     }
-    publishLobby();
+    publishOnline();
   };
 
   const handleMessage = (client: Client, message: ClientMessage) => {

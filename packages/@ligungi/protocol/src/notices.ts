@@ -16,9 +16,9 @@ export type FollowPolicy = (typeof FOLLOW_POLICIES)[number];
  * joined), `swissRound` (their game of a round started, `ref` the game and `subject` the round) and `swissResult` (their
  * place, `ref` the Swiss and `subject` as `place/players`). `discordLinked`: the Discord account named in `subject` was linked to theirs. `achievement`: they earned the achievement named in `subject`, in the game in `ref` if
  * it was one. Scheduled games, with `ref` as the scheduled game: `scheduledJoined` and `scheduledLeft`
- * (an opponent signed up or left, as `actor`), `scheduledCanceled` (its creator withdrew it), `scheduledSoon` (it starts
- * within the hour or the next minutes, `subject` as `hour` or `soon`), `scheduledMissed` (the opponent did not show up)
- * and `scheduledNoShow` (the player did not, `subject` as `warning`, `day` or `week`, the block it brought).
+ * (an opponent signed up or left, as `actor`), `scheduledCanceled` (its creator withdrew it, or, with `outage` as
+ * `subject`, the site was down at its time), `scheduledSoon` (it starts within the hour or the next minutes, `subject`
+ * as `hour` or `soon`), `scheduledMissed` (the opponent did not show up) and `scheduledNoShow` (the player did not, `subject` as `warning`, `day` or `week`, the block it brought).
  */
 export const NOTICE_KINDS = [
   'follow',

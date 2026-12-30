@@ -103,10 +103,13 @@ export const createLimits = (now: () => number, { mailIpLimits = MAIL_IP_LIMITS,
   /** Joining, leaving and withdrawing from a Swiss per session, as for the Arena. */
   swissLimiter: new RateLimiter(30, 60_000, now),
   /**
-   * Seeks and challenges made, accepted, declined or withdrawn per session and minute. Each one reaches everyone in the
-   * lobby, so a script making and withdrawing seeks in a loop would flood them; a player tries a few pools at most.
+   * Seeks, challenges and scheduled games made, accepted, declined or withdrawn per player and minute. Each one reaches
+   * everyone in the lobby, so a script making and withdrawing seeks in a loop would flood them; a player tries a few
+   * pools at most.
    */
   lobbyLimiter: new RateLimiter(60, 60_000, now),
+  /** Challenges told to a player's devices with the site closed, per sender: withdrawing one and sending it again rings no more. */
+  challengePushLimiter: new RateLimiter(1, 5 * 60_000, now),
   /**
    * Follows, blocks and game bookmarks per player and minute, either way. A follow puts a notice in the other player's
    * bell, so following and unfollowing in a loop would flood it.

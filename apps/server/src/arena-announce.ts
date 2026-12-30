@@ -68,7 +68,9 @@ export const arenaMessage = (event: ArenaEvent, origin: string, roleId: string |
     case 'canceled': {
       const next = event.next ? ` See you next time, ${when(event.next)}.` : '';
       const joined = event.joined === 1 ? '1 player joined' : `${event.joined} players joined`;
-      return { content: `This week's Arena did not start: ${joined}, and it needs ${event.needed}.${next}\nUp for a game now? ${origin}`, roles: [], users };
+      // With enough players, only the site being down at its time keeps an Arena from starting.
+      const why = event.joined >= event.needed ? 'the site was down at its time, sorry about that' : `${joined}, and it needs ${event.needed}`;
+      return { content: `This week's Arena did not start: ${why}.${next}\nUp for a game now? ${origin}`, roles: [], users };
     }
     case 'finished': {
       const lines = [`Weekly Arena results, ${event.players} players:`];

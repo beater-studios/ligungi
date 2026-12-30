@@ -16,6 +16,7 @@ import {
   type ScheduleStanding,
 } from '@ligungi/protocol';
 import { attempt, attempted } from './attempt.ts';
+import { pickColor } from './colors.ts';
 import { transaction, type Db } from './db.ts';
 import type { Games, Player } from './games.ts';
 import { PROVISIONAL_DEVIATION } from './glicko.ts';
@@ -26,6 +27,7 @@ import type { Users } from './users.ts';
 
 export interface ScheduledOptions {
   readonly now: () => number;
+  readonly random: () => number;
   readonly notice: (userId: string, kind: NoticeKind, details: NoticeDetails) => void;
   /** Tells a player's devices, when they have no page of the site open. */
   readonly push: (userId: string, payload: PushPayload, ttlSeconds: number) => void;
@@ -36,6 +38,9 @@ export interface ScheduledOptions {
   /** Sends both players to the new game. */
   readonly gameStarted: (room: GameRoom) => void;
 }
+
+/** The most games a list shows. */
+const LIST_MAX = 50;
 
 /** `scheduled` until the time comes; `open` and `full` are told apart by the opponent. */
 interface Row {
@@ -50,7 +55,19 @@ interface Row {
   opponent_session: string | null;
   reminded: number;
   created_at: number;
+  /** When the opponent signed up; `null` for one who did before this was kept. */
+  opponent_at: number | null;
 }
+
+/** The game's times: from when the players may confirm they are there, and until when. */
+const checkInOpens = (row: Row): number => row.starts_at - SCHEDULE.checkInMs;
+const checkInCloses = (row: Row): number => row.starts_at + SCHEDULE.graceMs;
+
+/**
+ * Whether the opponent signed up when the last minutes had begun: the creator may have given up on the game by then, so
+ * it never counts against them.
+ */
+const signedUpLate = (row: Row): boolean => row.opponent_at !== null && row.opponent_at > checkInOpens(row);
 
 /**
  * Scheduled games (`SCHEDULE` in the protocol): proposing, signing up, leaving, confirming presence, the reminders, the
@@ -62,8 +79,11 @@ export class ScheduledGames {
   readonly #games: Games;
   readonly #users: Users;
   readonly #options: ScheduledOptions;
+  /** When the server started: before it nobody could confirm anything. */
+  readonly #startedAt: number;
 
   constructor(db: Db, games: Games, users: Users, options: ScheduledOptions) {
+    this.#startedAt = options.now();
     this.#db = db;
     this.#games = games;
     this.#users = users;
@@ -189,10 +209,20 @@ export class ScheduledGames {
     if (refusal) return refusal;
     // A previous opponent's confirmation never carries over; joining within the hour skips the hour reminder.
     const reminded = row.starts_at - this.#options.now() <= SCHEDULE.reminderMs ? 1 : 0;
-    this.#db.prepare('update scheduled_games set opponent_id = ?, opponent_session = null, reminded = ? where id = ?').run(userId, reminded, id);
+    this.#db
+      .prepare('update scheduled_games set opponent_id = ?, opponent_session = null, opponent_at = ?, reminded = ? where id = ?')
+      .run(userId, this.#options.now(), reminded, id);
     this.#options.notice(row.creator_id, 'scheduledJoined', { actorId: userId, ref: id });
     this.#changed(id);
     return null;
+  }
+
+  #cancel(id: string): void {
+    this.#db.prepare(`update scheduled_games set status = 'canceled' where id = ?`).run(id);
+  }
+
+  #freeSeat(id: string): void {
+    this.#db.prepare('update scheduled_games set opponent_id = null, opponent_session = null, opponent_at = null, reminded = 0 where id = ?').run(id);
   }
 
   /**
@@ -205,17 +235,18 @@ export class ScheduledGames {
     if (row.status !== 'scheduled') return 'scheduledUnavailable';
     const late = this.#options.now() > row.starts_at - SCHEDULE.freeCancelMs;
     if (row.creator_id === userId) {
+      const counts = row.opponent_id !== null && late && !signedUpLate(row);
       transaction(this.#db, () => {
-        this.#db.prepare(`update scheduled_games set status = 'canceled' where id = ?`).run(id);
-        if (row.opponent_id && late) this.#record(userId, row, false);
+        this.#cancel(id);
+        if (counts) this.#record(userId, row, false);
       });
       if (row.opponent_id) {
-        if (late) this.#tellNoShow(userId, row);
+        if (counts) this.#tellNoShow(userId, row);
         this.#options.notice(row.opponent_id, 'scheduledCanceled', { actorId: userId, ref: id });
       }
     } else if (row.opponent_id === userId) {
       transaction(this.#db, () => {
-        this.#db.prepare('update scheduled_games set opponent_id = null, opponent_session = null, reminded = 0 where id = ?').run(id);
+        this.#freeSeat(id);
         if (late) this.#record(userId, row, false);
       });
       if (late) this.#tellNoShow(userId, row);
@@ -225,6 +256,47 @@ export class ScheduledGames {
     return null;
   }
 
+  /** The games not started yet a player proposed or signed up for, before `until`. */
+  #upcomingOf(userId: string, until = Number.MAX_SAFE_INTEGER): Row[] {
+    return this.#db
+      .prepare(`select * from scheduled_games where status = 'scheduled' and (creator_id = ?1 or opponent_id = ?1) and starts_at < ?2 order by starts_at`)
+      .all(userId, until) as unknown as Row[];
+  }
+
+  /** Takes a player out of a game for a reason other than leaving it: nobody gets a no-show, and the other is told. */
+  #remove(row: Row, userId: string, actor: { readonly actorId?: string }): void {
+    if (row.creator_id === userId) {
+      this.#cancel(row.id);
+      if (row.opponent_id) this.#options.notice(row.opponent_id, 'scheduledCanceled', { ...actor, ref: row.id });
+    } else {
+      this.#freeSeat(row.id);
+      this.#options.notice(row.creator_id, 'scheduledLeft', { ...actor, ref: row.id });
+    }
+    this.#changed(row.id);
+  }
+
+  /** `userId` blocked `otherId`: the games of the two lose their opponent, whichever of them it is. */
+  cancelBetween(userId: string, otherId: string): void {
+    for (const row of this.#upcomingOf(userId)) {
+      if (row.creator_id === otherId) this.#remove(row, userId, { actorId: userId });
+      else if (row.opponent_id === otherId) {
+        this.#freeSeat(row.id);
+        this.#options.notice(otherId, 'scheduledCanceled', { actorId: userId, ref: row.id });
+        this.#changed(row.id);
+      }
+    }
+  }
+
+  /** A player suspended until `until` (`null` for good) is taken out of the games before it, which they cannot come to. */
+  suspend(userId: string, until: number | null): void {
+    for (const row of this.#upcomingOf(userId, until ?? undefined)) this.#remove(row, userId, { actorId: userId });
+  }
+
+  /** An account about to be deleted: its games go. The notices name nobody, since they would go with the account. */
+  removeUser(userId: string): void {
+    for (const row of this.#upcomingOf(userId)) this.#remove(row, userId, {});
+  }
+
   /** "I'm here": from `SCHEDULE.checkInMs` before the time; the game starts with the session that confirmed. */
   checkIn(id: string, player: Player): ErrorCode | null {
     const row = this.#row(id);
@@ -232,7 +304,7 @@ export class ScheduledGames {
     if (!player.userId || (player.userId !== row.creator_id && player.userId !== row.opponent_id)) return 'notInScheduled';
     if (row.status !== 'scheduled') return 'scheduledUnavailable';
     const now = this.#options.now();
-    if (now < row.starts_at - SCHEDULE.checkInMs || now >= row.starts_at + SCHEDULE.graceMs) return 'checkInClosed';
+    if (now < checkInOpens(row) || now >= checkInCloses(row)) return 'checkInClosed';
     const column = player.userId === row.creator_id ? 'creator_session' : 'opponent_session';
     this.#db.prepare(`update scheduled_games set ${column} = ? where id = ?`).run(player.sessionId, id);
     this.#changed(id);
@@ -240,10 +312,10 @@ export class ScheduledGames {
     return null;
   }
 
-  #player(userId: string, row: Row, here: boolean): ScheduledPlayer {
+  #player(userId: string, { mode }: GameSettings, here: boolean): ScheduledPlayer {
     const user = this.#users.findById(userId);
     const name = user?.name ?? '';
-    const stored = this.#users.rating(userId, this.#settings(row).mode);
+    const stored = this.#users.rating(userId, mode);
     const attendance = this.attendance(userId);
     return {
       name,
@@ -256,18 +328,27 @@ export class ScheduledGames {
     };
   }
 
-  #view(row: Row, viewerId: string | null): ScheduledGameView {
+  /** A game as each viewer sees it: the same for everyone but their part in it. */
+  #viewer(row: Row): (viewerId: string | null) => ScheduledGameView {
     const status = row.status === 'scheduled' ? (row.opponent_id ? 'full' : 'open') : row.status;
-    return {
+    const settings = this.#settings(row);
+    const base = {
       id: row.id,
-      settings: this.#settings(row),
+      settings,
       startsAt: row.starts_at,
-      creator: this.#player(row.creator_id, row, row.creator_session !== null),
-      opponent: row.opponent_id ? this.#player(row.opponent_id, row, row.opponent_session !== null) : null,
+      creator: this.#player(row.creator_id, settings, row.creator_session !== null),
+      opponent: row.opponent_id ? this.#player(row.opponent_id, settings, row.opponent_session !== null) : null,
       status,
       gameId: row.game_id,
+    } as const;
+    return (viewerId) => ({
+      ...base,
       role: viewerId === null ? null : viewerId === row.creator_id ? 'creator' : viewerId === row.opponent_id ? 'opponent' : null,
-    };
+    });
+  }
+
+  #view(row: Row, viewerId: string | null): ScheduledGameView {
+    return this.#viewer(row)(viewerId);
   }
 
   view(id: string, viewerId: string | null): ScheduledGameView | null {
@@ -275,15 +356,38 @@ export class ScheduledGames {
     return row ? this.#view(row, viewerId) : null;
   }
 
-  /** Open games anyone may join, then the viewer's own that have not started, by time. */
+  /** Open games anyone may join and the viewer's own that have not started, by time. */
   list(viewerId: string | null): ScheduledList {
-    const rows = this.#db
-      .prepare(
-        `select * from scheduled_games where status = 'scheduled' and starts_at > ?
-         and (opponent_id is null or creator_id = ?2 or opponent_id = ?2) order by starts_at limit 50`,
-      )
-      .all(this.#options.now(), viewerId ?? '') as unknown as Row[];
-    return { games: rows.map((row) => this.#view(row, viewerId)), standing: viewerId ? this.standing(viewerId) : null };
+    return this.lister()(viewerId);
+  }
+
+  /** The list for many viewers: each game is read once, whoever sees it. */
+  lister(): (viewerId: string | null) => ScheduledList {
+    const open = `status = 'scheduled' and starts_at > ?`;
+    const now = this.#options.now();
+    // A few more than are shown, since a viewer does not see the games of players they are kept apart from.
+    const joinable = this.#db
+      .prepare(`select * from scheduled_games where ${open} and opponent_id is null order by starts_at limit ?`)
+      .all(now, 2 * LIST_MAX) as unknown as Row[];
+    const own = this.#db.prepare(`select * from scheduled_games where ${open} and opponent_id is not null and (creator_id = ? or opponent_id = ?)`);
+    const views = new Map<string, (viewerId: string | null) => ScheduledGameView>();
+    const viewOf = (row: Row) => {
+      let view = views.get(row.id);
+      if (!view) views.set(row.id, (view = this.#viewer(row)));
+      return view;
+    };
+    return (viewerId) => {
+      const apart = viewerId ? this.#users.social.apartFrom(viewerId) : null;
+      const rows = joinable.filter((row) => !apart?.has(row.creator_id));
+      if (viewerId) rows.push(...(own.all(now, viewerId, viewerId) as unknown as Row[]));
+      return {
+        games: rows
+          .sort((a, b) => a.starts_at - b.starts_at)
+          .slice(0, LIST_MAX)
+          .map((row) => viewOf(row)(viewerId)),
+        standing: viewerId ? this.standing(viewerId) : null,
+      };
+    };
   }
 
   /** A player's proposed games still open, for their profile. */
@@ -341,7 +445,7 @@ export class ScheduledGames {
     const seat = (userId: string, sessionId: string): Player => ({ sessionId, userId, name: this.#users.findById(userId)?.name ?? '' });
     const creator = seat(row.creator_id, row.creator_session!);
     const opponent = seat(row.opponent_id!, row.opponent_session!);
-    const creatorColor = settings.color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : settings.color;
+    const creatorColor = pickColor(settings.color, this.#options.random);
     const room = this.#games.together(() => {
       const created = this.#games.create({
         mode: settings.mode,
@@ -353,7 +457,7 @@ export class ScheduledGames {
         fullDraft: settings.fullDraft,
         afterDraft: settings.afterDraft,
         partialBetrayal: settings.partialBetrayal,
-        firstPlayer: settings.randomFirst && Math.random() < 0.5 ? 'black' : 'white',
+        firstPlayer: settings.randomFirst ? pickColor('random', this.#options.random) : 'white',
         players: creatorColor === 'white' ? { white: creator, black: opponent } : { white: opponent, black: creator },
       });
       this.#db.prepare(`update scheduled_games set status = 'started', game_id = ? where id = ?`).run(created.id, row.id);
@@ -373,33 +477,45 @@ export class ScheduledGames {
     for (const row of due) attempt(`scheduled game ${row.id}`, () => this.#run(row, now));
   }
 
+  /** A game the server could not hold: canceled for both, with no no-show. */
+  #callOff(row: Row, opponentId: string): void {
+    this.#cancel(row.id);
+    for (const userId of [row.creator_id, opponentId]) this.#options.notice(userId, 'scheduledCanceled', { subject: 'outage', ref: row.id });
+  }
+
+  #missed(row: Row, opponentId: string): void {
+    const seats = [
+      { userId: row.creator_id, here: row.creator_session !== null, otherId: opponentId, excused: signedUpLate(row) },
+      { userId: opponentId, here: row.opponent_session !== null, otherId: row.creator_id, excused: false },
+    ];
+    transaction(this.#db, () => {
+      this.#db.prepare(`update scheduled_games set status = 'missed' where id = ?`).run(row.id);
+      for (const { userId, here, excused } of seats) if (here || !excused) this.#record(userId, row, here);
+    });
+    for (const { userId, here, otherId, excused } of seats) {
+      if (here) this.#options.notice(userId, 'scheduledMissed', { actorId: otherId, ref: row.id });
+      else if (!excused) this.#tellNoShow(userId, row);
+    }
+  }
+
   #run(row: Row, now: number): void {
-    if (row.opponent_id && row.reminded < 1 && now < row.starts_at - SCHEDULE.checkInMs) {
+    if (row.opponent_id && row.reminded < 1 && now < checkInOpens(row)) {
       this.#db.prepare('update scheduled_games set reminded = 1 where id = ?').run(row.id);
       this.#remind(row, 'hour');
-    } else if (row.opponent_id && row.reminded < 2 && now >= row.starts_at - SCHEDULE.checkInMs && now < row.starts_at) {
+    } else if (row.opponent_id && row.reminded < 2 && now >= checkInOpens(row) && now < row.starts_at) {
       this.#db.prepare('update scheduled_games set reminded = 2 where id = ?').run(row.id);
       this.#remind(row, 'soon');
     }
     if (now < row.starts_at) return;
     if (!row.opponent_id) {
       // Nobody signed up in time: nothing to start, and nobody to blame.
-      this.#db.prepare(`update scheduled_games set status = 'canceled' where id = ?`).run(row.id);
+      this.#cancel(row.id);
     } else if (row.creator_session && row.opponent_session) {
       this.#start(row);
-    } else if (now >= row.starts_at + SCHEDULE.graceMs) {
-      const seats = [
-        { userId: row.creator_id, here: row.creator_session !== null, otherId: row.opponent_id },
-        { userId: row.opponent_id, here: row.opponent_session !== null, otherId: row.creator_id },
-      ];
-      transaction(this.#db, () => {
-        this.#db.prepare(`update scheduled_games set status = 'missed' where id = ?`).run(row.id);
-        for (const { userId, here } of seats) this.#record(userId, row, here);
-      });
-      for (const { userId, here, otherId } of seats) {
-        if (here) this.#options.notice(userId, 'scheduledMissed', { actorId: otherId, ref: row.id });
-        else this.#tellNoShow(userId, row);
-      }
+    } else if (now >= checkInCloses(row)) {
+      // The server came back with little or none of the time to confirm left: whoever is not there could not say so.
+      if (this.#startedAt > row.starts_at - SCHEDULE.graceMs) this.#callOff(row, row.opponent_id);
+      else this.#missed(row, row.opponent_id);
     } else return;
     this.#changed(row.id);
   }

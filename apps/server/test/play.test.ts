@@ -19,7 +19,7 @@ import {
   type BookmarkView,
   type UserProfile,
 } from '@ligungi/protocol';
-import { CHALLENGE_TTL } from '../src/lobby.ts';
+import { AWAY_GRACE_MS, CHALLENGE_TTL } from '../src/lobby.ts';
 import { Client, casual, firstMove, play, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -641,8 +641,9 @@ describe('challenges from a profile', () => {
     await gon.waitFor((m) => m.t === 'redirect' && m.path === `/${accepted.data.gameId}`);
   });
 
-  it('can be declined, and is withdrawn when the sender leaves', async () => {
-    server = await startServer();
+  it('can be declined, and is withdrawn when the sender leaves without coming back', async () => {
+    let now = Date.now();
+    server = await startServer({ now: () => now });
     const gon = client();
     const leorio = client();
     await signup(gon, 'Gon');
@@ -658,7 +659,19 @@ describe('challenges from a profile', () => {
     await incoming(leorio, (list) => !has(first.id)(list));
     const second = (await gon.request<ChallengeView>('POST', '/api/challenges', directed)).data;
     await incoming(leorio, has(second.id));
+    const { lobby } = server.app;
+    // A reload: back in time, the challenge stays.
     gon.disconnect();
+    await expect.poll(() => lobby.challenge(second.id)?.leftAt).toBeDefined();
+    now += AWAY_GRACE_MS - 1000;
+    await gon.connect();
+    now += AWAY_GRACE_MS;
+    expect((await leorio.request<ChallengeView>('GET', `/api/challenges/${second.id}`)).data.status).toBe('open');
+    // Gone for good.
+    gon.disconnect();
+    await expect.poll(() => lobby.challenge(second.id)?.leftAt).toBeDefined();
+    now += AWAY_GRACE_MS;
+    lobby.sweep();
     await incoming(leorio, (list) => !has(second.id)(list));
     expect((await leorio.request<ChallengeView>('GET', `/api/challenges/${second.id}`)).data.status).toBe('canceled');
   });
@@ -1089,5 +1102,85 @@ describe('persistence', () => {
     for (let i = 0; i < 60; i++) b.send({ t: 'queue', game: id, moves: i % 2 ? ['P*e8'] : [], ply: 2 });
     await b.waitFor((m) => m.t === 'error' && m.code === 'tooManyAttempts');
     expect((await b.waitGame(id)).moves).toHaveLength(2);
+  });
+});
+
+describe('the lobby', () => {
+  const rated = { ...casual, rated: true };
+
+  it('starts no rated game for a player kept out of them after opening it', async () => {
+    const { app } = (server = await startServer());
+    const [gon, killua, leorio] = [client(), client(), client()] as const;
+    for (const [c, name] of [
+      [gon, 'Gon'],
+      [killua, 'Killua'],
+      [leorio, 'Leorio'],
+    ] as const)
+      await signup(c, name);
+    const slow = { ...rated, timeControl: null, daysPerMove: 3 };
+    const { seekId } = (await gon.request<{ seekId: string }>('POST', '/api/seeks', slow)).data;
+    const challenge = (await gon.request<ChallengeView>('POST', '/api/challenges', slow)).data;
+    const gonId = (app.db.prepare(`select id from users where username = 'Gon'`).get() as { id: string }).id;
+    app.db
+      .prepare('insert into scheduled_attendance (user_id, scheduled_id, attended, weight, at) values (?, ?, 0, 2, ?)')
+      .run(gonId, 'missed01', Date.now() - 1000);
+
+    expect((await killua.request<{ code: string }>('POST', `/api/seeks/${seekId}/accept`)).data.code).toBe('seekUnavailable');
+    expect((await killua.request<{ code: string }>('POST', `/api/challenges/${challenge.id}/accept`)).data.code).toBe('challengeUnavailable');
+    // Nor is it paired with one: the other's seek waits in the lobby instead.
+    expect((await leorio.request<{ seekId?: string }>('POST', '/api/seeks', { ...slow, color: 'black' })).data.seekId).toBeDefined();
+    const seen = async (c: Client) => (await c.request<LobbyView>('GET', '/api/lobby')).data.seeks.map((seek) => seek.id);
+    expect(await seen(killua)).not.toContain(seekId);
+    expect(await seen(gon)).toContain(seekId);
+    // The block over, the seek is open again.
+    app.db.prepare('delete from scheduled_attendance').run();
+    expect((await killua.request<{ gameId: string }>('POST', `/api/seeks/${seekId}/accept`)).data.gameId).toBeDefined();
+  });
+
+  it('limits seeks and challenges per account, whatever the device', async () => {
+    server = await startServer();
+    const [phone, computer] = [client(), client()] as const;
+    await signup(phone, 'Gon');
+    expect((await computer.request('POST', '/api/login', { username: 'Gon', password: 'segredo123' })).status).toBe(200);
+    const statuses = new Set<number>();
+    for (let i = 0; i < 60; i++) statuses.add((await phone.request('DELETE', '/api/seeks/unknown1')).status);
+    expect(statuses).not.toContain(429);
+    expect((await computer.request('DELETE', '/api/seeks/unknown1')).status).toBe(429);
+  });
+
+  it('hears once of the players who connect together, and nothing of a page more of the same one', async () => {
+    server = await startServer();
+    const watcher = client();
+    await watcher.connect();
+    watcher.send({ t: 'sub', topic: 'lobby' });
+    type Lobby = Extract<ServerMessage, { t: 'lobby' }>;
+    const isLobby = (m: ServerMessage): m is Lobby => m.t === 'lobby';
+    await watcher.waitFor((m) => isLobby(m) && m.lobby.online === 1);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const before = watcher.messages.filter(isLobby).length;
+    const others = [client(), client(), client(), client()];
+    for (const c of others) await c.request('GET', '/api/me');
+    await Promise.all(others.map((c) => c.connect()));
+    await watcher.waitFor((m) => isLobby(m) && m.lobby.online === 5);
+    expect(watcher.messages.filter(isLobby)).toHaveLength(before + 1);
+    const again = client();
+    again.cookie = others[0]!.cookie;
+    await again.connect();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(watcher.messages.filter(isLobby)).toHaveLength(before + 1);
+  });
+
+  it('closes the Discord-posted seek of a player whose challenge or scheduled game started', async () => {
+    const { app } = (server = await startServer());
+    const [gon, killua] = [client(), client()] as const;
+    await signup(gon, 'Gon');
+    await signup(killua, 'Killua');
+    await gon.connect();
+    const { seekId } = (await gon.request<{ seekId: string }>('POST', '/api/seeks', casual)).data;
+    const reconciled = vi.spyOn(app.posts, 'reconcileSeeks');
+    const link = (await killua.request<ChallengeView>('POST', '/api/challenges', { ...casual, mode: 'advanced' })).data;
+    expect((await gon.request<{ gameId: string }>('POST', `/api/challenges/${link.id}/accept`)).data.gameId).toBeDefined();
+    expect(app.lobby.seek(seekId)).toBeUndefined();
+    expect(reconciled).toHaveBeenCalled();
   });
 });

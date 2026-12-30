@@ -222,6 +222,17 @@ describe('the Swiss tournament', () => {
     server.get('/api/swiss/:id', swiss({ status: 'canceled', finishedAt: START + 600_000 }));
     await openSite('/swiss/swiss000');
     expect(find('.ligungi-arena__canceled').textContent).toBe('This Swiss was canceled: fewer than 4 players joined.');
+
+    // With enough players, what stopped it was the site being down.
+    const standings = [ALICE, BOB, CAROL, DAVE].map((account, i) => standing(i + 1, account, 0));
+    server.get('/api/swiss/:id', swiss({ status: 'canceled', finishedAt: START + 900_000, standings }));
+    await openSite('/swiss/swiss001');
+    expect(find('.ligungi-arena__canceled').textContent).toBe('This Swiss was canceled: the site was down at its start time.');
+
+    // Canceled on time with four names: one of them could not play, a suspended account for example.
+    server.get('/api/swiss/:id', swiss({ status: 'canceled', finishedAt: START + 601_000, standings }));
+    await openSite('/swiss/swiss002');
+    expect(find('.ligungi-arena__canceled').textContent).toBe('This Swiss was canceled: fewer than 4 players joined.');
   });
 
   it('shows the next Swiss from the page of the one that just ended', async () => {

@@ -16,6 +16,7 @@ import {
   type LobbyView,
   type NoticeKind,
   type NoticeView,
+  type RaceView,
   type TvGame,
 } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
@@ -31,7 +32,7 @@ import { Arenas } from './arenas.ts';
 import { swissMessage } from './swiss-announce.ts';
 import { SwissTournaments } from './swiss.ts';
 import { ActivityHalls } from './discordActivity.ts';
-import { Racers } from './racer.ts';
+import { Racers, samePlayer } from './racer.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerEmailRoutes } from './routes/email.ts';
@@ -75,7 +76,7 @@ import {
   sendText,
   serveStatic,
 } from './http.ts';
-import { Hub } from './hub.ts';
+import { Hub, type Client } from './hub.ts';
 import { ServerLag } from './lag.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
@@ -108,6 +109,10 @@ const POST_SWEEP_MS = 60_000;
 /** Live games listed for the TV and the home page. */
 const TV_GAMES = 24;
 const TV_PUBLISH_MS = 500;
+/** The least time between two publications of the scores of a race to the players who did not just move. */
+const RACE_PUBLISH_MS = 250;
+/** How long the lobby waits to hear that players connected or left, for all of them at once. */
+const ONLINE_PUBLISH_MS = 250;
 /** How often the Arena and Swiss schedules run: reminders, start, pairings and the end. */
 const ARENA_TICK_MS = 2_000;
 /** How often the scheduled games are looked at: reminders, starts and no-shows. */
@@ -219,6 +224,7 @@ const createDeps = (config: ServerConfig) => {
     arenaLimiter,
     swissLimiter,
     lobbyLimiter,
+    challengePushLimiter,
     socialLimiter,
     pushLimiter,
     queueLimiter,
@@ -248,20 +254,18 @@ const createDeps = (config: ServerConfig) => {
       .ongoing()
       .filter((room) => room.daysPerMove !== null && room.waitingOn().some((color) => room.seats[color].userId === userId))
       .map((room) => room.summary());
-    for (const client of hub.clients()) if (client.player.userId === userId) hub.send(client, { t: 'turns', games: waiting });
+    for (const client of hub.ofUser(userId)) hub.send(client, { t: 'turns', games: waiting });
   };
 
   const sendNotices = (userId: string): void => {
-    let list: NoticeView[] | null = null;
-    for (const client of hub.clients()) {
-      if (client.player.userId !== userId) continue;
-      list ??= notices.list(userId);
-      hub.send(client, { t: 'notices', notices: list });
-    }
+    const pages = hub.ofUser(userId);
+    if (pages.length === 0) return;
+    const list = notices.list(userId);
+    for (const client of pages) hub.send(client, { t: 'notices', notices: list });
   };
 
   const push = new Push(db, { config: config.push, fetch: config.fetch, now: config.now });
-  const connected = (userId: string): boolean => hub.clients().some((client) => client.player.userId === userId && !client.watching);
+  const connected = (userId: string): boolean => hub.ofUser(userId).some((client) => !client.watching);
   /**
    * The ply each correspondence game last told each player to move at (keyed by game and color, since a blind draft
    * waits on both), so a broadcast without a move tells nobody again.
@@ -301,11 +305,13 @@ const createDeps = (config: ServerConfig) => {
     if (notices.add(userId, kind, details)) sendNotices(userId);
   };
 
-  const publishGame = (room: GameRoom) => {
+  const publishRoom = (room: GameRoom) =>
     hub.publish(`game:${room.id}`, (client) => ({
       t: 'game',
       game: room.view(client.player.sessionId, client.player.userId),
     }));
+  const publishGame = (room: GameRoom) => {
+    publishRoom(room);
     // The other player may be anywhere on the site, waiting for this move.
     if (room.daysPerMove !== null) {
       for (const seat of Object.values(room.seats)) if (seat.userId) sendTurns(seat.userId);
@@ -353,6 +359,7 @@ const createDeps = (config: ServerConfig) => {
     abortAfterMs: config.abortAfterMs,
     claimAfterMs: config.claimAfterMs,
     broadcast: publishGame,
+    presenceChanged: publishRoom,
     queueChanged: (room, color) => {
       for (const client of hub.subscribers(`game:${room.id}`)) {
         const { sessionId, userId } = client.player;
@@ -380,8 +387,8 @@ const createDeps = (config: ServerConfig) => {
 
   /** The session of a client where a player has an Arena, or their last Arena game, open; `null` when away. */
   const arenaPresence = (arenaId: string, userId: string, lastGame: string | null): string | null => {
-    for (const client of hub.clients()) {
-      if (client.player.userId !== userId || client.watching) continue;
+    for (const client of hub.ofUser(userId)) {
+      if (client.watching) continue;
       if (client.topics.has(`arena:${arenaId}`) || (lastGame !== null && client.topics.has(`game:${lastGame}`))) return client.player.sessionId;
     }
     return null;
@@ -460,16 +467,15 @@ const createDeps = (config: ServerConfig) => {
   const swiss: SwissTournaments = new SwissTournaments(db, games, users, {
     now: config.now,
     schedule: config.arenas,
-    session: (userId) => hub.clients().find((client) => client.player.userId === userId && !client.watching)?.player.sessionId ?? null,
+    session: (userId) => hub.ofUser(userId).find((client) => !client.watching)?.player.sessionId ?? null,
     changed: publishSwiss,
     // Every player is paired, on the site or not: each page of theirs goes to the game, unless it shows another game of theirs.
     gameStarted: (room) => {
       lobby.playing(Object.values(room.seats));
       for (const seat of Object.values(room.seats)) {
         if (!seat.userId) continue;
-        for (const client of hub.clients()) {
-          if (client.player.userId === seat.userId && !client.watching && !inOwnGame(client, seat.userId))
-            hub.send(client, { t: 'redirect', path: `/${room.id}` });
+        for (const client of hub.ofUser(seat.userId)) {
+          if (!client.watching && !inOwnGame(client, seat.userId)) hub.send(client, { t: 'redirect', path: `/${room.id}` });
         }
       }
     },
@@ -482,7 +488,7 @@ const createDeps = (config: ServerConfig) => {
       void discord.postArena(swissMessage(event, origin, discord.arenaRoleId, (userId) => discord.linkedDiscordId(userId)));
     },
     engineRestChanged: () => refreshEngineRest(),
-    sidelined: (userId) => !emails.canAct(userId),
+    sidelined: (userId) => !emails.canAct(userId) || moderation.suspension(userId) !== null,
   });
 
   /** The engines rest for whichever tournament asks it: one being played first, else the one starting first. */
@@ -523,12 +529,30 @@ const createDeps = (config: ServerConfig) => {
     now: config.now,
     random: Math.random,
     sequence: () => puzzles.sequence('racer'),
-    onChange: (raceId) =>
-      hub.publish(`race:${raceId}`, (client) => {
-        const race = racers.view(raceId, client.player);
-        return race ? { t: 'race', race } : { t: 'error', code: 'raceNotFound', message: ERROR_MESSAGES.raceNotFound };
-      }),
+    onChange: (raceId) => publishRace(raceId),
+    // The player's own pages follow each move of theirs; the others see the scores a moment later, gathered.
+    onMove: (raceId, player) => {
+      const view = racers.viewer(raceId);
+      if (view) for (const client of hub.subscribers(`race:${raceId}`)) if (samePlayer(client.player, player)) sendRace(client, view);
+      if (raceTimers.has(raceId)) return;
+      const timer = setTimeout(() => attempt('race publication', () => publishRace(raceId)), RACE_PUBLISH_MS);
+      timer.unref();
+      raceTimers.set(raceId, timer);
+    },
   });
+  const raceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const sendRace = (client: Client, view: ((viewer: Player) => RaceView) | null): void =>
+    hub.send(client, view ? { t: 'race', race: view(client.player) } : { t: 'error', code: 'raceNotFound', message: ERROR_MESSAGES.raceNotFound });
+  const publishRace = (raceId: string): void => {
+    clearTimeout(raceTimers.get(raceId));
+    raceTimers.delete(raceId);
+    const view = racers.viewer(raceId);
+    for (const client of hub.subscribers(`race:${raceId}`)) sendRace(client, view);
+  };
+  const stopRacePublishing = () => {
+    for (const timer of raceTimers.values()) clearTimeout(timer);
+    raceTimers.clear();
+  };
   const explorer: DraftExplorer = new DraftExplorer(db, config.now);
   const studies = new Studies(db, config.now);
   /** A live game as the TV lists it: its summary, its spectators and its last moves. */
@@ -557,12 +581,39 @@ const createDeps = (config: ServerConfig) => {
     tvTimer.unref();
   };
 
-  const lobbyView = (player: Player): LobbyView => ({
-    seeks: lobby.seekViews(player).map((seek) => (seek.mine ? { ...seek, posted: posts.postedSeek(seek.id) } : seek)),
-    playing: games.live().length,
-    online: onlineCount(player.sessionId),
-  });
-  const publishLobby = () => hub.publish('lobby', (client) => ({ t: 'lobby', lobby: lobbyView(client.player) }));
+  /** The lobby for many viewers: what everyone sees the same is read once. */
+  const lobbyViewer = (): ((player: Player) => LobbyView) => {
+    const seeks = lobby.seekLister();
+    const playing = games.live().length;
+    return (player) => ({
+      seeks: seeks(player).map((seek) => (seek.mine ? { ...seek, posted: posts.postedSeek(seek.id) } : seek)),
+      playing,
+      online: onlineCount(player.sessionId),
+    });
+  };
+  const lobbyView = (player: Player): LobbyView => lobbyViewer()(player);
+  /** The players online the lobby was last told. */
+  let toldOnline = 0;
+  let onlineTimer: ReturnType<typeof setTimeout> | null = null;
+  const publishLobby = () => {
+    toldOnline = hub.onlineCount();
+    if (hub.subscribers('lobby').length === 0) return;
+    const view = lobbyViewer();
+    hub.publish('lobby', (client) => ({ t: 'lobby', lobby: view(client.player) }));
+  };
+  /** Someone connected or left: the lobby hears of it a moment later, once for all of them, if the count did change. */
+  const publishOnline = () => {
+    if (onlineTimer) return;
+    onlineTimer = setTimeout(() => {
+      onlineTimer = null;
+      if (hub.onlineCount() !== toldOnline) attempt('online count publication', publishLobby);
+    }, ONLINE_PUBLISH_MS);
+    onlineTimer.unref();
+  };
+  const stopOnlinePublishing = () => {
+    if (onlineTimer) clearTimeout(onlineTimer);
+    onlineTimer = null;
+  };
 
   // A game without a clock leaves the live list a while after its last move, with no event of its own: a timer sends the
   // TV list and the lobby's count of games being played again then, so pages left open drop it too.
@@ -636,9 +687,15 @@ const createDeps = (config: ServerConfig) => {
     refused: () => publishLobby(),
   });
 
-  const publishScheduledList = () => hub.publish('scheduled', (client) => ({ t: 'scheduled', list: scheduled.list(client.player.userId) }));
+  const publishScheduledList = () => {
+    if (hub.subscribers('scheduled').length === 0) return;
+    const list = scheduled.lister();
+    hub.publish('scheduled', (client) => ({ t: 'scheduled', list: list(client.player.userId) }));
+  };
   const scheduled: ScheduledGames = new ScheduledGames(db, games, users, {
     now: config.now,
+    // Called each time, not captured, so a test can fix the colors and the first player.
+    random: () => Math.random(),
     notice: (userId, kind, details) => notice(userId, kind, details),
     // An open page shows the reminder in the bell; the devices are told only when no page of the site is open.
     push: (userId, payload, ttlSeconds) => {
@@ -664,6 +721,8 @@ const createDeps = (config: ServerConfig) => {
     challengePushed.add(challenge.id);
     if (online) return;
     const { owner, settings } = challenge;
+    // The bell shows every challenge; the devices ring once in a while for the same sender.
+    if (!challengePushLimiter.allow(`${owner.userId ?? owner.sessionId} ${userId}`)) return;
     void push.send(
       userId,
       { kind: 'challenge', path: `/challenge/${challenge.id}`, name: owner.userId ? owner.name : null, mode: settings.mode },
@@ -830,8 +889,7 @@ const createDeps = (config: ServerConfig) => {
 
   /** Sends a user, on every device, the open challenges they received. */
   const sendIncoming = (userId: string): void => {
-    for (const client of hub.clients()) {
-      if (client.player.userId !== userId) continue;
+    for (const client of hub.ofUser(userId)) {
       const challenges = lobby.incomingFor(userId).map((challenge) => lobby.challengeView(challenge, client.player));
       hub.send(client, { t: 'incoming', challenges });
     }
@@ -847,14 +905,13 @@ const createDeps = (config: ServerConfig) => {
   };
 
   const closeUserSockets = (userId: string): void => {
-    for (const client of hub.clients()) {
-      if (client.player.userId === userId) client.socket.close(4001, 'session changed');
-    }
+    for (const client of hub.ofUser(userId)) client.socket.close(4001, 'session changed');
   };
 
   /** Deletes an account and every trace of it, except its finished games, which stay under an anonymous name. */
   const deleteAccount = (userId: string): void => {
     lobby.removeUser(userId);
+    scheduled.removeUser(userId);
     games.anonymizeUser(userId, DELETED_NAME);
     // What Discord has to take down is written with the deletion, so it is not lost if the server stops.
     transaction(db, () => {
@@ -936,6 +993,9 @@ const createDeps = (config: ServerConfig) => {
     correspondenceGames,
     lobbyView,
     publishLobby,
+    publishOnline,
+    stopOnlinePublishing,
+    stopRacePublishing,
     challengeStore,
     seekStore,
     lobby,
@@ -1267,6 +1327,8 @@ export const createApp = (config: ServerConfig): App => {
         deps.stopSwissPublishing();
         deps.stopSpectatorPublishing();
         deps.stopLiveExpiry();
+        deps.stopOnlinePublishing();
+        deps.stopRacePublishing();
         deps.wrapped.close();
         deps.explorer.close();
         for (const client of hub.clients()) client.socket.terminate();

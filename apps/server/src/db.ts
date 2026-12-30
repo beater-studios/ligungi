@@ -893,6 +893,14 @@ export const MIGRATIONS = [
   );
   create index discord_cleanups_next on discord_cleanups(next_at);
   `,
+  // When the opponent of a scheduled game signed up, and indexes for the Arena games of one player, whose counts leave
+  // out the few voided games.
+  `
+  alter table scheduled_games add column opponent_at integer;
+  create index arena_pairings_white on arena_pairings(white_user);
+  create index arena_pairings_black on arena_pairings(black_user);
+  create index games_voided on games(id) where voided = 1;
+  `,
 ];
 
 /**

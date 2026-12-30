@@ -66,6 +66,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
     puzzles,
     refreshChats,
     reportLimiter,
+    scheduled,
     sessions,
     studies,
     users,
@@ -266,8 +267,10 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       const text = reasonOf(reason);
       moderation.suspend(target.id, days as number | null, text);
       puzzles.rankingChanged();
-      // Out everywhere at once: no session, no socket, nothing left waiting in the lobby, and the games in progress lost.
+      // Out everywhere at once: no session, no socket, nothing left waiting in the lobby nor scheduled before the
+      // suspension ends, and the games in progress lost.
       lobby.cancelUser(target.id);
+      scheduled.suspend(target.id, moderation.suspension(target.id)?.until ?? null);
       games.forfeitAll(target.id);
       closeSessionSockets(sessions.deleteOtherSessions(target.id, ''));
       closeUserSockets(target.id);

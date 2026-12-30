@@ -22,18 +22,36 @@ export interface Client {
   messages: { count: number; reset: number };
 }
 
+const index = <K>(map: Map<K, Set<Client>>, key: K, client: Client): void => {
+  const set = map.get(key);
+  if (set) set.add(client);
+  else map.set(key, new Set([client]));
+};
+
+const drop = <K>(map: Map<K, Set<Client>>, key: K, client: Client): void => {
+  const set = map.get(key);
+  set?.delete(client);
+  if (set?.size === 0) map.delete(key);
+};
+
 /** Topic-based fan-out over WebSocket clients. */
 export class Hub {
   readonly #clients = new Set<Client>();
   readonly #topics = new Map<Topic, Set<Client>>();
+  readonly #bySession = new Map<string, Set<Client>>();
+  readonly #byUser = new Map<string, Set<Client>>();
 
   add(client: Client): void {
     this.#clients.add(client);
+    index(this.#bySession, client.player.sessionId, client);
+    if (client.player.userId !== null) index(this.#byUser, client.player.userId, client);
   }
 
   /** Removes the client and returns the topics it was subscribed to. */
   remove(client: Client): Topic[] {
     this.#clients.delete(client);
+    drop(this.#bySession, client.player.sessionId, client);
+    if (client.player.userId !== null) drop(this.#byUser, client.player.userId, client);
     const topics = [...client.topics];
     for (const topic of topics) this.unsubscribe(client, topic);
     return topics;
@@ -41,16 +59,12 @@ export class Hub {
 
   subscribe(client: Client, topic: Topic): void {
     client.topics.add(topic);
-    let set = this.#topics.get(topic);
-    if (!set) this.#topics.set(topic, (set = new Set()));
-    set.add(client);
+    index(this.#topics, topic, client);
   }
 
   unsubscribe(client: Client, topic: Topic): void {
     client.topics.delete(topic);
-    const set = this.#topics.get(topic);
-    set?.delete(client);
-    if (set?.size === 0) this.#topics.delete(topic);
+    drop(this.#topics, topic, client);
   }
 
   subscribers(topic: Topic): Client[] {
@@ -61,14 +75,19 @@ export class Hub {
     return [...this.#clients];
   }
 
+  /** Every page an account has open, on any device. */
+  ofUser(userId: string): Client[] {
+    return [...(this.#byUser.get(userId) ?? [])];
+  }
+
   /** Whether the session has a page open that is not only watching. */
   hasSession(sessionId: string): boolean {
-    return this.clients().some((client) => client.player.sessionId === sessionId && !client.watching);
+    return [...(this.#bySession.get(sessionId) ?? [])].some((client) => !client.watching);
   }
 
   /** Distinct sessions connected right now. */
   onlineCount(): number {
-    return new Set(this.clients().map((client) => client.player.sessionId)).size;
+    return this.#bySession.size;
   }
 
   send(client: Client, message: ServerMessage): void {
@@ -84,9 +103,7 @@ export class Hub {
   }
 
   toSession(sessionId: string, userId: string | null, message: ServerMessage): void {
-    for (const client of this.#clients) {
-      const { player } = client;
-      if (player.sessionId === sessionId || (userId !== null && player.userId === userId)) this.send(client, message);
-    }
+    const theirs = new Set([...(this.#bySession.get(sessionId) ?? []), ...(userId === null ? [] : this.ofUser(userId))]);
+    for (const client of theirs) this.send(client, message);
   }
 }

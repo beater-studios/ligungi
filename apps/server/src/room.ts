@@ -100,6 +100,8 @@ export interface RoomHooks {
   readonly look: (userId: string) => PlayerLook;
   /** Something visible changed: broadcast and persist. */
   readonly onChange: (room: GameRoom) => void;
+  /** Only something not kept with the game changed (who is there, what a player may claim): broadcast. */
+  readonly onPresence: (room: GameRoom) => void;
   /** `color` changed their queue of moves and nothing was played: persist, and tell only them, since the queue is their secret. */
   readonly onQueue: (room: GameRoom, color: Color) => void;
   /** The game just ended (not aborted): `onChange` follows, which saves its end and rates it before the broadcast. */
@@ -346,7 +348,7 @@ export class GameRoom {
 
   move(color: Color, text: string, ply: number): ErrorCode | null {
     if (this.status !== 'started') return 'gameOver';
-    if (this.#outOfTime(color)) return 'gameOver';
+    if (this.#outOfTime()) return 'gameOver';
     if (this.blindPending) return 'invalidMove';
     if (this.game.position.turn !== color) return 'notYourTurn';
     if (ply !== this.plies) return 'staleMove';
@@ -359,10 +361,15 @@ export class GameRoom {
     return null;
   }
 
-  /** Ends the game when `color` ran out of time and the timer has not fired yet: a move arriving then must not save them. */
-  #outOfTime(color: Color): boolean {
+  /**
+   * Ends the game when a player ran out of time and the timer has not fired yet: nothing arriving then (a move, a draw
+   * accepted, a victory claimed) changes how it ends.
+   */
+  #outOfTime(): boolean {
+    if (this.status !== 'started') return false;
     const now = this.#hooks.now();
-    const flagged = this.clock?.running === color && this.clock.timeLeft(color, now) <= 0;
+    const running = this.clock?.running;
+    const flagged = running ? this.clock!.timeLeft(running, now) <= 0 : false;
     if (!flagged && (this.deadline === null || now < this.deadline)) return false;
     this.tick();
     return true;
@@ -451,13 +458,13 @@ export class GameRoom {
    * player had seen when they made it; pages from before it leave it out, and know only the queue of the draft.
    */
   queue(color: Color, moves: readonly string[], seen?: number): ErrorCode | null {
+    if (this.#outOfTime()) return 'gameOver';
     if (!this.canQueue(color)) return 'queueUnavailable';
     const { phase, turn } = this.game.position;
     const drafting = phase === 'draft';
     const max = drafting ? DRAFT_QUEUE_MAX : this.daysPerMove === null ? PREMOVES_MAX : 1;
     if (moves.length > max) return 'invalidMove';
     if (this.blindPending) return this.#blindQueue(color, moves);
-    if (turn === color && this.#outOfTime(color)) return 'gameOver';
     const ply = seen ?? this.plies;
     if (ply < 0 || ply > this.plies) return 'staleMove';
     if (!drafting && (seen === undefined || this.game.positions[ply]!.phase === 'draft')) return 'queueUnavailable';
@@ -496,7 +503,7 @@ export class GameRoom {
   }
 
   resign(color: Color): ErrorCode | null {
-    if (this.status !== 'started') return 'gameOver';
+    if (this.status !== 'started' || this.#outOfTime()) return 'gameOver';
     if (this.canAbort()) return this.abort(color);
     this.game.resign(color);
     this.#end(this.game.outcome!);
@@ -510,6 +517,7 @@ export class GameRoom {
   }
 
   claim(color: Color): ErrorCode | null {
+    if (this.#outOfTime()) return 'gameOver';
     if (!this.canClaim(color)) return 'cannotClaim';
     this.game.abandon(opposite(color));
     this.#end(this.game.outcome!);
@@ -517,6 +525,7 @@ export class GameRoom {
   }
 
   draw(color: Color, action: Action): ErrorCode | null {
+    if (this.#outOfTime()) return 'gameOver';
     if (this.status !== 'started' || this.plies < 2) return 'drawUnavailable';
     const opponentOffered = this.drawOffer === opposite(color);
     if ((action === 'offer' || action === 'accept') && opponentOffered) {
@@ -553,6 +562,7 @@ export class GameRoom {
   }
 
   takeback(color: Color, action: Action): ErrorCode | null {
+    if (this.#outOfTime()) return 'gameOver';
     if (this.status !== 'started') return 'takebackUnavailable';
     const requester = opposite(color);
     // Unlike a draw, asking while the opponent asks is not an answer: each request is about a different move.
@@ -632,6 +642,7 @@ export class GameRoom {
   }
 
   goBerserk(color: Color): ErrorCode | null {
+    if (this.#outOfTime()) return 'gameOver';
     if (!this.canBerserk(color)) return 'berserkUnavailable';
     this.clock!.goBerserk(color, this.#hooks.now());
     this.#changed();
@@ -646,11 +657,7 @@ export class GameRoom {
   giveTime(color: Color): ErrorCode | null {
     if (!this.canGiveTime(color)) return 'extraTimeUnavailable';
     // An opponent whose flag already fell is not saved by a gift that arrives before the timer fires.
-    const running = this.clock!.running;
-    if (running && this.clock!.timeLeft(running, this.#hooks.now()) <= 0) {
-      this.tick();
-      return 'gameOver';
-    }
+    if (this.#outOfTime()) return 'gameOver';
     this.clock!.add(opposite(color), EXTRA_TIME_SECONDS * 1000);
     this.#changed();
     return null;
@@ -692,7 +699,7 @@ export class GameRoom {
     this.#absentSince[color] = online ? null : this.#hooks.now();
     this.#schedule();
     if (this.daysPerMove === null && this.rematchOffer === color) this.#watchRematchOffer(color);
-    this.#hooks.onChange(this);
+    this.#hooks.onPresence(this);
   }
 
   /** Withdraws the rematch offer of a player who left the finished game, unless they are back soon (a page reload). */
@@ -705,7 +712,7 @@ export class GameRoom {
         attempt(`rematch offer of game ${this.id}`, () => {
           if (this.rematchOffer !== color || this.present(color)) return;
           this.rematchOffer = null;
-          this.#hooks.onChange(this);
+          this.#hooks.onPresence(this);
         }),
       REMATCH_GRACE_MS,
     );
@@ -741,8 +748,9 @@ export class GameRoom {
       this.#finish('aborted', null);
       return;
     }
+    // Nothing ended: a player may have been away long enough for the other to claim the game.
     this.#schedule();
-    this.#hooks.onChange(this);
+    this.#hooks.onPresence(this);
   }
 
   /**
@@ -789,18 +797,23 @@ export class GameRoom {
   }
 
   /**
-   * A guest who signs up takes their seat in a game still being played: the game becomes the new account's. Not a game
-   * against themselves (both seats in the same browser), which would be an account playing itself.
+   * The seat a guest who signs up takes in a game still being played (`claimSeat`), if any. Not one of a game against
+   * themselves (both seats in the same browser), which would be an account playing itself.
    */
+  claimableSeat(sessionId: string): Color | null {
+    if (this.status !== 'started') return null;
+    const colors = (['white', 'black'] as const).filter((color) => this.seats[color].sessionId === sessionId && this.seats[color].userId === null);
+    return colors.length === 1 ? colors[0]! : null;
+  }
+
+  /** The game becomes the new account's. */
   claimSeat(
     sessionId: string,
     user: { readonly id: string; readonly name: string },
     rating: { readonly rating: number; readonly provisional: boolean },
   ): boolean {
-    if (this.status !== 'started') return false;
-    const colors = (['white', 'black'] as const).filter((color) => this.seats[color].sessionId === sessionId && this.seats[color].userId === null);
-    if (colors.length !== 1) return false;
-    const color = colors[0]!;
+    const color = this.claimableSeat(sessionId);
+    if (!color) return false;
     this.seats[color] = { ...this.seats[color], userId: user.id, name: user.name, rating: Math.round(rating.rating), provisional: rating.provisional };
     this.#hooks.onChange(this);
     return true;

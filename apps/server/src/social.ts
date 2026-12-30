@@ -82,6 +82,14 @@ export class Social {
     return Boolean(this.#db.prepare('select 1 from blocks where (user_id = ?1 and blocked_id = ?2) or (user_id = ?2 and blocked_id = ?1)').get(a, b));
   }
 
+  /** Everyone kept apart from a player by a block, whichever of the two made it. */
+  apartFrom(userId: string): ReadonlySet<string> {
+    const rows = this.#db
+      .prepare('select blocked_id as id from blocks where user_id = ?1 union select user_id as id from blocks where blocked_id = ?1')
+      .all(userId) as Array<{ id: string }>;
+    return new Set(rows.map((row) => row.id));
+  }
+
   blocked(userId: string): UserRef[] {
     const rows = this.#db
       .prepare(

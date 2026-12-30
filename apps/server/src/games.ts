@@ -46,6 +46,8 @@ export interface GamesOptions {
   readonly abandonAfterMs?: number;
   /** Pushes the new state of a room to its subscribers. */
   readonly broadcast: (room: GameRoom) => void;
+  /** The same when only who is there changed, which nobody away from the game's page is told. */
+  readonly presenceChanged?: (room: GameRoom) => void;
   /** A player changed their queue of moves, which only their own pages show. */
   readonly queueChanged?: (room: GameRoom, color: Color) => void;
   /** Called after players' ratings change: a rated game ended or one was voided. */
@@ -288,6 +290,7 @@ export class Games {
   /** A guest's games still being played become the new account's, as they sign up. */
   claimSeats(sessionId: string, user: { readonly id: string; readonly name: string }): void {
     for (const room of this.#rooms.values()) {
+      if (!room.claimableSeat(sessionId)) continue;
       const rating = this.#users.rating(user.id, room.mode);
       room.claimSeat(sessionId, user, { rating: rating.rating, provisional: rating.deviation > PROVISIONAL_DEVIATION });
     }
@@ -380,14 +383,16 @@ export class Games {
     }));
   }
 
-  /** Stops timers and forgets finished rooms. */
+  /** Stops timers, saves what is still only in memory and forgets the rooms. */
   close(): void {
     if (this.#saveTimer) clearTimeout(this.#saveTimer);
     for (const room of this.#unsaved) attempt(`saving game ${room.id}`, () => this.#store(room));
     for (const room of this.#rooms.values()) {
       room.dispose();
-      // What the pages reported since the last move would be lost otherwise.
-      this.signals.save(room);
+      // The clock as it stands: the time spent since the last move would be given back otherwise. And what the pages
+      // reported since then.
+      if (room.status === 'started' && room.clock?.running) attempt(`saving game ${room.id}`, () => this.#persist(room));
+      else this.signals.save(room);
     }
     this.#rooms.clear();
   }
@@ -409,6 +414,7 @@ export class Games {
         this.#keep(room);
         this.#options.broadcast(room);
       },
+      onPresence: (room: GameRoom) => (this.#options.presenceChanged ?? this.#options.broadcast)(room),
       onQueue: (room: GameRoom, color: Color) => {
         this.#keep(room);
         this.#options.queueChanged?.(room, color);

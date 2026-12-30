@@ -98,6 +98,10 @@ export interface ServerConfig {
    * address under it is stored. Without it no network is recorded.
    */
   readonly ipHashKey?: Buffer | null;
+  /**
+   * 32 bytes that encrypt the keys of the authenticator apps (`TWO_FACTOR_KEY`); without it they are stored as they are.
+   */
+  readonly twoFactorKey?: Buffer | null;
 }
 
 const parseTrustProxy = (value: string | undefined): TrustProxy => {
@@ -211,6 +215,14 @@ const parseIpHashKey = (value: string | undefined): Buffer | null => {
   return key;
 };
 
+/** `TWO_FACTOR_KEY`: null when not set, so development needs no key. */
+const parseTwoFactorKey = (value: string | undefined): Buffer | null => {
+  if (!value) return null;
+  const key = Buffer.from(value, 'base64');
+  if (key.length !== 32) throw new Error('TWO_FACTOR_KEY must be 32 bytes in base64 (openssl rand -base64 32)');
+  return key;
+};
+
 /** The site's origin, `https://host` (or `http://` for development), without a path. */
 const parseOrigin = (value: string | undefined): string => {
   if (!value) return 'http://localhost:5173';
@@ -244,5 +256,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig =
     mailResetReserve: MAIL_PLAN_LIMITS[mailPlan].resetReserve,
     mailDns: systemMailDns(),
     ipHashKey: parseIpHashKey(env.IP_HASH_KEY),
+    twoFactorKey: parseTwoFactorKey(env.TWO_FACTOR_KEY),
   };
 };

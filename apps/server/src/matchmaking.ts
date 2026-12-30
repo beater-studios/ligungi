@@ -3,7 +3,7 @@
 
 import type { Mode } from '@ligungi/engine';
 import type { ErrorCode, GameSettings, ScheduledGameView, ScheduledStatus } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
 import type { DiscordLinks } from './discord.ts';
 import { scheduledEmbed, seekEmbed, type PostPayload, type SeekPostState } from './matchmaking-embed.ts';
 
@@ -26,6 +26,8 @@ export interface MatchmakingOptions {
   readonly rating: (userId: string, mode: Mode) => { readonly rating: number; readonly provisional: boolean };
   /** Whether a seek is still waiting for an opponent. */
   readonly seekOpen: (id: string) => boolean;
+  /** Discord refused a post, which is gone as if it had not been asked: the lobby no longer shows the game as posted. */
+  readonly refused: () => void;
 }
 
 interface Row {
@@ -131,15 +133,12 @@ export class MatchmakingPosts {
 
   /** Takes down a player's posts, when they delete their account or unlink Discord. */
   forgetUser(userId: string): void {
-    const rows = this.#db.prepare('select * from discord_posts where user_id = ?').all(userId) as unknown as Row[];
-    this.#db.prepare('delete from discord_posts where user_id = ?').run(userId);
-    for (const row of rows) {
-      const messageId = row.message_id;
-      this.#enqueue(`${row.kind}:${row.ref}`, async () => {
-        const id = messageId ?? this.#posted.get(`${row.kind}:${row.ref}`);
-        if (id) await this.#discord.deleteMatchmaking(id);
-      });
-    }
+    transaction(this.#db, () => {
+      const rows = this.#db.prepare('select * from discord_posts where user_id = ?').all(userId) as unknown as Row[];
+      this.#db.prepare('delete from discord_posts where user_id = ?').run(userId);
+      // A post Discord has not answered yet comes down when it does (`#insert`).
+      for (const row of rows) if (row.message_id) this.#discord.takeDown(row.message_id);
+    });
   }
 
   /**
@@ -182,23 +181,24 @@ export class MatchmakingPosts {
   /** Resolves once every call to Discord started so far is done. */
   async idle(): Promise<void> {
     while (this.#queues.size) await Promise.all([...this.#queues.values()]);
+    await this.#discord.idle();
   }
-
-  /** Message ids of posts whose row is gone (the player left) while Discord was still answering the post. */
-  readonly #posted = new Map<string, string>();
 
   #insert(kind: Row['kind'], ref: string, userId: string, payload: PostPayload, state: string): void {
     this.#db
       .prepare('insert or replace into discord_posts (kind, ref, user_id, payload, state, created_at) values (?, ?, ?, ?, ?, ?)')
       .run(kind, ref, userId, JSON.stringify(payload), state, this.#options.now());
-    const key = `${kind}:${ref}`;
-    this.#enqueue(key, async () => {
+    this.#enqueue(`${kind}:${ref}`, async () => {
       const row = this.#row(kind, ref);
       if (!row) return;
       const messageId = await this.#discord.postMatchmaking(this.#embed(row));
-      if (!messageId) return;
-      if (this.#row(kind, ref)) this.#db.prepare('update discord_posts set message_id = ? where kind = ? and ref = ?').run(messageId, kind, ref);
-      else this.#posted.set(key, messageId);
+      if (!messageId) {
+        if (this.#db.prepare('delete from discord_posts where kind = ? and ref = ?').run(kind, ref).changes) this.#options.refused();
+        return;
+      }
+      // The player left while Discord answered.
+      if (!this.#row(kind, ref)) return this.#discord.takeDown(messageId);
+      this.#db.prepare('update discord_posts set message_id = ? where kind = ? and ref = ?').run(messageId, kind, ref);
       // The game may have moved on while Discord answered: the post shows it as it is now.
       const now = this.#row(kind, ref);
       if (now && now.state !== row.state) await this.#discord.editMatchmaking(messageId, this.#embed(now));

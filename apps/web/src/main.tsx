@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// First, so the token of a link sent by email leaves the address before anything else runs.
+import './core/linkToken.ts';
 import './styles/fonts.css';
 import './styles/site.scss';
 import './styles/pages.scss';

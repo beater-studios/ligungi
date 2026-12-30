@@ -189,6 +189,8 @@ export interface ModMailbox {
   readonly reserve: number;
   /** Emails sent in the last 24 hours. */
   readonly sent: number;
+  /** Emails of the last 24 hours that never went out, which do not count against the cap. */
+  readonly failed: number;
   /** Emails sent each day (UTC) of the last 30, oldest first; `day` is `YYYY-MM-DD`. */
   readonly days: readonly { readonly day: string; readonly sent: number }[];
 }

@@ -4,6 +4,7 @@
 import type { AppDeps } from '../app.ts';
 import { EPHEMERAL_SESSION, verifyPassword, type Sessions } from '../auth.ts';
 import { HttpError, type Context } from '../http.ts';
+import type { LoginGuard } from '../login-guard.ts';
 import type { UserRecord, Users } from '../users.ts';
 
 /** The signed-in user's id; a request without a session user is refused with `loginRequired`. */
@@ -42,10 +43,20 @@ export const checkPassword = async (users: Users, userId: string, password: unkn
   }
 };
 
-/** The signed-in user, once `password` is their current password; otherwise the request is refused with `wrongPassword`. */
-export const requirePassword = async (users: Users, userId: string, password: unknown): Promise<UserRecord> => {
+/**
+ * The signed-in user, once `password` is their current password; otherwise the request is refused with `wrongPassword`.
+ * Wrong ones count with the failed sign-ins of the account, so an open session gives no more guesses than the form.
+ */
+export const requirePassword = async (
+  { users, loginGuard }: { readonly users: Users; readonly loginGuard: LoginGuard },
+  ctx: Context,
+  password: unknown,
+): Promise<UserRecord> => {
+  const userId = requireUser(ctx);
+  const right = loginGuard.attempt(users.findById(userId)?.name ?? userId, ctx.ipKey);
   const user = await checkPassword(users, userId, password);
   if (!user) throw new HttpError('wrongPassword');
+  right();
   return user;
 };
 

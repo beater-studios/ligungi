@@ -67,9 +67,20 @@ const request = async <T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 };
 
+/** A wait past which it is told in hours. */
+const LONG_WAIT_MINUTES = 90;
+
+/** How long until the server takes it again, when it says so and it is longer than the "wait a minute" of the message. */
+const waitText = (retryAfter: unknown): string | null => {
+  if (typeof retryAfter !== 'number' || retryAfter <= 60) return null;
+  const minutes = Math.ceil(retryAfter / 60);
+  const { tooManyAttempts } = getT();
+  return minutes > LONG_WAIT_MINUTES ? tooManyAttempts.hours(Math.ceil(minutes / 60)) : tooManyAttempts.minutes(minutes);
+};
+
 const refusal = (status: number, data: unknown): ApiError => {
-  const { code, error } = (data ?? {}) as { code?: ErrorCode; error?: string };
-  return new ApiError(status, code ?? null, errorText(getT(), code, error), (data ?? {}) as Record<string, unknown>);
+  const { code, error, retryAfter } = (data ?? {}) as { code?: ErrorCode; error?: string; retryAfter?: unknown };
+  return new ApiError(status, code ?? null, waitText(retryAfter) ?? errorText(getT(), code, error), (data ?? {}) as Record<string, unknown>);
 };
 
 /** A file the server makes, to save with `saveFile`. */

@@ -90,7 +90,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
   router
     .add('POST', '/api/reports', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!reportLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
+      reportLimiter.require(userId);
       const { username, reason, details, gameId, studyId, chapterId, chapterPath } = (await ctx.body()) as Record<string, unknown>;
       const study = typeof studyId === 'string' ? studies.get(studyId) : undefined;
       if (studyId !== undefined && (!study || !studies.canRead(study, userId, false))) throw new HttpError('studyNotFound');
@@ -188,7 +188,7 @@ export const registerModerationRoutes = (router: Router, deps: AppDeps): void =>
       // Old messages kept only for this report go now.
       chats.sweep();
       moderation.log('closeReport', moderator.name, report.target, text, report.gameId);
-      if (report.status === 'open') notice(report.reporter.id, 'reportClosed', { subject: report.target.name });
+      if (report.status === 'open') notice(report.reporter.id, 'reportClosed', { ref: report.target.id });
       sendJson(ctx.res, 200, { ok: true });
     })
     .add('GET', '/api/mod/puzzles', (ctx) => {

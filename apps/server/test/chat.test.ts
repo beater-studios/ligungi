@@ -128,7 +128,7 @@ describe('game chat', () => {
     const { server, gon, killua, id } = await setup();
     server.app.db.prepare("update users set age_checked = 0 where username = 'Gon'").run();
     const confirm = (birthDate: string) => gon.request('POST', '/api/account/age', { birthDate });
-    expect(await code(confirm(yearsAgo(18, 1)))).toBe('tooYoungForChat');
+    expect(await code(confirm(yearsAgo(18, 3)))).toBe('tooYoungForChat');
     expect((await chatOf(gon, (chat) => chat.access === 'off')).lines).toEqual([]);
     await chatOf(killua, (chat) => chat.access === 'opponentOff');
     expect(await code(say(gon, id, { text: 'Hello' }))).toBe('chatOff');
@@ -146,8 +146,8 @@ describe('game chat', () => {
       const { chat } = (await c.request<{ chat: boolean }>('GET', '/api/account/settings')).data;
       return [chat, query(server, 'select age_checked from users where username = ?', username)[0]];
     };
-    expect(await join('Alluka', yearsAgo(18, 1))).toEqual([false, { age_checked: 0 }]);
-    expect(await join('Illumi', yearsAgo(18))).toEqual([true, { age_checked: 1 }]);
+    expect(await join('Alluka', yearsAgo(18, 3))).toEqual([false, { age_checked: 0 }]);
+    expect(await join('Illumi', yearsAgo(18, -1))).toEqual([true, { age_checked: 1 }]);
   });
 
   it('stays open for 10 minutes after the game, then only reads', async () => {

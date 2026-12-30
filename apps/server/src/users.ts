@@ -169,7 +169,7 @@ export class Users {
     transaction(this.#db, () => {
       this.#db.prepare('delete from follows where user_id = ? or followed_id = ?').run(userId, userId);
       this.#db.prepare('delete from blocks where user_id = ? or blocked_id = ?').run(userId, userId);
-      this.#db.prepare('delete from notices where user_id = ? or actor_id = ?').run(userId, userId);
+      this.#db.prepare(`delete from notices where user_id = ?1 or actor_id = ?1 or (kind = 'reportClosed' and ref = ?1)`).run(userId);
       this.#db.prepare('delete from ratings where user_id = ?').run(userId);
       this.#db.prepare('delete from push_subscriptions where user_id = ?').run(userId);
       this.#db.prepare('delete from sessions where user_id = ?').run(userId);

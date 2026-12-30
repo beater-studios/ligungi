@@ -102,11 +102,16 @@ export const login = async (
   await loadSession().catch(() => undefined);
 };
 
-export const logout = async (): Promise<void> => {
-  await api.post('/api/logout');
+/** What the page shows once the server ended the session: nothing of the account is left on it. */
+export const showSignedOut = (): void => {
   rememberPlaying([]);
   session.set({ loaded: true, user: null, moderator: false });
   accountEmail.set(null);
   wrappedInvite.set(null);
   socket.reset();
+};
+
+export const logout = async (): Promise<void> => {
+  await api.post('/api/logout');
+  showSignedOut();
 };

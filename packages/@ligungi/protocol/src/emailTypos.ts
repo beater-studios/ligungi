@@ -31,6 +31,10 @@ export const COMMON_EMAIL_DOMAINS: readonly string[] = [
   'pm.me',
   'tutanota.com',
   'tuta.io',
+  'tuta.com',
+  'hey.com',
+  'fastmail.com',
+  'duck.com',
   'zoho.com',
   'gmx.com',
   'gmx.net',
@@ -49,15 +53,22 @@ export const COMMON_EMAIL_DOMAINS: readonly string[] = [
   'sohu.com',
   'yeah.net',
   'sina.com',
+  'sina.cn',
   'netvigator.com',
   'yahoo.com.hk',
   'yahoo.com.tw',
   'yahoo.co.jp',
   'naver.com',
+  'nate.com',
+  'hanmail.net',
+  'daum.net',
   'uol.com.br',
   'bol.com.br',
   'terra.com.br',
   'ig.com.br',
+  'oi.com.br',
+  'tim.com.br',
+  'zipmail.com.br',
   'globo.com',
   'r7.com',
   'yahoo.com.br',
@@ -90,7 +101,10 @@ export const COMMON_EMAIL_DOMAINS: readonly string[] = [
   'btinternet.com',
   'yahoo.ca',
   'hotmail.ca',
+  'live.ca',
   'comcast.net',
+  'cox.net',
+  'charter.net',
   'att.net',
   'verizon.net',
   'sbcglobal.net',
@@ -147,17 +161,40 @@ const fixTld = (domain: string): string => {
   return fixed ? `${domain.slice(0, lastDot(domain))}.${fixed}` : domain;
 };
 
-/** Two domains that differ only in their country code (live.it and live.fr): both exist, and neither is a typo. */
-const otherCountry = (a: string, b: string): boolean =>
-  a.slice(0, lastDot(a)) === b.slice(0, lastDot(b)) && a.length - lastDot(a) === 3 && b.length - lastDot(b) === 3;
+/** A country code; `co` is taken as `com` cut short, by far the most common reason to type it. */
+const isCountry = (label: string): boolean => label.length === 2 && label !== 'co';
 
-/** The common domain closest to `domain`, within 1 edit up to 6 characters and 2 above; on a tie, the most used one. */
+/**
+ * Two domains that differ only in where they are, by country code (live.it and live.fr) or with a worldwide one (sina.cn
+ * and sina.com): both exist, and neither is a typo.
+ */
+const otherCountry = (a: string, b: string): boolean => {
+  if (a.slice(0, lastDot(a)) !== b.slice(0, lastDot(b))) return false;
+  const [one, other] = [a.slice(lastDot(a) + 1), b.slice(lastDot(b) + 1)];
+  const place = (label: string) => isCountry(label) || label === 'com' || label === 'net';
+  return place(one) && place(other) && (isCountry(one) || isCountry(other));
+};
+
+/**
+ * Slips allowed in a provider's name: a short one is a letter or two away from many others, so up to 3 letters it must be
+ * right (tim and uol, cox and gmx), up to 6 it may have one slip and above that two.
+ */
+const nameSlips = (length: number): number => (length <= 3 ? 0 : length <= 6 ? 1 : 2);
+
+/** The common domain `domain` most likely is a slip of, judging its name and its ending apart; on a tie, the most used one. */
 const closest = (domain: string): string | null => {
+  const split = (value: string) => [value.slice(0, value.indexOf('.')), value.slice(value.indexOf('.') + 1)] as const;
+  const [name, ending] = split(domain);
   let best: string | null = null;
-  let bestDistance = domain.length <= 6 ? 2 : 3;
+  let bestDistance = 3;
   for (const known of COMMON_EMAIL_DOMAINS) {
     if (otherCountry(domain, known)) continue;
-    const distance = editDistance(domain, known);
+    const [knownName, knownEnding] = split(known);
+    const nameDistance = editDistance(name, knownName);
+    if (nameDistance > nameSlips(Math.min(name.length, knownName.length))) continue;
+    const endingDistance = editDistance(ending, knownEnding);
+    if (endingDistance > 1 && ending !== knownEnding.slice(0, 1)) continue;
+    const distance = nameDistance + endingDistance;
     if (distance < bestDistance) [best, bestDistance] = [known, distance];
   }
   return best;

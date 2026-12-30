@@ -155,7 +155,7 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
       const body = await ctx.body();
       const settings = parseSettings(body);
       if (isErrorCode(settings)) throw new HttpError(settings);
-      if (!ctx.session.userId && !guestChallengeLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      if (!ctx.session.userId) guestChallengeLimiter.require(ctx.ipKey);
       const to = (body as { to?: unknown }).to;
       let destination: UserRef | null = null;
       if (to !== undefined) {

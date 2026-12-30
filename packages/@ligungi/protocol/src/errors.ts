@@ -125,6 +125,7 @@ export const ERROR_MESSAGES = {
   invalidSearch: 'Invalid search: check the fields.',
   discordDisabled: 'Linking to Discord is not available on this site.',
   discordNotLinked: 'Your account is not linked to Discord.',
+  discordUnavailable: 'Discord did not answer. Try again in a few minutes.',
   raceNotFound: 'This race no longer exists.',
   raceFull: 'This race is full.',
   raceStarted: 'This race has already started.',

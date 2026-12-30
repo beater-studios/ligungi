@@ -64,13 +64,18 @@ const cardPlace = (box: Box) => {
 export const TourHost = () => {
   const state = useStore(tourState);
   const { path } = useLocation();
+  const { user } = useStore(session);
   const running = state?.kind === 'running' ? state : null;
   // Leaving the tour's page (a link in the page, the browser's back button) ends it.
   useEffect(() => {
     if (running && !TOURS[running.id].at.test(path)) closeTour();
   }, [path]);
+  // Signing in or out changes which steps there are, so the one shown would no longer be the same.
+  useEffect(() => {
+    if (running) closeTour();
+  }, [user?.id]);
   if (state?.kind === 'offer') return <Offer />;
-  if (running) return <Step key={`${running.id}:${running.step}`} id={running.id} step={running.step} />;
+  if (running && tourSteps(running.id, user !== null)[running.step]) return <Step key={`${running.id}:${running.step}`} id={running.id} step={running.step} />;
   return null;
 };
 

@@ -56,12 +56,25 @@ import { registerPushRoutes } from './routes/push.ts';
 import { ChallengeStore } from './challenges.ts';
 import { Chats } from './chat.ts';
 import type { ServerConfig } from './config.ts';
-import { openDatabase, type Db } from './db.ts';
+import { openDatabase, transaction, type Db } from './db.ts';
 import { DiscordLinks } from './discord.ts';
 import { DraftExplorer } from './explorer.ts';
 import { Games, type Player } from './games.ts';
 import { randomId } from './ids.ts';
-import { clientIp, type Context, HttpError, isEngineFile, readJson, redirect, Router, sendError, sendText, serveStatic } from './http.ts';
+import {
+  clientIp,
+  type Context,
+  DISCORD_PROXY,
+  HttpError,
+  isEngineFile,
+  type LayeredLimiter,
+  readJson,
+  redirect,
+  Router,
+  sendError,
+  sendText,
+  serveStatic,
+} from './http.ts';
 import { Hub } from './hub.ts';
 import { ServerLag } from './lag.ts';
 import { Lobby, type Challenge } from './lobby.ts';
@@ -164,7 +177,7 @@ export interface App {
 const createDeps = (config: ServerConfig) => {
   const db = openDatabase(config.databasePath);
   const sessions = new Sessions(db, config.now);
-  const twoFactor = new TwoFactor(db, config.now);
+  const twoFactor = new TwoFactor(db, config.now, config.twoFactorKey ?? null);
   const moderation = new Moderation(db, config.now);
   const networks = new AccountNetworks(db, config.ipHashKey ?? null, config.now);
   const komugiTries = new KomugiTries(db, config.ipHashKey ?? null, config.now);
@@ -184,7 +197,7 @@ const createDeps = (config: ServerConfig) => {
   const lag = new ServerLag();
   const {
     authLimiter,
-    loginFailures,
+    loginGuard,
     sessionLimiter,
     writeIpLimiter,
     exportLimiter,
@@ -201,6 +214,8 @@ const createDeps = (config: ServerConfig) => {
     raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
+    activitySignInIpLimiter,
+    activitySignInLimiter,
     arenaLimiter,
     swissLimiter,
     lobbyLimiter,
@@ -217,7 +232,7 @@ const createDeps = (config: ServerConfig) => {
     resetSenderLimiter,
     discordNoticeLimiter,
     tokenFailures,
-  } = createLimits(config.now, config.mailIpLimits);
+  } = createLimits(config.now, { mailIpLimits: config.mailIpLimits, mailDailyCap: config.mailDailyCap });
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
   const activityCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, true, config.secureCookies);
   const engineCsp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies, true);
@@ -618,6 +633,7 @@ const createDeps = (config: ServerConfig) => {
       return { rating: Math.round(stored.rating), provisional: stored.deviation > PROVISIONAL_DEVIATION };
     },
     seekOpen: (id) => lobby.seek(id) !== undefined,
+    refused: () => publishLobby(),
   });
 
   const publishScheduledList = () => hub.publish('scheduled', (client) => ({ t: 'scheduled', list: scheduled.list(client.player.userId) }));
@@ -788,17 +804,27 @@ const createDeps = (config: ServerConfig) => {
     for (const [id, entry] of activityPlayers) if (entry.at < limit) activityPlayers.delete(id);
     activityPlayers.set(sessionId, { discordId, at: config.now() });
   };
+  /**
+   * Counts an email asked by the request in `limiter`. Everyone inside Discord comes from the address of its proxy, so
+   * there each Discord account counts too, as an address does.
+   */
+  const countMail = (limiter: LayeredLimiter, ctx: Context): void => {
+    if (ctx.ipKey === DISCORD_PROXY) limiter.require(`discord ${activityPlayers.get(ctx.session.id)?.discordId ?? ''}`);
+    limiter.require(ctx.ipKey);
+  };
+  const allowMailFrom = (ctx: Context): void => countMail(mailIpLimiter, ctx);
+  const allowForgotFrom = (ctx: Context): void => countMail(forgotLimiter, ctx);
   const ACTIVITY_INSTANCE = /^[\w-]{1,100}$/;
   /** Checks that the caller signed in through the Activity and is in the call they act on; returns that call. */
-  const activityCaller = async (ctx: Context, instanceId: unknown): Promise<string> => {
+  const activityCaller = async (ctx: Context, instanceId: unknown, limiter = activityLimiter): Promise<string> => {
     if (!activityOrigin) throw new HttpError('activityDisabled');
     const discordId = activityPlayers.get(ctx.session.id)?.discordId;
     if (!discordId) throw new HttpError('activitySignInRequired');
     rememberActivityPlayer(ctx.session.id, discordId);
-    if (!activityLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+    if (!limiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
     if (typeof instanceId !== 'string' || !ACTIVITY_INSTANCE.test(instanceId)) throw new HttpError('notInActivity');
-    const members = await discord.instanceUsers(instanceId);
-    if (members && !members.has(discordId)) throw new HttpError('notInActivity');
+    const presence = await discord.inInstance(instanceId, discordId);
+    if (presence !== 'in') throw new HttpError(presence === 'out' ? 'notInActivity' : 'discordUnavailable');
     return instanceId;
   };
 
@@ -830,9 +856,12 @@ const createDeps = (config: ServerConfig) => {
   const deleteAccount = (userId: string): void => {
     lobby.removeUser(userId);
     games.anonymizeUser(userId, DELETED_NAME);
-    posts.forgetUser(userId);
-    discord.forget(userId);
-    users.delete(userId);
+    // What Discord has to take down is written with the deletion, so it is not lost if the server stops.
+    transaction(db, () => {
+      posts.forgetUser(userId);
+      discord.forget(userId);
+      users.delete(userId);
+    });
     puzzles.rankingChanged();
     closeUserSockets(userId);
   };
@@ -863,16 +892,16 @@ const createDeps = (config: ServerConfig) => {
     hub,
     lag,
     authLimiter,
-    loginFailures,
+    loginGuard,
     sessionLimiter,
     writeIpLimiter,
     exportLimiter,
     reportLimiter,
     mailAccountLimiter,
-    mailIpLimiter,
+    allowMailFrom,
     mailTargetLimiter,
     resendCooldown,
-    forgotLimiter,
+    allowForgotFrom,
     resetAccountLimiter,
     resetSenderLimiter,
     discordNoticeLimiter,
@@ -930,6 +959,8 @@ const createDeps = (config: ServerConfig) => {
     raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
+    activitySignInIpLimiter,
+    activitySignInLimiter,
     arenas,
     arenaLimiter,
     publishArena,
@@ -944,7 +975,6 @@ const createDeps = (config: ServerConfig) => {
     stopArenaPublishing,
     stopSpectatorPublishing,
     stopLiveExpiry,
-    ACTIVITY_INSTANCE,
     activityCaller,
     sendIncoming,
     closeSessionSockets,
@@ -1016,14 +1046,14 @@ export const createApp = (config: ServerConfig): App => {
     const cookies = parseCookies(req.headers.cookie);
     const existing = sessions.get(sessionIdOf(cookies));
     if (existing) {
-      const migrated = migratedSessionCookies(cookies, existing.id, config.secureCookies, fromActivity(req));
+      const migrated = migratedSessionCookies(cookies, config.secureCookies, fromActivity(req));
       if (migrated.length) res.setHeader('set-cookie', migrated);
       return existing;
     }
     if (req.method === 'GET' && url.pathname !== '/api/me') return { id: `${EPHEMERAL_SESSION}${randomId(24)}`, userId: null };
     if (!sessionLimiter.allow(ipKey)) throw new HttpError('tooManyAttempts');
     const created = sessions.create();
-    res.setHeader('set-cookie', sessionCookie(created.id, config.secureCookies, fromActivity(req)));
+    res.setHeader('set-cookie', sessionCookie(created.token, config.secureCookies, fromActivity(req)));
     return created;
   };
 
@@ -1094,7 +1124,7 @@ export const createApp = (config: ServerConfig): App => {
       ip,
       ipKey,
       body: () => readJson(req),
-      setSession: (next) => res.setHeader('set-cookie', sessionCookie(next.id, config.secureCookies, fromActivity(req))),
+      setSession: (next) => res.setHeader('set-cookie', sessionCookie(next.token, config.secureCookies, fromActivity(req))),
     };
     // One check for every route: an account that must confirm its email first may only do what `emailGuarded` leaves
     // out. A page visit (linking Discord) goes back to the site, which shows why.
@@ -1171,7 +1201,6 @@ export const createApp = (config: ServerConfig): App => {
 
   const sweepAccounts = () => {
     attempt('session sweep', () => sessions.sweep());
-    attempt('two-step verification sweep', () => twoFactor.sweep());
     attempt('email link sweep', () => deps.emails.sweep());
     attempt('chat sweep', () => deps.chats.sweep());
     attempt('network sweep', () => networks.sweep());
@@ -1191,7 +1220,12 @@ export const createApp = (config: ServerConfig): App => {
 
   const challengeSweep = setInterval(() => attempt('challenge sweep', () => lobby.sweep()), CHALLENGE_SWEEP_MS);
   challengeSweep.unref();
-  const postSweep = setInterval(() => attempt('matchmaking post sweep', () => deps.posts.sweep()), POST_SWEEP_MS);
+  const postSweep = setInterval(() => {
+    attempt('matchmaking post sweep', () => deps.posts.sweep());
+    attempt('Discord clean-up sweep', () => discord.sweep());
+    // A setup left halfway ends with its half hour.
+    attempt('two-step verification sweep', () => twoFactor.sweep());
+  }, POST_SWEEP_MS);
   postSweep.unref();
 
   const runArenas = () => {
@@ -1239,8 +1273,8 @@ export const createApp = (config: ServerConfig): App => {
         wss.close();
         server.close(() => {
           games.close();
-          // A sync still talking to Discord writes its result before the database closes.
-          void discord.idle().then(() => {
+          // A sync still talking to Discord, and an email on its way, write how they ended before the database closes.
+          void Promise.all([discord.idle(), deps.emails.close()]).then(() => {
             db.close();
             resolve();
           });

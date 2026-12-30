@@ -230,7 +230,7 @@ export class Moderation {
       .run(moderatorName, action, target?.id ?? null, target?.name ?? null, gameId, details, this.#now());
   }
 
-  /** The latest log entries, all of them or about one user. */
+  /** The latest log entries, all of them or about one user; with no limit (-1), every one kept. */
   entries(targetId: string | null = null, limit = 100): ModLogEntry[] {
     const rows = (targetId === null
       ? this.#db.prepare('select * from mod_log order by id desc limit ?').all(limit)

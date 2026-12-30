@@ -13,6 +13,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - A change of email still waiting for confirmation can be cancelled on the account page, and a new password cancels it too.
 - Arena games can't be aborted, as on lichess: resigning before the first move is a loss, and whoever doesn't make their first move within a minute is paused until they come back, even with the page open.
 - An account whose email is not confirmed within 7 days is deleted, which frees its username and address, and only confirmed ones count among the site's players.
+- After too many tries, the message says how long to wait.
+- Asking for the confirmation email again no longer ends the link sent before: whichever arrives works.
 - The draft explorer counts a game as soon as it ends, instead of every 10 minutes.
 - When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
 
@@ -44,6 +46,14 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Inside Discord, signing in with your password, or an update of the site, could cut you off from the rooms of the call. The page connects again on its own, and says when the rooms could not be updated.
 - A blind draft that nobody confirms ends after 7 days, instead of staying among your games for ever.
 - The copy of your data now has the Arenas and Swiss tournaments you joined, how each Puzzle Racer race went and the chats you muted.
+- An email the mail service could not take at that moment is sent again on its own.
+- When creating an account, some correct email addresses were taken for typing mistakes, and some mistakes were not noticed.
+- Saving the profile with something wrong in another tab did nothing. It now opens that tab, at the field to fix. The profile also no longer opens for editing with an empty emblem and title when they could not be loaded.
+- After changing the password, the list of devices showed the ones just signed out.
+- Changing two privacy choices in a row could leave the page showing something other than what was saved.
+- Leaving the page while two-step verification was being turned on, or signing out during the tour of the site, could leave the page in the wrong state.
+- When Discord does not answer, the roles and the posts of an account unlinked or deleted are removed as soon as it does, and checking the link says so. A game Discord refused to post can be posted again.
+- When a weekly Arena does not start, the message on Discord says how many players that Arena needed.
 
 ## [0.30.1] - 2026-12-29
 

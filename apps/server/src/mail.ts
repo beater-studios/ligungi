@@ -6,6 +6,19 @@ import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect, type ConnectionOptions } from 'node:tls';
 import { isValidEmail, MAIL_FLOWS, type MailFlow } from '@ligungi/protocol';
 
+/**
+ * An email that did not go out: refused for good (`refused`), not taken for now (`later`: no connection, or a temporary
+ * answer), or lost track of after the whole message was sent (`unknown`), when it may have arrived.
+ */
+export class SmtpError extends Error {
+  readonly outcome: 'refused' | 'later' | 'unknown';
+
+  constructor(message: string, outcome: 'refused' | 'later' | 'unknown') {
+    super(message);
+    this.outcome = outcome;
+  }
+}
+
 /** One email: plain text for every reader, and a minimal HTML version of the same words. */
 export interface MailMessage {
   readonly to: string;
@@ -150,12 +163,13 @@ class ReplyReader {
     this.#socket.on('data', this.#onData).on('close', this.#onEnd).on('error', this.#onError);
   }
 
-  /** Hands the connection to its TLS layer after STARTTLS: the plain socket says nothing more. */
+  /** Hands the connection to its TLS layer after STARTTLS: the plain socket says nothing more, and nothing it said counts. */
   switchTo(socket: Socket): void {
     this.#socket.off('data', this.#onData).off('close', this.#onEnd).off('error', this.#onError);
     this.#socket = socket;
     this.#buffer = '';
     this.#lines = [];
+    this.#replies.length = 0;
     this.#listen();
   }
 
@@ -193,6 +207,11 @@ class ReplyReader {
     }
   }
 
+  /** Whether the server said more than it was asked. */
+  get ahead(): boolean {
+    return this.#buffer !== '' || this.#lines.length > 0 || this.#replies.length > 0;
+  }
+
   next(): Promise<Reply> {
     return new Promise((resolve, reject) => {
       this.#waiting = { resolve, reject };
@@ -201,13 +220,22 @@ class ReplyReader {
   }
 }
 
-const connected = (socket: Socket, event: 'connect' | 'secureConnect'): Promise<Socket> =>
+/** Waits for the connection, or its TLS handshake, no longer than `timeoutMs`. The error listener stays: a late error must not go unheard. */
+const connected = (socket: Socket, event: 'connect' | 'secureConnect', timeoutMs: number): Promise<Socket> =>
   new Promise((resolve, reject) => {
+    const timer = setTimeout(() => socket.destroy(new Error('smtp timeout')), timeoutMs);
     socket.once(event, () => {
-      socket.off('error', reject);
+      clearTimeout(timer);
       resolve(socket);
     });
-    socket.once('error', reject);
+    socket.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    socket.once('close', () => {
+      clearTimeout(timer);
+      reject(new Error('smtp connection closed'));
+    });
   });
 
 /**
@@ -237,19 +265,29 @@ export class SmtpTransport implements MailTransport {
   }
 
   async send(message: MailMessage): Promise<void> {
+    const progress = { sent: false };
+    try {
+      await this.#converse(message, progress);
+    } catch (error) {
+      if (error instanceof SmtpError) throw error;
+      throw new SmtpError(error instanceof Error ? error.message : 'unknown error', progress.sent ? 'unknown' : 'later');
+    }
+  }
+
+  async #converse(message: MailMessage, progress: { sent: boolean }): Promise<void> {
     const { host, port, security, user, password, timeoutMs = 30_000 } = this.#config;
     const data = buildMessage(this.#config.from, message, new Date(), this.#config.replyTo ?? null);
     let socket =
       security === 'tls'
-        ? await connected(tlsConnect({ ...this.#tlsOptions(), port }), 'secureConnect')
-        : await connected(netConnect({ host, port }), 'connect');
+        ? await connected(tlsConnect({ ...this.#tlsOptions(), port }), 'secureConnect', timeoutMs)
+        : await connected(netConnect({ host, port }), 'connect', timeoutMs);
     const timeout = (target: Socket) => target.setTimeout(timeoutMs, () => target.destroy(new Error('smtp timeout')));
     timeout(socket);
     const reader = new ReplyReader(socket);
     const step = async (label: string, line: string | null, expected: readonly number[]): Promise<Reply> => {
       if (line !== null) socket.write(`${line}\r\n`);
       const reply = await reader.next();
-      if (!expected.includes(reply.code)) throw new Error(`smtp ${label} answered ${reply.code}`);
+      if (!expected.includes(reply.code)) throw new SmtpError(`smtp ${label} answered ${reply.code}`, reply.code >= 500 ? 'refused' : 'later');
       return reply;
     };
     const helo = `EHLO ${this.#sender.slice(this.#sender.lastIndexOf('@') + 1)}`;
@@ -259,7 +297,9 @@ export class SmtpTransport implements MailTransport {
       if (security === 'starttls') {
         if (!ehlo.lines.some((line) => /^STARTTLS\b/i.test(line))) throw new Error('smtp server does not offer STARTTLS');
         await step('STARTTLS', 'STARTTLS', [220]);
-        const secure = await connected(tlsConnect({ ...this.#tlsOptions(), socket }), 'secureConnect');
+        // Anything sent along with the answer came before the encryption, from who knows where.
+        if (reader.ahead) throw new SmtpError('smtp server spoke before TLS', 'refused');
+        const secure = await connected(tlsConnect({ ...this.#tlsOptions(), socket }), 'secureConnect', timeoutMs);
         reader.switchTo(secure);
         socket = secure;
         timeout(socket);
@@ -283,6 +323,7 @@ export class SmtpTransport implements MailTransport {
       await step('RCPT TO', `RCPT TO:<${message.to}>`, [250, 251]);
       await step('DATA', 'DATA', [354]);
       // A line starting with a dot is doubled, so it cannot end the message early (RFC 5321, 4.5.2).
+      progress.sent = true;
       await step('message', `${data.replace(/^\./gm, '..')}\r\n.`, [250]);
       await step('QUIT', 'QUIT', [221]).catch(() => undefined);
     } finally {

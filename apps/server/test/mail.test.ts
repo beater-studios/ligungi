@@ -10,7 +10,7 @@ import { createServer as createTlsServer, TLSSocket } from 'node:tls';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.ts';
 import { openDatabase } from '../src/db.ts';
-import { Emails, type EmailsOptions } from '../src/emails.ts';
+import { Emails, mailboxKey, type EmailsOptions } from '../src/emails.ts';
 import { composeMail, mailLang } from '../src/mail-texts.ts';
 import {
   buildMessage,
@@ -19,6 +19,7 @@ import {
   MemoryTransport,
   oneMailbox,
   parseSender,
+  SmtpError,
   SmtpTransport,
   type MailMessage,
   type MailRoutes,
@@ -71,6 +72,8 @@ interface FakeOptions {
   readonly auth: string;
   /** A code to answer the AUTH with instead of 235. */
   readonly authReply?: number;
+  /** Said in the same breath as the answer to STARTTLS. */
+  readonly injected?: string;
 }
 
 /** An SMTP server just big enough for the client: EHLO, STARTTLS, AUTH PLAIN and LOGIN, MAIL, RCPT, DATA and QUIT. */
@@ -107,7 +110,7 @@ const fakeSmtp = async (options: FakeOptions): Promise<{ readonly port: number; 
         return reply(['250-fake.test', ...extensions.map((ext, i) => `250${i === extensions.length - 1 ? ' ' : '-'}${ext}`)].join('\r\n'));
       }
       if (verb === 'STARTTLS') {
-        reply('220 go ahead');
+        reply(['220 go ahead', ...(options.injected ? [options.injected] : [])].join('\r\n'));
         socket.removeListener('data', onData);
         socket = new TLSSocket(plain, { isServer: true, key: certificate!.key, cert: certificate!.cert });
         secure = true;
@@ -229,6 +232,21 @@ describe.skipIf(!certificate)('the SMTP client', () => {
     expect(fake.sessions[0]!.lines.map((entry) => entry.line)).toEqual(['EHLO ligungi.test']);
   });
 
+  it('refuses what a server says along with the answer to STARTTLS, before the encryption', async () => {
+    fake = await fakeSmtp({ implicitTls: false, starttls: true, auth: 'PLAIN', injected: '250 injected' });
+    await expect(transport(fake.port, { security: 'starttls' }).send(message)).rejects.toThrow('smtp server spoke before TLS');
+    expect(fake.sessions[0]!.lines.map((entry) => entry.line)).toEqual(['EHLO ligungi.test', 'STARTTLS']);
+  });
+
+  it('gives up a server that accepts the connection and never finishes the TLS handshake', async () => {
+    const silent = createNetServer(() => {});
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    const { port } = silent.address() as AddressInfo;
+    const sending = transport(port, { host: '127.0.0.1', timeoutMs: 50 }).send(message);
+    await expect(sending).rejects.toMatchObject({ message: 'smtp timeout', outcome: 'later' });
+    silent.close();
+  });
+
   it('checks the certificate', async () => {
     fake = await fakeSmtp({ implicitTls: true, starttls: false, auth: 'PLAIN' });
     // Without the test's authority, the self-signed certificate is refused.
@@ -304,7 +322,7 @@ describe('the message', () => {
 
 describe('sending', () => {
   const restore: Array<() => void> = [];
-  afterAll(() => restore.forEach((undo) => undo()));
+  afterEach(() => restore.splice(0).forEach((undo) => undo()));
 
   const DAY = 24 * 60 * 60_000;
   /** An account and an `Emails` on a fresh database, at a time the test moves; the mailboxes are `mail`. */
@@ -346,9 +364,9 @@ describe('sending', () => {
         .all()
         .map((row) => ({ ...row })),
     ).toEqual([
-      { at: clock.now - DAY, flow: 'password', mailbox: 'password@ligungi.test' },
-      { at: clock.now - DAY, flow: 'signup', mailbox: 'signup@ligungi.test' },
-      { at: clock.now, flow: 'email', mailbox: 'email@ligungi.test' },
+      { at: clock.now - DAY, flow: 'password', mailbox: 'password@ligungi.test', failed: 0 },
+      { at: clock.now - DAY, flow: 'signup', mailbox: 'signup@ligungi.test', failed: 0 },
+      { at: clock.now, flow: 'email', mailbox: 'email@ligungi.test', failed: 0 },
     ]);
     expect(JSON.stringify(db.prepare('select * from mail_sends').all())).not.toContain('gon');
     clock.now += 29 * DAY - 1;
@@ -449,7 +467,7 @@ describe('sending', () => {
   it('never fails the request: a mail server that fails is only logged, without the address', async () => {
     const db = openDatabase(':memory:');
     const user = new Users(db, Date.now).create('Gon', 'x')!;
-    const failing = { send: () => Promise.reject(new Error('smtp RCPT TO answered 550')) };
+    const failing = { send: () => Promise.reject(new SmtpError('smtp RCPT TO answered 550', 'refused')) };
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     restore.push(() => logged.mockRestore());
     new Emails(db, { now: Date.now, mail: oneMailbox(failing), origin: 'https://ligungi.test' }).issue(user.id, 'verify', 'gon@example.com', 'en');
@@ -457,6 +475,90 @@ describe('sending', () => {
     expect(logged).toHaveBeenCalledWith('mail not sent (verify): smtp RCPT TO answered 550');
     expect(JSON.stringify(logged.mock.calls)).not.toContain('gon@example.com');
     db.close();
+  });
+
+  it('tries again what the server could not take for now, and leaves out of the cap what never went out', async () => {
+    vi.useFakeTimers();
+    restore.push(() => vi.useRealTimers());
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    restore.push(() => logged.mockRestore());
+    const answers: Array<Error | null> = [];
+    let tries = 0;
+    const transport = {
+      send: () => {
+        tries++;
+        const answer = answers.shift() ?? null;
+        return answer ? Promise.reject(answer) : Promise.resolve();
+      },
+    };
+    const { db, user, make } = setup(oneMailbox(transport), { dailyCap: 1, resetReserve: 0 });
+    const emails = make();
+    const state = () => ({ tries, sent: emails.usage()[0]!.sent, failed: emails.usage()[0]!.failed });
+
+    answers.push(new SmtpError('busy', 'later'), new SmtpError('busy', 'later'));
+    emails.issue(user.id, 'verify', 'gon@example.com', 'en');
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(state()).toEqual({ tries: 1, sent: 1, failed: 0 });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(tries).toBe(2);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(state()).toEqual({ tries: 3, sent: 1, failed: 0 });
+
+    db.exec('delete from mail_sends');
+    answers.push(...Array.from({ length: 3 }, () => new SmtpError('busy', 'later')));
+    emails.issue(user.id, 'verify', 'gon@example.com', 'en');
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(state()).toEqual({ tries: 6, sent: 0, failed: 1 });
+    expect(emails.available('signup')).toBe(true);
+
+    // It may have arrived: it counts, and is not sent twice.
+    answers.push(new SmtpError('smtp timeout', 'unknown'));
+    emails.issue(user.id, 'verify', 'gon@example.com', 'en');
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(state()).toEqual({ tries: 7, sent: 1, failed: 1 });
+
+    // A link that no longer works is not sent late.
+    answers.push(new SmtpError('busy', 'later'));
+    emails.issue(user.id, 'verify', 'gon@example.com', 'en');
+    await vi.advanceTimersByTimeAsync(0);
+    emails.dropLinks(user.id);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(state()).toEqual({ tries: 8, sent: 1, failed: 2 });
+    db.close();
+  });
+
+  it('waits for the email on its way before closing, and gives up the ones waiting to be tried again', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    restore.push(() => logged.mockRestore());
+    let finish = () => {};
+    let refuse = true;
+    const transport = { send: () => (refuse ? Promise.reject(new Error('no route')) : new Promise<void>((resolve) => (finish = resolve))) };
+    const { db, user, make } = setup(oneMailbox(transport));
+    const emails = make();
+    emails.issue(user.id, 'verify', 'gon@example.com', 'en');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    refuse = false;
+    emails.issue(user.id, 'verify', 'gon@example.com', 'en');
+    let closed = false;
+    const closing = emails.close().then(() => (closed = true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(closed).toBe(false);
+    finish();
+    await closing;
+    expect(emails.usage()[0]).toMatchObject({ sent: 1, failed: 1 });
+    db.close();
+  });
+
+  it('knows the mailbox behind an address, whatever tag or dots it is written with', () => {
+    expect(['Gon.Freecss+site@Gmail.com', 'gonfreecss@googlemail.com', 'g.o.n.freecss+2@gmail.com'].map(mailboxKey)).toEqual(
+      Array<string>(3).fill('gonfreecss@gmail.com'),
+    );
+    expect(['gon.f+a@example.com', 'gon.f@example.com', 'gonf@example.com', '+tag@example.com'].map(mailboxKey)).toEqual([
+      'gon.f@example.com',
+      'gon.f@example.com',
+      'gonf@example.com',
+      '+tag@example.com',
+    ]);
   });
 
   it('prints the message in development', async () => {

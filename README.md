@@ -70,6 +70,7 @@ Server environment variables:
 | `SECURE_COOKIES` | `false` | Use `true` behind HTTPS. |
 | `TRUST_PROXY` | `none` | Where the client IP comes from, for rate limiting: `none` (the TCP connection), `cloudflare` (`CF-Connecting-IP`) or `proxy` (last `X-Forwarded-For` entry, from one trusted reverse proxy). |
 | `IP_HASH_KEY` | (none) | At least 32 random bytes in base64 (`openssl rand -base64 32`), the key of the networks kept with each account for the moderators (an HMAC of the address under it, never the address). Keep it secret and out of the database and its backups. Without it nothing is recorded and the moderators' view says so; changing it starts the comparison over, since old fingerprints no longer match new ones. |
+| `TWO_FACTOR_KEY` | (none) | 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt the stored secrets of two-step verification. Keep it secret and out of the database and its backups, with a copy: without it, or with another one, the codes from the players' apps stop working and only their recovery codes do. Without a key the secrets are stored as they are, and the server says so when it starts; those already there are encrypted once it is set. |
 | `CLOUDFLARE_WEB_ANALYTICS` | `false` | `true` lets Cloudflare Web Analytics' beacon through the CSP. |
 | `ABORT_AFTER_MS` | `60000` | Time for the first move before the game is aborted. |
 | `CLAIM_AFTER_MS` | `30000` | Time the opponent must be away before victory can be claimed. |

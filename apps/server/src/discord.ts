@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { DISCORD_TIERS, discordTier, type DiscordLinkResult, type DiscordLinkView, type DiscordTier } from '@ligungi/protocol';
 import type { DiscordConfig } from './config.ts';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
+import { DiscordCleanups, type Cleanup, type LinkStep } from './discord-cleanups.ts';
 import { randomId } from './ids.ts';
+import { seal, unseal } from './seal.ts';
 import type { Users } from './users.ts';
 
 const API = 'https://discord.com/api/v10';
@@ -13,9 +14,13 @@ const AUTHORIZE = 'https://discord.com/oauth2/authorize';
 const SCOPES = 'identify role_connections.write';
 const PLATFORM = 'ligungi';
 const STATE_TTL_MS = 10 * 60_000;
-const MAX_STATES = 1000;
 /** A token this close to expiring is renewed before use. */
 const REFRESH_MARGIN_MS = 60_000;
+/** How long the members of a call are taken from the last answer, and how long they stand in for one Discord did not give. */
+const INSTANCE_FRESH_MS = 30_000;
+const INSTANCE_KEPT_MS = 10 * 60_000;
+/** A player missing from the last answer is looked for again after this long. */
+const INSTANCE_RECHECK_MS = 3_000;
 /** Discord's error code when the user is not a member of the server. */
 const UNKNOWN_MEMBER = 10007;
 
@@ -62,20 +67,11 @@ class DiscordError extends Error {
 
 const unknownMember = (error: unknown): boolean => error instanceof DiscordError && error.status === 404 && error.code === UNKNOWN_MEMBER;
 
-/** Tokens are stored encrypted (AES-256-GCM: iv, tag, ciphertext), so a leaked backup gives no access to Discord accounts. */
-const seal = (key: Buffer, text: string): string => {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
-};
+/** An answer that will not change by asking again: the token or the grant is no longer good. */
+const grantGone = (error: unknown): boolean => error instanceof DiscordError && (error.status === 400 || error.status === 401);
 
-const unseal = (key: Buffer, sealed: string): string => {
-  const raw = Buffer.from(sealed, 'base64');
-  const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
-  decipher.setAuthTag(raw.subarray(12, 28));
-  return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
-};
+/** A refusal no later try would change, unlike too many requests or a failure of Discord's own. */
+const refusedForGood = (error: unknown): boolean => error instanceof DiscordError && error.status >= 400 && error.status < 500 && error.status !== 429;
 
 const logFailure = (what: string, error: unknown): void => {
   console.warn(`discord: ${what} failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -112,6 +108,10 @@ export class DiscordLinks {
   readonly #running = new Map<string, Promise<void>>();
   /** Clean-ups left running after a request answered (a deleted account, a replaced Discord account). */
   readonly #background = new Set<Promise<void>>();
+  readonly #cleanups: DiscordCleanups;
+  /** Who was in each call when Discord last answered, and the questions under way. */
+  readonly #instances = new Map<string, { readonly users: ReadonlySet<string>; readonly at: number }>();
+  readonly #asking = new Map<string, Promise<ReadonlySet<string> | null>>();
 
   constructor(db: Db, users: Users, options: DiscordLinksOptions) {
     this.#db = db;
@@ -119,6 +119,7 @@ export class DiscordLinks {
     this.#config = options.config;
     this.#fetch = options.fetch;
     this.#now = options.now;
+    this.#cleanups = new DiscordCleanups(db, options.now, (cleanup, save) => this.#clean(cleanup, save));
   }
 
   /** The application id, which is also the Activity's address (`<id>.discordsays.com`); null when not configured. */
@@ -148,19 +149,45 @@ export class DiscordLinks {
     this.#db.prepare('update discord_links set sign_in = 0 where user_id = ?').run(userId);
   }
 
-  /** The Discord users in an Activity instance (none once it ended), or null when it cannot be checked (no bot). */
-  async instanceUsers(instanceId: string): Promise<ReadonlySet<string> | null> {
+  /**
+   * Whether a Discord user is in the call of an Activity instance. Without a bot nobody can tell, and everyone is taken
+   * as in it; `unknown` is Discord not answering, with no recent answer to go by.
+   */
+  async inInstance(instanceId: string, discordId: string): Promise<'in' | 'out' | 'unknown'> {
+    if (!this.#required().bot) return 'in';
+    const known = this.#instances.get(instanceId);
+    const age = known ? this.#now() - known.at : Number.POSITIVE_INFINITY;
+    if (known?.users.has(discordId) && age < INSTANCE_FRESH_MS) return 'in';
+    if (known && age < INSTANCE_RECHECK_MS) return 'out';
+    let asking = this.#asking.get(instanceId);
+    if (!asking) {
+      asking = this.#instanceUsers(instanceId).finally(() => this.#asking.delete(instanceId));
+      this.#asking.set(instanceId, asking);
+    }
+    const users = await asking;
+    if (users) return users.has(discordId) ? 'in' : 'out';
+    return known?.users.has(discordId) && age < INSTANCE_KEPT_MS ? 'in' : 'unknown';
+  }
+
+  /** The Discord users in an Activity instance (none once it ended), or null when Discord did not answer. */
+  async #instanceUsers(instanceId: string): Promise<ReadonlySet<string> | null> {
     const config = this.#required();
-    if (!config.bot) return null;
+    let users: ReadonlySet<string>;
     try {
       const path = `/applications/${config.clientId}/activity-instances/${encodeURIComponent(instanceId)}`;
-      const data = (await this.#call('GET', path, { bot: config.bot.token })) as { users?: unknown };
-      return new Set(Array.isArray(data.users) ? data.users.filter((id): id is string => typeof id === 'string') : []);
+      const data = (await this.#call('GET', path, { bot: config.bot!.token })) as { users?: unknown };
+      users = new Set(Array.isArray(data.users) ? data.users.filter((id): id is string => typeof id === 'string') : []);
     } catch (error) {
-      if (error instanceof DiscordError && error.status === 404) return new Set();
-      logFailure('activity instance', error);
-      return null;
+      if (!(error instanceof DiscordError && error.status === 404)) {
+        logFailure('activity instance', error);
+        return null;
+      }
+      users = new Set();
     }
+    const now = this.#now();
+    for (const [id, entry] of this.#instances) if (now - entry.at >= INSTANCE_KEPT_MS) this.#instances.delete(id);
+    this.#instances.set(instanceId, { users, at: now });
+    return users;
   }
 
   get enabled(): boolean {
@@ -332,8 +359,8 @@ export class DiscordLinks {
   authorizeUrl(userId: string, back: DiscordLinkBack | null = null): string {
     const config = this.#required();
     const now = this.#now();
-    for (const [key, pending] of this.#states) if (pending.expiresAt < now) this.#states.delete(key);
-    while (this.#states.size >= MAX_STATES) this.#states.delete(this.#states.keys().next().value!);
+    // One sign-in at a time per player: a new one ends the one they left open.
+    for (const [key, pending] of this.#states) if (pending.expiresAt < now || pending.userId === userId) this.#states.delete(key);
     const state = randomId(24);
     this.#states.set(state, { userId, expiresAt: now + STATE_TTL_MS, back });
     const params = new URLSearchParams({ client_id: config.clientId, response_type: 'code', redirect_uri: config.redirectUri, scope: SCOPES, state });
@@ -377,24 +404,28 @@ export class DiscordLinks {
     if (owner && owner.user_id !== userId) return 'taken';
     const previous = this.#row(userId);
     // A different Discord account replaces the old one, which loses the rank given to it.
-    if (previous && previous.discord_id !== me.id) this.#inBackground(this.#cleanup(previous));
-    this.#db
-      .prepare(
-        `insert into discord_links (user_id, discord_id, discord_name, access_token, refresh_token, expires_at, linked_at)
+    const replaced = previous && previous.discord_id !== me.id ? previous : null;
+    const cleanup = transaction(this.#db, () => {
+      this.#db
+        .prepare(
+          `insert into discord_links (user_id, discord_id, discord_name, access_token, refresh_token, expires_at, linked_at)
          values (?, ?, ?, ?, ?, ?, ?)
          on conflict (user_id) do update set discord_id = excluded.discord_id, discord_name = excluded.discord_name,
            access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
            tier = null, metadata = null, paused = 0, sign_in = 1, linked_at = excluded.linked_at, synced_at = null`,
-      )
-      .run(
-        userId,
-        me.id,
-        me.username,
-        seal(config.tokenKey, tokens.access_token),
-        seal(config.tokenKey, tokens.refresh_token),
-        this.#now() + tokens.expires_in * 1000,
-        this.#now(),
-      );
+        )
+        .run(
+          userId,
+          me.id,
+          me.username,
+          seal(config.tokenKey, tokens.access_token),
+          seal(config.tokenKey, tokens.refresh_token),
+          this.#now() + tokens.expires_in * 1000,
+          this.#now(),
+        );
+      return replaced ? this.#cleanupOf(replaced) : null;
+    });
+    if (cleanup !== null) this.#inBackground(this.#cleanups.run(cleanup));
     if (previous?.discord_id !== me.id || previous.sign_in === 0) onLinked(me.username);
     await this.sync(userId, true).catch((error: unknown) => logFailure('first sync', error));
     return 'linked';
@@ -419,24 +450,52 @@ export class DiscordLinks {
 
   /** Unlinks now and waits for Discord: the rank removed, the connection cleared, the grant revoked. */
   async unlink(userId: string): Promise<void> {
-    const row = this.#row(userId);
-    if (!row) return;
-    this.#db.prepare('delete from discord_links where user_id = ?').run(userId);
-    await this.#afterSync(userId, row);
+    const cleanup = this.#drop(userId);
+    if (cleanup !== null) await this.#afterSync(userId, cleanup);
   }
 
   /** For a deleted account: the link goes at once and Discord is cleaned up in the background. */
   forget(userId: string): void {
-    const row = this.#row(userId);
-    if (!row) return;
-    this.#db.prepare('delete from discord_links where user_id = ?').run(userId);
-    this.#inBackground(this.#afterSync(userId, row));
+    const cleanup = this.#drop(userId);
+    if (cleanup !== null) this.#inBackground(this.#afterSync(userId, cleanup));
+  }
+
+  /** Deletes the link and writes what Discord has to undo, together; returns the clean-up, or null without a link. */
+  #drop(userId: string, steps?: readonly LinkStep[]): number | null {
+    return transaction(this.#db, () => {
+      const row = this.#row(userId);
+      if (!row) return null;
+      this.#db.prepare('delete from discord_links where user_id = ?').run(userId);
+      return this.#cleanupOf(row, steps);
+    });
+  }
+
+  #cleanupOf(row: LinkRow, steps: readonly LinkStep[] = ['roles', 'connection', 'grant']): number {
+    return this.#cleanups.add({
+      kind: 'link',
+      discordId: row.discord_id,
+      accessToken: row.access_token,
+      refreshToken: row.refresh_token,
+      expiresAt: row.expires_at,
+      steps,
+    });
   }
 
   /** Cleans up once a sync already talking to Discord is done, so it cannot give a rank back after the clean-up. */
-  async #afterSync(userId: string, row: LinkRow): Promise<void> {
+  async #afterSync(userId: string, cleanup: number): Promise<void> {
     await this.#running.get(userId)?.catch(() => undefined);
-    await this.#cleanup(row);
+    await this.#cleanups.run(cleanup);
+  }
+
+  /** Takes a post down from the matchmaking channel, now or as soon as Discord answers. */
+  takeDown(messageId: string): void {
+    this.#inBackground(this.#cleanups.run(this.#cleanups.add({ kind: 'post', messageId })));
+  }
+
+  /** Tries again the clean-ups Discord did not confirm. */
+  sweep(): void {
+    if (!this.#config) return;
+    for (const id of this.#cleanups.due()) this.#inBackground(this.#cleanups.run(id));
   }
 
   /** After a rated game (or a voided one) the players' ratings changed: their rank may have too. */
@@ -490,12 +549,22 @@ export class DiscordLinks {
     };
     const sent = JSON.stringify({ name: user.name, metadata });
     if (force || sent !== row.metadata) {
+      const connect = (token: string) =>
+        this.#call('PUT', `/users/@me/applications/${config.clientId}/role-connection`, {
+          bearer: token,
+          json: { platform_name: PLATFORM, platform_username: user.name, metadata },
+        });
       const token = await this.#accessToken(row, config);
       if (token === null) return;
-      await this.#call('PUT', `/users/@me/applications/${config.clientId}/role-connection`, {
-        bearer: token,
-        json: { platform_name: PLATFORM, platform_username: user.name, metadata },
-      });
+      try {
+        await connect(token);
+      } catch (error) {
+        if (!(error instanceof DiscordError && error.status === 401)) throw error;
+        // A token Discord ended before its time: a new one works, unless the player took ligungi out on Discord.
+        const renewed = await this.#renew(row, config);
+        if (renewed === null) return;
+        await connect(renewed);
+      }
       this.#db.prepare('update discord_links set metadata = ? where user_id = ?').run(sent, userId);
     }
     const tier = discordTier(best);
@@ -518,53 +587,103 @@ export class DiscordLinks {
 
   /** A usable access token, renewed when it is about to expire; null when the player revoked ligungi on Discord. */
   async #accessToken(row: LinkRow, config: DiscordConfig): Promise<string | null> {
-    if (row.expires_at - REFRESH_MARGIN_MS > this.#now()) return unseal(config.tokenKey, row.access_token);
+    return row.expires_at - REFRESH_MARGIN_MS > this.#now() ? unseal(config.tokenKey, row.access_token) : this.#renew(row, config);
+  }
+
+  async #renew(row: LinkRow, config: DiscordConfig): Promise<string | null> {
     let tokens: Tokens;
     try {
       tokens = await this.#token({ grant_type: 'refresh_token', refresh_token: unseal(config.tokenKey, row.refresh_token) });
     } catch (error) {
-      if (error instanceof DiscordError && (error.status === 400 || error.status === 401)) {
-        this.#db.prepare('delete from discord_links where user_id = ?').run(row.user_id);
-        await this.#removeRanks(row.discord_id);
-        return null;
-      }
-      throw error;
+      if (!grantGone(error)) throw error;
+      // The player may have unlinked, or linked another account, while Discord answered.
+      const cleanup = this.#row(row.user_id)?.discord_id === row.discord_id ? this.#drop(row.user_id, ['roles']) : null;
+      if (cleanup !== null) await this.#cleanups.run(cleanup);
+      return null;
     }
     this.#db
-      .prepare('update discord_links set access_token = ?, refresh_token = ?, expires_at = ? where user_id = ?')
-      .run(seal(config.tokenKey, tokens.access_token), seal(config.tokenKey, tokens.refresh_token), this.#now() + tokens.expires_in * 1000, row.user_id);
+      .prepare('update discord_links set access_token = ?, refresh_token = ?, expires_at = ? where user_id = ? and discord_id = ?')
+      .run(
+        seal(config.tokenKey, tokens.access_token),
+        seal(config.tokenKey, tokens.refresh_token),
+        this.#now() + tokens.expires_in * 1000,
+        row.user_id,
+        row.discord_id,
+      );
     return tokens.access_token;
   }
 
-  /** Best effort, step by step: a failure in one step does not stop the others. */
-  async #cleanup(row: LinkRow): Promise<void> {
-    const config = this.#config;
-    if (!config) return;
-    await this.#removeRanks(row.discord_id);
-    try {
-      if (row.expires_at - REFRESH_MARGIN_MS > this.#now()) {
-        await this.#call('PUT', `/users/@me/applications/${config.clientId}/role-connection`, {
-          bearer: unseal(config.tokenKey, row.access_token),
-          json: { platform_name: PLATFORM, metadata: {} },
-        });
+  /** Does what a clean-up asks, step by step: a failure in one step does not stop the others. Returns what is left. */
+  async #clean(cleanup: Cleanup, save: (cleanup: Cleanup) => void): Promise<Cleanup | null> {
+    if (cleanup.kind === 'post') return (await this.deleteMatchmaking(cleanup.messageId)) ? null : cleanup;
+    const relinked = () => this.#db.prepare('select 1 from discord_links where discord_id = ?').get(cleanup.discordId) !== undefined;
+    let current = cleanup;
+    const left: LinkStep[] = [];
+    for (const step of cleanup.steps) {
+      // Linked again since: the roles and the connection are the new link's, and so is the grant, which Discord ends whole.
+      if (relinked()) return null;
+      // Clearing the connection needs the grant, which ends only after it.
+      if (step === 'grant' && left.includes('connection')) {
+        left.push(step);
+        continue;
       }
-    } catch (error) {
-      logFailure('clearing the connection', error);
+      try {
+        if (step === 'roles') {
+          if (!(await this.#removeRoles(cleanup.discordId))) left.push(step);
+        } else if (step === 'connection') {
+          await this.#clearConnection(current, (renewed) => {
+            current = renewed;
+            save(renewed);
+          });
+        } else await this.#revoke(unseal(this.#required().tokenKey, current.refreshToken));
+      } catch (error) {
+        logFailure(step === 'connection' ? 'clearing the connection' : 'revoke', error);
+        if (!refusedForGood(error)) left.push(step);
+      }
     }
-    await this.#revoke(unseal(config.tokenKey, row.refresh_token)).catch((error: unknown) => logFailure('revoke', error));
+    return left.length ? { ...current, steps: left } : null;
   }
 
-  async #removeRanks(discordId: string): Promise<void> {
-    const bot = this.#config?.bot;
-    if (!bot) return;
-    for (const tier of DISCORD_TIERS) {
+  async #clearConnection(cleanup: Extract<Cleanup, { kind: 'link' }>, save: (cleanup: Extract<Cleanup, { kind: 'link' }>) => void): Promise<void> {
+    const config = this.#required();
+    let token: string;
+    if (cleanup.expiresAt - REFRESH_MARGIN_MS > this.#now()) token = unseal(config.tokenKey, cleanup.accessToken);
+    else {
+      const tokens = await this.#token({ grant_type: 'refresh_token', refresh_token: unseal(config.tokenKey, cleanup.refreshToken) });
+      token = tokens.access_token;
+      // The old tokens no longer work: the next tries, and the revocation, need these.
+      save({
+        ...cleanup,
+        accessToken: seal(config.tokenKey, tokens.access_token),
+        refreshToken: seal(config.tokenKey, tokens.refresh_token),
+        expiresAt: this.#now() + tokens.expires_in * 1000,
+      });
+    }
+    await this.#call('PUT', `/users/@me/applications/${config.clientId}/role-connection`, {
+      bearer: token,
+      json: { platform_name: PLATFORM, metadata: {} },
+    });
+  }
+
+  /** Takes the roles the bot gives (the ranks, the Weekly Champion) from a player; false when some may still be there. */
+  async #removeRoles(discordId: string): Promise<boolean> {
+    const { bot, arena } = this.#config ?? {};
+    const roles = [
+      ...(bot ? DISCORD_TIERS.map((tier) => ({ guildId: bot.guildId, token: bot.token, id: bot.tierRoles[tier.id] })) : []),
+      ...(arena?.championRoleId ? [{ guildId: arena.guildId, token: arena.token, id: arena.championRoleId }] : []),
+    ];
+    let done = true;
+    for (const role of roles) {
       try {
-        await this.#call('DELETE', `/guilds/${bot.guildId}/members/${discordId}/roles/${bot.tierRoles[tier.id]}`, { bot: bot.token });
+        await this.#call('DELETE', `/guilds/${role.guildId}/members/${discordId}/roles/${role.id}`, { bot: role.token });
       } catch (error) {
-        if (unknownMember(error)) return;
-        logFailure('removing a rank', error);
+        if (unknownMember(error)) return true;
+        if (error instanceof DiscordError && error.status === 404) continue;
+        logFailure('removing a role', error);
+        done = false;
       }
     }
+    return done;
   }
 
   #token(fields: Record<string, string>): Promise<Tokens> {

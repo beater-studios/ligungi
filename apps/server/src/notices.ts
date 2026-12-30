@@ -51,6 +51,7 @@ export class Notices {
   }
 
   /**
+   * `reportClosed` points to the player reported (`ref`), whose name is looked up when it is read, as it may change.
    * Returns false when nothing was added: a player is told only once that someone follows them, so following and
    * unfollowing over and over cannot be used to pester. The same for a year in review, looked at on every visit.
    */
@@ -88,8 +89,10 @@ export class Notices {
   list(userId: string, limit = NOTICES_MAX): NoticeView[] {
     const rows = this.#db
       .prepare(
-        `select notices.id, notices.kind, users.username as actor_name, notices.subject, notices.ref, notices.created_at, notices.read_at
-         from notices left join users on users.id = notices.actor_id
+        `select notices.id, notices.kind, actors.username as actor_name,
+           case when notices.kind = 'reportClosed' then (select username from users where id = notices.ref) else notices.subject end as subject,
+           case when notices.kind = 'reportClosed' then null else notices.ref end as ref, notices.created_at, notices.read_at
+         from notices left join users as actors on actors.id = notices.actor_id
          where notices.user_id = ? order by notices.id desc limit ?`,
       )
       .all(userId, limit) as unknown as NoticeRow[];

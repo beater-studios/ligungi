@@ -62,7 +62,10 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
       if (!discord.enabled) throw new HttpError('discordDisabled');
       if (!view(userId).link) throw new HttpError('discordNotLinked');
       if (!discordLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
-      await discord.check(userId);
+      await discord.check(userId).catch((error: unknown) => {
+        console.warn(`discord: check failed: ${error instanceof Error ? error.message : String(error)}`);
+        throw new HttpError('discordUnavailable');
+      });
       sendJson(ctx.res, 200, view(userId));
     })
     .add('DELETE', '/api/account/discord', async (ctx) => {

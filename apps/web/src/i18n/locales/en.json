@@ -150,6 +150,7 @@
     "invalidSearch": "Invalid search: check the fields.",
     "discordDisabled": "Linking to Discord is not available on this site.",
     "discordNotLinked": "Your account is not linked to Discord.",
+    "discordUnavailable": "Discord did not answer. Try again in a few minutes.",
     "takebackUnavailable": "A takeback is not available now.",
     "queueUnavailable": "Moves cannot be queued now.",
     "noTakebackOffer": "There is no takeback request.",
@@ -234,6 +235,10 @@
     "invalidToken": "This link is invalid, expired or was already used."
   },
   "genericError": "Something went wrong. Try again.",
+  "tooManyAttempts": {
+    "minutes": "Too many attempts. Try again in {n, plural, one {# minute} other {# minutes}}.",
+    "hours": "Too many attempts. Try again in {n, plural, one {# hour} other {# hours}}."
+  },
   "offline": "No connection. Trying to reconnect...",
   "connection": {
     "lost": "You are offline. This page stays open and reconnects when the internet is back.",
@@ -2235,6 +2240,7 @@
       "near": "Close to the cap",
       "full": "At the cap: new emails wait until older ones are 24 hours old",
       "reserve": "The last {n} are kept for password resets, which share this mailbox.",
+      "failed": "{n, plural, one {# email} other {# emails}} could not be delivered to the mail server in the last 24 hours.",
       "days": "Last 30 days",
       "daysSummary": "{total, plural, one {# email} other {# emails}}, at most {peak} in a day",
       "daysNone": "No emails in these days",

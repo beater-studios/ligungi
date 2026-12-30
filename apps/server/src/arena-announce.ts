@@ -19,9 +19,13 @@ const seasonName = (season: string): string => {
   return quarter ? `the Q${quarter[2]} ${quarter[1]} season` : 'Season 0';
 };
 
-/** The weekly Arena's length, as the announcements say it: "3 hours". */
-const hours = ARENA.durationMinutes / 60;
-const length = Number.isInteger(hours) ? `${hours} hour${hours === 1 ? '' : 's'}` : `${ARENA.durationMinutes} minutes`;
+/** Minutes as the announcements say them: "3 hours", "45 minutes". */
+const spell = (minutes: number): string => {
+  const hours = minutes / 60;
+  return Number.isInteger(hours) ? `${hours} hour${hours === 1 ? '' : 's'}` : `${minutes} minutes`;
+};
+const length = spell(ARENA.durationMinutes);
+const mode = `${ARENA.mode.charAt(0).toUpperCase()}${ARENA.mode.slice(1)}`;
 
 /** Discord shows `<t:…:F>` in each reader's own time zone and language. */
 const when = (at: number, style: 'F' | 't' = 'F') => `<t:${Math.floor(at / 1000)}:${style}>`;
@@ -54,7 +58,7 @@ export const arenaMessage = (event: ArenaEvent, origin: string, roleId: string |
       const ping = roleId ? `<@&${roleId}> ` : '';
       const joined = event.joined === 1 ? '1 player is in so far' : `${event.joined} players are in so far`;
       return {
-        content: `${ping}The Weekly Arena starts in 1 hour, at ${when(event.startsAt, 't')}.\nAdvanced · ${formatTimeControl(event.timeControl)} · ${length} · rated. ${joined}.\nJoin: ${link}`,
+        content: `${ping}The Weekly Arena starts in ${spell(ARENA.announceMinutes)}, at ${when(event.startsAt, 't')}.\n${mode} · ${formatTimeControl(event.timeControl)} · ${length} · rated. ${joined}.\nJoin: ${link}`,
         roles: roleId ? [roleId] : [],
         users,
       };
@@ -64,7 +68,7 @@ export const arenaMessage = (event: ArenaEvent, origin: string, roleId: string |
     case 'canceled': {
       const next = event.next ? ` See you next time, ${when(event.next)}.` : '';
       const joined = event.joined === 1 ? '1 player joined' : `${event.joined} players joined`;
-      return { content: `This week's Arena did not start: ${joined}, and it needs 4.${next}\nUp for a game now? ${origin}`, roles: [], users };
+      return { content: `This week's Arena did not start: ${joined}, and it needs ${event.needed}.${next}\nUp for a game now? ${origin}`, roles: [], users };
     }
     case 'finished': {
       const lines = [`Weekly Arena results, ${event.players} players:`];

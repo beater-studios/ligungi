@@ -8,6 +8,7 @@ import { click, computer, find, findAll, openSite, resetSite, server, settle, su
 import { ALICE, me } from '../support/fixtures.ts';
 import { loadAllLanguages, messagesFor } from '../../src/i18n/index.ts';
 import { LANGS } from '../../src/i18n/languages.ts';
+import { session } from '../../src/core/session.ts';
 import { startTour, tourState } from '../../src/tour/tour.ts';
 import { TOUR_IDS, TOURS, stepTarget, stepText, type TourId } from '../../src/tour/tours.ts';
 import { legalMoves, moveToString, parseFen } from '@ligungi/engine';
@@ -178,6 +179,20 @@ describe('the site tours', () => {
     computer.answer = ({ fen }) => moveToString(legalMoves(parseFen(fen))[0]!);
     await openSite('/computer');
     await walk('game', ["The computer's strength", 'The mode', 'Start', 'The board', 'Pieces in hand', 'The tower panel', 'The moves', 'Game actions']);
+  });
+
+  it('ends when the account signs out or changes, since the steps are no longer the same', async () => {
+    home();
+    for (const step of [TOURS.start.steps.length - 1, 0]) {
+      await openSite('/', { account: ALICE });
+      act(() => tourState.set({ kind: 'running', id: 'start', step }));
+      await settle();
+      expect(tourState.get()).not.toBeNull();
+      act(() => session.set({ loaded: true, user: null, moderator: false }));
+      await settle();
+      expect(tourState.get()).toBeNull();
+      expect(document.querySelector('.ligungi-tour')).toBeNull();
+    }
   });
 
   it('goes back only to steps still on the page: none once the game has started, and over a block the Arena no longer shows', async () => {

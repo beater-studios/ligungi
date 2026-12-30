@@ -5,25 +5,12 @@ import type { AccountEmail } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
-import { useLocation } from '../core/router.ts';
+import { takeLinkToken } from '../core/linkToken.ts';
 import { accountEmail, loadSession, session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
 import { Field, SubmitButton } from '../components/ui.tsx';
 import { useT } from '../i18n/index.ts';
 import { mailLang } from './account/EmailSettings.tsx';
-
-/**
- * The token of a link sent by email, read once from the address. It then leaves the address bar and the history, so
- * it is not kept, shared with the page or sent on as a referrer.
- */
-const useToken = (): string => {
-  const { search } = useLocation();
-  const [token] = useState(() => new URLSearchParams(search).get('token') ?? '');
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).has('token')) window.history.replaceState(window.history.state, '', window.location.pathname);
-  }, []);
-  return token;
-};
 
 const Card = ({ title, children }: { title: string; children: ComponentChildren }) => (
   <main class="ligungi-page ligungi-auth ligungi-auth--single">
@@ -95,7 +82,7 @@ export const ForgotPage = () => {
 export const ResetPage = () => {
   const t = useT();
   const e = t.email;
-  const token = useToken();
+  const [token] = useState(takeLinkToken);
   const [valid, setValid] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -188,7 +175,7 @@ export const ResetPage = () => {
 export const VerifyPage = () => {
   const t = useT();
   const e = t.email;
-  const token = useToken();
+  const [token] = useState(takeLinkToken);
   const { user } = useStore(session);
   const [result, setResult] = useState<{ ok: true } | { ok: false; error: string } | null>(null);
 

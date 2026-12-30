@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, expect, it } from 'vitest';
+import { createHash, randomBytes } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it, vi } from 'vitest';
 import { Clock } from '../src/clock.ts';
-import { openDatabase } from '../src/db.ts';
+import { MIGRATIONS, openDatabase } from '../src/db.ts';
 import { Games, type Player } from '../src/games.ts';
 import { ABANDON_AFTER_MS, UNTIMED_LIVE_MS } from '../src/room.ts';
 import { applyMove, legalMoves, moveToString, type Position } from '@ligungi/engine';
@@ -12,7 +14,7 @@ import { base32Decode, base32Encode, hotp, matchStep, newRecoveryCodes, normaliz
 import { TV_LINGER_MS, Tv } from '../src/tv.ts';
 import { TwoFactor } from '../src/two-factor.ts';
 import { Users } from '../src/users.ts';
-import { parseCookies } from '../src/auth.ts';
+import { parseCookies, sessionIdFrom, sessionIdOf, Sessions } from '../src/auth.ts';
 import { randomId } from '../src/ids.ts';
 
 describe('ids and cookies', () => {
@@ -128,6 +130,71 @@ describe('totp', () => {
     expect(new Set(codes).size).toBe(10);
     for (const code of codes) expect(code).toMatch(/^[a-z2-7]{5}-[a-z2-7]{5}$/);
     expect(normalizeCode(' ABCDE - fghij ')).toBe('abcdefghij');
+  });
+});
+
+describe('two-step verification keys', () => {
+  const now = 1_700_000_000_000;
+  const codeOf = (secret: string, steps = 0) => hotp(base32Decode(secret), Math.floor(now / TOTP_STEP_MS) + steps);
+  const stored = (db: ReturnType<typeof openDatabase>) => (db.prepare('select secret from two_factor').get() as { secret: string }).secret;
+
+  it('are stored encrypted, those from before the server had a key included', () => {
+    const db = openDatabase(':memory:');
+    const user = new Users(db, () => now).create('Gon', 'x')!.id;
+    const secret = new TwoFactor(db, () => now).begin(user)!;
+    expect(stored(db)).toBe(secret);
+    const key = randomBytes(32);
+    const twoFactor = new TwoFactor(db, () => now, key);
+    expect(stored(db)).not.toContain(secret);
+    expect(Array.isArray(twoFactor.confirm(user, codeOf(secret)))).toBe(true);
+    // The next start reads them with the same key.
+    expect(new TwoFactor(db, () => now, key).verify(user, codeOf(secret, 1))).toBe(true);
+    twoFactor.disable(user);
+    const next = twoFactor.begin(user)!;
+    expect(stored(db)).not.toContain(next);
+    db.close();
+  });
+
+  it('that cannot be read leave the recovery codes working, and say so in the log', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const db = openDatabase(':memory:');
+    const user = new Users(db, () => now).create('Gon', 'x')!.id;
+    const first = new TwoFactor(db, () => now, randomBytes(32));
+    const secret = first.begin(user)!;
+    const codes = first.confirm(user, codeOf(secret)) as readonly string[];
+    for (const key of [randomBytes(32), null]) {
+      const other = new TwoFactor(db, () => now, key);
+      expect(other.verify(user, codeOf(secret, 1))).toBe(false);
+      expect(other.verify(user, codes[key ? 0 : 1]!)).toBe(true);
+    }
+    expect(logged).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(secret);
+    logged.mockRestore();
+    db.close();
+  });
+});
+
+describe('session ids', () => {
+  it('are stored as hashes, everywhere they were kept, without signing anyone out', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('pragma foreign_keys = on');
+    const index = MIGRATIONS.findIndex((sql) => sql.includes('sha256_hex(id)'));
+    for (const sql of MIGRATIONS.slice(0, index)) db.exec(sql);
+    db.exec(`insert into sessions (id, created_at, seen_at) values ('cookie-1', 1, 1)`);
+    db.exec(`insert into users (id, username, username_key, password_hash, created_at) values ('u', 'Gon', 'gon', 'x', 1)`);
+    db.exec(`insert into push_subscriptions (endpoint, user_id, session_id, p256dh, auth, created_at) values ('e', 'u', 'cookie-1', 'p', 'a', 1)`);
+    db.exec('begin');
+    db.function('sha256_hex', { deterministic: true }, (value) => createHash('sha256').update(String(value)).digest('hex'));
+    db.exec(MIGRATIONS[index]!);
+    db.exec('commit');
+    const id = sessionIdFrom('cookie-1');
+    expect(db.prepare('select id from sessions').get()).toEqual({ id });
+    expect(db.prepare('select session_id as id from push_subscriptions').get()).toEqual({ id });
+    expect(db.prepare('pragma foreign_key_check').all()).toEqual([]);
+    expect(new Sessions(db, () => 2).get(sessionIdOf(new Map([['sid', 'cookie-1']])))).toMatchObject({ id });
+    // The stored value is not a cookie anyone can use.
+    expect(new Sessions(db, () => 2).get(sessionIdOf(new Map([['sid', id]])))).toBeUndefined();
+    db.close();
   });
 });
 

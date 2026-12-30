@@ -82,11 +82,18 @@ describe('signing up with an email', () => {
     expect([taken.status, taken.data.code]).toEqual([409, 'emailTaken']);
     expect((await me(first)).email?.verified).toBe(false);
 
-    const third = await signupOnly(client(), 'Alluka', ' ZOLDYCK@example.com');
-    expect([third.status, third.data.code]).toEqual([409, 'emailTaken']);
+    // The one who types an address in use is told nothing; its owner hears of it, with the name of the account they have.
+    const alluka = client();
+    const third = await signupOnly(alluka, 'Alluka', ' ZOLDYCK@example.com', 'pt');
+    expect([third.status, third.data.code]).toEqual([200, undefined]);
+    expect((await me(alluka)).email).toMatchObject({ verified: false, restricted: true });
+    const notice = outbox.at(-1)!;
+    expect(notice).toMatchObject({ to: 'ZOLDYCK@example.com', subject: 'Este e-mail já tem uma conta no ligungi' });
+    expect(notice.text).toContain('Kalluto');
+    expect(notice.text + notice.html).not.toMatch(/Alluka|token=/);
   });
 
-  it('sends the link again after two minutes, and only the latest link works', async () => {
+  it('sends the link again after two minutes, and whichever arrives works, once', async () => {
     const { server, clock } = await startAt(Date.UTC(2026, 11, 22, 12));
     const c = client();
     await signupOnly(c, 'Leorio');
@@ -98,8 +105,9 @@ describe('signing up with an email', () => {
     expect([cooled.status, cooled.data.code]).toEqual([429, 'emailCooldown']);
     clock.now += 2 * 60_000 + 1;
     expect((await resend()).status).toBe(200);
-    expect((await c.request<{ code: string }>('POST', '/api/account/email/verify', { token: first })).data.code).toBe('invalidToken');
-    expect((await c.request('POST', '/api/account/email/verify', { token: linkToken(server.outbox, emailOf('Leorio')) })).status).toBe(200);
+    expect((await c.request('POST', '/api/account/email/verify', { token: first })).status).toBe(200);
+    const later = await c.request<{ code: string }>('POST', '/api/account/email/verify', { token: linkToken(server.outbox, emailOf('Leorio')) });
+    expect(later.data.code).toBe('invalidToken');
     expect((await resend()).data.code).toBe('nothingToConfirm');
   });
 
@@ -386,7 +394,11 @@ describe('changing the email', () => {
     expect((await change('knuckle@new.example', 'wrong')).data.code).toBe('wrongPassword');
     expect((await change('not an address')).data.code).toBe('invalidEmail');
     expect((await change(' KNUCKLE@example.com ')).data.code).toBe('emailUnchanged');
-    expect((await change(emailOf('Shoot'))).data.code).toBe('emailTaken');
+    // Another account's address gets the same answer as any other, and only a notice.
+    expect((await change(emailOf('Shoot'))).data).toMatchObject({ address: emailOf('Knuckle'), pending: emailOf('Shoot') });
+    const [told] = server.outbox.slice(-2);
+    expect(told).toMatchObject({ to: emailOf('Shoot'), subject: 'This email already has a ligungi account' });
+    expect(told!.text).not.toMatch(/Knuckle|token=/);
 
     const sent = server.outbox.length;
     const pending = await change('knuckle@new.example');
@@ -477,13 +489,14 @@ describe('the domain of a new address', () => {
   it('must receive mail: an MX record, or an A or AAAA record without one, and never a null MX', async () => {
     const server = await start();
     server.dns
-      .set('hosts.example', { a: ['192.0.2.1'] })
-      .set('six.example', { mx: 'ENOTFOUND', aaaa: ['2001:db8::1'] })
+      .set('hosts.example', { a: ['8.8.4.4'] })
+      .set('six.example', { mx: 'ENOTFOUND', aaaa: ['2606:4700::1111'] })
+      .set('inside.example', { a: ['127.0.0.1', '10.0.0.4'], aaaa: ['::1', 'fd00::1'] })
       .set('nullmx.example', { mx: [{ exchange: '', priority: 0 }], a: ['192.0.2.1'] })
       .set('nothing.example', { mx: 'ENOTFOUND', a: 'ENOTFOUND', aaaa: 'ENOTFOUND' })
       .set('parked.example', {});
     const c = client();
-    for (const domain of ['nullmx.example', 'nothing.example', 'parked.example']) {
+    for (const domain of ['nullmx.example', 'nothing.example', 'parked.example', 'inside.example']) {
       const res = await signupOnly(c, 'Leorio', `leorio@${domain}`);
       expect([res.status, res.data.code], domain).toEqual([400, 'emailDomain']);
     }

@@ -6,7 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream';
 import { ERROR_MESSAGES, type ErrorCode } from '@ligungi/protocol';
-import type { Session } from './auth.ts';
+import type { NewSession, Session } from './auth.ts';
 import type { TrustProxy } from './config.ts';
 import { ERROR_STATUS } from './errors.ts';
 import type { Player } from './games.ts';
@@ -22,7 +22,7 @@ export interface Context {
   /** The address as the limits per address count it (`limitKeyOf`). */
   readonly ipKey: string;
   body(): Promise<unknown>;
-  setSession(session: Session): void;
+  setSession(session: NewSession): void;
 }
 
 export type Handler = (ctx: Context) => void | Promise<void>;
@@ -48,8 +48,13 @@ export class HttpError extends Error {
   }
 }
 
-export const sendError = (res: ServerResponse, code: ErrorCode, details: Readonly<Record<string, unknown>> = {}): void =>
+/** A refusal for asking too often, with the seconds until it works again. */
+export const tooManyAttempts = (waitMs: number): HttpError => new HttpError('tooManyAttempts', { retryAfter: Math.max(1, Math.ceil(waitMs / 1000)) });
+
+export const sendError = (res: ServerResponse, code: ErrorCode, details: Readonly<Record<string, unknown>> = {}): void => {
+  if (typeof details.retryAfter === 'number') res.setHeader('retry-after', String(details.retryAfter));
   sendJson(res, ERROR_STATUS[code], { ...details, error: ERROR_MESSAGES[code], code });
+};
 
 /** A whole number from the query string, kept within `min` and `max`; `fallback` when it is missing or not a number. */
 export const intParam = (params: URLSearchParams, name: string, min: number, max: number, fallback: number): number =>
@@ -360,6 +365,16 @@ export class LayeredLimiter {
     if (this.#limiters.some((limiter) => limiter.blocked(key))) return false;
     return this.#limiters.map((limiter) => limiter.allow(key)).every(Boolean);
   }
+
+  /** How long until every window that is full has ended. */
+  wait(key: string): number {
+    return Math.max(0, ...this.#limiters.filter((limiter) => limiter.blocked(key)).map((limiter) => limiter.wait(key)));
+  }
+
+  /** Counts a hit in every window, refusing the request past one of them with how long to wait. */
+  require(key: string): void {
+    if (!this.allow(key)) throw tooManyAttempts(this.wait(key));
+  }
 }
 
 /** Fixed-window counter per key. Expired windows are dropped so memory stays bounded. */
@@ -395,6 +410,19 @@ export class RateLimiter {
     }
     entry.count++;
     return entry.count <= this.#limitOf(key);
+  }
+
+  /** How long the key has to wait, in milliseconds, until its window ends. */
+  wait(key: string): number {
+    return Math.max(0, (this.#hits.get(key)?.reset ?? 0) - this.now());
+  }
+
+  /**
+   * Counts a hit, refusing the request past the limit with how long to wait: for the windows longer than the minute the
+   * plain message speaks of.
+   */
+  require(key: string): void {
+    if (!this.allow(key)) throw tooManyAttempts(this.wait(key));
   }
 
   /** Takes back a hit counted before knowing it should not count (a password that turned out right). */

@@ -40,7 +40,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
   return {
     about: 'Personal data held by ligungi for this account (LGPD access right). Display preferences live only in your browser.',
     exportedAt: iso(config.now()),
-    account: { id: user.id, username: user.name, createdAt: iso(user.createdAt) },
+    account: { id: user.id, username: user.name, createdAt: iso(user.createdAt), role: moderation.isModerator(userId) ? 'moderator' : 'player' },
     // The address and whether it is confirmed; never the links sent to it, which are only kept as hashes.
     email: (() => {
       const state = emails.state(userId);
@@ -114,7 +114,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
         studyId: report.studyId,
         status: report.status,
       })),
-      actionsOnAccount: moderation.entries(userId).map((entry) => ({ action: entry.action, date: iso(entry.createdAt), details: entry.details })),
+      actionsOnAccount: moderation.entries(userId, -1).map((entry) => ({ action: entry.action, date: iso(entry.createdAt), details: entry.details })),
     },
     // Whether it is on, never the secret or the recovery codes (stored only as hashes).
     twoFactor: (({ enabled, enabledAt, recoveryCodesLeft }) => ({

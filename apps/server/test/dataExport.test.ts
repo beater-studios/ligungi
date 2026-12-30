@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db.ts';
+import { Moderation } from '../src/moderation.ts';
 import { Users } from '../src/users.ts';
 import { signup, useServer } from './helpers.ts';
 
@@ -82,6 +83,22 @@ describe('the data copy', () => {
     await signup(gon, 'Gon');
     const copy = (await gon.request<Record<string, unknown>>('GET', '/api/account/export')).data;
     for (const [table, field] of Object.entries(EXPORTED)) expect(copy, table).toHaveProperty(field);
+  });
+
+  it('has every moderation action on the account, however many, and its role', async () => {
+    const server = await start();
+    const gon = client();
+    await signup(gon, 'Gon');
+    const { db } = server.app;
+    const moderation = new Moderation(db, Date.now);
+    const user = new Users(db, Date.now).findByName('Gon')!;
+    for (let i = 0; i < 130; i++) moderation.log('clearProfile', 'Netero', { id: user.id, name: user.name }, `reason ${i}`);
+    const read = async () => (await gon.request<{ account: { role: string }; moderation: { actionsOnAccount: unknown[] } }>('GET', '/api/account/export')).data;
+    const copy = await read();
+    expect([copy.account.role, copy.moderation.actionsOnAccount.length]).toEqual(['player', 130]);
+    expect(JSON.stringify(copy)).not.toContain('Netero');
+    moderation.setModerator(user.id, true);
+    expect((await read()).account.role).toBe('moderator');
   });
 
   it('has the tournaments joined, how each race went, the muted chats and which tournament paired a game', async () => {

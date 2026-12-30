@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,7 +9,7 @@ import { KEEP_PAST_DAILY_DAYS } from './daily-history.ts';
 
 export type Db = DatabaseSync;
 
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `
   create table users (
     id text primary key,
@@ -862,6 +863,36 @@ const MIGRATIONS = [
   create index games_ended on games(ended_at) where status = 'ended';
   create index games_finished on games(created_at desc, id) where status = 'ended';
   `,
+  // A session is known by the hash of its cookie (`sessionIdFrom`), wherever its id was copied to, so what is stored
+  // signs no one in. Nobody is signed out: the browsers keep their cookies.
+  `
+  pragma defer_foreign_keys = on;
+  update sessions set id = sha256_hex(id);
+  update push_subscriptions set session_id = sha256_hex(session_id);
+  update games set white_session = sha256_hex(white_session) where white_session != '';
+  update games set black_session = sha256_hex(black_session) where black_session != '';
+  update challenges set owner_session = sha256_hex(owner_session);
+  update seeks set owner_session = sha256_hex(owner_session);
+  update scheduled_games set creator_session = sha256_hex(creator_session) where creator_session is not null;
+  update scheduled_games set opponent_session = sha256_hex(opponent_session) where opponent_session is not null;
+  `,
+  // Emails the mail server never took do not count against the cap. A closed report's notice points to the player
+  // reported instead of keeping the name they had. What Discord still has to take down after an account is unlinked or
+  // deleted waits here until it answers (`DiscordCleanups`).
+  `
+  alter table mail_sends add column failed integer not null default 0;
+  update notices set ref = (select id from users where username = notices.subject), subject = null where kind = 'reportClosed';
+  delete from notices where kind = 'reportClosed' and ref is null;
+  create table discord_cleanups (
+    id integer primary key autoincrement,
+    kind text not null,
+    payload text not null,
+    tries integer not null default 0,
+    next_at integer not null,
+    created_at integer not null
+  );
+  create index discord_cleanups_next on discord_cleanups(next_at);
+  `,
 ];
 
 /**
@@ -893,6 +924,7 @@ export const openDatabase = (path: string): Db => {
     db.close();
     throw new Error(`The database is at version ${version} and this server knows only up to ${MIGRATIONS.length}: run a newer version or restore a backup`);
   }
+  db.function('sha256_hex', { deterministic: true }, (value) => createHash('sha256').update(String(value)).digest('hex'));
   for (let i = version; i < MIGRATIONS.length; i++) {
     transaction(db, () => {
       db.exec(MIGRATIONS[i]!);

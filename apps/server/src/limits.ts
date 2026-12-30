@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { DISCORD_PROXY, LayeredLimiter, RateLimiter } from './http.ts';
+import { LoginGuard } from './login-guard.ts';
 
 /**
  * Messages one WebSocket connection may send per window. A player sends a ping every 25 seconds, a move or two a
@@ -29,11 +30,27 @@ const DAY = 24 * HOUR;
 /** Emails asked from one IP per hour and per day, signups included (`createLimits`). */
 export const MAIL_IP_LIMITS: readonly [perHour: number, perDay: number] = [5, 20];
 
-export const createLimits = (now: () => number, mailIpLimits: readonly [perHour: number, perDay: number] = MAIL_IP_LIMITS) => ({
+/**
+ * Emails asked through Discord's proxy, whose one address everyone playing inside Discord shares: a third of a mailbox's
+ * daily cap, half of it in an hour, so the Activity never uses up what the site needs to sign people up. Each Discord
+ * account also has the limits of an address (`allowMailFrom` in `app.ts`).
+ */
+export const discordMailLimits = (dailyCap: number): readonly [perHour: number, perDay: number] => {
+  const perDay = Math.max(1, Math.floor(dailyCap / 3));
+  return [Math.max(1, Math.floor(perDay / 2)), perDay];
+};
+
+export interface LimitOptions {
+  readonly mailIpLimits?: readonly [perHour: number, perDay: number] | undefined;
+  /** What each mailbox may send in 24 hours. */
+  readonly mailDailyCap: number;
+}
+
+export const createLimits = (now: () => number, { mailIpLimits = MAIL_IP_LIMITS, mailDailyCap }: LimitOptions) => ({
   /** Password checks per IP: signing up and in, and the account changes that ask for the password. */
   authLimiter: new RateLimiter(10, 60_000, now, { [DISCORD_PROXY]: 120 }),
-  /** Failed logins per username, whatever the IP, so a botnet cannot brute-force one account. */
-  loginFailures: new RateLimiter(20, 15 * 60_000, now),
+  /** Wrong passwords and two-step codes per account. */
+  loginGuard: new LoginGuard(now),
   /** New sessions per IP: each one is a database row. */
   sessionLimiter: new RateLimiter(30, 60_000, now, { [DISCORD_PROXY]: 600 }),
   /** The export reads every game of the account: a few per minute is plenty. */
@@ -70,6 +87,9 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
   writeIpLimiter: new RateLimiter(600, 60_000, now, { [DISCORD_PROXY]: 6000 }),
   /** Discord Activity sign-ins and actions per session. */
   activityLimiter: new RateLimiter(30, 60_000, now),
+  /** Activity sign-ins by address, before Discord is asked, and by Discord account, after it answered. */
+  activitySignInIpLimiter: new RateLimiter(20, 60_000, now, { [DISCORD_PROXY]: 300 }),
+  activitySignInLimiter: new RateLimiter(10, 60_000, now),
   /** Races created or joined per session: enough to play race after race, too few to fill the server with them. */
   raceLimiter: new RateLimiter(30, 60_000, now),
   /** Private races opened by address, over the limit per session: each stays in memory for minutes. */
@@ -108,14 +128,13 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
   mailAccountLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(10, DAY, now)),
   /**
    * Emails asked from one IP, signups included: 5 an hour and 20 a day, so a script cannot mail strangers through new
-   * accounts. A school or a family behind one address still has room; the Discord proxy key, which everyone playing
-   * inside Discord shares, gets more.
+   * accounts. A school or a family behind one address still has room.
    */
   mailIpLimiter: new LayeredLimiter(
-    new RateLimiter(mailIpLimits[0], HOUR, now, { [DISCORD_PROXY]: 100 }),
-    new RateLimiter(mailIpLimits[1], DAY, now, { [DISCORD_PROXY]: 600 }),
+    new RateLimiter(mailIpLimits[0], HOUR, now, { [DISCORD_PROXY]: discordMailLimits(mailDailyCap)[0] }),
+    new RateLimiter(mailIpLimits[1], DAY, now, { [DISCORD_PROXY]: discordMailLimits(mailDailyCap)[1] }),
   ),
-  /** Confirmations one address may receive, whoever asks: 3 an hour and 6 a day, the inbox's own protection. */
+  /** Confirmations one mailbox may receive (`mailboxKey`), whoever asks: 3 an hour and 6 a day, the inbox's own protection. */
   mailTargetLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(6, DAY, now)),
   /** Asking for the confirmation email again: once every 2 minutes per account. */
   resendCooldown: new RateLimiter(1, 2 * 60_000, now),
@@ -123,7 +142,10 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
    * "Forgot password" requests per IP, 5 an hour and 10 a day; the answer is the same whether the account exists or not.
    * The daily limit is far under the cap of the mailbox, which everyone shares.
    */
-  forgotLimiter: new LayeredLimiter(new RateLimiter(5, HOUR, now, { [DISCORD_PROXY]: 60 }), new RateLimiter(10, DAY, now, { [DISCORD_PROXY]: 60 })),
+  forgotLimiter: new LayeredLimiter(
+    new RateLimiter(5, HOUR, now, { [DISCORD_PROXY]: discordMailLimits(mailDailyCap)[0] }),
+    new RateLimiter(10, DAY, now, { [DISCORD_PROXY]: discordMailLimits(mailDailyCap)[1] }),
+  ),
   /** Password reset emails of an account, whoever asks: 5 an hour and 12 a day. */
   resetAccountLimiter: new LayeredLimiter(new RateLimiter(5, HOUR, now), new RateLimiter(12, DAY, now)),
   /** The same asked from one IP: 3 an hour and 5 a day, so no one uses up what the account has. */

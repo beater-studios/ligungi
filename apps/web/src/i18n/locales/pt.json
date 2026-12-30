@@ -181,6 +181,7 @@
     "invalidSearch": "Busca inválida: confira os campos.",
     "discordDisabled": "A ligação com o Discord não está disponível neste site.",
     "discordNotLinked": "Sua conta não está ligada ao Discord.",
+    "discordUnavailable": "O Discord não respondeu. Tente de novo em alguns minutos.",
     "raceNotFound": "Essa corrida não existe mais.",
     "raceFull": "Essa corrida está cheia.",
     "raceStarted": "Essa corrida já começou.",
@@ -234,6 +235,10 @@
     "invalidToken": "Este link é inválido, expirou ou já foi usado."
   },
   "genericError": "Algo deu errado. Tente de novo.",
+  "tooManyAttempts": {
+    "minutes": "Muitas tentativas. Tente de novo em {n, plural, one {# minuto} other {# minutos}}.",
+    "hours": "Muitas tentativas. Tente de novo em {n, plural, one {# hora} other {# horas}}."
+  },
   "offline": "Sem conexão. Tentando reconectar...",
   "connection": {
     "lost": "Você está sem internet. Esta página continua aberta e reconecta quando a conexão voltar.",
@@ -2235,6 +2240,7 @@
       "near": "Perto do limite",
       "full": "No limite: novos e-mails esperam até os mais antigos completarem 24 horas",
       "reserve": "Os últimos {n} ficam reservados para redefinições de senha, que usam esta mesma caixa.",
+      "failed": "{n, plural, one {# e-mail não pôde ser entregue} other {# e-mails não puderam ser entregues}} ao servidor de e-mail nas últimas 24 horas.",
       "days": "Últimos 30 dias",
       "daysSummary": "{total, plural, one {# e-mail} other {# e-mails}}, no máximo {peak} em um dia",
       "daysNone": "Nenhum e-mail nestes dias",

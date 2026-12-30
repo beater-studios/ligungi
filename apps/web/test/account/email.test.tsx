@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { EMAIL_REQUIRED_FROM } from '@ligungi/protocol';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, leave, openSite, pageText, resetSite, server, submit, type } from '../support/site.tsx';
 import { accountEmail, ALICE, me } from '../support/fixtures.ts';
 import { failure } from '../support/server.ts';
@@ -248,6 +248,25 @@ describe('the confirmation link', () => {
     expect(pageText()).toContain('This link is invalid, expired or was already used.');
     expect(button('Open the email settings').getAttribute('href')).toBe('/account/security#email');
   });
+});
+
+it('takes the token out of the address as the site loads, before any page is shown', async () => {
+  const back = window.location.pathname;
+  try {
+    window.history.replaceState(null, '', '/account/reset?token=secret');
+    vi.resetModules();
+    const { takeLinkToken } = await import('../../src/core/linkToken.ts');
+    expect(window.location.pathname + window.location.search).toBe('/account/reset');
+    expect(takeLinkToken()).toBe('secret');
+    expect(takeLinkToken()).toBe('');
+
+    // Another page's own query is not a link's.
+    window.history.replaceState(null, '', '/analysis?token=other');
+    expect(takeLinkToken()).toBe('');
+    expect(window.location.search).toBe('?token=other');
+  } finally {
+    window.history.replaceState(null, '', back);
+  }
 });
 
 it('keeps the deadline in the protocol', () => {

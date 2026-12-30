@@ -68,6 +68,9 @@ export const SCHEMA = {
   daysPerMove: text<[n: number]>('n'),
   days: text<[n: number]>('n'),
 
+  'tooManyAttempts.minutes': text<[n: number]>('n'),
+  'tooManyAttempts.hours': text<[n: number]>('n'),
+
   'nav.turnAgainst': text<[name: string]>('name'),
   'nav.timeLeft': text<[time: string]>('time'),
   'nav.newNotices': text<[n: number]>('n'),
@@ -203,6 +206,7 @@ export const SCHEMA = {
   'mod.emails.flows': text<[flows: string]>('flows'),
   'mod.emails.sent': text<[sent: number, cap: number]>('sent', 'cap'),
   'mod.emails.reserve': text<[n: number]>('n'),
+  'mod.emails.failed': text<[n: number]>('n'),
   'mod.emails.daysSummary': text<[total: number, peak: number]>('total', 'peak'),
   'mod.networks.help': text<[days: number]>('days'),
   'mod.networks.none': text<[networks: number]>('networks'),

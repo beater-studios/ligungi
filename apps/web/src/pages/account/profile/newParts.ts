@@ -30,3 +30,12 @@ export const markSeen = (name: string, parts: Iterable<string>): void => {
     // Without storage nothing shows as new.
   }
 };
+
+/** For an account deleted: this browser keeps nothing under its name. */
+export const forgetSeen = (name: string): void => {
+  try {
+    localStorage.removeItem(key(name));
+  } catch {
+    // Without storage there is nothing to forget.
+  }
+};

@@ -222,7 +222,7 @@ const NEAR_CAP = 0.8;
 const MailboxCard = ({ mailbox }: { mailbox: ModMailbox }) => {
   const t = useT();
   const e = t.mod.emails;
-  const { address, flows, cap, reserve, sent, days } = mailbox;
+  const { address, flows, cap, reserve, sent, failed, days } = mailbox;
   const state = sent >= cap ? 'full' : sent >= cap * NEAR_CAP ? 'near' : null;
   const total = days.reduce((sum, day) => sum + day.sent, 0);
   const peak = Math.max(0, ...days.map((day) => day.sent));
@@ -243,6 +243,7 @@ const MailboxCard = ({ mailbox }: { mailbox: ModMailbox }) => {
         </span>
       </div>
       {reserve > 0 && <p class="ligungi-mod-mail__note">{e.reserve(reserve)}</p>}
+      {failed > 0 && <p class="ligungi-mod-mail__note error">{e.failed(failed)}</p>}
       <Disclosure title={e.days} summary={total === 0 ? e.daysNone : e.daysSummary(total, peak)}>
         <table class="slist ligungi-mod-mail__days">
           <caption>{e.daysCaption}</caption>

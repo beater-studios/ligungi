@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { isValidEmail, normalizeEmail, type AccountEmail, type MailFlow } from '@ligungi/protocol';
+import { isValidEmail, type AccountEmail, type MailFlow } from '@ligungi/protocol';
 import { hashPassword } from '../auth.ts';
-import { MAIL_FLOW_OF } from '../emails.ts';
-import { HttpError, sendJson, type Context, type Router } from '../http.ts';
+import { MAIL_FLOW_OF, mailboxKey } from '../emails.ts';
+import { HttpError, sendJson, tooManyAttempts, type Context, type Router } from '../http.ts';
 import type { MailDomains } from '../mail-domains.ts';
 import { mailLang } from '../mail-texts.ts';
 import { requirePassword, requireStillSignedIn, requireUser } from './guards.ts';
@@ -25,14 +25,14 @@ export const requireMailDomain = async (mailDomains: MailDomains, address: strin
 /** The account's email, confirming it and changing it, and the forgotten password. */
 export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
   const {
+    allowForgotFrom,
+    allowMailFrom,
     authLimiter,
     closeUserSockets,
     discord,
     emails,
-    forgotLimiter,
     mailAccountLimiter,
     mailDomains,
-    mailIpLimiter,
     mailTargetLimiter,
     resendCooldown,
     resetAccountLimiter,
@@ -51,9 +51,9 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
    */
   const allowSend = (ctx: Context, userId: string, address: string, flow: MailFlow, count = 1): void => {
     if (!emails.available(flow, count)) throw new HttpError('mailUnavailable');
-    if (!mailIpLimiter.allow(ctx.ipKey) || !mailAccountLimiter.allow(userId) || !mailTargetLimiter.allow(normalizeEmail(address))) {
-      throw new HttpError('tooManyAttempts');
-    }
+    allowMailFrom(ctx);
+    mailAccountLimiter.require(userId);
+    mailTargetLimiter.require(mailboxKey(address));
   };
 
   const view = (userId: string): AccountEmail => {
@@ -64,7 +64,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
 
   /** A wrong link counts against the IP, so links cannot be guessed even in part. */
   const checkTokenLimit = (ctx: Context): void => {
-    if (tokenFailures.blocked(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+    if (tokenFailures.blocked(ctx.ipKey)) throw tooManyAttempts(tokenFailures.wait(ctx.ipKey));
   };
   const wrongToken = (ctx: Context): never => {
     tokenFailures.allow(ctx.ipKey);
@@ -78,10 +78,9 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const body = (await ctx.body()) as { email?: unknown; password?: unknown; lang?: unknown };
       // The password, so that someone at a forgotten open session cannot move the account to their own address.
-      await requirePassword(users, userId, body.password);
+      await requirePassword(deps, ctx, body.password);
       const address = parseEmail(body.email);
       if (emails.isCurrent(userId, address)) throw new HttpError('emailUnchanged');
-      if (emails.taken(address, userId)) throw new HttpError('emailTaken');
       await requireMailDomain(mailDomains, address);
       requireStillSignedIn(sessions, ctx);
       const verified = view(userId).verified;
@@ -125,7 +124,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { ok: true, email: ctx.session.userId === result.userId ? view(result.userId) : null });
     })
     .add('POST', '/api/account/password/forgot', async (ctx) => {
-      if (!forgotLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      allowForgotFrom(ctx);
       const body = (await ctx.body()) as { login?: unknown; lang?: unknown };
       const login = typeof body.login === 'string' ? body.login.trim() : '';
       if (login.length === 0 || login.length > 254) throw new HttpError('invalidUsername');

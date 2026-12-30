@@ -93,7 +93,8 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { id: racers.joinPublic(ctx.player) });
     })
     .add('POST', '/api/racer', (ctx) => {
-      if (!raceLimiter.allow(ctx.session.id) || !raceIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      if (!raceLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      raceIpLimiter.require(ctx.ipKey);
       const id = racers.create(ctx.player, 'friends');
       if (!id) throw new HttpError('tooManyAttempts');
       sendJson(ctx.res, 200, { id });

@@ -127,6 +127,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   invalidSearch: 400,
   discordDisabled: 404,
   discordNotLinked: 404,
+  discordUnavailable: 503,
   raceNotFound: 404,
   raceFull: 409,
   raceStarted: 409,

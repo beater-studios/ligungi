@@ -7,6 +7,7 @@ import {
   MIN_ACCOUNT_AGE,
   SUGGESTED_TIME,
   TIME_PRESETS,
+  ageAnywhere,
   ageOn,
   sameTimeControl,
   byoyomiState,
@@ -191,6 +192,15 @@ describe('the age to create an account', () => {
     expect(ageOn('2010-12-07', '2026-12-06')).toBe(15);
     expect(ageOn('2008-02-29', '2026-02-28')).toBe(17);
     expect(ageOn('2008-02-29', '2026-03-01')).toBe(18);
+  });
+
+  it('tells apart the age reached everywhere from the one reached only where the day comes first', () => {
+    const at = (time: string) => ageAnywhere('2010-12-06', Date.parse(time));
+    expect(at('2026-12-05T09:59:00Z')).toEqual({ surely: 15, atMost: 15 });
+    expect(at('2026-12-05T10:00:00Z')).toEqual({ surely: 15, atMost: 16 });
+    expect(at('2026-12-06T11:59:00Z')).toEqual({ surely: 15, atMost: 16 });
+    expect(at('2026-12-06T12:00:00Z')).toEqual({ surely: 16, atMost: 16 });
+    expect(ageAnywhere('2010-02-30', Date.parse('2026-12-06T12:00:00Z'))).toBeNull();
   });
 
   it('refuses a date that does not exist, is not written as YYYY-MM-DD, or is not in the past', () => {

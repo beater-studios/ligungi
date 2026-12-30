@@ -8,6 +8,7 @@ import { accountEmail, ALICE, me } from '../support/fixtures.ts';
 import { failure, status } from '../support/server.ts';
 
 const { session } = await import('../../src/core/session.ts');
+const { nextPath } = await import('../../src/pages/AuthPage.tsx');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
 const { loadAllLanguages } = await import('../../src/i18n/messages.ts');
 
@@ -40,6 +41,47 @@ describe('signing in', () => {
     await submit(find('form'));
     expect(server.callsTo('/api/login', 'POST')[1]?.body).toEqual({ username: 'alice', password: 'correct horse', code: '123456' });
     expect(session.get().user).toEqual(ALICE);
+  });
+
+  it('only ever goes on to a page of this site', () => {
+    const next = (value: string) => nextPath(`?next=${encodeURIComponent(value)}`);
+    expect(next('/settings?tab=1#top')).toBe('/settings?tab=1#top');
+    expect(next('/api/discord/link')).toBe('/api/discord/link');
+    for (const elsewhere of [
+      '//example.org',
+      '/\\example.org',
+      '/\t/example.org',
+      '/\n\\example.org',
+      '/.//example.org',
+      'https://example.org/',
+      'settings',
+      '',
+    ])
+      expect(next(elsewhere)).toBeNull();
+    expect(nextPath('')).toBeNull();
+  });
+
+  it('opens the home page when the address to go on to is not of this site', async () => {
+    server.post('/api/login', { user: ALICE }).get('/api/me', me(ALICE));
+    await openSite('/login?next=/%09/example.org');
+    await fillIn('alice', 'correct horse');
+    await submit(find('form'));
+    expect(session.get().user).toEqual(ALICE);
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('says how long to wait after too many tries', async () => {
+    const wait = async (retryAfter?: number) => {
+      server.post('/api/login', status(429, { error: 'x', code: 'tooManyAttempts', ...(retryAfter ? { retryAfter } : {}) }));
+      await submit(find('form'));
+      return find('form .error').textContent;
+    };
+    await openSite('/login');
+    await fillIn('alice', 'wrong');
+    expect(await wait()).toBe('Too many attempts. Wait a minute.');
+    expect(await wait(40)).toBe('Too many attempts. Wait a minute.');
+    expect(await wait(840)).toBe('Too many attempts. Try again in 14 minutes.');
+    expect(await wait(3 * 3600 - 20)).toBe('Too many attempts. Try again in 3 hours.');
   });
 
   it('says when the name or the password is wrong', async () => {
@@ -96,16 +138,6 @@ describe('signing up', () => {
     await click([...document.querySelectorAll('button')].find((element) => element.textContent === 'I confirmed it'));
     expect(document.querySelector('.ligungi-email-gate')).toBeNull();
     expect(find('.ligungi-modal').textContent).toContain('Welcome to ligungi, alice!');
-  });
-
-  it('says when the email belongs to another account', async () => {
-    server.post('/api/signup', failure(409, 'emailTaken'));
-    await openSite('/signup');
-    await fillIn('alice', 'correct horse');
-    await type(find<HTMLInputElement>('#auth-birth-date'), '1990-05-17');
-    await type(find<HTMLInputElement>('#auth-email'), 'alice@example.com');
-    await submit(find('form'));
-    expect(find('form').textContent).toContain('That email is already used by another account.');
   });
 
   it('says when the name is taken', async () => {

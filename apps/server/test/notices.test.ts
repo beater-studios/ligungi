@@ -169,10 +169,14 @@ describe('notices', () => {
     kite.disconnect();
     await kite.connect();
     expect((await noticesWith(kite, 'renamed'))[0]).toMatchObject({ subject: 'Kite2', read: false });
+    // A report's notice follows the name, and never carries the player's id.
+    const { db } = server.app;
+    const later = new Notices(db, Date.now).list(new Users(db, Date.now).findByName('Palm')!.id);
+    expect(later.find((entry) => entry.kind === 'reportClosed')).toMatchObject({ subject: 'Kite2', ref: null });
 
     // Deleting the account takes its notices along.
     expect((await kite.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
-    const left = server.app.db.prepare('select count(*) as n from notices where kind != ?').get('reportClosed') as { n: number };
+    const left = server.app.db.prepare('select count(*) as n from notices').get() as { n: number };
     expect(left.n).toBe(0);
     kite.disconnect();
     palm.disconnect();

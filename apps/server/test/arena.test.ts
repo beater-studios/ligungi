@@ -282,6 +282,11 @@ describe('arena announcements', () => {
     expect(done.content).toContain('2nd ryo, 19 points');
     expect(done.users).toEqual(['111']);
   });
+
+  it('says how many players that Arena needed when it did not start', () => {
+    const canceled = arenaMessage({ kind: 'canceled', arena: 'abc', joined: 5, needed: 6, next: null }, 'https://ligungi.org', null, () => null);
+    expect(canceled.content).toContain('5 players joined, and it needs 6.');
+  });
 });
 
 describe('weekly arena', () => {

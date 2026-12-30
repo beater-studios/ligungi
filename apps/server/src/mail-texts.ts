@@ -10,7 +10,7 @@ import type { MailMessage } from './mail.ts';
 export const MAIL_LANGS = ['en', 'pt', 'es'] as const;
 export type MailLang = (typeof MAIL_LANGS)[number];
 
-export type MailKind = 'verify' | 'change' | 'changeNotice' | 'discordNotice' | 'reset';
+export type MailKind = 'verify' | 'verifyTaken' | 'change' | 'changeTaken' | 'changeNotice' | 'discordNotice' | 'reset';
 
 /** One email's words: the parts every email of the site is made of (see `renderMail`). */
 interface Template {
@@ -27,7 +27,47 @@ interface Template {
   readonly after: readonly string[];
 }
 
-const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = {
+/** Sent instead of a confirmation when the address is already another account's, to whom the email then speaks. */
+const TAKEN: Readonly<Record<MailLang, Template>> = {
+  en: {
+    subject: 'This email already has a ligungi account',
+    title: 'You already have an account',
+    preheader: 'Someone tried to use this email on another ligungi account.',
+    intro: (name) => [
+      `Hi ${name},`,
+      `Someone tried to use this email on another ligungi account, but it already belongs to your account, ${name}. Each email can be used on one account only.`,
+    ],
+    after: [
+      'If it was you, sign in to the account you already have ("Forgot your password?" gives you a new password), or use another email on the new one. If it was not you, there is nothing to do: your account stays as it was.',
+    ],
+  },
+  pt: {
+    subject: 'Este e-mail já tem uma conta no ligungi',
+    title: 'Você já tem uma conta',
+    preheader: 'Alguém tentou usar este e-mail em outra conta do ligungi.',
+    intro: (name) => [
+      `Olá, ${name}.`,
+      `Alguém tentou usar este e-mail em outra conta do ligungi, mas ele já é o e-mail da sua conta, ${name}. Cada e-mail só pode ser usado em uma conta.`,
+    ],
+    after: [
+      'Se foi você, entre na conta que já tem ("Esqueceu a senha?" dá uma senha nova) ou use outro e-mail na conta nova. Se não foi você, não precisa fazer nada: sua conta continua como estava.',
+    ],
+  },
+  es: {
+    subject: 'Este correo ya tiene una cuenta en ligungi',
+    title: 'Ya tienes una cuenta',
+    preheader: 'Alguien intentó usar este correo en otra cuenta de ligungi.',
+    intro: (name) => [
+      `Hola, ${name}:`,
+      `Alguien intentó usar este correo en otra cuenta de ligungi, pero ya es el correo de tu cuenta, ${name}. Cada correo solo se puede usar en una cuenta.`,
+    ],
+    after: [
+      'Si fuiste tú, inicia sesión en la cuenta que ya tienes ("¿Olvidaste tu contraseña?" te da una contraseña nueva) o usa otro correo en la cuenta nueva. Si no fuiste tú, no tienes que hacer nada: tu cuenta sigue como estaba.',
+    ],
+  },
+};
+
+const TEXTS: Readonly<Record<MailLang, Readonly<Record<Exclude<MailKind, 'verifyTaken' | 'changeTaken'>, Template>>>> = {
   en: {
     verify: {
       subject: 'Confirm your email on ligungi',
@@ -293,7 +333,7 @@ export const renderMail = (content: MailContent, origin: string): { readonly tex
 
 /** An email of `kind` to `to`, for the player `name`, with `link` where the text has one; `origin` is the site's. */
 export const composeMail = (kind: MailKind, lang: MailLang, to: string, name: string, link: string | null, origin: string): MailMessage => {
-  const template = TEXTS[lang][kind];
+  const template = kind === 'verifyTaken' || kind === 'changeTaken' ? TAKEN[lang] : TEXTS[lang][kind];
   const { text, html } = renderMail(
     {
       lang,

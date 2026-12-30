@@ -150,6 +150,7 @@
     "invalidSearch": "Búsqueda no válida: revisa los campos.",
     "discordDisabled": "La conexión con Discord no está disponible en este sitio.",
     "discordNotLinked": "Tu cuenta no está conectada a Discord.",
+    "discordUnavailable": "Discord no respondió. Inténtalo de nuevo en unos minutos.",
     "takebackUnavailable": "No se puede deshacer la jugada ahora.",
     "queueUnavailable": "Ahora no se pueden programar jugadas.",
     "noTakebackOffer": "No hay petición de deshacer.",
@@ -234,6 +235,10 @@
     "invalidToken": "Este enlace no es válido, caducó o ya se usó."
   },
   "genericError": "Algo salió mal. Inténtalo de nuevo.",
+  "tooManyAttempts": {
+    "minutes": "Demasiados intentos. Inténtalo de nuevo en {n, plural, one {# minuto} other {# minutos}}.",
+    "hours": "Demasiados intentos. Inténtalo de nuevo en {n, plural, one {# hora} other {# horas}}."
+  },
   "offline": "Sin conexión. Intentando reconectar...",
   "connection": {
     "lost": "Estás sin conexión. Esta página sigue abierta y se reconecta cuando vuelva internet.",
@@ -2235,6 +2240,7 @@
       "near": "Cerca del límite",
       "full": "En el límite: los correos nuevos esperan hasta que los más antiguos cumplan 24 horas",
       "reserve": "Los últimos {n} se reservan para restablecer contraseñas, que usan este mismo buzón.",
+      "failed": "{n, plural, one {# correo no se pudo entregar} other {# correos no se pudieron entregar}} al servidor de correo en las últimas 24 horas.",
       "days": "Últimos 30 días",
       "daysSummary": "{total, plural, one {# correo} other {# correos}}, como máximo {peak} en un día",
       "daysNone": "Ningún correo en estos días",

@@ -49,7 +49,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       const userId = requireUser(ctx);
       if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { current, next } = (await ctx.body()) as { current?: unknown; next?: unknown };
-      await requirePassword(users, userId, current);
+      await requirePassword(deps, ctx, current);
       if (typeof next !== 'string' || next.length < 8 || next.length > 200) throw new HttpError('invalidPassword');
       const passwordHash = await hashPassword(next);
       requireStillSignedIn(sessions, ctx);
@@ -67,7 +67,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       const userId = requireUser(ctx);
       if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { password } = (await ctx.body()) as { password?: unknown };
-      await requirePassword(users, userId, password);
+      await requirePassword(deps, ctx, password);
       if (games.hasOngoing(userId)) throw new HttpError('activeGame');
       deleteAccount(userId);
       rotateSession(ctx, null);

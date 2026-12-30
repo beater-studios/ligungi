@@ -14,12 +14,18 @@ import { useStore } from '../core/store.ts';
 import { emailFieldTexts } from './account/EmailSettings.tsx';
 
 /**
- * Where to go after signing in, from `?next=`: only a path on this site, never another origin (`//host`). A server
- * route (the Discord link) is loaded by the browser, the rest by the router.
+ * Where to go after signing in, from `?next=`: only a path on this site, as the browser itself would read it, never
+ * another origin. A server route (the Discord link) is loaded by the browser, the rest by the router.
  */
-const nextPath = (search: string): string | null => {
+export const nextPath = (search: string): string | null => {
   const next = new URLSearchParams(search).get('next');
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : null;
+  if (!next?.startsWith('/')) return null;
+  try {
+    const { origin, pathname, search: query, hash } = new URL(next, window.location.origin);
+    return origin === window.location.origin && !pathname.startsWith('//') ? pathname + query + hash : null;
+  } catch {
+    return null;
+  }
 };
 
 export const AuthPage = ({ signup }: { signup: boolean }) => {
@@ -54,13 +60,6 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
         needCode && !signup ? code.trim() : undefined,
         signup ? { birthDate, email: email.value.trim(), lang: resolveLang(lang) } : undefined,
       );
-      if (next?.startsWith('/api/') && !signup) window.location.assign(next);
-      else {
-        navigate(next && !next.startsWith('/api/') ? next : '/');
-        // A new account is offered the tour of the site, unless it came from a link to something it wanted to do. It
-        // shows once the email is confirmed, as nothing else does before.
-        if (signup && !next && !inActivity) offerTour();
-      }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'twoFactorRequired') setNeedCode(true);
       else if (err instanceof ApiError && err.code === 'accountSuspended') {
@@ -69,9 +68,15 @@ export const AuthPage = ({ signup }: { signup: boolean }) => {
         const reason = asSentence(typeof err.data.reason === 'string' ? err.data.reason : '');
         setError(`${until ? t.auth.suspended(until, reason) : t.auth.suspendedForever(reason)} ${t.auth.contest}`);
       } else setError((err as Error).message);
+      return;
     } finally {
       setBusy(false);
     }
+    if (next?.startsWith('/api/') && !signup) return window.location.assign(next);
+    navigate(next && !next.startsWith('/api/') ? next : '/');
+    // A new account is offered the tour of the site, unless it came from a link to something it wanted to do. It shows
+    // once the email is confirmed, as nothing else does before.
+    if (signup && !next && !inActivity) offerTour();
   };
 
   const pitch = (

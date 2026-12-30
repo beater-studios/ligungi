@@ -130,7 +130,7 @@ export type ArenaEvent =
       readonly previousChampion: string | null;
       readonly next: number | null;
     }
-  | { readonly kind: 'canceled'; readonly arena: string; readonly joined: number; readonly next: number | null }
+  | { readonly kind: 'canceled'; readonly arena: string; readonly joined: number; readonly needed: number; readonly next: number | null }
   | {
       readonly kind: 'season';
       readonly season: string;
@@ -857,7 +857,7 @@ export class Arenas {
     } else if (now >= row.starts_at + ARENA.startGraceMinutes * MINUTE) {
       this.#db.prepare(`update arenas set status = 'canceled', finished_at = ? where id = ?`).run(now, row.id);
       if (this.#options.schedule) this.#ensureUpcoming(now);
-      this.#options.announce({ kind: 'canceled', arena: row.id, joined, next: this.#nextStart() });
+      this.#options.announce({ kind: 'canceled', arena: row.id, joined, needed: arenaMinPlayers(row.starts_at, row.min_players), next: this.#nextStart() });
       this.#options.changed(row.id);
     }
   }

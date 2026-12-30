@@ -122,8 +122,10 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/puzzles/runs', (ctx) => sendJson(ctx.res, 200, puzzles.runs(requireUser(ctx))))
     .add('POST', '/api/puzzles/runs', async (ctx) => {
       const userId = requireUser(ctx);
-      const { runs } = (await ctx.body()) as { runs?: unknown };
-      const parsed = parsePuzzleRuns(runs, PUZZLE_COUNT, config.now() + 60_000);
+      if (!puzzleLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
+      const { account, runs } = (await ctx.body()) as { account?: unknown; runs?: unknown };
+      requireAccount(userId, account);
+      const parsed = parsePuzzleRuns(runs, PUZZLE_COUNT, config.now());
       if (isErrorCode(parsed)) throw new HttpError(parsed);
       puzzles.saveRuns(userId, parsed);
       sendJson(ctx.res, 200, puzzles.runs(userId));

@@ -18,7 +18,7 @@ import {
   type TvGame,
 } from '@ligungi/protocol';
 import { WebSocketServer } from 'ws';
-import { migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
+import { EPHEMERAL_SESSION, migratedSessionCookies, Sessions, parseCookies, sessionCookie, sessionIdOf, type Session } from './auth.ts';
 import { Achievements } from './achievements.ts';
 import { Holidays } from './holidays.ts';
 import { Milestones } from './milestones.ts';
@@ -63,7 +63,7 @@ import { Hub } from './hub.ts';
 import { ServerLag } from './lag.ts';
 import { Lobby, type Challenge } from './lobby.ts';
 import { Moderation } from './moderation.ts';
-import { AccountNetworks } from './networks.ts';
+import { AccountNetworks, limitKeyOf } from './networks.ts';
 import { KomugiTries } from './komugi-tries.ts';
 import { Notices, type NoticeDetails } from './notices.ts';
 import { PuzzleStore } from './puzzles.ts';
@@ -181,11 +181,15 @@ const createDeps = (config: ServerConfig) => {
     authLimiter,
     loginFailures,
     sessionLimiter,
+    writeIpLimiter,
     exportLimiter,
     reportLimiter,
     discordLimiter,
     studyLimiter,
     searchLimiter,
+    searchIpLimiter,
+    gameIpLimiter,
+    guestChallengeLimiter,
     activityLimiter,
     puzzleLimiter,
     raceLimiter,
@@ -306,9 +310,10 @@ const createDeps = (config: ServerConfig) => {
   };
   /** After something about a player changed what they or their opponents may do in the chat of the games they have open. */
   const refreshChats = (userId: string): void => {
-    const topics = new Set(hub.clients().flatMap((client) => [...client.topics].filter((topic) => topic.startsWith('game:'))));
-    for (const topic of topics) {
-      const room = games.get(topic.slice('game:'.length));
+    const open = new Set(hub.clients().flatMap((client) => [...client.topics].filter((topic) => topic.startsWith('game:'))));
+    // Only the player's own games are loaded: anyone may follow any finished one, and each load replays it.
+    for (const id of games.seatedIn(userId, [...open].map((topic) => topic.slice('game:'.length)))) {
+      const room = games.get(id);
       if (room && chats.colorOf(room, userId)) publishChat(room);
     }
   };
@@ -801,6 +806,7 @@ const createDeps = (config: ServerConfig) => {
     authLimiter,
     loginFailures,
     sessionLimiter,
+    writeIpLimiter,
     exportLimiter,
     reportLimiter,
     mailAccountLimiter,
@@ -827,6 +833,9 @@ const createDeps = (config: ServerConfig) => {
     studies,
     studyLimiter,
     searchLimiter,
+    searchIpLimiter,
+    gameIpLimiter,
+    guestChallengeLimiter,
     lobbyLimiter,
     socialLimiter,
     push,
@@ -898,6 +907,7 @@ export const createApp = (config: ServerConfig): App => {
     lobby,
     networks,
     sessionLimiter,
+    writeIpLimiter,
     sessions,
     toPlayer,
     twoFactor,
@@ -937,7 +947,7 @@ export const createApp = (config: ServerConfig): App => {
    * Sessions are only stored when they matter: writes and `/api/me`, which the site calls on load before opening
    * the WebSocket. Other reads get a throwaway session, so crawlers and scripts do not fill the database.
    */
-  const resolveSession = (req: IncomingMessage, res: ServerResponse, url: URL, ip: string): Session => {
+  const resolveSession = (req: IncomingMessage, res: ServerResponse, url: URL, ipKey: string): Session => {
     const cookies = parseCookies(req.headers.cookie);
     const existing = sessions.get(sessionIdOf(cookies));
     if (existing) {
@@ -945,8 +955,8 @@ export const createApp = (config: ServerConfig): App => {
       if (migrated.length) res.setHeader('set-cookie', migrated);
       return existing;
     }
-    if (req.method === 'GET' && url.pathname !== '/api/me') return { id: `ephemeral:${randomId(24)}`, userId: null };
-    if (!sessionLimiter.allow(ip)) throw new HttpError('tooManyAttempts');
+    if (req.method === 'GET' && url.pathname !== '/api/me') return { id: `${EPHEMERAL_SESSION}${randomId(24)}`, userId: null };
+    if (!sessionLimiter.allow(ipKey)) throw new HttpError('tooManyAttempts');
     const created = sessions.create();
     res.setHeader('set-cookie', sessionCookie(created.id, config.secureCookies, fromActivity(req)));
     return created;
@@ -1000,7 +1010,9 @@ export const createApp = (config: ServerConfig): App => {
       }
     }
     const ip = clientIp(req, config.trustProxy);
-    const session = resolveSession(req, res, url, ip);
+    const ipKey = limitKeyOf(ip);
+    if (req.method !== 'GET' && !writeIpLimiter.allow(ipKey)) throw new HttpError('tooManyAttempts');
+    const session = resolveSession(req, res, url, ipKey);
     if (session.userId) networks.sessionUsed(session.id, session.userId, ip);
     const ctx: Context = {
       req,
@@ -1010,6 +1022,7 @@ export const createApp = (config: ServerConfig): App => {
       session,
       player: toPlayer(session),
       ip,
+      ipKey,
       body: () => readJson(req),
       setSession: (next) => res.setHeader('set-cookie', sessionCookie(next.id, config.secureCookies, fromActivity(req))),
     };

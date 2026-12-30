@@ -541,7 +541,8 @@ describe('sessions, lobby and robustness', () => {
     a.send({ t: 'sub', topic: 'challenge:nothere' });
     expect(await a.waitFor((m) => m.t === 'error')).toMatchObject({ code: 'challengeNotFound' });
     const ids: string[] = [];
-    for (let i = 0; i < 33; i++) ids.push((await a.request<ChallengeView>('POST', '/api/challenges', casual)).data.id);
+    const makers = [a, client()];
+    for (let i = 0; i < 33; i++) ids.push((await makers[i % 2]!.request<ChallengeView>('POST', '/api/challenges', casual)).data.id);
     for (const id of ids.slice(0, 32)) {
       a.send({ t: 'sub', topic: `challenge:${id}` });
       await a.waitFor((m) => m.t === 'challenge' && m.challenge.id === id);
@@ -678,6 +679,46 @@ describe('challenges from a profile', () => {
     const fourth = await gon.request<{ code: string }>('POST', '/api/challenges', directed);
     expect([fourth.status, fourth.data.code]).toEqual([429, 'tooManyChallenges']);
     expect((await gon.request('POST', '/api/challenges', casual)).status).toBe(200);
+  });
+
+  it('limits the links a player has waiting, live and correspondence apart, and those made without an account by address', async () => {
+    let now = 1_000_000;
+    server = await startServer({ now: () => now });
+    const gon = client();
+    await signup(gon, 'Gon');
+    const link = async (c: Client, settings: object = casual) => c.request<ChallengeView & { code: string }>('POST', '/api/challenges', settings);
+    const ids: string[] = [];
+    for (let i = 0; i < 20; i++) ids.push((await link(gon)).data.id);
+    expect((await link(gon)).data.code).toBe('tooManyChallenges');
+    expect((await link(gon, { ...casual, timeControl: null, daysPerMove: 3 })).status).toBe(200);
+    await gon.request('DELETE', `/api/challenges/${ids[0]}`);
+    expect((await link(gon)).status).toBe(200);
+
+    // Made and withdrawn over and over: only the newest ones still say they were canceled.
+    const withdrawn: string[] = [ids[0]!];
+    for (let i = 1; i < 20; i++) {
+      await gon.request('DELETE', `/api/challenges/${ids[i]}`);
+      withdrawn.push(ids[i]!);
+    }
+    for (let i = 0; i < 40; i++) {
+      if (i % 20 === 0) now += 60_000;
+      const { id } = (await link(gon)).data;
+      await gon.request('DELETE', `/api/challenges/${id}`);
+      withdrawn.push(id);
+    }
+    await link(gon);
+    expect((await gon.request('GET', `/api/challenges/${withdrawn[0]}`)).status).toBe(404);
+    expect((await gon.request<ChallengeView>('GET', `/api/challenges/${withdrawn.at(-1)}`)).data.status).toBe('canceled');
+
+    // A new session at a time starts the limit per player again, not the one of the address.
+    const guests: number[] = [];
+    for (let i = 0; i < 61; i++) {
+      if (i % 20 === 0) now += 61_000;
+      guests.push((await link(client())).status);
+    }
+    expect(guests.slice(0, 60).every((status) => status === 200)).toBe(true);
+    expect(guests[60]).toBe(429);
+    expect((await link(gon)).status).toBe(200);
   });
 });
 

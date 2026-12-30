@@ -48,7 +48,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
    */
   const allowSend = (ctx: Context, userId: string, address: string, flow: MailFlow, count = 1): void => {
     if (!emails.available(flow, count)) throw new HttpError('mailUnavailable');
-    if (!mailIpLimiter.allow(ctx.ip) || !mailAccountLimiter.allow(userId) || !mailTargetLimiter.allow(normalizeEmail(address))) {
+    if (!mailIpLimiter.allow(ctx.ipKey) || !mailAccountLimiter.allow(userId) || !mailTargetLimiter.allow(normalizeEmail(address))) {
       throw new HttpError('tooManyAttempts');
     }
   };
@@ -61,10 +61,10 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
 
   /** A wrong link counts against the IP, so links cannot be guessed even in part. */
   const checkTokenLimit = (ctx: Context): void => {
-    if (tokenFailures.blocked(ctx.ip)) throw new HttpError('tooManyAttempts');
+    if (tokenFailures.blocked(ctx.ipKey)) throw new HttpError('tooManyAttempts');
   };
   const wrongToken = (ctx: Context): never => {
-    tokenFailures.allow(ctx.ip);
+    tokenFailures.allow(ctx.ipKey);
     throw new HttpError('invalidToken');
   };
 
@@ -72,7 +72,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
     .add('GET', '/api/account/email', (ctx) => sendJson(ctx.res, 200, view(requireUser(ctx))))
     .add('POST', '/api/account/email', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const body = (await ctx.body()) as { email?: unknown; password?: unknown; lang?: unknown };
       // The password, so that someone at a forgotten open session cannot move the account to their own address.
       await requirePassword(users, userId, body.password);
@@ -116,7 +116,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { ok: true, email: ctx.session.userId === result.userId ? view(result.userId) : null });
     })
     .add('POST', '/api/account/password/forgot', async (ctx) => {
-      if (!forgotLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!forgotLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const body = (await ctx.body()) as { login?: unknown; lang?: unknown };
       const login = typeof body.login === 'string' ? body.login.trim() : '';
       if (login.length === 0 || login.length > 254) throw new HttpError('invalidUsername');

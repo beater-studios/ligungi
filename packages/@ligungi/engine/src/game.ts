@@ -3,7 +3,7 @@
 
 import { applyMove } from './apply.ts';
 import { repetitionKey } from './fen.ts';
-import { hasLegalMove, legalMoves } from './movegen.ts';
+import { findLegalMove, hasLegalMove, legalMoves } from './movegen.ts';
 import { fileOf, rankOf } from './board.ts';
 import { findMarshal, handSize, initialPosition } from './position.ts';
 import { moveToString, parseMove } from './notation.ts';
@@ -42,9 +42,16 @@ export class Game {
   #outcome: Outcome | undefined;
   #legal: Move[] | undefined;
 
-  constructor(start: Position = initialPosition('advanced')) {
+  /** `played` are moves already found legal when they were played (a finished game as stored): they are not checked again. */
+  constructor(start: Position = initialPosition('advanced'), played: readonly Move[] = []) {
     this.#positions = [start];
     this.#record(start);
+    for (const move of played) {
+      const next = applyMove(this.position, move);
+      this.#moves.push(move);
+      this.#positions.push(next);
+      this.#record(next);
+    }
     this.#evaluate();
   }
 
@@ -73,9 +80,8 @@ export class Game {
   play(input: Move | string): Position {
     if (this.#outcome) throw new IllegalMoveError('Game is over');
     const move = typeof input === 'string' ? parseMove(input) : input;
-    const key = move && moveToString(move);
-    const legal = key !== undefined && this.legalMoves().find((m) => moveToString(m) === key);
-    if (!legal) throw new IllegalMoveError(`Illegal move ${typeof input === 'string' ? input : key}`);
+    const legal = move && findLegalMove(this.position, move);
+    if (!legal) throw new IllegalMoveError(`Illegal move ${typeof input === 'string' ? input : moveToString(input)}`);
     const next = applyMove(this.position, legal);
     this.#moves.push(legal);
     this.#positions.push(next);

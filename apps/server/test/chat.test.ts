@@ -200,6 +200,34 @@ describe('game chat', () => {
     await chatOf(killua, (chat) => chat.access === 'free');
   });
 
+  it('does not load the finished games other people follow when a player changes their chat', async () => {
+    const { server, gon, killua } = await setup();
+    const insert = server.app.db.prepare(
+      `insert into games (id, mode, rated, first_player, white_session, white_name, black_session, black_name, status, winner, reason, created_at, updated_at)
+       values (?, 'intro', 0, 'white', 's', 'A', 's', 'B', 'ended', 'white', 'resign', 1, 1)`,
+    );
+    for (let i = 0; i < 20; i++) {
+      insert.run(`old${i}`);
+      killua.send({ t: 'sub', topic: `game:old${i}` });
+      await killua.waitGame(`old${i}`);
+    }
+    // Out of memory, as after many other games were opened.
+    const { games } = server.app;
+    for (let i = 0; i < 500; i++) {
+      insert.run(`new${i}`);
+      games.get(`new${i}`);
+    }
+    const loaded: string[] = [];
+    const { get } = games;
+    games.get = (id) => {
+      loaded.push(id);
+      return get.call(games, id);
+    };
+    await gon.request('POST', '/api/account/settings', { chat: false });
+    await chatOf(killua, (chat) => chat.access === 'opponentOff');
+    expect(loaded.filter((id) => id.startsWith('old'))).toEqual([]);
+  });
+
   it('reaches the moderators only with an open report by one player on the other', async () => {
     const { clock, server, gon, killua, id } = await setup();
     const [mod, hisoka] = [client(), client()];

@@ -4,7 +4,7 @@
 import { parseMove } from '@ligungi/engine';
 import type { PuzzleAttemptResult } from '@ligungi/protocol';
 import { useEffect } from 'preact/hooks';
-import { api, ApiError } from '../core/api.ts';
+import { api, refusedForGood, type ApiError } from '../core/api.ts';
 import { createStore, useStore } from '../core/store.ts';
 import { localJson } from '../syncedProgress.ts';
 import { utcToday } from './dailyDays.ts';
@@ -18,8 +18,6 @@ const MAX_USER_ID = 64;
 /** A request with no answer by then counts as not sent, so it does not hold back everything after it. */
 const ANSWER_MS = 20_000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** Answers that say "not now" (signed out or signed in as someone else, held back, too many requests): the entry waits. Any other 4xx will not change by asking again. */
-const LATER = new Set([401, 403, 408, 429]);
 
 /** A result of a signed-in player on its way to the account, kept in the browser until the server takes or refuses it. */
 export interface PendingTry {
@@ -142,9 +140,7 @@ const ask = async (entry: PendingTry): Promise<TryOutcome> => {
     if (entry.kind === 'daily') return isDailyDays(answer) ? { status: 'sent', answer: null } : { status: 'kept' };
     return isAttemptResult(answer) ? { status: 'sent', answer } : { status: 'kept' };
   } catch (error) {
-    // Every refusal of the server carries a code: an error without one comes from something in the way.
-    const refused = error instanceof ApiError && error.code !== null && error.status >= 400 && error.status < 500 && !LATER.has(error.status);
-    return refused ? { status: 'refused', error } : { status: 'kept' };
+    return refusedForGood(error) ? { status: 'refused', error } : { status: 'kept' };
   }
 };
 

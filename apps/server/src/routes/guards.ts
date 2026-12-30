@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { verifyPassword } from '../auth.ts';
+import type { AppDeps } from '../app.ts';
+import { EPHEMERAL_SESSION, verifyPassword } from '../auth.ts';
 import { HttpError, type Context } from '../http.ts';
 import type { UserRecord, Users } from '../users.ts';
 
@@ -17,6 +18,15 @@ export const requireUser = (ctx: Context): string => {
  */
 export const requireAccount = (userId: string, account: unknown): void => {
   if (account !== undefined && account !== userId) throw new HttpError('loginRequired');
+};
+
+/**
+ * Refuses a read of a large part of the games once its session or its address asked for too many. A request without a
+ * session gets a new throwaway one every time, so it counts by its address alone.
+ */
+export const requireSearch = ({ searchLimiter, searchIpLimiter }: Pick<AppDeps, 'searchLimiter' | 'searchIpLimiter'>, ctx: Context): void => {
+  const key = ctx.session.id.startsWith(EPHEMERAL_SESSION) ? ctx.ipKey : ctx.session.id;
+  if (!searchLimiter.allow(key) || !searchIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
 };
 
 /** The signed-in user, once `password` is their current password; otherwise the request is refused with `wrongPassword`. */

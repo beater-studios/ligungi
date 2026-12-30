@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { hashPassword, needsRehash, verifyPassword } from '../src/auth.ts';
 import { DISCORD_PROXY, RateLimiter, clientIp } from '../src/http.ts';
 import { SOCKETS_PER_SESSION, SOCKET_MESSAGES } from '../src/limits.ts';
+import { limitKeyOf } from '../src/networks.ts';
 import { Client, casual, signup, startServer, type TestServer, register } from './helpers.ts';
 
 let server: TestServer | undefined;
@@ -134,6 +135,38 @@ describe('client IP', () => {
     for (let i = 0; i < 10; i++) await login({ 'cf-connecting-ip': '192.0.2.1' }, 'nobody', 'x');
     expect((await login({ 'cf-connecting-ip': '192.0.2.1' }, 'nobody', 'x')).status).toBe(429);
     expect((await login({ 'cf-connecting-ip': '192.0.2.2' }, 'nobody', 'x')).status).toBe(401);
+  });
+
+  it('counts every address of an IPv6 /64 as one client', async () => {
+    server = await startServer({ trustProxy: 'cloudflare' });
+    for (let i = 0; i < 10; i++) expect((await login({ 'cf-connecting-ip': `2001:db8:1:2::${i}` }, 'nobody', 'x')).status).toBe(401);
+    expect((await login({ 'cf-connecting-ip': '2001:db8:1:2:ffff::1' }, 'nobody', 'x')).status).toBe(429);
+    expect((await login({ 'cf-connecting-ip': '2001:db8:1:3::1' }, 'nobody', 'x')).status).toBe(401);
+    expect(['192.0.2.1', '::ffff:192.0.2.1', DISCORD_PROXY].map(limitKeyOf)).toEqual(['v4:192.0.2.1', 'v4:192.0.2.1', DISCORD_PROXY]);
+  });
+
+  it('limits the searches of a client that sends no cookie by its address', async () => {
+    server = await startServer({ trustProxy: 'cloudflare', now: () => 1_000_000 });
+    const search = (ip: string) => fetch(`${server!.base}/api/games/search?movesMin=300`, { headers: { 'cf-connecting-ip': ip } }).then((res) => res.status);
+    for (let i = 0; i < 30; i++) expect(await search('192.0.2.1')).toBe(200);
+    expect(await search('192.0.2.1')).toBe(429);
+    expect(await search('192.0.2.2')).toBe(200);
+  });
+
+  it('limits the searches and the writes of an address however many sessions it opens', async () => {
+    let now = 1_000_000;
+    server = await startServer({ now: () => now });
+    const clients = Array.from({ length: 5 }, () => new Client(server!.base));
+    const statuses: number[] = [];
+    for (const one of clients) {
+      await one.request('GET', '/api/me');
+      for (let i = 0; i < 25; i++) statuses.push((await one.request('GET', '/api/games/search')).status);
+    }
+    expect(statuses.filter((status) => status === 200)).toHaveLength(120);
+    now += 61_000;
+    const writes: number[] = [];
+    for (let i = 0; i < 601; i++) writes.push((await clients[i % 5]!.request('POST', '/api/logout')).status);
+    expect(writes.findIndex((status) => status === 429)).toBe(600);
   });
 
   it('limits failed logins per username across IPs', async () => {

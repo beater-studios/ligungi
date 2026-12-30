@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { COLORS, SQUARE_COUNT, applyMove, legalMoves, moveToString, parseFen, phaseProblems, type Color, type Mode, type Position } from '@ligungi/engine';
+import { COLORS, SQUARE_COUNT, applyMove, findLegalMove, parseFen, parseMove, phaseProblems, type Color, type Mode, type Position } from '@ligungi/engine';
 import type { UserRef } from './users.ts';
 
 /** `public` studies are listed and searchable, `unlisted` ones open only through their link, `private` ones only for their author. */
@@ -225,7 +225,6 @@ export const parseStudyRoot = (start: Position, value: unknown): StudyRoot | 'to
     const text = comment === undefined ? '' : studyText(comment, STUDY_COMMENT_MAX, false);
     const drawn = shapes === undefined ? [] : parseShapes(shapes);
     if (text === null || drawn === null || !Array.isArray(children)) return null;
-    const legal = children.length ? new Map(legalMoves(position).map((move) => [moveToString(move), move])) : new Map();
     const parsed: StudyNode[] = [];
     for (const child of children as unknown[]) {
       if (++nodes > STUDY_NODES_MAX) {
@@ -234,7 +233,8 @@ export const parseStudyRoot = (start: Position, value: unknown): StudyRoot | 'to
       }
       if (typeof child !== 'object' || child === null) return null;
       const key = (child as Record<string, unknown>).move;
-      const move = typeof key === 'string' ? legal.get(key) : undefined;
+      const written = typeof key === 'string' ? parseMove(key) : undefined;
+      const move = written && findLegalMove(position, written);
       if (!move || parsed.some((other) => other.move === key)) return null;
       const node = visit(child, applyMove(position, move));
       if (!node) return null;

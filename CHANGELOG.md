@@ -17,6 +17,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - On phones, the line of moves of a long game opened on the first moves. It opens on the last one.
 - The analysis board had empty gaps around the hands, on computers and tablets, and showed only a few moves. The moves take all the room beside the board.
 - On tablets held on their side and small windows, a study's buttons were far below the board. They are right under it.
+- On a device whose clock was ahead, the Puzzle Streak and Puzzle Storm records of the account disappeared after a run, and the run was not saved. A run that could not be sent also no longer goes to someone else's account on a shared browser, nor is it saved twice.
+- Opening a finished game and saving a long study are faster.
 
 ## [0.30.1] - 2026-12-29
 

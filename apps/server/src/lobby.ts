@@ -69,6 +69,10 @@ const MAX_SEEKS_PER_PLAYER = 3;
 /** Challenges sent from profiles that may wait at once, per sender and per receiver: keeps spam bounded. */
 const MAX_DIRECTED_SENT = 3;
 const MAX_DIRECTED_RECEIVED = 10;
+/** Links to challenges one player may have waiting, live and correspondence apart. */
+const MAX_LINKS = 20;
+/** Answered, withdrawn or expired challenges kept per player, the newest, so an old link still says what became of it. */
+const MAX_CLOSED = 50;
 /** How long a challenge stays open. Expired ones are canceled, then forgotten after another period. */
 export const CHALLENGE_TTL = 2 * 60 * 60 * 1000;
 
@@ -279,6 +283,10 @@ export class Lobby {
       if (open.filter((c) => samePerson(c.owner, owner)).length >= MAX_DIRECTED_SENT) return 'tooManyChallenges';
       if (open.filter((c) => c.destination!.id === destination.id).length >= MAX_DIRECTED_RECEIVED) return 'tooManyChallenges';
     }
+    const mine = [...this.#challenges.values()].filter((c) => samePerson(c.owner, owner));
+    const links = mine.filter((c) => c.status === 'open' && !c.destination && Boolean(c.settings.daysPerMove) === Boolean(settings.daysPerMove));
+    if (!destination && links.length >= MAX_LINKS) return 'tooManyChallenges';
+    for (const closed of mine.filter((c) => c.status !== 'open').slice(0, -MAX_CLOSED)) this.#forget(closed);
     const challenge: Challenge = {
       id: randomId(8),
       settings,
@@ -291,6 +299,11 @@ export class Lobby {
     this.#challenges.set(challenge.id, challenge);
     if (settings.daysPerMove) this.#options.challengeStore?.save(challenge);
     return challenge;
+  }
+
+  #forget(challenge: Challenge): void {
+    this.#challenges.delete(challenge.id);
+    if (challenge.settings.daysPerMove) this.#options.challengeStore?.delete(challenge.id);
   }
 
   challenge(id: string): Challenge | undefined {
@@ -420,13 +433,11 @@ export class Lobby {
   sweep(): void {
     const now = this.#options.now();
     const expired: Challenge[] = [];
-    for (const [id, challenge] of this.#challenges) {
+    for (const challenge of this.#challenges.values()) {
       const age = now - challenge.createdAt;
       const ttl = challengeTtl(challenge.settings);
-      if (age >= 2 * ttl) {
-        this.#challenges.delete(id);
-        if (challenge.settings.daysPerMove) this.#options.challengeStore?.delete(id);
-      } else if (age >= ttl && challenge.status === 'open') {
+      if (age >= 2 * ttl) this.#forget(challenge);
+      else if (age >= ttl && challenge.status === 'open') {
         challenge.status = 'canceled';
         expired.push(challenge);
       }

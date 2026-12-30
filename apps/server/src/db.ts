@@ -815,6 +815,14 @@ const MIGRATIONS = [
     primary key (user_id, area)
   ) without rowid;
   `,
+  // A run is one per player, kind and time, so one sent twice (its answer was lost) is kept once.
+  `
+  delete from puzzle_runs where rowid not in (
+    select id from (select rowid as id, max(score) from puzzle_runs group by user_id, kind, created_at)
+  );
+  drop index puzzle_runs_user;
+  create unique index puzzle_runs_user on puzzle_runs(user_id, kind, created_at);
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

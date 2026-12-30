@@ -923,8 +923,45 @@ describe('runs kept in the browser', () => {
       .post('/api/puzzles/runs', { runs: [], best: { streak: 0, storm: 7 } } satisfies PuzzleRunsView);
     await openSite('/streak', { account: ALICE });
     await settle(10);
-    expect(server.callsTo('/api/puzzles/runs', 'POST').map((call) => call.body)).toEqual([{ runs: [{ kind: 'storm', score: 7, at }] }]);
+    expect(server.callsTo('/api/puzzles/runs', 'POST').map((call) => call.body)).toEqual([{ account: ALICE.id, runs: [{ kind: 'storm', score: 7, at }] }]);
     expect(localStorage.getItem('ligungi.puzzleRunsPending')).toBeNull();
+  });
+
+  const PENDING = 'ligungi.puzzleRunsPending';
+  const records = { runs: [], best: { streak: 11, storm: 23 } } satisfies PuzzleRunsView;
+
+  it('shows the records of the account whatever happens to a waiting run, and drops one refused for good', async () => {
+    const run = { kind: 'storm', score: 7, at: Date.now() - 60_000, user: ALICE.id };
+    for (const [answer, left] of [
+      [failure(400, 'invalidPuzzleRun'), null],
+      [failure(429, 'tooManyAttempts'), JSON.stringify([run])],
+    ] as const) {
+      await resetSite();
+      localStorage.setItem(PENDING, JSON.stringify([run]));
+      server
+        .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id] })
+        .get('/api/puzzles/runs', records)
+        .post('/api/puzzles/runs', answer);
+      await openSite('/streak', { account: ALICE });
+      await settle(10);
+      expect(server.callsTo('/api/puzzles/runs', 'GET')).toHaveLength(1);
+      expect(pageText()).toContain('11');
+      expect(localStorage.getItem(PENDING)).toBe(left);
+    }
+  });
+
+  it('sends a waiting run only to the account that played it', async () => {
+    const at = Date.now() - 60_000;
+    const run = { kind: 'storm', score: 7, at, user: BOB.id };
+    localStorage.setItem(PENDING, JSON.stringify([run, { kind: 'streak', score: 2, at, user: ALICE.id }]));
+    server
+      .get('/api/puzzles/sequence', { ids: [MATE_IN_1.id] })
+      .get('/api/puzzles/runs', records)
+      .post('/api/puzzles/runs', records);
+    await openSite('/streak', { account: ALICE });
+    await settle(10);
+    expect(server.callsTo('/api/puzzles/runs', 'POST').map((call) => call.body)).toEqual([{ account: ALICE.id, runs: [{ kind: 'streak', score: 2, at }] }]);
+    expect(localStorage.getItem(PENDING)).toBe(JSON.stringify([run]));
   });
 });
 

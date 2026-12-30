@@ -3,11 +3,13 @@
 
 import { PUZZLE_RUN_BATCH, PUZZLE_RUN_KINDS, PUZZLE_RUN_RECENT_MS, type PuzzleRun, type PuzzleRunKind, type PuzzleRunsView } from '@ligungi/protocol';
 import { useCallback } from 'preact/hooks';
-import { api } from '../core/api.ts';
+import { api, refusedForGood } from '../core/api.ts';
+import { session } from '../core/session.ts';
+import { useStore } from '../core/store.ts';
 import { localJson, useAccountSync } from '../syncedProgress.ts';
 
 const store = localJson('ligungi.puzzleRuns');
-/** Runs of a signed-in player that did not reach the account, sent on the next visit. */
+/** Runs of signed-in players that did not reach their account (`PendingRun`), sent on the next visit. */
 const pending = localJson('ligungi.puzzleRunsPending');
 const WEEK_MS = 7 * 86_400_000;
 
@@ -67,10 +69,18 @@ export const runRecords = (view: PuzzleRunsView, kind: PuzzleRunKind, now = Date
     now,
   );
 
-const readPending = (): PuzzleRun[] => {
+/** A run waiting for the account that played it. One kept before the account was written with it goes to whoever is signed in. */
+type PendingRun = PuzzleRun & { readonly user?: string };
+
+const readPending = (): PendingRun[] => {
   const value = pending.read();
   return Array.isArray(value) ? value.filter(isRun) : [];
 };
+
+const writePending = (runs: readonly PendingRun[]): void => pending.write(runs.length ? runs.slice(-PUZZLE_RUN_BATCH) : null);
+
+const sendRuns = (account: string | undefined, runs: readonly PuzzleRun[]) =>
+  api.post<PuzzleRunsView>('/api/puzzles/runs', { account, runs: runs.map(({ kind, score, at }) => ({ kind, score, at })) });
 
 /**
  * The player's Streak and Storm runs: on the account when signed in, in the browser otherwise. Runs played without an
@@ -78,15 +88,18 @@ const readPending = (): PuzzleRun[] => {
  * sent is sent on the next visit.
  */
 export const usePuzzleRuns = () => {
-  const { view, setView, signedIn } = useAccountSync<PuzzleRun[], PuzzleRunsView>({
+  const user = useStore(session).user?.id;
+  const { view, setView } = useAccountSync<PendingRun[], PuzzleRunsView>({
     readLocal,
     isEmpty: (local) => local.length === 0,
     guestView: localView,
-    upload: (local) => api.post<PuzzleRunsView>('/api/puzzles/runs', { runs: local.slice(-PUZZLE_RUN_BATCH) }),
+    upload: (waiting) => sendRuns(user, waiting),
     load: () => api.get<PuzzleRunsView>('/api/puzzles/runs'),
     clearLocal: () => writeLocal([]),
-    readPending: () => readPending().slice(-PUZZLE_RUN_BATCH),
-    clearPending: () => pending.write(null),
+    readPending: (account) => readPending().filter((run) => run.user === undefined || run.user === account),
+    // Read again: another tab, or a run just finished, may have added to it meanwhile.
+    clearPending: (sent) =>
+      writePending(readPending().filter((run) => !sent.some((other) => other.user === run.user && other.kind === run.kind && other.at === run.at))),
   });
 
   const record = useCallback(
@@ -95,10 +108,13 @@ export const usePuzzleRuns = () => {
         const base = current ?? { runs: [], best: bestOf([]) };
         return { runs: [...base.runs, run], best: { ...base.best, [run.kind]: Math.max(base.best[run.kind], run.score) } };
       });
-      if (signedIn) api.post('/api/puzzles/runs', { runs: [run] }).catch(() => pending.write([...readPending(), run].slice(-PUZZLE_RUN_BATCH)));
+      if (user)
+        sendRuns(user, [run]).catch((error: unknown) => {
+          if (!refusedForGood(error)) writePending([...readPending(), { ...run, user }]);
+        });
       else writeLocal([...readLocal(), run]);
     },
-    [signedIn],
+    [user],
   );
 
   return { view, record };

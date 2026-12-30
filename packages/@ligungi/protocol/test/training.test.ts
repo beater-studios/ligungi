@@ -41,15 +41,16 @@ describe('training progress sent by the player', () => {
     }
   });
 
-  it('accepts runs with a known kind, a score within the puzzles and a time not in the future', () => {
+  it('accepts runs with a known kind and a score within the puzzles, a time in the future counting as now', () => {
     const now = 1_000_000;
     expect(parsePuzzleRuns([{ kind: 'storm', score: 20, at: now, extra: true }], 100, now)).toEqual([{ kind: 'storm', score: 20, at: now }]);
     expect(parsePuzzleRuns([], 100, now)).toEqual([]);
+    const ahead = [now + 60_000, now + 60_001, now + 86_400_000].map((at) => ({ kind: 'streak', score: 1, at }));
+    expect(parsePuzzleRuns(ahead, 100, now)).toEqual([now + 60_000, now, now].map((at) => ({ kind: 'streak', score: 1, at })));
     for (const bad of [
       [{ kind: 'race', score: 1, at: now }],
       [{ kind: 'streak', score: 101, at: now }],
       [{ kind: 'streak', score: -1, at: now }],
-      [{ kind: 'streak', score: 1, at: now + 1 }],
       [{ kind: 'streak', score: 1 }],
       [null],
       { kind: 'streak', score: 1, at: now },

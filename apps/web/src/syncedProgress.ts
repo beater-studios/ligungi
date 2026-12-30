@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useState } from 'preact/hooks';
+import { refusedForGood } from './core/api.ts';
 import { session } from './core/session.ts';
 import { useStore } from './core/store.ts';
 
@@ -46,9 +47,9 @@ export interface AccountSync<L, V> {
   readonly upload?: (local: L) => Promise<V>;
   readonly load: () => Promise<V>;
   readonly clearLocal: () => void;
-  /** What moves to the account when signed in, in place of `readLocal`, cleared by `clearPending` once sent. */
-  readonly readPending?: () => L;
-  readonly clearPending?: () => void;
+  /** What waits for the account of `user`, sent in place of `readLocal`; `clearPending` forgets it once sent or refused for good. */
+  readonly readPending?: (user: string) => L;
+  readonly clearPending?: (sent: L) => void;
 }
 
 /**
@@ -67,14 +68,23 @@ export const useAccountSync = <L, V>(sync: AccountSync<L, V>, deps: readonly unk
       return;
     }
     let alive = true;
-    const outgoing = sync.readPending ? sync.readPending() : local;
+    const outgoing = sync.readPending ? sync.readPending(user.id) : local;
     const request =
       !sync.upload || sync.isEmpty(outgoing)
         ? sync.load()
-        : sync.upload(outgoing).then((saved) => {
-            (sync.clearPending ?? sync.clearLocal)();
-            return saved;
-          });
+        : sync.upload(outgoing).then(
+            (saved) => {
+              if (sync.clearPending) sync.clearPending(outgoing);
+              else sync.clearLocal();
+              return saved;
+            },
+            (error: unknown) => {
+              if (!sync.clearPending) throw error;
+              // What waits is not what the account has: without it, the page still shows the account's.
+              if (refusedForGood(error)) sync.clearPending(outgoing);
+              return sync.load();
+            },
+          );
     request.then((saved) => alive && setView(saved)).catch(() => alive && setView(sync.guestView(local)));
     return () => {
       alive = false;

@@ -171,16 +171,17 @@ describe('puzzle runs', () => {
   });
 
   it('keeps the runs of an account: the recent ones and the best of each kind', async () => {
-    server = await startServer();
+    const now = Date.UTC(2026, 11, 10, 12);
+    let clock = now - 60 * 86_400_000;
+    server = await startServer({ now: () => clock });
     const a = client();
-    const now = Date.now();
     expect((await a.request('POST', '/api/puzzles/runs', { runs: [{ kind: 'storm', score: 3, at: now }] })).status).toBe(401);
     await signup(a, 'Komugi');
+    clock = now;
     for (const runs of [
       [{ kind: 'racer', score: 3, at: now }],
       [{ kind: 'storm', score: -1, at: now }],
       [{ kind: 'storm', score: 2.5, at: now }],
-      [{ kind: 'storm', score: 3, at: now + 3_600_000 }],
       [{ kind: 'storm', score: PUZZLES.length + 1, at: now }],
       { kind: 'storm' },
     ]) {
@@ -205,6 +206,40 @@ describe('puzzle runs', () => {
     const exported = (await a.request<{ puzzles: { runs: unknown[]; best: unknown } }>('GET', '/api/account/export')).data.puzzles;
     expect(exported.runs).toHaveLength(3);
     expect(exported.best).toEqual({ streak: 7, storm: 31 });
+  });
+
+  it('keeps a run sent twice once, believes no clock ahead, and never lists more than the best of each quarter of an hour', async () => {
+    const now = Date.UTC(2026, 11, 10, 12);
+    let clock = now - 2 * 86_400_000;
+    server = await startServer({ now: () => clock });
+    const a = client();
+    await signup(a, 'Komugi');
+    clock = now;
+    const send = (runs: unknown[], extra: object = {}) => a.request<PuzzleRunsView>('POST', '/api/puzzles/runs', { runs, ...extra });
+    const run = { kind: 'storm', score: 12, at: now - 1000 };
+    await send([run]);
+    expect((await send([run])).data.runs).toEqual([run]);
+    // A device an hour ahead, and one whose clock is from before the account was made.
+    expect((await send([{ kind: 'streak', score: 4, at: now + 3_600_000 }])).data.runs).toContainEqual({ kind: 'streak', score: 4, at: now });
+    expect((await send([{ kind: 'streak', score: 9, at: 0 }])).data.runs).toContainEqual({ kind: 'streak', score: 9, at: now - 2 * 86_400_000 });
+    // Two that a wrong clock puts at the same moment: the best of them stays.
+    const ahead = [5, 21, 3].map((score, i) => ({ kind: 'storm', score, at: now + 7_200_000 + i }));
+    expect((await send(ahead)).data.best.storm).toBe(21);
+    // Another tab signed in as someone else: the run waits for its own account.
+    expect((await send([{ ...run, at: now - 5 }], { account: 'someone-else' })).status).toBe(401);
+
+    const day = now - 86_400_000;
+    const many = (from: number) => Array.from({ length: 100 }, (_, i) => ({ kind: 'storm', score: i % 7, at: day + from + i }));
+    clock = now + 61_000;
+    for (let i = 0; i < 7; i++) expect((await send(many(i * 100))).status).toBe(200);
+    const listed = (await a.request<PuzzleRunsView>('GET', '/api/puzzles/runs')).data.runs.filter((one) => one.at >= day && one.at < day + 3_600_000);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ kind: 'storm', score: 6 });
+    const kept = (await a.request<{ puzzles: { runs: Array<{ at: number }> } }>('GET', '/api/account/export')).data.puzzles.runs;
+    expect(kept.filter((one) => one.at >= day && one.at < day + 1000)).toHaveLength(500);
+    const answers: number[] = [];
+    for (let i = 0; i < 41; i++) answers.push((await send([run])).status);
+    expect(answers.at(-1)).toBe(429);
   });
 });
 

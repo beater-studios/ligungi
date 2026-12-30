@@ -171,6 +171,12 @@ export class Games {
     return this.#rooms.size;
   }
 
+  /** Those of `ids` the player has a seat in, without loading any. */
+  seatedIn(userId: string, ids: readonly string[]): string[] {
+    const seated = this.#db.prepare('select 1 from games where id = ?1 and (white_user = ?2 or black_user = ?2)');
+    return ids.filter((id) => seated.get(id, userId) !== undefined);
+  }
+
   hasOngoing(userId: string): boolean {
     return this.ongoing().some((room) => Object.values(room.seats).some((seat) => seat.userId === userId));
   }

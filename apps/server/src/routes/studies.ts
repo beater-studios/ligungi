@@ -109,8 +109,8 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
       if (!studyLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       const body = (await ctx.body()) as Record<string, unknown>;
       const fields = studyFields(body);
-      const chapter = chapterInput(body.chapter);
       if (studies.count(userId) >= STUDIES_MAX) throw new HttpError('tooManyStudies');
+      const chapter = chapterInput(body.chapter);
       const id = studies.create(userId, fields.title, fields.description, fields.visibility, fields.topics, chapter);
       sendJson(ctx.res, 200, studies.view(studies.get(id)!, userId));
     })
@@ -144,8 +144,8 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/studies/:id/chapters', async (ctx) => {
       const study = ownStudy(ctx);
-      const chapter = chapterInput(await ctx.body());
       if (study.chapters >= STUDY_CHAPTERS_MAX) throw new HttpError('tooManyChapters');
+      const chapter = chapterInput(await ctx.body());
       sendJson(ctx.res, 200, studies.addChapter(study.id, chapter));
     })
     .add('POST', '/api/studies/:id/chapters/:chapter', async (ctx) => {

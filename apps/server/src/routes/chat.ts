@@ -44,7 +44,7 @@ export const registerChatRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/age', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { birthDate } = (await ctx.body()) as { birthDate?: unknown };
       // As at signup, the date only decides the answer; it is never stored.
       const age = typeof birthDate === 'string' ? ageOn(birthDate, new Date().toISOString().slice(0, 10)) : null;

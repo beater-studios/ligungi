@@ -38,8 +38,25 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
   discordLimiter: new RateLimiter(10, 60_000, now),
   /** Study writes and likes per player and minute: the editor saves on its own after each change, so this is generous. */
   studyLimiter: new RateLimiter(120, 60_000, now),
-  /** Game searches and insights per session and minute: each one may read a large part of the games table. */
-  searchLimiter: new RateLimiter(30, 60_000, now),
+  /**
+   * Game searches, insights and years in review per session and minute: each one may read a large part of the games
+   * table. A request without a session counts by its address (`requireSearch`).
+   */
+  searchLimiter: new RateLimiter(30, 60_000, now, { [DISCORD_PROXY]: 600 }),
+  /** The same by address, whatever the session, so opening sessions does not multiply them. */
+  searchIpLimiter: new RateLimiter(120, 60_000, now, { [DISCORD_PROXY]: 1200 }),
+  /** Games opened by address: one that is not in memory is read from the database and replayed. */
+  gameIpLimiter: new RateLimiter(300, 60_000, now, { [DISCORD_PROXY]: 3000 }),
+  /**
+   * Challenge links made without an account, by address: each stays in memory for hours, and the limit per player
+   * (`Lobby`) starts again with every new session.
+   */
+  guestChallengeLimiter: new RateLimiter(60, HOUR, now, { [DISCORD_PROXY]: 600 }),
+  /**
+   * Every write by address, over the limits of each route: those per session are multiplied by opening more sessions.
+   * Moves go through the WebSocket, so a whole school behind one address stays far from it.
+   */
+  writeIpLimiter: new RateLimiter(600, 60_000, now, { [DISCORD_PROXY]: 6000 }),
   /** Discord Activity sign-ins and actions per session. */
   activityLimiter: new RateLimiter(30, 60_000, now),
   /** Races created or joined per session: enough to play race after race, too few to fill the server with them. */

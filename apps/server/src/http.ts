@@ -18,6 +18,8 @@ export interface Context {
   readonly session: Session;
   readonly player: Player;
   readonly ip: string;
+  /** The address as the limits per address count it (`limitKeyOf`). */
+  readonly ipKey: string;
   body(): Promise<unknown>;
   setSession(session: Session): void;
 }
@@ -347,7 +349,6 @@ export const clientIp = (req: IncomingMessage, trust: TrustProxy): string => {
   return direct;
 };
 
-/** Fixed-window counter per key. Expired windows are dropped so memory stays bounded. */
 /** Two limits on the same key, say per hour and per day: both must allow, and an allowed attempt counts in both. */
 export class LayeredLimiter {
   readonly #limiters: readonly RateLimiter[];
@@ -362,6 +363,7 @@ export class LayeredLimiter {
   }
 }
 
+/** Fixed-window counter per key. Expired windows are dropped so memory stays bounded. */
 export class RateLimiter {
   readonly #hits = new Map<string, { count: number; reset: number }>();
   #nextSweep = 0;

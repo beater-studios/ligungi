@@ -18,6 +18,16 @@ export class ApiError extends Error {
   }
 }
 
+/** Answers that say "not now" (signed out or signed in as someone else, held back, too many requests), which may change later. */
+const LATER = new Set([401, 403, 408, 429]);
+
+/**
+ * Whether the server refused what was sent for good, so asking again changes nothing. Every refusal of the server carries
+ * a code: an error without one comes from something in the way.
+ */
+export const refusedForGood = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.code !== null && error.status >= 400 && error.status < 500 && !LATER.has(error.status);
+
 const extraHeaders: Record<string, string> = {};
 
 /** Adds a header to every request from now on, as the Discord Activity does to say where the page runs. */

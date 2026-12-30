@@ -106,6 +106,9 @@ export const migratedSessionCookies = (cookies: ReadonlyMap<string, string>, id:
   return [sessionCookie(id, secure, embedded), expired];
 };
 
+/** How the id of a throwaway session starts: a read with no session of its own, never stored (`resolveSession` in app.ts). */
+export const EPHEMERAL_SESSION = 'ephemeral:';
+
 export interface Session {
   readonly id: string;
   readonly userId: string | null;

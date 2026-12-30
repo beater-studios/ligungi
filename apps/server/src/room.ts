@@ -223,13 +223,16 @@ export class GameRoom {
     this.seats = init.seats;
     this.createdAt = init.createdAt;
     this.#hooks = hooks;
-    this.game = new Game(initialPosition(init.mode, init.firstPlayer, positionOptionsOf(this)));
-    for (const text of init.moves ?? []) {
+    const moves = (init.moves ?? []).map((text) => {
       const move = parseMove(text);
       if (!move) throw new Error(`${REPLAY_ERROR}: ${init.id}`);
-      this.game.play(move);
-    }
+      return move;
+    });
     this.status = init.status ?? 'started';
+    const start = initialPosition(init.mode, init.firstPlayer, positionOptionsOf(this));
+    // A finished game can be opened by anyone at any time: its moves were checked as they were played.
+    this.game = this.status === 'started' ? new Game(start) : new Game(start, moves);
+    if (this.status === 'started') for (const move of moves) this.game.play(move);
     this.outcome = init.outcome ?? null;
     this.rematchId = init.rematchId ?? null;
     this.endedAt = init.endedAt ?? null;

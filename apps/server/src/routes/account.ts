@@ -48,7 +48,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
   router
     .add('POST', '/api/account/password', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { current, next } = (await ctx.body()) as { current?: unknown; next?: unknown };
       await requirePassword(users, userId, current);
       if (typeof next !== 'string' || next.length < 8 || next.length > 200) throw new HttpError('invalidPassword');
@@ -61,7 +61,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/delete', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { password } = (await ctx.body()) as { password?: unknown };
       await requirePassword(users, userId, password);
       if (games.hasOngoing(userId)) throw new HttpError('activeGame');

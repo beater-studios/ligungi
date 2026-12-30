@@ -53,6 +53,8 @@ const RUN_CURVES: Readonly<Record<PuzzleRunKind | 'racer', { readonly start: num
   racer: { start: 1000, step: 12, count: 80 },
 };
 const RUN_POOL = 6;
+/** Streak and Storm runs kept per player, kind and day (UTC). */
+const RUNS_A_DAY = 500;
 
 /**
  * The least time a person needs to solve a puzzle from the moment it opens: the first move, then each of the others,
@@ -526,9 +528,6 @@ export class PuzzleStore {
   }
 
   runs(userId: string): PuzzleRunsView {
-    const runs = this.#db
-      .prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? and created_at >= ? order by created_at')
-      .all(userId, this.#now() - PUZZLE_RUN_RECENT_MS) as unknown as PuzzleRun[];
     const bests = this.#db.prepare('select kind, max(score) as score from puzzle_runs where user_id = ? group by kind').all(userId) as Array<{
       kind: PuzzleRunKind;
       score: number;
@@ -537,37 +536,58 @@ export class PuzzleStore {
       PuzzleRunKind,
       number
     >;
-    return { runs: runs.map(({ kind, score, at }) => ({ kind, score, at })), best };
+    return { runs: this.#runsSince(userId, this.#now() - PUZZLE_RUN_RECENT_MS), best };
   }
 
-  /** Every run of the player, oldest first, for the data export. */
+  /**
+   * The player's best run of each kind in every quarter of an hour since a moment, oldest first: enough for the best of
+   * any day in any time zone, and never more than a few hundred a day.
+   */
+  #runsSince(userId: string, since: number): PuzzleRun[] {
+    const rows = this.#db
+      .prepare(
+        `select kind, max(score) as score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?
+         group by kind, created_at / 900000 order by created_at`,
+      )
+      .all(userId, since) as unknown as PuzzleRun[];
+    return rows.map(({ kind, score, at }) => ({ kind, score, at }));
+  }
+
   /** Puzzles tried and puzzle runs finished since a moment, for the player's own activity. */
   activitySince(userId: string, since: number): ActivityEvent[] {
     const tries = this.#db
       .prepare('select win, change, created_at as at from puzzle_attempts where user_id = ? and created_at >= ?')
       .all(userId, since) as Array<{ win: number; change: number | null; at: number }>;
-    const runs = this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? and created_at >= ?').all(userId, since) as Array<{
-      kind: 'streak' | 'storm';
-      score: number;
-      at: number;
-    }>;
     return [
       ...tries.map((row): ActivityEvent => ({ kind: 'puzzle', at: row.at, win: row.win === 1, change: row.change })),
-      ...runs.map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
+      ...this.#runsSince(userId, since).map((row): ActivityEvent => ({ kind: 'run', at: row.at, run: row.kind, score: row.score })),
     ];
   }
 
+  /** Every run of the player, oldest first, for the data export. */
   allRuns(userId: string): PuzzleRun[] {
     return (
       this.#db.prepare('select kind, score, created_at as at from puzzle_runs where user_id = ? order by created_at').all(userId) as unknown as PuzzleRun[]
     ).map(({ kind, score, at }) => ({ kind, score, at }));
   }
 
+  /**
+   * Keeps the runs a player sent. One sent again is the same run (its kind and time), one dated before the account was
+   * made counts from then (the best stays when a wrong clock puts two at the same moment), and past `RUNS_A_DAY` in a day they are left out: nobody plays that many.
+   */
   saveRuns(userId: string, runs: readonly PuzzleRun[]): void {
-    const insert = this.#db.prepare('insert into puzzle_runs (user_id, kind, score, created_at) values (?, ?, ?, ?)');
+    const insert = this.#db.prepare(
+      `insert into puzzle_runs (user_id, kind, score, created_at)
+       select ?1, ?2, ?3, ?4 where (select count(*) from puzzle_runs where user_id = ?1 and kind = ?2 and created_at >= ?5 and created_at < ?5 + ${DAY_MS}) < ${RUNS_A_DAY}
+       on conflict (user_id, kind, created_at) do update set score = max(score, excluded.score)`,
+    );
+    const { created_at: joined } = this.#db.prepare('select created_at from users where id = ?').get(userId) as { created_at: number };
     this.#db.exec('begin');
     try {
-      for (const run of runs) insert.run(userId, run.kind, run.score, run.at);
+      for (const run of runs) {
+        const at = Math.max(run.at, joined);
+        insert.run(userId, run.kind, run.score, at, at - (at % DAY_MS));
+      }
       this.#db.exec('commit');
     } catch (error) {
       this.#db.exec('rollback');

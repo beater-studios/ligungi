@@ -20,7 +20,7 @@ import {
 } from '@ligungi/protocol';
 import { HttpError, intParam, sendJson, type Router } from '../http.ts';
 import { followingFeed, profileActivity } from '../feed.ts';
-import { requireUser } from './guards.ts';
+import { requireSearch, requireUser } from './guards.ts';
 
 /** Players found by the name search. */
 const SEARCH_LIMIT = 10;
@@ -39,7 +39,6 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     puzzles,
     rankingView,
     refreshChats,
-    searchLimiter,
     socialLimiter,
     users,
     moderation,
@@ -73,7 +72,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
     // The moderators see it before it opens, to check it.
     .add('GET', '/api/wrapped', (ctx) => {
       if (!wrappedOpen(config.now()) && !moderation.isModerator(ctx.session.userId)) throw new HttpError('wrappedClosed');
-      if (!searchLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      requireSearch(deps, ctx);
       sendJson(ctx.res, 200, wrapped.view(ctx.session.userId, ctx.url.searchParams.get('tz')));
     })
     .add('GET', '/api/users/:name', (ctx) => {
@@ -136,7 +135,7 @@ export const registerCommunityRoutes = (router: Router, deps: AppDeps): void => 
       sendJson(ctx.res, 200, profileActivity(deps, user, mine));
     })
     .add('GET', '/api/users/:name/insights/:mode', (ctx) => {
-      if (!searchLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
+      requireSearch(deps, ctx);
       const user = findUser(ctx.params.name!);
       const mode = ctx.params.mode as Mode;
       if (!(MODES as readonly string[]).includes(mode)) throw new HttpError('invalidMode');

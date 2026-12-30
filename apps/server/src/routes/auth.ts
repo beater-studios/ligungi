@@ -68,7 +68,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, me);
     })
     .add('POST', '/api/signup', async (ctx) => {
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { username, password, birthDate, email, lang } = (await ctx.body()) as Record<string, unknown>;
       if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) {
         throw new HttpError('invalidUsername');
@@ -86,7 +86,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       await requireMailDomain(mailDomains, address);
       // Each signup sends an email: the IP's limit keeps a script from mailing strangers through new accounts.
       if (!emails.available('signup')) throw new HttpError('mailUnavailable');
-      if (!mailIpLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!mailIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const user = users.create(username, await hashPassword(password));
       if (!user) throw new HttpError('usernameTaken');
       emails.setUnconfirmed(user.id, address, true);
@@ -98,7 +98,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })
     .add('POST', '/api/login', async (ctx) => {
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { username, password, code } = (await ctx.body()) as { username?: unknown; password?: unknown; code?: unknown };
       const key = typeof username === 'string' ? username.toLowerCase() : '';
       if (loginFailures.blocked(key)) throw new HttpError('tooManyAttempts');
@@ -133,7 +133,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/two-factor/setup', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       // The password, so that someone using a forgotten open session cannot lock the owner out.
       const { password } = (await ctx.body()) as { password?: unknown };
       const user = await requirePassword(users, userId, password);
@@ -149,7 +149,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/two-factor/enable', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { code, signOutOthers } = (await ctx.body()) as { code?: unknown; signOutOthers?: unknown };
       const result = twoFactor.confirm(userId, typeof code === 'string' ? code : '');
       if (!Array.isArray(result)) throw new HttpError(result);
@@ -161,7 +161,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/two-factor/recovery', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { code } = (await ctx.body()) as { code?: unknown };
       checkAccountCode(userId, code);
       ctx.res.setHeader('cache-control', 'no-store');
@@ -169,7 +169,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     })
     .add('POST', '/api/account/two-factor/disable', async (ctx) => {
       const userId = requireUser(ctx);
-      if (!authLimiter.allow(ctx.ip)) throw new HttpError('tooManyAttempts');
+      if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { password, code } = (await ctx.body()) as { password?: unknown; code?: unknown };
       await requirePassword(users, userId, password);
       checkAccountCode(userId, code);

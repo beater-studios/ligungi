@@ -49,6 +49,23 @@ describe('keeping the site for offline use', () => {
     expect((await open('/', { standalone: true, saveData: true })).worker.asked).toBe(1);
   });
 
+  it("moves to a notification's page of this site and says so, and to no other site", async () => {
+    const { worker } = await open('/');
+    const click = async (path: unknown) => {
+      const { port1, port2 } = new MessageChannel();
+      const answers: unknown[] = [];
+      port1.onmessage = (event) => answers.push(event.data);
+      worker.dispatchEvent(Object.assign(new Event('message'), { data: { t: 'open', path }, ports: [port2] }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      port1.close();
+      return answers;
+    };
+    for (const path of ['//evil.example', '/\\evil.example', '/\\/evil.example', 'https://evil.example/', null]) expect(await click(path)).toEqual([]);
+    expect(window.location.pathname).toBe('/');
+    expect(await click('/abcd1234')).toEqual([true]);
+    expect(window.location.pathname).toBe('/abcd1234');
+  });
+
   it('asks again when a new version takes over and when the connection returns', async () => {
     const { worker } = await open('/', { standalone: true });
     worker.dispatchEvent(new Event('controllerchange'));

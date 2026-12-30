@@ -108,10 +108,29 @@ describe('a game against the computer', () => {
     await settle();
     expect(find('.ligungi-game-info__status').textContent).toBe('Black wins');
     expect(find('.ligungi-game-info__reason').textContent).toContain('by timeout');
+    expect(find<HTMLButtonElement>('button[title="Take back"]').disabled).toBe(true);
     // It ended here, so its seal is stamped.
     expect(find('.ligungi-end-seal.is-stamped').title).toBe('時間切れ (jikangire)');
     expect(findAll('.follow-up button').map((element) => element.textContent)).toEqual(['New game']);
     expect(computer.requests).toEqual([]);
+  });
+
+  it('keeps with the game the time really left, and takes no move back once it ran out', async () => {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    computer.answer = firstLegal;
+    await openSite('/computer');
+    await choose('ai-clock', '5+3');
+    await click(button('Start'));
+    await playOnBoard(moveToString(legalMoves(initialPosition('beginner'))[0]!));
+    await think();
+    now += 60_000;
+    await act(() => void window.dispatchEvent(new Event('pagehide')));
+    const kept = () => (JSON.parse(localStorage.getItem('ligungi.computerGame')!) as { clock: { left: number } }).clock.left;
+    expect(kept()).toBeLessThan(245_000);
+    now += 30_000;
+    await openSite('/about');
+    expect(kept()).toBeLessThan(215_000);
   });
 
   it("chimes when the computer's reply makes it the player's turn, if they turned it on", async () => {

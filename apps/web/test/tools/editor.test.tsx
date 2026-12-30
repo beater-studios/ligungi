@@ -72,6 +72,15 @@ describe('the board editor', () => {
     expect(status()).toContain('A piece stands on the Marshal');
   });
 
+  it('shows in the hands what a loaded position has beyond its mode, so it can be taken out', async () => {
+    // The Introductory mode has no Cannon.
+    await openSite(`/editor?fen=${encodeURIComponent('4m4/9/9/9/9/9/9/9/4M4 w C intro p w')}`);
+    expect(status()).not.toContain('Valid position');
+    expect(button('Add Cannon to the hand')?.disabled).toBe(true);
+    await click(button('Take Cannon out of the hand'));
+    expect(parseFen(fen()).hands.white.cannon).toBe(0);
+  });
+
   it('fills the hands up to what the mode allows', async () => {
     await openSite('/editor');
     await click(button('Marshals only'));

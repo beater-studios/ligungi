@@ -13,9 +13,9 @@ Object.assign(globalThis, { WebSocket: FakeWebSocket });
 /** The session and the socket as a page finds them on opening. */
 const load = async () => {
   vi.resetModules();
-  const { loadSession, openUnanswered, session } = await import('../../src/core/session.ts');
+  const { loadSession, loadSessionSoon, openUnanswered, session, showSignedOut } = await import('../../src/core/session.ts');
   const { socket } = await import('../../src/core/socket.ts');
-  return { loadSession, openUnanswered, session, socket };
+  return { loadSession, loadSessionSoon, openUnanswered, session, showSignedOut, socket };
 };
 
 beforeEach(() => {
@@ -53,5 +53,31 @@ describe('a page opened without an answer about who is signed in', () => {
     socket.connect();
     await vi.advanceTimersByTimeAsync(10);
     expect(session.get()).toEqual({ loaded: true, user: null, moderator: false });
+  });
+
+  it('opens after a few seconds without an answer, and still takes the answer when it comes', async () => {
+    const { loadSessionSoon, openUnanswered, session } = await load();
+    let answer: (value: unknown) => void = () => undefined;
+    server.get('/api/me', () => new Promise((resolve) => (answer = resolve)));
+    void loadSessionSoon().catch(openUnanswered);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(session.get().loaded).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(session.get()).toMatchObject({ loaded: true, user: null, unknown: true });
+    answer(me(ALICE));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.get()).toEqual({ loaded: true, user: ALICE, moderator: false });
+  });
+
+  it('does not sign the player back in with an answer asked for before they signed out', async () => {
+    const { loadSession, session, showSignedOut } = await load();
+    let answer: (value: unknown) => void = () => undefined;
+    server.get('/api/me', () => new Promise((resolve) => (answer = resolve)));
+    const late = loadSession();
+    await vi.advanceTimersByTimeAsync(0);
+    showSignedOut();
+    answer(me(ALICE));
+    await late;
+    expect(session.get().user).toBeNull();
   });
 });

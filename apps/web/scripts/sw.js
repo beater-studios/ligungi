@@ -18,7 +18,6 @@ const pageOf = (lang) => `/offline/${lang}.html`;
 const appPageOf = (lang) => `/offline/${lang}.app.html`;
 /** Where an offline page is kept: by language and slug, `shell` standing for the routes below a page (a lesson). */
 const appKey = (lang, slug) => `/offline/app/${lang}/${slug}`;
-const STATIC = ['/favicon.svg', '/manifest.webmanifest', '/icon-192.png'];
 
 /** The kept page for a path, or null when the path needs the server. */
 const offlineSlug = (pathname) => {
@@ -33,7 +32,7 @@ const isKept = async (cache) => Boolean(await cache.match(KEPT_KEY));
 const keepPages = async () => {
   const cache = await caches.open(BUILD.cache);
   if (await isKept(cache)) return;
-  await cache.addAll([...BUILD.langs.map(appPageOf), ...STATIC, ...BUILD.assets]);
+  await cache.addAll([...BUILD.langs.map(appPageOf), ...BUILD.assets]);
   // The pages are fetched by their address, as the server only serves them that way; a deeper path gets the shell.
   const pages = BUILD.langs.flatMap((lang) => [
     ...BUILD.pages.map((slug) => [appKey(lang, slug), `/${slug}?lang=${lang}`]),
@@ -119,6 +118,12 @@ const partOf = async (response, range) => {
   return new Response(body.slice(start, end + 1), { status: 206, headers });
 };
 
+/** A read of the browser's storage that failed (it can be full, broken or refused): the file is asked for on the network. */
+const ifRead = (read) => read.catch(() => undefined);
+
+/** A page where a file was asked for is never kept as that file. */
+const isPage = (response) => (response.headers.get('content-type') ?? '').includes('text/html');
+
 /**
  * Hashed build files never change under the same name: the kept copy first, else the network. With the offline pages
  * kept, files loaded later (sounds, flags) are kept too, so they also work offline. Browsers ask for sounds by parts,
@@ -127,12 +132,12 @@ const partOf = async (response, range) => {
 const fromAssets = async (event) => {
   const { request } = event;
   const range = request.headers.get('range');
-  const cache = await caches.open(BUILD.cache);
-  const kept = await cache.match(request.url);
+  const cache = await ifRead(caches.open(BUILD.cache));
+  const kept = cache && (await ifRead(cache.match(request.url)));
   if (kept) return range ? partOf(kept, range) : kept;
-  if (!(await isKept(cache))) return fetch(request);
+  if (!cache || !(await ifRead(isKept(cache)))) return fetch(request);
   const response = await fetch(range ? request.url : request);
-  if (response.status !== 200 || response.type !== 'basic') return response;
+  if (response.status !== 200 || response.type !== 'basic' || isPage(response)) return response;
   // A copy that cannot be kept (no room left) must not cost the page its file.
   event.waitUntil(cache.put(request.url, response.clone()).catch(() => undefined));
   return range ? partOf(response, range) : response;
@@ -143,6 +148,8 @@ const KOMUGI_CACHE = 'ligungi-komugi';
 /** Where Komugi's package keeps the networks it downloaded, each under its sha256. */
 const KOMUGI_NETWORKS = 'komugi-models-v1';
 const KOMUGI_RUNTIME = /^\/komugi\/ort-[^/]+\/([^/]+)$/;
+/** The files of Komugi worth keeping: its index and cards, and the runtime. Its package keeps the network itself. */
+const KOMUGI_KEPT = /\.(json|mjs|wasm)$/;
 
 /** What a file of Komugi is, whatever its version, so a new one takes the place of the old. */
 const komugiPart = (pathname) => pathname.match(KOMUGI_RUNTIME)?.[1] ?? (pathname.endsWith('.card.json') ? 'card' : pathname);
@@ -171,18 +178,18 @@ const hasKomugi = async (pathname) => {
 const fromKomugi = async (event, pathname) => {
   const { request } = event;
   const reads = request.method === 'GET';
-  const kept = () => caches.match(pathname, { cacheName: KOMUGI_CACHE });
+  const kept = () => ifRead(caches.match(pathname, { cacheName: KOMUGI_CACHE }));
   if (reads && KOMUGI_RUNTIME.test(pathname)) {
     const copy = await kept();
     if (copy) return copy;
   }
   try {
     const response = await fetch(request);
-    // Its package keeps the network itself.
-    if (reads && response.status === 200 && !pathname.endsWith('.onnx')) event.waitUntil(keepKomugi(pathname, response.clone()).catch(() => undefined));
+    if (reads && response.status === 200 && KOMUGI_KEPT.test(pathname) && !isPage(response))
+      event.waitUntil(keepKomugi(pathname, response.clone()).catch(() => undefined));
     return response;
   } catch (error) {
-    if (!reads && (await hasKomugi(pathname))) return new Response(null);
+    if (!reads && (await ifRead(hasKomugi(pathname)))) return new Response(null);
     const copy = reads && (await kept());
     if (copy) return copy;
     throw error;
@@ -193,7 +200,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/komugi/') && (request.method === 'GET' || request.method === 'HEAD')) {
+  if (url.pathname.startsWith('/komugi/') && request.mode !== 'navigate' && (request.method === 'GET' || request.method === 'HEAD')) {
     event.respondWith(fromKomugi(event, url.pathname));
     return;
   }
@@ -223,7 +230,15 @@ self.addEventListener('fetch', (event) => {
 
 const NAME_SLOT = '\u0001';
 const MODES = ['intro', 'beginner', 'intermediate', 'advanced'];
-const isSitePath = (path) => typeof path === 'string' && path.startsWith('/') && !path.startsWith('//');
+/** Resolved as the browser would: a backslash or a tab can turn what looks like a path into another site's address. */
+const isSitePath = (path) => {
+  if (typeof path !== 'string' || !path.startsWith('/')) return false;
+  try {
+    return new URL(path, self.location.origin).origin === self.location.origin;
+  } catch {
+    return false;
+  }
+};
 
 /** The notification for a push: whose turn it is, who sent a challenge, a scheduled game about to start, the Arena that started or a Swiss game that did. Anything unexpected still shows the site's name. */
 const pushNotification = (data, texts) => {
@@ -273,6 +288,23 @@ self.addEventListener('push', (event) => {
   );
 });
 
+/** How long an open page has to say it moved: one still loading, frozen by the phone or crashed never does. */
+const PAGE_ANSWER_MS = 1_000;
+
+/** Asks an open page to move, which it does without loading the site again; whether it answered. */
+const askToOpen = (page, path) =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const done = (answered) => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(answered);
+    };
+    const timer = setTimeout(() => done(false), PAGE_ANSWER_MS);
+    port1.onmessage = () => done(true);
+    page.postMessage({ t: 'open', path }, [port2]);
+  });
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const path = isSitePath(event.notification.data?.path) ? event.notification.data.path : '/';
@@ -281,10 +313,10 @@ self.addEventListener('notificationclick', (event) => {
       const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const page = pages.find((client) => new URL(client.url).origin === self.location.origin);
       if (page) {
-        // The open page moves to the game itself, without loading the site again.
-        await page.focus();
-        page.postMessage({ t: 'open', path });
-        return;
+        await page.focus().catch(() => undefined);
+        if (await askToOpen(page, path)) return;
+        // Only a page this worker controls can be moved by it.
+        if (await page.navigate(path).catch(() => null)) return;
       }
       await self.clients.openWindow(path);
     })(),

@@ -85,7 +85,8 @@ export type ServerMessage =
   /** The moderators' switch for the holidays (see `Me.holidays`), after every change. */
   | { readonly t: 'holidays'; readonly on: boolean }
   | { readonly t: 'redirect'; readonly path: string }
-  | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string }
+  /** `game`: the game the refused message was about, when it named one, so only what shows that game reacts. */
+  | { readonly t: 'error'; readonly code: ErrorCode; readonly message: string; readonly game?: string }
   /** `server`: how long the server takes to answer a move now, in milliseconds, for the connection page. `now`: its clock. */
   | { readonly t: 'pong'; readonly server: number; readonly now: number };
 

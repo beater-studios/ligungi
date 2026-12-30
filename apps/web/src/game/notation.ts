@@ -3,6 +3,7 @@
 
 import { pieceName, pieceShortName, type PieceNames } from '@ligungi/board';
 import { moveToRulebook, moveToString, rulebookParts, type Move, type Position } from '@ligungi/engine';
+import { useCallback } from 'preact/hooks';
 import { usePieceNames, useT, type Messages } from '../i18n/index.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { useStore } from '../core/store.ts';
@@ -35,9 +36,12 @@ export const useMoveText = (): ((position: Position, move: Move) => ListedMove) 
   const { notation } = useStore(prefs);
   const t = useT();
   const names = usePieceNames();
-  return (position, move) => {
-    const text = moveText(notation, position, move, t, names, true);
-    const full = moveText(notation, position, move, t, names);
-    return { text, full: full === text ? undefined : full };
-  };
+  return useCallback(
+    (position, move) => {
+      const text = moveText(notation, position, move, t, names, true);
+      const full = moveText(notation, position, move, t, names);
+      return { text, full: full === text ? undefined : full };
+    },
+    [notation, t, names],
+  );
 };

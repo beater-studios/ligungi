@@ -159,6 +159,39 @@ describe('the screen reader mode in a game', () => {
     expect(server.sent('resign')).toEqual([{ t: 'resign', game: 'abcd1234' }]);
   });
 
+  it('asks again to confirm resigning after a move, whoever played it', async () => {
+    await openGame(beginner({ moves: ['d1d2', 'f9f8'] }));
+    await command('resign');
+    await update(beginner({ moves: ['d1d2', 'f9f8', 'e1d1'] }));
+    expect(await command('resign')).toEqual(['To confirm, type resign again.']);
+    await update(beginner({ moves: ['d1d2', 'f9f8', 'e1d1', 'a7a6'] }));
+    await click(square('6-9'));
+    await click(square('5-9'));
+    expect(await command('resign')).toEqual(['To confirm, type resign again.']);
+    expect(server.sent('resign')).toEqual([]);
+  });
+
+  it('forgets the numbered moves once another position is shown', async () => {
+    updatePrefs({ screenReader: true });
+    await openSite('/analysis?mode=beginner');
+    expect((await command('4-7'))[0]).toBe('7 moves match. Type the number:');
+    await openSite(`/analysis?fen=${encodeURIComponent('4m4/9/9/9/9/9/9/9/4M4 w - beginner p w')}`);
+    expect(await command('6')).toEqual(['I did not understand. Type h to hear the help.']);
+    expect(findAll('.tview2 move')).toHaveLength(0);
+  });
+
+  it('does not write the board again for each line it says', async () => {
+    await openGame(beginner());
+    const board = find('.ligungi-blind__square').parentElement!.parentElement!;
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => changes.push(...records));
+    observer.observe(board, { subtree: true, childList: true, attributes: true, characterData: true });
+    await type(find<HTMLInputElement>('#blind-command'), 'p');
+    await command('c 5-9');
+    expect(changes).toEqual([]);
+    observer.disconnect();
+  });
+
   it("reads the opponent's draw offer and the result, after which draw and resign are gone", async () => {
     const view = beginner({ moves: ['d1d2', 'f9f8'] });
     await openGame(view);

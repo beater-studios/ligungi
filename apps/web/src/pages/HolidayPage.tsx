@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect } from 'preact/hooks';
 import { OptionCards, SettingRow, Toggle } from '../components/ui.tsx';
 import { serverNow } from '../core/serverClock.ts';
 import { useStore } from '../core/store.ts';
@@ -30,10 +29,6 @@ export const HolidayPage = () => {
   const current = useStore(prefs);
   const { now, board, pieces } = useHolidayLooks();
   const view = useHolidays(now !== null);
-  // The sections a link points at come with the answer of the server.
-  useEffect(() => {
-    if (view && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [view !== null]);
   if (!now) {
     const event = eventsAt(new Date(serverNow())).find(({ id }) => id === 'holidays')!;
     return (

@@ -8,8 +8,9 @@ import { navigate } from '../core/router.ts';
 import { Modal } from '../components/Modal.tsx';
 import { Field, Select, SubmitButton } from '../components/ui.tsx';
 
-/** Larger files are not games: the longest games take a few kilobytes. */
-const MAX_FILE_BYTES = 200_000;
+/** Larger texts are not games: the longest games take a few kilobytes and a few hundred moves. */
+const MAX_BYTES = 200_000;
+const MAX_MOVES = 2_000;
 
 export const recordErrorText = (t: Messages, error: RecordError): string => {
   const e = t.analysis.importErrors;
@@ -44,15 +45,22 @@ export const ImportGame = ({ onClose }: { onClose: () => void }) => {
   const readFile = async (event: Event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    if (file.size > MAX_FILE_BYTES) return setError(t.analysis.importErrors.tooBig);
-    setText(await file.text());
-    setError(null);
+    if (file.size > MAX_BYTES) return setError(t.analysis.importErrors.tooBig);
+    try {
+      setText(await file.text());
+      setError(null);
+    } catch {
+      // Moved, deleted or not to be read since it was picked.
+      setError(t.analysis.importErrors.badFile);
+    }
   };
 
   const submit = (event: Event) => {
     event.preventDefault();
+    if (text.length > MAX_BYTES) return setError(t.analysis.importErrors.tooBig);
     const record = parseGameRecord(text, mode);
     if ('kind' in record) return setError(recordErrorText(t, record));
+    if (record.moves.length > MAX_MOVES) return setError(t.analysis.importErrors.tooBig);
     const moves = record.moves.map(moveToString).join(',');
     // A game from a set-up position replays from it; otherwise from the mode's own start.
     const params = record.start

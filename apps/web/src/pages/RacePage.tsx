@@ -4,6 +4,7 @@
 import { moveToString, opposite, type Color, type Move } from '@ligungi/engine';
 import { RACE_TIME_MS, type RaceSelfView, type RaceView } from '@ligungi/protocol';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
 import { RaceTrack } from '../puzzles/RaceTrack.tsx';
 import { RoundLayout, type RoundPlayer } from '../game/RoundLayout.tsx';
@@ -60,7 +61,8 @@ export const RacePage = ({ id }: { id: string }) => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { copied, copy } = useCopy();
-  const entries = usePuzzleEntries()?.byId ?? null;
+  const collection = usePuzzleEntries();
+  const entries = collection.data?.byId ?? null;
   const [place, setPlace] = useState<Place>(START);
   const { index } = place;
   const [skipping, setSkipping] = useState(false);
@@ -255,6 +257,7 @@ export const RacePage = ({ id }: { id: string }) => {
         <section class="ligungi-card ligungi-racer__card">
           <h1>{r.title}</h1>
           {!race && <p class="ligungi-notice">{t.common.loading}</p>}
+          {race?.you && collection.error && <LoadError error={collection.error} onRetry={collection.reload} />}
           {race && phase === 'waiting' && <p class="ligungi-racer__intro">{race.owner ? r.waitingOwner : r.waitingOthers}</p>}
           {race && phase === 'countdown' && start !== null && (
             <p class="ligungi-race__countdown" role="timer">

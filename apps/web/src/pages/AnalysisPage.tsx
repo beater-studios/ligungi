@@ -40,6 +40,7 @@ import { useLocalGame } from '../game/localGame.ts';
 import { useWordedCheck } from '../prefs/pieceVisibility.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
+import { isTaken } from '../core/shortcuts.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { useDrawing } from '../game/drawing.ts';
@@ -48,6 +49,9 @@ import { GameReview } from './analysis/GameReview.tsx';
 import { useEvaluation } from './analysis/useEvaluation.ts';
 import { useReview } from './analysis/useReview.ts';
 import { MARK_SYMBOL } from '../komugi/review.ts';
+
+/** As the server names its games: anything else in the address is not one. */
+const GAME_ID = /^[A-Za-z0-9]{8}$/;
 
 export const AnalysisPage = () => {
   const t = useT();
@@ -93,7 +97,8 @@ export const AnalysisPage = () => {
     if (params.has('import')) setImporting(true);
     const asked = ++boards.current;
     setError(null);
-    if (gameId) {
+    if (gameId !== null && !GAME_ID.test(gameId)) setError(t.errors.gameNotFound);
+    else if (gameId) {
       api
         .get<GameView>(`/api/games/${gameId}`)
         .then((game) => {
@@ -168,7 +173,7 @@ export const AnalysisPage = () => {
   useEffect(() => {
     if (!source || reviewAsked.current || !new URLSearchParams(search).has('review')) return;
     reviewAsked.current = true;
-    review.start();
+    if (review.available) review.start();
   }, [source]);
   const gauge = evaluation.on && evaluation.unavailable === null;
   const best = useMemo(() => bestMoveShapes(evaluation), [evaluation.evaluation, evaluation.mate]);
@@ -191,8 +196,7 @@ export const AnalysisPage = () => {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (isTaken(event)) return;
       const keys: Record<string, number> = {
         ArrowLeft: current - 1,
         ArrowRight: current + 1,

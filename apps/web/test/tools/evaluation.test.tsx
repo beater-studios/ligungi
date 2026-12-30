@@ -44,7 +44,7 @@ vi.mock('../../src/komugi/analyst.ts', async (importOriginal) => ({
 const { PUZZLES } = await import('@ligungi/content/puzzles');
 const { findMate } = await import('../../src/pages/analysis/mateSearch.ts');
 const { board } = await import('../support/board.ts');
-const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
+const { click, find, findAll, openSite, pageText, resetSite, server, settle, workers } = await import('../support/site.tsx');
 const { ALICE, gameSummary, me } = await import('../support/fixtures.ts');
 const { failure } = await import('../support/server.ts');
 const { rememberedPlaying, rememberPlaying } = await import('../../src/game/playing.ts');
@@ -312,6 +312,31 @@ describe("Komugi's evaluation on the analysis board", () => {
     await click(button('Check again'));
     await wait();
     expect(komugi.asked).toHaveLength(1);
+  });
+
+  it('looks for a mate once at each position, and at none only passed by', async () => {
+    const puzzle = PUZZLES.find((one) => one.kind !== 'defense' && one.kind !== 'material' && parseFen(one.fen).mode === 'advanced')!;
+    updatePrefs({ evaluation: true });
+    await openSite(`/analysis?fen=${encodeURIComponent(puzzle.fen)}&moves=${puzzle.line[0]}`);
+    await wait();
+    const searches = () => workers.started.filter((url) => url.includes('mateSearch')).length;
+    const step = (key: string) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
+    const before = searches();
+    await step('ArrowLeft');
+    await step('ArrowRight');
+    await step('ArrowLeft');
+    await wait();
+    expect(searches()).toBe(before + 1);
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(find('.ligungi-eval__score').textContent).toMatch(/mate/i);
+    });
+    await step('ArrowRight');
+    await wait();
+    await step('ArrowLeft');
+    await wait();
+    expect(searches()).toBe(before + 1);
+    expect(find('.ligungi-eval__score').textContent).toMatch(/mate/i);
   });
 
   it('shows a proven mate instead of an opinion, and the result once the game is over', async () => {

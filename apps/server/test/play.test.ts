@@ -89,7 +89,12 @@ describe('playing online', () => {
     expect(view.players.white.online).toBe(true);
 
     b.send({ t: 'move', game: id, move: firstMove(view), ply: 0 });
-    expect(await b.waitFor((m) => m.t === 'error')).toEqual({ t: 'error', code: 'notYourTurn', message: ERROR_MESSAGES.notYourTurn });
+    expect(await b.waitFor((m) => m.t === 'error')).toEqual({
+      t: 'error',
+      code: 'notYourTurn',
+      message: ERROR_MESSAGES.notYourTurn,
+      game: id,
+    });
     a.send({ t: 'move', game: id, move: 'a1a9', ply: 0 });
     expect(await a.waitFor((m) => m.t === 'error' && m.code === 'illegalMove')).toBeTruthy();
 

@@ -31,15 +31,19 @@ import { QUICK_MODE_KEY, QuickGame, SeekRow, storedQuickMode } from './home/Quic
 import { DailyPuzzleCard, Training } from './home/Training.tsx';
 import { ScheduledRow } from '../scheduled/ScheduledRow.tsx';
 
+/** How long the lobby has to show a quick game the server took. */
+const LOBBY_WAIT_MS = 3_000;
+
 export const HomePage = () => {
   const t = useT();
-  const { user } = useStore(session);
+  const { user, unknown } = useStore(session);
   const { search } = useLocation();
   const lobbyLoad = useLoad(`lobby ${user?.id}`, () => api.get<LobbyView>('/api/lobby'));
   const lobby = lobbyLoad.data;
   const [me, setMe] = useState<Me | null>(null);
   const [mode, setMode] = useState<Mode>(storedQuickMode);
   const [create, setCreate] = useState<CreateTarget | null>(null);
+  const [fromDiscord, setFromDiscord] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<SeekView | null>(null);
   // A game posted on Discord links here with `?join=`: once the lobby is in, it asks to join that game.
@@ -60,6 +64,7 @@ export const HomePage = () => {
     const join = params.get('join');
     if (target === 'lobby' || target === 'friend') {
       setCreate(target);
+      setFromDiscord(params.has('discord'));
       navigate('/', true);
     } else if (join) {
       setJoinId(join);
@@ -128,17 +133,39 @@ export const HomePage = () => {
     }
   };
 
-  const run = async (task: () => Promise<{ gameId?: string; seekId?: string }>) => {
+  const run = async (task: () => Promise<{ gameId?: string; seekId?: string }>): Promise<boolean> => {
     setError(null);
     try {
       const result = await task();
       if (result.gameId) navigate(`/${result.gameId}`);
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     }
   };
 
-  const quick = (timeControl: TimeControl) => run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
+  // One quick game at a time: from the click until the lobby shows the player waiting, or the game opens.
+  const [pairing, setPairing] = useState(false);
+  const pairingNow = useRef(false);
+  const pairingEnd = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const endPairing = () => {
+    clearTimeout(pairingEnd.current);
+    pairingNow.current = false;
+    setPairing(false);
+  };
+  useEffect(() => {
+    if (mine.length > 0) endPairing();
+  }, [mine.length > 0]);
+  const quick = async (timeControl: TimeControl) => {
+    if (pairingNow.current) return;
+    pairingNow.current = true;
+    setPairing(true);
+    const sent = await run(() => api.post('/api/seeks', { mode, rated, timeControl, color: 'random', freeDraft: false }));
+    // Answered, the lobby follows at once; without it (the connection dropped) the choice comes back.
+    if (sent) pairingEnd.current = setTimeout(endPairing, LOBBY_WAIT_MS);
+    else endPairing();
+  };
   const accept = (seek: SeekView) => run(() => api.post(`/api/seeks/${seek.id}/accept`));
   const cancel = (seek: SeekView) => run(() => api.delete(`/api/seeks/${seek.id}`));
   const join = async (game: ScheduledGameView) => {
@@ -187,7 +214,16 @@ export const HomePage = () => {
         </div>
 
         <div class="ligungi-home__main">
-          <QuickGame mode={mode} rated={rated} lobby={lobby} mine={mine} onMode={pickMode} onPool={quick} onCancel={setCancelling} />
+          <QuickGame
+            mode={mode}
+            rated={rated}
+            lobby={lobby}
+            mine={mine}
+            onMode={pickMode}
+            onPool={(timeControl) => void quick(timeControl)}
+            busy={pairing || unknown === true}
+            onCancel={setCancelling}
+          />
           {error && <p class="error ligungi-home__error">{error}</p>}
           <section class="ligungi-card ligungi-home__open">
             <div class="ligungi-home__card-head">
@@ -293,7 +329,16 @@ export const HomePage = () => {
         </div>
       </div>
 
-      {create && <CreateGame target={create} onClose={() => setCreate(null)} />}
+      {create && (
+        <CreateGame
+          target={create}
+          fromDiscord={fromDiscord}
+          onClose={() => {
+            setCreate(null);
+            setFromDiscord(false);
+          }}
+        />
+      )}
       {joining && (
         <Modal title={t.home.joinTitle(playerName(t, joining.player))} onClose={() => setJoining(null)}>
           <p class="ligungi-modal__summary">{settingsText(t, joining.settings)}</p>

@@ -16,10 +16,10 @@ export const KOMUGI_TRIES_DAYS = 30;
 export const FAIR_PLAY_GAMES = 20;
 
 /**
- * The page's signals: during the player's own turn it sends its counters at most this often while they change, and
- * once more right before the move. The server keeps at most one message per player and game every `minMs`.
+ * The page's signals: the page that plays a move sends its counters right before it. The server keeps at most one
+ * message per player and game every `minMs`.
  */
-export const PAGE_SIGNALS = { everyMs: 15_000, minMs: 1_000, maxCount: 10_000 } as const;
+export const PAGE_SIGNALS = { minMs: 1_000, maxCount: 10_000 } as const;
 
 /** Why a player is left out of the page's signals in a game: the screen reader mode was on, or a move was typed. */
 export type PageSignalsExemption = 'screenReader' | 'typed';

@@ -23,6 +23,16 @@ const askToKeep = (): void => {
   void navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage({ t: 'keep-offline' })).catch(() => undefined);
 };
 
+/** Resolved as the browser would: a backslash or a tab can turn what looks like a path into another site's address. */
+const isSitePath = (path: unknown): path is string => {
+  if (typeof path !== 'string' || !path.startsWith('/')) return false;
+  try {
+    return new URL(path, window.location.origin).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+};
+
 let wanted = false;
 
 /**
@@ -59,7 +69,10 @@ export const registerServiceWorker = (): void => {
   // A click on a notification shown with the site closed opens the game in a page that was already open.
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent<unknown>) => {
     const { t, path } = (event.data ?? {}) as { t?: unknown; path?: unknown };
-    if (t === 'open' && typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) navigate(path);
+    if (t !== 'open' || !isSitePath(path)) return;
+    navigate(path);
+    // Without the answer the worker loads the address itself: this page may be frozen or still loading.
+    event.ports[0]?.postMessage(true);
   });
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });

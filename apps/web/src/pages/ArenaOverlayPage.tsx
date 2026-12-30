@@ -40,8 +40,6 @@ const SITE = 'ligungi.org/arena';
 
 type Looks = ReadonlyMap<string, ArenaPlayerLook>;
 
-const noNotice = () => undefined;
-
 /** Viewers are all over the world: dates and times in UTC, and say so. */
 const utcDate = (t: Messages, ms: number): string =>
   new Date(ms).toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -242,7 +240,7 @@ const PlayerPanel = ({ view, color, receivedAt, arena, looks }: { view: GameView
 /** Another game going on, small; a click (Interact, in OBS) makes it the one shown. */
 const SmallGame = ({ id, onShow }: { id: string; onShow: () => void }) => {
   const t = useT();
-  const { view, receivedAt } = useGameSocket(id, noNotice);
+  const { view, receivedAt } = useGameSocket(id);
   const replay = useReplay(view);
   if (!view || !replay) return <Box title={t.arenaOverlay.alsoPlaying} class="small-game" children={null} />;
   const line = (color: Color) => (
@@ -408,7 +406,7 @@ const GameScreen = ({
   onShow: (id: string) => void;
 }) => {
   const t = useT();
-  const { view, receivedAt, error } = useGameSocket(id, noNotice);
+  const { view, receivedAt, error } = useGameSocket(id);
   const replay = useReplay(view);
   const review = useReview(replay?.moves.length ?? 0);
   const position = replay ? replay.positions[review.current]! : null;
@@ -494,7 +492,7 @@ const Table = ({ title, rows, looks, more = 0 }: { title: string; rows: readonly
 
 const LastGame = ({ id }: { id: string }) => {
   const t = useT();
-  const { view } = useGameSocket(id, noNotice);
+  const { view } = useGameSocket(id);
   const replay = useReplay(view);
   if (!view || !replay || view.status === 'aborted') return null;
   const points = (color: Color) => (view.outcome?.winner ? (view.outcome.winner === color ? '1' : '0') : '½');

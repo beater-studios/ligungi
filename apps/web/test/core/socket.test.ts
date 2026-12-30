@@ -90,6 +90,40 @@ describe('the WebSocket of the site', () => {
     expect(opened()).toBe(before + 2);
   });
 
+  it('waits longer between tries, a different time in each page, and the longest while nobody sees the page', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const visible = vi.spyOn(document, 'visibilityState', 'get');
+    const waits = async (tries: number): Promise<number[]> => {
+      const times: number[] = [];
+      for (let i = 0; i < tries; i++) {
+        latest().close();
+        const before = opened();
+        let waited = 0;
+        while (opened() === before) {
+          await vi.advanceTimersByTimeAsync(0);
+          vi.advanceTimersByTime(250);
+          waited += 250;
+        }
+        times.push(waited);
+      }
+      return times;
+    };
+    // Each new connection is closed before it opens, as with a server that is down.
+    expect(await waits(7)).toEqual([500, 1_000, 2_000, 4_000, 8_000, 10_000, 10_000]);
+    visible.mockReturnValue('hidden');
+    expect(await waits(1)).toEqual([30_000]);
+    visible.mockReturnValue('visible');
+    random.mockReturnValue(0);
+    expect(await waits(1)).toEqual([5_000]);
+    vi.restoreAllMocks();
+  });
+
+  it('connects again at once after a sign-in or a sign-out', async () => {
+    const before = opened();
+    socket.reset();
+    expect(opened()).toBe(before + 1);
+  });
+
   it('measures the round trip of its pings: the median of the last ones, one at a time, and nothing once it drops', async () => {
     expect(socket.lag.get()).toBeNull();
     const trip = async (ms: number, server = 1) => {

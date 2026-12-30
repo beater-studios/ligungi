@@ -45,7 +45,8 @@ export const useLocalGame = (initial: Position) => {
   }, []);
 
   const reset = useCallback((start: Position, moves: readonly Move[] = []) => {
-    setState({ start, moves });
+    // Only the moves that can be played: what comes after one that cannot would never be reached, and block what is played next.
+    setState({ start, moves: replayFrom(start, moves).moves });
     setPly(null);
   }, []);
 

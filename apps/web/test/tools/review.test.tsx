@@ -56,8 +56,8 @@ vi.mock('../../src/game/fairPlay.ts', async (importOriginal) => {
 });
 
 const { click, find, findAll, openSite, resetSite, server, settle } = await import('../support/site.tsx');
-const { ALICE, me } = await import('../support/fixtures.ts');
-const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+const { ALICE, gameView, me } = await import('../support/fixtures.ts');
+const { prefs, updatePrefs } = await import('../../src/prefs/prefs.ts');
 const {
   DRAFT_PLAYOUTS,
   REVIEW_PLAYOUTS,
@@ -317,6 +317,19 @@ describe('The review on the analysis board', () => {
   it('is only for moderators while its marks are checked', async () => {
     await open(false);
     expect(document.querySelector('.ligungi-review')).toBeNull();
+  });
+
+  it('starts from the link of a game, and leaves the evaluation as it was for whoever does not have it', async () => {
+    const moves = GAME.map(moveToString);
+    server.get('/api/games/:id', gameView({ mode: 'advanced', status: 'ended', outcome: { winner: 'white', reason: 'resign' }, moves }));
+    for (const moderator of [false, true]) {
+      server.get('/api/me', me(ALICE, { moderator }));
+      await openSite('/analysis?game=abcd1234&review=1', { account: ALICE, moderator });
+      await wait();
+      expect(findAll('.tview2 move')).toHaveLength(moves.length);
+      expect(prefs.get().evaluation).toBe(moderator);
+      await openSite('/about');
+    }
   });
 
   it('is offered only for the games Komugi plays', async () => {

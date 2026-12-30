@@ -4,12 +4,13 @@
 import { toFen, type Color, type Move, type Position } from '@ligungi/engine';
 import { byoyomiState, type PlayerLook, type TimeControl } from '@ligungi/protocol';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatClock, useT } from '../i18n/index.ts';
 import { useMoveText } from './notation.ts';
 import { icons } from '../icons.ts';
 import { useWordedCheck, type Training } from '../prefs/pieceVisibility.ts';
 import { prefs, updatePrefs } from '../prefs/prefs.ts';
+import { isTaken, isTyping } from '../core/shortcuts.ts';
 import { useStore } from '../core/store.ts';
 import { ONE_COLUMN, TWO_COLUMNS, UPRIGHT, useMediaQuery } from '../core/useMediaQuery.ts';
 import { playCountdown, playSound, speak } from '../sound.ts';
@@ -18,6 +19,7 @@ import { PlayerEmblem } from '../emblems/Emblem.tsx';
 import { PlayerTitle } from '../players/Avatar.tsx';
 import { RankName } from '../players/Rank.tsx';
 import { BlindPanel, type BlindCommands } from '../blind/BlindPanel.tsx';
+import type { Notice } from '../blind/notice.ts';
 import { BoardView, type BoardProps } from '../components/BoardView.tsx';
 import { KeyboardMove } from './KeyboardMove.tsx';
 import { DraftPanel, TowerPanel, TowerStrip } from '../components/Panels.tsx';
@@ -91,7 +93,7 @@ interface RoundLayoutProps {
   /** The result once the game is over, announced in the screen reader mode. */
   readonly result?: string | null;
   /** Something to announce in the screen reader mode, such as a draw offer. */
-  readonly notice?: string | null;
+  readonly notice?: string | Notice | null;
   /** Typed commands of the screen reader mode beyond moving. */
   readonly commands?: BlindCommands;
   /** Moves typed in the screen reader mode, when they go somewhere else than the board's (no move confirmation). */
@@ -309,8 +311,7 @@ const MoveTable = ({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (isTaken(event)) return;
       const keys: Record<string, number> = { ArrowLeft: current - 1, ArrowRight: current + 1, ArrowUp: 0, Home: 0, ArrowDown: moves.length, End: moves.length };
       const next = keys[event.key];
       if (next === undefined) return;
@@ -329,23 +330,30 @@ const MoveTable = ({
     // Turning the device changes the list between lines and one line, which starts again at the first move.
   }, [current, oneLine]);
 
-  const rows = [];
-  for (let i = 0; i < moves.length; i += 2) {
-    rows.push(<qzm key={`i${i}`}>{i / 2 + 1}</qzm>);
-    for (const j of [i, i + 1]) {
-      const move = moves[j];
-      if (!move) {
-        rows.push(<z7yx key={`m${j}`} class="empty" />);
-        continue;
+  // Kept while only the clocks or the chat change: a long game has hundreds of moves to write.
+  const texts = useMemo(() => moves.map((move, index) => moveText(positions[index]!, move)), [moves, positions, moveText]);
+  const goLatest = useRef(go);
+  goLatest.current = go;
+  const rows = useMemo(() => {
+    const list = [];
+    for (let i = 0; i < texts.length; i += 2) {
+      list.push(<qzm key={`i${i}`}>{i / 2 + 1}</qzm>);
+      for (const j of [i, i + 1]) {
+        const listed = texts[j];
+        if (!listed) {
+          list.push(<z7yx key={`m${j}`} class="empty" />);
+          continue;
+        }
+        const { text, full } = listed;
+        list.push(
+          <z7yx key={`m${j}`} class={j + 1 === current ? 'a1t' : ''} title={full} aria-label={full} onClick={() => goLatest.current(j + 1)}>
+            {withJapanese(text)}
+          </z7yx>,
+        );
       }
-      const { text, full } = moveText(positions[j]!, move);
-      rows.push(
-        <z7yx key={`m${j}`} class={j + 1 === current ? 'a1t' : ''} title={full} aria-label={full} onClick={() => go(j + 1)}>
-          {withJapanese(text)}
-        </z7yx>,
-      );
     }
-  }
+    return list;
+  }, [texts, current]);
 
   return (
     <i5d class="rmoves">
@@ -437,8 +445,7 @@ export const RoundLayout = (props: RoundLayoutProps) => {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
+      if (isTyping(event.target)) return;
       if (event.key.toLowerCase() !== 'z' || event.ctrlKey || event.metaKey || event.altKey || !prefs.get().zenKey) return;
       event.preventDefault();
       updatePrefs({ zen: !prefs.get().zen });

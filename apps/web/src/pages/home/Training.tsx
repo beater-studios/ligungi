@@ -60,7 +60,12 @@ const useNow = (): number | null => {
     const update = () => setNow(serverNow());
     update();
     const timer = setInterval(update, MINUTE_MS / 2);
-    return () => clearInterval(timer);
+    // A tab left for another, or a phone asleep, may be back on another day before the timer runs.
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
   }, []);
   return now;
 };

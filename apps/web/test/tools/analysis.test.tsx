@@ -125,6 +125,27 @@ describe('the analysis board', () => {
     expect(find('.ligungi-error').textContent).toBe('Invalid FEN. Check the pasted text.');
   });
 
+  it('asks the server for no game when the address names none', async () => {
+    await openSite('/analysis?game=../me');
+    expect(pageText()).toContain('Game not found');
+    expect(server.calls.filter((call) => call.path !== '/api/me' && call.path.includes('game'))).toEqual([]);
+    expect(server.callsTo('/api/games/../me')).toHaveLength(0);
+  });
+
+  it('leaves the arrows to the browser with a modifier', async () => {
+    await openSite(`/analysis?mode=beginner&moves=d1d2,f9f8`);
+    const active = () => findAll('.tview2 move').findIndex((move) => move.classList.contains('active'));
+    const press = async (init: KeyboardEventInit) => {
+      await act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', ...init })));
+      await settle();
+    };
+    await press({ altKey: true });
+    await press({ metaKey: true });
+    expect(active()).toBe(1);
+    await press({});
+    expect(active()).toBe(0);
+  });
+
   it('replays the moves of a game against the computer, as its link sends them', async () => {
     const start = initialPosition('beginner', 'black');
     const line = [...legalMoves(start)].slice(0, 1).map(moveToString);

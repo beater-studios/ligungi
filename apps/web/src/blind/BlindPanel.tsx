@@ -3,7 +3,8 @@
 
 import { pieceLetters, pieceName, visualSquares } from '@ligungi/board';
 import { COLORS, ROLES, legalMoves, moveToString, toFen, topOf, type Color, type Move, type Position, type Role, type Square } from '@ligungi/engine';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   describeHands,
   describeMove,
@@ -16,6 +17,7 @@ import {
   squareText,
   type Speaker,
 } from './blind.ts';
+import type { Notice } from './notice.ts';
 import { formatClock, usePieceNames, useT } from '../i18n/index.ts';
 import { Field } from '../components/ui.tsx';
 
@@ -63,8 +65,8 @@ export interface BlindPanelProps {
   readonly timeInfo?: string | null | undefined;
   /** The result, once the game is over. */
   readonly result?: string | null | undefined;
-  /** Something the page wants said, such as a draw offer or a puzzle's feedback. */
-  readonly notice?: string | null | undefined;
+  /** Something the page wants said, such as a draw offer or a puzzle's feedback; as a `Notice`, also when it says the same again. */
+  readonly notice?: string | Notice | null | undefined;
   /** The task of the page (a puzzle, a lesson), read on arrival and with `g`. */
   readonly goal?: string | null | undefined;
   /** Where the player stands while stepping through the moves, read each time it changes. */
@@ -224,6 +226,37 @@ const KeyboardBoard = ({
   );
 };
 
+/** The field for moves and questions, which holds what is typed: the rest of the panel has nothing to do until it is sent. */
+const CommandField = ({ field, onCommand }: { field: RefObject<HTMLInputElement | null>; onCommand: (text: string) => void }) => {
+  const b = useT().blind;
+  const [value, setValue] = useState('');
+  return (
+    <form
+      class="form3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onCommand(value);
+        setValue('');
+      }}
+    >
+      <Field label={b.command} htmlFor="blind-command" help={b.commandHelp}>
+        <input
+          id="blind-command"
+          ref={field}
+          class="form-control"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellcheck={false}
+          value={value}
+          onInput={(event) => setValue((event.target as HTMLInputElement).value)}
+        />
+      </Field>
+    </form>
+  );
+};
+
+const NO_MOVES: readonly Move[] = [];
+
 /**
  * The game as text, for screen readers (docs/accessibility.md): every move and event announced in a live log, a field
  * that takes typed moves and questions about the position, and the board as keyboard buttons.
@@ -231,23 +264,26 @@ const KeyboardBoard = ({
 export const BlindPanel = (props: BlindPanelProps) => {
   const t = useT();
   const b = t.blind;
-  const speaker: Speaker = { t, names: usePieceNames() };
+  const pieceNames = usePieceNames();
+  const speaker = useMemo((): Speaker => ({ t, names: pieceNames }), [t, pieceNames]);
   const live = props.live ?? true;
   const names = props.names ?? t.colors;
   const [log, setLog] = useState<Array<{ id: number; text: string }>>([]);
-  const [value, setValue] = useState('');
   const [options, setOptions] = useState<readonly Move[] | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
   const nextId = useRef(0);
-  const movesKey = props.moves.map(moveToString).join(' ');
+  const movesKey = useMemo(() => props.moves.map(moveToString).join(' '), [props.moves]);
+  const positionKey = useMemo(() => toFen(props.position), [props.position]);
   const seen = useRef(movesKey);
   const warned = useRef(false);
   const lastWhere = useRef<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const logBox = useRef<HTMLDivElement>(null);
 
-  const say = (...lines: string[]) =>
-    setLog((current) => [...current, ...lines.filter(Boolean).map((text) => ({ id: nextId.current++, text }))].slice(-LOG_SIZE));
+  const say = useCallback(
+    (...lines: string[]) => setLog((current) => [...current, ...lines.filter(Boolean).map((text) => ({ id: nextId.current++, text }))].slice(-LOG_SIZE)),
+    [],
+  );
 
   useEffect(() => {
     if (props.autoFocus !== false) input.current?.focus();
@@ -268,6 +304,7 @@ export const BlindPanel = (props: BlindPanelProps) => {
     while (common < before.length && common < now.length && before[common] === now[common]) common++;
     if (common === before.length && common === now.length) return;
     setOptions(null);
+    setConfirmResign(false);
     const describe = (i: number): string[] => {
       const from = positions[i];
       const to = positions[i + 1];
@@ -280,6 +317,9 @@ export const BlindPanel = (props: BlindPanelProps) => {
     for (let i = common; i < now.length; i++) say(...describe(i));
   }, [movesKey]);
 
+  // The moves listed were of the position shown then, which a study or the analysis leaves without playing a move.
+  useEffect(() => setOptions(null), [positionKey]);
+
   useEffect(() => {
     if (props.goal) say(props.goal);
   }, [props.goal]);
@@ -288,9 +328,11 @@ export const BlindPanel = (props: BlindPanelProps) => {
     if (props.result) say(props.result);
   }, [props.result]);
 
+  const notice = typeof props.notice === 'string' ? props.notice : props.notice?.text;
+  const noticeId = typeof props.notice === 'string' ? undefined : props.notice?.id;
   useEffect(() => {
-    if (props.notice) say(props.notice);
-  }, [props.notice]);
+    if (notice) say(notice);
+  }, [notice, noticeId]);
 
   const ply = props.ply ?? null;
   const plyWhere =
@@ -326,6 +368,7 @@ export const BlindPanel = (props: BlindPanelProps) => {
 
   /** Plays the only move, or lists them numbered when several match. */
   const offer = (moves: readonly Move[]) => {
+    setConfirmResign(false);
     if (moves.length === 1) {
       setOptions(null);
       props.onMove?.(moves[0]!);
@@ -408,7 +451,9 @@ export const BlindPanel = (props: BlindPanelProps) => {
       case 'pick': {
         const picked = options?.[command.index - 1];
         if (picked && !live) return backToLive();
-        return picked ? offer([picked]) : say(b.unreadable);
+        if (!picked) return say(b.unreadable);
+        const text = moveToString(picked);
+        return legal.some((move) => moveToString(move) === text) ? offer([picked]) : say(b.noMatch);
       }
       case 'move': {
         if (!live) return backToLive();
@@ -423,44 +468,36 @@ export const BlindPanel = (props: BlindPanelProps) => {
     }
   };
 
+  // Its 81 squares are written again only when the position or the moves change, not at every line of the log.
+  const offerLatest = useRef(offer);
+  offerLatest.current = offer;
+  const playable = live && props.onMove ? props.legal : NO_MOVES;
+  const orientation = props.orientation ?? 'white';
+  const board = useMemo(
+    () => (
+      <KeyboardBoard
+        speaker={speaker}
+        position={props.position}
+        orientation={orientation}
+        legal={playable}
+        onPlay={(moves) => offerLatest.current(moves)}
+        say={say}
+      />
+    ),
+    [speaker, props.position, orientation, playable],
+  );
+
   return (
     <section class="ligungi-card ligungi-blind" aria-labelledby="blind-title">
       <h2 id="blind-title">{props.title ?? b.title}</h2>
-      <form
-        class="form3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          run(value);
-          setValue('');
-        }}
-      >
-        <Field label={b.command} htmlFor="blind-command" help={b.commandHelp}>
-          <input
-            id="blind-command"
-            ref={input}
-            class="form-control"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellcheck={false}
-            value={value}
-            onInput={(event) => setValue((event.target as HTMLInputElement).value)}
-          />
-        </Field>
-      </form>
+      <CommandField field={input} onCommand={run} />
       <h3 id="blind-log">{b.log}</h3>
       <div class="ligungi-blind__log" ref={logBox} role="log" aria-live="polite" aria-labelledby="blind-log">
         {log.map((entry) => (
           <p key={entry.id}>{entry.text}</p>
         ))}
       </div>
-      <KeyboardBoard
-        speaker={speaker}
-        position={props.position}
-        orientation={props.orientation ?? 'white'}
-        legal={live && props.onMove ? props.legal : []}
-        onPlay={offer}
-        say={say}
-      />
+      {board}
     </section>
   );
 };

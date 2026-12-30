@@ -61,6 +61,18 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     return false;
   };
 
+  /** The game a message is about: the one it names, or the one whose changes it asks for. */
+  const gameOf = (message: ClientMessage | undefined): string | undefined => {
+    if (!message) return undefined;
+    if ('game' in message) return typeof message.game === 'string' ? message.game : undefined;
+    return message.t === 'sub' && typeof message.topic === 'string' && message.topic.startsWith('game:') ? message.topic.slice(5) : undefined;
+  };
+
+  const sendError = (client: Client, code: ErrorCode, message?: ClientMessage): void => {
+    const game = gameOf(message);
+    hub.send(client, { t: 'error', code, message: ERROR_MESSAGES[code], ...(game === undefined ? {} : { game }) });
+  };
+
   const onConnection = (socket: WebSocket, player: Player, network: string, watching = false) => {
     const client: Client = { socket, player, network, topics: new Set(), watching, alive: true, messages: { count: 0, reset: 0 } };
     hub.add(client);
@@ -71,11 +83,12 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
     socket.on('error', () => {});
     socket.on('message', (data) => {
       if (!withinLimit(client)) return;
+      let message: ClientMessage | undefined;
       const handled = attempt('websocket message', () => {
-        const message = parseClientMessage(data.toString());
+        message = parseClientMessage(data.toString());
         if (message) handleMessage(client, message);
       });
-      if (!handled) hub.send(client, { t: 'error', code: 'internal', message: ERROR_MESSAGES.internal });
+      if (!handled) sendError(client, 'internal', message);
     });
     socket.on('close', () => {
       if (closing()) return;
@@ -105,7 +118,7 @@ export const createSocketHandler = (deps: AppDeps, closing: () => boolean) => {
   };
 
   const handleMessage = (client: Client, message: ClientMessage) => {
-    const error = (code: ErrorCode) => hub.send(client, { t: 'error', code, message: ERROR_MESSAGES[code] });
+    const error = (code: ErrorCode) => sendError(client, code, message);
     // Following pages stays open; anything else waits until an account that must confirm its email does, the moves of
     // games already under way included (see `Emails.canAct`).
     const { userId } = client.player;

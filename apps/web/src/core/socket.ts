@@ -18,6 +18,11 @@ const PING_MS = 25_000;
 const SILENCE_MS = 10_000;
 /** The same after coming back to the page or to the network, when the player is about to use it. */
 const PROBE_MS = 4_000;
+const RETRY_MS = 500;
+/** The longest wait between tries: a player with a game on must not lose much time once the server is back. */
+const RETRY_MAX_MS = 10_000;
+/** The same for a page nobody sees or a device without a network: coming back connects at once (see `probe`). */
+const RETRY_IDLE_MS = 30_000;
 /** Round trips kept: the delay shown is the median, so a single slow one does not make it jump. */
 const TRIPS = 5;
 
@@ -30,6 +35,7 @@ class Socket {
   readonly #topics = new Map<Topic, number>();
   readonly #listeners = new Set<(message: ServerMessage) => void>();
   #retry = 0;
+  #retrying: ReturnType<typeof setTimeout> | null = null;
   #ping: ReturnType<typeof setInterval> | null = null;
   #silence: ReturnType<typeof setTimeout> | null = null;
   #watching = false;
@@ -44,6 +50,8 @@ class Socket {
   }
 
   connect(): void {
+    if (this.#retrying) clearTimeout(this.#retrying);
+    this.#retrying = null;
     if (this.#ws) return;
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${protocol}://${window.location.host}/ws${this.#watching ? '?watch=1' : ''}`);
@@ -78,9 +86,15 @@ class Socket {
     };
     ws.onclose = () => {
       this.#drop();
-      const delay = Math.min(5000, 500 * 2 ** this.#retry++);
-      setTimeout(() => this.connect(), delay);
+      this.#retryLater();
     };
+  }
+
+  /** Each page waits a different time, so a restart of the server does not bring everyone back in the same instant. */
+  #retryLater(): void {
+    const idle = document.visibilityState === 'hidden' || navigator.onLine === false;
+    const delay = Math.min(idle ? RETRY_IDLE_MS : RETRY_MAX_MS, RETRY_MS * 2 ** this.#retry++);
+    this.#retrying = setTimeout(() => this.connect(), delay * (0.5 + Math.random()));
   }
 
   #heard(): void {
@@ -147,7 +161,7 @@ class Socket {
 
   /** Reconnects so the server sees a new session cookie after login or logout. */
   reset(): void {
-    this.#ws?.close();
+    if (this.#ws) this.reconnect();
   }
 
   /**

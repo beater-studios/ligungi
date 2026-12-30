@@ -178,6 +178,7 @@ export const QuickGame = ({
   rated,
   lobby,
   mine,
+  busy,
   onMode,
   onPool,
   onCancel,
@@ -186,6 +187,8 @@ export const QuickGame = ({
   rated: boolean;
   lobby: LobbyView | null;
   mine: readonly SeekView[];
+  /** A quick game is being asked for, or the server has not said yet who is playing. */
+  busy: boolean;
   onMode: (mode: Mode) => void;
   onPool: (timeControl: TimeControl) => void;
   onCancel: (seek: SeekView) => void;
@@ -218,6 +221,7 @@ export const QuickGame = ({
                   key={timeControlText(t, timeControl)}
                   type="button"
                   class={`ligungi-pool${suggested ? ' ligungi-pool--suggested' : ''}`}
+                  disabled={busy}
                   onClick={() => onPool(timeControl)}
                 >
                   {suggested && <span class="ligungi-pool__suggested">{t.home.suggested}</span>}

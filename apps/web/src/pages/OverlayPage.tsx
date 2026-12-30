@@ -19,12 +19,10 @@ export const OVERLAY_POLL_MS = 5000;
 const liveGame = (profile: UserProfile): string | null =>
   profile.playing.filter((game) => game.status === 'started' && game.daysPerMove === null).sort((a, b) => b.createdAt - a.createdAt)[0]?.id ?? null;
 
-const noNotice = () => undefined;
-
 /** One game, drawn the way any spectator sees it, from the streamer's side. */
 const OverlayGame = ({ id, name, coordinates }: { id: string; name: string; coordinates: boolean | undefined }) => {
   const t = useT();
-  const { view, receivedAt } = useGameSocket(id, noNotice);
+  const { view, receivedAt } = useGameSocket(id);
   const [hands, setHands] = useState<{ top: HTMLElement; bottom: HTMLElement } | null>(null);
   const topHand = useRef<HTMLDivElement>(null);
   const bottomHand = useRef<HTMLDivElement>(null);

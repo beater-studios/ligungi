@@ -14,6 +14,7 @@ import { isOverlay } from './routes.tsx';
 import { showConsoleNotice } from './consoleNotice.ts';
 import { watchIncoming } from './game/challenges.ts';
 import { watchConnection } from './core/connection.ts';
+import { goToTarget } from './core/router.ts';
 import { inActivity, startActivity } from './discord/activity.ts';
 import { startHolidays } from './holiday/holiday.ts';
 import { loadPages, opensLongPage } from './i18n/content/index.ts';
@@ -25,7 +26,7 @@ import { registerServiceWorker, rememberOfflineLang } from './offline.ts';
 import { watchPush } from './push.ts';
 import { recordVisit } from './pages/home/SupportCard.tsx';
 import { prefs, resolveLang } from './prefs/prefs.ts';
-import { loadSession, openUnanswered, session } from './core/session.ts';
+import { loadSession, loadSessionSoon, openUnanswered, session } from './core/session.ts';
 import { socket } from './core/socket.ts';
 
 const root = document.getElementById('app')!;
@@ -57,8 +58,8 @@ const news = pathname === '/news' ? RELEASES.slice(0, NEWS_SHOWN) : pathname ===
 // handshake and, the first time, for the player to authorize the app. The session and the socket follow the sign-in.
 // Elsewhere it waits for the server to say who is signed in, and without an answer (offline) opens all the same: the
 // computer, the lessons and the analysis board need no account, and results stay in the browser until the account is back.
-if (inActivity) session.set({ loaded: true, user: null, moderator: false });
-const opening = inActivity ? Promise.resolve(undefined) : loadSession().catch(openUnanswered);
+if (inActivity) session.set({ loaded: true, user: null, moderator: false, unknown: true });
+const opening = inActivity ? Promise.resolve(undefined) : loadSessionSoon().catch(openUnanswered);
 Promise.all([
   // Without the server, nobody can say the holidays are off.
   opening.then((me) => startHolidays(me?.holidays ?? true)),
@@ -79,6 +80,7 @@ Promise.all([
       </ErrorBoundary>,
       root,
     );
+    goToTarget();
     if (import.meta.env.PROD) showConsoleNotice();
   });
 if (inActivity) {
@@ -88,5 +90,5 @@ if (inActivity) {
       socket.reset();
       socket.connect();
     })
-    .catch(() => undefined);
+    .catch(openUnanswered);
 }

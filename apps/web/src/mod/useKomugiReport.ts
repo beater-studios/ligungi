@@ -28,13 +28,12 @@ import {
 } from '../komugi/compare.ts';
 import { createKomugiWorker } from '../komugi/worker.ts';
 import { failureReason, type FailureReason } from '../pages/computer/computerOptions.ts';
+import { KOMUGI_COMPARE_KEY } from './komugiStore.ts';
 
 /** How many of the player's latest games can be compared, and how many are offered first. */
 export const REPORT_GAMES = [1, 3, 5, 10, 15, 20] as const;
 export const DEFAULT_REPORT_GAMES = 5;
 
-/** Kept in the moderator's browser only, never sent anywhere. */
-const STORAGE = 'ligungi.komugiCompare';
 /** The method's version: a change in how moves are judged, or in what is kept, starts over. */
 const REPORT_VERSION = 2;
 /** Games kept, the latest compared first. */
@@ -61,11 +60,25 @@ interface Stored {
 
 const EMPTY: Stored = { v: REPORT_VERSION, model: '', games: [] };
 
+const isRating = (value: unknown): boolean => value === null || typeof value === 'number';
+
+/** A game as `StoredGame` says: what is kept may be damaged, or from a page that wrote it otherwise. */
+const isStoredGame = (value: unknown): value is StoredGame => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, ratings, total, checks } = value as Readonly<Record<string, unknown>>;
+  return (
+    typeof id === 'string' &&
+    (ratings === undefined || (Array.isArray(ratings) && ratings.length === 2 && ratings.every(isRating))) &&
+    (total === undefined || typeof total === 'number') &&
+    (checks === undefined || (Array.isArray(checks) && checks.every((check) => unpackCheck(check) !== null)))
+  );
+};
+
 const readStored = (): Stored => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE) ?? 'null') as Partial<Stored> | null;
+    const parsed = JSON.parse(localStorage.getItem(KOMUGI_COMPARE_KEY) ?? 'null') as Partial<Stored> | null;
     if (parsed?.v !== REPORT_VERSION || typeof parsed.model !== 'string' || !Array.isArray(parsed.games)) return EMPTY;
-    return { v: REPORT_VERSION, model: parsed.model, games: parsed.games.filter((game) => typeof game?.id === 'string') };
+    return { v: REPORT_VERSION, model: parsed.model, games: parsed.games.filter(isStoredGame) };
   } catch {
     return EMPTY;
   }
@@ -73,7 +86,7 @@ const readStored = (): Stored => {
 
 const writeStored = (stored: Stored): void => {
   try {
-    localStorage.setItem(STORAGE, JSON.stringify(stored));
+    localStorage.setItem(KOMUGI_COMPARE_KEY, JSON.stringify(stored));
   } catch {
     // A full or blocked storage only means it is not kept for next time.
   }
@@ -92,10 +105,9 @@ export type GameReport =
 const reportOf = (stored: StoredGame | undefined): GameReport | null => {
   if (!stored) return null;
   if (stored.unsupported) return { kind: 'unsupported' };
-  const checks = (stored.checks ?? []).map(unpackCheck);
-  if (checks.some((check) => check === null)) return null;
+  const checks = (stored.checks ?? []).map(unpackCheck).filter((check) => check !== null);
   const [white = null, black = null] = stored.ratings ?? [];
-  return { kind: 'checked', ratings: { white, black }, total: stored.total ?? 0, done: stored.done === true, checks: checks as MoveCheck[] };
+  return { kind: 'checked', ratings: { white, black }, total: stored.total ?? 0, done: stored.done === true, checks };
 };
 
 /** Why the report cannot run: the browser, the server's files, a game of the moderator's own, a game that did not load, or Komugi failing. */
@@ -139,7 +151,26 @@ export const useKomugiReport = (games: readonly ModGameSignals[]) => {
     writeStored(next);
     setStored(next);
   };
-  const keepGame = (game: StoredGame) => keep({ ...data.current, games: [game, ...data.current.games.filter((one) => one.id !== game.id)].slice(0, KEPT) });
+  /** Put beside what the browser has now: another tab may be comparing other games. */
+  const keepGame = (game: StoredGame) => {
+    const stored = readStored();
+    const { games } = stored.model === data.current.model ? stored : data.current;
+    keep({ ...data.current, games: [game, ...games.filter((one) => one.id !== game.id)].slice(0, KEPT) });
+  };
+
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key !== KOMUGI_COMPARE_KEY && event.key !== null) return;
+      // Dropped by another tab: the moderator signed out there.
+      if (event.newValue === null) setRunning(false);
+      const stored = readStored();
+      if (event.newValue !== null && data.current.model && stored.model !== data.current.model) return;
+      data.current = stored;
+      setStored(stored);
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
 
   useEffect(() => {
     if (!running) return;

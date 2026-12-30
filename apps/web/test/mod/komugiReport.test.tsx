@@ -52,6 +52,7 @@ const { komugiActionOf } = await import('../../src/komugi/bridge.ts');
 const { COMPARE_PLAYOUTS } = await import('../../src/komugi/compare.ts');
 const { loadLanguage } = await import('../../src/i18n/index.ts');
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
+const { loadSession, logout } = await import('../../src/core/session.ts');
 
 const MOD = user('mod');
 const ALICE = user('alice');
@@ -238,6 +239,49 @@ describe("the comparison of a player's moves with Komugi's", () => {
     expect(cells(3, 0)).toEqual(['bob', '1612', '100% (20 of 20)', '100% (20 of 20)', '0', '100%', '20 measured · 3 skipped']);
     expect(cells(3, 1)).toEqual(['Opponents', '1480 on average', '0% (0 of 19)', '0% (0 of 19)', '10', '0%', '19 measured · 3 skipped']);
     expect(section().textContent).toContain('Too few moves to call anything unusual: it takes at least 60 measured moves on each side.');
+  });
+
+  it('is forgotten when the moderator signs out, and by whoever is not one', async () => {
+    const kept = JSON.stringify({ v: 2, model: '/komugi/card-1.json', games: [] });
+    server.get('/api/lobby', { seeks: [], playing: 0, online: 0 }).post('/api/logout', { ok: true });
+    await openSite('/', { account: MOD, moderator: true });
+    localStorage.setItem('ligungi.komugiCompare', kept);
+    server.get('/api/me', me(MOD, { moderator: true }));
+    await act(async () => void (await loadSession()));
+    expect(localStorage.getItem('ligungi.komugiCompare')).toBe(kept);
+    await act(() => logout());
+    expect(localStorage.getItem('ligungi.komugiCompare')).toBeNull();
+    localStorage.setItem('ligungi.komugiCompare', kept);
+    server.get('/api/me', me(ALICE));
+    await act(async () => void (await loadSession()));
+    expect(localStorage.getItem('ligungi.komugiCompare')).toBeNull();
+  });
+
+  it('leaves out a kept game it cannot read', async () => {
+    const good = { id: 'game0002', unsupported: true };
+    localStorage.setItem(
+      'ligungi.komugiCompare',
+      JSON.stringify({ v: 2, model: '/komugi/card-1.json', games: [{ id: 'game0001', checks: 'none' }, null, { id: 'game0003', ratings: [1] }, good] }),
+    );
+    fairPlay();
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    expect(rows()[0]).toContain('Not compared yet.');
+    expect(rows()[1]).not.toContain('Not compared yet.');
+    expect(rows()[2]).toContain('Not compared yet.');
+  });
+
+  it('keeps beside its own what another tab compared', async () => {
+    fairPlay();
+    games();
+    await openSite('/@/bob', { account: MOD, moderator: true });
+    await choose(1);
+    await click(button('Compare with Komugi'));
+    const other = { id: 'game0009', unsupported: true };
+    localStorage.setItem('ligungi.komugiCompare', JSON.stringify({ v: 2, model: '/komugi/card-1.json', games: [other] }));
+    await answer();
+    const kept = JSON.parse(localStorage.getItem('ligungi.komugiCompare')!) as { games: { id: string }[] };
+    expect(kept.games.map((game) => game.id)).toEqual(['game0001', 'game0009']);
+    await click(button('Stop'));
   });
 
   it('says in words what stands out next to the opponents, once both sides have enough measured moves', async () => {

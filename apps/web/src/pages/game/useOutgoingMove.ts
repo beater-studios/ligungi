@@ -5,6 +5,7 @@ import { moveToString, type Move } from '@ligungi/engine';
 import type { GameView } from '@ligungi/protocol';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { socket } from '../../core/socket.ts';
+import { refusedIn } from './useGameSocket.ts';
 
 /** With no answer to a move by then, the connection is taken for dead. Longer at each try, for a connection that is only slow. */
 const ANSWER_MS = 6_000;
@@ -42,7 +43,7 @@ export const useOutgoingMove = (view: GameView | null) => {
     else if (outgoing.connection !== socket.connection) dispatch(outgoing.game, outgoing.move, outgoing.ply, outgoing.tries + 1);
   }, [view]);
 
-  useEffect(() => socket.on((message) => message.t === 'error' && setOutgoing(null)), []);
+  useEffect(() => socket.on((message) => setOutgoing((current) => (current && refusedIn(current.game, message) ? null : current))), []);
 
   useEffect(() => {
     if (!waiting || waiting.connection === null) return;

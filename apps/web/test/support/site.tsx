@@ -42,6 +42,9 @@ export const computer = {
   requests: [] as ComputerRequest[],
 };
 
+/** The workers the page started, by their script, and whether they fail instead of answering, as one whose script did not load. */
+export const workers = { failing: false, started: [] as string[] };
+
 /**
  * Web Workers in jsdom. The mate checker (puzzles, Racer, mate lessons) runs its real code here and answers on the next
  * tick; the computer's worker answers with `computer.answer`, so a test chooses its moves.
@@ -49,14 +52,20 @@ export const computer = {
 class FakeWorker {
   readonly #url: string;
   readonly #listeners = new Set<(event: MessageEvent) => void>();
+  readonly #onError = new Set<() => void>();
   #terminated = false;
   onmessage: ((event: MessageEvent) => void) | null = null;
 
   constructor(url: string | URL) {
     this.#url = String(url);
+    workers.started.push(this.#url);
   }
 
   postMessage(data: unknown): void {
+    if (workers.failing) {
+      setTimeout(() => !this.#terminated && this.#onError.forEach((listener) => listener()), 0);
+      return;
+    }
     if (this.#url.includes('bot.worker')) {
       const { id, ...request } = data as ComputerRequest & { readonly id: number };
       computer.requests.push(request);
@@ -101,6 +110,7 @@ class FakeWorker {
 
   addEventListener(type: string, listener: (event: MessageEvent) => void): void {
     if (type === 'message') this.#listeners.add(listener);
+    if (type === 'error') this.#onError.add(listener as () => void);
   }
 
   removeEventListener(type: string, listener: (event: MessageEvent) => void): void {
@@ -110,6 +120,7 @@ class FakeWorker {
   terminate(): void {
     this.#terminated = true;
     this.#listeners.clear();
+    this.#onError.clear();
   }
 }
 
@@ -153,6 +164,8 @@ export const resetSite = async (): Promise<void> => {
   server.get('/api/me', me(null));
   computer.answer = null;
   computer.requests.length = 0;
+  workers.failing = false;
+  workers.started.length = 0;
   for (const opened of FakeWebSocket.opened) opened.sent.length = 0;
   session.set({ loaded: true, user: null, moderator: false });
   accountEmail.set(null);

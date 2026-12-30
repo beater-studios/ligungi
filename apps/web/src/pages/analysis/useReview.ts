@@ -312,6 +312,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
 
   // A game that changes (a move played or taken back) stops a review under way: it was of another game.
   useEffect(() => {
+    setWanted(false);
     setRunning(false);
     setProgress(null);
   }, [key]);
@@ -346,6 +347,7 @@ export const useReview = ({ evaluation, start, moves, positions, outcome, runnin
     marks,
     counts: shown && (shown.done || marks.size > 0) ? markCounts(positions, marks) : null,
     start: () => {
+      if (!can) return;
       setFailure(null);
       if (!evaluation.on) evaluation.setOn(true);
       if (ready) setRunning(true);

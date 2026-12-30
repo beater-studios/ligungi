@@ -46,6 +46,8 @@ export const usable = (path: string, translation: unknown, english: string): tra
     const allowed = SPECS[path] && 'names' in SPECS[path] ? SPECS[path].names : [];
     if (!argumentsOf(translation).every((name) => allowed.includes(name))) return false;
     if (!tagsOf(translation).every((tag) => tagsOf(english).includes(tag))) return false;
+    // Each line of a list is a message of its own: one that opens in a line and closes in the next is whole only here.
+    if (SPECS[path]?.kind === 'lines') translation.split('\n').forEach(checkMessage);
   } catch {
     return false;
   }
@@ -104,9 +106,15 @@ export const buildMessages = (lang: Lang, translation: Json | undefined): Messag
       const path = `${prefix}${key}`;
       const mine = own?.[key];
       if (typeof value === 'string') {
-        const translated = usable(path, mine, value);
         // The English text keeps the English plural rules.
-        out[key] = valueOf(SPECS[path], translated ? mine : value, translated ? locale : 'en');
+        const fallback = () => valueOf(SPECS[path], value, 'en');
+        try {
+          out[key] = usable(path, mine, value) ? valueOf(SPECS[path], mine, locale) : fallback();
+        } catch (error) {
+          // One message that cannot be read must not cost the page its whole language.
+          console.error(`${lang}: ${path}`, error);
+          out[key] = fallback();
+        }
       } else {
         out[key] = walk(value, isJson(mine) ? mine : undefined, `${path}.`);
       }

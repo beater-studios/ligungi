@@ -71,6 +71,21 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - In a lesson, a move that leaves the goal out of reach says so and asks you to restart. Before, the exercise went on with no way to finish it.
 - The computer at levels 4 and 5 weighs every piece of a tower it can capture, not only the one on top, and answers at once when it has a single move. In a draft where done comes with the last placement, it builds its army instead of ending the draft at random.
 - A game record that starts in the middle of a draft can be imported back, and a position right after the draft with a Marshal attacked is accepted in studies, the board editor and the game against the computer.
+- With more than one game open, an error in one no longer takes back a move or shows a message in another.
+- On a slow connection, the site opens after a few seconds instead of waiting for the server to say who is signed in. After a restart of the server, the pages reconnect at different moments, so it answers sooner.
+- A click on a notification opens its game even when the page already open does not answer, and a link to a part of a page goes there also when the page takes a moment to load.
+- Two quick clicks on a quick game no longer ask for two.
+- When creating a game, choices left by a visit to Discord that you gave up on no longer come back later.
+- The note of a bookmark goes away with it, and the page says when the bookmark could not be loaded.
+- Importing a text too large to be a game, or a file that cannot be read, says so.
+- Alt with the left arrow goes back in the browser without also moving through the game, and the arrows no longer move the game while you scroll the chat or have a dialog open.
+- Going through the moves of a long game is lighter.
+- Against the computer, a game left for later remembers the time really left on your clock, and a move can no longer be taken back after it ran out.
+- When the computer cannot answer in a practice position, the page says so, with a button to try again. In a mate lesson, a move that could not be checked is taken back without costing a star.
+- When the puzzles cannot be loaded, Puzzle Streak, Storm and Racer also say so, with a button to try again.
+- The seconds won or lost with the last move no longer stay on the page after a Puzzle Storm run ends.
+- The board editor shows every piece in the hands of a position, also those its mode does not have, so they can be taken out.
+- In the screen reader mode, a wrong try is read every time, a resignation waiting to be confirmed is dropped when a move is played, the numbered moves no longer apply to another position, and typing is faster.
 
 ## [0.30.1] - 2026-12-29
 

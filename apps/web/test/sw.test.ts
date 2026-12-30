@@ -28,14 +28,24 @@ const TEXTS = {
 };
 
 /** Runs scripts/sw.js as the browser would, with the push texts the build puts in, and returns its listeners and fakes. */
-const loadWorker = ({ languages = ['en'], pages = [] as Array<{ url: string }> } = {}) => {
+const loadWorker = ({ languages = ['en'], pages = [] as Array<{ url: string; answers?: boolean; controlled?: boolean }> } = {}) => {
   const source = readFileSync(join(__dirname, '..', 'scripts', 'sw.js'), 'utf8').replace(
     /^const BUILD = .*;$/m,
     () => `const BUILD = ${JSON.stringify({ cache: 'test', langs: ['en', 'pt'], assets: [], pages: [], push: TEXTS })};`,
   );
   const listeners = new Map<string, Listener>();
   const shown: Array<{ title: string; options: Record<string, unknown> }> = [];
-  const windows = pages.map((page) => ({ ...page, focus: vi.fn(async () => undefined), postMessage: vi.fn() }));
+  const windows = pages.map(({ answers = true, controlled = true, ...page }) => ({
+    ...page,
+    focus: vi.fn(async () => undefined),
+    postMessage: vi.fn((_message: unknown, [port]: MessagePort[]) => {
+      if (answers) port!.postMessage(true);
+    }),
+    navigate: vi.fn(async () => {
+      if (!controlled) throw new TypeError('not controlled by this worker');
+      return {};
+    }),
+  }));
   const openWindow = vi.fn(async () => undefined);
   const self = {
     location: new URL('https://ligungi.org/sw.js'),
@@ -44,7 +54,7 @@ const loadWorker = ({ languages = ['en'], pages = [] as Array<{ url: string }> }
     registration: { showNotification: async (title: string, options: Record<string, unknown>) => void shown.push({ title, options }) },
     clients: { matchAll: async () => windows, openWindow },
   };
-  runInNewContext(source, { self, caches: { match: async () => undefined }, URL, Response, fetch });
+  runInNewContext(source, { self, caches: { match: async () => undefined }, URL, Response, fetch, MessageChannel, setTimeout, clearTimeout });
   /** Dispatches an event and waits for what it handed to `waitUntil`. */
   const dispatch = async (type: string, event: Record<string, unknown>): Promise<void> => {
     let pending: Promise<unknown> = Promise.resolve();
@@ -95,8 +105,10 @@ describe('service worker notifications', () => {
   it('still shows a notification for a push it does not understand, leading home', async () => {
     const worker = loadWorker();
     await worker.dispatch('push', push({ kind: 'turn', path: '//evil.example', name: 'Gon', mode: 'advanced' }));
+    await worker.dispatch('push', push({ kind: 'turn', path: '/\\evil.example', name: 'Gon', mode: 'advanced' }));
     await worker.dispatch('push', { data: { json: () => JSON.parse('not json') } });
     expect(worker.shown.map((entry) => [entry.title, entry.options.data])).toEqual([
+      ['ligungi', { path: '/' }],
       ['ligungi', { path: '/' }],
       ['ligungi', { path: '/' }],
     ]);
@@ -108,12 +120,25 @@ describe('service worker notifications', () => {
     await open.dispatch('notificationclick', { notification: { close, data: { path: '/abcd1234' } } });
     expect(close).toHaveBeenCalled();
     expect(open.windows[1]!.focus).toHaveBeenCalled();
-    expect(open.windows[1]!.postMessage).toHaveBeenCalledWith({ t: 'open', path: '/abcd1234' });
+    expect(open.windows[1]!.postMessage).toHaveBeenCalledWith({ t: 'open', path: '/abcd1234' }, [expect.anything()]);
+    expect(open.windows[1]!.navigate).not.toHaveBeenCalled();
     expect(open.openWindow).not.toHaveBeenCalled();
 
     const closed = loadWorker();
     await closed.dispatch('notificationclick', { notification: { close, data: { path: 'https://evil.example/' } } });
     expect(closed.openWindow).toHaveBeenCalledWith('/');
+  });
+
+  it('loads the address itself when the open page does not answer, and opens a window when it cannot move it', async () => {
+    const click = { notification: { close: vi.fn(), data: { path: '/abcd1234' } } };
+    const frozen = loadWorker({ pages: [{ url: 'https://ligungi.org/tv', answers: false }] });
+    await frozen.dispatch('notificationclick', click);
+    expect(frozen.windows[0]!.navigate).toHaveBeenCalledWith('/abcd1234');
+    expect(frozen.openWindow).not.toHaveBeenCalled();
+
+    const foreign = loadWorker({ pages: [{ url: 'https://ligungi.org/tv', answers: false, controlled: false }] });
+    await foreign.dispatch('notificationclick', click);
+    expect(foreign.openWindow).toHaveBeenCalledWith('/abcd1234');
   });
 });
 
@@ -160,21 +185,26 @@ describe('service worker and Komugi', () => {
         keys: async () => [...entries.keys()].map((url) => ({ url })),
       };
     };
-    const server = { status: 200, down: false, calls: 0 };
+    const server = { status: 200, down: false, calls: 0, type: 'application/octet-stream' };
+    const storage = { broken: false };
     const fake = async () => {
       server.calls++;
       if (server.down) throw new TypeError('Failed to fetch');
-      return new Response(`from the server ${server.calls}`, { status: server.status });
+      return new Response(`from the server ${server.calls}`, { status: server.status, headers: { 'content-type': server.type } });
     };
     const listeners = new Map<string, Listener>();
     const self = { location: new URL('https://ligungi.org/sw.js'), addEventListener: (type: string, listener: Listener) => listeners.set(type, listener) };
-    const match = async (request: string, { cacheName }: { cacheName: string }) => (await open(cacheName)).match(request);
+    const match = async (request: string, { cacheName }: { cacheName: string }) => {
+      if (storage.broken) throw new Error('UnknownError');
+      return (await open(cacheName)).match(request);
+    };
     runInNewContext(readFileSync(join(__dirname, '..', 'scripts', 'sw.js'), 'utf8'), { self, caches: { open, match }, URL, Response, fetch: fake });
-    const ask = async (path: string, method = 'GET'): Promise<Response> => {
+    const ask = async (path: string, method = 'GET', mode = 'cors'): Promise<Response | undefined> => {
       const waiting: Promise<unknown>[] = [];
       let answer: Promise<Response> | undefined;
       listeners.get('fetch')!({
-        request: { url: `https://ligungi.org${path}`, method, mode: 'cors' },
+        request: { url: `https://ligungi.org${path}`, method, mode },
+        preloadResponse: undefined,
         respondWith: (promise: Promise<Response>) => void (answer = promise),
         waitUntil: (promise: Promise<unknown>) => void waiting.push(promise),
       });
@@ -183,7 +213,7 @@ describe('service worker and Komugi', () => {
       return response;
     };
     const kept = () => [...(stored.get('ligungi-komugi')?.keys() ?? [])].map((url) => new URL(url).pathname);
-    return { server, ask, kept, open };
+    return { server, storage, ask, kept, open };
   };
 
   it('keeps its files as they load and gives them when the server cannot be reached', async () => {
@@ -194,9 +224,9 @@ describe('service worker and Komugi', () => {
     expect(kept()).toEqual([INDEX, WASM]);
     await (await open('komugi-models-v1')).put('/model/abcdef1234567890', new Response('net'));
     server.down = true;
-    expect(await (await ask(INDEX)).text()).toBe('from the server 1');
-    expect((await ask(WASM, 'HEAD')).status).toBe(200);
-    expect((await ask('/komugi/net-abcdef12.onnx', 'HEAD')).status).toBe(200);
+    expect(await (await ask(INDEX))!.text()).toBe('from the server 1');
+    expect((await ask(WASM, 'HEAD'))!.status).toBe(200);
+    expect((await ask('/komugi/net-abcdef12.onnx', 'HEAD'))!.status).toBe(200);
     await expect(ask('/komugi/net-99999999.onnx', 'HEAD')).rejects.toThrow();
     await expect(ask('/komugi/ort-1.2.0/other.mjs')).rejects.toThrow();
   });
@@ -205,9 +235,9 @@ describe('service worker and Komugi', () => {
     const { server, ask } = load();
     await ask(INDEX);
     server.status = 503;
-    expect((await ask(INDEX)).status).toBe(503);
+    expect((await ask(INDEX))!.status).toBe(503);
     server.status = 200;
-    expect(await (await ask(INDEX)).text()).toBe('from the server 3');
+    expect(await (await ask(INDEX))!.text()).toBe('from the server 3');
   });
 
   it('downloads the runtime once, and drops it for a newer one', async () => {
@@ -218,13 +248,30 @@ describe('service worker and Komugi', () => {
     await ask('/komugi/ort-1.3.0/ort.wasm');
     expect(kept()).toEqual(['/komugi/ort-1.3.0/ort.wasm']);
   });
+
+  it('keeps only its own files, never a page that answered in the place of one', async () => {
+    const { server, ask, kept } = load();
+    server.type = 'text/html; charset=utf-8';
+    await ask('/komugi/anything');
+    await ask('/komugi/anything', 'GET', 'navigate');
+    await ask(INDEX);
+    server.type = 'text/plain';
+    await ask('/komugi/anything');
+    expect(kept()).toEqual([]);
+  });
+
+  it('goes on without the storage of a browser that fails to read it', async () => {
+    const { storage, ask } = load();
+    storage.broken = true;
+    expect((await ask(WASM))!.status).toBe(200);
+  });
 });
 
 describe('service worker and the sounds', () => {
   const SOUND = 'https://ligungi.org/assets/Move-abc.ogg';
 
   /** The worker with the offline pages kept or not, and a server that answers parts with a 206, as Cloudflare does. */
-  const load = (kept: boolean, { full = false } = {}) => {
+  const load = (kept: boolean, { full = false, broken = false, type = 'audio/ogg' } = {}) => {
     const entries = new Map<string, Response>(kept ? [['/offline/app/kept', new Response('1')]] : []);
     const cache = {
       match: async (url: string) => entries.get(url)?.clone(),
@@ -240,7 +287,7 @@ describe('service worker and the sounds', () => {
       if (server.down) throw new TypeError('Failed to fetch');
       const range = typeof request === 'string' ? null : request.headers.get('range');
       asked.push(range);
-      const response = new Response('0123456789', { status: range ? 206 : 200, headers: { 'content-type': 'audio/ogg' } });
+      const response = new Response('0123456789', { status: range ? 206 : 200, headers: { 'content-type': type } });
       return Object.defineProperties(response, {
         type: { value: 'basic' },
         clone: { value: () => new Response('0123456789', { status: response.status, headers: response.headers }) },
@@ -252,7 +299,14 @@ describe('service worker and the sounds', () => {
       /^const BUILD = .*;$/m,
       () => `const BUILD = ${JSON.stringify({ cache: 'test', langs: ['en'], assets: [], pages: [], push: TEXTS })};`,
     );
-    runInNewContext(source, { self, caches: { open: async () => cache }, URL, Response, Headers, fetch: fake });
+    runInNewContext(source, {
+      self,
+      caches: { open: async () => (broken ? Promise.reject(new Error('UnknownError')) : cache) },
+      URL,
+      Response,
+      Headers,
+      fetch: fake,
+    });
     const ask = async (range?: string): Promise<Response> => {
       const waiting: Promise<unknown>[] = [];
       let answer: Promise<Response> | undefined;
@@ -285,6 +339,17 @@ describe('service worker and the sounds', () => {
     const { ask, asked } = load(false);
     expect((await ask('bytes=0-')).status).toBe(206);
     expect(asked).toEqual(['bytes=0-']);
+  });
+
+  it('still plays a sound when the storage cannot be read, and keeps no page as a sound', async () => {
+    const { ask, asked } = load(true, { broken: true });
+    expect((await ask('bytes=0-')).status).toBe(206);
+    expect(asked).toEqual(['bytes=0-']);
+
+    const page = load(true, { type: 'text/html' });
+    await page.ask();
+    await page.ask();
+    expect(page.asked).toHaveLength(2);
   });
 
   it('still plays a sound it has no room to keep', async () => {

@@ -900,6 +900,21 @@ describe('Puzzle Streak', () => {
     expect(saved).toMatchObject({ runs: [{ kind: 'streak', score: 1 }] });
   });
 
+  it('does not leave on the page the seconds the last move of a Storm cost', async () => {
+    server.get('/api/puzzles/sequence', { ids: [MATE_IN_1.id] });
+    await openSite('/storm');
+    await settle(10);
+    await playOnBoard(quietMove(MATE_IN_1));
+    await vi.waitFor(async () => {
+      await settle(1);
+      expect(document.querySelector('.ligungi-run__flash')).not.toBeNull();
+    });
+    // The run ends before the time that text stays.
+    await waitForReply();
+    expect(board.movable).toBeNull();
+    expect(document.querySelector('.ligungi-run__flash')).toBeNull();
+  });
+
   it('goes on where it stopped after the player leaves the page, and forgets the run once it is over', async () => {
     let saved: unknown = null;
     server

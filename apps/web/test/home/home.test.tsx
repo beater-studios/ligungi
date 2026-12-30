@@ -19,6 +19,7 @@ import { ALICE, BOB, gameSummary, me, player, tvGame, NO_LOOK } from '../support
 import { failure } from '../support/server.ts';
 import { navigate } from '../../src/core/router.ts';
 import { logout } from '../../src/core/session.ts';
+import { ENGLISH } from '../../src/i18n/messages.ts';
 import { addLocalDailyDay, localDailyDays } from '../../src/puzzles/dailyDays.ts';
 
 beforeEach(resetSite);
@@ -95,6 +96,28 @@ describe('the home page', () => {
     await click(button('Join'));
     expect(server.callsTo('/api/seeks/seek0003/accept', 'POST')).toHaveLength(1);
     expect(window.location.pathname).toBe('/game0001');
+  });
+
+  it('asks for one quick game however many times it is clicked, and offers them again when it fails', async () => {
+    server.get('/api/lobby', lobby([])).post('/api/seeks', { seekId: 'seek0009' });
+    await openSite('/', { account: ALICE });
+    const pool = pools()[0]!;
+    await act(() => {
+      pool.click();
+      pool.click();
+      pools()[1]!.click();
+    });
+    await settle();
+    expect(server.callsTo('/api/seeks', 'POST')).toHaveLength(1);
+    // Until the lobby shows the player waiting.
+    expect(pools().every((one) => one.disabled)).toBe(true);
+
+    await resetSite();
+    server.get('/api/lobby', lobby([])).post('/api/seeks', failure(429, 'tooManySeeks'));
+    await openSite('/', { account: ALICE });
+    await click(pools()[0]);
+    expect(find('.ligungi-home__error').textContent).toBe(ENGLISH.errors.tooManySeeks);
+    expect(pools().some((one) => one.disabled)).toBe(false);
   });
 
   it('says why joining failed', async () => {
@@ -364,6 +387,20 @@ describe('the puzzle of the day card', () => {
     await settle(10);
     clock.mockRestore();
     tick.mockRestore();
+    expect(card()).not.toContain('See it again');
+  });
+
+  it('asks again when the player comes back to the page on another day', async () => {
+    let answer = daily({ recent: [today], streak: 1, best: 1, attempt: null });
+    server.get('/api/puzzles/daily', () => answer);
+    await openSite('/', { account: ALICE });
+    await settle(10);
+    const tomorrow = Date.now() + 86_400_000 + 60_000;
+    answer = { ...answer, day: new Date(tomorrow).toISOString().slice(0, 10) };
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(tomorrow);
+    await act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await settle(10);
+    clock.mockRestore();
     expect(card()).not.toContain('See it again');
   });
 

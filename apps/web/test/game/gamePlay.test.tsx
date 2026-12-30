@@ -4,10 +4,11 @@
 
 import { parseSquare } from '@ligungi/engine';
 import type { BookmarkView, Crosstable, GameView } from '@ligungi/protocol';
+import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameView } from '../support/fixtures.ts';
-import { text } from '../support/server.ts';
+import { failure, text } from '../support/server.ts';
 
 const { updatePrefs } = await import('../../src/prefs/prefs.ts');
 
@@ -175,7 +176,7 @@ describe("the page's fair play signals", () => {
   const live = () => beginner({ moves: ['d1d2', 'f9f8'], clock: { white: 200_000, black: 200_000, running: 'white' } });
   const square = (name: string) => find(`.gg-sq[data-square="${parseSquare(name)}"]`);
 
-  it('counts leaving the page once per time away during the own turn and a script pressing the board, sent right before the move', async () => {
+  it('counts leaving the page once per time away during the own turn, sent right before the move', async () => {
     let now = Date.UTC(2026, 11, 23, 12);
     vi.spyOn(Date, 'now').mockImplementation(() => now);
     const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
@@ -192,13 +193,11 @@ describe("the page's fair play signals", () => {
     now += 1_500;
     focused.mockReturnValue(true);
     window.dispatchEvent(new Event('focus'));
-    // The board ignores a press made by a script, and the page counts it.
-    square('e2').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
     expect(server.sent('signals')).toEqual([]);
 
     await click(find('button.ligungi-done'));
     expect(server.sent().filter((m) => m.t === 'signals' || m.t === 'move')).toEqual([
-      { t: 'signals', game: 'abcd1234', leaves: 2, awayMs: 5_500, untrusted: 1 },
+      { t: 'signals', game: 'abcd1234', leaves: 2, awayMs: 5_500, untrusted: 0 },
       { t: 'move', game: 'abcd1234', move: 'done', ply: 2 },
     ]);
     expect(server.sent('blur')).toEqual([]);
@@ -216,21 +215,37 @@ describe("the page's fair play signals", () => {
     ]);
   });
 
-  it('sends the totals on a timer while they change during the turn', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
-    vi.setSystemTime(Date.UTC(2026, 11, 23, 12));
-    const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  it('says at once that a script pressed the board, which ignores it, and then at most once a second', async () => {
     await openGame(live());
-    focused.mockReturnValue(false);
-    window.dispatchEvent(new Event('blur'));
-    vi.advanceTimersByTime(15_000);
-    expect(server.sent('signals')).toEqual([{ t: 'signals', game: 'abcd1234', leaves: 1, awayMs: 15_000, untrusted: 0 }]);
-    focused.mockReturnValue(true);
-    window.dispatchEvent(new Event('focus'));
-    vi.advanceTimersByTime(30_000);
-    // Back on the page: the totals stopped changing, so nothing more is sent.
-    expect(server.sent('signals')).toHaveLength(1);
-    vi.useRealTimers();
+    const press = () => square('e2').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    press();
+    press();
+    expect(server.sent('signals')).toEqual([{ t: 'signals', game: 'abcd1234', leaves: 0, awayMs: 0, untrusted: 1 }]);
+  });
+
+  it('counts nothing of a turn whose move another page played, and goes on after the page loads again', async () => {
+    let now = Date.UTC(2026, 11, 23, 12);
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    const draft = (moves: string[]) => gameView({ moves, canAbort: false, clock: { white: 200_000, black: 200_000, running: null } });
+    const away = (ms: number) => {
+      focused.mockReturnValue(false);
+      window.dispatchEvent(new Event('blur'));
+      now += ms;
+      focused.mockReturnValue(true);
+      window.dispatchEvent(new Event('focus'));
+    };
+    sessionStorage.setItem('ligungi.pageSignals', JSON.stringify({ game: 'abcd1234', leaves: 1, awayMs: 1_000, untrusted: 0 }));
+    await openGame(draft(['M*e1', 'M*e9']));
+    // Played in the game's other tab, while this one was away.
+    away(60_000);
+    await update(draft(['M*e1', 'M*e9', 'P*e3']));
+    await update(draft(['M*e1', 'M*e9', 'P*e3', 'P*e7']));
+    expect(server.sent('signals')).toEqual([]);
+    away(2_000);
+    await click(find('button.ligungi-done'));
+    expect(server.sent('signals')).toEqual([{ t: 'signals', game: 'abcd1234', leaves: 2, awayMs: 3_000, untrusted: 0 }]);
+    expect(JSON.parse(sessionStorage.getItem('ligungi.pageSignals')!)).toMatchObject({ leaves: 2, awayMs: 3_000 });
   });
 
   it('sends only the exemption in the screen reader mode, and nothing in casual games or to spectators', async () => {
@@ -326,6 +341,35 @@ describe('beside the board', () => {
     await click(find('button.ligungi-bookmark__star'));
     expect(server.callsTo('/api/games/abcd1234/bookmark', 'DELETE')).toHaveLength(1);
     expect(document.querySelector('.ligungi-bookmark__note')).toBeNull();
+
+    // Marked again, it starts without the note that was removed with it.
+    await click(find('button.ligungi-bookmark__star'));
+    expect(server.callsTo('/api/games/abcd1234/bookmark', 'POST').at(-1)?.body).toEqual({ note: '' });
+  });
+
+  it('saves a note once though the click on its button also leaves the field', async () => {
+    server
+      .get('/api/games/:id/bookmark', { bookmarked: true, note: '' } satisfies BookmarkView)
+      .post('/api/games/:id/bookmark', (call) => ({ bookmarked: true, note: (call.body as { note: string }).note }) satisfies BookmarkView);
+    await openGame(gameView());
+    const field = find<HTMLTextAreaElement>('.ligungi-bookmark__note textarea');
+    await type(field, 'Great draft');
+    await act(() => {
+      field.dispatchEvent(new FocusEvent('blur'));
+      field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      find('.ligungi-bookmark__note').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(server.callsTo('/api/games/abcd1234/bookmark', 'POST')).toHaveLength(1);
+  });
+
+  it('says that the bookmark did not load, and asks again', async () => {
+    server.get('/api/games/:id/bookmark', failure(502, 'internal'));
+    await openGame(gameView());
+    expect(document.querySelector('.ligungi-bookmark__star')).toBeNull();
+    server.get('/api/games/:id/bookmark', { bookmarked: true, note: 'Kept' } satisfies BookmarkView);
+    await click(find('.ligungi-load-error button'));
+    expect(find<HTMLTextAreaElement>('.ligungi-bookmark__note textarea').value).toBe('Kept');
   });
 
   it('exports the game record to copy', async () => {

@@ -32,6 +32,7 @@ import { icons } from '../icons.ts';
 import { prefs } from '../prefs/prefs.ts';
 import { navigate, useLocation } from '../core/router.ts';
 import { session } from '../core/session.ts';
+import { isTaken } from '../core/shortcuts.ts';
 import { useStore } from '../core/store.ts';
 import { useTowerTap } from '../prefs/towerTap.ts';
 import { StudyModTools } from './study/StudyModTools.tsx';
@@ -171,8 +172,7 @@ export const StudyPage = ({ id }: { id: string }) => {
   useEffect(() => {
     if (!tree) return;
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (isTaken(event)) return;
       const here = nodeAt(tree, path);
       const keys: Record<string, Path> = {
         ArrowLeft: path.slice(0, -1),

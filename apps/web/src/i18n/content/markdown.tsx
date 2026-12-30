@@ -16,7 +16,8 @@ import { Ext, LINKS, Mail, REPO, STUDIO } from './shared.tsx';
 /** External addresses a page can link to by name. */
 export const LINK_TARGETS: Readonly<Record<string, string>> = { ...LINKS, studio: STUDIO, repo: REPO };
 
-const INTERNAL = /^\/[a-z0-9/-]*(\?[a-z]+=[a-z0-9-]+)?$/;
+const INTERNAL = /^\/(?!\/)[a-z0-9/-]*(\?[a-z]+=[a-z0-9-]+)?$/;
+const isExternal = (target: string): boolean => Object.hasOwn(LINK_TARGETS, target);
 const PLACEHOLDERS = ['email', 'sources', 'assets', 'costs'] as const;
 const INLINE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\{email\}/g;
 
@@ -69,7 +70,7 @@ const inline = (text: string): ComponentChildren[] => {
     if (bold !== undefined) out.push(<b>{inline(bold)}</b>);
     else if (label !== undefined && target !== undefined) {
       if (INTERNAL.test(target)) out.push(<a href={target}>{inline(label)}</a>);
-      else if (LINK_TARGETS[target]) out.push(<Ext href={LINK_TARGETS[target]}>{inline(label)}</Ext>);
+      else if (isExternal(target)) out.push(<Ext href={LINK_TARGETS[target]!}>{inline(label)}</Ext>);
       else out.push(label);
     } else if (whole === '{email}') out.push(<Mail />);
     last = match.index + whole.length;
@@ -82,7 +83,7 @@ const inline = (text: string): ComponentChildren[] => {
 export const markdownProblems = (source: string): string[] => {
   const problems: string[] = [];
   for (const [, , target] of source.matchAll(/\[([^\]]+)\]\(([^)]*)\)/g)) {
-    if (!target || !(INTERNAL.test(target) || LINK_TARGETS[target])) problems.push(`unknown link target ${target ?? ''}`);
+    if (!target || !(INTERNAL.test(target) || isExternal(target))) problems.push(`unknown link target ${target ?? ''}`);
   }
   for (const [, name] of source.matchAll(/\{([^}]*)\}/g))
     if (!(PLACEHOLDERS as readonly string[]).includes(name ?? '')) problems.push(`unknown placeholder {${name}}`);

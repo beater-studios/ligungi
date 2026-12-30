@@ -39,7 +39,7 @@ export const addRequestHeader = (name: string, value: string): void => {
 };
 
 /** A request that got no answer: no connection, or the server is out of reach. The browser's own message is in English and says little. */
-const unreachable = (): ApiError => new ApiError(0, null, getT().connection.pageText);
+export const unreachable = (): ApiError => new ApiError(0, null, getT().connection.pageText);
 
 const ask = (method: string, path: string, body?: unknown): Promise<Response> =>
   fetch(path, {
@@ -62,7 +62,10 @@ const request = async <T>(method: string, path: string, body?: unknown): Promise
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;
-  } catch {}
+  } catch {
+    // Something else answered in the server's place, such as the sign-in page of a public network.
+    if (res.ok) throw unreachable();
+  }
   if (!res.ok) throw refusal(res.status, data);
   return data as T;
 };

@@ -4,7 +4,7 @@
 
 import { longestDefense, solvesMate } from '@ligungi/bot';
 import { LESSON_STAGES, type LessonExercise } from '@ligungi/content';
-import { Game, applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove, type Position } from '@ligungi/engine';
+import { Game, applyMove, isMarshalAttacked, legalMoves, moveToString, opposite, parseFen, parseMove, toFen, type Position } from '@ligungi/engine';
 import { act } from 'preact/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../src/components/BoardView.tsx', async (importOriginal) => (await import('../support/board.ts')).stubBoardView(await importOriginal()));
 
 const { board, playOnBoard } = await import('../support/board.ts');
-const { click, find, findAll, openSite, pageText, resetSite, server, settle } = await import('../support/site.tsx');
+const { click, find, findAll, openSite, pageText, resetSite, server, settle, workers } = await import('../support/site.tsx');
 const { ALICE } = await import('../support/fixtures.ts');
 
 beforeEach(resetSite);
@@ -177,6 +177,24 @@ describe('an exercise', () => {
     await click(button('Start over'));
     await settle(10);
     expect(document.querySelector('.ligungi-lesson__message')).toBeNull();
+    await playOnBoard(mateIn1(start));
+    await until(() => 'mate-general' in saved());
+    expect(saved()).toEqual({ 'mate-general': 3 });
+  });
+
+  it('in a mate, takes back without a penalty a move nobody could check, and starts the checker only there', async () => {
+    await openSite('/lessons/pieces/1');
+    expect(workers.started).toEqual([]);
+    const start = parseFen(exercise('mate-general').fen);
+    await openSite('/lessons/mate/1');
+    expect(workers.started).toHaveLength(1);
+    workers.failing = true;
+    await playOnBoard(mateIn1(start));
+    expect(await message()).toBe('The move could not be checked. Try it again.');
+    await until(() => board.movable === 'white');
+    expect(board.fen).toBe(toFen(start));
+
+    workers.failing = false;
     await playOnBoard(mateIn1(start));
     await until(() => 'mate-general' in saved());
     expect(saved()).toEqual({ 'mate-general': 3 });

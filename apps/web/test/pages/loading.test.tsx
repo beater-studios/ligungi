@@ -7,7 +7,7 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle, submit, type } from '../support/site.tsx';
 import { ALICE, BOB, gameSummary, gameView, me, NO_LOOK, user, userProfile } from '../support/fixtures.ts';
-import { failure, unreachable, type Handler } from '../support/server.ts';
+import { failure, text, unreachable, type Handler } from '../support/server.ts';
 import { navigate } from '../../src/core/router.ts';
 import { socket } from '../../src/core/socket.ts';
 import { ENGLISH } from '../../src/i18n/index.ts';
@@ -123,7 +123,7 @@ describe('something that does not load', () => {
   });
 
   it('is asked again when the connection returns', async () => {
-    server.get('/api/games/abcd1234', unreachable);
+    server.get('/api/games/abcd1234', unreachable).get('/api/games/:id/bookmark', { bookmarked: false, note: '' });
     await openSite('/abcd1234', { account: ALICE });
     expect(find('h1').textContent).toBe(ENGLISH.connection.loadFailed);
     server.get('/api/games/abcd1234', gameView());
@@ -133,8 +133,14 @@ describe('something that does not load', () => {
     expect(pageText()).toContain('bob');
   });
 
+  it('does not take for an answer a page sent in place of one', async () => {
+    server.get('/api/games/abcd1234', text('<!doctype html><title>Sign in to the network</title>'));
+    await openSite('/abcd1234', { account: ALICE });
+    expect(find('.ligungi-load-error').textContent).toContain(ENGLISH.connection.pageText);
+  });
+
   it('gives way to the game when the socket brings it', async () => {
-    server.get('/api/games/abcd1234', failure(502, 'internal'));
+    server.get('/api/games/abcd1234', failure(502, 'internal')).get('/api/games/:id/bookmark', { bookmarked: false, note: '' });
     await openSite('/abcd1234', { account: ALICE });
     server.push({ t: 'game', game: gameView() });
     await settle();

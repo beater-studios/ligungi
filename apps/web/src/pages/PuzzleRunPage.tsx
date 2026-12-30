@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { LoadError } from '../components/LoadError.tsx';
 import { serverNow } from '../core/serverClock.ts';
 import { opposite, type Color, type Move } from '@ligungi/engine';
 import { type PuzzleRunKind } from '@ligungi/protocol';
@@ -123,14 +124,16 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
   const { user, loaded, unknown } = useStore(session);
   const account = () => (unknown ? streakAccount() : (user?.id ?? null));
   const { view, record } = usePuzzleRuns();
-  const entries = usePuzzleEntries()?.byId ?? null;
+  const collection = usePuzzleEntries();
+  const entries = collection.data?.byId ?? null;
   const [sequence, setSequence] = useState<readonly PuzzleEntry[] | null>(null);
   const [index, setIndex] = useState(0);
   const [clockOn, setClockOn] = useState(false);
   const [flash, setFlash] = useState<{ text: string; good: boolean } | null>(null);
   const [before, setBefore] = useState<RunRecords | null>(null);
   const [flipped, setFlipped] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [asked, setAsked] = useState(0);
   const [, setTick] = useState(0);
   const run = useRef<RunState>(fresh());
   const { later, clear: clearTimers } = useTimers();
@@ -147,6 +150,8 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     state.over = true;
     state.leftAtEnd = kind === 'storm' && state.endAt > 0 ? Math.max(0, state.endAt - performance.now()) : state.leftAtEnd;
     clearTimers();
+    // Its timer went with the others.
+    setFlash(null);
     setClockOn(false);
     solver.stop();
     const score = state.played.filter((played) => played.outcome === 'won').length;
@@ -219,7 +224,7 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     setBefore(null);
     setSequence(null);
     setIndex(0);
-    setError(false);
+    setError(null);
   };
 
   // A Streak left midway goes on where it stopped; a new run asks the server for its puzzles.
@@ -235,12 +240,18 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
     let alive = true;
     api
       .get<{ ids: string[] }>(`/api/puzzles/sequence?kind=${kind}`)
-      .then(({ ids }) => alive && setSequence(ids.map((id) => entries.get(id)).filter((entry): entry is PuzzleEntry => Boolean(entry))))
-      .catch(() => alive && setError(true));
+      .then(({ ids }) => {
+        if (!alive) return;
+        const known = ids.map((id) => entries.get(id)).filter((entry): entry is PuzzleEntry => Boolean(entry));
+        // Drawn from a newer collection than the one this page has.
+        if (known.length === 0) return setError(new Error(t.genericError));
+        setSequence(known);
+      })
+      .catch((err: Error) => alive && setError(err));
     return () => {
       alive = false;
     };
-  }, [entries, sequence === null, loaded]);
+  }, [entries, sequence === null, loaded, asked]);
 
   useEffect(() => {
     const entry = sequence?.[index];
@@ -275,12 +286,18 @@ export const PuzzleRunPage = ({ kind }: { kind: PuzzleRunKind }) => {
 
   const title = kind === 'streak' ? t.puzzleRuns.streak : t.puzzleRuns.storm;
   const entry = solver.entry;
-  if (error || !sequence || !entry) {
+  const failed = error ?? collection.error;
+  const retry = () => {
+    if (collection.error) return collection.reload();
+    setError(null);
+    setAsked((n) => n + 1);
+  };
+  if (failed || !sequence || !entry) {
     return (
       <main class="ligungi-page ligungi-drill-loading">
         <h1>{title}</h1>
         <p>{kind === 'streak' ? t.puzzleRuns.streakIntro : t.puzzleRuns.stormIntro}</p>
-        <p class={error ? 'error' : 'ligungi-notice'}>{error ? t.genericError : t.common.loading}</p>
+        {failed ? <LoadError error={failed} onRetry={retry} /> : <p class="ligungi-notice">{t.common.loading}</p>}
       </main>
     );
   }

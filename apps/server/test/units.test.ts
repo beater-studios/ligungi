@@ -219,7 +219,7 @@ describe('the update of stored games, studies and puzzles', () => {
       insert into users (id, username, username_key, password_hash, created_at) values ('u', 'Gon', 'gon', 'x', 1), ('v', 'Bia', 'bia', 'x', 1);
       insert into studies (id, owner_id, title, visibility, created_at, updated_at) values ('s', 'u', 'Início', 'public', 1, 1);
       insert into study_chapters (id, study_id, position, name, fen, orientation, tree, created_at, updated_at)
-        values ('c', 's', 0, 'Um', '${fen.replaceAll(' ', '\t')} x', 'white', '{}', 1, 1), ('d', 's', 1, 'Dois', 'unreadable', 'white', '{}', 1, 1);
+        values ('c', 's', 0, 'Um', '${fen.replaceAll(' ', '\t')}', 'white', '{}', 1, 1), ('d', 's', 1, 'Dois', 'unreadable', 'white', '{}', 1, 1);
       insert into study_likes (user_id, study_id, created_at) values ('u', 's', 1), ('v', 's', 1);
       insert into daily_puzzle_days (user_id, day, puzzle_id, solved_at) values ('u', '2026-12-30', 'most', 1), ('v', '2026-12-30', 'most', 1),
         ('u', '2026-12-29', 'one', 1);

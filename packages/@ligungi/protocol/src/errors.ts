@@ -57,6 +57,7 @@ export const ERROR_MESSAGES = {
   notStudyOwner: 'Only the author of the study can change it.',
   tooManyStudies: 'You reached the limit of studies. Delete one to create another.',
   tooManyChapters: 'This study reached the limit of chapters.',
+  studiesFull: 'Your studies together reached their size limit. Delete a chapter or a study to make room.',
   lastChapter: 'A study needs at least one chapter.',
   invalidPuzzleRun: 'Invalid puzzle run result.',
   puzzleNotFound: 'Puzzle not found.',

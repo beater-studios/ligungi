@@ -66,6 +66,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - Reloading the page, or losing the connection for a moment, no longer withdraws a challenge sent from a profile.
 - After a restart of the site, the clock of a game goes on from where it was, instead of giving back the time of the current move.
 - When a weekly Arena does not start, the message on Discord says how many players that Arena needed.
+- When your opponent moved while you were dragging a piece, the piece went back and the move had to be made again. It stays under your finger and can be played.
+- On a phone, the menu that asks whether to capture or stack was cut off at the edges of the board. It also answers to Enter and Space, and the pieces no longer slide when the system asks for less motion.
+- In a lesson, a move that leaves the goal out of reach says so and asks you to restart. Before, the exercise went on with no way to finish it.
+- The computer at levels 4 and 5 weighs every piece of a tower it can capture, not only the one on top, and answers at once when it has a single move. In a draft where done comes with the last placement, it builds its army instead of ending the draft at random.
+- A game record that starts in the middle of a draft can be imported back, and a position right after the draft with a Marshal attacked is accepted in studies, the board editor and the game against the computer.
 
 ## [0.30.1] - 2026-12-29
 

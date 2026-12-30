@@ -677,10 +677,11 @@ export class Arenas {
   /**
    * A season's standings: each player's best Arenas, half of the season's finished ones rounded up, summed. Ties go to
    * who played more Arenas, then to the best single result, then to who reached those points first: in an earlier Arena,
-   * or placed ahead in the same one. `null` for a malformed season.
+   * or placed ahead in the same one. `null` for a malformed season, or one that is not running and has no Arena.
    */
   season(id: string): SeasonView | null {
     if (!isSeason(id)) return null;
+    if (id !== this.currentSeason() && !this.#db.prepare('select 1 from arenas where season = ? limit 1').get(id)) return null;
     const range = seasonRange(id);
     const arenas = this.#db.prepare(`select id, starts_at from arenas where season = ? and status = 'finished' order by starts_at`).all(id) as Array<{
       id: string;

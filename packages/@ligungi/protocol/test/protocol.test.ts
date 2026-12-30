@@ -143,6 +143,18 @@ describe('protocol', () => {
     expect(parseSettings({ ...base, timeControl: { initial: 600, increment: 5, byoyomi: 0 } })).toMatchObject({ timeControl: { initial: 600, increment: 5 } });
   });
 
+  it('takes only numbers as the clock, converting nothing', () => {
+    const base = { mode: 'advanced', rated: false, daysPerMove: null, color: 'random' };
+    const forged = { toString: 1, valueOf: 1 };
+    for (const value of [forged, true, '600', [600], null, NaN, {}]) {
+      expect(parseSettings({ ...base, timeControl: { initial: value, increment: 5 } })).toBe('invalidInitialTime');
+      expect(parseSettings({ ...base, timeControl: { initial: 600, increment: value } })).toBe('invalidIncrement');
+      expect(parseSettings({ ...base, timeControl: { initial: 600, increment: 0, byoyomi: value, periods: 3 } })).toBe('invalidByoyomi');
+      expect(parseSettings({ ...base, timeControl: { initial: 600, increment: 0, byoyomi: 30, periods: value } })).toBe('invalidByoyomi');
+    }
+    for (const timeControl of [undefined, 'x', 600, []]) expect(parseSettings({ ...base, timeControl })).toBe('invalidInitialTime');
+  });
+
   it('splits a byo-yomi clock into main time, current period and periods left', () => {
     const tc = { initial: 600, increment: 0, byoyomi: 30, periods: 3 };
     expect(byoyomiState(600_000 + 90_000, tc)).toEqual({ main: 600_000, period: 30_000, periods: 3 });

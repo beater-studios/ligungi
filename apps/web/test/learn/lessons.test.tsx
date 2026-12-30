@@ -216,6 +216,19 @@ describe('an exercise', () => {
     expect(saved()).toEqual({ 'front-behind': 3 });
   });
 
+  it('says when the goal is out of reach, and stops the board until the player starts over', async () => {
+    await openSite('/lessons/hand/1');
+    await playOnBoard('P*d3');
+    expect(find('.ligungi-lesson__message').textContent).toBe('The goal is out of reach from here. Restart and try again.');
+    expect(board.movable).toBeNull();
+    expect(saved()).toEqual({});
+
+    await click(button('Start over'));
+    expect(document.querySelector('.ligungi-lesson__message')).toBeNull();
+    await playOnBoard('P*e3');
+    expect(saved()).toEqual({ 'hand-drop': 3 });
+  });
+
   it('offers "done" only in the exercise about ending the draft', async () => {
     const index = LESSON_STAGES.find((stage) => stage.id === 'draft')!.exercises.findIndex((candidate) => candidate.goal.kind === 'finishDraft');
     await openSite(`/lessons/draft/${index + 1}`);

@@ -59,6 +59,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   notStudyOwner: 403,
   tooManyStudies: 409,
   tooManyChapters: 409,
+  studiesFull: 409,
   lastChapter: 409,
   invalidPuzzleRun: 400,
   puzzleNotFound: 404,

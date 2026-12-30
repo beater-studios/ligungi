@@ -4,6 +4,7 @@
 import { MODES, applyMove, initialPosition, legalMoves, moveToString, parseMove, toFen } from '@ligungi/engine';
 import {
   DAY_MS,
+  STUDIES_BYTES_MAX,
   STUDY_CHAPTERS_MAX,
   STUDY_NODES_MAX,
   type ModLogEntry,
@@ -317,7 +318,7 @@ describe('studies', () => {
     const kite = await signup('Kite');
     now += 8 * DAY_MS;
     const fields = introFen.split(' ');
-    const written = [fields.join('\t'), `${introFen}  advanced |x`];
+    const written = [fields.join('\t'), `  ${fields.join('  ')} `];
     for (const [index, fen] of written.entries()) {
       const made = await kite.request<StudyView>('POST', '/api/studies', { title: `Um ${index}`, visibility: 'public', chapter: chapter({ fen }) });
       const { id, chapters, modes } = made.data;
@@ -326,6 +327,9 @@ describe('studies', () => {
     }
     const listed = async (mode: string) => (await kite.request<StudyList>('GET', `/api/studies?mode=${mode}`)).data.studies.length;
     expect([await listed('intro'), await listed('advanced')]).toEqual([2, 0]);
+    // Anything after the position is not one.
+    const more = { title: 'Um', visibility: 'public', chapter: chapter({ fen: `${introFen}  advanced |x` }) };
+    expect(await kite.request('POST', '/api/studies', more)).toMatchObject({ status: 400, data: { code: 'invalidChapter' } });
   });
 
   it('finds titles whatever their case and accents, in every list', async () => {
@@ -358,6 +362,45 @@ describe('studies', () => {
     const added = await Promise.all(Array.from({ length: STUDY_CHAPTERS_MAX + 3 }, () => kite.request('POST', `/api/studies/${study.id}/chapters`, chapter())));
     expect(added.filter(({ status }) => status === 200)).toHaveLength(STUDY_CHAPTERS_MAX - 1);
     expect(added.filter(({ status }) => status === 409)).toHaveLength(4);
+  });
+
+  it("bounds the size of an account's chapters together, always letting one shrink", async () => {
+    await start();
+    const kite = await signup('Kite');
+    const palm = await signup('Palm');
+    const study = await createStudy(kite);
+    const full = study.chapters[0]!.id;
+    const big = (length: number) => JSON.stringify({ comment: 'x'.repeat(length), shapes: [], children: [] });
+    const { db } = server!.app;
+    // Filled in the database: through the site it takes hundreds of chapters.
+    db.prepare('update study_chapters set tree = ? where id = ?').run(big(STUDIES_BYTES_MAX - 200), full);
+    const root = { comment: 'y'.repeat(500), shapes: [], children: [] };
+
+    const added = await kite.request('POST', `/api/studies/${study.id}/chapters`, chapter({ root }));
+    expect(added).toMatchObject({ status: 409, data: { code: 'studiesFull' } });
+    const another = { title: 'Outro', description: '', visibility: 'private', chapter: chapter({ root }) };
+    expect(await kite.request('POST', '/api/studies', another)).toMatchObject({ status: 409, data: { code: 'studiesFull' } });
+    expect((await palm.request('POST', '/api/studies', another)).status).toBe(200);
+
+    // A small one still fits; growing it does not, and what is over the limit can always be made smaller.
+    const small = (await kite.request<StudyChapter>('POST', `/api/studies/${study.id}/chapters`, chapter())).data;
+    expect(await kite.request('POST', `/api/studies/${study.id}/chapters/${small.id}`, { root })).toMatchObject({ status: 409 });
+    expect((await kite.request('POST', `/api/studies/${study.id}/chapters/${small.id}`, { name: 'Novo nome' })).status).toBe(200);
+    db.prepare('update study_chapters set tree = ? where id = ?').run(big(STUDIES_BYTES_MAX + 1000), full);
+    expect((await kite.request('POST', `/api/studies/${study.id}/chapters/${full}`, { root })).status).toBe(200);
+    expect((await kite.request('POST', `/api/studies/${study.id}/chapters/${small.id}`, { root })).status).toBe(200);
+  });
+
+  it('stores titles and comments without control or hidden characters', async () => {
+    await start();
+    const kite = await signup('Kite');
+    const study = await createStudy(kite, 'public', 'Torre\u202E alta\u0000');
+    expect(study.title).toBe('Torre alta');
+    const blank = { title: '\u3164\u200B', description: '', visibility: 'public', chapter: chapter() };
+    expect(await kite.request('POST', '/api/studies', blank)).toMatchObject({ status: 400, data: { code: 'invalidStudy' } });
+    const path = `/api/studies/${study.id}/chapters/${study.chapters[0]!.id}`;
+    expect((await kite.request('POST', path, { root: { comment: 'Um\u2066a\nlinha', shapes: [], children: [] } })).status).toBe(200);
+    expect((await kite.request<StudyChapter>('GET', path)).data.root.comment).toBe('Uma\nlinha');
   });
 
   it('reads the public list along its indexes', async () => {

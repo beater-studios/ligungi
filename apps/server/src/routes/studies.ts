@@ -4,12 +4,14 @@
 import type { AppDeps } from '../app.ts';
 import {
   isOrientation,
+  STUDIES_BYTES_MAX,
   STUDIES_MAX,
   STUDY_CHAPTER_NAME_MAX,
   STUDY_CHAPTERS_MAX,
   STUDY_QUERY_MAX,
   studyStart,
-  studyText,
+  studyName,
+  studyNotes,
   STUDY_DESCRIPTION_MAX,
   STUDY_TITLE_MAX,
   emptyRoot,
@@ -33,10 +35,12 @@ const checkedRoot = (start: Parameters<typeof parseStudyRoot>[0], value: unknown
   return root;
 };
 
+const treeBytes = (root: StudyRoot): number => Buffer.byteLength(JSON.stringify(root));
+
 const chapterInput = (value: unknown): ChapterInput => {
   if (typeof value !== 'object' || value === null) throw new HttpError('invalidChapter');
   const { name, fen, orientation, root } = value as Record<string, unknown>;
-  const text = studyText(name, STUDY_CHAPTER_NAME_MAX, true);
+  const text = studyName(name, STUDY_CHAPTER_NAME_MAX);
   const start = studyStart(fen);
   if (text === null || !start || !isOrientation(orientation)) throw new HttpError('invalidChapter');
   return { name: text, fen: toFen(start), orientation, root: checkedRoot(start, root) };
@@ -65,10 +69,17 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
     return study;
   };
 
+  /** Refuses a tree that takes the account's chapters over their size together; one no bigger than it was always fits. */
+  const checkRoom = (ownerId: string, root: StudyRoot, replaced?: StudyRoot): void => {
+    const size = treeBytes(root);
+    const before = replaced ? treeBytes(replaced) : 0;
+    if (size > before && studies.bytes(ownerId) - before + size > STUDIES_BYTES_MAX) throw new HttpError('studiesFull');
+  };
+
   /** Title, description, visibility and topics of a study. */
   const studyFields = (body: Record<string, unknown>) => {
-    const title = studyText(body.title, STUDY_TITLE_MAX, true);
-    const description = studyText(body.description ?? '', STUDY_DESCRIPTION_MAX, false);
+    const title = studyName(body.title, STUDY_TITLE_MAX);
+    const description = studyNotes(body.description ?? '', STUDY_DESCRIPTION_MAX);
     const topics = parseStudyTopics(body.topics ?? []);
     const { visibility } = body;
     if (title === null || description === null || topics === null || !isStudyVisibility(visibility)) throw new HttpError('invalidStudy');
@@ -115,6 +126,7 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
       const fields = studyFields(body);
       if (studies.count(userId) >= STUDIES_MAX) throw new HttpError('tooManyStudies');
       const chapter = chapterInput(body.chapter);
+      checkRoom(userId, chapter.root);
       const id = studies.create(userId, fields.title, fields.description, fields.visibility, fields.topics, chapter);
       sendJson(ctx.res, 200, studies.view(studies.get(id)!, userId));
     })
@@ -151,14 +163,16 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
       const body = await ctx.body();
       const study = ownStudy(ctx);
       if (study.chapters >= STUDY_CHAPTERS_MAX) throw new HttpError('tooManyChapters');
-      sendJson(ctx.res, 200, studies.addChapter(study.id, chapterInput(body)));
+      const chapter = chapterInput(body);
+      checkRoom(study.ownerId, chapter.root);
+      sendJson(ctx.res, 200, studies.addChapter(study.id, chapter));
     })
     .add('POST', '/api/studies/:id/chapters/:chapter', async (ctx) => {
       const { name, orientation, root } = (await ctx.body()) as Record<string, unknown>;
       const study = ownStudy(ctx);
       const current = studies.chapter(study.id, ctx.params.chapter!);
       if (!current) throw new HttpError('chapterNotFound');
-      const text = name === undefined ? undefined : studyText(name, STUDY_CHAPTER_NAME_MAX, true);
+      const text = name === undefined ? undefined : studyName(name, STUDY_CHAPTER_NAME_MAX);
       if (text === null || (orientation !== undefined && !isOrientation(orientation))) throw new HttpError('invalidChapter');
       const changes: ChapterChanges = {
         ...(text === undefined ? {} : { name: text }),
@@ -166,6 +180,7 @@ export const registerStudiesRoutes = (router: Router, deps: AppDeps): void => {
         // The stored start was checked when the chapter was made; checks added since must not lock an older chapter.
         ...(root === undefined ? {} : { root: checkedRoot(parseFen(current.fen), root) }),
       };
+      if (changes.root) checkRoom(study.ownerId, changes.root, current.root);
       studies.updateChapter(study.id, current.id, changes);
       sendJson(ctx.res, 200, { ok: true });
     })

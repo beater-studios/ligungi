@@ -282,5 +282,3 @@ export const useKomugiReport = (games: readonly ModGameSignals[]) => {
     },
   };
 };
-
-export type KomugiReport = ReturnType<typeof useKomugiReport>;

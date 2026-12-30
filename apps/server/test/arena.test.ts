@@ -836,7 +836,9 @@ describe('weekly arena', () => {
     const profile = (await c.request<PlayerArenas>('GET', '/api/users/sa1/arenas')).data;
     expect(profile.counts.seasons).toBe(1);
     expect(profile.seasons[0]).toMatchObject({ season: 'S0', rank: 1, players: 5, points: 18, over: true });
-    expect((await c.request('GET', '/api/arena/season/S9')).status).toBe(404);
+    // The clock is in the first quarter of 2027: a season that never was, or has no Arena yet, does not exist.
+    for (const id of ['S9', '2026-Q4', '0000-Q1', '2031-Q2']) expect((await c.request('GET', `/api/arena/season/${id}`)).status, id).toBe(404);
+    expect((await c.request<{ season: string }>('GET', '/api/arena/season/2027-Q1')).data.season).toBe('2027-Q1');
     expect((await c.request<{ season: string }>('GET', '/api/arena/season/S0')).data.season).toBe('S0');
   });
 

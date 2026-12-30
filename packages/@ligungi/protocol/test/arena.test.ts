@@ -63,6 +63,8 @@ describe('arena', () => {
     expect(isSeason('S0')).toBe(true);
     expect(isSeason('2027-Q4')).toBe(true);
     expect(isSeason('2027-Q5')).toBe(false);
+    // Before 2027 there is only Season 0.
+    for (const id of ['2026-Q4', '1999-Q1', '0000-Q1', 'S1', '']) expect(isSeason(id), id).toBe(false);
     expect(seasonRange('2027-Q2')).toEqual({ from: Date.UTC(2027, 3, 1), to: Date.UTC(2027, 6, 1) });
     expect(seasonRange('S0').to).toBe(Date.UTC(2027, 0, 1));
     expect([1, 4, 13].map(seasonCounted)).toEqual([1, 2, 7]);

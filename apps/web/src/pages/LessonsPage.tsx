@@ -8,6 +8,7 @@ import {
   lessonDone,
   lessonStars,
   lessonTargets,
+  lessonStuck,
   lessonTrapMissed,
   playLesson,
   startLesson,
@@ -115,6 +116,7 @@ const Exercise = ({
   const [stars, setStars] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const [waiting, setWaiting] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
   const [hands, setHands] = useState<{ top: HTMLElement; bottom: HTMLElement } | null>(null);
@@ -150,6 +152,7 @@ const Exercise = ({
     setStars(null);
     setMistakes(0);
     setWaiting(false);
+    setStuck(false);
     setMessage(null);
     setHint(false);
   };
@@ -214,12 +217,16 @@ const Exercise = ({
     else if (lessonTrapMissed(exercise, after)) {
       setMessage(t.lessons.trapMissed);
       playSound('error');
+    } else if (lessonStuck(exercise, after)) {
+      setStuck(true);
+      setMessage(t.lessons.stuck);
+      playSound('error');
     }
   };
 
   const finished = stars !== null;
-  // A missed trap leaves the board as the draft ended, until the player restarts.
-  const stopped = finished || waiting || lessonTrapMissed(exercise, state) === true;
+  // A missed trap, or a goal out of reach, leaves the board as it is until the player restarts.
+  const stopped = finished || waiting || stuck || lessonTrapMissed(exercise, state) === true;
   // Kept per position: the board takes a new list as a change, which would drop the piece the player has selected.
   const allMoves = useMemo(() => (stopped ? [] : legalMoves(state.position)), [state, stopped]);
   const boardMoves = useMemo(() => allMoves.filter((move) => move.kind !== 'done'), [allMoves]);

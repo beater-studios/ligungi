@@ -5,10 +5,13 @@ import {
   applyMove,
   fenFromTowers,
   findMarshal,
+  handSize,
   hasLegalMove,
+  legalSuccessors,
   opposite,
   parseFen,
   parseSquare,
+  repetitionKey,
   squareName,
   topOf,
   type Color,
@@ -245,11 +248,10 @@ export const startLesson = (exercise: LessonExercise): LessonState => ({ positio
 
 /**
  * The player's move. Outside mate exercises the opponent does not answer, so the turn comes straight back; in mate
- * exercises the page plays the defense.
+ * exercises the page plays the defense. `next` is the position after the move, when the caller already has it.
  */
-export const playLesson = (exercise: LessonExercise, state: LessonState, move: Move): LessonState => {
+export const playLesson = (exercise: LessonExercise, state: LessonState, move: Move, next: Position = applyMove(state.position, move)): LessonState => {
   const player = state.position.turn;
-  const next = applyMove(state.position, move);
   const position = exercise.goal.kind === 'mate' || next.turn === player ? next : { ...next, turn: player };
   const goal = exercise.goal;
   const square = move.kind === 'done' ? null : squareName(move.to);
@@ -311,6 +313,53 @@ export const lessonTargets = (exercise: LessonExercise, state: LessonState): str
     .map(([square]) => square);
 };
 
+/** Positions `lessonStuck` looks through before giving up: enough for a couple of pieces left on their own. */
+const STUCK_SEARCH_MAX = 100;
+
+/**
+ * Whether no move of the player can reach the goal any more, as with the only piece in hand dropped on the wrong square:
+ * the exercise has to restart. Only for the goals where the opponent never plays and there is no other way to fail; when
+ * the search gives up, the exercise is taken as still possible.
+ */
+export const lessonStuck = (exercise: LessonExercise, state: LessonState): boolean => {
+  const goal = exercise.goal;
+  if (goal.kind !== 'targets' && goal.kind !== 'build' && goal.kind !== 'betray') return false;
+  const player = state.position.turn;
+  if (lessonDone(exercise, state, player)) return false;
+  const { board, hands, phase } = state.position;
+  if (goal.kind === 'betray') {
+    // The enemy pieces never move and the hand never grows: each one there needs its match in hand from the start.
+    const enemies = board[parseSquare(goal.square)!]!.filter((piece) => piece.color !== player);
+    return enemies.length === 0 || enemies.some(({ role }) => enemies.filter((piece) => piece.role === role).length > hands[player][role]);
+  }
+  if (goal.kind === 'build' && phase === 'draft') {
+    // Nothing moves in the draft: every level still missing takes a piece from the hand.
+    const missing = Object.entries(goal.towers).map(([square, height]) => Math.max(0, height - board[parseSquare(square)!]!.length));
+    return missing.reduce((sum, levels) => sum + levels, 0) > handSize(hands[player]);
+  }
+  const keyOf = (reached: LessonState) => `${repetitionKey(reached.position)} ${[...reached.collected].sort().join()}`;
+  const seen = new Set([keyOf(state)]);
+  // Closest to the goal first, by the squares left to reach, then by the moves it took.
+  const open: LessonState[][] = [];
+  const add = (reached: LessonState) => (open[lessonTargets(exercise, reached).length] ??= []).push(reached);
+  add(state);
+  for (let searched = 0; searched < STUCK_SEARCH_MAX; searched++) {
+    const from = open.find((states) => states?.length)?.shift();
+    if (!from) return true;
+    for (const { move, next } of legalSuccessors(from.position)) {
+      // The page offers "done" only in the exercise about it.
+      if (move.kind === 'done') continue;
+      const after = playLesson(exercise, from, move, next);
+      if (lessonDone(exercise, after, player)) return false;
+      const key = keyOf(after);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      add(after);
+    }
+  }
+  return false;
+};
+
 /**
  * Stars for a finished exercise: three at par, two up to two moves over it, one beyond. In mate exercises, where the
  * moves are fixed, every wrong try costs a star.
@@ -320,5 +369,3 @@ export const lessonStars = (exercise: LessonExercise, moves: number, mistakes: n
   const extra = moves - exercise.par;
   return extra <= 0 ? 3 : extra <= 2 ? 2 : 1;
 };
-
-export const opponentOf = (exercise: LessonExercise): Color => opposite(parseFen(exercise.fen).turn);

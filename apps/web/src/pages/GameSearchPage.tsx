@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { MODES } from '@ligungi/engine';
-import { GAME_REASONS, GAME_SEARCH_PAGES_MAX, type GameSearchResult, type GameSummary } from '@ligungi/protocol';
+import { GAME_REASONS, GAME_SEARCH_FIELDS, GAME_SEARCH_PAGES_MAX, type GameSearchField, type GameSearchResult, type GameSummary } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
 import { LoadError } from '../components/LoadError.tsx';
 import { api } from '../core/api.ts';
@@ -11,19 +11,18 @@ import { Field, Select, SubmitButton } from '../components/ui.tsx';
 import { formatDate, playerName, speedText, useT } from '../i18n/index.ts';
 import { navigate, useLocation } from '../core/router.ts';
 
-const FIELDS = ['player', 'color', 'vs', 'mode', 'rated', 'result', 'reason', 'ratingMin', 'ratingMax', 'from', 'to', 'movesMin', 'movesMax'] as const;
-type Form = Record<(typeof FIELDS)[number], string>;
+type Form = Record<GameSearchField, string>;
 
 const formFrom = (search: string): Form => {
   const params = new URLSearchParams(search);
-  return Object.fromEntries(FIELDS.map((field) => [field, params.get(field) ?? ''])) as Form;
+  return Object.fromEntries(GAME_SEARCH_FIELDS.map((field) => [field, params.get(field) ?? ''])) as Form;
 };
 
 /** The fields that only make sense with a player (its color, opponent, own result) are dropped without one. */
 const queryOf = (form: Form, page = 1): string => {
   const params = new URLSearchParams();
   const withPlayer = form.player.trim() !== '';
-  for (const field of FIELDS) {
+  for (const field of GAME_SEARCH_FIELDS) {
     const value = form[field].trim();
     if (!value) continue;
     if (!withPlayer && (field === 'color' || field === 'vs' || (field === 'result' && (value === 'win' || value === 'loss')))) continue;

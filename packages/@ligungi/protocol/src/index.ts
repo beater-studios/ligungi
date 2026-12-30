@@ -6,6 +6,7 @@ export * from './users.ts';
 export * from './holidays.ts';
 export * from './looks.ts';
 export * from './games.ts';
+export * from './text.ts';
 export * from './lobby.ts';
 export * from './players.ts';
 export * from './account.ts';

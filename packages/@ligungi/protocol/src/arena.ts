@@ -96,12 +96,19 @@ export const nextArenaStart = (after: number): number => nextWeeklyStart(ARENA, 
 
 const SEASON_ID = /^(S0|(\d{4})-Q([1-4]))$/;
 
-export const isSeason = (value: string): boolean => SEASON_ID.test(value);
+/** The first year split into quarters: everything before it is Season 0. */
+const FIRST_QUARTERS_YEAR = 2027;
+
+/** Whether `value` names a season `arenaSeason` can give. */
+export const isSeason = (value: string): boolean => {
+  const match = SEASON_ID.exec(value);
+  return match !== null && (match[1] === 'S0' || Number(match[2]) >= FIRST_QUARTERS_YEAR);
+};
 
 /** When a season starts and ends (epoch ms, end excluded). Season 0 runs until 2027. */
 export const seasonRange = (season: string): { readonly from: number; readonly to: number } => {
   const match = SEASON_ID.exec(season);
-  if (!match || match[1] === 'S0') return { from: ARENA.firstStart, to: Date.UTC(2027, 0, 1) };
+  if (!match || match[1] === 'S0') return { from: ARENA.firstStart, to: Date.UTC(FIRST_QUARTERS_YEAR, 0, 1) };
   const year = Number(match[2]);
   const quarter = Number(match[3]);
   return { from: Date.UTC(year, (quarter - 1) * 3, 1), to: Date.UTC(year, quarter * 3, 1) };
@@ -114,7 +121,7 @@ export const seasonCounted = (arenas: number): number => Math.ceil(arenas / 2);
 export const arenaSeason = (at: number): string => {
   const date = new Date(at);
   const year = date.getUTCFullYear();
-  if (year < 2027) return 'S0';
+  if (year < FIRST_QUARTERS_YEAR) return 'S0';
   return `${year}-Q${Math.floor(date.getUTCMonth() / 3) + 1}`;
 };
 

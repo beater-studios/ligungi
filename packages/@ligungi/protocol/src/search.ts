@@ -39,6 +39,25 @@ export interface GameSearch {
   readonly page?: number;
 }
 
+/** Every filter of a search, by the name it has in the address; the type keeps the list complete. */
+const SEARCH_FIELDS: Readonly<Record<Exclude<keyof GameSearch, 'page'>, true>> = {
+  player: true,
+  color: true,
+  vs: true,
+  mode: true,
+  rated: true,
+  result: true,
+  reason: true,
+  ratingMin: true,
+  ratingMax: true,
+  from: true,
+  to: true,
+  movesMin: true,
+  movesMax: true,
+};
+export type GameSearchField = keyof typeof SEARCH_FIELDS;
+export const GAME_SEARCH_FIELDS = Object.keys(SEARCH_FIELDS) as readonly GameSearchField[];
+
 export interface GameSearchResult {
   readonly games: readonly GameSummary[];
   readonly more: boolean;
@@ -119,16 +138,6 @@ export const parseGameSearch = (params: URLSearchParams): GameSearch | ErrorCode
     search[key] = value;
   }
   return search;
-};
-
-/** Inverse of `parseGameSearch`, for links and requests. */
-export const gameSearchQuery = (search: GameSearch): URLSearchParams => {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(search) as Array<[keyof GameSearch, GameSearch[keyof GameSearch]]>) {
-    if (value === undefined || value === '') continue;
-    params.set(key, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
-  }
-  return params;
 };
 
 export type ResultFilter = 'win' | 'loss' | 'draw';

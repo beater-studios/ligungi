@@ -281,6 +281,16 @@ export class Studies {
     return (this.#db.prepare('select count(*) as n from studies where owner_id = ?').get(ownerId) as { n: number }).n;
   }
 
+  /** Bytes of every chapter's tree in the player's studies. */
+  bytes(ownerId: string): number {
+    const row = this.#db
+      .prepare(
+        'select coalesce(sum(octet_length(study_chapters.tree)), 0) as n from study_chapters join studies on studies.id = study_chapters.study_id where studies.owner_id = ?',
+      )
+      .get(ownerId) as { n: number };
+    return row.n;
+  }
+
   create(ownerId: string, title: string, description: string, visibility: StudyVisibility, topics: readonly StudyTopic[], chapter: ChapterInput): string {
     const id = randomId(8);
     const now = this.#now();

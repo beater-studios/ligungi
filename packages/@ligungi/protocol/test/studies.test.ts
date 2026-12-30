@@ -11,6 +11,8 @@ import {
   emptyRoot,
   parseStudyRoot,
   shapeCounts,
+  studyName,
+  studyNotes,
   studyStart,
   toggleShape,
   type StudyRoot,
@@ -62,6 +64,21 @@ describe('study chapters', () => {
     expect(parseStudyRoot(start, { ...root, children: [node(first!), node(first!)] })).toBeNull();
     expect(parseStudyRoot(start, { ...root, shapes: Array.from({ length: STUDY_SQUARES_MAX + 1 }, (_, i) => square(i)) })).toBeNull();
     expect(parseStudyRoot(start, 'root')).toBeNull();
+  });
+
+  it('stores names on one line and notes with their line breaks, both without hidden characters', () => {
+    expect(studyName('  Um\u0000 estudo\n\u202Ede   torres ', 80)).toBe('Um estudo de torres');
+    expect(studyNotes('Uma\u200B linha\r\noutra\u0007 linha\u2066', 80)).toBe('Uma linha\noutra linha');
+    // A name has to show something; notes may be empty.
+    for (const text of ['', '   ', '\u3164', '\u200B\u2060\u3164', '\u2800']) {
+      expect(studyName(text, 80)).toBeNull();
+      expect(studyNotes(text, 80)).toBe('');
+    }
+    expect(studyName('a'.repeat(81), 80)).toBeNull();
+    expect(studyNotes('a'.repeat(81), 80)).toBeNull();
+    expect(studyName(42, 80)).toBeNull();
+    expect(studyNotes(42, 80)).toBeNull();
+    expect(parseStudyRoot(start, { ...emptyRoot(), comment: 'O \u202Eplano' })).toEqual({ ...emptyRoot(), comment: 'O plano' });
   });
 
   it('measures a chapter against its limits', () => {

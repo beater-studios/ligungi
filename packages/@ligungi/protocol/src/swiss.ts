@@ -89,13 +89,6 @@ export interface SwissStanding {
   readonly sheet: readonly SwissSheetEntry[];
 }
 
-/**
- * The tiebreaks after the points, in this order: Buchholz (the opponents' points), Sonneborn-Berger, wins, then the
- * rating at join.
- */
-export const SWISS_TIEBREAKS = ['buchholz', 'sonnebornBerger', 'wins', 'rating'] as const;
-export type SwissTiebreak = (typeof SWISS_TIEBREAKS)[number];
-
 /** One board of a round: a game between two players, or a bye (`black` null). */
 export interface SwissPairing {
   readonly round: number;

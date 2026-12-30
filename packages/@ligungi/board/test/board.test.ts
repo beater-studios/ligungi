@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { ROLES, applyMove, initialPosition, legalMoves, moveToString, parseMove, type Move, type Position } from '@ligungi/engine';
+import { ROLES, applyMove, initialPosition, legalMoves, moveToString, parseFen, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import { Gungiground, JAPANESE_PIECE_NAMES, PIECE_ICONS, guidesSvg, type Api, type Shape } from '../src/index.ts';
 import { build, sq } from '../../engine/test/helpers.ts';
 import { safeInt } from '../src/escape.ts';
@@ -609,6 +609,84 @@ describe('movement guides', () => {
     api!.set({ shapes: [] });
     squareEl('d4').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
     expect(erased).toBe(1);
+  });
+
+  describe('a press that is interrupted or shared', () => {
+    const point = (type: string, target: EventTarget, pointerId: number, at = 0, button = 0) => {
+      const event = new MouseEvent(type, { bubbles: true, button, clientX: at, clientY: at });
+      Object.defineProperty(event, 'pointerId', { value: pointerId });
+      target.dispatchEvent(event);
+    };
+    const ghosts = () => document.querySelectorAll('.gg-ghost');
+    const dragging = () => root.querySelector('.gg-wrap')!.classList.contains('gg-dragging');
+
+    it('leaves nothing behind when the browser takes the finger over or the window goes', () => {
+      const played = mount(build({ e1: 'M', e3: 'P', e9: 'm' }));
+      for (const interrupt of [() => point('pointercancel', window, 1), () => window.dispatchEvent(new Event('blur'))]) {
+        point('pointerdown', squareEl('e3'), 1);
+        point('pointermove', window, 1, 40);
+        expect(ghosts()).toHaveLength(1);
+        interrupt();
+        expect(ghosts()).toHaveLength(0);
+        expect(dragging()).toBe(false);
+        expect(api!.selection).toBeNull();
+      }
+      // The next move of the pointer drags nothing, and the board still plays.
+      point('pointermove', window, 1, 80);
+      expect(ghosts()).toHaveLength(0);
+      click('e3');
+      click('e4');
+      expect(played.map(moveToString)).toEqual(['e3e4']);
+    });
+
+    it('forgets the arrow being drawn when it is interrupted', () => {
+      const drawn: Shape[] = [];
+      mount(initialPosition('intro'), { onDraw: (shape) => drawn.push(shape) });
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => squareEl('e4');
+      point('pointerdown', squareEl('e3'), 1, 0, 2);
+      window.dispatchEvent(new Event('blur'));
+      point('pointerup', window, 1, 0, 2);
+      document.elementFromPoint = original;
+      expect(drawn).toEqual([]);
+      expect(root.querySelector('.gg-shapes')!.children).toHaveLength(0);
+    });
+
+    it('goes on with the finger that drags, whatever another one does', () => {
+      const played = mount(build({ e1: 'M', e3: 'P', c3: 'P', e9: 'm' }));
+      point('pointerdown', squareEl('e3'), 1);
+      point('pointermove', window, 1, 40);
+      point('pointerdown', squareEl('c3'), 2);
+      expect(api!.selection).toEqual({ kind: 'square', square: sq('e3') });
+      point('pointerup', window, 2);
+      point('pointercancel', window, 2);
+      expect(ghosts()).toHaveLength(1);
+      expect(dragging()).toBe(true);
+      // jsdom has no layout: the finger lifts over the square in front.
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => squareEl('e4');
+      point('pointerup', window, 1);
+      document.elementFromPoint = original;
+      expect(ghosts()).toHaveLength(0);
+      expect(played.map(moveToString)).toEqual(['e3e4']);
+    });
+  });
+
+  it('keeps the picked piece when the page gives the same position and moves again', () => {
+    const position = build({ e1: 'M', e3: 'P', e9: 'm' });
+    const played = mount(position);
+    click('e3');
+    const again = parseFen(toFen(position));
+    api!.set({ position: again, moves: legalMoves(again), onMove: (move) => played.push(move) });
+    expect(api!.selection).toEqual({ kind: 'square', square: sq('e3') });
+    click('e4');
+    expect(played.map(moveToString)).toEqual(['e3e4']);
+    // Another position lets it go, as before.
+    api!.set({ position, moves: legalMoves(position) });
+    click('e3');
+    const other = build({ e1: 'M', e3: 'P', e8: 'm' });
+    api!.set({ position: other, moves: legalMoves(other) });
+    expect(api!.selection).toBeNull();
   });
 
   it('ignores the right button when drawing is off', () => {

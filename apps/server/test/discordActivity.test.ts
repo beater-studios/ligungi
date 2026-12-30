@@ -160,6 +160,41 @@ describe('Discord Activity', () => {
     expect((await activityRequest(d!, 'POST', `/api/racer/${String(race)}/join`, {})).data).toMatchObject({ code: 'notInActivity' });
   });
 
+  it('keeps who the player is in the call when they sign in or out there, and the account already signed in', async () => {
+    server = await startServer({ discord: config(), fetch: fakeDiscord({ gon: 'd-gon', killua: 'd-killua' }, { call: ['d-gon'] }) });
+    const me = async (c: Client) => ((await activityRequest(c, 'GET', '/api/me')).data.user as { name: string } | null)?.name ?? null;
+    const rooms = async (c: Client) => (await activityRequest(c, 'GET', '/api/activity/rooms?instanceId=call')).data;
+    const empty = { rooms: [], games: [], race: null };
+    await register(new Client(server.base), 'Gon', { password: 'segredo123', birthDate: '1990-01-01' });
+
+    // Not linked: a guest, who then signs in with the password inside Discord.
+    const gon = new Client(server.base);
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'gon' })).data).toMatchObject({ user: null, reason: 'unlinked' });
+    expect((await activityRequest(gon, 'POST', '/api/login', { username: 'Gon', password: 'segredo123' })).status).toBe(200);
+    expect(await me(gon)).toBe('Gon');
+    expect(await rooms(gon)).toEqual(empty);
+    expect((await activityRequest(gon, 'POST', '/api/activity/race', { instanceId: 'call' })).data.id).toBeTruthy();
+
+    // The page connects again (a reload, or a server that restarted): the account stays.
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'gon' })).data).toMatchObject({ user: { name: 'Gon' }, reason: 'unlinked' });
+    expect(await me(gon)).toBe('Gon');
+    expect((await activityRequest(gon, 'POST', '/api/logout', {})).status).toBe(200);
+    expect(await me(gon)).toBeNull();
+    expect(await rooms(gon)).toMatchObject({ rooms: [] });
+
+    // Linked to one Discord account, it never stays for another one that opens the Activity on the same device.
+    await activityRequest(gon, 'POST', '/api/login', { username: 'Gon', password: 'segredo123' });
+    server.app.db
+      .prepare(
+        `insert into discord_links (user_id, discord_id, discord_name, access_token, refresh_token, expires_at, linked_at, sign_in)
+         select id, 'd-gon', 'gon', 'x', 'x', 0, 0, 0 from users where username = 'Gon'`,
+      )
+      .run();
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'gon' })).data).toMatchObject({ user: { name: 'Gon' }, reason: 'signInOff' });
+    expect((await activityRequest(gon, 'POST', '/api/activity/session', { code: 'killua' })).data).toMatchObject({ user: null, reason: 'unlinked' });
+    expect(await me(gon)).toBeNull();
+  });
+
   it('lets only Discord frame the Activity’s page, and nothing else', async () => {
     const staticDir = mkdtempSync(join(tmpdir(), 'ligungi-static-'));
     dirs.push(staticDir);

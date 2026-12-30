@@ -107,7 +107,7 @@ describe('signing up and leaving', () => {
     await killua.request('POST', `/api/scheduled/${id}/join`);
     const left = await killua.request<ScheduledGameView>('POST', `/api/scheduled/${id}/leave`);
     expect(left.data).toMatchObject({ status: 'open', opponent: null, role: null });
-    expect(noticesOf(server, 'Gon').map((n) => n.kind)).toEqual(['scheduledJoined', 'scheduledLeft']);
+    expect(noticesOf(server, 'Gon').map((n) => n.kind)).toEqual(['scheduledLeft']);
 
     await killua.request('POST', `/api/scheduled/${id}/join`);
     clock.now = at - SCHEDULE.freeCancelMs + MINUTE;

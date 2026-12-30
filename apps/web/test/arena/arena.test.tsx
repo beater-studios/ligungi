@@ -96,6 +96,17 @@ describe('the Weekly Arena', () => {
     expect(rows[0]!.textContent).toContain('bob');
   });
 
+  it('shows the next Arena from the page of the one that just ended', async () => {
+    const over = arena({ status: 'finished', startedAt: START, finishedAt: START + 7_200_000, players: 0 });
+    server.get('/api/arena', { current: over, recent: [] } satisfies ArenaList);
+    await openSite('/arena');
+    const next = findAll<HTMLAnchorElement>('.ligungi-arena__actions a').find((link) => link.getAttribute('href') === '/arena');
+    server.get('/api/arena', { current: arena({ id: 'arena002', players: 0 }), recent: [] } satisfies ArenaList);
+    await click(next);
+    expect(document.querySelector('.ligungi-arena--over')).toBeNull();
+    expect(server.callsTo('/api/arena')).toHaveLength(2);
+  });
+
   it("sends a player in a game of the Arena to it, and shows a finished Arena's podium", async () => {
     server.get(
       '/api/arena/:id',

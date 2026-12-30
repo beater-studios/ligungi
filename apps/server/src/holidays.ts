@@ -323,12 +323,11 @@ export class Holidays {
   }
 
   #nextFirstMate(): FirstMateReview | null {
-    // The unary plus keeps the planner on the index of the dates: the one of the status covers nearly every game.
     const rows = this.#db
       .prepare(
         `select game.id, game.winner, game.ended_at, game.board_moves, game.white_user, white.username as white_name, game.black_user, black.username as black_name
          from games game join users white on white.id = game.white_user join users black on black.id = game.black_user
-         where +game.status = 'ended' and game.voided = 0 and game.rated = 1 and game.clock_initial is not null and game.reason = 'mate' and game.winner is not null
+         where game.status = 'ended' and game.voided = 0 and game.rated = 1 and game.clock_initial is not null and game.reason = 'mate' and game.winner is not null
            and game.created_at >= ?1 and game.created_at < ?2 and game.ended_at < ?2 and game.board_moves >= ?3
            and white.created_at < ?4 and black.created_at < ?4
          order by game.ended_at, game.id`,
@@ -361,7 +360,7 @@ export class Holidays {
     const { games } = this.#db
       .prepare(
         `select count(*) as games from games
-         where (white_user = ?1 or black_user = ?1) and +status = 'ended' and voided = 0 and rated = 1 and ended_at < ?2`,
+         where (white_user = ?1 or black_user = ?1) and status = 'ended' and voided = 0 and rated = 1 and ended_at < ?2`,
       )
       .get(userId, HOLIDAYS.newYear) as { games: number };
     return games;

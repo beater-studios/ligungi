@@ -18,6 +18,8 @@ import {
   type UserProfile,
   type UserSearchResult,
 } from '@ligungi/protocol';
+import { PERMANENT_SUSPENSION } from '../src/moderation.ts';
+import { Users } from '../src/users.ts';
 import { Client, casual, makeModerator, play, positionOf, signup, startGame, useServer, type TestServer } from './helpers.ts';
 
 const { start: startServer, client } = useServer();
@@ -199,6 +201,47 @@ describe('community', () => {
     const zeno = (await a.request<UserProfile>('GET', '/api/users/zeno')).data;
     expect(zeno.ranks).toEqual({ intro: null, beginner: null, intermediate: null, advanced: 2 });
     expect((await a.request<UserProfile>('GET', '/api/users/isaac')).data.ranks.advanced).toBeNull();
+  });
+
+  it('leaves a player suspended for good out of every reading of the leaderboard', async () => {
+    server = await startServer();
+    const a = client();
+    for (const name of ['Netero', 'Zeno', 'Hisoka']) await signup(a, name);
+    const { db } = server.app;
+    const users = new Users(db, Date.now);
+    for (const [name, rating] of [
+      ['Hisoka', 2200],
+      ['Netero', 2100],
+      ['Zeno', 2000],
+    ] as const) {
+      db.prepare(
+        `insert into ratings (user_id, mode, rating, deviation, volatility, games, played_at)
+         select id, 'advanced', ?, 60, 0.06, 20, ? from users where username = ?`,
+      ).run(rating, Date.now(), name);
+    }
+    const [hisoka, netero, zeno] = ['Hisoka', 'Netero', 'Zeno'].map((name) => users.findByName(name)!.id) as [string, string, string];
+    const read = () => ({
+      board: users.rankings.leaderboard('advanced', 10).map((row) => row.user.name),
+      ranks: [...users.rankings.ranks('advanced')].sort(([, a], [, b]) => a - b),
+      count: users.rankings.rankedCounts().advanced,
+      own: [hisoka, netero, zeno].map((id) => users.rankings.rank(id, 'advanced')),
+      page: users.rankings.rankingPage('advanced', { query: '', followerId: null }, 0, 10).total,
+    });
+    expect(read()).toMatchObject({ board: ['Hisoka', 'Netero', 'Zeno'], count: 3, own: [1, 2, 3], page: 3 });
+    db.prepare('update users set suspended_until = ? where id = ?').run(PERMANENT_SUSPENSION, hisoka);
+    expect(read()).toEqual({
+      board: ['Netero', 'Zeno'],
+      ranks: [
+        [netero, 1],
+        [zeno, 2],
+      ],
+      count: 2,
+      own: [null, 1, 2],
+      page: 2,
+    });
+    // A suspension for some days keeps the place.
+    db.prepare('update users set suspended_until = ? where id = ?').run(Date.now() + 86_400_000, hisoka);
+    expect(read()).toMatchObject({ count: 3, own: [1, 2, 3] });
   });
 
   it('pages the full ranking of a mode with records, search, follows and the viewer place', async () => {

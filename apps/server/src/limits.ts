@@ -72,6 +72,8 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
   activityLimiter: new RateLimiter(30, 60_000, now),
   /** Races created or joined per session: enough to play race after race, too few to fill the server with them. */
   raceLimiter: new RateLimiter(30, 60_000, now),
+  /** Private races opened by address, over the limit per session: each stays in memory for minutes. */
+  raceIpLimiter: new RateLimiter(120, 10 * 60_000, now, { [DISCORD_PROXY]: 1200 }),
   /** Puzzle tries per player and minute: checking a mate off the stored line searches for it. */
   puzzleLimiter: new RateLimiter(40, 60_000, now),
   /** Views of a call's rooms per session: the page asks every few seconds what the call has going on, so this allows more. */

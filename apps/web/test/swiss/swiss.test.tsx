@@ -224,6 +224,19 @@ describe('the Swiss tournament', () => {
     expect(find('.ligungi-arena__canceled').textContent).toBe('This Swiss was canceled: fewer than 4 players joined.');
   });
 
+  it('shows the next Swiss from the page of the one that just ended', async () => {
+    server.get('/api/swiss', { current: running({ status: 'finished', finishedAt: START }), recent: [] } satisfies SwissList);
+    await openSite('/swiss');
+    const next = findAll<HTMLAnchorElement>('.ligungi-arena__actions a').find((link) => link.getAttribute('href') === '/swiss');
+    server.get('/api/swiss', failure(503, 'internal'));
+    await click(next);
+    // The one that ended stays, with why the next did not come.
+    expect(document.querySelector('.ligungi-arena--over')).not.toBeNull();
+    server.get('/api/swiss', { current: swiss({ id: 'swiss002' }), recent: [] } satisfies SwissList);
+    await click(find('.ligungi-load-error button'));
+    expect(document.querySelector('.ligungi-arena--over')).toBeNull();
+  });
+
   it('says why joining failed, and asks a visitor to sign in', async () => {
     server.get('/api/swiss', { current: swiss(), recent: [] } satisfies SwissList).post('/api/swiss/:id/join', failure(409, 'ratedBlocked', 'blocked'));
     await openSite('/swiss', { account: ALICE });

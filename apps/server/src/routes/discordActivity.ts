@@ -47,9 +47,13 @@ export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): vo
             : signed.allowed
               ? null
               : 'signInOff';
-      const userId = reason === null ? signed.userId : null;
+      // An account already signed in here stays, unless it is linked to another Discord account: then someone else uses the
+      // same device.
+      const current = ctx.session.userId;
+      const own = current ? (discord.exportFor(current)?.discordId ?? signed.discordId) === signed.discordId : false;
+      const userId = reason === null ? signed.userId : own ? current : null;
       const next = rotateSession(ctx, userId);
-      if (userId) networks.record(userId, ctx.ip, 'login', next.id);
+      if (userId && reason === null) networks.record(userId, ctx.ip, 'login', next.id);
       rememberActivityPlayer(next.id, signed.discordId);
       const user = userId ? users.findById(userId) : undefined;
       sendJson(ctx.res, 200, { user: user ? { id: user.id, name: user.name } : null, reason, accessToken: signed.accessToken });
@@ -72,7 +76,9 @@ export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): vo
         if (joined) throw new HttpError(joined);
         return sendJson(ctx.res, 200, { id: open.id });
       }
-      sendJson(ctx.res, 200, { id: racers.create(ctx.player, 'call', instanceId) });
+      const id = racers.create(ctx.player, 'call', instanceId);
+      if (!id) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, { id });
     })
     .add('POST', '/api/activity/rooms', async (ctx) => {
       const body = (await ctx.body()) as { instanceId?: unknown; mode?: unknown; timeControl?: unknown; color?: unknown };

@@ -700,6 +700,29 @@ describe('untimed games', () => {
     db.close();
   });
 
+  it('are aborted when a blind draft is not confirmed in a week, whoever plays it and even with a clock', () => {
+    const { clock, db, games, guest, account } = setup();
+    const open = (white: Player, black: Player, timed: boolean) =>
+      games.create({
+        mode: 'advanced',
+        rated: false,
+        timeControl: timed ? { initial: 600, increment: 5 } : null,
+        daysPerMove: null,
+        freeDraft: true,
+        blindDraft: true,
+        players: { white, black },
+      });
+    const rooms = [open(account('Netero'), account('Meruem'), true), open(guest('Gon'), guest('Killua'), false)];
+    rooms[0]!.setPresence('white', true);
+    clock.now += ABANDON_AFTER_MS - 1;
+    for (const room of rooms) room.tick();
+    expect(rooms.map((room) => room.status)).toEqual(['started', 'started']);
+    clock.now += 1;
+    for (const room of rooms) room.tick();
+    expect(rooms.map((room) => room.status)).toEqual(['aborted', 'aborted']);
+    db.close();
+  });
+
   it('tell when the live list next changes on its own: when the untimed game moved longest ago leaves it', () => {
     const { clock, db, games, start, guest, account } = setup();
     expect(games.nextLiveExpiry()).toBeNull();

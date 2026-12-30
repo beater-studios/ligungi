@@ -161,6 +161,12 @@ export class Chats {
     return rows.map((row) => ({ gameId: row.game_id, text: row.text, phrase: row.phrase, at: row.created_at }));
   }
 
+  /** The games whose chat the player muted, for the data export. */
+  mutedBy(userId: string): string[] {
+    const rows = this.#db.prepare('select game_id from chat_mutes where user_id = ? order by game_id').all(userId) as Array<{ game_id: string }>;
+    return rows.map((row) => row.game_id);
+  }
+
   /**
    * Deletes the messages past their time, except those an open report holds, the mutes of games that are over without any
    * left, and the chats set apart whose time is up.

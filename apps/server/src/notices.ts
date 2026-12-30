@@ -2,7 +2,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { NOTICES_KEPT, NOTICES_MAX, NOTICE_KINDS, type NoticeKind, type NoticeView } from '@ligungi/protocol';
-import type { Db } from './db.ts';
+import { transaction, type Db } from './db.ts';
+
+/** What moderation decided: counted apart from the rest, so what other players do never pushes it out. */
+const MODERATION: readonly NoticeKind[] = [
+  'reportClosed',
+  'renamed',
+  'profileCleared',
+  'gameVoided',
+  'studyHidden',
+  'studyRestored',
+  'studyDeleted',
+  'studyDrawingsCleared',
+  'suspensionLifted',
+  'chatSuspended',
+  'chatRestored',
+];
+const IS_MODERATION = `kind in (${MODERATION.map((kind) => `'${kind}'`).join(', ')})`;
+
+/** A player signing up for a scheduled game and leaving it: only where they stand now matters. */
+const SIGNUPS: readonly NoticeKind[] = ['scheduledJoined', 'scheduledLeft'];
 
 interface NoticeRow {
   id: number;
@@ -46,12 +65,23 @@ export class Notices {
     ) {
       return false;
     }
-    this.#db
-      .prepare('insert into notices (user_id, kind, actor_id, subject, ref, created_at) values (?, ?, ?, ?, ?, ?)')
-      .run(userId, kind, actorId, details.subject ?? null, details.ref ?? null, this.#now());
-    this.#db
-      .prepare('delete from notices where user_id = ?1 and id not in (select id from notices where user_id = ?1 order by id desc limit ?2)')
-      .run(userId, NOTICES_KEPT);
+    const group = MODERATION.includes(kind) ? IS_MODERATION : `not ${IS_MODERATION}`;
+    transaction(this.#db, () => {
+      if (SIGNUPS.includes(kind)) {
+        this.#db
+          .prepare(`delete from notices where user_id = ? and kind in ('scheduledJoined', 'scheduledLeft') and actor_id = ? and ref = ?`)
+          .run(userId, actorId, details.ref ?? null);
+      }
+      this.#db
+        .prepare('insert into notices (user_id, kind, actor_id, subject, ref, created_at) values (?, ?, ?, ?, ?, ?)')
+        .run(userId, kind, actorId, details.subject ?? null, details.ref ?? null, this.#now());
+      this.#db
+        .prepare(
+          `delete from notices where user_id = ?1 and ${group}
+             and id not in (select id from notices where user_id = ?1 and ${group} order by id desc limit ?2)`,
+        )
+        .run(userId, NOTICES_KEPT);
+    });
     return true;
   }
 
@@ -68,6 +98,11 @@ export class Notices {
       if (!kind) return [];
       return [{ id: row.id, kind, actor: row.actor_name, subject: row.subject, ref: row.ref, createdAt: row.created_at, read: row.read_at !== null }];
     });
+  }
+
+  /** Every notice kept, for the data export. */
+  exportFor(userId: string): NoticeView[] {
+    return this.list(userId, 2 * NOTICES_KEPT);
   }
 
   /** Returns whether anything was unread. */

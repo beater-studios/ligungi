@@ -745,8 +745,26 @@ export class Arenas {
     }
   }
 
+  /** Every Arena the player joined and how they did, oldest first, for the data export. */
+  exportFor(userId: string) {
+    const rows = this.#db
+      .prepare('select arena_id, rating, score, games, wins, losses, rank, paused, joined_at from arena_players where user_id = ? order by joined_at')
+      .all(userId) as Array<Omit<PlayerRow, 'user_id' | 'ghost' | 'username' | 'streak' | 'drew' | 'scored_at'> & { arena_id: string }>;
+    return rows.map((row) => ({
+      arena: row.arena_id,
+      rating: row.rating,
+      score: row.score,
+      games: row.games,
+      wins: row.wins,
+      losses: row.losses,
+      place: row.rank,
+      paused: row.paused === 1,
+      joinedAt: row.joined_at,
+    }));
+  }
+
   /** The trophies in a data export. */
-  exportFor(userId: string): TrophyView[] {
+  trophiesOf(userId: string): TrophyView[] {
     return (this.#db.prepare('select * from trophies where user_id = ? order by created_at').all(userId) as unknown as TrophyRow[]).flatMap((t) =>
       this.#trophyView(t),
     );

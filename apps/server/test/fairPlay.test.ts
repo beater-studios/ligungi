@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { randomBytes } from 'node:crypto';
+import { get } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { describeDevice, type EngineRest, type GameView, type ModFairPlay } from '@ligungi/protocol';
 import { openDatabase, type Db } from '../src/db.ts';
@@ -387,6 +388,34 @@ describe('tries to load Komugi while the engines rest for a tournament', () => {
     now += 1;
     new KomugiTries(db, KEY, () => now).sweep();
     expect(tries(db)).toEqual([]);
+  });
+
+  it('keeps nothing of a link followed or of a file another site points at', async () => {
+    const server = await start({ trustProxy: 'cloudflare', ipHashKey: KEY });
+    const arena = server.app.arenas.create(Date.now() + 60_000);
+    server.app.arenas.engineRest = () => ({ stage: 'on', kind: 'arena', id: arena, startsAt: Date.now() });
+    const gon = from(client(), '203.0.113.7');
+    await signup(gon, 'Gon');
+    // Over node:http, since fetch sets these headers itself.
+    const ask = (headers: Record<string, string>) =>
+      new Promise<number>((resolve, reject) => {
+        get(`${server.base}/komugi/models.json`, { headers: { cookie: gon.cookie, 'cf-connecting-ip': '203.0.113.7', ...headers } }, (res) => {
+          res.resume();
+          resolve(res.statusCode!);
+        }).on('error', reject);
+      });
+    expect(await ask({ 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' })).toBe(503);
+    expect(await ask({ 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'navigate' })).toBe(503);
+    expect(await ask({ 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'image' })).toBe(503);
+    expect(tries(server.app.db)).toEqual([]);
+    expect(await ask({ 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' })).toBe(503);
+    expect(tries(server.app.db)).toHaveLength(1);
+    server.app.db.exec('delete from komugi_tries');
+    // A tool sends no such headers.
+    const killua = from(client(), '203.0.113.8');
+    await signup(killua, 'Killua');
+    expect(await ask({ cookie: killua.cookie, 'cf-connecting-ip': '203.0.113.8' })).toBe(503);
+    expect(tries(server.app.db)).toHaveLength(1);
   });
 
   it('keeps only the account without the key, and nothing for a guest', async () => {

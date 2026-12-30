@@ -482,8 +482,10 @@ export const ArenaPage = ({ id }: { id?: string }) => {
           <p class="ligungi-arena__note">{view.players >= ARENA.minPlayers ? a.trophyNote(prizeKey(view.players), view.players) : a.noTrophies}</p>
         </>
       )}
+      {failed && <LoadError error={failed} onRetry={reload} />}
       <p class="ligungi-arena__actions">
-        <a class="button" href="/arena">
+        {/* On its own page the address stays the same, so the link alone would change nothing. */}
+        <a class="button" href="/arena" onClick={() => !id && reload()}>
           {a.seeNext}
         </a>
         <a class="button button-empty" href={`/arena/season/${view.season}`}>

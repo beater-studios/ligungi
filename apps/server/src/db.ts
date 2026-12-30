@@ -853,6 +853,15 @@ const MIGRATIONS = [
   update race_sets set puzzles = '[]' where public = 0;
   delete from race_sets where id not in (select set_id from race_results);
   `,
+  // Nearly every game is finished, so an index of every status made searches of finished games read and sort them all:
+  // one of the games being played, for the start of the server, and two of the finished, by when they ended and in the
+  // order the search lists them.
+  `
+  drop index games_status;
+  create index games_started on games(status) where status = 'started';
+  create index games_ended on games(ended_at) where status = 'ended';
+  create index games_finished on games(created_at desc, id) where status = 'ended';
+  `,
 ];
 
 /**

@@ -96,7 +96,7 @@ describe('what a race keeps', () => {
     const guest = { sessionId: 'g', userId: null, name: 'Anonymous' };
     const ana = { sessionId: 'a', userId: users.create('Ana', 'x')!.id, name: 'Ana' };
     const race = (scorers: ReadonlyArray<typeof guest | typeof ana>) => {
-      const id = racers.create(guest, 'friends');
+      const id = racers.create(guest, 'friends')!;
       racers.join(id, ana);
       racers.start(id, guest);
       now += RACE_COUNTDOWN_MS;

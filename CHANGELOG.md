@@ -34,6 +34,16 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - The countdowns, the puzzle of the day and the holidays follow the server's clock, so they are right on a device whose date or time is wrong.
 - An error in one part of a page no longer leaves the whole site blank: a message offers to reload or go to the home page.
 - When accepting or canceling a challenge, signing out, downloading your data or changing the language fails, the page says so. The preferences also say when the browser does not keep them.
+- Losses to a player without an account, or to one who deleted theirs, were missing from a profile's counts and records and from the searches for losses.
+- A bookmarked game of other players showed as won or lost by you. It names both players and who won, and one still being played says so.
+- With several premoves on, or while building a blind draft, the piece you had picked could be let go on its own. It stays picked.
+- On touch screens, dragging a piece from the hand could scroll the page and leave the piece stuck on the screen, and a second finger could take over the drag.
+- After an Arena or a Swiss tournament ended, the button to see the next one did nothing on that same page.
+- In the draft explorer, a second click before the page answered could take a move of the position before.
+- A preference changed in one tab applies to the others, instead of being undone by the next choice made there.
+- Inside Discord, signing in with your password, or an update of the site, could cut you off from the rooms of the call. The page connects again on its own, and says when the rooms could not be updated.
+- A blind draft that nobody confirms ends after 7 days, instead of staying among your games for ever.
+- The copy of your data now has the Arenas and Swiss tournaments you joined, how each Puzzle Racer race went and the chats you muted.
 
 ## [0.30.1] - 2026-12-29
 

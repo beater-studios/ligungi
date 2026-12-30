@@ -67,7 +67,7 @@ describe('Puzzle Racer', () => {
 
   it('starts a private race only when its creator says so, and takes nobody once it runs', () => {
     const { racers, advance } = setup();
-    const id = racers.create(guest(1), 'friends');
+    const id = racers.create(guest(1), 'friends')!;
     expect(racers.view(id, guest(1))).toMatchObject({ status: 'waiting', owner: true, puzzles: null });
     expect(racers.join(id, guest(2))).toBeNull();
     expect(racers.start(id, guest(2))).toBe('notRaceOwner');
@@ -80,7 +80,7 @@ describe('Puzzle Racer', () => {
 
   it('keeps a call race to the people of that call', () => {
     const { racers } = setup();
-    const id = racers.create(guest(1), 'call', 'call-1');
+    const id = racers.create(guest(1), 'call', 'call-1')!;
     expect(racers.callRace('call-1')).toEqual({ id, status: 'waiting', players: 1 });
     expect(racers.join(id, guest(2))).toBe('notInActivity');
     expect(racers.join(id, guest(2), 'call-2')).toBe('notInActivity');
@@ -90,7 +90,7 @@ describe('Puzzle Racer', () => {
   it('scores right moves on the server, moves on after a wrong one, and allows one skip', () => {
     const { racers, advance } = setup();
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     // Before the start, moves do not count.
     expect(racers.move(id, me, 0, MATERIAL.line[0]!)).toBeNull();
     racers.start(id, me);
@@ -126,7 +126,7 @@ describe('Puzzle Racer', () => {
   it('counts a move that leaves the defender no move as solving a mate, though it does not attack the Marshal', () => {
     const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     racers.start(id, me);
     advance(RACE_COUNTDOWN_MS);
     expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
@@ -137,7 +137,7 @@ describe('Puzzle Racer', () => {
   it('counts another move that wins by force as solving its part of a mate', () => {
     const { racers, advance } = setup([], [MATE_3_QUIET_WIN.id, ...SEQUENCE]);
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     racers.start(id, me);
     advance(RACE_COUNTDOWN_MS);
     expect(racers.move(id, me, 0, MATE_3_QUIET_WIN.line[0]!)).toBe(true);
@@ -149,7 +149,7 @@ describe('Puzzle Racer', () => {
   it('adds a point at each combo mark', () => {
     const { racers, advance } = setup();
     const me = guest(1);
-    const id = racers.create(me, 'friends');
+    const id = racers.create(me, 'friends')!;
     racers.start(id, me);
     advance(RACE_COUNTDOWN_MS);
     let combo = 0;
@@ -229,10 +229,50 @@ describe('Puzzle Racer edge cases', () => {
     expect(racers.view(next, biaPlayer)!.ghosts).toEqual([]);
   });
 
+  it('keeps one race waiting per player, and draws its puzzles only when it starts', () => {
+    let draws = 0;
+    const db = openDatabase(':memory:');
+    const changes: string[] = [];
+    const racers = new Racers(db, {
+      now: () => 1_000_000,
+      random: () => 0.99,
+      sequence: () => (draws++, [...SEQUENCE]),
+      onChange: (id) => changes.push(id),
+      schedule: () => undefined,
+    });
+    const first = racers.create(guest(1), 'friends')!;
+    racers.join(first, guest(2));
+    changes.length = 0;
+    const second = racers.create(guest(1), 'friends')!;
+    // Whoever waited in the first one hears it is gone.
+    expect(changes).toEqual([first]);
+    expect(racers.view(first, guest(2))).toBeNull();
+    expect(draws).toBe(0);
+    expect(racers.start(second, guest(1))).toBeNull();
+    expect(draws).toBe(1);
+    expect(racers.view(second, guest(1))!.puzzles).toEqual(SEQUENCE);
+    // A race under way stays when its player opens another, and a call's one gives its place too.
+    const call = racers.create(guest(1), 'call', 'call-1')!;
+    expect(racers.view(second, guest(1))!.status).toBe('countdown');
+    racers.create(guest(1), 'friends');
+    expect(racers.view(call, guest(1))).toBeNull();
+    expect(racers.callRace('call-1')).toBeNull();
+  });
+
+  it('opens no more private races once it holds a thousand, until some are gone', () => {
+    const { racers, advance } = setup();
+    for (let n = 0; n < 1_000; n++) expect(racers.create(guest(n), 'friends')).not.toBeNull();
+    expect(racers.create(guest(5_000), 'friends')).toBeNull();
+    // The public race always opens.
+    expect(racers.view(racers.joinPublic(guest(5_000)), guest(5_000))!.status).toBe('countdown');
+    advance(31 * 60_000);
+    expect(racers.create(guest(5_000), 'friends')).not.toBeNull();
+  });
+
   it('ends the race even when its results cannot be kept', () => {
     const { racers, advance, db } = setup();
     const ghost: Player = { sessionId: 'sx', userId: 'gone', name: 'Gone' };
-    const id = racers.create(ghost, 'friends');
+    const id = racers.create(ghost, 'friends')!;
     racers.start(id, ghost);
     advance(RACE_COUNTDOWN_MS);
     racers.move(id, ghost, 0, MATERIAL.line[0]!);

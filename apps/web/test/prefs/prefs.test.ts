@@ -47,6 +47,30 @@ describe('opponent pieces preference', () => {
   });
 });
 
+describe('a preference changed in another tab', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  const fromAnotherTab = (saved: object, key = KEY) => {
+    const newValue = JSON.stringify(saved);
+    localStorage.setItem(key, newValue);
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+  };
+
+  it('applies here, is not written back, and survives the next choice made here', async () => {
+    const { prefs, updatePrefs } = await loadPrefs();
+    const saved = { opponentPieces: 'upright', fromALaterVersion: 1 };
+    fromAnotherTab(saved);
+    expect(prefs.get().opponentPieces).toBe('upright');
+    expect(document.documentElement.classList.contains('gg-upright-opponent')).toBe(true);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(saved);
+    updatePrefs({ keyboardMove: true });
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({ opponentPieces: 'upright', keyboardMove: true });
+    fromAnotherTab({ opponentPieces: 'turned' }, 'ligungi.other');
+    expect(prefs.get().opponentPieces).toBe('upright');
+  });
+});
+
 describe('typed moves and zen mode preferences', () => {
   beforeEach(() => localStorage.clear());
 

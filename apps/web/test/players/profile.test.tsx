@@ -116,6 +116,35 @@ describe("a player's profile", () => {
     expect(pageText()).toContain('Report sent. The moderators will look into it.');
   });
 
+  it('names both players in a bookmarked game of others, and says when one is still being played', async () => {
+    const others = {
+      white: { name: 'bob', user: BOB, rating: 1480, provisional: false, ratingDiff: 9 },
+      black: { name: 'carol', user: { id: 'id-carol', name: 'carol' }, rating: 1500, provisional: false, ratingDiff: -9 },
+    };
+    const kept = (overrides: Parameters<typeof gameSummary>[0]) => ({ game: gameSummary(overrides), note: '', bookmarkedAt: Date.UTC(2026, 11, 2) });
+    server
+      .get('/api/users/alice', userProfile(ALICE))
+      .get('/api/bookmarks', [
+        kept({ id: 'others01', players: others }),
+        kept({ id: 'others02', players: others, outcome: { winner: 'black', reason: 'resign' } }),
+        kept({ id: 'others03', players: others, outcome: { winner: null, reason: 'agreement' } }),
+        kept({ id: 'mine0001', status: 'started', outcome: null, endedAt: null, turn: 'white' }),
+        kept({ id: 'mine0002' }),
+      ] satisfies BookmarkedGame[]);
+    await openSite('/@/alice?bookmarks=1', { account: ALICE });
+    const rows = findAll('.ligungi-game-row').map((row) =>
+      ['result', 'opponent', 'diff'].map((part) => row.querySelector(`.ligungi-game-row__${part}`)!.textContent!.trim()),
+    );
+    expect(rows).toEqual([
+      ['White won', 'bob vs. carol', ''],
+      ['Black won', 'bob vs. carol', ''],
+      ['Draw', 'bob vs. carol', ''],
+      ['In progress', 'vs bob 1480', '+8'],
+      ['Win', 'vs bob 1480', '+8'],
+    ]);
+    expect(findAll('.ligungi-game-row--loss, .ligungi-game-row--win')).toHaveLength(1);
+  });
+
   it('offers no follow, block or report on the own profile, but the link to edit it and the bookmarks', async () => {
     server
       .get('/api/users/alice', userProfile(ALICE))

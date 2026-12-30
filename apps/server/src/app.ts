@@ -198,6 +198,7 @@ const createDeps = (config: ServerConfig) => {
     guestChallengeLimiter,
     activityLimiter,
     puzzleLimiter,
+    raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
     arenaLimiter,
@@ -762,6 +763,9 @@ const createDeps = (config: ServerConfig) => {
       if (user) games.claimSeats(next.id, { id: user.id, name: user.name });
     }
     lobby.rebindSession(previous, next.id);
+    const inCall = activityPlayers.get(previous);
+    activityPlayers.delete(previous);
+    if (inCall) activityPlayers.set(next.id, inCall);
     ctx.setSession(next);
     for (const client of hub.clients()) {
       if (client.player.sessionId === previous) client.socket.close(4001, 'session changed');
@@ -923,6 +927,7 @@ const createDeps = (config: ServerConfig) => {
     rememberActivityPlayer,
     activityLimiter,
     puzzleLimiter,
+    raceIpLimiter,
     raceLimiter,
     activityRoomsLimiter,
     arenas,
@@ -1046,8 +1051,13 @@ export const createApp = (config: ServerConfig): App => {
       // during the rest, so a try is kept for the moderators.
       const rest = isEngineFile(url.pathname) ? deps.engineRest() : null;
       if (rest?.stage === 'on') {
-        const userId = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId ?? null;
-        deps.komugiTries.record(rest, clientIp(req, config.trustProxy), req.headers['user-agent'], userId);
+        // Only what a page of the site or a tool asks for: a link followed, or a file another site points at, says nothing
+        // about who opened it.
+        const { 'sec-fetch-site': from, 'sec-fetch-mode': mode } = req.headers;
+        if ((from === undefined || from === 'same-origin') && mode !== 'navigate') {
+          const userId = sessions.get(sessionIdOf(parseCookies(req.headers.cookie)))?.userId ?? null;
+          deps.komugiTries.record(rest, clientIp(req, config.trustProxy), req.headers['user-agent'], userId);
+        }
         res.writeHead(503, { 'cache-control': 'no-store', 'retry-after': '600' }).end();
         return;
       }

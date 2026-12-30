@@ -775,6 +775,8 @@
 
 .gg-hand-active .gg-hand-piece {
   cursor: pointer;
+  /* Dragging a piece out of the hand is not scrolling the page. */
+  touch-action: none;
 }
 
 .gg-hand-active .gg-hand-piece:hover {

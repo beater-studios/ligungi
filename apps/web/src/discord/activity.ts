@@ -5,7 +5,8 @@ import type { DiscordSDK } from '@discord/embedded-app-sdk';
 import { MODES, type Mode } from '@ligungi/engine';
 import type { ActivityHallView, ColorChoice, TimeControl, UserRef } from '@ligungi/protocol';
 import { PRESENCE_PREFIX } from '../presence.ts';
-import { addRequestHeader, api } from '../core/api.ts';
+import { addRequestHeader, api, ApiError } from '../core/api.ts';
+import { loadSession, session } from '../core/session.ts';
 import { getT } from '../i18n/index.ts';
 import { SITE_URL } from '../source.ts';
 import { createStore } from '../core/store.ts';
@@ -185,6 +186,42 @@ export const inviteToCall = (): void => {
   void sdk?.commands.openInviteDialog().catch(() => undefined);
 };
 
+/** Asks Discord who the player is, with nothing to click, and signs them in on the server. */
+const signIn = async (client: DiscordSDK, clientId: string) => {
+  const { code } = await client.commands.authorize({
+    client_id: clientId,
+    response_type: 'code',
+    state: '',
+    prompt: 'none',
+    scope: ['identify', 'rpc.activities.write'],
+  });
+  return api.post<{ user: UserRef | null; reason: GuestReason | null; accessToken: string }>('/api/activity/session', { code });
+};
+
+let signingIn: Promise<void> | null = null;
+
+/** The server no longer knows who this player is on Discord (it restarted, or a day went by): tells it again. */
+const signInAgain = async (client: DiscordSDK): Promise<void> => {
+  const signed = await signIn(client, client.clientId);
+  const state = discordActivity.get();
+  if (state.status === 'ready') discordActivity.set({ ...state, reason: signed.reason });
+  if (signed.user?.id !== session.get().user?.id) await loadSession();
+};
+
+/** What the page asks about the call, once more after signing in again when the server says it has to. */
+const inCall = async <T>(ask: () => Promise<T>): Promise<T> => {
+  try {
+    return await ask();
+  } catch (error) {
+    if (!sdk || !(error instanceof ApiError) || error.code !== 'activitySignInRequired') throw error;
+    signingIn ??= signInAgain(sdk).finally(() => {
+      signingIn = null;
+    });
+    await signingIn;
+    return ask();
+  }
+};
+
 /**
  * Connects to Discord and signs the player in: with their ligungi account when it is linked to this Discord account,
  * else as a guest. Resolves once the session cookie is set, so the session can be loaded after it.
@@ -202,14 +239,7 @@ export const startActivity = async (): Promise<void> => {
     sdk = client;
     watchExternalLinks();
     await client.ready();
-    const { code } = await client.commands.authorize({
-      client_id: clientId,
-      response_type: 'code',
-      state: '',
-      prompt: 'none',
-      scope: ['identify', 'rpc.activities.write'],
-    });
-    const signed = await api.post<{ user: UserRef | null; reason: GuestReason | null; accessToken: string }>('/api/activity/session', { code });
+    const signed = await signIn(client, clientId);
     await client.commands.authenticate({ access_token: signed.accessToken });
     discordActivity.set({ status: 'ready', instanceId: client.instanceId, reason: signed.reason });
     watchPresence(client);
@@ -227,7 +257,8 @@ const instanceId = (): string => {
 };
 
 /** The call's rooms waiting for a second player, and its games in progress. */
-export const callRooms = (): Promise<ActivityHallView> => api.get<ActivityHallView>(`/api/activity/rooms?instanceId=${encodeURIComponent(instanceId())}`);
+export const callRooms = (): Promise<ActivityHallView> =>
+  inCall(() => api.get<ActivityHallView>(`/api/activity/rooms?instanceId=${encodeURIComponent(instanceId())}`));
 
 /** What a new room in the call is played with. */
 export interface RoomSettings {
@@ -238,13 +269,13 @@ export interface RoomSettings {
 
 /** Opens a room in the call, closing the one the player had open there. */
 export const openRoom = (settings: RoomSettings): Promise<{ challengeId: string }> =>
-  api.post<{ challengeId: string }>('/api/activity/rooms', { instanceId: instanceId(), ...settings });
+  inCall(() => api.post<{ challengeId: string }>('/api/activity/rooms', { instanceId: instanceId(), ...settings }));
 
 /** Joins a room of the call; the server then sends both players to the game. */
 export const joinRoom = (challengeId: string): Promise<{ gameId: string }> =>
-  api.post<{ gameId: string }>(`/api/activity/rooms/${encodeURIComponent(challengeId)}/join`, { instanceId: instanceId() });
+  inCall(() => api.post<{ gameId: string }>(`/api/activity/rooms/${encodeURIComponent(challengeId)}/join`, { instanceId: instanceId() }));
 
 /** The call's Puzzle Racer race: the one waiting for players, joined, or a new one. */
-export const raceWithCall = (): Promise<{ id: string }> => api.post<{ id: string }>('/api/activity/race', { instanceId: instanceId() });
+export const raceWithCall = (): Promise<{ id: string }> => inCall(() => api.post<{ id: string }>('/api/activity/race', { instanceId: instanceId() }));
 
 export const closeRoom = (challengeId: string): Promise<unknown> => api.delete(`/api/challenges/${encodeURIComponent(challengeId)}`);

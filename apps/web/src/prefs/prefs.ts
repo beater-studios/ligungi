@@ -349,7 +349,10 @@ window.addEventListener('languagechange', apply);
 /** Whether the browser kept the last choice: storage may be blocked or full. */
 export const prefsKept = createStore(true);
 
+let fromAnotherTab = false;
+
 prefs.subscribe(() => {
+  if (fromAnotherTab) return apply();
   try {
     localStorage.setItem(KEY, JSON.stringify(prefs.get()));
     prefsKept.set(true);
@@ -357,6 +360,17 @@ prefs.subscribe(() => {
     prefsKept.set(false);
   }
   apply();
+});
+
+// A choice made in another tab applies here too; otherwise the next one made here would write back all the old ones.
+window.addEventListener('storage', (event) => {
+  if (event.key !== KEY || event.newValue === null) return;
+  fromAnotherTab = true;
+  try {
+    prefs.set(load());
+  } finally {
+    fromAnotherTab = false;
+  }
 });
 apply();
 

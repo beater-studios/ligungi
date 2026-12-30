@@ -11,6 +11,7 @@ import {
   moveToString,
   opposite,
   reachableSquares,
+  toFen,
   topOf,
   type Color,
   type Move,
@@ -32,6 +33,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const brush = (color: string): string => (/^[a-z]+$/.test(color) ? color : 'green');
 
 interface Drag {
+  /** The finger or mouse that started it: the others do not move it nor end it. */
+  readonly pointerId: number;
   readonly selection: Selection;
   readonly wasSelected: boolean;
   readonly startX: number;
@@ -40,6 +43,12 @@ interface Drag {
 }
 
 type ChooserOption = { readonly move: Move } | { readonly select: Square };
+
+/** Whether a player choosing a move chooses among the same ones: equal, even when the page made them anew. */
+const sameChoices = (a: Config, b: Config): boolean =>
+  a.movableColor === b.movableColor &&
+  (a.position === b.position || toFen(a.position) === toFen(b.position)) &&
+  (a.moves === b.moves || (a.moves.length === b.moves.length && a.moves.every((move, i) => moveToString(move) === moveToString(b.moves[i]!))));
 
 const DEFAULTS: Config = {
   position: initialPosition('advanced'),
@@ -180,8 +189,9 @@ export class Board implements Api {
     const orientationChanged = config.orientation !== undefined && config.orientation !== this.#config.orientation;
     // During the draft a piece picked from the hand stays picked when a placement arrives, the opponent's or a queued one.
     const waiting = this.#selection?.kind === 'hand' && this.#config.position.phase === 'draft' ? this.#selection : null;
-    this.#config = { ...this.#config, ...config };
-    if (config.position || config.moves || config.movableColor !== undefined) {
+    const before = this.#config;
+    this.#config = { ...before, ...config };
+    if ((config.position || config.moves || config.movableColor !== undefined) && !sameChoices(before, this.#config)) {
       const keep =
         waiting &&
         this.#config.position.phase === 'draft' &&
@@ -313,6 +323,9 @@ export class Board implements Api {
     on(this.#chooserEl, 'pointerdown', (event) => pressed(event) && this.#onChooserDown(event));
     on(win, 'pointermove', (event) => this.#onDragMove(event));
     on(win, 'pointerup', (event) => this.#onDragEnd(event));
+    // The browser takes the finger over (a scroll, a gesture of the system) or the window goes: no release will come.
+    on(win, 'pointercancel', (event) => this.#dropPress(event.pointerId));
+    on(win, 'blur', () => this.#dropPress());
     on(win, 'keydown', (event) => {
       if (event.key === 'Escape') this.cancel();
     });
@@ -324,6 +337,7 @@ export class Board implements Api {
   }
 
   #onBoardDown(event: PointerEvent): void {
+    if (this.#dragging(event)) return;
     const square = this.#squareFromEvent(event);
     if (event.button === 2) {
       if (square === undefined || !this.#config.onDraw) return;
@@ -366,7 +380,7 @@ export class Board implements Api {
   }
 
   #onHandDown(event: PointerEvent): void {
-    if (event.button > 0) return;
+    if (event.button > 0 || this.#dragging(event)) return;
     const item = (event.target as HTMLElement | null)?.closest<HTMLElement>('.gg-hand-piece');
     if (!item) return;
     event.preventDefault();
@@ -383,9 +397,10 @@ export class Board implements Api {
 
   #startSelection(selection: Selection, event: PointerEvent | null): void {
     const wasSelected = sameSelection(this.#selection, selection);
+    this.#endDrag();
     this.#selection = selection;
     this.#inspected = null;
-    this.#drag = event ? { selection, wasSelected, startX: event.clientX, startY: event.clientY, ghost: null } : null;
+    this.#drag = event ? { pointerId: event.pointerId, selection, wasSelected, startX: event.clientX, startY: event.clientY, ghost: null } : null;
     this.#render();
   }
 
@@ -421,7 +436,7 @@ export class Board implements Api {
       return;
     }
     const drag = this.#drag;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     if (!drag.ghost) {
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD) return;
       const piece = this.#selectedPiece();
@@ -453,7 +468,7 @@ export class Board implements Api {
       return;
     }
     const drag = this.#drag;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     this.#drag = null;
     if (drag.ghost) {
       const under = this.#root.ownerDocument.elementFromPoint(event.clientX, event.clientY);
@@ -472,6 +487,27 @@ export class Board implements Api {
       this.#selection = null;
       this.#render();
     }
+  }
+
+  /** Another pointer is dragging a piece: a second finger resting on the board plays nothing. */
+  #dragging(event: PointerEvent): boolean {
+    return Boolean(this.#drag?.ghost) && this.#drag!.pointerId !== event.pointerId;
+  }
+
+  /** Lets go of the press under way without playing or drawing anything; `pointerId`, only when it is that one's. */
+  #dropPress(pointerId?: number): void {
+    if (this.#rightDrawing) {
+      this.#rightDrawing = false;
+      this.#drawStart = null;
+      this.#drawEnd = null;
+      this.#brush = null;
+      this.#renderShapes();
+    }
+    const drag = this.#drag;
+    if (!drag || (pointerId !== undefined && drag.pointerId !== pointerId)) return;
+    this.#endDrag();
+    this.#selection = null;
+    this.#render();
   }
 
   #endDrag(drag: Drag | null = this.#drag): void {

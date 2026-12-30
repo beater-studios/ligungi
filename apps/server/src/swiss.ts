@@ -306,6 +306,35 @@ export class SwissTournaments {
     };
   }
 
+  /** Every Swiss the player joined, with their rounds (never the opponent), oldest first, for the data export. */
+  exportFor(userId: string) {
+    const rounds = this.#db.prepare(
+      `select round, game_id, status, winner, white_user, white_points, black_points from swiss_pairings
+       where swiss_id = ?1 and (white_user = ?2 or black_user = ?2) order by round`,
+    );
+    const joined = this.#db
+      .prepare('select swiss_id, rating, withdrawn, rank, joined_at from swiss_players where user_id = ? order by joined_at')
+      .all(userId) as Array<Pick<PlayerRow, 'rating' | 'withdrawn' | 'rank' | 'joined_at'> & { swiss_id: string }>;
+    return joined.map((row) => ({
+      swiss: row.swiss_id,
+      rating: row.rating,
+      withdrawn: row.withdrawn === 1,
+      place: row.rank,
+      joinedAt: row.joined_at,
+      rounds: (rounds.all(row.swiss_id, userId) as unknown as PairingRow[]).map((pairing) => {
+        const color: Color = pairing.white_user === userId ? 'white' : 'black';
+        return {
+          round: pairing.round,
+          game: pairing.game_id,
+          color: pairing.status === 'bye' ? null : color,
+          status: pairing.status,
+          won: pairing.winner === null ? null : pairing.winner === color,
+          points: pairing[`${color}_points`],
+        };
+      }),
+    }));
+  }
+
   /** Creates a Swiss (the scheduled one, or one for tests and local runs with its own start and rounds). */
   create(startsAt: number, rounds: number = SWISS.rounds): string {
     let id = randomId(8);

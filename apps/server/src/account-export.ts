@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from './app.ts';
-import { NOTICES_KEPT } from '@ligungi/protocol';
 import type { UserRecord } from './users.ts';
 
 /**
@@ -30,6 +29,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     seekStore,
     sessions,
     studies,
+    swiss,
     twoFactor,
     users,
     wrapped,
@@ -77,7 +77,8 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
         dailyDays: puzzles.dailySolvedDays(userId),
       };
     })(),
-    racer: racers.allResults(userId).map(({ score, at }) => ({ score, at: iso(at) })),
+    // Each race with how its score went up: milliseconds from the start and the score then.
+    racer: racers.allResults(userId).map(({ score, points, at }) => ({ score, points, at: iso(at) })),
     bookmarks: games.bookmarks(userId).map((bookmark) => ({ game: bookmark.game.id, note: bookmark.note, bookmarkedAt: iso(bookmark.bookmarkedAt) })),
     likedStudies: studies.likesBy(userId).map(({ studyId, at }) => ({ study: studyId, likedAt: iso(at) })),
     studies: studies.byOwner(userId).map((study) => ({
@@ -97,6 +98,8 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     // The player's own messages, never the opponent's. Whether the account passed the age check of the chat, never the date of birth.
     ageChecked: users.ageChecked(userId),
     chat: chats.exportFor(userId).map(({ at, ...line }) => ({ ...line, date: iso(at) })),
+    // The games whose chat the player muted, kept while the game or its messages are.
+    mutedChats: chats.mutedBy(userId),
     // What moderation holds about the account: the suspension in force, the reports it made and the actions taken on
     // it (without naming the moderator).
     moderation: {
@@ -120,7 +123,9 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
       recoveryCodesLeft,
     }))(twoFactor.state(userId)),
     ratings: users.ratings(userId),
-    trophies: arenas.exportFor(userId).map(({ at, ...trophy }) => ({ ...trophy, date: iso(at) })),
+    trophies: arenas.trophiesOf(userId).map(({ at, ...trophy }) => ({ ...trophy, date: iso(at) })),
+    arenas: arenas.exportFor(userId).map(({ joinedAt, ...entry }) => ({ ...entry, joinedAt: iso(joinedAt) })),
+    swiss: swiss.exportFor(userId).map(({ joinedAt, ...entry }) => ({ ...entry, joinedAt: iso(joinedAt) })),
     discord: discord.exportFor(userId),
     discordPosts: posts.exportFor(userId).map(({ postedAt, ...post }) => ({ ...post, postedAt: iso(postedAt) })),
     scheduledGames: (({ games: proposed, attendance }) => ({
@@ -131,7 +136,7 @@ export const accountExport = (deps: AppDeps, user: UserRecord, sessionId: string
     followers: users.social.followers(userId).map((entry) => entry.name),
     blocked: users.social.blocked(userId).map((entry) => entry.name),
     notices: notices
-      .list(userId, NOTICES_KEPT)
+      .exportFor(userId)
       .map(({ kind, actor, subject, ref, createdAt, read }) => ({ kind, player: actor, subject, ref, date: iso(createdAt), read })),
     sessions: sessions.listForUser(userId).map((session) => ({
       current: session.id === sessionId,

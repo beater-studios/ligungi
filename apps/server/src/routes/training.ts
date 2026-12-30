@@ -21,7 +21,7 @@ import { isPuzzle, PUZZLE_COUNT } from '../puzzles.ts';
 
 /** Training: lessons, practice, the draft explorer, puzzles, puzzle runs and Puzzle Racer. */
 export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
-  const { activityCaller, config, explorer, holidays, milestones, puzzleLimiter, puzzles, raceLimiter, racers, statsIpLimiter, users } = deps;
+  const { activityCaller, config, explorer, holidays, milestones, puzzleLimiter, puzzles, raceIpLimiter, raceLimiter, racers, statsIpLimiter, users } = deps;
   router
     .add('GET', '/api/lessons/progress', (ctx) => sendJson(ctx.res, 200, users.training.lessonProgress(requireUser(ctx))))
     .add('POST', '/api/lessons/progress', async (ctx) => {
@@ -93,8 +93,10 @@ export const registerTrainingRoutes = (router: Router, deps: AppDeps): void => {
       sendJson(ctx.res, 200, { id: racers.joinPublic(ctx.player) });
     })
     .add('POST', '/api/racer', (ctx) => {
-      if (!raceLimiter.allow(ctx.session.id)) throw new HttpError('tooManyAttempts');
-      sendJson(ctx.res, 200, { id: racers.create(ctx.player, 'friends') });
+      if (!raceLimiter.allow(ctx.session.id) || !raceIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
+      const id = racers.create(ctx.player, 'friends');
+      if (!id) throw new HttpError('tooManyAttempts');
+      sendJson(ctx.res, 200, { id });
     })
     .add('GET', '/api/racer/:id', (ctx) => {
       const race = racers.view(ctx.params.id!, ctx.player);

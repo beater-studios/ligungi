@@ -44,10 +44,11 @@ import { ProfileScheduled } from '../scheduled/ScheduledRow.tsx';
 
 const PAGE = 20;
 
-type GameResult = 'win' | 'loss' | 'draw' | 'aborted';
+type GameResult = 'win' | 'loss' | 'draw' | 'aborted' | 'playing';
 
 const resultOf = (game: GameSummary, color: Color): GameResult => {
   if (game.status === 'aborted') return 'aborted';
+  if (game.status === 'started') return 'playing';
   const winner = game.outcome?.winner;
   if (!winner) return 'draw';
   return winner === color ? 'win' : 'loss';
@@ -83,14 +84,26 @@ const PlayingRow = ({ game, userId }: { game: GameSummary; userId: string }) => 
   );
 };
 
-/** One finished game from the profile owner's side: result, opponent, how it went, rating change and date. */
+/**
+ * One game from the profile owner's side: result, opponent, how it went, rating change and date. A bookmarked game of
+ * others belongs to neither side: it names both players and who won.
+ */
 const GameRow = ({ game, userId, note }: { game: GameSummary; userId: string; note?: string }) => {
   const t = useT();
+  const played = game.players.white.user?.id === userId || game.players.black.user?.id === userId;
   const color: Color = game.players.white.user?.id === userId ? 'white' : 'black';
   const own = game.players[color];
   const opponent = game.players[opposite(color)];
   const result = resultOf(game, color);
-  const label = { win: t.profile.resultWin, loss: t.profile.resultLoss, draw: t.profile.resultDraw, aborted: t.profile.resultAborted }[result];
+  const labels = {
+    win: t.profile.resultWin,
+    loss: t.profile.resultLoss,
+    draw: t.profile.resultDraw,
+    aborted: t.profile.resultAborted,
+    playing: t.profile.tabPlaying,
+  };
+  const winner = played ? null : (game.outcome?.winner ?? null);
+  const label = winner ? { white: t.profile.resultWhite, black: t.profile.resultBlack }[winner] : labels[result];
   const reason = game.outcome ? t.reasons[game.outcome.reason] : null;
   const meta = [
     t.modes[game.mode],
@@ -101,17 +114,23 @@ const GameRow = ({ game, userId, note }: { game: GameSummary; userId: string; no
   ].join(' · ');
   return (
     <li>
-      <a class={`ligungi-game-row ligungi-game-row--${result}`} href={`/${game.id}`}>
+      <a class={`ligungi-game-row ligungi-game-row--${winner ? 'others' : result}`} href={`/${game.id}`}>
         <span class="ligungi-game-row__result">{label}</span>
         <span class="ligungi-game-row__main">
           <span class="ligungi-game-row__opponent">
-            {t.profile.against(playerName(t, opponent))}
-            {opponent.rating !== null && <span class="ligungi-game-row__rating"> {opponent.rating}</span>}
+            {played ? (
+              <>
+                {t.profile.against(playerName(t, opponent))}
+                {opponent.rating !== null && <span class="ligungi-game-row__rating"> {opponent.rating}</span>}
+              </>
+            ) : (
+              t.arena.vs(playerName(t, game.players.white), playerName(t, game.players.black))
+            )}
           </span>
           <span class="ligungi-game-row__meta">{meta}</span>
           {note && <span class="ligungi-game-row__note">{note}</span>}
         </span>
-        <span class="ligungi-game-row__diff">{own.ratingDiff !== null ? signed(own.ratingDiff) : ''}</span>
+        <span class="ligungi-game-row__diff">{played && own.ratingDiff !== null ? signed(own.ratingDiff) : ''}</span>
         <span class="ligungi-game-row__date">{formatDate(t, game.createdAt)}</span>
       </a>
     </li>

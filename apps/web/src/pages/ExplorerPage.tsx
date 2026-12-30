@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { initialPosition, legalMoves, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
+import { initialPosition, legalMoves, moveToString, parseMove, toFen, type Move, type Position } from '@ligungi/engine';
 import { EXPLORER_BANDS, EXPLORER_MODES, type ExplorerBand, type ExplorerMode, type ExplorerView } from '@ligungi/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../core/api.ts';
+import { useLoad } from '../core/load.ts';
 import { BlindPanel } from '../blind/BlindPanel.tsx';
 import { BoardView } from '../components/BoardView.tsx';
+import { LoadError } from '../components/LoadError.tsx';
 import { Checkbox, Field, OptionCards, Select } from '../components/ui.tsx';
 import { formatDate, useT } from '../i18n/index.ts';
 import { icons } from '../icons.ts';
@@ -28,9 +30,7 @@ export const ExplorerPage = () => {
   const [mode, setMode] = useState<ExplorerMode>('advanced');
   const [band, setBand] = useState<ExplorerBand>('all');
   const [rated, setRated] = useState(false);
-  const [path, setPath] = useState<readonly Move[]>([]);
-  const [view, setView] = useState<ExplorerView | null>(null);
-  const [error, setError] = useState(false);
+  const [asked, setPath] = useState<readonly Move[]>([]);
   const [hands, setHands] = useState<{ top: HTMLElement; bottom: HTMLElement } | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -39,30 +39,26 @@ export const ExplorerPage = () => {
     if (top.current && bottom.current) setHands({ top: top.current, bottom: bottom.current });
   }, []);
 
-  const replay = useMemo(() => replayFrom(initialPosition(mode), path), [mode, path]);
+  const replay = useMemo(() => replayFrom(initialPosition(mode), asked), [mode, asked]);
+  const path = replay.moves;
   const position: Position = replay.game.position;
   const inDraft = position.phase === 'draft';
   const fen = toFen(position);
 
-  useEffect(() => {
-    if (!inDraft) return;
-    let alive = true;
-    setError(false);
-    const params = new URLSearchParams({ mode, band, fen });
-    if (rated) params.set('rated', '1');
-    api
-      .get<ExplorerView>(`/api/explorer?${params.toString()}`)
-      .then((answer) => alive && setView(answer))
-      .catch(() => alive && setError(true));
-    return () => {
-      alive = false;
-    };
-  }, [mode, band, rated, fen]);
+  const query = new URLSearchParams({ mode, band, fen, ...(rated ? { rated: '1' } : {}) }).toString();
+  const { data, error, reload } = useLoad(inDraft ? query : null, () => api.get<ExplorerView>(`/api/explorer?${query}`));
+  // The last answer stays on the screen, out of reach, while the next one comes: its rows are moves of its own position.
+  const last = useRef<{ readonly view: ExplorerView; readonly position: Position } | null>(null);
+  if (data) last.current = { view: data, position };
+  const shown = last.current;
+  const waiting = data === null;
 
   const { screenReader } = useStore(prefs);
   const hidden = screenReader ? 'true' : undefined;
   const boardMoves = useMemo(() => (inDraft ? legalMoves(position) : []), [position]);
-  const go = (move: Move) => setPath([...path, move]);
+  const go = (move: Move) => {
+    if (boardMoves.some((legal) => moveToString(legal) === moveToString(move))) setPath([...path, move]);
+  };
   const changeMode = (next: ExplorerMode) => {
     setMode(next);
     setPath([]);
@@ -135,16 +131,16 @@ export const ExplorerPage = () => {
               {t.explorer.draftOver} <a href={`/analysis?fen=${encodeURIComponent(fen)}`}>{t.explorer.analyse}</a>
             </p>
           ) : error ? (
-            <p class="error">{t.genericError}</p>
-          ) : !view ? (
+            <LoadError error={error} onRetry={reload} />
+          ) : !shown ? (
             <p class="ligungi-notice">{t.common.loading}</p>
           ) : (
-            <>
+            <div class={waiting ? 'ligungi-explorer__waiting' : undefined} aria-busy={waiting}>
               <p class="ligungi-explorer__total">
-                {t.explorer.games(view.total.games)}
-                {view.total.games > 0 && <ResultBar stats={view.total} />}
+                {t.explorer.games(shown.view.total.games)}
+                {shown.view.total.games > 0 && <ResultBar stats={shown.view.total} />}
               </p>
-              {view.moves.length === 0 ? (
+              {shown.view.moves.length === 0 ? (
                 <p class="ligungi-notice">{t.explorer.noGames}</p>
               ) : (
                 <table class="slist ligungi-explorer__table">
@@ -157,13 +153,16 @@ export const ExplorerPage = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {view.moves.map((row) => {
+                    {shown.view.moves.map((row) => {
                       const move = parseMove(row.move);
+                      const pick = () => {
+                        if (move && !waiting) go(move);
+                      };
                       return (
-                        <tr key={row.move} tabIndex={0} onClick={() => move && go(move)} onKeyDown={(event) => event.key === 'Enter' && move && go(move)}>
-                          <td>{move ? moveText(position, move).text : row.move}</td>
+                        <tr key={row.move} tabIndex={waiting ? -1 : 0} onClick={pick} onKeyDown={(event) => event.key === 'Enter' && pick()}>
+                          <td>{move ? moveText(shown.position, move).text : row.move}</td>
                           <td>
-                            {row.games} <small>({percent(row.games, view.total.games)}%)</small>
+                            {row.games} <small>({percent(row.games, shown.view.total.games)}%)</small>
                           </td>
                           <td>
                             <ResultBar stats={row} />
@@ -175,8 +174,8 @@ export const ExplorerPage = () => {
                   </tbody>
                 </table>
               )}
-              <p class="ligungi-explorer__updated">{t.explorer.updated(formatDate(t, view.updatedAt))}</p>
-            </>
+              <p class="ligungi-explorer__updated">{t.explorer.updated(formatDate(t, shown.view.updatedAt))}</p>
+            </div>
           )}
         </section>
       </div>

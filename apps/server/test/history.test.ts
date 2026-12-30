@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { legalMoves, moveToString, type Color, type Mode } from '@ligungi/engine';
-import { DAY_MS, type ActivityView, type FeedItem, type GameSearchResult, type InsightsView, type StudyView } from '@ligungi/protocol';
+import { DAY_MS, type ActivityView, type FeedItem, type GameSearchResult, type InsightsView, type StudyView, type UserProfile } from '@ligungi/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Users } from '../src/users.ts';
 import { Client, startServer, type TestServer, register } from './helpers.ts';
@@ -85,6 +85,60 @@ describe('game search', () => {
 
     for (const bad of ['result=win', 'color=white', 'vs=Palm', 'mode=chess', 'ratingMin=abc', 'from=2026-02-30', 'page=0', 'reason=checkmate']) {
       expect((await kite.request('GET', `/api/games/search?${bad}`)).data).toMatchObject({ code: 'invalidSearch' });
+    }
+  });
+});
+
+describe('results of a player', () => {
+  it('count the losses to a guest and to a deleted account', async () => {
+    await start();
+    const gon = await signup('Gon');
+    const killua = await signup('Killua');
+    const toGuest = server!.app.games.create({
+      mode: 'intro',
+      rated: false,
+      timeControl: null,
+      daysPerMove: null,
+      freeDraft: false,
+      players: { white: { sessionId: 'g', userId: idOf('Gon'), name: 'Gon' }, black: { sessionId: 'x', userId: null, name: 'Anonymous' } },
+    });
+    for (const color of ['white', 'black'] as const) toGuest.move(color, moveToString(legalMoves(toGuest.game.position)[0]!), toGuest.plies);
+    toGuest.resign('white');
+    now += 1000;
+    const toDeleted = finishedGame('Killua', 'Gon', { loser: 'black' });
+    now += 1000;
+    const won = finishedGame('Gon', 'Killua', { loser: 'black' });
+    expect((await killua.request('POST', '/api/account/delete', { password: 'segredo123' })).status).toBe(200);
+
+    const profile = (await gon.request<UserProfile>('GET', '/api/users/gon')).data;
+    expect(profile.counts).toMatchObject({ games: 3, wins: 1, losses: 2, draws: 0 });
+    expect(profile.records.beginner).toEqual({ wins: 1, draws: 0, losses: 1 });
+    const lost = [toDeleted.id, toGuest.id];
+    const listed = (await gon.request<{ games: Array<{ id: string }> } | Array<{ id: string }>>('GET', '/api/users/gon/games?result=loss')).data;
+    expect((Array.isArray(listed) ? listed : listed.games).map((game) => game.id)).toEqual(lost);
+    expect((await search(gon, 'player=Gon&result=loss')).games.map((game) => game.id)).toEqual(lost);
+    expect((await search(gon, 'player=Gon&result=win')).games.map((game) => game.id)).toEqual([won.id]);
+  });
+
+  it('read the finished games along an index, without sorting them all', async () => {
+    await start();
+    const { db, games } = server!.app;
+    const asked: string[] = [];
+    const prepare = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      asked.push(sql);
+      return prepare(sql);
+    };
+    games.history.recentlyFinished(5);
+    games.history.search({}, 1);
+    games.history.search({ mode: 'intro', reason: 'mate' }, 1);
+    games.history.search({ from: 1, to: 2 }, 1);
+    db.prepare = prepare;
+    expect(asked).toHaveLength(4);
+    for (const sql of asked) {
+      const plan = (prepare(`explain query plan ${sql}`).all() as Array<{ detail: string }>).map((step) => step.detail).join('; ');
+      expect(plan, sql).toMatch(/USING INDEX games_(ended|finished)/);
+      expect(plan, sql).not.toContain('TEMP B-TREE');
     }
   });
 });

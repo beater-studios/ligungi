@@ -85,6 +85,12 @@ describe('Discord hub', () => {
     expect(root.querySelector('[aria-label="Ana"]')?.textContent).toBe('A');
   });
 
+  it('says when the rooms could not be asked for lately, instead of that there are none', () => {
+    const { root } = mount({ hall: { rooms: [], games: [], race: null }, stale: true });
+    expect(root.querySelector('[role="alert"]')!.textContent).toContain('not updating');
+    expect(root.textContent).not.toContain('No rooms yet');
+  });
+
   it('opens a room with the chosen mode, time and color', async () => {
     const { root, handlers } = mount({ hall: { rooms: [], games: [], race: null } });
     expect(root.textContent).toContain('No rooms yet');

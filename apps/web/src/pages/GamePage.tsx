@@ -232,6 +232,8 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
     () => (current && you && planning && !queuing && current.turn !== you ? (movePlan(current, queued, you).moves[0] ?? null) : null),
     [current, you, planning, queuing, queued],
   );
+  const planBoardMoves = useMemo(() => (plan ? placementsFor(plan.position, planMoves, false).filter((m) => m.kind !== 'done') : []), [plan, planMoves]);
+  const queueNext = useCallback((move: Move) => plan && sendQueue([...plan.moves, move]), [plan, sendQueue]);
   const queueOne = useCallback((move: Move | null) => sendQueue(move ? [move] : []), [sendQueue]);
 
   // The player's own turn in a live rated game: the page's fair play signals count it, for the moderators. Correspondence
@@ -432,9 +434,9 @@ export const GamePage = ({ id, tv }: { id: string; tv?: ComponentChildren }) => 
               // The queued moves are shown played, each one marked, and a move on the board adds one more.
               position: plan.position,
               movableColor: you,
-              moves: placementsFor(plan.position, planMoves, false).filter((m) => m.kind !== 'done'),
+              moves: planBoardMoves,
               lastMove,
-              onMove: (move: Move) => sendQueue([...plan.moves, move]),
+              onMove: queueNext,
               shapes: planShapes,
               onUntrusted: signals.untrusted,
             }

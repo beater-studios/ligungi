@@ -67,5 +67,5 @@ export interface NoticeView {
 
 /** How many notices the bell lists, newest first. */
 export const NOTICES_MAX = 20;
-/** How many notices are kept per player; older ones are deleted. */
+/** How many notices are kept per player, of the moderation decisions and of the others apart; older ones are deleted. */
 export const NOTICES_KEPT = 50;

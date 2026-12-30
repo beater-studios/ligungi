@@ -278,11 +278,15 @@ export class GameRoom {
     return this.daysPerMove === null && (this.clock !== null || now - this.lastMoveAt < UNTIMED_LIVE_MS);
   }
 
-  /** A game without a clock or days per move, with a player without an account who is away: nothing else would end it. */
+  /**
+   * A game nothing else would end: a blind draft never confirmed, or a game without a clock or days per move with a player
+   * without an account who is away.
+   */
   #abandonable(): boolean {
+    if (this.daysPerMove !== null) return false;
+    if (this.blindPending) return true;
     return (
       this.clock === null &&
-      this.daysPerMove === null &&
       this.plies >= 2 &&
       (['white', 'black'] as const).some((color) => this.seats[color].userId === null && this.#absentSince[color] !== null)
     );

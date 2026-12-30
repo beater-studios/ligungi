@@ -29,6 +29,8 @@ import { usePolling } from '../core/hooks.ts';
 
 /** How often the hub asks for the call's rooms, while the page is visible. */
 const ROOMS_POLL_MS = 4000;
+/** Failures in a row before the hub says the rooms are not up to date: one alone is a blip of the connection. */
+const ROOMS_FAILURES = 3;
 
 const timeLabel = (index: number): string => {
   const tc = ACTIVITY_TIME_CONTROLS[index]!;
@@ -105,6 +107,8 @@ interface ActivityHubViewProps {
   readonly state: ActivityState;
   /** The call's rooms and games; `null` until first known. */
   readonly hall: ActivityHallView | null;
+  /** The rooms could not be asked for lately, so the ones shown may be gone. */
+  readonly stale?: boolean;
   readonly people: readonly CallPerson[];
   readonly onOpen: (settings: RoomSettings) => Promise<void>;
   readonly onJoin: (challengeId: string) => Promise<void>;
@@ -115,7 +119,7 @@ interface ActivityHubViewProps {
 }
 
 /** The home page inside Discord: who is in the call, a form to open a room, and the call's rooms and games. */
-export const ActivityHubView = ({ state, hall, people, onOpen, onJoin, onClose, onInvite, onRace }: ActivityHubViewProps) => {
+export const ActivityHubView = ({ state, hall, stale = false, people, onOpen, onJoin, onClose, onInvite, onRace }: ActivityHubViewProps) => {
   const t = useT();
   const a = t.discordActivity;
   const [mode, setMode] = useState<Mode>('beginner');
@@ -297,7 +301,12 @@ export const ActivityHubView = ({ state, hall, people, onOpen, onJoin, onClose, 
               {error}
             </p>
           )}
-          {rooms.length === 0 && games.length === 0 && <p class="ligungi-hub__empty">{a.noRooms}</p>}
+          {stale && (
+            <p class="error" role="alert">
+              {a.roomsStale}
+            </p>
+          )}
+          {rooms.length === 0 && games.length === 0 && !stale && <p class="ligungi-hub__empty">{a.noRooms}</p>}
           {rooms.length > 0 && (
             <>
               <h3 class="ligungi-hub__group">{a.waitingGroup}</h3>
@@ -317,29 +326,35 @@ export const ActivityHubView = ({ state, hall, people, onOpen, onJoin, onClose, 
 };
 
 /** Keeps the call's rooms up to date while the Activity is ready and the page is visible; `refresh` asks at once. */
-const useCallRooms = (ready: boolean): [ActivityHallView | null, () => void] => {
+const useCallRooms = (ready: boolean): { hall: ActivityHallView | null; stale: boolean; refresh: () => void } => {
   const [hall, setHall] = useState<ActivityHallView | null>(null);
+  const [failures, setFailures] = useState(0);
   const [tick, setTick] = useState(0);
   usePolling(
     (alive) =>
       callRooms()
-        .then((next) => alive() && setHall(next))
-        .catch(() => undefined),
+        .then((next) => {
+          if (!alive()) return;
+          setHall(next);
+          setFailures(0);
+        })
+        .catch(() => alive() && setFailures((n) => n + 1)),
     ROOMS_POLL_MS,
     [tick],
     ready,
   );
-  return [hall, () => setTick((n) => n + 1)];
+  return { hall, stale: failures >= ROOMS_FAILURES, refresh: () => setTick((n) => n + 1) };
 };
 
 export const ActivityHub = () => {
   const state = useStore(discordActivity);
   const people = useStore(callPeople);
-  const [hall, refresh] = useCallRooms(state.status === 'ready');
+  const { hall, stale, refresh } = useCallRooms(state.status === 'ready');
   return (
     <ActivityHubView
       state={state}
       hall={hall}
+      stale={stale}
       people={people}
       onOpen={async (settings) => {
         await openRoom(settings);

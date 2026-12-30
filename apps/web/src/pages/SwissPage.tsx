@@ -418,8 +418,10 @@ export const SwissPage = ({ id }: { id?: string }) => {
           <Pairings view={view} youId={youId} />
         </>
       )}
+      {failed && <LoadError error={failed} onRetry={reload} />}
       <p class="ligungi-arena__actions">
-        <a class="button" href="/swiss">
+        {/* On its own page the address stays the same, so the link alone would change nothing. */}
+        <a class="button" href="/swiss" onClick={() => !id && reload()}>
           {s.seeNext}
         </a>
       </p>

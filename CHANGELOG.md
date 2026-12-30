@@ -7,6 +7,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 ### Changed
 
 - At every strength, Casual included, Komugi avoids moves that let you force mate in up to three moves made of checks, and when it can mate you that way, it does so at once. While it thinks, it also proves such mates in the positions it looks at, for either side. These mates often begin with a quiet-looking drop, which its search could overlook. A move can take a little longer.
+- A puzzle far below your puzzle rating (400 points or more) no longer changes it, solved or missed, and the page says so. Before, running through the easy puzzles left at the end raised the rating little by little. New ratings, still provisional, count every puzzle.
 
 ## [0.31.0] - 2026-12-30
 

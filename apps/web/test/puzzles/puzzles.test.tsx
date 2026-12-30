@@ -125,6 +125,7 @@ describe('a puzzle', () => {
         change: 12,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -155,6 +156,7 @@ describe('a puzzle', () => {
         change: 12,
         counted: true,
         timed: true,
+        easy: false,
         invite: 3,
       } satisfies PuzzleAttemptResult);
     const button = (label: string) => findAll<HTMLButtonElement>('.ligungi-puzzle__invite button').find((b) => b.textContent === label);
@@ -177,6 +179,7 @@ describe('a puzzle', () => {
         change: 12,
         counted: true,
         timed: true,
+        easy: false,
         invite: 3,
       });
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -195,6 +198,7 @@ describe('a puzzle', () => {
         change: 0,
         counted: false,
         timed: false,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -202,6 +206,25 @@ describe('a puzzle', () => {
     await playOnBoard(MATE_IN_1.line[0]!);
     expect(pageText()).toContain(ENGLISH.puzzles.untimed);
     expect(pageText()).not.toContain(ENGLISH.puzzles.alreadyTried);
+  });
+
+  it('says when a puzzle far below the rating leaves it as it was', async () => {
+    server
+      .get('/api/puzzles/:id', (_, { id = '' }) => view(id))
+      .post('/api/puzzles/:id/attempt', {
+        win: true,
+        rating: { rating: 1700, provisional: false, games: 20 },
+        change: 0,
+        counted: true,
+        timed: true,
+        easy: true,
+        invite: null,
+      } satisfies PuzzleAttemptResult);
+    await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
+    await settle(10);
+    await playOnBoard(MATE_IN_1.line[0]!);
+    expect(pageText()).toContain(ENGLISH.puzzles.easy);
+    expect(pageText()).not.toContain(ENGLISH.puzzles.ratingChange('+0', 1700));
   });
 
   it('asks whether the player liked it once it is over, and the same answer again takes it back', async () => {
@@ -212,7 +235,7 @@ describe('a puzzle', () => {
       .post('/api/puzzles/:id/vote', (call) => (votes.push(call.body), call.body))
       .post('/api/puzzles/:id/attempt', () => {
         tried = true;
-        return { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, invite: null };
+        return { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, easy: false, invite: null };
       });
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
     await settle(10);
@@ -255,6 +278,7 @@ describe('a puzzle', () => {
         change: 10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_2.id}`, { account: ALICE });
@@ -281,6 +305,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${DEFENSE.id}`, { account: ALICE });
@@ -310,6 +335,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -340,6 +366,7 @@ describe('a puzzle', () => {
       change: win ? 0 : -10,
       counted: !win,
       timed: true,
+      easy: false,
       invite: null,
     });
     server.get('/api/puzzles/:id', (_, { id = '' }) => view(id)).post('/api/puzzles/:id/attempt', (call) => answer((call.body as { win: boolean }).win));
@@ -384,6 +411,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATE_IN_1.id}`, { account: ALICE });
@@ -425,6 +453,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${sourced.id}`, { account: ALICE });
@@ -449,6 +478,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${puzzle.id}`, { account: ALICE });
@@ -468,6 +498,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       } satisfies PuzzleAttemptResult);
     await openSite(`/puzzles/${MATERIAL.id}`, { account: ALICE });
@@ -522,6 +553,7 @@ describe('a puzzle', () => {
         change: -10,
         counted: true,
         timed: true,
+        easy: false,
         invite: null,
       })
       .post('/api/puzzles/daily/solved', { recent: [today], streak: 1, best: 1, attempt: null });
@@ -603,13 +635,22 @@ describe('the puzzle of the day on a device whose date is wrong', () => {
 
 describe('a try that does not reach the account', () => {
   const attempt = `/api/puzzles/${MATE_IN_1.id}/attempt`;
-  const won: PuzzleAttemptResult = { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, invite: null };
+  const won: PuzzleAttemptResult = {
+    win: true,
+    rating: { rating: 1512, provisional: false, games: 20 },
+    change: 12,
+    counted: true,
+    timed: true,
+    easy: false,
+    invite: null,
+  };
   const lost: PuzzleAttemptResult = {
     win: false,
     rating: { rating: 1490, provisional: false, games: 20 },
     change: -10,
     counted: true,
     timed: true,
+    easy: false,
     invite: null,
   };
   const later: PuzzleAttemptResult = {
@@ -618,6 +659,7 @@ describe('a try that does not reach the account', () => {
     change: 0,
     counted: false,
     timed: true,
+    easy: false,
     invite: null,
   };
   const pending = (): unknown[] => JSON.parse(localStorage.getItem(PENDING) ?? '[]') as unknown[];

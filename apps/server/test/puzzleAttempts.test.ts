@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { judgeMove, startPuzzle, type Puzzle } from '@ligungi/content';
+import { judgeMove, puzzleInfo, startPuzzle, type Puzzle } from '@ligungi/content';
 import { PUZZLES } from '@ligungi/content/puzzles';
 import { applyMove, hasLegalMove, legalMoves, moveToString } from '@ligungi/engine';
 import { DAY_MS, type Me, type ModPuzzles, type PuzzleAttemptResult, type PuzzleDashboard, type PuzzleView } from '@ligungi/protocol';
@@ -174,6 +174,41 @@ describe('a try at a puzzle', () => {
     expect(await disliked()).toEqual([]);
   });
 
+  it('leaves an established rating as it was on a puzzle far below it, won or lost, and moves the puzzle', async () => {
+    const { clock, server, player, attempt } = await setup();
+    const db = server.app.db;
+    const [won, lost, close, provisional] = PUZZLES.filter((puzzle) => puzzle !== MATE_IN_2);
+    const rate = (rating: number, deviation: number) => db.prepare('update puzzle_ratings set rating = ?, deviation = ?').run(rating, deviation);
+    const startOf = (puzzle: Puzzle) => puzzleInfo(puzzle).startRating;
+    await solvePuzzle(player, clock, MATE_IN_2);
+
+    rate(startOf(won!) + 400, 80);
+    expect(await solvePuzzle(player, clock, won!)).toMatchObject({
+      win: true,
+      counted: true,
+      easy: true,
+      change: 0,
+      rating: { rating: startOf(won!) + 400, games: 2 },
+    });
+    const stats = db.prepare('select rating, plays, wins from puzzle_stats where puzzle_id = ?').get(won!.id) as {
+      rating: number;
+      plays: number;
+      wins: number;
+    };
+    expect(stats).toMatchObject({ plays: 1, wins: 1 });
+    expect(stats.rating).toBeLessThan(startOf(won!));
+
+    rate(startOf(lost!) + 400, 80);
+    await openPuzzle(player, lost!);
+    expect((await attempt(lost!.id, { win: false })).data).toMatchObject({ win: false, counted: true, easy: true, change: 0 });
+
+    rate(startOf(close!) + 399, 80);
+    expect(await solvePuzzle(player, clock, close!)).toMatchObject({ counted: true, easy: false, change: expect.toSatisfy((change: number) => change > 0) });
+    // A rating still provisional learns from every puzzle.
+    rate(startOf(provisional!) + 600, 200);
+    expect(await solvePuzzle(player, clock, provisional!)).toMatchObject({ easy: false, change: expect.toSatisfy((change: number) => change > 0) });
+  });
+
   it('is limited per minute', async () => {
     const { attempt } = await setup();
     for (let i = 0; i < 40; i++) await attempt(MATE_IN_2.id, { win: true });
@@ -193,6 +228,11 @@ describe('a try at a puzzle', () => {
     clock.now += HOUR_MS;
     const { data } = await mod.request<ModPuzzles>('GET', '/api/mod/puzzles');
     expect(data.fast).toEqual([{ user: { id: expect.any(String), name: 'Meruem' }, solved: 10, seconds: 27, at: until }]);
+    // Far below an established rating the same run says nothing: anyone goes fast through easy puzzles.
+    server.app.db.prepare('update puzzle_attempts set rating = rating + 1000').run();
+    expect((await mod.request<ModPuzzles>('GET', '/api/mod/puzzles')).data.fast).toHaveLength(1);
+    server.app.db.prepare('update puzzle_ratings set deviation = 80').run();
+    expect((await mod.request<ModPuzzles>('GET', '/api/mod/puzzles')).data.fast).toEqual([]);
     expect((await player.request('GET', '/api/mod/puzzles')).status).toBe(403);
   });
 });

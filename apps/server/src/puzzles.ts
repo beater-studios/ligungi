@@ -64,9 +64,14 @@ const RUNS_A_DAY = 500;
  */
 const FIRST_MOVE_MS = 800;
 const NEXT_MOVE_MS = 600;
+/**
+ * A puzzle this far below an established rating is solved about 19 times in 20, so it says next to nothing about the
+ * player: neither a win nor a loss moves their rating. Leaving out only the wins would sink whoever slips now and then.
+ */
+const EASY_GAP = 400;
 /** How many of the least liked puzzles the moderators see. */
 const DISLIKED_SHOWN = 30;
-/** Solving this many puzzles within this time is shown to the moderators. */
+/** Solving this many puzzles within this time, the easy ones for the player (`EASY_GAP`) left out, is shown to the moderators. */
 const BURST = { solved: 10, withinMs: 60_000 } as const;
 
 export interface PuzzleEntry {
@@ -301,13 +306,13 @@ export class PuzzleStore {
   }
 
   /**
-   * Records a try. The first one moves both ratings; later ones change nothing and say so, except that solving a puzzle
-   * whose first try was lost keeps it as solved.
+   * Records a try. The first one moves both ratings, or only the puzzle's when it is easy for the player (`EASY_GAP`);
+   * later ones change nothing and say so, except that solving a puzzle whose first try was lost keeps it as solved.
    */
   attempt(userId: string, id: string, moves: readonly string[] | null): PuzzleAttemptResult {
     const win = moves !== null;
     const before = this.rating(userId);
-    const uncounted = { win, rating: ratingView(before), change: 0, counted: false, invite: null };
+    const uncounted = { win, rating: ratingView(before), change: 0, counted: false, easy: false, invite: null };
     const entry = PUZZLE_BY_ID.get(id)!;
     if (moves && !solvesPuzzle(entry.puzzle, moves)) throw new HttpError('invalidPuzzle');
     const tried = this.#attempt(userId, id);
@@ -326,7 +331,8 @@ export class PuzzleStore {
       return { ...uncounted, timed: false };
     }
     const puzzle = this.#puzzleRating(id);
-    const player = updateRating(before, puzzle, win ? 1 : 0);
+    const easy = before.deviation <= PROVISIONAL_DEVIATION && before.rating - puzzle.rating >= EASY_GAP;
+    const player = easy ? before : updateRating(before, puzzle, win ? 1 : 0);
     const puzzleAfter = updateRating(puzzle, before, win ? 0 : 1);
     const after: StoredRating = { ...player, games: before.games + 1 };
     const change = Math.round(after.rating) - Math.round(before.rating);
@@ -350,7 +356,7 @@ export class PuzzleStore {
       this.#close(userId, id);
       if (win) this.#keepDaily(userId, id, this.#now());
     });
-    return { win, rating: ratingView(after), change, counted: true, timed: true, invite: win ? this.#invitePlace(userId) : null };
+    return { win, rating: ratingView(after), change, counted: true, timed: true, easy, invite: win ? this.#invitePlace(userId) : null };
   }
 
   /** Whether the player is on the puzzle ranking; `null` until they answer. */
@@ -423,20 +429,27 @@ export class PuzzleStore {
   }
 
   /**
-   * Players who solved `BURST.solved` puzzles within `BURST.withinMs` in the last days, each with their fastest run. A
-   * hint for the moderators, never proof: easy puzzles go fast for a strong player.
+   * Players who solved `BURST.solved` puzzles within `BURST.withinMs` in the last days, each with their fastest run.
+   * The puzzles easy for the player at the time are left out, since anyone goes fast through those, but not while their
+   * rating is provisional: a new account that solves everything soon has a rating far above most puzzles. A hint for
+   * the moderators, never proof.
    */
   fastSolvers(): FastSolver[] {
     const rows = this.#db
       .prepare(
         `select users.id, users.username, runs.created_at as at, min(runs.took) as took
-         from (select user_id, created_at, created_at - lag(created_at, ?) over (partition by user_id order by created_at) as took
-               from puzzle_attempts where win = 1 and rating is not null and created_at >= ?) runs
+         from (select tries.user_id, tries.created_at,
+                 tries.created_at - lag(tries.created_at, ?) over (partition by tries.user_id order by tries.created_at) as took
+               from puzzle_attempts tries
+                 join puzzle_stats on puzzle_stats.puzzle_id = tries.puzzle_id
+                 join puzzle_ratings on puzzle_ratings.user_id = tries.user_id
+               where tries.win = 1 and tries.rating is not null and tries.created_at >= ?
+                 and (puzzle_ratings.deviation > ? or tries.rating - puzzle_stats.rating < ?)) runs
            join users on users.id = runs.user_id
          where runs.took <= ? and (users.suspended_until is null or users.suspended_until < ${PERMANENT_SUSPENSION})
          group by users.id order by took`,
       )
-      .all(BURST.solved - 1, this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, BURST.withinMs) as unknown as Array<{
+      .all(BURST.solved - 1, this.#now() - PUZZLE_RANKING_DAYS * DAY_MS, PROVISIONAL_DEVIATION, EASY_GAP, BURST.withinMs) as unknown as Array<{
       id: string;
       username: string;
       at: number;

@@ -397,12 +397,12 @@ export const PuzzlesPage = ({ id, daily = false }: { id?: string; daily?: boolea
               </p>
             )}
             {result &&
-              (result.counted ? (
+              (result.counted && !result.easy ? (
                 <p class={`ligungi-puzzle__change ${result.change >= 0 ? 'is-up' : 'is-down'}`}>
                   {t.puzzles.ratingChange(signed(result.change), result.rating.rating)}
                 </p>
               ) : (
-                <p class="ligungi-drill__intro">{result.timed ? t.puzzles.alreadyTried : t.puzzles.untimed}</p>
+                <p class="ligungi-drill__intro">{result.easy ? t.puzzles.easy : result.timed ? t.puzzles.alreadyTried : t.puzzles.untimed}</p>
               ))}
             {refused ? (
               <p class="ligungi-puzzle__change is-down" role="status">

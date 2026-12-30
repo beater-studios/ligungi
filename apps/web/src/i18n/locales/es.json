@@ -1286,7 +1286,7 @@
   "puzzleRanking": {
     "title": "Puzzles",
     "tabHint": "Top 10",
-    "rule": "Los 10 mejores ratings de puzzles y los 10 jugadores que más resolvieron en los últimos 30 días, entre quienes eligieron participar. Hace falta un rating establecido y haber intentado un puzzle en los últimos 30 días. Solo cuenta el primer intento de cada puzzle, y los resueltos sin cuenta quedan fuera.",
+    "rule": "Los 10 mejores ratings de puzzles y los 10 jugadores que más resolvieron en los últimos 30 días, entre quienes eligieron participar. Hace falta un rating establecido y haber intentado un puzzle en los últimos 30 días. Solo cuenta el primer intento de cada puzzle, y los resueltos sin cuenta quedan fuera. Un puzzle muy por debajo de tu rating cuenta como resuelto, pero no cambia el rating.",
     "byRating": "Mejores ratings",
     "bySolved": "Más resueltos en 30 días",
     "solved": "Resueltos",
@@ -1933,6 +1933,7 @@
     "ratingChange": "Puntuación de puzzles: {rating} ({change})",
     "alreadyTried": "Ya habías intentado este puzzle: solo el primer intento cuenta para la puntuación.",
     "untimed": "Este no cuenta para la puntuación: no se pudo confirmar el tiempo de la solución.",
+    "easy": "Este puzzle está muy por debajo de tu puntuación: acertar o fallar no la cambia.",
     "unsent": "Todavía no se pudo enviar tu resultado. Se enviará de nuevo más tarde.",
     "voteQuestion": "¿Te gustó este puzzle?",
     "voteThanks": "Gracias por tu voto.",
@@ -2152,7 +2153,7 @@
     "noReports": "No hay denuncias aquí.",
     "noLog": "No hay acciones registradas.",
     "noFastSolvers": "Nadie resolvió puzzles demasiado rápido en los últimos 30 días.",
-    "fastSolvers": "Resolvieron puzzles demasiado rápido en los últimos 30 días. Es una señal, no una prueba: los puzzles fáciles salen rápido a quien juega bien.",
+    "fastSolvers": "Resolvieron puzzles demasiado rápido en los últimos 30 días. Los puzzles muy por debajo del rating de cada uno quedan fuera. Es una señal, no una prueba.",
     "fastRun": "{solved} puzzles resueltos en {seconds} s",
     "ratings": {
       "tab": "Ratings",

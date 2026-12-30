@@ -1286,7 +1286,7 @@
   "puzzleRanking": {
     "title": "Puzzles",
     "tabHint": "Top 10",
-    "rule": "Os 10 melhores ratings de puzzles e os 10 jogadores que mais resolveram nos últimos 30 dias, entre quem escolheu participar. É preciso ter rating firmado e ter tentado um puzzle nos últimos 30 dias. Só a primeira tentativa em cada puzzle conta, e os puzzles resolvidos sem conta ficam de fora.",
+    "rule": "Os 10 melhores ratings de puzzles e os 10 jogadores que mais resolveram nos últimos 30 dias, entre quem escolheu participar. É preciso ter rating firmado e ter tentado um puzzle nos últimos 30 dias. Só a primeira tentativa em cada puzzle conta, e os puzzles resolvidos sem conta ficam de fora. Um puzzle muito abaixo do seu rating conta como resolvido, mas não muda o rating.",
     "byRating": "Melhores ratings",
     "bySolved": "Mais resolvidos em 30 dias",
     "solved": "Resolvidos",
@@ -1933,6 +1933,7 @@
     "ratingChange": "Rating de puzzle: {rating} ({change})",
     "alreadyTried": "Você já tinha tentado este puzzle: só a primeira tentativa conta para o rating.",
     "untimed": "Este não conta para o rating: o tempo de solução não pôde ser confirmado.",
+    "easy": "Este puzzle está muito abaixo do seu rating: acertar ou errar não muda o rating.",
     "unsent": "Ainda não foi possível enviar o seu resultado. Ele será enviado de novo mais tarde.",
     "voteQuestion": "Gostou deste puzzle?",
     "voteThanks": "Obrigado pelo voto.",
@@ -2152,7 +2153,7 @@
     "noReports": "Nenhuma denúncia aqui.",
     "noLog": "Nenhuma ação registrada.",
     "noFastSolvers": "Ninguém resolveu puzzles rápido demais nos últimos 30 dias.",
-    "fastSolvers": "Resolveram puzzles rápido demais nos últimos 30 dias. É um sinal, não uma prova: puzzles fáceis saem rápido para quem joga bem.",
+    "fastSolvers": "Resolveram puzzles rápido demais nos últimos 30 dias. Os puzzles muito abaixo do rating de cada um ficam de fora. É um sinal, não uma prova.",
     "fastRun": "{solved} puzzles resolvidos em {seconds} s",
     "ratings": {
       "tab": "Ratings",

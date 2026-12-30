@@ -1286,7 +1286,7 @@
   "puzzleRanking": {
     "title": "Puzzles",
     "tabHint": "Top 10",
-    "rule": "The 10 best puzzle ratings and the 10 players who solved the most in the last 30 days, among those who chose to be here. It takes an established rating and a puzzle tried in the last 30 days. Only the first try at each puzzle counts, and puzzles solved without an account stay out.",
+    "rule": "The 10 best puzzle ratings and the 10 players who solved the most in the last 30 days, among those who chose to be here. It takes an established rating and a puzzle tried in the last 30 days. Only the first try at each puzzle counts, and puzzles solved without an account stay out. A puzzle far below your rating counts as solved, but does not change the rating.",
     "byRating": "Best ratings",
     "bySolved": "Most solved in 30 days",
     "solved": "Solved",
@@ -1933,6 +1933,7 @@
     "ratingChange": "Puzzle rating: {rating} ({change})",
     "alreadyTried": "You had tried this puzzle before: only the first try counts for the rating.",
     "untimed": "This one does not count for the rating: the time it took could not be confirmed.",
+    "easy": "This puzzle is far below your rating: solved or missed, it does not change it.",
     "unsent": "Your result could not be sent yet. It will be sent again later.",
     "voteQuestion": "Did you like this puzzle?",
     "voteThanks": "Thanks for your vote.",
@@ -2152,7 +2153,7 @@
     "noReports": "No reports here.",
     "noLog": "No actions logged.",
     "noFastSolvers": "Nobody solved puzzles unusually fast in the last 30 days.",
-    "fastSolvers": "Solved puzzles unusually fast in the last 30 days. A hint, not proof: easy puzzles go fast for a strong player.",
+    "fastSolvers": "Solved puzzles unusually fast in the last 30 days. Puzzles far below their rating are left out. A hint, not proof.",
     "fastRun": "{solved} puzzles solved in {seconds} s",
     "ratings": {
       "tab": "Ratings",

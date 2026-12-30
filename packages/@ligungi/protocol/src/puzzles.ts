@@ -132,6 +132,8 @@ export interface PuzzleAttemptResult {
    * as solved.
    */
   readonly timed: boolean;
+  /** True when the puzzle is so far below the player's rating that the try, won or lost, leaves that rating as it was. */
+  readonly easy: boolean;
   /**
    * The place the player would take on the puzzle ranking, when they have not said yet whether they want to be on it and
    * it would be among the first `PUZZLE_RANKING_TOP`; `null` otherwise.

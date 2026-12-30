@@ -15,7 +15,15 @@ const { flushTries, sendDailySolved, sendTry, waitingWins } = await import('../.
 const KEY = 'ligungi.puzzleTriesPending';
 const DAY_MS = 86_400_000;
 const MOVES = ['g7h8'];
-const TAKEN: PuzzleAttemptResult = { win: true, rating: { rating: 1512, provisional: false, games: 20 }, change: 12, counted: true, timed: true, invite: null };
+const TAKEN: PuzzleAttemptResult = {
+  win: true,
+  rating: { rating: 1512, provisional: false, games: 20 },
+  change: 12,
+  counted: true,
+  timed: true,
+  easy: false,
+  invite: null,
+};
 const DAYS: DailyPuzzleDays = { recent: [], streak: 1, best: 1, attempt: null };
 
 const today = () => new Date().toISOString().slice(0, 10);

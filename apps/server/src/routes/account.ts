@@ -15,7 +15,7 @@ import {
 import { hashPassword, sessionHandle } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
 import { accountExport } from '../account-export.ts';
-import { requirePassword, requireUser } from './guards.ts';
+import { requirePassword, requireStillSignedIn, requireUser } from './guards.ts';
 import { DELETED_NAME } from '../users.ts';
 
 /** The signed-in player's own account: password, deletion, sessions, data export, settings, profile, blocks and read notices. */
@@ -25,6 +25,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     closeSessionSockets,
     closeUserSockets,
     discord,
+    emails,
     exportLimiter,
     games,
     lobby,
@@ -52,9 +53,14 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
       const { current, next } = (await ctx.body()) as { current?: unknown; next?: unknown };
       await requirePassword(users, userId, current);
       if (typeof next !== 'string' || next.length < 8 || next.length > 200) throw new HttpError('invalidPassword');
-      users.updatePasswordHash(userId, await hashPassword(next));
-      // Every other device must sign in again with the new password.
+      const passwordHash = await hashPassword(next);
+      requireStillSignedIn(sessions, ctx);
+      users.updatePasswordHash(userId, passwordHash);
+      // Every other device must sign in again with the new password, and nothing asked before it goes on: the links sent
+      // by email and the sign-in through a linked Discord account.
       sessions.deleteOtherSessions(userId, ctx.session.id);
+      emails.dropLinks(userId);
+      discord.stopSignIn(userId);
       closeUserSockets(userId);
       rotateSession(ctx, userId);
       sendJson(ctx.res, 200, { ok: true });
@@ -88,6 +94,7 @@ export const registerAccountRoutes = (router: Router, deps: AppDeps): void => {
     .add('DELETE', '/api/account/sessions', (ctx) => {
       const userId = requireUser(ctx);
       const removed = sessions.deleteOtherSessions(userId, ctx.session.id);
+      discord.stopSignIn(userId);
       closeSessionSockets(removed);
       sendJson(ctx.res, 200, { revoked: removed.length });
     })

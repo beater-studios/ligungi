@@ -89,7 +89,7 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
   /** Turning notifications with the site closed on or off per session: each page load of a device with them on checks in once. */
   pushLimiter: new RateLimiter(30, 60_000, now),
   /**
-   * Emails with a link an account may ask for (confirmations, changes and password resets): 3 an hour and 10 a day.
+   * Emails with a link an account may ask for (confirmations and changes): 3 an hour and 10 a day.
    * Nobody needs more than a couple of links to confirm an address.
    */
   mailAccountLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(10, DAY, now)),
@@ -102,12 +102,21 @@ export const createLimits = (now: () => number, mailIpLimits: readonly [perHour:
     new RateLimiter(mailIpLimits[0], HOUR, now, { [DISCORD_PROXY]: 100 }),
     new RateLimiter(mailIpLimits[1], DAY, now, { [DISCORD_PROXY]: 600 }),
   ),
-  /** Emails one address may receive, whoever asks: 3 an hour and 6 a day, the inbox's own protection. */
+  /** Confirmations one address may receive, whoever asks: 3 an hour and 6 a day, the inbox's own protection. */
   mailTargetLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(6, DAY, now)),
   /** Asking for the confirmation email again: once every 2 minutes per account. */
   resendCooldown: new RateLimiter(1, 2 * 60_000, now),
-  /** "Forgot password" requests per IP per hour; the answer is the same whether the account exists or not. */
-  forgotLimiter: new RateLimiter(5, HOUR, now, { [DISCORD_PROXY]: 60 }),
+  /**
+   * "Forgot password" requests per IP, 5 an hour and 10 a day; the answer is the same whether the account exists or not.
+   * The daily limit is far under the cap of the mailbox, which everyone shares.
+   */
+  forgotLimiter: new LayeredLimiter(new RateLimiter(5, HOUR, now, { [DISCORD_PROXY]: 60 }), new RateLimiter(10, DAY, now, { [DISCORD_PROXY]: 60 })),
+  /** Password reset emails of an account, whoever asks: 5 an hour and 12 a day. */
+  resetAccountLimiter: new LayeredLimiter(new RateLimiter(5, HOUR, now), new RateLimiter(12, DAY, now)),
+  /** The same asked from one IP: 3 an hour and 5 a day, so no one uses up what the account has. */
+  resetSenderLimiter: new LayeredLimiter(new RateLimiter(3, HOUR, now), new RateLimiter(5, DAY, now)),
+  /** Emails telling an account that a Discord account was linked to it: 3 a day. */
+  discordNoticeLimiter: new RateLimiter(3, DAY, now),
   /** Links from emails tried per IP that turned out wrong, expired or used, against guessing (on top of their 256 bits). */
   tokenFailures: new RateLimiter(10, 15 * 60_000, now, { [DISCORD_PROXY]: 100 }),
 });

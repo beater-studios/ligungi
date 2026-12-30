@@ -398,6 +398,12 @@ export class RateLimiter {
     return entry.count <= this.#limitOf(key);
   }
 
+  /** Takes back a hit counted before knowing it should not count (a password that turned out right). */
+  refund(key: string): void {
+    const entry = this.#hits.get(key);
+    if (entry && entry.reset > this.now() && entry.count > 0) entry.count--;
+  }
+
   /** Whether the key is over the limit, without counting a new hit. */
   blocked(key: string): boolean {
     const entry = this.#hits.get(key);

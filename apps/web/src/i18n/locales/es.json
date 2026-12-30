@@ -452,6 +452,8 @@
       "check": "Verificar de nuevo",
       "stillAway": "Todavía no estás en el servidor.",
       "back": "Qué bueno tenerte de vuelta: tu rango está al día.",
+      "signInOff": "Dentro de Discord juegas como invitado: el inicio de sesión desde allí se detuvo cuando cambiaste la contraseña o cerraste la sesión en tus otros dispositivos.",
+      "signInAgain": "Conectar de nuevo",
       "unlink": "Desconectar",
       "unlinked": "Tu cuenta de Discord se desconectó y se quitó el rango.",
       "ranksTitle": "Rangos",
@@ -3104,6 +3106,7 @@
     "achievement": "Ganaste el logro {title}. El título y lo que desbloqueó están en la página de tu cuenta.",
     "achievementLevel": "Tu logro {title} llegó al nivel {level}. Míralo en la página de tu cuenta.",
     "wrapped": "Tu {year} en ligungi está listo: tus partidas, tus piezas y tu perfil de jugador.",
+    "discordLinked": "La cuenta {name} de Discord se conectó a la tuya. Si no fuiste tú, cambia tu contraseña y desconecta Discord en la página de tu cuenta.",
     "scheduledJoined": "{name} se inscribió en tu partida programada.",
     "scheduledLeft": "{name} dejó tu partida programada. Vuelve a estar abierta.",
     "scheduledCanceled": "{name} canceló la partida programada en la que te inscribiste.",
@@ -3591,7 +3594,8 @@
     "guest": {
       "unlinked": "Juegas como invitado. Para jugar con tu cuenta de ligungi, vincula este Discord en los ajustes de la cuenta.",
       "suspended": "Tu cuenta de ligungi está suspendida, así que juegas como invitado.",
-      "twoFactor": "Tu cuenta de ligungi usa verificación en dos pasos, que Discord no puede confirmar, así que juegas como invitado."
+      "twoFactor": "Tu cuenta de ligungi usa verificación en dos pasos, que Discord no puede confirmar, así que juegas como invitado.",
+      "signInOff": "El inicio de sesión desde Discord se detuvo cuando tu cuenta de ligungi cambió la contraseña o cerró la sesión en sus otros dispositivos, así que juegas como invitado. Vincúlala de nuevo en los ajustes de la cuenta."
     },
     "presence": {
       "playing": "Jugando una partida",
@@ -4380,6 +4384,8 @@
     "pending": "Esperando confirmación: {address}. Tu cuenta conserva su correo actual hasta que abras el enlace que enviamos allí.",
     "resend": "Enviar el enlace de nuevo",
     "resent": "Enviado. Revisa tu bandeja de entrada y también la carpeta de spam.",
+    "cancelChange": "Cancelar el cambio",
+    "changeCanceled": "Cambio cancelado. El enlace que enviamos allí ya no funciona.",
     "newAddress": "Correo nuevo",
     "password": "Contraseña actual",
     "change": "Cambiar correo",

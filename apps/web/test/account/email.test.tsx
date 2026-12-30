@@ -132,6 +132,16 @@ describe('the email settings', () => {
     expect(find<HTMLInputElement>('#email-password').value).toBe('');
   });
 
+  it('cancels a change waiting for confirmation', async () => {
+    const confirmed = accountEmail(ALICE);
+    server.get('/api/account/email', { ...confirmed, pending: 'new@example.com' }).delete('/api/account/email/pending', confirmed);
+    await openSite('/account/security', { account: ALICE });
+    await click(button('Cancel the change'));
+    expect(server.callsTo('/api/account/email/pending', 'DELETE')).toHaveLength(1);
+    expect(find('#email').textContent).toContain('The link we sent there no longer works.');
+    expect(find('#email').textContent).not.toContain('Waiting for confirmation: new@example.com.');
+  });
+
   it('says what went wrong', async () => {
     server.get('/api/account/email', accountEmail(ALICE)).post('/api/account/email', failure(401, 'wrongPassword'));
     await openSite('/account/security', { account: ALICE });

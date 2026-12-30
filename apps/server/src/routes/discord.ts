@@ -4,11 +4,13 @@
 import type { AppDeps } from '../app.ts';
 import type { DiscordLinkResult } from '@ligungi/protocol';
 import { HttpError, redirect, sendJson, type Router } from '../http.ts';
+import { mailLang } from '../mail-texts.ts';
 import { requireUser } from './guards.ts';
 
 /** Linking a Discord account, and the rank roles and Linked Roles that follow. */
 export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
-  const { discord, discordLimiter, posts } = deps;
+  const { discord, discordLimiter, discordNoticeLimiter, emails, notice, posts, sessions, twoFactor } = deps;
+  const view = (userId: string) => discord.view(userId, twoFactor.isEnabled(userId));
   router
     .add('GET', '/api/discord/link', (ctx) => {
       if (!discord.enabled) return redirect(ctx.res, '/account?discord=disabled');
@@ -33,27 +35,41 @@ export const registerDiscordRoutes = (router: Router, deps: AppDeps): void => {
       const done = (result: DiscordLinkResult) =>
         redirect(ctx.res, back === 'create' ? `/?create=lobby&discord=${result}` : back === 'home' ? `/?discord=${result}` : `/account?discord=${result}`);
       let result: DiscordLinkResult;
-      if (code && state) result = await discord.complete(ctx.session.userId, state, code);
-      else {
+      const userId = ctx.session.userId;
+      if (code && state) {
+        result = await discord.complete(
+          userId,
+          state,
+          code,
+          () => sessions.get(ctx.session.id)?.userId === userId,
+          // A linked account signs the player in inside Discord, so they hear of it in case it was not them.
+          (discordName) => {
+            notice(userId, 'discordLinked', { subject: discordName });
+            if (emails.available('email') && discordNoticeLimiter.allow(userId)) {
+              emails.notice(userId, 'discordNotice', mailLang(undefined, ctx.req.headers['accept-language']));
+            }
+          },
+        );
+      } else {
         if (state) discord.dropState(state);
         result = ctx.url.searchParams.get('error') === 'access_denied' ? 'denied' : 'failed';
       }
       done(result);
     })
-    .add('GET', '/api/account/discord', (ctx) => sendJson(ctx.res, 200, discord.view(requireUser(ctx))))
+    .add('GET', '/api/account/discord', (ctx) => sendJson(ctx.res, 200, view(requireUser(ctx))))
     .add('POST', '/api/account/discord/check', async (ctx) => {
       const userId = requireUser(ctx);
       if (!discord.enabled) throw new HttpError('discordDisabled');
-      if (!discord.view(userId).link) throw new HttpError('discordNotLinked');
+      if (!view(userId).link) throw new HttpError('discordNotLinked');
       if (!discordLimiter.allow(userId)) throw new HttpError('tooManyAttempts');
       await discord.check(userId);
-      sendJson(ctx.res, 200, discord.view(userId));
+      sendJson(ctx.res, 200, view(userId));
     })
     .add('DELETE', '/api/account/discord', async (ctx) => {
       const userId = requireUser(ctx);
       // Unlinking withdraws the consent to show the player's Discord account: their posts come down.
       posts.forgetUser(userId);
       await discord.unlink(userId);
-      sendJson(ctx.res, 200, discord.view(userId));
+      sendJson(ctx.res, 200, view(userId));
     });
 };

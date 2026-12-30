@@ -141,7 +141,7 @@ describe('the home page', () => {
   it('posts a game waiting in the queue on Discord, or offers to link Discord first', async () => {
     const mine = (posted = false) =>
       seek('seek0007', { mine: true, posted, player: { name: 'alice', user: ALICE, rating: 1500, provisional: false, look: NO_LOOK } });
-    const link = { discordName: 'alice_d', tier: null, paused: false, linkedAt: 0 };
+    const link = { discordName: 'alice_d', tier: null, paused: false, relink: false, linkedAt: 0 };
     server
       .get('/api/account/discord', { enabled: true, matchmaking: true, link })
       .get('/api/lobby', lobby([mine()]))

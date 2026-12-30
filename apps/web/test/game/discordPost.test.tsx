@@ -13,7 +13,7 @@ beforeEach(async () => {
 });
 
 const view = (link: DiscordLinkView['link'], matchmaking = true): DiscordLinkView => ({ enabled: true, matchmaking, link });
-const LINKED = view({ discordName: 'alice_d', tier: null, paused: false, linkedAt: 0 });
+const LINKED = view({ discordName: 'alice_d', tier: null, paused: false, relink: false, linkedAt: 0 });
 
 const choose = async (name: string, label: string) =>
   click(findAll<HTMLInputElement>(`input[name="${name}"]`).find((radio) => radio.closest('label')?.textContent?.includes(label)));
@@ -69,7 +69,7 @@ describe('Post on Discord', () => {
   });
 
   it('asks a player who left the Discord server to join it again', async () => {
-    server.get('/api/account/discord', view({ discordName: 'alice_d', tier: null, paused: true, linkedAt: 0 }));
+    server.get('/api/account/discord', view({ discordName: 'alice_d', tier: null, paused: true, relink: false, linkedAt: 0 }));
     await openCreate();
     expect(find<HTMLInputElement>('#cg-discord').disabled).toBe(true);
     expect(pageText()).toContain('You left our Discord server.');

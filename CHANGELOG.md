@@ -10,6 +10,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 - On a tablet held upright, the board takes the whole width of the page. Each player is one row with the name, the hand and the clock, the moves are one line, and the card goes under them, beside the buttons. The zen mode has the large board there too.
 - The analysis board and the studies also have the large board on a tablet held upright, with the hands above and below it, and the moves and the comments under it.
 - The choices for what a tap on a tower shows (Preferences) also apply to tablets held upright.
+- A change of email still waiting for confirmation can be cancelled on the account page, and a new password cancels it too.
+- When a Discord account is linked to yours, the bell and an email tell you. After a new password, or signing out your other devices, link Discord again to play with your account inside it. The link and its rank stay.
 
 ### Fixed
 

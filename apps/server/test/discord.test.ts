@@ -6,7 +6,7 @@ import type { ChallengeView, DiscordLinkView, GameView, Me } from '@ligungi/prot
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DiscordConfig } from '../src/config.ts';
 import { DISCORD_METADATA } from '../src/discord.ts';
-import { Client, firstMove, startServer, type TestServer, register } from './helpers.ts';
+import { Client, emailOf, firstMove, startServer, type TestServer, register } from './helpers.ts';
 
 const ROLES = { general: 'r-gen', lieutenantGeneral: 'r-lt', majorGeneral: 'r-maj', samurai: 'r-sam', soldier: 'r-sol' } as const;
 
@@ -251,6 +251,8 @@ describe('Discord link', () => {
     expect(await link(a, fake, 'd-shared')).toBe('/account?discord=linked');
     expect(await visit(a, `/api/discord/callback?code=code-d-shared&state=${state}`)).toBe('/account?discord=failed');
     expect(await link(b, fake, 'd-shared')).toBe('/account?discord=taken');
+    // The link already made keeps its tokens.
+    expect(fake.count((call) => call.path === '/oauth2/token/revoke')).toBe(0);
     expect(await visit(a, '/api/discord/callback?error=access_denied&state=whatever')).toBe('/account?discord=denied');
   });
 
@@ -337,6 +339,61 @@ describe('Discord link', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(server.app.db.prepare('select count(*) as n from discord_links').get()).toEqual({ n: 0 });
     expect(fake.members.get('d-pariston')!.size).toBe(0);
+  });
+
+  it('tells the player when a Discord account is linked, once, and links nothing for a session that ended meanwhile', async () => {
+    const fake = new FakeDiscord();
+    let onUser: (() => Promise<void>) | null = null;
+    const slow: typeof fetch = async (input, init) => {
+      if (String(input).endsWith('/users/@me')) await onUser?.();
+      return fake.fetch(input, init);
+    };
+    server = await startServer({ discord: discordConfig(), fetch: slow });
+    const gon = client();
+    await signup(gon, 'Gon');
+    const notices = async () => (await gon.request<{ notices: Array<{ kind: string; subject: string }> }>('GET', '/api/account/export')).data.notices;
+    const emails = () => server!.outbox.filter((mail) => mail.to === emailOf('Gon') && mail.subject.includes('Discord'));
+
+    // The other devices are signed out while Discord answers one of them.
+    const other = client();
+    expect((await other.request('POST', '/api/login', { username: 'Gon', password: 'segredo123' })).status).toBe(200);
+    onUser = async () => void (await gon.request('DELETE', '/api/account/sessions'));
+    expect(await link(other, fake, 'd-other')).toBe('/account?discord=failed');
+    expect((await gon.request<DiscordLinkView>('GET', '/api/account/discord')).data.link).toBeNull();
+    expect(emails()).toHaveLength(0);
+    onUser = null;
+
+    expect(await link(gon, fake, 'd-gon', 'gon_f')).toBe('/account?discord=linked');
+    expect(await link(gon, fake, 'd-gon', 'gon_f')).toBe('/account?discord=linked');
+    expect((await notices()).filter((entry) => entry.kind === 'discordLinked')).toMatchObject([{ subject: 'gon_f' }]);
+    expect(emails()).toHaveLength(1);
+    expect(emails()[0]!.text).not.toContain('token=');
+  });
+
+  it('stops signing the player in inside Discord after a new password or signing out the other devices, until linked again', async () => {
+    const fake = new FakeDiscord();
+    server = await startServer({ discord: discordConfig(), fetch: fake.fetch });
+    const gon = client();
+    await signup(gon, 'Gon');
+    const inDiscord = async () => {
+      const res = await fetch(`${server!.base}/api/activity/session`, {
+        method: 'POST',
+        headers: { origin: 'https://app.discordsays.com', 'x-ligungi-activity': '1', 'content-type': 'application/json' },
+        body: JSON.stringify({ code: 'code-d-gon' }),
+      });
+      const { user, reason } = (await res.json()) as { user: { name: string } | null; reason: string | null };
+      return user?.name ?? reason;
+    };
+    const relink = async () => (await gon.request<DiscordLinkView>('GET', '/api/account/discord')).data.link?.relink;
+
+    await link(gon, fake, 'd-gon');
+    expect([await inDiscord(), await relink()]).toEqual(['Gon', false]);
+    expect((await gon.request('POST', '/api/account/password', { current: 'segredo123', next: 'outrasenha' })).status).toBe(200);
+    expect([await inDiscord(), await relink()]).toEqual(['signInOff', true]);
+    await link(gon, fake, 'd-gon');
+    expect([await inDiscord(), await relink()]).toEqual(['Gon', false]);
+    expect((await gon.request('DELETE', '/api/account/sessions')).status).toBe(200);
+    expect([await inDiscord(), await relink()]).toEqual(['signInOff', true]);
   });
 
   it('waits for a sync still talking to Discord before unlinking, so no rank comes back', async () => {

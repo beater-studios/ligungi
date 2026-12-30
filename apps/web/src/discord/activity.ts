@@ -37,7 +37,7 @@ export const inActivity = launch !== null;
 if (inActivity) addRequestHeader('x-ligungi-activity', '1');
 
 /** Why a Discord account plays as a guest. */
-export type GuestReason = 'unlinked' | 'suspended' | 'twoFactor';
+export type GuestReason = 'unlinked' | 'suspended' | 'twoFactor' | 'signInOff';
 
 export type ActivityState =
   { readonly status: 'off' | 'starting' | 'failed' } | { readonly status: 'ready'; readonly instanceId: string; readonly reason: GuestReason | null };

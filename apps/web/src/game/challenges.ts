@@ -67,6 +67,8 @@ export const noticeText = (t: Messages, notice: NoticeView): string => {
       return achievementLevel(subject) > 1
         ? n.achievementLevel(achievementTitle(t, subject), achievementLevel(subject))
         : n.achievement(achievementTitle(t, subject));
+    case 'discordLinked':
+      return n.discordLinked(subject);
     case 'wrapped':
       return n.wrapped(Number(subject));
     case 'scheduledJoined':
@@ -100,7 +102,7 @@ export const noticeName = (t: Messages, notice: NoticeView): string | null =>
 export const noticePath = (notice: NoticeView): string | null => {
   if (notice.kind === 'follow') return notice.actor ? `/@/${notice.actor}` : null;
   if (notice.kind === 'renamed') return notice.subject ? `/@/${notice.subject}` : null;
-  if (notice.kind === 'profileCleared' || notice.kind === 'achievement') return '/account';
+  if (notice.kind === 'profileCleared' || notice.kind === 'achievement' || notice.kind === 'discordLinked') return '/account';
   if (notice.kind === 'wrapped') return '/wrapped';
   if (notice.kind === 'gameVoided') return notice.ref ? `/${notice.ref}` : null;
   if (notice.kind === 'studyHidden' || notice.kind === 'studyRestored' || notice.kind === 'studyDrawingsCleared')

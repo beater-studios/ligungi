@@ -36,9 +36,17 @@ export const registerDiscordActivityRoutes = (router: Router, deps: AppDeps): vo
       if (typeof code !== 'string' || code.length === 0 || code.length > 200) throw new HttpError('activitySignInFailed');
       const signed = await discord.activitySignIn(code);
       if (!signed) throw new HttpError('activitySignInFailed');
-      // A linked account signs in, unless it is suspended or uses two-step verification, which Discord cannot stand in
-      // for; then, as for anyone without a linked account, the player is a guest.
-      const reason = !signed.userId ? 'unlinked' : moderation.suspension(signed.userId) ? 'suspended' : twoFactor.isEnabled(signed.userId) ? 'twoFactor' : null;
+      // A linked account signs in, unless it is suspended, uses two-step verification, which Discord cannot stand in for,
+      // or changed its password since it was linked; then, as for anyone without a linked account, the player is a guest.
+      const reason = !signed.userId
+        ? 'unlinked'
+        : moderation.suspension(signed.userId)
+          ? 'suspended'
+          : twoFactor.isEnabled(signed.userId)
+            ? 'twoFactor'
+            : signed.allowed
+              ? null
+              : 'signInOff';
       const userId = reason === null ? signed.userId : null;
       const next = rotateSession(ctx, userId);
       if (userId) networks.record(userId, ctx.ip, 'login', next.id);

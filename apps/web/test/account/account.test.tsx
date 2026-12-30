@@ -326,7 +326,7 @@ describe('Discord', () => {
     const view = (): DiscordLinkView => ({
       enabled: true,
       matchmaking: false,
-      link: { discordName: 'alice#1', tier: null, paused, linkedAt: Date.UTC(2026, 10, 1) },
+      link: { discordName: 'alice#1', tier: null, paused, relink: false, linkedAt: Date.UTC(2026, 10, 1) },
     });
     server
       .get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails)
@@ -347,6 +347,17 @@ describe('Discord', () => {
     expect(server.callsTo('/api/account/discord', 'DELETE')).toHaveLength(1);
     expect(card().textContent).toContain('Your Discord account is unlinked and the rank was removed.');
     expect(find<HTMLAnchorElement>('.ligungi-discord-link a.button').getAttribute('href')).toBe('/api/discord/link');
+  });
+
+  it('offers to link again once Discord stopped signing the player in', async () => {
+    server.get('/api/account/profile', { bio: '', country: null, links: {} } satisfies ProfileDetails).get('/api/account/discord', {
+      enabled: true,
+      matchmaking: false,
+      link: { discordName: 'alice#1', tier: null, paused: false, relink: true, linkedAt: Date.UTC(2026, 10, 1) },
+    } satisfies DiscordLinkView);
+    await openSite('/account', { account: ALICE });
+    expect(find('.ligungi-discord-link__paused').textContent).toContain('Inside Discord you play as a guest');
+    expect(find<HTMLAnchorElement>('.ligungi-discord-link__paused a').getAttribute('href')).toBe('/api/discord/link');
   });
 
   it('shows the result of linking once, when Discord sends the player back', async () => {

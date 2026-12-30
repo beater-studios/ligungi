@@ -8,7 +8,7 @@ import { MAIL_FLOW_OF } from '../emails.ts';
 import { HttpError, sendJson, type Context, type Router } from '../http.ts';
 import type { MailDomains } from '../mail-domains.ts';
 import { mailLang } from '../mail-texts.ts';
-import { requirePassword, requireUser } from './guards.ts';
+import { requirePassword, requireStillSignedIn, requireUser } from './guards.ts';
 
 /** An address typed by a player, trimmed, once it is valid; otherwise the request is refused with `invalidEmail`. */
 export const parseEmail = (value: unknown): string => {
@@ -27,6 +27,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
   const {
     authLimiter,
     closeUserSockets,
+    discord,
     emails,
     forgotLimiter,
     mailAccountLimiter,
@@ -34,6 +35,8 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
     mailIpLimiter,
     mailTargetLimiter,
     resendCooldown,
+    resetAccountLimiter,
+    resetSenderLimiter,
     rotateSession,
     sessions,
     tokenFailures,
@@ -80,6 +83,7 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       if (emails.isCurrent(userId, address)) throw new HttpError('emailUnchanged');
       if (emails.taken(address, userId)) throw new HttpError('emailTaken');
       await requireMailDomain(mailDomains, address);
+      requireStillSignedIn(sessions, ctx);
       const verified = view(userId).verified;
       // A change sends two emails: the link to the new address and the notice to the confirmed one.
       allowSend(ctx, userId, address, MAIL_FLOW_OF[verified ? 'change' : 'verify'], verified ? 2 : 1);
@@ -92,6 +96,11 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
         emails.setUnconfirmed(userId, address);
         emails.issue(userId, 'verify', address, lang);
       }
+      sendJson(ctx.res, 200, view(userId));
+    })
+    .add('DELETE', '/api/account/email/pending', (ctx) => {
+      const userId = requireUser(ctx);
+      if (!emails.cancelChange(userId)) throw new HttpError('nothingToConfirm');
       sendJson(ctx.res, 200, view(userId));
     })
     .add('POST', '/api/account/email/resend', async (ctx) => {
@@ -123,9 +132,10 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       // The same answer whether or not the account exists or has a confirmed email, and the email goes out in the
       // background, so neither the answer nor its time tells anything.
       const account = emails.recoverable(login);
-      // Past the cap of its mailbox (resets keep a reserve of a shared one) nothing is sent, with the same answer, which
-      // must not tell whether the account exists.
-      if (account && emails.available('password') && mailAccountLimiter.allow(account.id) && mailTargetLimiter.allow(normalizeEmail(account.email))) {
+      // Past the limits or the cap of its mailbox (resets keep a reserve of a shared one) nothing is sent, with the same
+      // answer, which must not tell whether the account exists. These limits are apart from those of the account's own
+      // emails, and one address can use only part of the account's, since anyone may ask for a reset.
+      if (account && emails.available('password') && resetSenderLimiter.allow(`${account.id} ${ctx.ipKey}`) && resetAccountLimiter.allow(account.id)) {
         emails.issue(account.id, 'reset', account.email, langOf(ctx, body));
       }
       sendJson(ctx.res, 200, { ok: true });
@@ -143,6 +153,8 @@ export const registerEmailRoutes = (router: Router, deps: AppDeps): void => {
       const userId = emails.takeReset(token);
       if (!userId) return wrongToken(ctx);
       users.updatePasswordHash(userId, await hashPassword(password));
+      emails.dropLinks(userId);
+      discord.stopSignIn(userId);
       // Every session of the account ends, this browser's too: it signs in with the new password, and with its
       // two-step code when it has one, which a link by email must not stand in for.
       sessions.deleteOtherSessions(userId, ctx.session.id);

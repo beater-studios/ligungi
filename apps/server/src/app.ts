@@ -206,6 +206,9 @@ const createDeps = (config: ServerConfig) => {
     mailTargetLimiter,
     resendCooldown,
     forgotLimiter,
+    resetAccountLimiter,
+    resetSenderLimiter,
+    discordNoticeLimiter,
     tokenFailures,
   } = createLimits(config.now, config.mailIpLimits);
   const csp = contentSecurityPolicy(config.cloudflareWebAnalytics, false, config.secureCookies);
@@ -312,7 +315,10 @@ const createDeps = (config: ServerConfig) => {
   const refreshChats = (userId: string): void => {
     const open = new Set(hub.clients().flatMap((client) => [...client.topics].filter((topic) => topic.startsWith('game:'))));
     // Only the player's own games are loaded: anyone may follow any finished one, and each load replays it.
-    for (const id of games.seatedIn(userId, [...open].map((topic) => topic.slice('game:'.length)))) {
+    for (const id of games.seatedIn(
+      userId,
+      [...open].map((topic) => topic.slice('game:'.length)),
+    )) {
       const room = games.get(id);
       if (room && chats.colorOf(room, userId)) publishChat(room);
     }
@@ -814,6 +820,9 @@ const createDeps = (config: ServerConfig) => {
     mailTargetLimiter,
     resendCooldown,
     forgotLimiter,
+    resetAccountLimiter,
+    resetSenderLimiter,
+    discordNoticeLimiter,
     tokenFailures,
     csp,
     activityCsp,

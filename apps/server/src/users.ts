@@ -130,6 +130,11 @@ export class Users {
     this.#db.prepare('update users set password_hash = ? where id = ?').run(passwordHash, userId);
   }
 
+  /** Stores the same password hashed anew, unless the password changed since `previous` was read. */
+  rehashPassword(userId: string, previous: string, passwordHash: string): boolean {
+    return this.#db.prepare('update users set password_hash = ? where id = ? and password_hash = ?').run(passwordHash, userId, previous).changes > 0;
+  }
+
   findById(id: string): UserRecord | undefined {
     const row = this.#db.prepare('select id, username, password_hash, created_at, country from users where id = ?').get(id) as UserRow | undefined;
     return row && toRecord(row);

@@ -259,13 +259,42 @@ describe('a forgotten password', () => {
     for (let i = 0; i < 6; i++) codes.push((await c.request('POST', '/api/account/password/forgot', { login: 'biscuit' })).status);
     expect(codes.slice(0, 5).every((code) => code === 200)).toBe(true);
     expect(codes[5]).toBe(429);
-    // Three emails an hour reach an address, however many were asked: the confirmation at signup was one of them.
-    expect(server.outbox.length - before).toBe(2);
+    // Three resets an hour go out for an account, however many one address asked.
+    expect(server.outbox.length - before).toBe(3);
 
     const guesses: number[] = [];
     for (let i = 0; i < 11; i++) guesses.push((await c.request('POST', '/api/account/email/verify', { token: 'x'.repeat(43) })).status);
     expect(guesses.slice(0, 10).every((code) => code === 400)).toBe(true);
     expect(guesses[10]).toBe(429);
+  });
+
+  it("leaves the owner their own resets and email changes, and the link they have, after someone else's requests", async () => {
+    const clock = { now: Date.UTC(2026, 11, 22, 12) };
+    const server = await start({ trustProxy: 'cloudflare', now: () => clock.now });
+    const owner = client();
+    await signup(owner, 'Biscuit');
+    const sent = () => server.outbox.filter((mail) => mail.subject === 'Reset your ligungi password').length;
+    const forgot = async (ip: string) => {
+      const res = await fetch(`${server.base}/api/account/password/forgot`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: server.base, 'cf-connecting-ip': ip },
+        body: JSON.stringify({ login: 'biscuit', lang: 'en' }),
+      });
+      return res.status;
+    };
+    expect(await forgot('192.0.2.1')).toBe(200);
+    const own = linkToken(server.outbox, emailOf('Biscuit'));
+    for (let hour = 0; hour < 4; hour++) {
+      for (let i = 0; i < 4; i++) await forgot('192.0.2.66');
+      // The link the owner already has still opens.
+      if (hour === 0) expect((await client().request('POST', '/api/account/password/reset/check', { token: own })).status).toBe(200);
+      clock.now += HOUR + 1;
+    }
+    expect(sent()).toBe(6);
+    expect(await forgot('192.0.2.66')).toBe(429);
+    expect(await forgot('192.0.2.1')).toBe(200);
+    expect(sent()).toBe(7);
+    expect((await owner.request('POST', '/api/account/email', { email: 'bisky@example.com', password: 'segredo123' })).status).toBe(200);
   });
 
   it('lets one IP sign up 5 accounts an hour, each of which sends an email', async () => {
@@ -377,6 +406,57 @@ describe('changing the email', () => {
     expect(server.outbox).toHaveLength(count);
     // The old address is free again.
     expect((await register(client(), 'Morel', { email: emailOf('Knuckle') })).status).toBe(200);
+  });
+
+  it('can be cancelled, and the link sent to the new address stops working', async () => {
+    const server = await start();
+    const c = client();
+    await signup(c, 'Knov');
+    const cancel = () => c.request<AccountEmail & { code?: string }>('DELETE', '/api/account/email/pending');
+    expect((await cancel()).data.code).toBe('nothingToConfirm');
+    await c.request('POST', '/api/account/email', { email: 'knov@typo.example', password: 'segredo123' });
+    expect((await cancel()).data).toMatchObject({ address: emailOf('Knov'), verified: true, pending: null });
+    const late = await client().request<{ code: string }>('POST', '/api/account/email/verify', { token: linkToken(server.outbox, 'knov@typo.example') });
+    expect([late.status, late.data.code]).toEqual([400, 'invalidToken']);
+    expect((await client().request<{ code: string }>('DELETE', '/api/account/email/pending')).data.code).toBe('loginRequired');
+  });
+
+  it('ends with a new password, set on the account page or from a reset link', async () => {
+    const server = await start();
+    const c = client();
+    await signup(c, 'Morel');
+    const change = async (email: string, password: string) => {
+      expect((await c.request('POST', '/api/account/email', { email, password })).status).toBe(200);
+      return linkToken(server.outbox, email);
+    };
+    const refused = async (token: string) =>
+      expect((await client().request<{ code: string }>('POST', '/api/account/email/verify', { token })).data.code).toBe('invalidToken');
+
+    const first = await change('first@else.example', 'segredo123');
+    expect((await c.request('POST', '/api/account/password', { current: 'segredo123', next: 'fumaca1234' })).status).toBe(200);
+    await refused(first);
+    expect((await me(c)).email).toMatchObject({ address: emailOf('Morel'), pending: null });
+
+    const second = await change('second@else.example', 'fumaca1234');
+    await client().request('POST', '/api/account/password/forgot', { login: 'morel' });
+    const token = linkToken(server.outbox, emailOf('Morel'));
+    expect((await client().request('POST', '/api/account/password/reset', { token, password: 'cachimbo12' })).status).toBe(200);
+    await refused(second);
+  });
+
+  it('ends the password reset links sent to the earlier address', async () => {
+    const server = await start();
+    const c = client();
+    await signup(c, 'Shoot');
+    await client().request('POST', '/api/account/password/forgot', { login: 'shoot' });
+    const reset = linkToken(server.outbox, emailOf('Shoot'));
+    await c.request('POST', '/api/account/email', { email: 'shoot@new.example', password: 'segredo123' });
+    expect((await client().request('POST', '/api/account/password/reset/check', { token: reset })).status).toBe(200);
+    expect((await client().request('POST', '/api/account/email/verify', { token: linkToken(server.outbox, 'shoot@new.example') })).status).toBe(200);
+    for (const path of ['/api/account/password/reset/check', '/api/account/password/reset']) {
+      const res = await client().request<{ code: string }>('POST', path, { token: reset, password: 'outrasenha' });
+      expect([res.status, res.data.code], path).toEqual([400, 'invalidToken']);
+    }
   });
 
   it('never shows the address to moderators or other players', async () => {

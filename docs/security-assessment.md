@@ -69,7 +69,7 @@ Ordered from the highest risk (likelihood and impact together) to the lowest.
 ### 3. Taking over accounts (credential stuffing, guessing, stolen sessions)
 
 - **Likelihood:** medium. **Impact:** medium (games played in someone's name, their data, a moderator's powers).
-- **Guards:** scrypt password hashes, upgraded on login; per-IP limits on sign-in and sign-up and a per-username limit on failed sign-ins from any IP; optional two-step verification (TOTP, each code works once, hashed recovery codes); the `__Host-sid` cookie is `HttpOnly`, `Secure` and `SameSite=Lax` (`SameSite=None; Partitioned` only for the Discord Activity) and is rotated on sign-in; HSTS; suspended accounts lose their sessions at once.
+- **Guards:** scrypt password hashes, upgraded on login; per-IP limits on sign-in and sign-up and a per-username limit on failed sign-ins from any IP; optional two-step verification (TOTP, each code works once, hashed recovery codes); the `__Host-sid` cookie is `HttpOnly`, `Secure` and `SameSite=Lax` (`SameSite=None; Partitioned` only for the Discord Activity) and is rotated on sign-in; a new password ends the other sessions, the links sent by email and the sign-in through a linked Discord account; the owner is told by email of a change of address and of a linked Discord account; HSTS; suspended accounts lose their sessions at once.
 - **Left:** passwords reused from other sites are not checked against known leaks; two-step verification is optional.
 
 ### 4. Denial of service

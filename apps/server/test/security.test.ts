@@ -182,6 +182,18 @@ describe('client IP', () => {
     // 22 scrypt derivations, slow by design: the default 5 s is too tight on a busy machine.
   }, 20_000);
 
+  it('counts failed logins sent together, never the right password, and nothing for a name no account can have', async () => {
+    server = await startServer({ trustProxy: 'cloudflare' });
+    await register(new Client(server.base), 'Kurapika', { password: 'segredo123', birthDate: '1990-01-01' });
+    const from = (i: number, name: string, password: string) => login({ 'cf-connecting-ip': `192.0.2.${i}` }, name, password);
+    const long = 'x'.repeat(60_000);
+    for (let i = 0; i < 21; i++) expect((await from(1 + i, long, 'x')).status).toBe(401);
+    for (let i = 0; i < 25; i++) expect((await from(50 + i, 'Kurapika', 'segredo123')).status).toBe(200);
+    const together = await Promise.all(Array.from({ length: 30 }, (_, i) => from(100 + i, 'kurapika', 'wrong')));
+    expect(together.filter((res) => res.status === 401)).toHaveLength(20);
+    expect(together.filter((res) => res.status === 429)).toHaveLength(10);
+  }, 20_000);
+
   it('drops expired rate limit windows', () => {
     let now = 0;
     const limiter = new RateLimiter(2, 1000, () => now);

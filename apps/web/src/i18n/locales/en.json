@@ -452,6 +452,8 @@
       "check": "Check again",
       "stillAway": "You are still not on the server.",
       "back": "Welcome back: your rank is up to date.",
+      "signInOff": "Inside Discord you play as a guest: signing in from there stopped when you changed your password or signed out your other devices.",
+      "signInAgain": "Link again",
       "unlink": "Unlink",
       "unlinked": "Your Discord account is unlinked and the rank was removed.",
       "ranksTitle": "Ranks",
@@ -3104,6 +3106,7 @@
     "achievement": "You earned the {title} achievement. Its title and what it unlocked are on your account page.",
     "achievementLevel": "Your {title} achievement reached level {level}. See it on your account page.",
     "wrapped": "Your {year} on ligungi is ready: your games, your pieces and your player profile.",
+    "discordLinked": "The Discord account {name} was linked to yours. If it was not you, change your password and unlink Discord on your account page.",
     "scheduledJoined": "{name} signed up for your scheduled game.",
     "scheduledLeft": "{name} left your scheduled game. It is open again.",
     "scheduledCanceled": "{name} cancelled the scheduled game you signed up for.",
@@ -3591,7 +3594,8 @@
     "guest": {
       "unlinked": "You play as a guest. To play with your ligungi account, link this Discord account in your account settings.",
       "suspended": "Your ligungi account is suspended, so you play as a guest.",
-      "twoFactor": "Your ligungi account uses two-step verification, which Discord cannot confirm, so you play as a guest."
+      "twoFactor": "Your ligungi account uses two-step verification, which Discord cannot confirm, so you play as a guest.",
+      "signInOff": "Signing in from Discord stopped when your ligungi account changed its password or signed out its other devices, so you play as a guest. Link again in your account settings."
     },
     "presence": {
       "playing": "Playing a game",
@@ -4380,6 +4384,8 @@
     "pending": "Waiting for confirmation: {address}. Your account keeps its current email until you open the link we sent there.",
     "resend": "Send the link again",
     "resent": "Sent. Check your inbox, and the spam folder too.",
+    "cancelChange": "Cancel the change",
+    "changeCanceled": "Cancelled. The link we sent there no longer works.",
     "newAddress": "New email",
     "password": "Current password",
     "change": "Change email",

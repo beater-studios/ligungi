@@ -40,6 +40,8 @@ interface LinkRow {
   metadata: string | null;
   paused: number;
   linked_at: number;
+  /** 0 once the account's password changed or its other devices were signed out: Discord no longer signs it in. */
+  sign_in: number;
 }
 
 interface Tokens {
@@ -128,16 +130,22 @@ export class DiscordLinks {
    * Inside the Activity: who the player is on Discord and the ligungi account linked to them, from the code the
    * Embedded App SDK got. The access token goes back to the Activity, which needs it to authenticate the SDK.
    */
-  async activitySignIn(code: string): Promise<{ discordId: string; userId: string | null; accessToken: string } | null> {
+  async activitySignIn(code: string): Promise<{ discordId: string; userId: string | null; allowed: boolean; accessToken: string } | null> {
     try {
       const tokens = await this.#token({ grant_type: 'authorization_code', code });
       const me = (await this.#call('GET', '/users/@me', { bearer: tokens.access_token })) as { id: string };
-      const owner = this.#db.prepare('select user_id from discord_links where discord_id = ?').get(me.id) as { user_id: string } | undefined;
-      return { discordId: me.id, userId: owner?.user_id ?? null, accessToken: tokens.access_token };
+      const owner = this.#db.prepare('select user_id, sign_in from discord_links where discord_id = ?').get(me.id) as
+        Pick<LinkRow, 'user_id' | 'sign_in'> | undefined;
+      return { discordId: me.id, userId: owner?.user_id ?? null, allowed: owner?.sign_in === 1, accessToken: tokens.access_token };
     } catch (error) {
       logFailure('activity sign-in', error);
       return null;
     }
+  }
+
+  /** Stops the linked Discord account from signing the player in, until they link again. The link and its rank stay. */
+  stopSignIn(userId: string): void {
+    this.#db.prepare('update discord_links set sign_in = 0 where user_id = ?').run(userId);
   }
 
   /** The Discord users in an Activity instance (none once it ended), or null when it cannot be checked (no bot). */
@@ -289,7 +297,8 @@ export class DiscordLinks {
     }
   }
 
-  view(userId: string): DiscordLinkView {
+  /** `twoFactor`: two-step verification is on, which keeps Discord from signing the player in, linked again or not. */
+  view(userId: string, twoFactor: boolean): DiscordLinkView {
     const row = this.#config ? this.#row(userId) : undefined;
     return {
       enabled: this.enabled,
@@ -299,6 +308,7 @@ export class DiscordLinks {
             discordName: row.discord_name,
             tier: DISCORD_TIERS.find((tier) => tier.id === row.tier)?.id ?? null,
             paused: row.paused === 1,
+            relink: row.sign_in === 0 && !twoFactor,
             linkedAt: row.linked_at,
           }
         : null,
@@ -306,9 +316,16 @@ export class DiscordLinks {
   }
 
   /** What the data export shows: never the tokens. */
-  exportFor(userId: string): { discordId: string; discordName: string; linkedAt: string; paused: boolean } | null {
+  exportFor(userId: string): { discordId: string; discordName: string; linkedAt: string; paused: boolean; signIn: boolean } | null {
     const row = this.#row(userId);
-    return row ? { discordId: row.discord_id, discordName: row.discord_name, linkedAt: new Date(row.linked_at).toISOString(), paused: row.paused === 1 } : null;
+    if (!row) return null;
+    return {
+      discordId: row.discord_id,
+      discordName: row.discord_name,
+      linkedAt: new Date(row.linked_at).toISOString(),
+      paused: row.paused === 1,
+      signIn: row.sign_in === 1,
+    };
   }
 
   /** The Discord page that asks the player to authorize ligungi, with a single-use state tied to their account. */
@@ -332,8 +349,12 @@ export class DiscordLinks {
     this.#states.delete(state);
   }
 
-  /** Finishes the sign-in: checks the state, trades the code for tokens, stores the link and sends everything once. */
-  async complete(userId: string, state: string, code: string): Promise<DiscordLinkResult> {
+  /**
+   * Finishes the sign-in: checks the state, trades the code for tokens, stores the link and sends everything once.
+   * `signedIn` says whether the player's session is still open once Discord answered; `onLinked` hears the name of a
+   * Discord account that can now sign the player in and could not before.
+   */
+  async complete(userId: string, state: string, code: string, signedIn: () => boolean, onLinked: (discordName: string) => void): Promise<DiscordLinkResult> {
     const config = this.#required();
     const pending = this.#states.get(state);
     this.#states.delete(state);
@@ -348,10 +369,12 @@ export class DiscordLinks {
       return 'failed';
     }
     const owner = this.#db.prepare('select user_id from discord_links where discord_id = ?').get(me.id) as { user_id: string } | undefined;
-    if (owner && owner.user_id !== userId) {
-      this.#inBackground(this.#revoke(tokens.refresh_token));
-      return 'taken';
+    // Nothing to revoke when a link is already made: Discord would end every token of the authorization, its own included.
+    if (!signedIn()) {
+      if (!owner) this.#inBackground(this.#revoke(tokens.refresh_token));
+      return 'failed';
     }
+    if (owner && owner.user_id !== userId) return 'taken';
     const previous = this.#row(userId);
     // A different Discord account replaces the old one, which loses the rank given to it.
     if (previous && previous.discord_id !== me.id) this.#inBackground(this.#cleanup(previous));
@@ -361,7 +384,7 @@ export class DiscordLinks {
          values (?, ?, ?, ?, ?, ?, ?)
          on conflict (user_id) do update set discord_id = excluded.discord_id, discord_name = excluded.discord_name,
            access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
-           tier = null, metadata = null, paused = 0, linked_at = excluded.linked_at, synced_at = null`,
+           tier = null, metadata = null, paused = 0, sign_in = 1, linked_at = excluded.linked_at, synced_at = null`,
       )
       .run(
         userId,
@@ -372,6 +395,7 @@ export class DiscordLinks {
         this.#now() + tokens.expires_in * 1000,
         this.#now(),
       );
+    if (previous?.discord_id !== me.id || previous.sign_in === 0) onLinked(me.username);
     await this.sync(userId, true).catch((error: unknown) => logFailure('first sync', error));
     return 'linked';
   }

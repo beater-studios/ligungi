@@ -35,7 +35,13 @@ interface TokenRow {
 }
 
 /** The flow each kind of email belongs to: the flow's mailbox sends it and counts it against its cap. */
-export const MAIL_FLOW_OF: Readonly<Record<MailKind, MailFlow>> = { verify: 'signup', change: 'email', changeNotice: 'email', reset: 'password' };
+export const MAIL_FLOW_OF: Readonly<Record<MailKind, MailFlow>> = {
+  verify: 'signup',
+  change: 'email',
+  changeNotice: 'email',
+  discordNotice: 'email',
+  reset: 'password',
+};
 
 /** The flow that keeps a reserve of a mailbox it shares, so whoever forgot their password still gets the link on a busy day. */
 const RESERVED_FLOW: MailFlow = 'password';
@@ -174,16 +180,16 @@ export class Emails {
   }
 
   /**
-   * Makes a link of `purpose` for `email` and sends it, in `lang`; the account's earlier links of the same purpose stop
-   * working. A confirmation drops the other kind of confirmation too, so only the latest address can be confirmed.
+   * Makes a link of `purpose` for `email` and sends it, in `lang`. A confirmation ends the account's earlier ones, of
+   * either kind, so only the latest address can be confirmed. A password reset leaves the earlier ones working for their
+   * hour: anyone may ask for one, and that must not end the link the owner is about to open.
    */
   issue(userId: string, purpose: TokenPurpose, email: string, lang: MailLang): void {
     const row = this.#row(userId);
     if (!row) return;
     const token = randomBytes(TOKEN_BYTES).toString('base64url');
     const now = this.#options.now();
-    const purposes = purpose === 'reset' ? ['reset'] : ['verify', 'change'];
-    this.#db.prepare(`delete from email_tokens where user_id = ? and purpose in (${purposes.map(() => '?').join(', ')})`).run(userId, ...purposes);
+    if (purpose !== 'reset') this.#db.prepare(`delete from email_tokens where user_id = ? and purpose in ('verify', 'change')`).run(userId);
     this.#db
       .prepare('insert into email_tokens (hash, user_id, purpose, email, created_at, expires_at) values (?, ?, ?, ?, ?, ?)')
       .run(hashToken(token), userId, purpose, email, now, now + TOKEN_TTL_MS[purpose]);
@@ -191,8 +197,18 @@ export class Emails {
     this.#deliver(purpose === 'verify' ? 'verify' : purpose, lang, email, row.username, link);
   }
 
-  /** A notice without a link: the confirmed address hears that a change to another one was asked. */
-  notice(userId: string, kind: 'changeNotice', lang: MailLang): void {
+  /** Ends every unused link of the account, whatever it does: its password changed, or its address did. */
+  dropLinks(userId: string): void {
+    this.#db.prepare('delete from email_tokens where user_id = ? and used_at is null').run(userId);
+  }
+
+  /** Gives up the change of address waiting for confirmation. Returns whether there was one. */
+  cancelChange(userId: string): boolean {
+    return this.#db.prepare(`delete from email_tokens where user_id = ? and purpose = 'change' and used_at is null`).run(userId).changes > 0;
+  }
+
+  /** A notice without a link to the confirmed address: a change to another one was asked, or a Discord account linked. */
+  notice(userId: string, kind: 'changeNotice' | 'discordNotice', lang: MailLang): void {
     const row = this.#row(userId);
     if (row?.email && row.email_verified_at !== null) this.#deliver(kind, lang, row.email, row.username, null);
   }
@@ -261,7 +277,7 @@ export class Emails {
 
   /**
    * Confirms the address of a confirmation link: it becomes the account's, confirmed, unless another account confirmed
-   * it first. The link works once; the account's other confirmation links stop working.
+   * it first. The link works once; the account's other links stop working, those sent to its earlier address included.
    */
   confirm(token: unknown): { readonly userId: string } | 'invalidToken' | 'emailTaken' {
     const row = this.#token(token, ['verify', 'change']);
@@ -277,7 +293,7 @@ export class Emails {
       this.#db
         .prepare('update users set email = ?, email_key = ?, email_verified_at = ? where id = ?')
         .run(row.email, normalizeEmail(row.email), now, row.user_id);
-      this.#db.prepare(`delete from email_tokens where user_id = ? and purpose in ('verify', 'change') and used_at is null`).run(row.user_id);
+      this.dropLinks(row.user_id);
       this.#db.exec('commit');
     } catch (error) {
       this.#db.exec('rollback');
@@ -288,16 +304,22 @@ export class Emails {
 
   /** The account a password reset link is for, using it up; `null` for a link that is unknown, expired or used. */
   takeReset(token: unknown): string | null {
-    const row = this.#token(token, ['reset']);
+    const row = this.#resetToken(token);
     if (!row) return null;
     this.#db.prepare('update email_tokens set used_at = ? where hash = ?').run(this.#options.now(), row.hash);
-    this.#db.prepare(`delete from email_tokens where user_id = ? and purpose = 'reset' and used_at is null`).run(row.user_id);
+    this.dropLinks(row.user_id);
     return row.user_id;
+  }
+
+  /** A password reset link counts only while the address it was sent to is still the account's confirmed one. */
+  #resetToken(token: unknown): (TokenRow & { readonly hash: string }) | null {
+    const row = this.#token(token, ['reset']);
+    return row && this.isCurrent(row.user_id, row.email) ? row : null;
   }
 
   /** Whether a password reset link still works, without using it, so the page can say so before asking for a password. */
   resetValid(token: unknown): boolean {
-    return this.#token(token, ['reset']) !== null;
+    return this.#resetToken(token) !== null;
   }
 
   /** The account a forgotten password can be reset for: by username or confirmed email, and only with a confirmed email. */

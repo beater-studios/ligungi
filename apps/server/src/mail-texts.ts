@@ -10,7 +10,7 @@ import type { MailMessage } from './mail.ts';
 export const MAIL_LANGS = ['en', 'pt', 'es'] as const;
 export type MailLang = (typeof MAIL_LANGS)[number];
 
-export type MailKind = 'verify' | 'change' | 'changeNotice' | 'reset';
+export type MailKind = 'verify' | 'change' | 'changeNotice' | 'discordNotice' | 'reset';
 
 /** One email's words: the parts every email of the site is made of (see `renderMail`). */
 interface Template {
@@ -53,7 +53,19 @@ const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = 
         `Hi ${name},`,
         'Someone signed in to your ligungi account asked to change its email to another address. Your account keeps this one until the new one is confirmed.',
       ],
-      after: ['If it was not you, sign in and change your password now.'],
+      after: [
+        'If it was not you, change your password now: that cancels the change of email and signs your account out on every other device. If you cannot sign in, use "Forgot your password?".',
+      ],
+    },
+    discordNotice: {
+      subject: 'A Discord account was linked to your ligungi account',
+      title: 'A Discord account was linked',
+      preheader: 'If it was not you, see what to do.',
+      intro: (name) => [
+        `Hi ${name},`,
+        'Someone signed in to your ligungi account linked a Discord account to it. Unless you use two-step verification, whoever uses that Discord account can play on yours in the ligungi activity, inside Discord.',
+      ],
+      after: ['If it was not you, change your password now, which also signs your account out on every other device, and unlink Discord on the Account page.'],
     },
     reset: {
       subject: 'Reset your ligungi password',
@@ -91,7 +103,19 @@ const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = 
         `Olá, ${name}.`,
         'Alguém conectado à sua conta do ligungi pediu para trocar o e-mail dela por outro endereço. Sua conta continua com este até o novo ser confirmado.',
       ],
-      after: ['Se não foi você, entre na conta e troque sua senha agora.'],
+      after: [
+        'Se não foi você, troque sua senha agora: isso cancela a troca de e-mail e desconecta sua conta dos outros aparelhos. Se não conseguir entrar, use "Esqueceu a senha?".',
+      ],
+    },
+    discordNotice: {
+      subject: 'Uma conta do Discord foi ligada à sua conta no ligungi',
+      title: 'Uma conta do Discord foi ligada',
+      preheader: 'Se não foi você, veja o que fazer.',
+      intro: (name) => [
+        `Olá, ${name}.`,
+        'Alguém conectado à sua conta do ligungi ligou uma conta do Discord a ela. A menos que você use a verificação em duas etapas, quem usa essa conta do Discord pode jogar com a sua na atividade do ligungi, dentro do Discord.',
+      ],
+      after: ['Se não foi você, troque sua senha agora, o que também desconecta sua conta dos outros aparelhos, e desligue o Discord na página da conta.'],
     },
     reset: {
       subject: 'Redefina sua senha do ligungi',
@@ -129,7 +153,21 @@ const TEXTS: Readonly<Record<MailLang, Readonly<Record<MailKind, Template>>>> = 
         `Hola, ${name}:`,
         'Alguien con la sesión iniciada en tu cuenta de ligungi pidió cambiar su correo por otra dirección. Tu cuenta conserva este hasta que se confirme el nuevo.',
       ],
-      after: ['Si no fuiste tú, inicia sesión y cambia tu contraseña ahora.'],
+      after: [
+        'Si no fuiste tú, cambia tu contraseña ahora: eso cancela el cambio de correo y cierra la sesión de tu cuenta en los demás dispositivos. Si no puedes iniciar sesión, usa "¿Olvidaste tu contraseña?".',
+      ],
+    },
+    discordNotice: {
+      subject: 'Se conectó una cuenta de Discord a tu cuenta de ligungi',
+      title: 'Se conectó una cuenta de Discord',
+      preheader: 'Si no fuiste tú, mira qué hacer.',
+      intro: (name) => [
+        `Hola, ${name}:`,
+        'Alguien con la sesión iniciada en tu cuenta de ligungi conectó una cuenta de Discord. A menos que uses la verificación en dos pasos, quien use esa cuenta de Discord puede jugar con la tuya en la actividad de ligungi, dentro de Discord.',
+      ],
+      after: [
+        'Si no fuiste tú, cambia tu contraseña ahora, lo que también cierra la sesión de tu cuenta en los demás dispositivos, y desconecta Discord en la página de la cuenta.',
+      ],
     },
     reset: {
       subject: 'Restablece tu contraseña de ligungi',

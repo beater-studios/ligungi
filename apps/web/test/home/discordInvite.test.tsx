@@ -37,7 +37,7 @@ describe('Discord invitation on the home page', () => {
   });
 
   it('is not shown to an account already linked to Discord', async () => {
-    const fetch = answer({ enabled: true, link: { discordName: 'ana', tier: null, paused: false, linkedAt: 0 } });
+    const fetch = answer({ enabled: true, link: { discordName: 'ana', tier: null, paused: false, relink: false, linkedAt: 0 } });
     vi.stubGlobal('fetch', fetch);
     session.set({ loaded: true, user: { id: 'u1', name: 'ana' }, moderator: false });
     const root = mount();

@@ -3,9 +3,9 @@
 
 import type { AppDeps } from '../app.ts';
 import { ageOn, CHAT_MIN_AGE, MIN_ACCOUNT_AGE, normalizeEmail, type Me, type TwoFactorSetup, type TwoFactorView } from '@ligungi/protocol';
-import { hashPassword, needsRehash, verifyPassword, type Session } from '../auth.ts';
+import { hashPassword, needsRehash, type Session } from '../auth.ts';
 import { HttpError, sendJson, type Router } from '../http.ts';
-import { requirePassword, requireUser } from './guards.ts';
+import { checkPassword, requirePassword, requireUser } from './guards.ts';
 import { otpauthUri } from '../totp.ts';
 import { USERNAME_PATTERN } from '../users.ts';
 import { mailLang } from '../mail-texts.ts';
@@ -16,6 +16,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
   const {
     authLimiter,
     closeSessionSockets,
+    discord,
     emails,
     games,
     holidays,
@@ -100,13 +101,15 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
     .add('POST', '/api/login', async (ctx) => {
       if (!authLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
       const { username, password, code } = (await ctx.body()) as { username?: unknown; password?: unknown; code?: unknown };
-      const key = typeof username === 'string' ? username.toLowerCase() : '';
+      if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) throw new HttpError('wrongCredentials');
+      const key = username.toLowerCase();
       if (loginFailures.blocked(key)) throw new HttpError('tooManyAttempts');
-      const user = typeof username === 'string' ? users.findByName(username) : undefined;
-      if (!user || typeof password !== 'string' || !(await verifyPassword(password, user.passwordHash))) {
-        loginFailures.allow(key);
-        throw new HttpError('wrongCredentials');
-      }
+      // Counted before the password is checked, which takes a moment, so tries sent together all count.
+      loginFailures.allow(key);
+      const found = users.findByName(username);
+      const user = found ? await checkPassword(users, found.id, password) : null;
+      if (!user) throw new HttpError('wrongCredentials');
+      loginFailures.refund(key);
       const suspension = moderation.suspension(user.id);
       if (suspension) throw new HttpError('accountSuspended', { until: suspension.until, reason: suspension.reason });
       // The client sends the password again with the code, so no half signed-in state lives on the server.
@@ -117,7 +120,9 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
           throw new HttpError('wrongTwoFactorCode');
         }
       }
-      if (needsRehash(user.passwordHash)) users.updatePasswordHash(user.id, await hashPassword(password));
+      if (needsRehash(user.passwordHash) && !users.rehashPassword(user.id, user.passwordHash, await hashPassword(String(password)))) {
+        if (!(await checkPassword(users, user.id, password))) throw new HttpError('wrongCredentials');
+      }
       networks.record(user.id, ctx.ip, 'login', rotateSession(ctx, user.id).id);
       sendJson(ctx.res, 200, { user: { id: user.id, name: user.name } });
     })
@@ -155,6 +160,7 @@ export const registerAuthRoutes = (router: Router, deps: AppDeps): void => {
       if (!Array.isArray(result)) throw new HttpError(result);
       // Sessions opened before only had to pass the password: whoever turns this on may want them gone.
       const revoked = signOutOthers === true ? sessions.deleteOtherSessions(userId, ctx.session.id) : [];
+      if (signOutOthers === true) discord.stopSignIn(userId);
       closeSessionSockets(revoked);
       ctx.res.setHeader('cache-control', 'no-store');
       sendJson(ctx.res, 200, { recoveryCodes: result, revoked: revoked.length });

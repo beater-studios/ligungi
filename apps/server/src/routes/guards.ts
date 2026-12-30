@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppDeps } from '../app.ts';
-import { EPHEMERAL_SESSION, verifyPassword } from '../auth.ts';
+import { EPHEMERAL_SESSION, verifyPassword, type Sessions } from '../auth.ts';
 import { HttpError, type Context } from '../http.ts';
 import type { UserRecord, Users } from '../users.ts';
 
@@ -29,11 +29,32 @@ export const requireSearch = ({ searchLimiter, searchIpLimiter }: Pick<AppDeps, 
   if (!searchLimiter.allow(key) || !searchIpLimiter.allow(ctx.ipKey)) throw new HttpError('tooManyAttempts');
 };
 
+/**
+ * The user, when `password` is their password, else `null`. Checking takes a moment, in which the password may change:
+ * the answer is about the one in use at the end of it.
+ */
+export const checkPassword = async (users: Users, userId: string, password: unknown): Promise<UserRecord | null> => {
+  if (typeof password !== 'string') return null;
+  for (;;) {
+    const user = users.findById(userId);
+    if (!user || !(await verifyPassword(password, user.passwordHash))) return null;
+    if (users.findById(userId)?.passwordHash === user.passwordHash) return user;
+  }
+};
+
 /** The signed-in user, once `password` is their current password; otherwise the request is refused with `wrongPassword`. */
 export const requirePassword = async (users: Users, userId: string, password: unknown): Promise<UserRecord> => {
-  const user = users.findById(userId);
-  if (!user || typeof password !== 'string' || !(await verifyPassword(password, user.passwordHash))) throw new HttpError('wrongPassword');
+  const user = await checkPassword(users, userId, password);
+  if (!user) throw new HttpError('wrongPassword');
   return user;
+};
+
+/**
+ * Refuses, as signed out, a request whose session ended while it waited for something slow (a password hash, the DNS,
+ * Discord): signing out the other devices also stops what they had under way.
+ */
+export const requireStillSignedIn = (sessions: Sessions, ctx: Context): void => {
+  if (sessions.get(ctx.session.id)?.userId !== ctx.session.userId) throw new HttpError('loginRequired');
 };
 
 /**
@@ -49,6 +70,7 @@ const EMAIL_FREE_WRITES: ReadonlySet<string> = new Set([
   'POST /api/account/email',
   'POST /api/account/email/resend',
   'POST /api/account/email/verify',
+  'DELETE /api/account/email/pending',
   'POST /api/account/password/forgot',
   'POST /api/account/password/reset/check',
   'POST /api/account/password/reset',

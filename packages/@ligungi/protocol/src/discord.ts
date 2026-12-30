@@ -40,6 +40,8 @@ export interface DiscordLinkView {
     readonly tier: DiscordTier | null;
     /** The player left the Discord server: nothing is sent until they come back and check again. */
     readonly paused: boolean;
+    /** Discord stopped signing the player in (a new password, the other devices signed out), and linking again brings it back. */
+    readonly relink: boolean;
     readonly linkedAt: number;
   } | null;
 }

@@ -266,7 +266,7 @@ export const ActivityHubView = ({ state, hall, people, onOpen, onJoin, onClose, 
               {state.reason && (
                 <p class="ligungi-notice">
                   {a.guest[state.reason]}{' '}
-                  {state.reason === 'unlinked' && (
+                  {(state.reason === 'unlinked' || state.reason === 'signInOff') && (
                     <a href="/account" target="_blank" rel="noopener">
                       {a.linkAccount}
                     </a>

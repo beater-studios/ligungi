@@ -823,6 +823,10 @@ const MIGRATIONS = [
   drop index puzzle_runs_user;
   create unique index puzzle_runs_user on puzzle_runs(user_id, kind, created_at);
   `,
+  // Whether the linked Discord account may sign the player in inside Discord.
+  `
+  alter table discord_links add column sign_in integer not null default 1;
+  `,
 ];
 
 export const openDatabase = (path: string): Db => {

@@ -550,6 +550,7 @@ export const SCHEMA = {
   'arena.tops': text<[n: number]>('n'),
   'arena.played': text<[n: number]>('n'),
   'arena.profileEmptyYou': text<[date: string]>('date'),
+  'notices.discordLinked': text<[name: string]>('name'),
   'notices.wrapped': text<[year: number]>('year'),
   'notices.achievement': text<[title: string]>('title'),
   'notices.achievementLevel': text<[title: string, level: number]>('title', 'level'),

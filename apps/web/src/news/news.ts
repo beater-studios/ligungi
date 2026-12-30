@@ -15,6 +15,7 @@ export interface Release {
 
 /** The versions with something for players to know about, newest first; the ones with only small fixes stay in the changelog. */
 export const RELEASES: readonly [Release, ...Release[]] = [
+  { version: '0.30.1', date: '2026-12-29' },
   { version: '0.30.0', date: '2026-12-29' },
   { version: '0.29.0', date: '2026-12-29' },
   { version: '0.28.0', date: '2026-12-28' },

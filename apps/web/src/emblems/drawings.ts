@@ -83,24 +83,31 @@ export const paperCranes = (count: number): string =>
       ? craneAt(30, 31, 0.66, 4) + craneAt(69, 70, 0.66, 4)
       : craneAt(50, 24, 0.56, 4.5) + craneAt(23, 73, 0.56, 4.5) + craneAt(77, 73, 0.56, 4.5);
 
+/** The tiger's face: frowning brows, cheeks with the sawtooth (鬼) edge, the 王 mark of East Asian tigers on the brow, moved and scaled to fill the grid as the others do. */
+const tiger = () =>
+  m(
+    fe(27, 21, 8.5) +
+      be(27, 22, 4) +
+      f('M50.2 15C34 15 24 23 21 35L13 38L20 45L11 50L20 55L13 62L22 65L23 74Q31 87 50.2 89Z') +
+      b('M30 47Q38 41 46 48Q38 53 30 47Z') +
+      fe(39.5, 47.5, 2.4) +
+      bs('M28 40L45 43', 2.6) +
+      b('M21 54L33 57L21 60Z') +
+      b('M24 67L34 65L29 73Z') +
+      be(42, 74, 1.1) +
+      be(38, 72, 1.1),
+  ) +
+  fe(50, 52, 2.2, 36) +
+  bs('M45 24H55M45 29H55M44 34H56M50 24V34', 2) +
+  b('M43 58H57L50 66Z') +
+  bs('M50 66V70M50 70Q44 75 39 71M50 70Q56 75 61 71', 2);
+
 export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
   fox:
     m(f('M50 86L31 66Q19 54 19 42L21 13L41 30Q46 28.5 50.2 28.5V86Z')) +
     m(b('M50.2 80L34 63Q26 55 24 48Q38 47 45 60L50.2 70Z') + b('M26 22L36 31L26 39Z') + b('M31 42Q40 40 43 49Q34 50 31 42Z')) +
     fe(50, 79, 5, 4),
-  tiger:
-    m(fe(27, 25, 10) + f('M50.2 20C30 20 17 33 18 52C18 72 32 86 50.2 86Z')) +
-    m(
-      be(27, 25, 4.5) +
-        b('M50.2 24H46.5L50.2 40Z') +
-        b('M36 25L42 23.5L43.5 37Z') +
-        b('M16 48L32 52L17 56Z') +
-        b('M18 62L32 60L22 70Z') +
-        be(36, 46, 5, 4, 18) +
-        b('M50.2 56Q44 54 42 60Q31 62 33 71Q36 80 50.2 79Z'),
-    ) +
-    m(fe(37, 46, 2) + fs('M50 66V71Q45 76 40 72', 2.4)) +
-    f('M43 58H57L50 67Z'),
+  tiger: `<g transform="translate(50 50) scale(1.0581) translate(-50 -50.8)">${tiger()}</g>`,
   owl:
     m(f('M50.2 88C30 88 21 72 21 52V16Q32 24 50.2 24Z')) +
     m(be(38, 41, 11.5) + fe(39.5, 41, 5.5) + bs('M27 60Q27 76 38 83', 2.4)) +

@@ -4,20 +4,19 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-29
+
 ### Added
 
-- In January, the bell tells you once that your year in review is ready, if you played enough games in 2026 to have one.
-- Your year in review also shows how your games ended, with the seal of each way, the days you solved the puzzle of the day, with your paper cranes and your best run, and your Puzzle Storm and Puzzle Streak records. The community's screen says how many games ended in checkmate.
+- When the year in review opens, on January 1, the home page shows a banner that leads to it, and the bell tells you once that yours is ready, if you played enough games in 2026 to have one.
 
 ### Changed
 
-- The home page's invitation to the year in review is now a banner with your emblem and the pieces around it, instead of a plain line. Once you open it, it goes back to a line.
 - For moderators, Komugi's review of a game says about how long is left, and marks each inaccuracy, mistake and blunder as soon as it finds it, instead of all at the end.
+- The Tiger symbol has a new drawing, fiercer, chosen by the players in a vote on Discord. Emblems that use it change on their own.
 
 ### Fixed
 
-- The invitation to the year in review promised your own games and player profile to everyone. Visitors and players with fewer than 5 games in 2026, who see the community's year, are now told so.
-- On a computer, the kanji of the pieces in the year in review were drawn much bigger than the pieces.
 - On a phone, the balloon that shows the pieces of a selected tower could cover the very squares it can move to, captures included, so a legal move looked impossible. It now opens where it hides none of them or, when there is no such place, as few as possible.
 
 ## [0.30.0] - 2026-12-29
@@ -1043,7 +1042,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.30.1...HEAD
+[0.30.1]: https://github.com/beater-studios/ligungi/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/beater-studios/ligungi/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/beater-studios/ligungi/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/beater-studios/ligungi/compare/v0.27.1...v0.28.0

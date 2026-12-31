@@ -48,6 +48,7 @@ Every change to how the software behaves adds or updates tests: a new feature ge
 - A rule change must cite its source (rulebook page or FAQ question) in the issue or pull request.
 - When a rule is ambiguous and we pick an interpretation, record it in section 11 of [docs/rules.md](docs/rules.md).
 - Every rule change needs engine tests in `packages/@ligungi/engine/test`, ideally reproducing the rulebook or FAQ example.
+- A rule change also writes the conformance vectors again with `npm run conformance` (it takes about a minute): they are what the ports in `ports/` are checked against, and the tests fail until they match the engine. See [ports/conformance/README.md](ports/conformance/README.md).
 
 ## Code conventions
 

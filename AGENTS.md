@@ -15,6 +15,7 @@ ligungi is a lichess-style site to play Gungi (the HUNTER×HUNTER board game) wi
 | `packages/@ligungi/protocol` | Types, validation and error codes shared by server and site. |
 | `apps/server` | Node 24 server: `node:http`, `ws`, `node:sqlite`. |
 | `apps/web` | Preact site with lila's (lichess) markup and styles. |
+| `ports` | ligungi on machines that cannot run the site, each port in a folder of its own outside the workspaces. `ports/conformance` holds the vectors every port's engine is checked against. |
 
 Read [docs/architecture.md](docs/architecture.md) before structural changes, [docs/rules.md](docs/rules.md) before touching game logic and [docs/api.md](docs/api.md) before changing routes or messages.
 
@@ -30,6 +31,7 @@ npm run coverage                 # statement coverage per workspace (@vitest/cov
 npm run build                    # builds apps/web/dist
 npm run format                   # formats the code with Prettier (format:check only checks)
 npm run a11y:browser             # WCAG checks in headless Chrome, after npm run build
+npm run conformance              # writes ports/conformance again from the engine, after a change to the rules
 ```
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
@@ -42,6 +44,7 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 - Source priority: official rulebook > official Universal Music FAQ > everything else. Never use pre-2022 fan rules, gungi.io or Komugi behavior as a source when they differ from the rulebook.
 - Do not change a rule without a cited source. Record any interpretation in section 11 of `docs/rules.md`.
 - Every rule change needs tests in `packages/@ligungi/engine/test`, ideally reproducing a rulebook or FAQ example.
+- Every rule change also writes the conformance vectors again (`npm run conformance`, see `ports/conformance/README.md`): they are what the ports are checked against, and `scripts/conformance/vectors.test.ts` fails until they match the engine. Never edit them by hand.
 - Settled decisions (do not revisit without the maintainer): moves that expose your own Marshal are not offered and having no safe move is a loss; betrayal is all or nothing (partial betrayal is a casual-only option) and also works on an own-topped tower with enemy pieces below; White always moves first in rated games (the rulebook draws who starts, but every mode is symmetric, so we follow the chess convention; casual games can draw it as an unofficial rule; see section 11 of `docs/rules.md`); the draft follows the rulebook (second player's "done" ends it), with "free draft" and the other draft variants as casual-only options.
 
 ## Conventions

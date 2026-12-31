@@ -12,6 +12,7 @@ reviews:
   path_filters:
     - '!package-lock.json'
     - '!apps/web/vendor/**'
+    - '!ports/conformance/**/*.tsv'
   path_instructions:
     - path: '**/*'
       instructions: |

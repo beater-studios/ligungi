@@ -171,6 +171,11 @@ export const registerPlayRoutes = (router: Router, deps: AppDeps): void => {
         destination = { id: target.id, name: target.name };
       }
       const challenge = lobby.createChallenge(ctx.player, settings, destination);
+      // With the sender's own challenges that are in the way, so the page can offer to cancel one.
+      if (challenge === 'tooManyChallenges') {
+        const pending = lobby.blocking(ctx.player, settings, destination).map((blocking) => lobby.challengeView(blocking, ctx.player));
+        throw new HttpError(challenge, { pending });
+      }
       if (isErrorCode(challenge)) throw new HttpError(challenge);
       if (destination) sendIncoming(destination.id);
       sendJson(ctx.res, 200, lobby.challengeView(challenge, ctx.player));

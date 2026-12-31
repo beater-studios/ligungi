@@ -18,8 +18,8 @@ import {
   type TimeControl,
 } from '@ligungi/protocol';
 import { useEffect, useState } from 'preact/hooks';
-import { api } from '../core/api.ts';
-import { colorChoiceOptions, ruleTags, useT } from '../i18n/index.ts';
+import { ApiError, api } from '../core/api.ts';
+import { colorChoiceOptions, ruleTags, speedText, useT } from '../i18n/index.ts';
 import { navigate } from '../core/router.ts';
 import { session } from '../core/session.ts';
 import { useStore } from '../core/store.ts';
@@ -180,6 +180,8 @@ export const CreateGame = ({
   const [post, setPost] = useState(draft !== null);
   const [discord, setDiscord] = useState<DiscordLinkView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The player's own challenges that keep a new one from being sent, to cancel from here. */
+  const [pending, setPending] = useState<readonly ChallengeView[]>([]);
   const [busy, setBusy] = useState(false);
   const canRate = Boolean(user) && speed !== 'unlimited';
   const draftMode = MODE_RULES[mode].draft;
@@ -296,9 +298,21 @@ export const CreateGame = ({
       }
     } catch (err) {
       setError((err as Error).message);
+      setPending(err instanceof ApiError && err.code === 'tooManyChallenges' && Array.isArray(err.data.pending) ? (err.data.pending as ChallengeView[]) : []);
     } finally {
       setBusy(false);
     }
+  };
+
+  const withdraw = async (id: string) => {
+    try {
+      await api.delete(`/api/challenges/${id}`);
+    } catch (err) {
+      // Answered or expired meanwhile: it is no longer in the way either.
+      if (!(err instanceof ApiError && err.code === 'challengeNotFound')) return setError((err as Error).message);
+    }
+    setPending((list) => list.filter((challenge) => challenge.id !== id));
+    setError(null);
   };
 
   /** The clock follows the suggestion for the mode until the player sets it themselves. */
@@ -643,6 +657,31 @@ export const CreateGame = ({
         )}
 
         {error && <p class="error">{error}</p>}
+        {pending.length > 0 && (
+          <div class="ligungi-create__pending">
+            <p class="ligungi-create__note">{t.create.pendingTitle}</p>
+            <ul>
+              {pending.map((challenge) => (
+                <li key={challenge.id}>
+                  <span id={`cg-pending-${challenge.id}`}>
+                    {challenge.destination ? t.challenge.yourDirect(challenge.destination.name) : t.challenge.yourLink}
+                    <small>
+                      {t.modes[challenge.settings.mode]} · {speedText(t, challenge.settings)}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    class="button button-empty button-red"
+                    aria-describedby={`cg-pending-${challenge.id}`}
+                    onClick={() => void withdraw(challenge.id)}
+                  >
+                    {t.challenge.cancel}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <SubmitButton disabled={busy}>
           {scheduling ? t.create.scheduleCreate : to ? t.create.sendChallenge : target === 'friend' ? t.create.createLink : t.create.create}
         </SubmitButton>

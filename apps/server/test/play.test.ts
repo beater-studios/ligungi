@@ -725,10 +725,49 @@ describe('challenges from a profile', () => {
     await leorio.request('POST', '/api/users/gon/follow');
     expect((await gon.request<UserProfile>('GET', '/api/users/leorio')).data.canChallenge).toBe(true);
 
-    for (let i = 0; i < 3; i++) expect((await gon.request('POST', '/api/challenges', directed)).status).toBe(200);
-    const fourth = await gon.request<{ code: string }>('POST', '/api/challenges', directed);
+    for (const name of ['Killua', 'Kurapika', 'Hisoka']) await signup(client(), name);
+    const send = (to: string) => gon.request<ChallengeView & { code?: string; pending?: ChallengeView[] }>('POST', '/api/challenges', { ...casual, to });
+    await leorio.connect();
+    // Sent again to the same player, a challenge takes the place of the one before and fills no limit.
+    const first = (await send('Leorio')).data;
+    await incoming(leorio, (list) => list.length === 1 && list[0]!.id === first.id);
+    const again = (await send('Leorio')).data;
+    expect(again.id).not.toBe(first.id);
+    expect((await incoming(leorio, (list) => list.length === 1 && list[0]!.id === again.id)).challenges).toHaveLength(1);
+    expect((await gon.request<ChallengeView>('GET', `/api/challenges/${first.id}`)).data.status).toBe('canceled');
+    const second = (await send('Killua')).data;
+    const third = (await send('Kurapika')).data;
+    expect((await send('Leorio')).status).toBe(200);
+    const replaced = (await gon.request<ChallengeView>('GET', `/api/challenges/${again.id}`)).data;
+    expect(replaced.status).toBe('canceled');
+
+    // To a fourth player it is refused, with the sender's own pending ones to cancel.
+    const fourth = await send('Hisoka');
     expect([fourth.status, fourth.data.code]).toEqual([429, 'tooManyChallenges']);
+    expect(fourth.data.pending?.map((challenge) => [challenge.destination?.name, challenge.mine, challenge.status])).toEqual([
+      ['Killua', true, 'open'],
+      ['Kurapika', true, 'open'],
+      ['Leorio', true, 'open'],
+    ]);
     expect((await gon.request('POST', '/api/challenges', casual)).status).toBe(200);
+    expect((await gon.request('DELETE', `/api/challenges/${second.id}`)).status).toBe(200);
+    expect((await send('Hisoka')).status).toBe(200);
+    expect((await gon.request<ChallengeView>('GET', `/api/challenges/${third.id}`)).data.status).toBe('open');
+  });
+
+  it('refuses a challenge to a player with too many waiting, with nothing for the sender to cancel', async () => {
+    let now = 1_000_000;
+    server = await startServer({ now: () => now });
+    await signup(client(), 'Leorio');
+    for (let i = 0; i < 11; i++) {
+      const sender = client();
+      // A minute apart, as signups from one address are limited by the minute.
+      now += 60_000;
+      await signup(sender, `Sender${i}`);
+      await sender.connect();
+      const sent = await sender.request<{ code?: string; pending?: unknown[] }>('POST', '/api/challenges', directed);
+      expect([i, sent.status, sent.data.code, sent.data.pending]).toEqual(i < 10 ? [i, 200, undefined, undefined] : [i, 429, 'tooManyChallenges', []]);
+    }
   });
 
   it('limits the links a player has waiting, live and correspondence apart, and those made without an account by address', async () => {
@@ -739,7 +778,9 @@ describe('challenges from a profile', () => {
     const link = async (c: Client, settings: object = casual) => c.request<ChallengeView & { code: string }>('POST', '/api/challenges', settings);
     const ids: string[] = [];
     for (let i = 0; i < 20; i++) ids.push((await link(gon)).data.id);
-    expect((await link(gon)).data.code).toBe('tooManyChallenges');
+    const refused = (await gon.request<{ code: string; pending: ChallengeView[] }>('POST', '/api/challenges', casual)).data;
+    expect(refused.code).toBe('tooManyChallenges');
+    expect(refused.pending.map((challenge) => challenge.id)).toEqual(ids);
     expect((await link(gon, { ...casual, timeControl: null, daysPerMove: 3 })).status).toBe(200);
     await gon.request('DELETE', `/api/challenges/${ids[0]}`);
     expect((await link(gon)).status).toBe(200);

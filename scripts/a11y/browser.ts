@@ -32,7 +32,8 @@ const AXE_RUN = `axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 
   .then((r) => r.violations.flatMap((v) => v.nodes.map((n) => v.id + ' ' + n.target.join(' ') + ': ' + n.failureSummary.split('\\n').slice(1, 2).join('').trim())))`;
 
 const REFLOW = `(() => {
-  const width = window.innerWidth;
+  // Not innerWidth, which on a phone grows with a page that is too wide.
+  const width = document.documentElement.clientWidth;
   return document.documentElement.scrollWidth > width + 1 ? ['reflow: the page is ' + document.documentElement.scrollWidth + ' px wide at ' + width + ' px'] : [];
 })()`;
 

@@ -4,6 +4,13 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Fixed
+
+- On phones, the pages to sign in and to create an account were much wider than the screen, with the form squeezed on the left. They fit the screen again.
+- On narrow phones, the seconds per move of a byo-yomi clock did not fit on one line when creating a game. The seconds and the periods are now under their names, with the whole width for the buttons.
+- On narrow phones, the draft explorer's table no longer runs past the edge of the screen.
+- "Too many pending challenges" left no way out: the challenges stayed for up to two hours with nowhere to cancel them once their page was closed. A new challenge to the same player now takes the place of the one before, and when the limit is reached the dialog lists your pending challenges, each with a button to cancel it.
+
 ## [0.32.1] - 2026-12-31
 
 ### Changed

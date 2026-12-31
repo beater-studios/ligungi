@@ -70,7 +70,7 @@ export interface LobbyOptions {
 }
 
 const MAX_SEEKS_PER_PLAYER = 3;
-/** Challenges sent from profiles that may wait at once, per sender and per receiver: keeps spam bounded. */
+/** Challenges sent from profiles that may wait at once, per sender (one per receiver) and per receiver: keeps spam bounded. */
 const MAX_DIRECTED_SENT = 3;
 const MAX_DIRECTED_RECEIVED = 10;
 /** Links to challenges one player may have waiting, live and correspondence apart. */
@@ -303,8 +303,10 @@ export class Lobby {
     if (settings.rated && !owner.userId) return 'loginForRated';
     if (this.#ratedBlocked(owner, settings)) return 'ratedBlocked';
     this.sweep();
+    // A new challenge to the same player takes the place of the one before, so sending it again fills no limit.
+    const replaced = destination ? this.#sentTo(owner, destination.id) : [];
     if (destination) {
-      const open = [...this.#challenges.values()].filter((c) => c.status === 'open' && c.destination);
+      const open = [...this.#challenges.values()].filter((c) => c.status === 'open' && c.destination && !replaced.includes(c));
       if (open.filter((c) => samePerson(c.owner, owner)).length >= MAX_DIRECTED_SENT) return 'tooManyChallenges';
       if (open.filter((c) => c.destination!.id === destination.id).length >= MAX_DIRECTED_RECEIVED) return 'tooManyChallenges';
     }
@@ -323,7 +325,30 @@ export class Lobby {
     };
     this.#challenges.set(challenge.id, challenge);
     if (settings.daysPerMove) this.#options.challengeStore?.save(challenge);
+    for (const earlier of replaced) {
+      earlier.status = 'canceled';
+      this.#changed(earlier);
+    }
     return challenge;
+  }
+
+  #sentTo(owner: Player, userId: string): Challenge[] {
+    return [...this.#challenges.values()].filter((c) => c.status === 'open' && c.destination?.id === userId && samePerson(c.owner, owner));
+  }
+
+  /**
+   * The sender's own open challenges that fill the limit a new one would be refused for: those sent to other players, or
+   * the links of the same pace. Empty when the limit is the receiver's, which the sender can do nothing about.
+   */
+  blocking(owner: Player, settings: GameSettings, destination: UserRef | null): Challenge[] {
+    this.sweep();
+    const open = [...this.#challenges.values()].filter((c) => c.status === 'open' && samePerson(c.owner, owner));
+    if (destination) {
+      const sent = open.filter((c) => c.destination && c.destination.id !== destination.id);
+      return sent.length >= MAX_DIRECTED_SENT ? sent : [];
+    }
+    const links = open.filter((c) => !c.destination && Boolean(c.settings.daysPerMove) === Boolean(settings.daysPerMove));
+    return links.length >= MAX_LINKS ? links : [];
   }
 
   #forget(challenge: Challenge): void {

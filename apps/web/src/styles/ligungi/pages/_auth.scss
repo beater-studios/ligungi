@@ -99,9 +99,15 @@
 // Phones: the form first, what an account gives below it.
 @media (max-width: at-most($small)) {
   .ligungi-page.ligungi-auth {
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
     padding-top: 0;
+  }
+
+  .ligungi-page.ligungi-auth > * {
+    flex: none;
   }
 
   .ligungi-auth__card {

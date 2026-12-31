@@ -700,6 +700,7 @@
     "incrementText": "{minutes} min para cada uno, más {seconds} s por jugada.",
     "byoyomiText": "{minutes, plural, =0 {{seconds} s por jugada desde la primera} other {Después de # min, {seconds} s por jugada}}{periods, plural, =0 {.} =1 {.} other {, con # periodos de margen.}}",
     "unlimitedNote": "Sin reloj, la partida no puede ser puntuada.",
+    "pendingTitle": "Tus desafíos en espera de respuesta:",
     "type": "Tipo",
     "loginForRated": "Inicia sesión para jugar partidas puntuables",
     "casualHelp": "No cambia tu puntuación, y puedes jugar con reglas no oficiales.",

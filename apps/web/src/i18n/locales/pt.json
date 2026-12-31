@@ -700,6 +700,7 @@
     "incrementText": "{minutes} min para cada um, mais {seconds} s a cada lance.",
     "byoyomiText": "{minutes, plural, =0 {{seconds} s por lance desde o primeiro} other {Depois de # min, {seconds} s por lance}}{periods, plural, =0 {.} =1 {.} other {, com # períodos de folga.}}",
     "unlimitedNote": "Sem relógio, a partida não pode ser ranqueada.",
+    "pendingTitle": "Seus desafios aguardando resposta:",
     "type": "Tipo",
     "loginForRated": "Entre na sua conta para jogar ranqueadas",
     "casualHelp": "Não muda o seu rating, e você pode jogar com regras não oficiais.",

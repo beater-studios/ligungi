@@ -128,6 +128,10 @@
     line-height: calc(1.25rem - 2px);
     text-align: center;
 
+    @media (max-width: at-most($small)) {
+      min-width: 4rem;
+    }
+
     span {
       overflow: hidden;
       white-space: nowrap;

@@ -700,6 +700,7 @@
     "incrementText": "{minutes} min each, plus {seconds} s per move.",
     "byoyomiText": "{minutes, plural, =0 {{seconds} s per move from the first one} other {After # min, {seconds} s per move}}{periods, plural, =0 {.} =1 {.} other {, with # periods to spare.}}",
     "unlimitedNote": "Without a clock, the game cannot be rated.",
+    "pendingTitle": "Your challenges waiting for an answer:",
     "type": "Type",
     "loginForRated": "Sign in to play rated games",
     "casualHelp": "Doesn't change your rating, and you can play unofficial rules.",

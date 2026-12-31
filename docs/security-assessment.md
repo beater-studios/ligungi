@@ -2,7 +2,7 @@
 
 The threat model and assurance case of ligungi: its attack surface and critical paths, what could go wrong, how likely and how harmful each problem is, what already guards against it and what risk is left. It covers the released software (the site, the server and the packages in this repository), the way it is built and released, and the public deployment at https://ligungi.org.
 
-Last reviewed for version 0.31.0, on 2026-12-30. It is reviewed again at each minor release and whenever a change adds an entry point, stores a new kind of data or changes who can do what. The controls themselves are described in [architecture.md](architecture.md#security); how to report a problem is in [SECURITY.md](../SECURITY.md).
+Last reviewed for version 0.32.0, on 2026-12-31. It is reviewed again at each minor release and whenever a change adds an entry point, stores a new kind of data or changes who can do what. The controls themselves are described in [architecture.md](architecture.md#security); how to report a problem is in [SECURITY.md](../SECURITY.md).
 
 ## What we protect
 

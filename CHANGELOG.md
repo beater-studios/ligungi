@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-31
+
 ### Changed
 
 - At every strength, Casual included, Komugi avoids moves that let you force mate in up to three moves made of checks, and when it can mate you that way, it does so at once. While it thinks, it also proves such mates in the positions it looks at, for either side. These mates often begin with a quiet-looking drop, which its search could overlook. A move can take a little longer.
@@ -1148,7 +1150,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/beater-studios/ligungi/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/beater-studios/ligungi/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/beater-studios/ligungi/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/beater-studios/ligungi/compare/v0.29.0...v0.30.0

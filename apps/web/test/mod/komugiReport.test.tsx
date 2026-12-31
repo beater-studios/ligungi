@@ -320,7 +320,7 @@ describe("the comparison of a player's moves with Komugi's", () => {
     await loadLanguage('pt');
     await act(async () => updatePrefs({ lang: 'pt' }));
     await settle();
-    expect(section().textContent).toContain('Fora do comum: o jogador coincide com a primeira escolha do Komugi');
+    expect(section().textContent).toContain('Fora do comum: o jogador coincide com a primeira escolha de Komugi');
     expect(find('.ligungi-mod-komugi__totals').textContent).toContain('As 10 partidas comparadas');
   });
 

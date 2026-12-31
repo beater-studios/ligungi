@@ -20,7 +20,7 @@ O ligungi funciona no navegador em qualquer aparelho, e o próprio navegador tam
 
 ## Dá para jogar sem internet?
 
-Contra o computador, sim. Abra [Jogar contra o computador](/computer), as [lições](/lessons), o [tabuleiro de análise](/analysis) ou as [regras](/learn) uma vez com conexão, ou instale o site como app, e o seu navegador guarda os quatro para quando você estiver sem internet. O Komugi também joga offline se você já tiver jogado contra ele naquele aparelho. Partidas contra outras pessoas precisam de conexão.
+Contra o computador, sim. Abra [Jogar contra o computador](/computer), as [lições](/lessons), o [tabuleiro de análise](/analysis) ou as [regras](/learn) uma vez com conexão, ou instale o site como app, e o seu navegador guarda os quatro para quando você estiver sem internet. Komugi também joga offline se você já tiver jogado contra ele naquele aparelho. Partidas contra outras pessoas precisam de conexão.
 
 ## Dá para jogar com um leitor de tela?
 

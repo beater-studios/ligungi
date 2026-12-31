@@ -44,6 +44,14 @@ const fan = (): string => {
   return shapes + fe(cx, cy, 4.5) + be(50, 42, 10);
 };
 
+const hexagon = (radius: number): string => `M${[0, 60, 120, 180, 240, 300].map((degrees) => at(50, 50, radius, degrees)).join('L')}Z`;
+
+/** A six-armed snow crystal (sekka, 雪華): each arm with side branches and a plate at its tip, a ring cut in the centre. */
+const snowflake = (): string =>
+  spin(6, fs('M50 50V10', 4.4) + fs('M50 34L40 26M50 34L60 26', 3.4) + fs('M50 22L43 16M50 22L57 16', 2.8) + f('M50 4L55 9L50 14L45 9Z')) +
+  f(hexagon(13)) +
+  bs(hexagon(8), 2);
+
 /** The three culms, cut at each node. */
 const bamboo = (): string => {
   let shapes = '';
@@ -199,7 +207,7 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
     ) +
     fs('M50 66Q50 82 58 91', 4) +
     bs('M47 60Q36 52 23 47M48 57Q40 46 32 36M49 53Q46 42 41 32M53 60Q64 52 77 47M52 57Q60 46 68 36M51 53Q54 42 59 32', 1.8),
-  snow: spin(6, fs('M50 50V11M50 24L41 16M50 24L59 16M50 36L41 28M50 36L59 28', 4)) + be(50, 50, 3),
+  snow: `<g transform="translate(50 50) scale(0.8913) translate(-50 -50)">${snowflake()}</g>`,
   kitsune:
     m(f('M50.2 89C40 86 34 74 29 66C21 54 22 42 25 34L23 8Q36 14 41 26Q46 24 50.2 24Z') + fs('M24 50Q13 56 14 72M14 72L10 84M14 72L18 84', 2.4)) +
     m(b('M28 16Q35 20 36 28L29 33Z') + bs('M29 49Q37 42 44 51', 3.4) + bs('M29 60L39 63M32 68L40 68', 2.2)) +

@@ -4,6 +4,8 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [0.32.2] - 2026-12-31
+
 ### Fixed
 
 - On phones, the pages to sign in and to create an account were much wider than the screen, with the form squeezed on the left. They fit the screen again.
@@ -1163,7 +1165,8 @@ First public version.
 - Interface in Portuguese, English and Spanish.
 - Lichess-based look (lila's styles), shared form components and a design system page at `/design`.
 
-[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.32.1...HEAD
+[Unreleased]: https://github.com/beater-studios/ligungi/compare/v0.32.2...HEAD
+[0.32.2]: https://github.com/beater-studios/ligungi/compare/v0.32.1...v0.32.2
 [0.32.1]: https://github.com/beater-studios/ligungi/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/beater-studios/ligungi/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/beater-studios/ligungi/compare/v0.30.1...v0.31.0

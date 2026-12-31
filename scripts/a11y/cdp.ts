@@ -5,10 +5,9 @@
 // contexts, load pages, run scripts in them and press keys.
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import type { Readable, Writable } from 'node:stream';
+import { tempDir } from './cleanup.ts';
 
 type Message = { id?: number; method?: string; params?: Record<string, unknown>; sessionId?: string; result?: unknown; error?: { message: string } };
 
@@ -36,7 +35,8 @@ export interface Page {
 
 export interface Browser {
   readonly page: (context?: string) => Promise<Page>;
-  readonly close: () => void;
+  /** Ends the browser, waits for it to exit and removes its profile. */
+  readonly close: () => Promise<void>;
 }
 
 const KEY_CODES: Readonly<Record<string, number>> = { Tab: 9, Enter: 13, Escape: 27 };
@@ -44,11 +44,11 @@ const KEY_CODES: Readonly<Record<string, number>> = { Tab: 9, Enter: 13, Escape:
 export const launch = async (): Promise<Browser> => {
   const executable = CANDIDATES.find((path): path is string => Boolean(path && existsSync(path)));
   if (!executable) throw new Error('No Chromium-based browser found; set CHROME_PATH');
-  const profile = mkdtempSync(join(tmpdir(), 'ligungi-a11y-'));
+  const profile = tempDir('profile');
   const args = [
     '--headless=new',
     '--remote-debugging-pipe',
-    `--user-data-dir=${profile}`,
+    `--user-data-dir=${profile.path}`,
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-gpu',
@@ -62,15 +62,22 @@ export const launch = async (): Promise<Browser> => {
   // The protocol goes over two pipes of the browser process (fd 3 in, fd 4 out), one JSON message per NUL-ended chunk:
   // no port, and none of the dropped WebSocket connections seen with a long run.
   const chrome: ChildProcess = spawn(executable, [...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  profile.usedBy(chrome);
   const input = chrome.stdio[3] as Writable;
   const output = chrome.stdio[4] as Readable;
   let next = 0;
   const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   const listeners = new Set<(message: Message) => void>();
-  chrome.on('exit', (code) => {
-    for (const waiting of pending.values()) waiting.reject(new Error(`The browser exited (${code})`));
+  let gone: Error | undefined;
+  const fail = (error: Error) => {
+    gone ??= error;
+    for (const waiting of pending.values()) waiting.reject(gone);
     pending.clear();
-  });
+  };
+  chrome.on('error', fail);
+  chrome.on('exit', (code, signal) => fail(new Error(`The browser exited (${code ?? signal})`)));
+  // Writing to a browser that has just died; its exit, above, is what fails the call.
+  input.on('error', () => undefined);
   let buffered = '';
   // Text, not bytes, so a character split across two chunks stays whole.
   output.setEncoding('utf8');
@@ -91,6 +98,7 @@ export const launch = async (): Promise<Browser> => {
   // A call that gets no answer fails instead of leaving CI waiting until its own timeout.
   const send = (method: string, params: Record<string, unknown> = {}, sessionId?: string) =>
     new Promise<unknown>((resolve, reject) => {
+      if (gone) return reject(gone);
       const id = ++next;
       const timer = setTimeout(() => {
         pending.delete(id);
@@ -176,11 +184,11 @@ export const launch = async (): Promise<Browser> => {
     };
   };
 
-  return {
-    page,
-    close: () => {
-      chrome.once('exit', () => rmSync(profile, { recursive: true, force: true, maxRetries: 3 }));
-      chrome.kill();
-    },
-  };
+  try {
+    await send('Browser.getVersion');
+  } catch (error) {
+    await profile.close();
+    throw new Error(`Could not open ${executable}: ${(error as Error).message}`, { cause: error });
+  }
+  return { page, close: profile.close };
 };

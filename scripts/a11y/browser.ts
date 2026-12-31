@@ -14,12 +14,12 @@
 // - Dialogs (2.4.3): the create game dialog keeps Tab inside and gives the focus back when it closes.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PATHS } from '../../apps/web/test/support/paths.ts';
 import { launch, type Browser, type Page } from './cdp.ts';
+import { closeAll, removeLeftovers, tempDir } from './cleanup.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const DIST = join(ROOT, 'apps/web/dist');
@@ -213,15 +213,17 @@ const checkDialog = async (page: Page, base: string) => {
 };
 
 if (!existsSync(join(DIST, 'index.html'))) throw new Error('No build in apps/web/dist: run npm run build first');
-const data = mkdtempSync(join(tmpdir(), 'ligungi-a11y-data-'));
+await removeLeftovers();
 const port = await freePort();
+const data = tempDir('data');
 const base = `http://127.0.0.1:${port}`;
-const env = { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data, 'ligungi.db'), STATIC_DIR: DIST };
+const env = { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: join(data.path, 'ligungi.db'), STATIC_DIR: DIST };
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'apps/server/src/main.ts'], {
   cwd: ROOT,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
+data.usedBy(server);
 // Without an SMTP server the server prints each email, with its link, which the players below open to confirm theirs.
 let printed = '';
 server.stdout!.on('data', (chunk: Buffer) => (printed += chunk.toString('utf8')));
@@ -233,8 +235,8 @@ const confirmLink = async (address: string): Promise<string> => {
   }
   throw new Error(`No confirmation email for ${address}`);
 };
-const browser = await launch();
 try {
+  const browser = await launch();
   for (let tries = 0; ; tries++) {
     const up = await fetch(`${base}/api/health`).then(
       (r) => r.ok,
@@ -330,9 +332,7 @@ try {
   }
   await checkDialog(player.page, base);
 } finally {
-  browser.close();
-  server.kill();
-  rmSync(data, { recursive: true, force: true });
+  await closeAll();
 }
 
 if (findings.length) {

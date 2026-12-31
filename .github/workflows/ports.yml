@@ -1,0 +1,38 @@
+name: Ports
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ports/**'
+      - '.github/workflows/ports.yml'
+  pull_request:
+    paths:
+      - 'ports/**'
+      - '.github/workflows/ports.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ports-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The C rules and computer opponent of the ports, against the conformance vectors. A change to the rules writes the
+  # vectors again, which are under ports/, so it runs this too.
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Clang, every warning an error
+        run: make -C ports/core test CC=clang BUILD=build/clang
+      - name: Clang, with the address and undefined behaviour sanitizers
+        run: make -C ports/core test CC=clang SANITIZE=1
+      # The console toolchains are GCC, so it must build and pass there too. Its warnings differ from Clang's and do not
+      # fail the build.
+      - name: GCC
+        run: make -C ports/core test CC=gcc BUILD=build/gcc CFLAGS="-std=c99 -pedantic -O2 -Wall -Wextra"

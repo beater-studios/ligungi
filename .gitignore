@@ -4,6 +4,7 @@ dist/
 dist-ssr/
 coverage/
 *.tsbuildinfo
+/ports/*/build/
 
 # Secrets and environment files
 .env

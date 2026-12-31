@@ -9,12 +9,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-const SOURCE = /\.(ts|tsx|js|mjs|scss|css|py|html|sh)$/;
+const SOURCE = /\.(ts|tsx|js|mjs|scss|css|py|html|sh|c|h)$/;
+/** Source files with no extension to tell them by. */
+const NAMED = ['Dockerfile', 'Makefile'];
 const VENDORED = ['apps/web/vendor/', 'references/', 'LICENSES/'];
 
 const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
   .split('\n')
-  .filter((path) => path && !VENDORED.some((prefix) => path.startsWith(prefix)) && (SOURCE.test(path) || basename(path) === 'Dockerfile'));
+  .filter((path) => path && !VENDORED.some((prefix) => path.startsWith(prefix)) && (SOURCE.test(path) || NAMED.includes(basename(path))));
 
 const missing = files.filter((path) => {
   const text = readFileSync(path, 'utf8');

@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Builds the C rules and the computer opponent for the computer and checks them against the conformance vectors:
+#
+#   make test                 every vector of ../conformance
+#   make test SETS=rulebook   the official rules only
+#   make test SANITIZE=1      the same, stopping at any invalid memory access or undefined behaviour
+
+CC ?= cc
+CFLAGS ?= -std=c99 -pedantic -O2 -Wall -Wextra -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Werror
+BUILD ?= build
+VECTORS ?= ../conformance
+SETS ?=
+
+# A build with the sanitizers goes to a folder of its own, so it never passes for the plain one or the other way round.
+ifdef SANITIZE
+CFLAGS += -g -fsanitize=address,undefined -fno-sanitize-recover=all
+BUILD := $(BUILD)/sanitized
+endif
+
+.PHONY: test clean
+
+test: $(BUILD)/conformance $(BUILD)/ai
+	$(BUILD)/conformance $(VECTORS) $(SETS)
+	$(BUILD)/ai $(VECTORS)
+
+$(BUILD)/conformance: ligungi.c ligungi.h test/conformance.c
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ ligungi.c test/conformance.c
+
+$(BUILD)/ai: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h test/ai.c
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c test/ai.c
+
+clean:
+	rm -rf $(BUILD)

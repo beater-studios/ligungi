@@ -7,3 +7,4 @@ A port never changes a rule: [docs/rules.md](../docs/rules.md) is the source of 
 | Folder | What it is |
 |---|---|
 | `conformance/` | The positions, games and expected answers every port is checked against, generated from the site's engine. |
+| `core/` | The rules and a computer opponent in C, written for the weakest machine a port targets and shared by all of them. |

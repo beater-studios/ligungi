@@ -10,7 +10,7 @@ import { failure } from './support/server.ts';
 import { click, find, findAll, openSite, pageText, resetSite, server, settle } from './support/site.tsx';
 import { navigate } from '../src/core/router.ts';
 import { splitSelectors } from '../src/wrapped/capture.ts';
-import { activityBars, dailyCalendar, fitGrid, sealedEndings, ACHIEVEMENT_STEPS, FLAG_STEPS } from '../src/wrapped/wrapped.ts';
+import { activityBars, dailyCalendar, fitGrid, mosaic, sealedEndings, ACHIEVEMENT_STEPS, FLAG_STEPS, MOSAIC_MAX } from '../src/wrapped/wrapped.ts';
 
 const look = { emblem: null, title: null };
 const COMMUNITY: WrappedCommunity = {
@@ -396,6 +396,40 @@ describe('the helpers', () => {
 
   it('splits selector lists only at their own commas', () => {
     expect(splitSelectors('a, p:not(.x, .y), [data-a="1,2"] b')).toEqual(['a', 'p:not(.x, .y)', '[data-a="1,2"] b']);
+  });
+});
+
+describe('mosaic', () => {
+  const lit = (wins: readonly boolean[]) => wins.filter(Boolean).length;
+
+  it('lights as many squares as puzzles solved at the first try, in proportion past the most it draws', () => {
+    expect(mosaic(0, 0)).toEqual({ cols: 1, wins: [] });
+    for (const [tried, solved] of [
+      [1, 1],
+      [7, 0],
+      [30, 30],
+      [90, 41],
+      [200, 158],
+    ] as const) {
+      const { wins } = mosaic(tried, solved);
+      expect([wins.length, lit(wins)]).toEqual([tried, solved]);
+    }
+    const many = mosaic(1000, 250);
+    expect([many.wins.length, lit(many.wins), many.cols]).toEqual([MOSAIC_MAX, 50, 20]);
+  });
+
+  it('scatters them instead of drawing stripes, the same way every time', () => {
+    const { wins, cols } = mosaic(214, 158);
+    expect(mosaic(214, 158).wins).toEqual(wins);
+    // Spread evenly, the others came one in every four squares, which lined up from row to row.
+    const gaps = wins
+      .flatMap((win, i) => (win ? [] : [i]))
+      .map((at, i, all) => at - (all[i - 1] ?? 0))
+      .slice(1);
+    expect(new Set(gaps).size).toBeGreaterThan(6);
+    const rows = Array.from({ length: wins.length / cols }, (_, row) => lit(wins.slice(row * cols, (row + 1) * cols)));
+    expect(new Set(rows).size).toBeGreaterThan(2);
+    expect(mosaic(214, 157).wins).not.toEqual(wins);
   });
 });
 

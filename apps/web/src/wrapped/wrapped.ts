@@ -86,16 +86,34 @@ export const SQUARE_CM = 3;
 /** One lap around the edge of the 9×9 board, in squares. */
 export const BOARD_LAP_SQUARES = 36;
 
+/** Numbers from 0 to 1 that only depend on `seed` (mulberry32), for a picture that is the same every time it is drawn. */
+const seeded = (seed: number): (() => number) => {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+};
+
 /**
- * The puzzle mosaic: a square per puzzle tried (at most `MOSAIC_MAX`), those solved at the first try spread evenly
- * among them, and as many columns as keep it square-ish.
+ * The puzzle mosaic: a square per puzzle tried (at most `MOSAIC_MAX`), those solved at the first try scattered among
+ * them, and as many columns as keep it square-ish. Which try went how is not kept, and spread evenly the others drew
+ * stripes; the same numbers always give the same picture, so the one shared is the one on screen.
  */
 export const MOSAIC_MAX = 200;
 export const mosaic = (tried: number, solved: number): { cols: number; wins: boolean[] } => {
   const cells = Math.min(tried, MOSAIC_MAX);
   const won = tried > 0 ? Math.round((solved / tried) * cells) : 0;
-  const wins = Array.from({ length: cells }, (_, i) => Math.floor(((i + 1) * won) / cells) > Math.floor((i * won) / cells));
-  return { cols: cells > 120 ? 20 : cells > 48 ? 12 : Math.max(1, Math.min(8, cells)), wins };
+  const random = seeded(tried * 7919 + solved);
+  const order = Array.from({ length: cells }, (_, i) => i);
+  for (let i = cells - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const first = new Set(order.slice(0, won));
+  return { cols: cells > 120 ? 20 : cells > 48 ? 12 : Math.max(1, Math.min(8, cells)), wins: order.map((_, i) => first.has(i)) };
 };
 
 /** The seals a game can end with, by the reason that stands for each; both kinds of draw share one. */

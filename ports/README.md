@@ -4,6 +4,8 @@ ligungi on machines that cannot run the site. Each port has a folder of its own 
 
 A port never changes a rule: [docs/rules.md](../docs/rules.md) is the source of truth for all of them, as it is for the site. An engine written for a port must give the same answers as the site's engine for every vector of [conformance/](conformance/README.md) before it is released.
 
+[features.md](features.md) says what each port has of the site and what it still owes, and is updated with every change that gives the site something new for players.
+
 | Folder | What it is |
 |---|---|
 | `conformance/` | The positions, games and expected answers every port is checked against, generated from the site's engine. |

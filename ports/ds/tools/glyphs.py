@@ -1,23 +1,29 @@
 # SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Draws the letters, the kanji and the shapes of the game as small pictures and writes them as C.
+"""Draws the letters, the kanji, the pieces and the shapes of the game as small pictures and writes them as C.
 
-    python glyphs.py <Noto Sans, variable> <Noto Serif JP, variable> <folder of the C files>
+    python glyphs.py <Noto Sans, variable> <Noto Serif JP, variable> <the site's icons.ts> <the site's logo.svg> <the studio's mark> <folder of the C files>
 
 A console has no fonts, so each character the game shows is kept as a picture: 4 bits of coverage per pixel, which the
 game blends with a color. It writes `glyphs_latin.c` (Noto Sans: the texts), `glyphs_kanji.c` (Noto Serif JP: the
-pieces and the marks of the rulebook notation) and `glyphs_shapes.c` (the discs of the pieces and the marks on the
-board, drawn here). The C files are kept in the repository, so building the game needs neither this script nor the
-fonts. It needs Pillow, fontTools and brotli.
+pieces as kanji and the marks of the rulebook notation), `glyphs_pieces.c` (the site's illustrated pieces and its
+logo) and `glyphs_shapes.c` (the discs of the pieces and the marks on the board, drawn here, and the studio's mark).
+The C files are kept in the repository, so building the game needs neither this script nor the fonts. It needs Pillow,
+fontTools, brotli and resvg-py.
 
 Noto Sans is the site's own file, apps/web/src/assets/font/noto-sans-latin.woff2. Noto Serif JP, whole, is
-`ofl/notoserifjp/NotoSerifJP[wght].ttf` of https://github.com/google/fonts.
+`ofl/notoserifjp/NotoSerifJP[wght].ttf` of https://github.com/google/fonts. The illustrated pieces are
+packages/@ligungi/board/src/icons.ts, the logo is apps/web/src/assets/logo.svg and the studio's mark, its monogram
+over its name, white on black, is ../studio.png.
 """
 
 import io
+import re
 import sys
+import tempfile
 
+import resvg_py
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageDraw, ImageFont
@@ -25,7 +31,8 @@ from PIL import Image, ImageDraw, ImageFont
 PIECES = "帥大中小侍槍馬忍砦兵砲弓筒謀"
 # Placed from the hand, captures, betrays, and "done" declared: the marks of the rulebook notation.
 MARKS = "新取返済み"
-LATIN = "".join(chr(code) for code in list(range(0x20, 0x7F)) + list(range(0xA1, 0x100))) + "…"
+LATIN = "".join(chr(code) for code in list(range(0x20, 0x7F)) + list(range(0xA1, 0x100))) + "…‹›"
+ROLES = ["marshal", "general", "lieutenant", "major", "samurai", "lancer", "rider", "spy", "fortress", "soldier", "cannon", "archer", "musketeer", "tactician"]
 
 HEADER = """/* SPDX-FileCopyrightText: {copyright} */
 /* SPDX-License-Identifier: {license} */
@@ -64,6 +71,8 @@ class Set:
         self.pixels = []
 
     def add(self, code, image, left, top, advance):
+        """`advance` is how far the next glyph goes, in pixels: it is kept in quarters of one."""
+        advance = int(advance * 4 + 0.5)
         box = image.getbbox()
         if box:
             image = image.crop(box)
@@ -71,7 +80,7 @@ class Set:
             top += box[1]
         else:
             image = Image.new("L", (0, 0))
-        if not (-128 <= left <= 127 and -128 <= top <= 127 and len(self.pixels) < 65536):
+        if not (-128 <= left <= 127 and -128 <= top <= 127 and advance <= 255 and len(self.pixels) < 65536):
             sys.exit(f"{self.name}: a glyph does not fit the numbers it is kept in")
         self.glyphs.append((code, image.width, image.height, left, top, advance, len(self.pixels)))
         self.pixels.extend(packed(image))
@@ -79,10 +88,9 @@ class Set:
     def text(self, source, weight, size, characters):
         font = ImageFont.truetype(instance(source, weight), size)
         for character in sorted(set(characters)):
-            width = int(font.getlength(character) + 0.5)
             image = Image.new("L", (size * 3, size * 3), 0)
             ImageDraw.Draw(image).text((size, size), character, font=font, fill=255, anchor="ls")
-            self.add(ord(character), image, -size, -size, width)
+            self.add(ord(character), image, -size, -size, font.getlength(character))
         return self
 
     def centered(self, source, weight, size, characters):
@@ -113,6 +121,45 @@ class Set:
         out.write(f"\nconst lg_font LG_FONT_{self.name} = {{{self.name}_GLYPHS, {len(self.glyphs)}, {self.name}_PIXELS, {self.height}, {self.ascent}}};\n")
 
 
+def drawn(svg, size, **options):
+    """An SVG drawn eight times larger and brought down, as the shapes are."""
+    png = resvg_py.svg_to_bytes(svg_string=svg, width=size * 8, height=size * 8, **options)
+    return Image.open(io.BytesIO(bytes(png))).convert("RGBA").resize((size, size), Image.LANCZOS)
+
+
+def pieces(source):
+    """The illustrated pieces of the site, role by role: the inner markup of each icon, in a disc of 100 units."""
+    text = open(source, encoding="utf-8").read()
+    text = text[text.index("export const PIECE_ICONS") : text.index("export const TRACE_ICONS")]
+    found = dict(re.findall(r"^\s+(\w+): `(.*?)`,$", text, re.M | re.S))
+    return [found[role] for role in ROLES]
+
+
+def piece(markup, size, scale):
+    """The ink of an icon as coverage: its details are cut out of it, so the disc shows through on both sides."""
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><style>.gg-cut{fill:#000} .gg-cut [stroke]{stroke:#000}</style>'
+        f'<rect x="-50" y="-50" width="100" height="100" fill="#000"/><g fill="#fff" transform="scale({scale})">{markup}</g></svg>'
+    )
+    return drawn(svg, size).convert("L")
+
+
+def write_image(out, name, image):
+    """A picture in color: 15 bits a pixel, and its coverage kept as a glyph's is."""
+    data = image.tobytes()
+    colors = [(data[at + 2] >> 3) << 10 | (data[at + 1] >> 3) << 5 | (data[at] >> 3) | 0x8000 for at in range(0, len(data), 4)]
+    cover = packed(image.getchannel("A"))
+    out.write(f"\nstatic const uint16_t {name}_COLORS[] = {{")
+    for at in range(0, len(colors), 16):
+        out.write("\n    " + " ".join(f"0x{value:04X}," for value in colors[at : at + 16]))
+    out.write("\n};\n")
+    out.write(f"\nstatic const uint8_t {name}_COVER[] = {{")
+    for at in range(0, len(cover), 24):
+        out.write("\n    " + " ".join(f"0x{byte:02X}," for byte in cover[at : at + 24]))
+    out.write("\n};\n")
+    out.write(f"\nconst lg_image LG_IMAGE_{name} = {{{image.width}, {image.height}, {name}_COLORS, {name}_COVER}};\n")
+
+
 def disc(draw, size):
     draw.ellipse((0, 0, size - 1, size - 1), fill=255)
 
@@ -126,15 +173,16 @@ def ring(width):
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 7:
         sys.exit(__doc__)
-    sans, serif, folder = sys.argv[1:]
+    sans, serif, icons, logo, studio, folder = sys.argv[1:]
 
     with open(f"{folder}/glyphs_latin.c", "w", encoding="ascii") as out:
         out.write(HEADER.format(copyright="2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)", license="OFL-1.1", source="Noto Sans"))
-        Set("TEXT", 13, 10).text(sans, 500, 11, LATIN).write(out)
-        Set("BOLD", 13, 10).text(sans, 700, 11, LATIN).write(out)
-        Set("TITLE", 26, 20).text(sans, 700, 22, LATIN).write(out)
+        Set("TEXT", 14, 11).text(sans, 500, 12, LATIN).write(out)
+        Set("BOLD", 14, 11).text(sans, 700, 12, LATIN).write(out)
+        Set("HEAD", 18, 14).text(sans, 700, 15, LATIN).write(out)
+        Set("TITLE", 28, 22).text(sans, 700, 24, LATIN).write(out)
 
     with open(f"{folder}/glyphs_kanji.c", "w", encoding="ascii") as out:
         out.write(HEADER.format(copyright="2017-2024 Adobe (http://www.adobe.com/)", license="OFL-1.1", source="Noto Serif JP"))
@@ -143,14 +191,38 @@ def main():
         Set("KANJI_SMALL", 12, 10).centered(serif, 700, 12, PIECES + MARKS).write(out)
         Set("KANJI_LARGE", 28, 24).centered(serif, 700, 28, PIECES).write(out)
 
+    with open(f"{folder}/glyphs_pieces.c", "w", encoding="ascii") as out:
+        out.write(HEADER.format(copyright="2026 Beater Studios and the ligungi contributors", license="AGPL-3.0-or-later", source="the site's illustrated pieces and logo"))
+        markup = pieces(icons)
+        # The icons are drawn for a disc with the movement guides around them, so alone they are made larger.
+        for name, size, scale in (("ICON", 19, 2.1), ("ICON_BOARD", 17, 2.2), ("ICON_LARGE", 37, 2.0)):
+            pictures = Set(name, 0, 0)
+            for role, inner in enumerate(markup):
+                pictures.add(role + 1, piece(inner, size, scale), -(size // 2), -(size // 2), size)
+            pictures.write(out)
+        # The kanji of the logo is drawn with the same font as the pieces, whatever fonts this computer has.
+        with tempfile.NamedTemporaryFile(suffix=".ttf") as font:
+            font.write(instance(serif, 700).read())
+            font.flush()
+            svg = open(logo, encoding="utf-8").read()
+            write_image(out, "LOGO", drawn(svg, 56, skip_system_fonts=True, font_files=[font.name], serif_family="Noto Serif JP"))
+            write_image(out, "LOGO_SMALL", drawn(svg, 16, skip_system_fonts=True, font_files=[font.name], serif_family="Noto Serif JP"))
+
     with open(f"{folder}/glyphs_shapes.c", "w", encoding="ascii") as out:
-        out.write(HEADER.format(copyright="2026 Beater Studios and the ligungi contributors", license="AGPL-3.0-or-later", source="its own drawings"))
+        out.write(HEADER.format(copyright="2026 Beater Studios and the ligungi contributors", license="AGPL-3.0-or-later", source="its own drawings and the studio's mark"))
         shapes = Set("SHAPES", 0, 0)
         for code, size in ((1, 19), (2, 17), (3, 37)):
             shapes.shape(code * 2 - 1, size, disc)
             shapes.shape(code * 2, size, ring(1))
         shapes.shape(7, 7, disc)
         shapes.shape(8, 19, ring(2))
+        shapes.shape(9, 11, disc)
+        shapes.shape(10, 11, ring(1))
+        # The studio's mark is coverage as the shapes are, so it takes whatever color it is drawn in. It is drawn
+        # alone, so it says nothing of where a next glyph would go.
+        mark = Image.open(studio).convert("L")
+        mark = mark.resize((216, round(mark.height * 216 / mark.width)), Image.LANCZOS)
+        shapes.add(11, mark, -(mark.width // 2), -(mark.height // 2), 0)
         shapes.write(out)
 
 

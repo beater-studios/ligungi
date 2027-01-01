@@ -5,10 +5,10 @@
 
     python play.py build/ligungi.nds
 
-It starts a game against the computer from the setup the ROM opens on, moves a Soldier one square forward, waits for
-the computer's answer and takes the move back from the menu, reading how far the game went from the variables named
-`state_...` (the symbol file written beside the ROM when it is built says where they are). It leaves a picture of both
-screens beside the ROM.
+It sends the opening on with a touch, goes from the first screen into a game against the computer, moves a Soldier one
+square forward, waits for the computer's answer and takes the move back from the menu, reading how far the game went
+from the variables named `state_...` (the symbol file written beside the ROM when it is built says where they are). It
+leaves a picture of both screens beside the ROM.
 """
 
 import os
@@ -21,9 +21,12 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 from desmume.controls import Keys, keymask  # noqa: E402
 from desmume.emulator import DeSmuME  # noqa: E402
 
-SETUP, GAME = 0, 1
-# The middle of the button that starts the game, of the Soldier in front of White's Marshal, and of the square ahead.
-PLAY = (128, 181)
+HOME, SETUP, GAME, OPENING = 0, 1, 2, 5
+# The middle of the lower screen, of the first screen's way into a game against the computer, of the button that
+# starts it, of the Soldier in front of White's Marshal, and of the square ahead.
+MIDDLE = (128, 96)
+AGAINST_COMPUTER = (128, 38)
+PLAY = (128, 168)
 SOLDIER = (90, 142)
 AHEAD = (90, 122)
 PREFIX = "state_"
@@ -74,7 +77,12 @@ def main():
             sys.exit(f"{rom}: {what}. Screen {read('screen')}, {read('recorded')} moves, after {read('frames')} frames.")
 
     frames(60)
-    expect("the game did not open on its setup", read("screen") == SETUP and read("frames") > 30)
+    expect("the game did not open on its opening", read("screen") == OPENING and read("frames") > 30)
+    touch(MIDDLE)
+    frames(40)
+    expect("a touch did not send the opening on to the first screen", read("screen") == HOME)
+    touch(AGAINST_COMPUTER)
+    expect("the first screen did not lead to the setup of a game", read("screen") == SETUP)
     touch(PLAY)
     expect("touching Play did not start a game", read("screen") == GAME and read("recorded") == 0)
     touch(SOLDIER)

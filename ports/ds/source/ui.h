@@ -5,8 +5,10 @@
  * The game's two screens and what the player does on them. It knows nothing of the console: it is told of a touch or
  * a button and draws on two pictures in memory, so it runs the same on a computer, where the tests drive it.
  *
- * The lower screen, the one touched, has the setup of a game and then the board with the hand of whoever is to place;
- * the upper one tells whose turn it is and shows the other hand, the tower picked and the last moves.
+ * After an opening, the lower screen, the one touched, has the first screen with the ways to play, the settings and
+ * what the game is, the setup of a game, and then the board with the hand of whoever is to place; the upper one tells
+ * whose turn it is and shows the other hand, the tower picked and the last moves. The look is the site's: its dark
+ * theme, its blue for what is chosen, its pieces and its boards.
  */
 #ifndef LIGUNGI_UI_H
 #define LIGUNGI_UI_H
@@ -32,7 +34,7 @@ enum {
   LG_KEY_SELECT
 };
 
-enum { LG_SCREEN_SETUP, LG_SCREEN_GAME };
+enum { LG_SCREEN_HOME, LG_SCREEN_SETUP, LG_SCREEN_GAME, LG_SCREEN_SETTINGS, LG_SCREEN_ABOUT, LG_SCREEN_OPENING };
 
 /* `seed` is anything that differs from one start of the console to the next, for the computer's choices. */
 void lg_ui_start(uint8_t language, uint16_t seed);
@@ -46,13 +48,24 @@ void lg_ui_key(uint8_t key);
  */
 bool lg_ui_frame(void);
 void lg_ui_draw(const lg_canvas *top, const lg_canvas *bottom);
+/*
+ * How dark both screens are to be shown, from 0 to 16, which is black: the opening comes out of black and goes back
+ * into it. The console does it with its own brightness, so nothing is drawn again for it.
+ */
+uint8_t lg_ui_dark(void);
 
 /* For the tests: which screen is up, the game being played, and where to touch. */
 uint8_t lg_ui_screen(void);
 const lg_play *lg_ui_play(void);
 void lg_ui_where_square(uint8_t square, int16_t *x, int16_t *y);
 void lg_ui_where_hand(uint8_t role, int16_t *x, int16_t *y);
-/* The middle of an option of the setup: the group from 0 (mode, opponent, side, language, play) and the option in it. */
+/* An item of the first screen, from 0: against the computer, two players, the settings, about the game. */
+void lg_ui_where_home(uint8_t item, int16_t *x, int16_t *y);
+/* An option of the settings: the setting from 0 (language, pieces, board, coordinates, back) and the option in it. */
+void lg_ui_where_setting(uint8_t setting, uint8_t option, int16_t *x, int16_t *y);
+/* The way back to the first screen, where a screen has one. */
+void lg_ui_where_back(int16_t *x, int16_t *y);
+/* An option of the setup: the group from 0 (mode, level, side, play, back) and the option in it. */
 void lg_ui_where_option(uint8_t group, uint8_t option, int16_t *x, int16_t *y);
 /*
  * The buttons beside the board, and an item of the menu that is open: back to the game, take back, play again and new

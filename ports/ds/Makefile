@@ -23,18 +23,23 @@ PYTHON ?= python3
 CORE = ../core
 VECTORS = ../conformance
 BUILD ?= build
+# What the game says of itself: the project's one version, the site's, and where the source of this build is, which
+# a fork changes to its own (SOURCE=example.org/source).
+VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' ../../package.json)
+SOURCE ?= github.com/beater-studios/ligungi
+DEFINES = -DLG_VERSION='"$(VERSION)"' -DLG_SOURCE='"$(SOURCE)"'
 
 ARCH = -mthumb -mcpu=arm946e-s+nofp
 SPECS = -specs=$(BLOCKSDS)/sys/crts/ds_arm9.specs
 CFLAGS = -O2 -Wall -Wextra $(ARCH) -ffunction-sections -fdata-sections $(SPECS) -D__NDS__ -D__BLOCKSDS__ -DARM9 \
-	-I$(BLOCKSDS)/libs/libnds/include -I$(BUILD)
+	$(DEFINES) -I$(BLOCKSDS)/libs/libnds/include -I$(BUILD)
 LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -Wl,--end-group $(SPECS)
 # The second processor runs the SDK's smallest program for it: the game plays no sound and uses no network yet.
 ARM7 = $(BLOCKSDS)/sys/arm7/main_core/arm7_minimal.elf
 
 RULES = ligungi ligungi_ai ligungi_play
-GAME = main ui canvas texts glyphs_latin glyphs_kanji glyphs_shapes
-HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h)
+GAME = main ui canvas texts glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes
+HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
 .PHONY: all roms check test run clean
 
@@ -84,7 +89,7 @@ HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(filter-ou
 
 $(BUILD)/screens: $(HOST) $(HEADERS) Makefile
 	mkdir -p $(BUILD)
-	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(HOST)
+	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all $(DEFINES) -o $@ $(HOST)
 
 $(BUILD)/vectors.bin: $(BUILD)/pack $(wildcard $(VECTORS)/*/*.tsv)
 	$(BUILD)/pack $(VECTORS) $@

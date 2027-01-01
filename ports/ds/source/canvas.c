@@ -56,6 +56,74 @@ void lg_frame(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int1
   lg_fill(canvas, (int16_t)(x + width - 1), y, 1, height, color);
 }
 
+lg_color lg_mix(lg_color under, lg_color over, uint8_t cover) { return mixed(under, over, cover); }
+
+/* How much of a pixel of a corner a circle covers, from 0 to 15: 16 points of the pixel are asked. */
+static uint8_t corner_cover(uint8_t radius, uint8_t column, uint8_t row) {
+  int16_t reach = (int16_t)(radius * 8);
+  int16_t across;
+  int16_t down;
+  uint8_t inside = 0;
+  uint8_t i;
+  uint8_t j;
+  for (j = 0; j < 4; j++) {
+    down = (int16_t)(reach - (row * 8 + 1 + j * 2));
+    for (i = 0; i < 4; i++) {
+      across = (int16_t)(reach - (column * 8 + 1 + i * 2));
+      if (across * across + down * down <= reach * reach) inside++;
+    }
+  }
+  return inside > 15 ? 15 : inside;
+}
+
+static void put(const lg_canvas *canvas, int16_t x, int16_t y, lg_color color, uint8_t cover) {
+  lg_color *pixel;
+  if (!cover || x < 0 || y < 0 || x >= LG_SCREEN_WIDTH || y >= LG_SCREEN_HEIGHT) return;
+  pixel = canvas->pixels + y * LG_SCREEN_WIDTH + x;
+  *pixel = cover == 15 ? color : mixed(*pixel, color, cover);
+}
+
+void lg_box(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, uint8_t radius, lg_color top, lg_color bottom) {
+  lg_color color;
+  uint8_t covers[8];
+  uint8_t cut;
+  uint8_t i;
+  int16_t row;
+  int16_t from_edge;
+  if (width <= 0 || height <= 0) return;
+  if (radius > 8) radius = 8;
+  for (row = 0; row < height; row++) {
+    /* Sixteen steps from one color to the other are as many as this few bits of color can show. */
+    color = top == bottom || height < 2 ? top : mixed(top, bottom, (uint8_t)(row * 15 / (height - 1)));
+    from_edge = row < height - 1 - row ? row : (int16_t)(height - 1 - row);
+    cut = 0;
+    if (from_edge < radius) {
+      for (i = 0; i < radius; i++) {
+        covers[i] = corner_cover(radius, i, (uint8_t)from_edge);
+        if (covers[i] < 15) cut = (uint8_t)(i + 1);
+      }
+      for (i = 0; i < cut; i++) {
+        put(canvas, (int16_t)(x + i), (int16_t)(y + row), color, covers[i]);
+        put(canvas, (int16_t)(x + width - 1 - i), (int16_t)(y + row), color, covers[i]);
+      }
+    }
+    lg_fill(canvas, (int16_t)(x + cut), (int16_t)(y + row), (int16_t)(width - 2 * cut), 1, color);
+  }
+}
+
+void lg_image_draw(const lg_canvas *canvas, const lg_image *image, int16_t x, int16_t y) {
+  const uint16_t *color = image->colors;
+  const uint8_t *row = image->cover;
+  uint8_t stride = (uint8_t)((image->width + 1) / 2);
+  uint8_t i;
+  uint8_t j;
+  for (j = 0; j < image->height; j++, row += stride) {
+    for (i = 0; i < image->width; i++, color++) {
+      put(canvas, (int16_t)(x + i), (int16_t)(y + j), *color, (i & 1) ? (row[i / 2] & 0x0F) : (uint8_t)(row[i / 2] >> 4));
+    }
+  }
+}
+
 static const lg_glyph *glyph_of(const lg_font *font, uint16_t code) {
   uint16_t low = 0;
   uint16_t high = font->count;
@@ -115,8 +183,9 @@ static uint16_t next_code(const char **text) {
 }
 
 int16_t lg_text(const lg_canvas *canvas, const lg_font *font, const char *text, int16_t x, int16_t y, lg_color color) {
-  while (*text) x = (int16_t)(x + lg_glyph_draw(canvas, font, next_code(&text), x, y, color));
-  return x;
+  int16_t quarters = 0;
+  while (*text) quarters = (int16_t)(quarters + lg_glyph_draw(canvas, font, next_code(&text), (int16_t)(x + (quarters + 2) / 4), y, color));
+  return (int16_t)(x + (quarters + 3) / 4);
 }
 
 int16_t lg_text_width(const lg_font *font, const char *text) {
@@ -126,7 +195,7 @@ int16_t lg_text_width(const lg_font *font, const char *text) {
     glyph = glyph_of(font, next_code(&text));
     if (glyph) width = (int16_t)(width + glyph->advance);
   }
-  return width;
+  return (int16_t)((width + 3) / 4);
 }
 
 void lg_text_centered(const lg_canvas *canvas, const lg_font *font, const char *text, int16_t x, int16_t y, lg_color color) {

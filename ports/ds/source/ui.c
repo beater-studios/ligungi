@@ -8,58 +8,110 @@
 #include "../../core/ligungi_ai.h"
 #include "texts.h"
 
-/* The colors of the site's dark theme and of its board. */
-#define C_BACK LG_RGB(0x16, 0x15, 0x12)
-#define C_PANEL LG_RGB(0x26, 0x24, 0x21)
-#define C_RAISED LG_RGB(0x3A, 0x37, 0x33)
-#define C_TEXT LG_RGB(0xBA, 0xBA, 0xBA)
-#define C_BRIGHT LG_RGB(0xF2, 0xF0, 0xEC)
-#define C_DIM LG_RGB(0x7C, 0x79, 0x74)
-#define C_ACCENT LG_RGB(0x62, 0x99, 0x24)
-#define C_BLUE LG_RGB(0x36, 0x92, 0xE7)
-#define C_RED LG_RGB(0xDC, 0x46, 0x3C)
-#define C_BOARD LG_RGB(0xE3, 0xC3, 0x89)
-#define C_LINE LG_RGB(0x87, 0x6E, 0x46)
-#define C_LAST LG_RGB(0x9B, 0xC7, 0x00)
-#define C_PICK LG_RGB(0x14, 0x55, 0x1E)
-#define C_GO LG_RGB(0x2E, 0x6E, 0x32)
-#define C_TAKE LG_RGB(0xC8, 0x2D, 0x1E)
-#define C_WHITE_FACE LG_RGB(0xF6, 0xF1, 0xE7)
-#define C_WHITE_RIM LG_RGB(0x8C, 0x82, 0x72)
-#define C_WHITE_INK LG_RGB(0x1B, 0x1B, 0x1B)
-#define C_BLACK_FACE LG_RGB(0x2B, 0x2B, 0x2B)
-/* Lighter than the piece, unlike the site's: the edge of a black piece under another black one must show. */
-#define C_BLACK_RIM LG_RGB(0x74, 0x74, 0x74)
-#define C_BLACK_INK LG_RGB(0xF4, 0xF1, 0xEA)
+/* What the game says of itself, which the build gives: the project's version and where the source of the build is. */
+#ifndef LG_VERSION
+#define LG_VERSION ""
+#endif
+#ifndef LG_SOURCE
+#define LG_SOURCE "github.com/beater-studios/ligungi"
+#endif
+#define STUDIO "Beater Studios"
+/* The studio's own colors, for the opening. */
+#define C_STUDIO_PAGE LG_RGB(0x0A, 0x0A, 0x0B)
+#define C_STUDIO_MARK LG_RGB(0xED, 0xED, 0xEE)
+#define C_STUDIO_STEEL LG_RGB(0x9F, 0xB1, 0xC4)
 
-/* The board on the lower screen: nine squares of 20 pixels, with the rulebook's numbers above and to the right. */
-#define CELL 20
-#define BOARD_X 0
-#define BOARD_Y 12
+/* The colors of the site's dark theme (lila's, with the site's hue) and of its board. */
+#define C_PAGE LG_RGB(0x16, 0x15, 0x12)
+#define C_BOX LG_RGB(0x26, 0x24, 0x21)
+#define C_ZEBRA LG_RGB(0x33, 0x31, 0x2E)
+#define C_BORDER LG_RGB(0x4A, 0x47, 0x42)
+#define C_METAL_TOP LG_RGB(0x46, 0x42, 0x3C)
+#define C_METAL_BOTTOM LG_RGB(0x33, 0x31, 0x2E)
+#define C_FONT LG_RGB(0xBA, 0xBA, 0xBA)
+#define C_CLEAR LG_RGB(0xD4, 0xD4, 0xD4)
+#define C_BRIGHT LG_RGB(0xF2, 0xF0, 0xEC)
+#define C_DIM LG_RGB(0x8C, 0x8A, 0x86)
+/* The site's blue, for what is chosen and for the button that goes on. */
+#define C_PRIMARY LG_RGB(0x36, 0x92, 0xE7)
+#define C_PRIMARY_TOP LG_RGB(0x4A, 0xA2, 0xF2)
+#define C_PRIMARY_BOTTOM LG_RGB(0x2A, 0x7C, 0xCC)
+#define C_PRIMARY_EDGE LG_RGB(0x1E, 0x62, 0xA8)
+#define C_CHOSEN LG_RGB(0x28, 0x36, 0x44)
+#define C_GOOD LG_RGB(0x62, 0x99, 0x24)
+#define C_RED LG_RGB(0xDC, 0x46, 0x3C)
+
+/* A board of the site: its wood, the marks that stay readable on it, and the pieces, White's and then Black's. */
+typedef struct {
+  lg_color board;
+  lg_color line;
+  lg_color last;
+  lg_color pick;
+  lg_color go;
+  lg_color take;
+  uint8_t last_cover;
+  lg_color face[2];
+  lg_color rim[2];
+  lg_color ink[2];
+} board_look;
+
+/*
+ * The rim of a black piece is lighter than the piece, unlike the site's: the edge of one under another must show. The
+ * last board is the site's high contrast one, with blue and yellow marks and pieces in plain black and white.
+ */
+#define PIECES_OF_THE_SITE                                       \
+  {LG_RGB(0xF6, 0xF1, 0xE7), LG_RGB(0x2B, 0x2B, 0x2B)},          \
+      {LG_RGB(0x8C, 0x82, 0x72), LG_RGB(0x74, 0x74, 0x74)},      \
+      {LG_RGB(0x1B, 0x1B, 0x1B), LG_RGB(0xF4, 0xF1, 0xEA)}
+enum { BOARD_WOOD, BOARD_WALNUT, BOARD_SLATE, BOARD_CONTRAST, BOARDS };
+static const board_look LOOKS[BOARDS] = {
+    {LG_RGB(0xE3, 0xC3, 0x89), LG_RGB(0x87, 0x6E, 0x46), LG_RGB(0x9B, 0xC7, 0x00), LG_RGB(0x14, 0x55, 0x1E), LG_RGB(0x2E, 0x6E, 0x32), LG_RGB(0xC8, 0x2D, 0x1E), 7, PIECES_OF_THE_SITE},
+    {LG_RGB(0x9A, 0x6A, 0x44), LG_RGB(0x43, 0x2A, 0x17), LG_RGB(0xFF, 0xE1, 0x5A), LG_RGB(0xAA, 0xE1, 0x6E), LG_RGB(0xBB, 0xD5, 0x7E), LG_RGB(0xF0, 0x8F, 0x79), 9, PIECES_OF_THE_SITE},
+    {LG_RGB(0xB8, 0xBD, 0xC3), LG_RGB(0x61, 0x67, 0x6E), LG_RGB(0x9B, 0xC7, 0x00), LG_RGB(0x14, 0x55, 0x1E), LG_RGB(0x2E, 0x6E, 0x32), LG_RGB(0xC8, 0x2D, 0x1E), 7, PIECES_OF_THE_SITE},
+    {LG_RGB(0xD6, 0xD6, 0xD6), LG_RGB(0x00, 0x00, 0x00), LG_RGB(0xFF, 0xC8, 0x00), LG_RGB(0x00, 0x50, 0xE6), LG_RGB(0x00, 0x3C, 0xD2), LG_RGB(0xE6, 0x6E, 0x00), 10,
+     {LG_RGB(0xFF, 0xFF, 0xFF), LG_RGB(0x00, 0x00, 0x00)}, {LG_RGB(0x00, 0x00, 0x00), LG_RGB(0xFF, 0xFF, 0xFF)}, {LG_RGB(0x00, 0x00, 0x00), LG_RGB(0xFF, 0xFF, 0xFF)}},
+};
+
+/*
+ * The board on the lower screen: nine squares of 20 pixels with the rulebook's numbers above and to the right, or of
+ * 21 with no numbers, which is as large as the screen takes.
+ */
+#define CELL (ui.coordinates == SHOWN ? 20 : 21)
+#define BOARD_X (ui.coordinates == SHOWN ? 0 : 1)
+#define BOARD_Y (ui.coordinates == SHOWN ? 12 : 1)
 #define BOARD_SIZE (CELL * LG_BOARD_SIZE)
 /* How far up each piece of a tower is drawn from the one under it: less in a tower of three, to stay in its square. */
 #define TOWER_STEP(height) ((height) == LG_MAX_HEIGHT ? 2 : 3)
 
-/* The hand beside it: the 14 roles in two columns, always in the same places, and two buttons under them. */
+/* The hand beside it: the roles it has, in two columns, and two buttons under them. */
 #define HAND_X 192
 #define HAND_Y 2
 #define HAND_CELL_WIDTH 32
 #define HAND_CELL_HEIGHT 22
 #define BUTTON_X 194
 #define BUTTON_WIDTH 60
-#define BUTTON_HEIGHT 15
-#define DONE_Y 158
+#define BUTTON_HEIGHT 16
+#define DONE_Y 157
 #define MENU_Y 175
 
 /* A menu over the board. */
-#define MENU_X 40
-#define MENU_WIDTH 176
-#define MENU_ROW 24
+#define MENU_X 38
+#define MENU_WIDTH 180
+#define MENU_ROW 26
 
-/* The setup screen: four rows of choices and the button that starts the game. */
-enum { GROUP_MODE, GROUP_OPPONENT, GROUP_SIDE, GROUP_LANGUAGE, GROUP_PLAY, GROUPS };
-#define TWO_PLAYERS 3
+/* The first screen: the two ways to play, then the settings and what the game is. */
+enum { HOME_COMPUTER, HOME_TWO, HOME_SETTINGS, HOME_ABOUT, HOME_ITEMS };
+/* The settings: what is kept from one game to the next, and the button that goes back. */
+enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_BACK, SET_ROWS };
+enum { SHOWN, HIDDEN };
+/* The screen before a game: what is chosen in it, then the button that starts it and the one that goes back. */
+enum { SETUP_MODE, SETUP_LEVEL, SETUP_SIDE, SETUP_PLAY, SETUP_BACK, SETUP_GROUPS };
 #define SIDE_RANDOM 2
+enum { ILLUSTRATED, KANJI_STYLE, STYLES };
+
+/* The opening comes out of black, stays, and goes back into it, in frames. A touch or a button ends the stay. */
+#define FADE 16
+#define OPENING_STAY 100
 
 enum { OVER_NONE, OVER_MENU, OVER_CHOICE };
 enum { MENU_RESUME, MENU_TAKE_BACK, MENU_AGAIN, MENU_NEW, MENU_ITEMS };
@@ -72,7 +124,7 @@ static const uint16_t KANJI[LG_ROLES] = {0x5E25, 0x5927, 0x4E2D, 0x5C0F, 0x4F8D,
 #define KANJI_DONE_1 0x6E08
 #define KANJI_DONE_2 0x307F
 
-#define LOG_LINES 6
+#define LOG_LINES 5
 
 typedef struct {
   lg_rulebook parts;
@@ -84,8 +136,16 @@ static struct {
   uint8_t screen;
   uint8_t overlay;
   uint8_t language;
+  uint8_t style;
+  uint8_t board;
+  uint8_t coordinates;
+  /* How far the opening has gone, in frames, and how dark the screens are, from 0 to 16. */
+  uint8_t opening;
+  uint8_t dark;
+  /* Whether the game being set up is between two people, and what was chosen for it. */
+  bool two;
   uint8_t mode;
-  uint8_t opponent;
+  uint8_t level;
   uint8_t side;
   uint8_t focus;
   uint8_t item;
@@ -106,6 +166,7 @@ static lg_position scratch;
 static lg_move reach[64];
 
 uint8_t lg_ui_screen(void) { return ui.screen; }
+uint8_t lg_ui_dark(void) { return ui.dark; }
 const lg_play *lg_ui_play(void) { return &ui.play; }
 
 static const char *t(uint8_t text) { return lg_t(ui.language, text); }
@@ -134,21 +195,84 @@ enum { ON_BOARD, IN_HAND, LARGE };
 
 /* A piece with its middle at a place. `covered` is one under another in a tower, which shows only its edge. */
 static void draw_piece(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t piece, uint8_t size, bool covered) {
-  bool white = LG_COLOR_OF(piece) == LG_WHITE;
-  const lg_font *kanji = size == LARGE ? &LG_FONT_KANJI_LARGE : size == IN_HAND ? &LG_FONT_KANJI : &LG_FONT_KANJI_BOARD;
+  const board_look *look = &LOOKS[ui.board];
+  uint8_t side = LG_COLOR_OF(piece);
+  bool kanji = ui.style == KANJI_STYLE;
+  const lg_font *font;
   uint16_t disc = size == LARGE ? LG_SHAPE_DISC_LARGE : size == IN_HAND ? LG_SHAPE_DISC : LG_SHAPE_DISC_BOARD;
-  lg_glyph_draw(canvas, &LG_FONT_SHAPES, disc, x, y, white ? C_WHITE_FACE : C_BLACK_FACE);
-  lg_glyph_draw(canvas, &LG_FONT_SHAPES, (uint16_t)(disc + 1), x, y, white ? C_WHITE_RIM : C_BLACK_RIM);
-  if (!covered) lg_glyph_draw(canvas, kanji, KANJI[LG_ROLE_OF(piece)], x, y, white ? C_WHITE_INK : C_BLACK_INK);
+  if (size == LARGE) font = kanji ? &LG_FONT_KANJI_LARGE : &LG_FONT_ICON_LARGE;
+  else if (size == IN_HAND) font = kanji ? &LG_FONT_KANJI : &LG_FONT_ICON;
+  else font = kanji ? &LG_FONT_KANJI_BOARD : &LG_FONT_ICON_BOARD;
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, disc, x, y, look->face[side]);
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, (uint16_t)(disc + 1), x, y, look->rim[side]);
+  if (!covered) lg_glyph_draw(canvas, font, kanji ? KANJI[LG_ROLE_OF(piece)] : (uint16_t)(LG_ROLE_OF(piece) + 1), x, y, look->ink[side]);
 }
 
-static void draw_button(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, const char *label, bool chosen, bool focused, bool enabled) {
-  lg_fill(canvas, x, y, width, height, chosen ? C_ACCENT : C_PANEL);
-  if (focused) lg_frame(canvas, x, y, width, height, C_BLUE);
-  lg_text_centered(canvas, &LG_FONT_BOLD, label, (int16_t)(x + width / 2), (int16_t)(y + height / 2 + 4), !enabled ? C_DIM : chosen ? C_BRIGHT : C_TEXT);
+/* Squares of the board from a corner: the wood and then, over whatever marks were put on it, the lines. */
+static void draw_wood(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t columns, uint8_t rows) {
+  lg_fill(canvas, x, y, (int16_t)(columns * CELL), (int16_t)(rows * CELL), LOOKS[ui.board].board);
 }
 
-/* Text broken at its spaces to fit a width. Returns the baseline after the last line. */
+static void draw_lines(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t columns, uint8_t rows) {
+  uint8_t i;
+  for (i = 0; i <= columns; i++) lg_fill(canvas, (int16_t)(x + i * CELL - (i == columns)), y, 1, (int16_t)(rows * CELL), LOOKS[ui.board].line);
+  for (i = 0; i <= rows; i++) lg_fill(canvas, x, (int16_t)(y + i * CELL - (i == rows)), (int16_t)(columns * CELL), 1, LOOKS[ui.board].line);
+}
+
+/*
+ * A tower in the square with its corner at a place, drawn from its bottom, each piece a little above the one under
+ * it, whose edge stays in sight. The larger squares of a board with no numbers take the larger pieces.
+ */
+static void draw_tower(const lg_canvas *canvas, int16_t x, int16_t y, const uint8_t *pieces, uint8_t height) {
+  uint8_t level;
+  for (level = 0; level < height; level++) {
+    draw_piece(canvas, (int16_t)(x + CELL / 2), (int16_t)(y + CELL / 2 + (height - 1) * TOWER_STEP(height) / 2 - level * TOWER_STEP(height)), pieces[level], ui.coordinates == SHOWN ? ON_BOARD : IN_HAND, level + 1 < height);
+  }
+}
+
+/* A square the pick can go to: a dot on an empty one, a ring around a tower, in another color when it can be taken. */
+static void draw_mark(const lg_canvas *canvas, int16_t x, int16_t y, bool tower, bool capture) {
+  const board_look *look = &LOOKS[ui.board];
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, tower ? LG_SHAPE_RING : LG_SHAPE_DOT, (int16_t)(x + CELL / 2), (int16_t)(y + CELL / 2), capture ? look->take : look->go);
+}
+
+/* A box with an edge of another color around it. */
+static void draw_edged(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, uint8_t radius, lg_color edge, lg_color top, lg_color bottom) {
+  lg_box(canvas, x, y, width, height, radius, edge, edge);
+  lg_box(canvas, (int16_t)(x + 1), (int16_t)(y + 1), (int16_t)(width - 2), (int16_t)(height - 2), (uint8_t)(radius - 1), top, bottom);
+}
+
+/* The ring of a control the buttons have moved to. */
+static void draw_focus(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height) {
+  lg_frame(canvas, (int16_t)(x - 2), (int16_t)(y - 2), (int16_t)(width + 4), (int16_t)(height + 4), C_BRIGHT);
+}
+
+enum { METAL, PRIMARY, OFF };
+
+/* A button: the site's blue for the one that goes on, its gray for the others. */
+static void draw_button(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, const lg_font *font, const char *label, uint8_t kind, bool focused) {
+  if (kind == PRIMARY) draw_edged(canvas, x, y, width, height, 5, C_PRIMARY_EDGE, C_PRIMARY_TOP, C_PRIMARY_BOTTOM);
+  else if (kind == METAL) draw_edged(canvas, x, y, width, height, 5, C_BORDER, C_METAL_TOP, C_METAL_BOTTOM);
+  else draw_edged(canvas, x, y, width, height, 5, C_ZEBRA, C_BOX, C_BOX);
+  if (focused) draw_focus(canvas, x, y, width, height);
+  lg_text_centered(canvas, font, label, (int16_t)(x + width / 2), (int16_t)(y + height / 2 + font->ascent / 2 - 1), kind == PRIMARY ? C_BRIGHT : kind == METAL ? C_CLEAR : C_DIM);
+}
+
+/* A choice among others, as the site's option cards: the chosen one has the blue edge and a blue tint. */
+static void draw_card(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, bool chosen, bool focused) {
+  draw_edged(canvas, x, y, width, height, 5, chosen ? C_PRIMARY : C_BORDER, chosen ? C_CHOSEN : C_ZEBRA, chosen ? C_CHOSEN : C_ZEBRA);
+  if (focused) draw_focus(canvas, x, y, width, height);
+}
+
+/* A small piece with no face, for whose turn it is and who made a move. */
+static void draw_turn_disc(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t color) {
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DISC_TURN, x, y, LOOKS[ui.board].face[color]);
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_RIM_TURN, x, y, LOOKS[ui.board].rim[color]);
+}
+
+/*
+ * Text broken at its spaces to fit a width. Returns the baseline after the last line. With no canvas it only measures.
+ */
 static int16_t draw_wrapped(const lg_canvas *canvas, const lg_font *font, const char *text, int16_t x, int16_t y, int16_t width, lg_color color) {
   char line[96];
   char word[48];
@@ -166,7 +290,7 @@ static int16_t draw_wrapped(const lg_canvas *canvas, const lg_font *font, const 
       memcpy(line + line_length + 1, word, (size_t)word_length + 1);
       if (lg_text_width(font, line) > width) {
         line[line_length] = 0;
-        lg_text(canvas, font, line, x, y, color);
+        if (canvas) lg_text(canvas, font, line, x, y, color);
         y = (int16_t)(y + font->height);
         memcpy(line, word, (size_t)word_length + 1);
         line_length = word_length;
@@ -179,76 +303,305 @@ static int16_t draw_wrapped(const lg_canvas *canvas, const lg_font *font, const 
     }
   }
   if (line_length) {
-    lg_text(canvas, font, line, x, y, color);
+    if (canvas) lg_text(canvas, font, line, x, y, color);
     y = (int16_t)(y + font->height);
   }
   return y;
 }
 
-/* Setup */
-
-static uint8_t options_of(uint8_t group) {
-  return group == GROUP_MODE || group == GROUP_OPPONENT ? 4 : group == GROUP_PLAY ? 1 : 3;
+/* The page behind everything. */
+static void draw_page(const lg_canvas *top, const lg_canvas *bottom) {
+  lg_fill(top, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_PAGE);
+  lg_fill(bottom, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_PAGE);
 }
 
-static uint8_t *chosen_of(uint8_t group) {
-  return group == GROUP_MODE ? &ui.mode : group == GROUP_OPPONENT ? &ui.opponent : group == GROUP_SIDE ? &ui.side : &ui.language;
+/* The bar across the top of the upper screen: the logo and the name, and on the right where the player is. */
+static void draw_bar(const lg_canvas *canvas, const char *where) {
+  lg_fill(canvas, 0, 0, LG_SCREEN_WIDTH, 20, C_BOX);
+  lg_image_draw(canvas, &LG_IMAGE_LOGO_SMALL, 4, 2);
+  lg_text(canvas, &LG_FONT_BOLD, "ligungi", 24, 14, C_BRIGHT);
+  lg_text(canvas, &LG_FONT_TEXT, where, (int16_t)(LG_SCREEN_WIDTH - 6 - lg_text_width(&LG_FONT_TEXT, where)), 14, C_FONT);
 }
 
-static const char *option_text(uint8_t group, uint8_t option) {
-  if (group == GROUP_MODE) return t((uint8_t)(T_MODE_NAME + option));
-  if (group == GROUP_OPPONENT) return t((uint8_t)(option == TWO_PLAYERS ? T_TWO_PLAYERS : T_COMPUTER + option));
-  if (group == GROUP_SIDE) return t((uint8_t)(T_WHITE + option));
-  if (group == GROUP_LANGUAGE) return LG_LANGUAGE_NAMES[option];
-  return t(T_PLAY);
+/* Home */
+
+static void home_box(uint8_t item, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  *x = item == HOME_ABOUT ? 131 : 12;
+  *y = item == HOME_COMPUTER ? 12 : item == HOME_TWO ? 70 : 138;
+  *width = item >= HOME_SETTINGS ? 113 : 232;
+  *height = item == HOME_COMPUTER ? 52 : 44;
 }
 
-/* Where an option of the setup is on the lower screen. */
-static void option_box(uint8_t group, uint8_t option, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
-  static const int16_t tops[GROUPS] = {14, 66, 118, 151, 172};
-  *height = group == GROUP_PLAY ? 18 : 17;
-  *y = tops[group];
-  if (group == GROUP_PLAY) {
-    *x = 4;
-    *width = 248;
-  } else if (options_of(group) == 4) {
-    *x = (int16_t)(4 + (option % 2) * 126);
-    *y = (int16_t)(*y + (option / 2) * 19);
-    *width = 122;
-  } else {
-    *x = (int16_t)(4 + option * 84);
-    *width = 80;
+/* The logo, the name and what the game is, from a line down the upper screen. */
+static void draw_title(const lg_canvas *canvas, int16_t y) {
+  lg_image_draw(canvas, &LG_IMAGE_LOGO, (int16_t)((LG_SCREEN_WIDTH - LG_IMAGE_LOGO.width) / 2), y);
+  lg_text_centered(canvas, &LG_FONT_TITLE, "ligungi", LG_SCREEN_WIDTH / 2, (int16_t)(y + 88), C_BRIGHT);
+  lg_text_centered(canvas, &LG_FONT_TEXT, t(T_TAGLINE), LG_SCREEN_WIDTH / 2, (int16_t)(y + 110), C_FONT);
+}
+
+static void draw_home(const lg_canvas *top, const lg_canvas *bottom) {
+  static const uint8_t labels[HOME_ITEMS] = {T_AGAINST_COMPUTER, T_TWO_PLAYERS, T_SETTINGS, T_ABOUT};
+  uint8_t item;
+  int16_t x;
+  int16_t y;
+  int16_t width;
+  int16_t height;
+
+  draw_page(top, bottom);
+  draw_title(top, 30);
+  for (item = 0; item < HOME_ITEMS; item++) {
+    home_box(item, &x, &y, &width, &height);
+    draw_button(bottom, x, y, width, height, item < HOME_SETTINGS ? &LG_FONT_HEAD : &LG_FONT_BOLD, t(labels[item]), item == HOME_COMPUTER ? PRIMARY : METAL, ui.keys && ui.focus == item);
   }
 }
 
-static bool group_enabled(uint8_t group) { return group != GROUP_SIDE || ui.opponent != TWO_PLAYERS; }
+/* The bar across the top of the lower screen, on the screens that go back: the way back and where the player is. */
+static void back_box(int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  *x = 3;
+  *y = 2;
+  *width = 22;
+  *height = 17;
+}
+
+static void draw_back_bar(const lg_canvas *canvas, const char *where, bool focused) {
+  int16_t x;
+  int16_t y;
+  int16_t width;
+  int16_t height;
+  lg_fill(canvas, 0, 0, LG_SCREEN_WIDTH, 21, C_BOX);
+  back_box(&x, &y, &width, &height);
+  draw_button(canvas, x, y, width, height, &LG_FONT_BOLD, "\xE2\x80\xB9", METAL, focused);
+  lg_text(canvas, &LG_FONT_BOLD, where, 32, 15, C_BRIGHT);
+}
+
+/* Opening */
+
+static void draw_opening(const lg_canvas *top, const lg_canvas *bottom) {
+  lg_fill(top, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_STUDIO_PAGE);
+  lg_fill(bottom, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_STUDIO_PAGE);
+  lg_glyph_draw(top, &LG_FONT_SHAPES, LG_SHAPE_STUDIO, LG_SCREEN_WIDTH / 2, LG_SCREEN_HEIGHT / 2, C_STUDIO_MARK);
+  lg_text_centered(bottom, &LG_FONT_HEAD, "ligungi.org", LG_SCREEN_WIDTH / 2, 100, C_STUDIO_STEEL);
+}
+
+/* About */
+
+/* What the lower screen says of the game. Returns the baseline after its last line; with no canvas it only measures. */
+static int16_t draw_about_text(const lg_canvas *canvas) {
+  int16_t y = draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_FREE), 8, 40, 240, C_FONT);
+  if (canvas) lg_text(canvas, &LG_FONT_BOLD, LG_SOURCE, 8, y, C_BRIGHT);
+  y = draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_FONTS), 8, (int16_t)(y + LG_FONT_BOLD.height + 6), 240, C_FONT);
+  return draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_OWNERS), 8, (int16_t)(y + 6), 240, C_DIM);
+}
+
+static void draw_about(const lg_canvas *top, const lg_canvas *bottom) {
+  char text[48];
+  size_t length = strlen(t(T_VERSION));
+  draw_page(top, bottom);
+  draw_title(top, 12);
+  if (LG_VERSION[0] && length + sizeof LG_VERSION + 1 <= sizeof text) {
+    memcpy(text, t(T_VERSION), length);
+    text[length] = ' ';
+    memcpy(text + length + 1, LG_VERSION, sizeof LG_VERSION);
+    lg_text_centered(top, &LG_FONT_BOLD, text, LG_SCREEN_WIDTH / 2, 144, C_CLEAR);
+  }
+  lg_text_centered(top, &LG_FONT_TEXT, "\xC2\xA9 2026 " STUDIO, LG_SCREEN_WIDTH / 2, 166, C_DIM);
+  lg_text_centered(top, &LG_FONT_TEXT, t(T_CONTRIBUTORS), LG_SCREEN_WIDTH / 2, 180, C_DIM);
+  draw_back_bar(bottom, t(T_ABOUT), ui.keys);
+  draw_about_text(bottom);
+}
+
+/* Settings */
+
+static uint8_t setting_options(uint8_t row) { return row == SET_LANGUAGE ? LG_LANGUAGES : row == SET_BOARD ? BOARDS : row == SET_BACK ? 1 : 2; }
+
+static uint8_t *setting_of(uint8_t row) { return row == SET_LANGUAGE ? &ui.language : row == SET_PIECES ? &ui.style : row == SET_BOARD ? &ui.board : &ui.coordinates; }
+
+/* Where an option of the settings is on the lower screen: the languages across it, the others beside their name. */
+static void setting_box(uint8_t row, uint8_t option, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  if (row == SET_BACK) {
+    back_box(x, y, width, height);
+    return;
+  }
+  *height = 28;
+  if (row == SET_LANGUAGE) {
+    *x = (int16_t)(3 + option * 84);
+    *y = 28;
+    *width = 82;
+  } else {
+    *width = row == SET_BOARD ? 37 : 77;
+    *x = (int16_t)(96 + option * (*width + 3));
+    *y = (int16_t)(68 + (row - SET_PIECES) * 38);
+  }
+}
+
+/* A corner of a game as the settings leave it: pieces and towers of both sides, and the marks of a move. */
+static void draw_sample(const lg_canvas *canvas) {
+  enum { COLUMNS = 7, ROWS = 3 };
+  static const struct {
+    uint8_t column;
+    uint8_t row;
+    uint8_t height;
+    uint8_t pieces[2];
+  } towers[] = {
+      {1, 0, 1, {LG_PIECE(LG_MARSHAL, LG_BLACK), 0}},
+      {3, 0, 1, {LG_PIECE(LG_SAMURAI, LG_BLACK), 0}},
+      {5, 0, 2, {LG_PIECE(LG_SOLDIER, LG_BLACK), LG_PIECE(LG_ARCHER, LG_BLACK)}},
+      {2, 1, 1, {LG_PIECE(LG_SOLDIER, LG_WHITE), 0}},
+      {1, 2, 1, {LG_PIECE(LG_MARSHAL, LG_WHITE), 0}},
+      {4, 2, 1, {LG_PIECE(LG_RIDER, LG_WHITE), 0}},
+      {6, 2, 2, {LG_PIECE(LG_SOLDIER, LG_WHITE), LG_PIECE(LG_FORTRESS, LG_WHITE)}},
+  };
+  const board_look *look = &LOOKS[ui.board];
+  char number[2] = {0, 0};
+  int16_t x = (int16_t)((LG_SCREEN_WIDTH - COLUMNS * CELL) / 2);
+  int16_t y = 42;
+  uint8_t i;
+
+  for (i = 0; ui.coordinates == SHOWN && i < COLUMNS; i++) {
+    number[0] = (char)('0' + COLUMNS - i);
+    lg_text_centered(canvas, &LG_FONT_TEXT, number, (int16_t)(x + i * CELL + CELL / 2), (int16_t)(y - 2), C_DIM);
+    if (i >= ROWS) continue;
+    number[0] = (char)('1' + i);
+    lg_text_centered(canvas, &LG_FONT_TEXT, number, (int16_t)(x + COLUMNS * CELL + 6), (int16_t)(y + i * CELL + 15), C_DIM);
+  }
+  draw_wood(canvas, x, y, COLUMNS, ROWS);
+  /* The Soldier has just moved, and the Knight is picked: it has a square to go to and a tower to take. */
+  lg_tint(canvas, (int16_t)(x + 2 * CELL), (int16_t)(y + CELL), CELL, (int16_t)(2 * CELL), look->last, look->last_cover);
+  lg_tint(canvas, (int16_t)(x + 4 * CELL), (int16_t)(y + 2 * CELL), CELL, CELL, look->pick, 8);
+  draw_lines(canvas, x, y, COLUMNS, ROWS);
+  for (i = 0; i < sizeof towers / sizeof towers[0]; i++) draw_tower(canvas, (int16_t)(x + towers[i].column * CELL), (int16_t)(y + towers[i].row * CELL), towers[i].pieces, towers[i].height);
+  draw_mark(canvas, (int16_t)(x + 3 * CELL), (int16_t)(y + CELL), false, false);
+  draw_mark(canvas, (int16_t)(x + 5 * CELL), y, true, true);
+}
+
+static void draw_settings(const lg_canvas *top, const lg_canvas *bottom) {
+  static const uint8_t labels[SET_BACK] = {T_COUNT, T_PIECES, T_BOARD, T_COORDINATES};
+  const board_look *look;
+  const char *label;
+  uint8_t row;
+  uint8_t option;
+  int16_t x;
+  int16_t y;
+  int16_t width;
+  int16_t height;
+  bool chosen;
+
+  draw_page(top, bottom);
+  draw_bar(top, t(T_SETTINGS));
+  draw_sample(top);
+  draw_edged(top, 8, 122, 240, 62, 6, C_BORDER, C_BOX, C_BOX);
+  lg_text(top, &LG_FONT_HEAD, t((uint8_t)(T_BOARD_NAME + ui.board)), 18, 144, C_BRIGHT);
+  draw_wrapped(top, &LG_FONT_TEXT, t(T_COORDINATES_HINT), 18, 162, 220, C_FONT);
+
+  draw_back_bar(bottom, t(T_SETTINGS), ui.keys && ui.focus == SET_BACK);
+  for (row = 0; row < SET_BACK; row++) {
+    for (option = 0; option < setting_options(row); option++) {
+      setting_box(row, option, &x, &y, &width, &height);
+      if (!option && labels[row] != T_COUNT) lg_text(bottom, &LG_FONT_TEXT, t(labels[row]), 6, (int16_t)(y + 18), C_FONT);
+      chosen = *setting_of(row) == option;
+      draw_card(bottom, x, y, width, height, chosen, ui.keys && ui.focus == row && chosen);
+      if (row == SET_BOARD) {
+        /* A board shows as a piece of its wood with its lines. */
+        look = &LOOKS[option];
+        lg_box(bottom, (int16_t)(x + 5), (int16_t)(y + 5), (int16_t)(width - 10), (int16_t)(height - 10), 2, look->board, look->board);
+        lg_fill(bottom, (int16_t)(x + width / 2), (int16_t)(y + 5), 1, (int16_t)(height - 10), look->line);
+        lg_fill(bottom, (int16_t)(x + 5), (int16_t)(y + height / 2), (int16_t)(width - 10), 1, look->line);
+        continue;
+      }
+      label = row == SET_LANGUAGE ? LG_LANGUAGE_NAMES[option] : t((uint8_t)((row == SET_PIECES ? T_ILLUSTRATED : T_SHOW) + option));
+      lg_text_centered(bottom, &LG_FONT_BOLD, label, (int16_t)(x + width / 2), (int16_t)(y + 18), chosen ? C_BRIGHT : C_CLEAR);
+    }
+  }
+}
+
+/* Setup */
+
+static uint8_t options_of(uint8_t group) { return group == SETUP_MODE ? 4 : group >= SETUP_PLAY ? 1 : 3; }
+
+static uint8_t *chosen_of(uint8_t group) { return group == SETUP_MODE ? &ui.mode : group == SETUP_LEVEL ? &ui.level : &ui.side; }
+
+/* Between two people there is no level and no side to choose. */
+static bool group_shown(uint8_t group) { return !ui.two || (group != SETUP_LEVEL && group != SETUP_SIDE); }
+
+/* Where an option of the setup is on the lower screen. */
+static void option_box(uint8_t group, uint8_t option, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  if (group == SETUP_MODE) {
+    *x = (int16_t)(3 + (option % 2) * 126);
+    *y = (int16_t)(25 + (option / 2) * 26);
+    *width = 124;
+    *height = 23;
+  } else if (group == SETUP_LEVEL || group == SETUP_SIDE) {
+    *x = (int16_t)(3 + option * 84);
+    *y = group == SETUP_LEVEL ? 80 : 117;
+    *width = 82;
+    *height = group == SETUP_LEVEL ? 32 : 24;
+  } else if (group == SETUP_PLAY) {
+    *x = 3;
+    *y = 148;
+    *width = 250;
+    *height = 40;
+  } else {
+    back_box(x, y, width, height);
+  }
+}
 
 static void draw_setup(const lg_canvas *top, const lg_canvas *bottom) {
-  static const uint8_t labels[GROUPS] = {T_MODE, T_OPPONENT, T_SIDE, T_LANGUAGE, T_PLAY};
-  static const int16_t label_lines[GROUPS] = {10, 62, 114, 147, 0};
+  char text[32];
+  char *end;
   uint8_t group;
   uint8_t option;
   int16_t x;
   int16_t y;
   int16_t width;
   int16_t height;
+  bool chosen;
+  bool focused;
 
-  lg_fill(top, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_BACK);
-  lg_text_centered(top, &LG_FONT_TITLE, "ligungi", LG_SCREEN_WIDTH / 2, 62, C_BRIGHT);
-  lg_text_centered(top, &LG_FONT_TEXT, t(T_TAGLINE), LG_SCREEN_WIDTH / 2, 84, C_TEXT);
-  lg_fill(top, 24, 104, LG_SCREEN_WIDTH - 48, 1, C_RAISED);
-  lg_text(top, &LG_FONT_BOLD, t((uint8_t)(T_MODE_NAME + ui.mode)), 24, 126, C_ACCENT);
-  draw_wrapped(top, &LG_FONT_TEXT, t((uint8_t)(T_MODE_ABOUT + ui.mode)), 24, 142, LG_SCREEN_WIDTH - 48, C_TEXT);
+  draw_page(top, bottom);
+  draw_bar(top, "");
+  draw_edged(top, 8, 30, 240, 70, 6, C_BORDER, C_BOX, C_BOX);
+  lg_text(top, &LG_FONT_HEAD, t((uint8_t)(T_MODE_NAME + ui.mode)), 18, 52, C_BRIGHT);
+  draw_wrapped(top, &LG_FONT_TEXT, t((uint8_t)(T_MODE_ABOUT + ui.mode)), 18, 70, 220, C_FONT);
+  if (!ui.two) {
+    draw_edged(top, 8, 108, 240, 56, 6, C_BORDER, C_BOX, C_BOX);
+    end = text;
+    memcpy(end, t(T_LEVEL), strlen(t(T_LEVEL)));
+    end += strlen(t(T_LEVEL));
+    *end++ = ' ';
+    *end++ = (char)('1' + ui.level);
+    *end++ = ':';
+    *end++ = ' ';
+    *end = 0;
+    x = lg_text(top, &LG_FONT_HEAD, text, 18, 130, C_BRIGHT);
+    lg_text(top, &LG_FONT_HEAD, t((uint8_t)(T_LEVEL_NAME + ui.level)), x, 130, C_BRIGHT);
+    lg_text(top, &LG_FONT_TEXT, t((uint8_t)(T_LEVEL_HINT + ui.level)), 18, 148, C_FONT);
+  }
 
-  lg_fill(bottom, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_BACK);
-  for (group = 0; group < GROUPS; group++) {
-    if (group != GROUP_PLAY) lg_text(bottom, &LG_FONT_TEXT, t(labels[group]), 6, label_lines[group], group_enabled(group) ? C_TEXT : C_DIM);
+  draw_back_bar(bottom, t(ui.two ? T_TWO_PLAYERS : T_AGAINST_COMPUTER), ui.keys && ui.focus == SETUP_BACK);
+  for (group = SETUP_MODE; group <= SETUP_SIDE; group++) {
+    if (!group_shown(group)) continue;
     for (option = 0; option < options_of(group); option++) {
       option_box(group, option, &x, &y, &width, &height);
-      draw_button(bottom, x, y, width, height, option_text(group, option), group == GROUP_PLAY || (group_enabled(group) && *chosen_of(group) == option),
-                  ui.keys && ui.focus == group && (group == GROUP_PLAY || *chosen_of(group) == option), group_enabled(group));
+      chosen = *chosen_of(group) == option;
+      focused = ui.keys && ui.focus == group && chosen;
+      draw_card(bottom, x, y, width, height, chosen, focused);
+      if (group == SETUP_MODE) {
+        lg_text_centered(bottom, &LG_FONT_BOLD, t((uint8_t)(T_MODE_NAME + option)), (int16_t)(x + width / 2), (int16_t)(y + 16), chosen ? C_BRIGHT : C_CLEAR);
+      } else if (group == SETUP_LEVEL) {
+        text[0] = (char)('1' + option);
+        text[1] = 0;
+        lg_text_centered(bottom, &LG_FONT_HEAD, text, (int16_t)(x + width / 2), (int16_t)(y + 15), chosen ? C_BRIGHT : C_CLEAR);
+        lg_text_centered(bottom, &LG_FONT_TEXT, t((uint8_t)(T_LEVEL_NAME + option)), (int16_t)(x + width / 2), (int16_t)(y + 27), chosen ? C_CLEAR : C_DIM);
+      } else {
+        /* The side with its color beside its name, and both colors for the one left to chance. */
+        if (option != LG_BLACK) draw_turn_disc(bottom, (int16_t)(x + (option == SIDE_RANDOM ? 8 : 12)), (int16_t)(y + 12), LG_WHITE);
+        if (option != LG_WHITE) draw_turn_disc(bottom, (int16_t)(x + (option == SIDE_RANDOM ? 14 : 12)), (int16_t)(y + 12), LG_BLACK);
+        lg_text(bottom, &LG_FONT_BOLD, t((uint8_t)(T_WHITE + option)), (int16_t)(x + 22), (int16_t)(y + 16), chosen ? C_BRIGHT : C_CLEAR);
+      }
     }
   }
+  option_box(SETUP_PLAY, 0, &x, &y, &width, &height);
+  draw_button(bottom, x, y, width, height, &LG_FONT_HEAD, t(T_PLAY), PRIMARY, ui.keys && ui.focus == SETUP_PLAY);
 }
 
 /* Game */
@@ -288,15 +641,14 @@ static void log_again(void) {
 }
 
 static void start_game(void) {
-  uint8_t level = (uint8_t)(ui.opponent + 1);
+  uint8_t level = (uint8_t)(ui.level + 1);
   uint8_t person = ui.side == SIDE_RANDOM ? (uint8_t)((ui.frames >> 1) & 1) : ui.side;
-  bool two = ui.opponent == TWO_PLAYERS;
   /* Never 0, which the computer's chance does not take as a seed. */
   lg_ai_seed((uint16_t)((ui.seed + ui.frames * 31) | 1));
   /* White always moves first, as on the site. */
   lg_setup(&scratch, ui.mode, LG_WHITE, 0, LG_AFTER_FIRST);
-  lg_play_start(&ui.play, &scratch, two || person == LG_WHITE ? 0 : level, two || person == LG_BLACK ? 0 : level);
-  ui.bottom = two ? LG_WHITE : person;
+  lg_play_start(&ui.play, &scratch, ui.two || person == LG_WHITE ? 0 : level, ui.two || person == LG_BLACK ? 0 : level);
+  ui.bottom = ui.two ? LG_WHITE : person;
   ui.cursor = LG_SQUARE(4, ui.bottom == LG_WHITE ? 2 : 6);
   ui.screen = LG_SCREEN_GAME;
   ui.overlay = OVER_NONE;
@@ -322,43 +674,58 @@ static uint8_t square_at(int16_t x, int16_t y) {
   return LG_SQUARE(turned ? LG_BOARD_SIZE - 1 - column : column, turned ? row : LG_BOARD_SIZE - 1 - row);
 }
 
-static void hand_place(uint8_t role, int16_t *x, int16_t *y) {
-  *x = (int16_t)(HAND_X + (role % 2) * HAND_CELL_WIDTH);
-  *y = (int16_t)(HAND_Y + (role / 2) * HAND_CELL_HEIGHT);
+/* The roles a hand has fill its places in their order, so a place is told by how many come before. */
+static void hand_place(uint8_t place, int16_t *x, int16_t *y) {
+  *x = (int16_t)(HAND_X + (place % 2) * HAND_CELL_WIDTH);
+  *y = (int16_t)(HAND_Y + (place / 2) * HAND_CELL_HEIGHT);
 }
 
-static bool done_offered(void) {
-  return ui.play.game.outcome == LG_ONGOING && ui.play.game.position.phase == LG_DRAFT;
+static uint8_t place_of(const uint8_t *hand, uint8_t role) {
+  uint8_t place = 0;
+  uint8_t before;
+  for (before = 0; before < role; before++) place = (uint8_t)(place + (hand[before] ? 1 : 0));
+  return place;
 }
+
+static uint8_t role_at(const uint8_t *hand, uint8_t place) {
+  uint8_t role;
+  for (role = 0; role < LG_ROLES; role++) {
+    if (!hand[role]) continue;
+    if (!place) return role;
+    place--;
+  }
+  return LG_ROLES;
+}
+
+static bool done_offered(void) { return ui.play.game.outcome == LG_ONGOING && ui.play.game.position.phase == LG_DRAFT; }
 
 static bool done_allowed(void) { return lg_play_person_to_move(&ui.play) && lg_can_declare_done(&ui.play.game.position); }
 
 static void draw_board(const lg_canvas *canvas) {
   const lg_position *position = &ui.play.game.position;
+  const board_look *look = &LOOKS[ui.board];
   char number[2] = {0, 0};
   uint8_t square;
   uint8_t i;
-  uint8_t level;
-  uint8_t height;
   uint8_t marks;
   int16_t x;
   int16_t y;
   bool turned = ui.bottom == LG_BLACK;
 
-  for (i = 0; i < LG_BOARD_SIZE; i++) {
+  for (i = 0; ui.coordinates == SHOWN && i < LG_BOARD_SIZE; i++) {
     number[0] = (char)('0' + (turned ? i + 1 : LG_BOARD_SIZE - i));
     lg_text_centered(canvas, &LG_FONT_TEXT, number, (int16_t)(BOARD_X + i * CELL + CELL / 2), 10, C_DIM);
     number[0] = (char)('0' + (turned ? LG_BOARD_SIZE - i : i + 1));
-    lg_text_centered(canvas, &LG_FONT_TEXT, number, BOARD_X + BOARD_SIZE + 6, (int16_t)(BOARD_Y + i * CELL + 14), C_DIM);
+    lg_text_centered(canvas, &LG_FONT_TEXT, number, (int16_t)(BOARD_X + BOARD_SIZE + 6), (int16_t)(BOARD_Y + i * CELL + 15), C_DIM);
   }
-  lg_fill(canvas, BOARD_X, BOARD_Y, BOARD_SIZE, BOARD_SIZE, C_BOARD);
+  draw_wood(canvas, BOARD_X, BOARD_Y, LG_BOARD_SIZE, LG_BOARD_SIZE);
 
   if (ui.play.moved && ui.play.last.kind != LG_DONE) {
     square_place(ui.play.last.to, &x, &y);
-    lg_tint(canvas, x, y, CELL, CELL, C_LAST, 7);
+    lg_tint(canvas, x, y, CELL, CELL, look->last, look->last_cover);
     if (ui.play.last.kind == LG_MOVE) {
       square_place(ui.play.last.from, &x, &y);
-      lg_tint(canvas, x, y, CELL, CELL, C_LAST, 7);
+      lg_tint(canvas, x, y, CELL, CELL, look->last, look->last_cover);
     }
   }
   if (position->phase == LG_PLAY && position->marshal[position->turn] != LG_NO_SQUARE && lg_marshal_attacked(position, position->turn)) {
@@ -367,32 +734,20 @@ static void draw_board(const lg_canvas *canvas) {
   }
   if (ui.play.pick == LG_PICK_SQUARE) {
     square_place(ui.play.picked, &x, &y);
-    lg_tint(canvas, x, y, CELL, CELL, C_PICK, 8);
+    lg_tint(canvas, x, y, CELL, CELL, look->pick, 8);
   }
-  for (i = 0; i <= LG_BOARD_SIZE; i++) {
-    lg_fill(canvas, (int16_t)(BOARD_X + i * CELL - (i == LG_BOARD_SIZE)), BOARD_Y, 1, BOARD_SIZE, C_LINE);
-    lg_fill(canvas, BOARD_X, (int16_t)(BOARD_Y + i * CELL - (i == LG_BOARD_SIZE)), BOARD_SIZE, 1, C_LINE);
-  }
+  draw_lines(canvas, BOARD_X, BOARD_Y, LG_BOARD_SIZE, LG_BOARD_SIZE);
 
   for (square = 0; square < LG_SQUARES; square++) {
     square_place(square, &x, &y);
-    /* A tower is drawn from its bottom, each piece a little above the one under it, whose edge stays in sight. */
-    height = position->height[square];
-    for (level = 0; level < height; level++) {
-      draw_piece(canvas, (int16_t)(x + CELL / 2), (int16_t)(y + CELL / 2 + (height - 1) * TOWER_STEP(height) / 2 - level * TOWER_STEP(height)), position->board[square][level], ON_BOARD, level + 1 < height);
-    }
+    draw_tower(canvas, x, y, position->board[square], position->height[square]);
     marks = ui.play.marks[square];
-    if (!marks) continue;
-    if (position->height[square]) {
-      lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_RING, (int16_t)(x + CELL / 2), (int16_t)(y + CELL / 2), marks & LG_MARK_CAPTURE ? C_TAKE : C_GO);
-    } else {
-      lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DOT, (int16_t)(x + CELL / 2), (int16_t)(y + CELL / 2), C_GO);
-    }
+    if (marks) draw_mark(canvas, x, y, position->height[square] != 0, (marks & LG_MARK_CAPTURE) != 0);
   }
   if (ui.keys) {
     square_place(ui.cursor, &x, &y);
-    lg_frame(canvas, x, y, CELL + 1, CELL + 1, C_BLUE);
-    lg_frame(canvas, (int16_t)(x + 1), (int16_t)(y + 1), CELL - 1, CELL - 1, C_BLUE);
+    lg_frame(canvas, x, y, CELL + 1, CELL + 1, C_PRIMARY);
+    lg_frame(canvas, (int16_t)(x + 1), (int16_t)(y + 1), CELL - 1, CELL - 1, C_PRIMARY);
   }
 }
 
@@ -402,20 +757,17 @@ static void draw_hand(const lg_canvas *canvas) {
   uint8_t role;
   int16_t x;
   int16_t y;
-  lg_fill(canvas, HAND_X, 0, LG_SCREEN_WIDTH - HAND_X, LG_SCREEN_HEIGHT, C_PANEL);
+  lg_fill(canvas, HAND_X, 0, LG_SCREEN_WIDTH - HAND_X, LG_SCREEN_HEIGHT, C_BOX);
   for (role = 0; role < LG_ROLES; role++) {
-    hand_place(role, &x, &y);
-    if (ui.play.pick == LG_PICK_HAND && ui.play.picked == role) lg_fill(canvas, x, y, HAND_CELL_WIDTH, HAND_CELL_HEIGHT, C_ACCENT);
-    if (!hand[role]) {
-      lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_RIM, (int16_t)(x + 11), (int16_t)(y + 11), C_RAISED);
-      continue;
-    }
+    if (!hand[role]) continue;
+    hand_place(place_of(hand, role), &x, &y);
+    if (ui.play.pick == LG_PICK_HAND && ui.play.picked == role) draw_edged(canvas, x, y, HAND_CELL_WIDTH, HAND_CELL_HEIGHT, 4, C_PRIMARY, C_CHOSEN, C_CHOSEN);
     draw_piece(canvas, (int16_t)(x + 11), (int16_t)(y + 11), LG_PIECE(role, near_color()), IN_HAND, false);
     write_number(count, hand[role]);
     lg_text(canvas, &LG_FONT_BOLD, count, (int16_t)(x + 23), (int16_t)(y + 15), C_BRIGHT);
   }
-  if (done_offered()) draw_button(canvas, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT, t(T_DONE), done_allowed(), false, done_allowed());
-  draw_button(canvas, BUTTON_X, MENU_Y, BUTTON_WIDTH, BUTTON_HEIGHT, t(T_MENU), false, false, true);
+  if (done_offered()) draw_button(canvas, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT, &LG_FONT_BOLD, t(T_DONE), done_allowed() ? PRIMARY : OFF, false);
+  draw_button(canvas, BUTTON_X, MENU_Y, BUTTON_WIDTH, BUTTON_HEIGHT, &LG_FONT_BOLD, t(T_MENU), METAL, false);
 }
 
 static uint8_t choice_text(const lg_move *move) {
@@ -427,7 +779,7 @@ static uint8_t choice_text(const lg_move *move) {
 
 static uint8_t overlay_items(void) { return ui.overlay == OVER_MENU ? MENU_ITEMS : (uint8_t)(ui.play.choice_count + 1); }
 
-static int16_t overlay_top(void) { return (int16_t)((LG_SCREEN_HEIGHT - overlay_items() * MENU_ROW - 8) / 2); }
+static int16_t overlay_top(void) { return (int16_t)((LG_SCREEN_HEIGHT - overlay_items() * MENU_ROW - 10) / 2); }
 
 static bool item_enabled(uint8_t item) {
   return ui.overlay != OVER_MENU || item != MENU_TAKE_BACK || lg_play_can_take_back(&ui.play);
@@ -442,11 +794,13 @@ static const char *item_text(uint8_t item) {
 static void draw_overlay(const lg_canvas *canvas) {
   int16_t top = overlay_top();
   uint8_t item;
-  lg_tint(canvas, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_BACK, 9);
-  lg_fill(canvas, MENU_X, top, MENU_WIDTH, (int16_t)(overlay_items() * MENU_ROW + 8), C_BACK);
-  lg_frame(canvas, MENU_X, top, MENU_WIDTH, (int16_t)(overlay_items() * MENU_ROW + 8), C_RAISED);
+  uint8_t kind;
+  lg_tint(canvas, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_PAGE, 10);
+  draw_edged(canvas, MENU_X, top, MENU_WIDTH, (int16_t)(overlay_items() * MENU_ROW + 10), 7, C_BORDER, C_BOX, C_BOX);
   for (item = 0; item < overlay_items(); item++) {
-    draw_button(canvas, MENU_X + 6, (int16_t)(top + 6 + item * MENU_ROW), MENU_WIDTH - 12, MENU_ROW - 4, item_text(item), false, ui.keys && ui.item == item, item_enabled(item));
+    /* The way back to the game is the button that goes on; the last of a choice gives it up. */
+    kind = !item_enabled(item) ? OFF : ui.overlay == OVER_MENU && item == MENU_RESUME ? PRIMARY : METAL;
+    draw_button(canvas, MENU_X + 8, (int16_t)(top + 7 + item * MENU_ROW), MENU_WIDTH - 16, MENU_ROW - 4, &LG_FONT_BOLD, item_text(item), kind, ui.keys && ui.item == item);
   }
 }
 
@@ -485,11 +839,6 @@ static void draw_notation(const lg_canvas *canvas, const lg_rulebook *parts, int
   }
 }
 
-static void draw_turn_disc(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t color) {
-  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DOT, x, y, color == LG_WHITE ? C_WHITE_FACE : C_BLACK_FACE);
-  lg_frame(canvas, (int16_t)(x - 5), (int16_t)(y - 5), 11, 11, C_RAISED);
-}
-
 static void draw_status(const lg_canvas *canvas) {
   const lg_game *game = &ui.play.game;
   const lg_position *position = &game->position;
@@ -505,7 +854,7 @@ static void draw_status(const lg_canvas *canvas) {
     if (position->phase == LG_DRAFT) second = lg_play_person_to_move(&ui.play) && position->hands[position->turn][LG_MARSHAL] ? T_MARSHAL_FIRST : T_DRAFT;
     else if (ui.play.recorded < 2 && ui.play.pick == LG_PICK_NONE) second = T_HINT_PICK;
   } else {
-    second_color = C_ACCENT;
+    second_color = C_GOOD;
     if (game->outcome == LG_MATE) {
       first = check ? T_MATE : T_NO_MOVE;
       second = game->winner == LG_WHITE ? T_WHITE_WINS : T_BLACK_WINS;
@@ -517,10 +866,10 @@ static void draw_status(const lg_canvas *canvas) {
       second = T_DRAW;
     }
   }
-  draw_turn_disc(canvas, 11, 29, position->turn);
-  x = lg_text(canvas, &LG_FONT_BOLD, t(first), 22, 33, C_BRIGHT);
-  if (check && game->outcome == LG_ONGOING) lg_text(canvas, &LG_FONT_BOLD, t(T_CHECK), (int16_t)(x + 10), 33, C_RED);
-  if (second != T_COUNT) lg_text(canvas, &LG_FONT_TEXT, t(second), 22, 47, second_color);
+  draw_turn_disc(canvas, 12, 32, position->turn);
+  x = lg_text(canvas, &LG_FONT_BOLD, t(first), 24, 36, C_BRIGHT);
+  if (check && game->outcome == LG_ONGOING) lg_text(canvas, &LG_FONT_BOLD, t(T_CHECK), (int16_t)(x + 10), 36, C_RED);
+  if (second != T_COUNT) lg_text(canvas, &LG_FONT_TEXT, t(second), 24, 50, second_color);
 }
 
 /* The hand of the side that is not on the lower screen: the roles it still has, in two rows. */
@@ -535,19 +884,19 @@ static void draw_far_hand(const lg_canvas *canvas) {
   for (role = 0; role < LG_ROLES; role++) {
     if (!hand[role]) continue;
     x = (int16_t)(14 + (shown % 8) * 31);
-    y = (int16_t)(65 + (shown / 8) * 21);
+    y = (int16_t)(66 + (shown / 8) * 21);
     draw_piece(canvas, x, y, LG_PIECE(role, color), IN_HAND, false);
     write_number(count, hand[role]);
-    lg_text(canvas, &LG_FONT_TEXT, count, (int16_t)(x + 12), (int16_t)(y + 4), C_TEXT);
+    lg_text(canvas, &LG_FONT_TEXT, count, (int16_t)(x + 12), (int16_t)(y + 4), C_FONT);
     shown++;
   }
 }
 
 /* Where a piece goes from the middle of an empty board, from a tower as tall as its own: how it moves, drawn small. */
 static void draw_reach(const lg_canvas *canvas, uint8_t piece, uint8_t height) {
-  const int16_t left = 152;
-  const int16_t top = 101;
-  const int16_t cell = 10;
+  const int16_t left = 168;
+  const int16_t top = 105;
+  const int16_t cell = 9;
   uint8_t middle = LG_SQUARE(4, 4);
   uint8_t color = LG_COLOR_OF(piece);
   uint16_t count;
@@ -569,17 +918,17 @@ static void draw_reach(const lg_canvas *canvas, uint8_t piece, uint8_t height) {
   count = lg_moves_from(&scratch, middle, reach, sizeof reach / sizeof reach[0]);
   if (count > sizeof reach / sizeof reach[0]) count = sizeof reach / sizeof reach[0];
 
-  lg_fill(canvas, left, top, (int16_t)(cell * LG_BOARD_SIZE), (int16_t)(cell * LG_BOARD_SIZE), C_BOARD);
+  lg_fill(canvas, left, top, (int16_t)(cell * LG_BOARD_SIZE), (int16_t)(cell * LG_BOARD_SIZE), LOOKS[ui.board].board);
   for (i = 0; i < count; i++) {
     column = turned ? (uint8_t)(LG_BOARD_SIZE - 1 - lg_file_of[reach[i].to]) : lg_file_of[reach[i].to];
     row = turned ? lg_rank_of[reach[i].to] : (uint8_t)(LG_BOARD_SIZE - 1 - lg_rank_of[reach[i].to]);
-    lg_fill(canvas, (int16_t)(left + column * cell), (int16_t)(top + row * cell), cell, cell, C_GO);
+    lg_fill(canvas, (int16_t)(left + column * cell), (int16_t)(top + row * cell), cell, cell, LOOKS[ui.board].go);
   }
   for (i = 0; i <= LG_BOARD_SIZE; i++) {
-    lg_fill(canvas, (int16_t)(left + i * cell - (i == LG_BOARD_SIZE)), top, 1, (int16_t)(cell * LG_BOARD_SIZE), C_LINE);
-    lg_fill(canvas, left, (int16_t)(top + i * cell - (i == LG_BOARD_SIZE)), (int16_t)(cell * LG_BOARD_SIZE), 1, C_LINE);
+    lg_fill(canvas, (int16_t)(left + i * cell - (i == LG_BOARD_SIZE)), top, 1, (int16_t)(cell * LG_BOARD_SIZE), LOOKS[ui.board].line);
+    lg_fill(canvas, left, (int16_t)(top + i * cell - (i == LG_BOARD_SIZE)), (int16_t)(cell * LG_BOARD_SIZE), 1, LOOKS[ui.board].line);
   }
-  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DOT, (int16_t)(left + 4 * cell + 5), (int16_t)(top + 4 * cell + 5), color == LG_WHITE ? C_WHITE_FACE : C_BLACK_FACE);
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DOT, (int16_t)(left + 4 * cell + 4), (int16_t)(top + 4 * cell + 4), LOOKS[ui.board].face[color]);
 }
 
 static void draw_picked(const lg_canvas *canvas) {
@@ -593,9 +942,9 @@ static void draw_picked(const lg_canvas *canvas) {
 
   if (ui.play.pick == LG_PICK_HAND) {
     piece = LG_PIECE(ui.play.picked, position->turn);
-    lg_text(canvas, &LG_FONT_BOLD, t(T_HAND), 6, 112, C_TEXT);
-    draw_piece(canvas, 24, 136, piece, LARGE, false);
-    draw_wrapped(canvas, &LG_FONT_TEXT, t((uint8_t)(T_PIECE + ui.play.picked)), 48, 134, 96, C_BRIGHT);
+    lg_text(canvas, &LG_FONT_BOLD, t(T_HAND), 10, 116, C_FONT);
+    draw_piece(canvas, 30, 150, piece, LARGE, false);
+    draw_wrapped(canvas, &LG_FONT_BOLD, t((uint8_t)(T_PIECE + ui.play.picked)), 56, 148, 100, C_BRIGHT);
     draw_reach(canvas, piece, 1);
     return;
   }
@@ -608,16 +957,16 @@ static void draw_picked(const lg_canvas *canvas) {
   *end++ = '-';
   *end++ = (char)('0' + LG_BOARD_SIZE - lg_rank_of[ui.play.picked]);
   *end = 0;
-  lg_text(canvas, &LG_FONT_BOLD, text, 6, 112, C_TEXT);
+  lg_text(canvas, &LG_FONT_BOLD, text, 10, 116, C_FONT);
   /* The top of the tower first, as it is seen from above. */
   for (level = height; level; level--) {
     piece = position->board[ui.play.picked][level - 1];
-    y = (int16_t)(128 + (height - level) * 22);
+    y = (int16_t)(132 + (height - level) * 22);
     text[0] = (char)('0' + level);
     text[1] = 0;
-    lg_text(canvas, &LG_FONT_TEXT, text, 6, (int16_t)(y + 4), C_DIM);
-    draw_piece(canvas, 26, y, piece, IN_HAND, false);
-    lg_text(canvas, &LG_FONT_TEXT, t((uint8_t)(T_PIECE + LG_ROLE_OF(piece))), 40, (int16_t)(y + 4), level == height ? C_BRIGHT : C_TEXT);
+    lg_text(canvas, &LG_FONT_TEXT, text, 10, (int16_t)(y + 4), C_DIM);
+    draw_piece(canvas, 30, y, piece, IN_HAND, false);
+    lg_text(canvas, &LG_FONT_TEXT, t((uint8_t)(T_PIECE + LG_ROLE_OF(piece))), 44, (int16_t)(y + 4), level == height ? C_BRIGHT : C_FONT);
   }
   if (height) draw_reach(canvas, position->board[ui.play.picked][height - 1], height);
 }
@@ -627,40 +976,40 @@ static void draw_log(const lg_canvas *canvas) {
   char *end;
   uint8_t i;
   int16_t y;
-  lg_text(canvas, &LG_FONT_BOLD, t(T_LAST_MOVES), 6, 112, C_TEXT);
+  lg_text(canvas, &LG_FONT_BOLD, t(T_LAST_MOVES), 10, 116, C_FONT);
   for (i = 0; i < ui.logged_count; i++) {
-    y = (int16_t)(126 + i * 12);
+    y = (int16_t)(132 + i * 13);
     end = write_number(number, ui.log[i].number);
     *end++ = '.';
     *end = 0;
-    lg_text(canvas, &LG_FONT_TEXT, number, (int16_t)(30 - lg_text_width(&LG_FONT_TEXT, number)), y, C_DIM);
-    lg_fill(canvas, 35, (int16_t)(y - 7), 7, 7, C_RAISED);
-    lg_fill(canvas, 36, (int16_t)(y - 6), 5, 5, ui.log[i].color == LG_WHITE ? C_WHITE_FACE : C_BLACK_FACE);
-    draw_notation(canvas, &ui.log[i].parts, 48, y, i + 1 == ui.logged_count ? C_BRIGHT : C_TEXT);
+    lg_text(canvas, &LG_FONT_TEXT, number, (int16_t)(36 - lg_text_width(&LG_FONT_TEXT, number)), y, C_DIM);
+    draw_turn_disc(canvas, 45, (int16_t)(y - 4), ui.log[i].color);
+    draw_notation(canvas, &ui.log[i].parts, 56, y, i + 1 == ui.logged_count ? C_BRIGHT : C_FONT);
   }
-  draw_wrapped(canvas, &LG_FONT_TEXT, t(T_HINT_BUTTONS), 152, 127, 98, C_DIM);
+  draw_wrapped(canvas, &LG_FONT_TEXT, t(T_HINT_BUTTONS), 172, 120, 74, C_DIM);
 }
 
 static void draw_game(const lg_canvas *top, const lg_canvas *bottom) {
-  const char *mode = t((uint8_t)(T_MODE_NAME + ui.play.game.position.mode));
-  lg_fill(top, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_BACK);
-  lg_fill(top, 0, 0, LG_SCREEN_WIDTH, 18, C_PANEL);
-  lg_text(top, &LG_FONT_BOLD, "ligungi", 6, 13, C_BRIGHT);
-  lg_text(top, &LG_FONT_TEXT, mode, (int16_t)(LG_SCREEN_WIDTH - 6 - lg_text_width(&LG_FONT_TEXT, mode)), 13, C_TEXT);
+  draw_page(top, bottom);
+  draw_bar(top, t((uint8_t)(T_MODE_NAME + ui.play.game.position.mode)));
   draw_status(top);
   draw_far_hand(top);
-  lg_fill(top, 0, 97, LG_SCREEN_WIDTH, 1, C_PANEL);
+  draw_edged(top, 3, 101, 158, 89, 6, C_BORDER, C_BOX, C_BOX);
+  draw_edged(top, 164, 101, 89, 89, 6, C_BORDER, C_BOX, C_BOX);
   if (ui.play.pick != LG_PICK_NONE) draw_picked(top);
   else draw_log(top);
 
-  lg_fill(bottom, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_BACK);
   draw_board(bottom);
   draw_hand(bottom);
   if (ui.overlay != OVER_NONE) draw_overlay(bottom);
 }
 
 void lg_ui_draw(const lg_canvas *top, const lg_canvas *bottom) {
-  if (ui.screen == LG_SCREEN_SETUP) draw_setup(top, bottom);
+  if (ui.screen == LG_SCREEN_OPENING) draw_opening(top, bottom);
+  else if (ui.screen == LG_SCREEN_HOME) draw_home(top, bottom);
+  else if (ui.screen == LG_SCREEN_SETTINGS) draw_settings(top, bottom);
+  else if (ui.screen == LG_SCREEN_ABOUT) draw_about(top, bottom);
+  else if (ui.screen == LG_SCREEN_SETUP) draw_setup(top, bottom);
   else draw_game(top, bottom);
 }
 
@@ -672,6 +1021,19 @@ static void after(uint8_t result) {
     ui.overlay = OVER_CHOICE;
     ui.item = 0;
   }
+}
+
+/* Back to the first screen, with the buttons on the item the player had gone into. */
+static void go_home(uint8_t item) {
+  ui.screen = LG_SCREEN_HOME;
+  ui.focus = item;
+}
+
+static void leave_game(void) { go_home(ui.two ? HOME_TWO : HOME_COMPUTER); }
+
+/* Ends the stay of the opening, which goes into black from however dark it is. */
+static void skip_opening(void) {
+  if (ui.opening < FADE + OPENING_STAY) ui.opening = (uint8_t)(FADE + OPENING_STAY + ui.dark);
 }
 
 static void choose_item(uint8_t item) {
@@ -693,8 +1055,7 @@ static void choose_item(uint8_t item) {
   } else if (item == MENU_AGAIN) {
     start_game();
   } else if (item == MENU_NEW) {
-    ui.screen = LG_SCREEN_SETUP;
-    ui.focus = GROUP_PLAY;
+    leave_game();
   }
 }
 
@@ -703,13 +1064,46 @@ static void open_menu(void) {
   ui.item = MENU_RESUME;
 }
 
+static void choose_home(uint8_t item) {
+  ui.focus = item;
+  if (item == HOME_SETTINGS) {
+    ui.screen = LG_SCREEN_SETTINGS;
+    ui.focus = SET_LANGUAGE;
+  } else if (item == HOME_ABOUT) {
+    ui.screen = LG_SCREEN_ABOUT;
+  } else {
+    ui.two = item == HOME_TWO;
+    ui.screen = LG_SCREEN_SETUP;
+    ui.focus = SETUP_PLAY;
+  }
+}
+
+static void choose_option(uint8_t group, uint8_t option) {
+  ui.focus = group;
+  if (group == SETUP_PLAY) start_game();
+  else if (group == SETUP_BACK) leave_game();
+  else *chosen_of(group) = option;
+}
+
+static void choose_setting(uint8_t row, uint8_t option) {
+  ui.focus = row;
+  if (row == SET_BACK) go_home(HOME_SETTINGS);
+  else *setting_of(row) = option;
+}
+
 void lg_ui_start(uint8_t language, uint16_t seed) {
   memset(&ui, 0, sizeof ui);
   ui.language = language < LG_LANGUAGES ? language : LG_ENGLISH;
   ui.seed = seed;
-  ui.opponent = 1;
-  ui.focus = GROUP_PLAY;
+  ui.level = 1;
+  ui.screen = LG_SCREEN_OPENING;
+  ui.dark = FADE;
+  ui.focus = HOME_COMPUTER;
   ui.dirty = true;
+}
+
+static bool inside(int16_t x, int16_t y, int16_t left, int16_t top, int16_t width, int16_t height) {
+  return x >= left && y >= top && x < left + width && y < top + height;
 }
 
 void lg_ui_touch(int16_t x, int16_t y) {
@@ -722,17 +1116,44 @@ void lg_ui_touch(int16_t x, int16_t y) {
   int16_t width;
   int16_t height;
 
+  if (ui.screen == LG_SCREEN_OPENING) {
+    skip_opening();
+    return;
+  }
   ui.keys = false;
   ui.dirty = true;
+  if (ui.screen == LG_SCREEN_HOME) {
+    for (option = 0; option < HOME_ITEMS; option++) {
+      home_box(option, &left, &top, &width, &height);
+      if (!inside(x, y, left, top, width, height)) continue;
+      choose_home(option);
+      return;
+    }
+    return;
+  }
+  if (ui.screen == LG_SCREEN_SETTINGS) {
+    for (group = 0; group < SET_ROWS; group++) {
+      for (option = 0; option < setting_options(group); option++) {
+        setting_box(group, option, &left, &top, &width, &height);
+        if (!inside(x, y, left, top, width, height)) continue;
+        choose_setting(group, option);
+        return;
+      }
+    }
+    return;
+  }
+  if (ui.screen == LG_SCREEN_ABOUT) {
+    back_box(&left, &top, &width, &height);
+    if (inside(x, y, left, top, width, height)) go_home(HOME_ABOUT);
+    return;
+  }
   if (ui.screen == LG_SCREEN_SETUP) {
-    for (group = 0; group < GROUPS; group++) {
-      if (!group_enabled(group)) continue;
+    for (group = 0; group < SETUP_GROUPS; group++) {
+      if (!group_shown(group)) continue;
       for (option = 0; option < options_of(group); option++) {
         option_box(group, option, &left, &top, &width, &height);
-        if (x < left || y < top || x >= left + width || y >= top + height) continue;
-        ui.focus = group;
-        if (group == GROUP_PLAY) start_game();
-        else *chosen_of(group) = option;
+        if (!inside(x, y, left, top, width, height)) continue;
+        choose_option(group, option);
         return;
       }
     }
@@ -740,11 +1161,11 @@ void lg_ui_touch(int16_t x, int16_t y) {
   }
   if (ui.overlay != OVER_NONE) {
     top = overlay_top();
-    if (x < MENU_X || x >= MENU_X + MENU_WIDTH || y < top + 6 || y >= top + 6 + overlay_items() * MENU_ROW) {
+    if (!inside(x, y, MENU_X, (int16_t)(top + 7), MENU_WIDTH, (int16_t)(overlay_items() * MENU_ROW))) {
       choose_item(ui.overlay == OVER_MENU ? MENU_RESUME : ui.play.choice_count);
       return;
     }
-    choose_item((uint8_t)((y - top - 6) / MENU_ROW));
+    choose_item((uint8_t)((y - top - 7) / MENU_ROW));
     return;
   }
   square = square_at(x, y);
@@ -753,16 +1174,16 @@ void lg_ui_touch(int16_t x, int16_t y) {
     after(lg_play_pick_square(&ui.play, square));
     return;
   }
-  if (x >= BUTTON_X && x < BUTTON_X + BUTTON_WIDTH && y >= MENU_Y && y < MENU_Y + BUTTON_HEIGHT) {
+  if (inside(x, y, BUTTON_X, MENU_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
     open_menu();
     return;
   }
-  if (x >= BUTTON_X && x < BUTTON_X + BUTTON_WIDTH && y >= DONE_Y && y < DONE_Y + BUTTON_HEIGHT) {
+  if (inside(x, y, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
     if (done_offered() && lg_play_declare_done(&ui.play)) log_last();
     return;
   }
   if (x >= HAND_X && y >= HAND_Y && y < HAND_Y + 7 * HAND_CELL_HEIGHT) {
-    role = (uint8_t)(((y - HAND_Y) / HAND_CELL_HEIGHT) * 2 + (x - HAND_X) / HAND_CELL_WIDTH);
+    role = role_at(ui.play.game.position.hands[near_color()], (uint8_t)(((y - HAND_Y) / HAND_CELL_HEIGHT) * 2 + (x - HAND_X) / HAND_CELL_WIDTH));
     if (role < LG_ROLES) lg_play_pick_hand(&ui.play, role);
   }
 }
@@ -794,26 +1215,70 @@ static void move_cursor(uint8_t key) {
   ui.cursor = LG_SQUARE(file, rank);
 }
 
+static void home_key(uint8_t key) {
+  if (key == LG_KEY_A || key == LG_KEY_START) {
+    choose_home(key == LG_KEY_START && ui.focus >= HOME_SETTINGS ? HOME_COMPUTER : ui.focus);
+  } else if (key == LG_KEY_DOWN) {
+    ui.focus = ui.focus >= HOME_SETTINGS ? HOME_COMPUTER : (uint8_t)(ui.focus + 1);
+  } else if (key == LG_KEY_UP) {
+    ui.focus = ui.focus == HOME_COMPUTER ? HOME_SETTINGS : ui.focus >= HOME_SETTINGS ? HOME_TWO : HOME_COMPUTER;
+  } else if ((key == LG_KEY_LEFT || key == LG_KEY_RIGHT) && ui.focus >= HOME_SETTINGS) {
+    ui.focus = ui.focus == HOME_SETTINGS ? HOME_ABOUT : HOME_SETTINGS;
+  }
+}
+
+static void settings_key(uint8_t key) {
+  uint8_t options = setting_options(ui.focus);
+  if (key == LG_KEY_B || key == LG_KEY_START || (key == LG_KEY_A && ui.focus == SET_BACK)) {
+    go_home(HOME_SETTINGS);
+  } else if (key == LG_KEY_UP || key == LG_KEY_DOWN) {
+    ui.focus = (uint8_t)((ui.focus + (key == LG_KEY_DOWN ? 1 : SET_ROWS - 1)) % SET_ROWS);
+  } else if (ui.focus != SET_BACK && (key == LG_KEY_RIGHT || key == LG_KEY_A)) {
+    *setting_of(ui.focus) = (uint8_t)((*setting_of(ui.focus) + 1) % options);
+  } else if (ui.focus != SET_BACK && key == LG_KEY_LEFT) {
+    *setting_of(ui.focus) = (uint8_t)((*setting_of(ui.focus) + options - 1) % options);
+  }
+}
+
 static void setup_key(uint8_t key) {
-  uint8_t *chosen = chosen_of(ui.focus);
   uint8_t options = options_of(ui.focus);
-  if (key == LG_KEY_START || (key == LG_KEY_A && ui.focus == GROUP_PLAY)) {
+  if (key == LG_KEY_B) {
+    leave_game();
+  } else if (key == LG_KEY_START) {
     start_game();
+  } else if (key == LG_KEY_A && ui.focus >= SETUP_PLAY) {
+    choose_option(ui.focus, 0);
   } else if (key == LG_KEY_UP || key == LG_KEY_DOWN) {
     do {
-      ui.focus = (uint8_t)((ui.focus + (key == LG_KEY_DOWN ? 1 : GROUPS - 1)) % GROUPS);
-    } while (!group_enabled(ui.focus));
-  } else if (ui.focus != GROUP_PLAY && (key == LG_KEY_RIGHT || key == LG_KEY_A)) {
-    *chosen = (uint8_t)((*chosen + 1) % options);
-  } else if (ui.focus != GROUP_PLAY && key == LG_KEY_LEFT) {
-    *chosen = (uint8_t)((*chosen + options - 1) % options);
+      ui.focus = (uint8_t)((ui.focus + (key == LG_KEY_DOWN ? 1 : SETUP_GROUPS - 1)) % SETUP_GROUPS);
+    } while (!group_shown(ui.focus));
+  } else if (ui.focus < SETUP_PLAY && (key == LG_KEY_RIGHT || key == LG_KEY_A)) {
+    *chosen_of(ui.focus) = (uint8_t)((*chosen_of(ui.focus) + 1) % options);
+  } else if (ui.focus < SETUP_PLAY && key == LG_KEY_LEFT) {
+    *chosen_of(ui.focus) = (uint8_t)((*chosen_of(ui.focus) + options - 1) % options);
   }
 }
 
 void lg_ui_key(uint8_t key) {
   uint8_t items;
+  if (ui.screen == LG_SCREEN_OPENING) {
+    skip_opening();
+    return;
+  }
   ui.keys = true;
   ui.dirty = true;
+  if (ui.screen == LG_SCREEN_HOME) {
+    home_key(key);
+    return;
+  }
+  if (ui.screen == LG_SCREEN_SETTINGS) {
+    settings_key(key);
+    return;
+  }
+  if (ui.screen == LG_SCREEN_ABOUT) {
+    if (key == LG_KEY_A || key == LG_KEY_B || key == LG_KEY_START) go_home(HOME_ABOUT);
+    return;
+  }
   if (ui.screen == LG_SCREEN_SETUP) {
     setup_key(key);
     return;
@@ -838,6 +1303,17 @@ void lg_ui_key(uint8_t key) {
 bool lg_ui_frame(void) {
   bool dirty;
   ui.frames++;
+  if (ui.screen == LG_SCREEN_OPENING) {
+    ui.opening++;
+    if (ui.opening <= FADE) ui.dark = (uint8_t)(FADE - ui.opening);
+    else if (ui.opening > FADE + OPENING_STAY) ui.dark = (uint8_t)(ui.opening - FADE - OPENING_STAY);
+    if (ui.opening >= 2 * FADE + OPENING_STAY) {
+      ui.screen = LG_SCREEN_HOME;
+      ui.dirty = true;
+    }
+  } else if (ui.dark) {
+    ui.dark--;
+  }
   if (ui.screen == LG_SCREEN_GAME && ui.overlay == OVER_NONE && lg_play_computer_to_move(&ui.play)) {
     if (!ui.thinking) {
       ui.thinking = true;
@@ -854,24 +1330,47 @@ bool lg_ui_frame(void) {
 
 /* For the tests */
 
+static void middle(int16_t *x, int16_t *y, int16_t width, int16_t height) {
+  *x = (int16_t)(*x + width / 2);
+  *y = (int16_t)(*y + height / 2);
+}
+
 void lg_ui_where_square(uint8_t square, int16_t *x, int16_t *y) {
   square_place(square, x, y);
-  *x = (int16_t)(*x + CELL / 2);
-  *y = (int16_t)(*y + CELL / 2);
+  middle(x, y, CELL, CELL);
 }
 
 void lg_ui_where_hand(uint8_t role, int16_t *x, int16_t *y) {
-  hand_place(role, x, y);
-  *x = (int16_t)(*x + HAND_CELL_WIDTH / 2);
-  *y = (int16_t)(*y + HAND_CELL_HEIGHT / 2);
+  hand_place(place_of(ui.play.game.position.hands[near_color()], role), x, y);
+  middle(x, y, HAND_CELL_WIDTH, HAND_CELL_HEIGHT);
+}
+
+void lg_ui_where_home(uint8_t item, int16_t *x, int16_t *y) {
+  int16_t width;
+  int16_t height;
+  home_box(item, x, y, &width, &height);
+  middle(x, y, width, height);
 }
 
 void lg_ui_where_option(uint8_t group, uint8_t option, int16_t *x, int16_t *y) {
   int16_t width;
   int16_t height;
   option_box(group, option, x, y, &width, &height);
-  *x = (int16_t)(*x + width / 2);
-  *y = (int16_t)(*y + height / 2);
+  middle(x, y, width, height);
+}
+
+void lg_ui_where_setting(uint8_t setting, uint8_t option, int16_t *x, int16_t *y) {
+  int16_t width;
+  int16_t height;
+  setting_box(setting, option, x, y, &width, &height);
+  middle(x, y, width, height);
+}
+
+void lg_ui_where_back(int16_t *x, int16_t *y) {
+  int16_t width;
+  int16_t height;
+  back_box(x, y, &width, &height);
+  middle(x, y, width, height);
 }
 
 void lg_ui_where_done(int16_t *x, int16_t *y) {
@@ -886,33 +1385,39 @@ void lg_ui_where_menu(int16_t *x, int16_t *y) {
 
 void lg_ui_where_item(uint8_t item, int16_t *x, int16_t *y) {
   *x = MENU_X + MENU_WIDTH / 2;
-  *y = (int16_t)(overlay_top() + 6 + item * MENU_ROW + MENU_ROW / 2);
+  *y = (int16_t)(overlay_top() + 7 + item * MENU_ROW + MENU_ROW / 2);
 }
 
 bool lg_ui_texts_fit(void) {
   static const uint8_t in_menu[] = {T_RESUME, T_TAKE_BACK, T_PLAY_AGAIN, T_NEW_GAME, T_MOVE, T_CAPTURE, T_STACK, T_STACK_BETRAY, T_PLACE, T_PLACE_BETRAY, T_CANCEL};
   uint8_t language = ui.language;
-  uint8_t group;
-  uint8_t option;
   uint8_t i;
-  int16_t x;
-  int16_t y;
-  int16_t width;
-  int16_t height;
   bool fit = true;
   for (ui.language = 0; ui.language < LG_LANGUAGES; ui.language++) {
-    for (group = 0; group < GROUPS; group++) {
-      for (option = 0; option < options_of(group); option++) {
-        option_box(group, option, &x, &y, &width, &height);
-        fit = fit && lg_text_width(&LG_FONT_BOLD, option_text(group, option)) <= width - 4;
-      }
+    fit = fit && lg_text_width(&LG_FONT_HEAD, t(T_AGAINST_COMPUTER)) <= 222 && lg_text_width(&LG_FONT_HEAD, t(T_TWO_PLAYERS)) <= 222;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_AGAINST_COMPUTER)) <= 216;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_SETTINGS)) <= 105 && lg_text_width(&LG_FONT_BOLD, t(T_ABOUT)) <= 105;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, LG_LANGUAGE_NAMES[ui.language]) <= 76;
+    fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_PIECES)) <= 86 && lg_text_width(&LG_FONT_TEXT, t(T_BOARD)) <= 86 && lg_text_width(&LG_FONT_TEXT, t(T_COORDINATES)) <= 86;
+    for (i = 0; i < STYLES; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_ILLUSTRATED + i))) <= 71;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_SHOW)) <= 71 && lg_text_width(&LG_FONT_BOLD, t(T_HIDE)) <= 71;
+    for (i = 0; i < BOARDS; i++) fit = fit && lg_text_width(&LG_FONT_HEAD, t((uint8_t)(T_BOARD_NAME + i))) <= 220;
+    /* The hint under the name of the board has two lines at most, and what is said about the game ends on its screen. */
+    fit = fit && draw_wrapped(0, &LG_FONT_TEXT, t(T_COORDINATES_HINT), 0, 0, 220, 0) <= 2 * LG_FONT_TEXT.height;
+    fit = fit && draw_about_text(0) - LG_FONT_TEXT.height <= LG_SCREEN_HEIGHT - 4 && lg_text_width(&LG_FONT_TEXT, t(T_CONTRIBUTORS)) <= LG_SCREEN_WIDTH - 8;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, LG_SOURCE) <= 240;
+    for (i = 0; i < 4; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_MODE_NAME + i))) <= 116;
+    for (i = 0; i < 3; i++) {
+      fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_LEVEL_NAME + i))) <= 76;
+      fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_LEVEL_HINT + i))) <= 220;
+      fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_WHITE + i))) <= 57;
     }
-    for (i = 0; i < sizeof in_menu; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(in_menu[i])) <= MENU_WIDTH - 16;
-    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_DONE)) <= BUTTON_WIDTH - 4 && lg_text_width(&LG_FONT_BOLD, t(T_MENU)) <= BUTTON_WIDTH - 4;
-    /* The names beside the pieces of a tower end where the drawing of how the top one moves begins. */
-    for (i = 0; i < LG_ROLES; i++) fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_PIECE + i))) <= 108;
-    for (i = T_YOUR_TURN; i <= T_DRAW; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(i)) <= LG_SCREEN_WIDTH - 28;
-    fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_TAGLINE)) <= LG_SCREEN_WIDTH - 8;
+    for (i = 0; i < sizeof in_menu; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(in_menu[i])) <= MENU_WIDTH - 24;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_DONE)) <= BUTTON_WIDTH - 6 && lg_text_width(&LG_FONT_BOLD, t(T_MENU)) <= BUTTON_WIDTH - 6;
+    /* The names beside the pieces of a tower end where their box does. */
+    for (i = 0; i < LG_ROLES; i++) fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_PIECE + i))) <= 114;
+    for (i = T_YOUR_TURN; i <= T_DRAW; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(i)) <= LG_SCREEN_WIDTH - 30;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_LAST_MOVES)) <= 146 && lg_text_width(&LG_FONT_TEXT, t(T_TAGLINE)) <= LG_SCREEN_WIDTH - 8;
   }
   ui.language = language;
   return fit;

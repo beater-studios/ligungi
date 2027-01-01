@@ -41,6 +41,7 @@ int main(int argc, char **argv) {
   uint16_t *bottom_screen;
   uint32_t down;
   uint32_t started;
+  uint8_t dark = 16;
   uint8_t i;
   (void)argc;
   (void)argv;
@@ -55,6 +56,7 @@ int main(int argc, char **argv) {
   irqSet(IRQ_VBLANK, count_vblank);
   keysSetRepeat(24, 6);
 
+  setBrightness(3, -16);
   /* The console knows Spanish and not Portuguese, which is chosen in the game. */
   lg_ui_start(PersonalData->language == 5 ? LG_SPANISH : LG_ENGLISH, (uint16_t)(PersonalData->rtcOffset ^ REG_VCOUNT));
   for (;;) {
@@ -76,6 +78,10 @@ int main(int argc, char **argv) {
       dmaCopy(top_pixels, top_screen, sizeof top_pixels);
       dmaCopy(bottom_pixels, bottom_screen, sizeof bottom_pixels);
       if (vblanks - started > state_slowest_draw) state_slowest_draw = vblanks - started;
+    }
+    if (lg_ui_dark() != dark) {
+      dark = lg_ui_dark();
+      setBrightness(3, -dark);
     }
     state_screen = lg_ui_screen();
     state_recorded = lg_ui_play()->recorded;

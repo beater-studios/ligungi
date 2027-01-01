@@ -88,6 +88,11 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 - For UI changes, check both themes and at least two languages.
 - A new screen, or a change to how one is played or read, updates the screen map in [docs/accessibility.md](docs/accessibility.md) (what the planned blind mode will need there) and follows its checklist.
 
+### Ports
+
+- [ports/features.md](ports/features.md) says what each port has of the site. A change that gives the site something new for players (a page, a way to play, a setting, a rule option) adds its row there in the same change, `pending` in each port, or `no` with the reason where the machine cannot have it. A change to how something works on the site turns the cell of each port that has it to `partly`, saying what the port lacks now. A change to a port updates its own cells.
+- When work on a port starts again, read `CHANGELOG.md` from the version that file gives for the port to the current one, bring its tables up to date and move the port's version.
+
 ## Assets and legal
 
 - License: AGPL-3.0-or-later. Any new asset (image, font, sound, code) must be AGPL-compatible.

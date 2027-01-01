@@ -6,8 +6,9 @@
  *
  *   screens [folder for pictures]
  *
- * It sets up games, plays them to the end one move by touch and the next by buttons, opens the menu, takes moves
- * back and plays against the computer from both sides, checking after each step that the game is where it should be.
+ * It goes through the opening, the settings and what the game says of itself, sets up games, plays them to the end one
+ * move by touch and the next by buttons, opens the menu, takes moves back and plays against the computer from both
+ * sides, checking after each step that the game is where it should be.
  * Both screens are drawn after every step, which a build with the sanitizers checks for drawing outside them. With a
  * folder, it leaves pictures of the screens there (.bmp), to look at.
  */
@@ -18,9 +19,13 @@
 #include "../source/texts.h"
 #include "../source/ui.h"
 
-enum { GROUP_MODE, GROUP_OPPONENT, GROUP_SIDE, GROUP_LANGUAGE, GROUP_PLAY };
+enum { HOME_COMPUTER, HOME_TWO, HOME_SETTINGS, HOME_ABOUT };
+enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_BACK };
+enum { ILLUSTRATED, KANJI };
+enum { WOOD, WALNUT, SLATE, CONTRAST, BOARDS };
+enum { SHOWN, HIDDEN };
+enum { SETUP_MODE, SETUP_LEVEL, SETUP_SIDE, SETUP_PLAY, SETUP_BACK };
 enum { MENU_RESUME, MENU_TAKE_BACK, MENU_AGAIN, MENU_NEW };
-#define TWO_PLAYERS 3
 
 static lg_color top_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
 static lg_color bottom_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
@@ -81,11 +86,38 @@ static void picture(const char *name) {
   fclose(file);
 }
 
+static void home(uint8_t item) {
+  int16_t x;
+  int16_t y;
+  lg_ui_where_home(item, &x, &y);
+  touch(x, y);
+}
+
 static void choose(uint8_t group, uint8_t option) {
   int16_t x;
   int16_t y;
   lg_ui_where_option(group, option, &x, &y);
   touch(x, y);
+}
+
+static void back(void) {
+  int16_t x;
+  int16_t y;
+  lg_ui_where_back(&x, &y);
+  touch(x, y);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the way back did not lead to the first screen");
+}
+
+/* One setting changed from the first screen, and back to it. With a name, a picture of the settings as they are left. */
+static void set(uint8_t setting, uint8_t option, const char *name) {
+  int16_t x;
+  int16_t y;
+  home(HOME_SETTINGS);
+  if (lg_ui_screen() != LG_SCREEN_SETTINGS) fail("the first screen did not lead to the settings");
+  lg_ui_where_setting(setting, option, &x, &y);
+  touch(x, y);
+  if (name) picture(name);
+  back();
 }
 
 static void menu(uint8_t item) {
@@ -213,18 +245,22 @@ static void two_players(uint8_t mode, const char *name) {
   bool shown = false;
   bool taken = false;
 
-  choose(GROUP_MODE, mode);
-  choose(GROUP_OPPONENT, TWO_PLAYERS);
-  choose(GROUP_PLAY, 0);
-  if (lg_ui_screen() != LG_SCREEN_GAME || play->recorded) fail("the game did not start");
+  home(HOME_TWO);
+  if (lg_ui_screen() != LG_SCREEN_SETUP) fail("the first screen did not lead to the setup of a game");
+  choose(SETUP_MODE, mode);
+  snprintf(label, sizeof label, "%s-setup", name);
+  picture(label);
+  choose(SETUP_PLAY, 0);
+  if (lg_ui_screen() != LG_SCREEN_GAME || play->recorded || play->computer[LG_WHITE] || play->computer[LG_BLACK]) fail("the game did not start");
   snprintf(label, sizeof label, "%s-start", name);
   picture(label);
   while (play->game.outcome == LG_ONGOING && plies < 500) {
     if (!person_moves(plies % 2 == 0)) return;
     plies++;
-    if (plies == 9) {
+    if (plies == 9 && play->game.position.hands[play->game.position.turn][LG_SOLDIER]) {
       lg_ui_where_hand(LG_SOLDIER, &x, &y);
       touch(x, y);
+      if (play->pick != LG_PICK_HAND || play->picked != LG_SOLDIER) fail("touching a piece of the hand did not pick it");
       snprintf(label, sizeof label, "%s-hand", name);
       picture(label);
       touch(x, y);
@@ -259,7 +295,7 @@ static void two_players(uint8_t mode, const char *name) {
   menu(MENU_AGAIN);
   if (lg_ui_screen() != LG_SCREEN_GAME || play->recorded || play->game.outcome != LG_ONGOING) fail("playing again did not start a new game");
   menu(MENU_NEW);
-  if (lg_ui_screen() != LG_SCREEN_SETUP) fail("the menu did not go back to the setup");
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the menu did not go back to the first screen");
 }
 
 static void against_computer(uint8_t mode, uint8_t level, uint8_t side, const char *name) {
@@ -268,11 +304,15 @@ static void against_computer(uint8_t mode, uint8_t level, uint8_t side, const ch
   unsigned turns = 0;
   uint16_t before;
 
-  choose(GROUP_MODE, mode);
-  choose(GROUP_OPPONENT, (uint8_t)(level - 1));
-  choose(GROUP_SIDE, side);
-  choose(GROUP_PLAY, 0);
+  home(HOME_COMPUTER);
+  choose(SETUP_MODE, mode);
+  choose(SETUP_LEVEL, (uint8_t)(level - 1));
+  choose(SETUP_SIDE, side);
+  snprintf(label, sizeof label, "%s-setup", name);
+  picture(label);
+  choose(SETUP_PLAY, 0);
   if (lg_ui_screen() != LG_SCREEN_GAME) fail("the game against the computer did not start");
+  if (play->computer[side == LG_WHITE ? LG_BLACK : LG_WHITE] != level) fail("the computer plays at another level than the one chosen");
   if (!play->computer[side == LG_WHITE ? LG_BLACK : LG_WHITE] || play->computer[side]) fail("the computer plays the wrong side");
   while (play->game.outcome == LG_ONGOING && turns < 120) {
     before = play->recorded;
@@ -299,33 +339,94 @@ static void against_computer(uint8_t mode, uint8_t level, uint8_t side, const ch
 int main(int argc, char **argv) {
   static const char *const languages[LG_LANGUAGES] = {"en", "pt", "es"};
   char label[64];
+  unsigned waited;
   uint8_t language;
+  uint8_t board;
   folder = argc > 1 ? argv[1] : 0;
   lg_ai_seed(0x51A7);
 
   lg_ui_start(LG_ENGLISH, 1);
   frame();
-  if (lg_ui_screen() != LG_SCREEN_SETUP) fail("the game does not open on its setup");
-  if (!lg_ui_texts_fit()) fail("a label does not fit its button in some language");
-  for (language = 0; language < LG_LANGUAGES; language++) {
-    choose(GROUP_LANGUAGE, language);
-    choose(GROUP_MODE, (uint8_t)(language + 1));
-    snprintf(label, sizeof label, "setup-%s", languages[language]);
-    picture(label);
+  if (lg_ui_screen() != LG_SCREEN_OPENING || lg_ui_dark() != 15) fail("the game does not open on its opening, coming out of black");
+  /* The opening stays for a while and goes by itself; the second start is sent on by a touch. */
+  for (waited = 0; waited < 600 && lg_ui_screen() == LG_SCREEN_OPENING; waited++) {
+    frame();
+    if (waited == 30) {
+      if (lg_ui_dark()) fail("the opening did not come out of black");
+      picture("opening");
+    }
   }
+  if (lg_ui_screen() != LG_SCREEN_HOME || waited < 100) fail("the opening did not stay and then lead to the first screen");
+  lg_ui_start(LG_ENGLISH, 1);
+  for (waited = 0; waited < 40; waited++) frame();
+  touch(128, 96);
+  for (waited = 0; waited < 40 && (lg_ui_screen() == LG_SCREEN_OPENING || lg_ui_dark()); waited++) frame();
+  if (lg_ui_screen() != LG_SCREEN_HOME || lg_ui_dark()) fail("a touch did not send the opening on to the first screen");
+  if (!lg_ui_texts_fit()) fail("a label does not fit where it is drawn in some language");
+  for (language = 0; language < LG_LANGUAGES; language++) {
+    snprintf(label, sizeof label, "settings-%s", languages[language]);
+    set(SET_LANGUAGE, language, label);
+    snprintf(label, sizeof label, "home-%s", languages[language]);
+    picture(label);
+    home(HOME_ABOUT);
+    if (lg_ui_screen() != LG_SCREEN_ABOUT) fail("the first screen did not lead to what the game is");
+    snprintf(label, sizeof label, "about-%s", languages[language]);
+    picture(label);
+    back();
+  }
+  for (board = 0; board < BOARDS; board++) {
+    snprintf(label, sizeof label, "board-%u", board);
+    set(SET_BOARD, board, label);
+  }
+  set(SET_COORDINATES, HIDDEN, "settings-plain");
+  set(SET_COORDINATES, SHOWN, 0);
+  set(SET_BOARD, WOOD, 0);
+  /* By the buttons, which are on the settings: into them, down to the pieces, to kanji and back, and out. */
+  key(LG_KEY_A);
+  if (lg_ui_screen() != LG_SCREEN_SETTINGS) fail("the buttons did not lead to the settings");
+  key(LG_KEY_DOWN);
+  key(LG_KEY_RIGHT);
+  picture("settings-buttons");
+  key(LG_KEY_LEFT);
+  key(LG_KEY_B);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the buttons did not leave the settings");
+  key(LG_KEY_RIGHT);
+  key(LG_KEY_A);
+  if (lg_ui_screen() != LG_SCREEN_ABOUT) fail("the buttons did not lead to what the game is");
+  key(LG_KEY_B);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the buttons did not leave what the game is");
+  key(LG_KEY_UP);
+  key(LG_KEY_UP);
+  /* By the buttons: down to the second way to play, into its setup, and back. */
+  key(LG_KEY_DOWN);
+  picture("home-buttons");
+  key(LG_KEY_A);
+  if (lg_ui_screen() != LG_SCREEN_SETUP) fail("the buttons did not lead to the setup of a game");
   key(LG_KEY_UP);
   key(LG_KEY_UP);
   key(LG_KEY_RIGHT);
   picture("setup-buttons");
+  key(LG_KEY_B);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the buttons did not go back to the first screen");
 
-  choose(GROUP_LANGUAGE, LG_ENGLISH);
+  set(SET_LANGUAGE, LG_ENGLISH, 0);
   two_players(LG_ADVANCED, "advanced");
-  choose(GROUP_LANGUAGE, LG_PORTUGUESE);
+  set(SET_LANGUAGE, LG_PORTUGUESE, 0);
   two_players(LG_INTRO, "intro");
-  two_players(LG_INTERMEDIATE, "intermediate");
+  /* The pieces as kanji on the dark wood, with no numbers around the board, which makes its squares larger. */
+  set(SET_PIECES, KANJI, 0);
+  set(SET_BOARD, WALNUT, 0);
+  set(SET_COORDINATES, HIDDEN, 0);
+  two_players(LG_INTERMEDIATE, "kanji");
+  set(SET_PIECES, ILLUSTRATED, 0);
+  two_players(LG_ADVANCED, "plain");
+  set(SET_COORDINATES, SHOWN, 0);
+  set(SET_BOARD, CONTRAST, 0);
   against_computer(LG_BEGINNER, 2, LG_WHITE, "beginner");
-  choose(GROUP_LANGUAGE, LG_SPANISH);
+  set(SET_BOARD, SLATE, 0);
+  set(SET_LANGUAGE, LG_SPANISH, 0);
   against_computer(LG_ADVANCED, 3, LG_BLACK, "black");
+  set(SET_BOARD, WOOD, 0);
   against_computer(LG_INTRO, 1, LG_BLACK, "easy");
 
   if (failures > 20) fprintf(stderr, "... and %lu more\n", failures - 20);

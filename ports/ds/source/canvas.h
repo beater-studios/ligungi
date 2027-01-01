@@ -28,7 +28,19 @@ void lg_fill(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16
 void lg_tint(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, lg_color color, uint8_t cover);
 void lg_frame(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, lg_color color);
 
-/* Draws one glyph at a place and returns how far the next one goes. A glyph the font lacks draws nothing. */
+/*
+ * A box with rounded corners, from one color at its top to another at its bottom. `radius` is at most 8 and at most
+ * half of either side.
+ */
+void lg_box(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, uint8_t radius, lg_color top, lg_color bottom);
+/* The same color of one over another, for a color the canvas has no pixel of yet: `cover` from 0 to 15. */
+lg_color lg_mix(lg_color under, lg_color over, uint8_t cover);
+void lg_image_draw(const lg_canvas *canvas, const lg_image *image, int16_t x, int16_t y);
+
+/*
+ * Draws one glyph at a place and returns how far the next one goes, in quarters of a pixel. A glyph the font lacks
+ * draws nothing.
+ */
 uint8_t lg_glyph_draw(const lg_canvas *canvas, const lg_font *font, uint16_t code, int16_t x, int16_t y, lg_color color);
 /* Text in UTF-8 from a baseline. Returns where it ended. */
 int16_t lg_text(const lg_canvas *canvas, const lg_font *font, const char *text, int16_t x, int16_t y, lg_color color);

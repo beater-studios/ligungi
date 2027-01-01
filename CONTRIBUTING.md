@@ -113,6 +113,7 @@ The review checks that:
 - texts shown to users go through the locale files, in English and, when possible, Portuguese and Spanish;
 - a new screen or a change to how one is played follows the accessibility checklist in [docs/accessibility.md](docs/accessibility.md), and visual changes work in both themes;
 - documentation, the changelog (`[Unreleased]`) and `REUSE.toml` are updated in the same change, and a new dependency comes with a reason;
+- something new for players on the site (a page, a way to play, a setting, a rule option) has its row in [ports/features.md](ports/features.md), which says what each port has of the site;
 - every commit is signed off ([DCO](DCO)).
 
 A change is accepted when all of the above holds, every required check passes, the review conversations are resolved and the maintainer approves it. It is then squash merged, with the pull request title as the commit message.

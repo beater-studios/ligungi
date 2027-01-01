@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# ligungi for the Nintendo DS and DSi, built with BlocksDS (https://blocksds.skylyrac.net):
+#
+#   make            builds the game, build/ligungi.nds
+#   make check      plays the game on this computer, with no console and no SDK
+#   make test       that, then builds the test ROMs too and runs all three in an emulator
+#
+# It needs BlocksDS installed (BLOCKSDS and WONDERFUL_TOOLCHAIN say where, when not in /opt), a C compiler for the
+# packer of the vectors, and for the tests Python with py-desmume (PYTHON=/path/to/python when it is not the one on the
+# path).
+
+BLOCKSDS ?= /opt/blocksds/core
+WONDERFUL_TOOLCHAIN ?= /opt/wonderful
+# The compiler's specs file reads where the SDK is from the environment.
+export BLOCKSDS
+
+ARM = $(WONDERFUL_TOOLCHAIN)/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-
+NDSTOOL = $(BLOCKSDS)/tools/ndstool/ndstool
+BIN2C = $(BLOCKSDS)/tools/bin2c/bin2c
+PYTHON ?= python3
+CORE = ../core
+VECTORS = ../conformance
+BUILD ?= build
+
+ARCH = -mthumb -mcpu=arm946e-s+nofp
+SPECS = -specs=$(BLOCKSDS)/sys/crts/ds_arm9.specs
+CFLAGS = -O2 -Wall -Wextra $(ARCH) -ffunction-sections -fdata-sections $(SPECS) -D__NDS__ -D__BLOCKSDS__ -DARM9 \
+	-I$(BLOCKSDS)/libs/libnds/include -I$(BUILD)
+LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -Wl,--end-group $(SPECS)
+# The second processor runs the SDK's smallest program for it: the game plays no sound and uses no network yet.
+ARM7 = $(BLOCKSDS)/sys/arm7/main_core/arm7_minimal.elf
+
+RULES = ligungi ligungi_ai ligungi_play
+GAME = main ui canvas texts glyphs_latin glyphs_kanji glyphs_shapes
+HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h)
+
+.PHONY: all roms check test run clean
+
+# A ROM whose last step failed is not left behind to pass for a built one.
+.DELETE_ON_ERROR:
+
+all: $(BUILD)/ligungi.nds
+
+roms: $(BUILD)/ligungi.nds $(BUILD)/conformance.nds $(BUILD)/computer.nds
+
+# The game played on this computer, by touches and buttons, with no console: the screens are drawn in memory.
+check: $(BUILD)/screens
+	$(BUILD)/screens
+
+test: check roms
+	$(MAKE) run
+
+# The ROMs as they are, run in the emulator: for where they were built elsewhere, as the workflow does in a container.
+run:
+	$(PYTHON) test/run.py $(BUILD)/conformance.nds
+	$(PYTHON) test/run.py $(BUILD)/computer.nds
+	$(PYTHON) test/play.py $(BUILD)/ligungi.nds
+
+$(BUILD)/core/%.o: $(CORE)/%.c $(HEADERS) Makefile
+	mkdir -p $(@D)
+	$(ARM)gcc $(CFLAGS) -c -o $@ $<
+
+$(BUILD)/game/%.o: source/%.c $(HEADERS) Makefile
+	mkdir -p $(@D)
+	$(ARM)gcc $(CFLAGS) -c -o $@ $<
+
+# The drawing goes pixel by pixel, which the processor's longer instructions do faster.
+$(BUILD)/game/canvas.o: source/canvas.c $(HEADERS) Makefile
+	mkdir -p $(@D)
+	$(ARM)gcc $(CFLAGS) -marm -O3 -c -o $@ $<
+
+$(BUILD)/test/%.o: test/%.c $(HEADERS) $(BUILD)/vectors_bin.h Makefile
+	mkdir -p $(@D)
+	$(ARM)gcc $(CFLAGS) -c -o $@ $<
+
+# The packer runs on this computer, built by its own compiler. Its warnings are looked at where ../core is tested.
+$(BUILD)/pack: $(CORE)/test/pack.c $(CORE)/test/packed.h $(CORE)/ligungi.h
+	mkdir -p $(BUILD)
+	$(CC) -std=c99 -O2 -o $@ $(CORE)/test/pack.c
+
+HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(filter-out source/main.c,$(wildcard source/*.c)) test/screens.c
+
+$(BUILD)/screens: $(HOST) $(HEADERS) Makefile
+	mkdir -p $(BUILD)
+	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(HOST)
+
+$(BUILD)/vectors.bin: $(BUILD)/pack $(wildcard $(VECTORS)/*/*.tsv)
+	$(BUILD)/pack $(VECTORS) $@
+
+# One run of the SDK's tool writes the pack as C and its header: the first hangs on the second, so it runs once.
+$(BUILD)/vectors_bin.h: $(BUILD)/vectors.bin
+	$(BIN2C) $< $(BUILD)
+
+$(BUILD)/vectors_bin.c: $(BUILD)/vectors_bin.h ;
+
+$(BUILD)/test/vectors_bin.o: $(BUILD)/vectors_bin.c Makefile
+	mkdir -p $(@D)
+	$(ARM)gcc $(CFLAGS) -c -o $@ $<
+
+$(BUILD)/ligungi.elf: $(RULES:%=$(BUILD)/core/%.o) $(GAME:%=$(BUILD)/game/%.o)
+$(BUILD)/conformance.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/test/packed.o $(BUILD)/test/conformance.o $(BUILD)/test/vectors_bin.o
+$(BUILD)/computer.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/ligungi_ai.o $(BUILD)/test/computer.o
+
+# The symbols go beside each ROM, so the tests know where in memory to look.
+$(BUILD)/%.elf:
+	$(ARM)gcc -o $@ $^ $(LDFLAGS)
+	$(ARM)nm $@ > $(BUILD)/$*.sym
+
+# The second line of the title the console's menu shows: the game's own, and the name of a test ROM.
+SUBTITLE = $*
+$(BUILD)/ligungi.nds: SUBTITLE = Gungi, official 2022 rules
+
+$(BUILD)/%.nds: $(BUILD)/%.elf icon.png
+	$(NDSTOOL) -c $@ -7 $(ARM7) -9 $< -b icon.png "ligungi;$(SUBTITLE);Beater Studios"
+
+clean:
+	rm -rf $(BUILD)

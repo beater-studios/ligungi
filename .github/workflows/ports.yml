@@ -61,3 +61,32 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --require-hashes --only-binary :all: \
             -r ports/gameboy/test/requirements.txt
       - run: make -C ports/gameboy test GBDK_HOME="$RUNNER_TEMP/gbdk" PYTHON="$RUNNER_TEMP/venv/bin/python"
+
+  # The game for the Nintendo DS: played here with no console, then built with BlocksDS and run in an emulator.
+  ds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # The game draws its screens in memory, so it is played on this machine first, with the sanitizers. The vectors
+      # are packed here too: that takes this machine's compiler, which the SDK's image does not have.
+      - name: The game, played with no console
+        run: make -C ports/ds check build/vectors.bin CC=clang
+      - name: The ROMs, built with BlocksDS
+        run: |
+          image="$(.github/tools/image.sh blocksds)"
+          docker run --rm --volume "$PWD:/work" --workdir /work/ports/ds --entrypoint make "$image" roms
+      # DeSmuME loads the system's OpenGL and GLib even with no window. They are installed only if the image lacks them.
+      - name: The libraries DeSmuME loads
+        run: |
+          if ldconfig -p | grep -q 'libGL\.so\.1' && ldconfig -p | grep -q 'libglib-2\.0\.so\.0'; then exit 0; fi
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libgl1 libglib2.0-0
+      - name: DeSmuME, checked by its hashes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --require-hashes --only-binary :all: \
+            -r ports/ds/test/requirements.txt
+      - run: make -C ports/ds run PYTHON="$RUNNER_TEMP/venv/bin/python"

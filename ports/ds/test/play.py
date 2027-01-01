@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""Plays the start of a game on the ROM in the DeSmuME emulator, with no window, by touching the lower screen.
+
+    python play.py build/ligungi.nds
+
+It starts a game against the computer from the setup the ROM opens on, moves a Soldier one square forward, waits for
+the computer's answer and takes the move back from the menu, reading how far the game went from the variables named
+`state_...` (the symbol file written beside the ROM when it is built says where they are). It leaves a picture of both
+screens beside the ROM.
+"""
+
+import os
+import sys
+
+# The emulator starts SDL, which needs neither a screen nor a sound card for this.
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+from desmume.controls import Keys, keymask  # noqa: E402
+from desmume.emulator import DeSmuME  # noqa: E402
+
+SETUP, GAME = 0, 1
+# The middle of the button that starts the game, of the Soldier in front of White's Marshal, and of the square ahead.
+PLAY = (128, 181)
+SOLDIER = (90, 142)
+AHEAD = (90, 122)
+PREFIX = "state_"
+
+
+def symbols(path):
+    found = {}
+    with open(path, encoding="ascii") as file:
+        for line in file:
+            parts = line.split()
+            if len(parts) == 3 and parts[2].startswith(PREFIX):
+                found[parts[2][len(PREFIX) :]] = int(parts[0], 16)
+    return found
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: play.py <rom>")
+    rom = sys.argv[1]
+    folder = os.path.dirname(rom) or "."
+    where = symbols(rom.rsplit(".", 1)[0] + ".sym")
+    emulator = DeSmuME()
+    emulator.open(rom)
+
+    def read(name):
+        return emulator.memory.unsigned.read_long(where[name])
+
+    def frames(count):
+        for _ in range(count):
+            emulator.cycle(False)
+
+    # The console takes several frames to be sure of a touch, so the pen stays down for a while.
+    def touch(place):
+        emulator.input.touch_set_pos(*place)
+        frames(16)
+        emulator.input.touch_release()
+        frames(8)
+
+    def press(key):
+        emulator.input.keypad_add_key(keymask(key))
+        frames(6)
+        emulator.input.keypad_rm_key(keymask(key))
+        frames(6)
+
+    def expect(what, condition):
+        if not condition:
+            emulator.screenshot().save(os.path.join(folder, "ligungi-failed.png"))
+            sys.exit(f"{rom}: {what}. Screen {read('screen')}, {read('recorded')} moves, after {read('frames')} frames.")
+
+    frames(60)
+    expect("the game did not open on its setup", read("screen") == SETUP and read("frames") > 30)
+    touch(PLAY)
+    expect("touching Play did not start a game", read("screen") == GAME and read("recorded") == 0)
+    touch(SOLDIER)
+    touch(AHEAD)
+    expect("the Soldier did not move", read("recorded") >= 1)
+    waited = 0
+    while read("recorded") < 2 and waited < 1800:
+        frames(1)
+        waited += 1
+    expect("the computer did not answer", read("recorded") == 2 and read("outcome") == 0)
+    frames(5)
+    emulator.screenshot().save(os.path.join(folder, "ligungi.png"))
+    press(Keys.KEY_START)
+    press(Keys.KEY_DOWN)
+    press(Keys.KEY_A)
+    expect("the menu did not take the move back", read("recorded") == 0)
+    slowest = read("slowest_draw")
+    emulator.destroy()
+    print(f"{rom}: a game started, a move played by touch, the computer's answer after {waited} frames, and both taken back")
+    print(f"  slowest drawing of the screens: {slowest} frames")
+
+
+main()

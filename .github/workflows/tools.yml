@@ -37,3 +37,7 @@ jobs:
       - if: ${{ !cancelled() }}
         run: |
           .github/tools/outdated.sh Baekalfen/PyBoy "v$(sed -n 's/^pyboy==\([0-9.]*\) .*/\1/p' ports/gameboy/test/requirements.txt)"
+      # The Nintendo DS emulator of the ports' tests, with its hashes beside it too.
+      - if: ${{ !cancelled() }}
+        run: |
+          .github/tools/outdated.sh SkyTemple/py-desmume "$(sed -n 's/^py-desmume==\([0-9.]*\) .*/\1/p' ports/ds/test/requirements.txt)"

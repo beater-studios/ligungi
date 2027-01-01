@@ -13,6 +13,7 @@ reviews:
     - '!package-lock.json'
     - '!apps/web/vendor/**'
     - '!ports/conformance/**/*.tsv'
+    - '!ports/ds/source/glyphs_*.c'
   path_instructions:
     - path: '**/*'
       instructions: |

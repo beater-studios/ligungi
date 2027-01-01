@@ -6,8 +6,10 @@ The rules of Gungi and a computer opponent in C, shared by the ports. A port add
 |---|---|
 | `ligungi.h`, `ligungi.c` | The rules: positions, legal moves, applying a move, how a game ends, and reading and writing positions and moves as text. |
 | `ligungi_ai.h`, `ligungi_ai.c` | The computer opponent, in three levels. |
+| `ligungi_play.h`, `ligungi_play.c` | A game as a player handles it: a tower or a piece in hand is picked, the squares it can go to are marked, and picking one plays the move or offers the moves that go there. It keeps the moves to take them back and knows which side the computer plays, so every port plays the same way. |
 | `test/conformance.c` | Checks the rules against every vector of [../conformance](../conformance/README.md). |
 | `test/ai.c` | Checks the computer opponent: a legal move in every position, mates found, and the levels playing each other. |
+| `test/play.c` | Checks the game as a player handles it: every game of the vectors played again by picking and taken back to its start, and a person against the computer. |
 | `test/pack.c`, `test/packed.c` | The vectors packed for a machine with no files, and the check a console runs on them (`test/packed.h` has the format). [../gameboy](../gameboy/README.md) runs it in a ROM. |
 
 ## How it is written
@@ -66,12 +68,12 @@ Compiled for size on a 64-bit computer, the rules take about 11.5 KB of code (8 
 ## Checking it
 
 ```sh
-make test                 # every vector, the same vectors packed, then the computer opponent
+make test                 # every vector, the same vectors packed, the computer opponent, then a game by picking
 make test SETS=rulebook   # the official rules only
 make test SANITIZE=1      # the same, stopping at any invalid memory access or undefined behaviour
 ```
 
-It needs a C compiler and `make`, nothing else. The `Ports` workflow runs it with Clang (every warning an error, then with the sanitizers) and with GCC whenever something under `ports/` changes, which a change to the rules does, since it writes the vectors again. It then builds the same code for the Game Boy and runs it in an emulator.
+It needs a C compiler and `make`, nothing else. The `Ports` workflow runs it with Clang (every warning an error, then with the sanitizers) and with GCC whenever something under `ports/` changes, which a change to the rules does, since it writes the vectors again. It then builds the same code for the Game Boy and for the Nintendo DS and runs it in an emulator of each.
 
 ## Where it differs from the site's engine
 

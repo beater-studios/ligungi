@@ -1,0 +1,8 @@
+# The emulator the ROMs run in, for the workflow's machine (Linux x86-64, Python 3.12), by hash:
+#
+#   pip install --require-hashes --only-binary :all: -r requirements.txt
+#
+# On another machine, `pip install py-desmume==0.0.9` in a virtual environment does. Pillow is what py-desmume asks
+# for; it is updated with it.
+py-desmume==0.0.9 --hash=sha256:5e7fe93af6dcb9ad947ece244e1c41e2448f56e26a2eed4f545ff97f2f07974b
+pillow==13.0.0 --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca

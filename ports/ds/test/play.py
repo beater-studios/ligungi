@@ -6,9 +6,9 @@
     python play.py build/ligungi.nds
 
 It sends the opening on with a touch, goes from the first screen into a game against the computer, moves a Soldier one
-square forward, waits for the computer's answer and takes the move back from the menu, reading how far the game went
-from the variables named `state_...` (the symbol file written beside the ROM when it is built says where they are). It
-leaves a picture of both screens beside the ROM.
+square forward, waits for the computer's answer, which like the move is heard, and takes the move back from the menu,
+reading how far the game went from the variables named `state_...` (the symbol file written beside the ROM when it is
+built says where they are). It leaves a picture of both screens beside the ROM.
 """
 
 import os
@@ -94,6 +94,10 @@ def main():
         waited += 1
     expect("the computer did not answer", read("recorded") == 2 and read("outcome") == 0)
     frames(5)
+    # The emulator gives the game no memory card: it plays all the same, and still says what it would keep.
+    expect("the two moves were not heard", read("sounds") == 2)
+    expect("the game did not ask for its moves to be kept", read("kept") >= 2)
+    card = read("card")
     emulator.screenshot().save(os.path.join(folder, "ligungi.png"))
     press(Keys.KEY_START)
     press(Keys.KEY_DOWN)
@@ -102,7 +106,7 @@ def main():
     slowest = read("slowest_draw")
     emulator.destroy()
     print(f"{rom}: a game started, a move played by touch, the computer's answer after {waited} frames, and both taken back")
-    print(f"  slowest drawing of the screens: {slowest} frames")
+    print(f"  slowest drawing of the screens: {slowest} frames; two sounds played; {'a' if card else 'no'} memory card to keep on")
 
 
 main()

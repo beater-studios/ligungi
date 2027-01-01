@@ -27,18 +27,20 @@ BUILD ?= build
 # a fork changes to its own (SOURCE=example.org/source).
 VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' ../../package.json)
 SOURCE ?= github.com/beater-studios/ligungi
-DEFINES = -DLG_VERSION='"$(VERSION)"' -DLG_SOURCE='"$(SOURCE)"'
+# A console with this much memory keeps twice the moves the core does by itself, to take back and to keep for later.
+RECORD = 1024
+DEFINES = -DLG_VERSION='"$(VERSION)"' -DLG_SOURCE='"$(SOURCE)"' -DLG_PLAY_RECORD=$(RECORD)
 
 ARCH = -mthumb -mcpu=arm946e-s+nofp
 SPECS = -specs=$(BLOCKSDS)/sys/crts/ds_arm9.specs
 CFLAGS = -O2 -Wall -Wextra $(ARCH) -ffunction-sections -fdata-sections $(SPECS) -D__NDS__ -D__BLOCKSDS__ -DARM9 \
 	$(DEFINES) -I$(BLOCKSDS)/libs/libnds/include -I$(BUILD)
 LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -Wl,--end-group $(SPECS)
-# The second processor runs the SDK's smallest program for it: the game plays no sound and uses no network yet.
+# The second processor runs the SDK's smallest program for it, which plays the sounds: the game uses no network yet.
 ARM7 = $(BLOCKSDS)/sys/arm7/main_core/arm7_minimal.elf
 
 RULES = ligungi ligungi_ai ligungi_play
-GAME = main ui canvas texts glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes
+GAME = main ui canvas texts store glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
 HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
 .PHONY: all roms check test run clean
@@ -51,8 +53,9 @@ all: $(BUILD)/ligungi.nds
 roms: $(BUILD)/ligungi.nds $(BUILD)/conformance.nds $(BUILD)/computer.nds
 
 # The game played on this computer, by touches and buttons, with no console: the screens are drawn in memory.
-check: $(BUILD)/screens
+check: $(BUILD)/screens $(BUILD)/screens-long
 	$(BUILD)/screens
+	$(BUILD)/screens-long
 
 test: check roms
 	$(MAKE) run
@@ -85,9 +88,13 @@ $(BUILD)/pack: $(CORE)/test/pack.c $(CORE)/test/packed.h $(CORE)/ligungi.h
 	mkdir -p $(BUILD)
 	$(CC) -std=c99 -O2 -o $@ $(CORE)/test/pack.c
 
-HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(filter-out source/main.c,$(wildcard source/*.c)) test/screens.c
+# The sounds are only played by the console.
+HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
 
-$(BUILD)/screens: $(HOST) $(HEADERS) Makefile
+# The same game with room for few moves, so that every game of the test outgrows it, as a very long one would.
+$(BUILD)/screens-long: RECORD = 48
+
+$(BUILD)/screens $(BUILD)/screens-long: $(HOST) $(HEADERS) Makefile
 	mkdir -p $(BUILD)
 	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all $(DEFINES) -o $@ $(HOST)
 

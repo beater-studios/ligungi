@@ -6,10 +6,10 @@ The rules of Gungi and a computer opponent in C, shared by the ports. A port add
 |---|---|
 | `ligungi.h`, `ligungi.c` | The rules: positions, legal moves, applying a move, how a game ends, and reading and writing positions and moves as text. |
 | `ligungi_ai.h`, `ligungi_ai.c` | The computer opponent, in three levels. |
-| `ligungi_play.h`, `ligungi_play.c` | A game as a player handles it: a tower or a piece in hand is picked, the squares it can go to are marked, and picking one plays the move or offers the moves that go there. It keeps the moves to take them back and knows which side the computer plays, so every port plays the same way. |
+| `ligungi_play.h`, `ligungi_play.c` | A game as a player handles it: a tower or a piece in hand is picked, the squares it can go to are marked, and picking one plays the move or offers the moves that go there. It keeps the moves to take them back, knows which side the computer plays, and writes a game as bytes for a port to keep (`lg_play_save`, `lg_play_load`, which plays the moves again through the rules), so every port plays the same way. |
 | `test/conformance.c` | Checks the rules against every vector of [../conformance](../conformance/README.md). |
 | `test/ai.c` | Checks the computer opponent: a legal move in every position, mates found, and the levels playing each other. |
-| `test/play.c` | Checks the game as a player handles it: every game of the vectors played again by picking and taken back to its start, and a person against the computer. |
+| `test/play.c` | Checks the game as a player handles it: every game of the vectors played again by picking and taken back to its start, a person against the computer, and games written as bytes and read back, whole, cut short and with changed bytes. |
 | `test/pack.c`, `test/packed.c` | The vectors packed for a machine with no files, and the check a console runs on them (`test/packed.h` has the format). [../gameboy](../gameboy/README.md) runs it in a ROM. |
 
 ## How it is written

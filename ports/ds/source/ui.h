@@ -9,6 +9,9 @@
  * what the game is, the setup of a game, and then the board with the hand of whoever is to place; the upper one tells
  * whose turn it is and shows the other hand, the tower picked and the last moves. The look is the site's: its dark
  * theme, its blue for what is chosen, its pieces and its boards.
+ *
+ * It says what is to be kept for the next day (the settings and a game that is not over) and which sound to play, and
+ * leaves the keeping and the playing to the console.
  */
 #ifndef LIGUNGI_UI_H
 #define LIGUNGI_UI_H
@@ -18,6 +21,7 @@
 
 #include "../../core/ligungi_play.h"
 #include "canvas.h"
+#include "store.h"
 
 enum {
   LG_KEY_UP,
@@ -36,8 +40,17 @@ enum {
 
 enum { LG_SCREEN_HOME, LG_SCREEN_SETUP, LG_SCREEN_GAME, LG_SCREEN_SETTINGS, LG_SCREEN_ABOUT, LG_SCREEN_OPENING };
 
-/* `seed` is anything that differs from one start of the console to the next, for the computer's choices. */
-void lg_ui_start(uint8_t language, uint16_t seed);
+/* The sounds, in the order each sound set has them, and the site's four sets. */
+enum { LG_SOUND_NONE, LG_SOUND_MOVE, LG_SOUND_CAPTURE, LG_SOUND_CHECK, LG_SOUND_VICTORY, LG_SOUND_DEFEAT, LG_SOUND_DRAW, LG_SOUNDS };
+#define LG_SOUND_SETS 4
+
+/*
+ * `seed` is anything that differs from one start of the console to the next, for the computer's choices. `kept` is what
+ * lg_ui_keep gave on another day, `kept_size` bytes of it, or none: the settings are taken from it, and a game that
+ * was not over is offered again. `language` is for a console that kept nothing. `keeps` says whether the console has
+ * where to keep, which the player is told when it has not.
+ */
+void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t kept_size, bool keeps);
 /* The pen going down on the lower screen. */
 void lg_ui_touch(int16_t x, int16_t y);
 /* A button going down. */
@@ -53,15 +66,30 @@ void lg_ui_draw(const lg_canvas *top, const lg_canvas *bottom);
  * into it. The console does it with its own brightness, so nothing is drawn again for it.
  */
 uint8_t lg_ui_dark(void);
+/*
+ * What is to be kept, written into `out`, which has room for LG_STORE_ROOM bytes. Returns how many bytes it is when it
+ * changed since it was last asked, and 0 when there is nothing new to write.
+ */
+uint16_t lg_ui_keep(uint8_t *out);
+/* The sound to play now, asked once a frame, and the set it is from: LG_SOUND_NONE most of the time. */
+uint8_t lg_ui_sound(uint8_t *set);
 
 /* For the tests: which screen is up, the game being played, and where to touch. */
 uint8_t lg_ui_screen(void);
 const lg_play *lg_ui_play(void);
 void lg_ui_where_square(uint8_t square, int16_t *x, int16_t *y);
 void lg_ui_where_hand(uint8_t role, int16_t *x, int16_t *y);
-/* An item of the first screen, from 0: against the computer, two players, the settings, about the game. */
+/*
+ * An item of the first screen, from 0: the game that was not over, which is there only when there is one, against the
+ * computer, two players, the settings, about the game.
+ */
 void lg_ui_where_home(uint8_t item, int16_t *x, int16_t *y);
-/* An option of the settings: the setting from 0 (language, pieces, board, coordinates, back) and the option in it. */
+/* A page of the settings, from 0: the game, its appearance, the sound. */
+void lg_ui_where_page(uint8_t page, int16_t *x, int16_t *y);
+/*
+ * An option of a setting of the page that is open: the setting from 0 (language; pieces, board, coordinates; sound,
+ * sound set) and the option in it.
+ */
 void lg_ui_where_setting(uint8_t setting, uint8_t option, int16_t *x, int16_t *y);
 /* The way back to the first screen, where a screen has one. */
 void lg_ui_where_back(int16_t *x, int16_t *y);

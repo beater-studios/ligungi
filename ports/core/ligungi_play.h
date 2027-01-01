@@ -7,7 +7,8 @@
  * draws what this holds and turns its own input (a touch, a cursor and a button) into the calls below, so every port
  * plays the same way.
  *
- * It also keeps the moves played, to take them back, and knows which side the computer plays.
+ * It also keeps the moves played, to take them back, knows which side the computer plays, and writes a game as bytes
+ * to be kept for another day.
  */
 #ifndef LIGUNGI_PLAY_H
 #define LIGUNGI_PLAY_H
@@ -94,5 +95,17 @@ bool lg_play_computer_move(lg_play *play);
 /* Takes back to the last turn of a person, which undoes the computer's answer with it. */
 bool lg_play_can_take_back(const lg_play *play);
 bool lg_play_take_back(lg_play *play);
+
+/*
+ * A game as bytes, for a port to keep wherever its machine keeps things: how it was set up, the computer's levels and
+ * its moves, three bytes each. lg_play_save returns how many bytes it wrote, at most LG_PLAY_SAVED_MAX, or 0 for a game
+ * it cannot write: one that outgrew its record, or that started from a position lg_setup does not give.
+ *
+ * lg_play_load plays the moves again through the rules, so bytes that were damaged never become a position the rules
+ * do not allow: it says no, and the game it was given is then not to be used.
+ */
+#define LG_PLAY_SAVED_MAX (9 + LG_PLAY_RECORD * 3)
+uint16_t lg_play_save(const lg_play *play, uint8_t *out);
+bool lg_play_load(lg_play *play, const uint8_t *in, uint16_t size);
 
 #endif

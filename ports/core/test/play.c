@@ -24,6 +24,9 @@
 static char line[LINE_LENGTH];
 static char fens[PLIES_MAX][LG_FEN_MAX];
 static lg_play play;
+static lg_play other;
+static uint8_t saved[LG_PLAY_SAVED_MAX];
+static unsigned long saved_games;
 static unsigned long failures;
 
 static void fail(const char *what, const char *where) {
@@ -33,6 +36,14 @@ static void fail(const char *what, const char *where) {
 
 static bool same_move(const lg_move *a, const lg_move *b) {
   return a->kind == b->kind && a->from == b->from && a->to == b->to && a->detail == b->detail;
+}
+
+/* Whether a game starts as lg_setup has it, which is what can be written as bytes. */
+static bool fits_setup(const lg_position *start) {
+  lg_position setup;
+  if (start->mode > LG_ADVANCED) return false;
+  lg_setup(&setup, start->mode, start->first, start->options, start->after);
+  return memcmp(&setup, start, sizeof setup) == 0;
 }
 
 /* With each tower and each role in hand picked in turn, the marks must be where the legal moves of that pick go. */
@@ -93,6 +104,45 @@ static bool pick_move(const lg_move *move) {
   return false;
 }
 
+/*
+ * The game just played, written as bytes and read back: it is the same game, and bytes that were cut short or changed
+ * are refused or give a game the rules allow, never anything else.
+ */
+static void check_saved(const char *where, const char *end) {
+  char written[LG_FEN_MAX];
+  uint16_t size = lg_play_save(&play, saved);
+  uint16_t at;
+  uint8_t kept;
+  if (!size) {
+    if (!play.record_lost && fits_setup(&play.start)) fail("a game from a set start is not written as bytes", where);
+    return;
+  }
+  saved_games++;
+  if (size > LG_PLAY_SAVED_MAX || !lg_play_load(&other, saved, size)) {
+    fail("a game written as bytes is not read back", where);
+    return;
+  }
+  lg_write_fen(&other.game.position, written);
+  if (strcmp(written, end) != 0 || other.recorded != play.recorded || other.game.outcome != play.game.outcome || other.game.winner != play.game.winner) {
+    fail("a game read back from bytes is another game", where);
+  }
+  if (other.moved != play.moved || (play.moved && (!same_move(&other.last, &play.last) || other.last_color != play.last_color))) {
+    fail("a game read back from bytes has another last move", where);
+  }
+  if (lg_play_can_take_back(&other) != lg_play_can_take_back(&play)) fail("a game read back from bytes is taken back otherwise", where);
+  if (size > 9 && lg_play_load(&other, saved, (uint16_t)(size - 1))) fail("a game cut short is read", where);
+  /* Every byte of one game in sixteen, changed: the rules decide, and the sanitizers watch. */
+  if (saved_games % 16 != 1) return;
+  for (at = 0; at < size; at++) {
+    kept = saved[at];
+    saved[at] = (uint8_t)(kept ^ (1 << (at % 8)));
+    if (lg_play_load(&other, saved, size) && other.recorded != play.recorded) fail("changed bytes give a game of another length", where);
+    saved[at] = (uint8_t)(kept + 97);
+    lg_play_load(&other, saved, size);
+    saved[at] = kept;
+  }
+}
+
 static void check_game(char **columns) {
   lg_position start;
   lg_move move;
@@ -125,6 +175,7 @@ static void check_game(char **columns) {
   lg_write_fen(&play.game.position, written);
   if (strcmp(written, columns[3]) != 0) fail("a game played by picking ends elsewhere", columns[3]);
   if (play.recorded != plies && plies <= LG_PLAY_RECORD) fail("the record has another count of moves than the game", columns[0]);
+  check_saved(columns[0], written);
 
   while (whole && plies && lg_play_can_take_back(&play)) {
     if (!lg_play_take_back(&play)) {
@@ -172,7 +223,7 @@ static void check_vectors(const char *folder, const char *set) {
     rows++;
   }
   fclose(file);
-  printf("%s: %lu games played by picking and taken back\n", set, rows);
+  printf("%s: %lu games played by picking and taken back, %lu so far written as bytes and read back\n", set, rows, saved_games);
 }
 
 /* A person against the computer: the person's moves here are the computer's own at level 1, played by picking. */
@@ -180,6 +231,7 @@ static void check_against_computer(uint8_t mode, uint8_t person) {
   static const char *const modes[] = {"intro", "beginner", "intermediate", "advanced"};
   lg_position start;
   lg_move move;
+  char written[LG_FEN_MAX];
   unsigned plies = 0;
   unsigned taken = 0;
   uint16_t before;
@@ -214,6 +266,9 @@ static void check_against_computer(uint8_t mode, uint8_t person) {
     }
     plies++;
   }
+  lg_write_fen(&play.game.position, written);
+  check_saved(modes[mode], written);
+  if (other.computer[person] || other.computer[person == LG_WHITE ? LG_BLACK : LG_WHITE] != 2) fail("a game read back from bytes has the computer elsewhere", modes[mode]);
   printf("%s, a person as %s against the computer: %u turns, %u taken back\n", modes[mode], person == LG_WHITE ? "White" : "Black", plies, taken);
 }
 
@@ -236,6 +291,7 @@ int main(int argc, char **argv) {
   check_against_computer(LG_BEGINNER, LG_BLACK);
   check_against_computer(LG_ADVANCED, LG_WHITE);
   check_against_computer(LG_INTERMEDIATE, LG_BLACK);
+  if (!saved_games) fail("no game of the vectors was written as bytes", argv[1]);
   if (failures > 20) fprintf(stderr, "... and %lu more\n", failures - 20);
   return failures ? 1 : 0;
 }

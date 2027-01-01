@@ -15,6 +15,13 @@
 #ifndef LG_SOURCE
 #define LG_SOURCE "github.com/beater-studios/ligungi"
 #endif
+/* The official site and where the project is supported, which a fork changes to its own or leaves out of its build. */
+#ifndef LG_SITE
+#define LG_SITE "ligungi.org"
+#endif
+#ifndef LG_SUPPORT
+#define LG_SUPPORT "ko-fi.com/beaterstudios"
+#endif
 #define STUDIO "Beater Studios"
 /* The studio's own colors, for the opening. */
 #define C_STUDIO_PAGE LG_RGB(0x0A, 0x0A, 0x0B)
@@ -99,11 +106,16 @@ static const board_look LOOKS[BOARDS] = {
 #define MENU_WIDTH 180
 #define MENU_ROW 26
 
-/* The first screen: the two ways to play, then the settings and what the game is. */
-enum { HOME_COMPUTER, HOME_TWO, HOME_SETTINGS, HOME_ABOUT, HOME_ITEMS };
-/* The settings: what is kept from one game to the next, and the button that goes back. */
-enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_BACK, SET_ROWS };
+/* The first screen: the game that was not over, when there is one, the two ways to play, the settings and what the game is. */
+enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_SETTINGS, HOME_ABOUT, HOME_ITEMS };
+/* The settings, page by page: the game, its appearance and the sound. */
+enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_SOUND, SET_SOUND_SET, SETTINGS };
+enum { PAGE_GAME, PAGE_LOOK, PAGE_SOUND, PAGES };
+static const uint8_t PAGE_FIRST[PAGES + 1] = {SET_LANGUAGE, SET_PIECES, SET_SOUND, SETTINGS};
+/* Where the buttons are in the settings: on the way back, on the pages, or on a setting of the open page, from this on. */
+enum { ON_BACK, ON_PAGES, ON_SETTING };
 enum { SHOWN, HIDDEN };
+enum { SOUND_ON, SOUND_OFF };
 /* The screen before a game: what is chosen in it, then the button that starts it and the one that goes back. */
 enum { SETUP_MODE, SETUP_LEVEL, SETUP_SIDE, SETUP_PLAY, SETUP_BACK, SETUP_GROUPS };
 #define SIDE_RANDOM 2
@@ -139,6 +151,16 @@ static struct {
   uint8_t style;
   uint8_t board;
   uint8_t coordinates;
+  uint8_t sound;
+  uint8_t sound_set;
+  /* The page of the settings that is open, the sound to play now, and whether the console has where to keep. */
+  uint8_t page;
+  uint8_t sound_now;
+  /* The sound of a set last played in the settings, so that choosing the set again plays the next one. */
+  uint8_t heard;
+  bool keeps;
+  /* Whether `play` holds a game: one started here, or one kept from another day. */
+  bool started;
   /* How far the opening has gone, in frames, and how dark the screens are, from 0 to 16. */
   uint8_t opening;
   uint8_t dark;
@@ -172,6 +194,20 @@ const lg_play *lg_ui_play(void) { return &ui.play; }
 static const char *t(uint8_t text) { return lg_t(ui.language, text); }
 
 static bool two_players(void) { return !ui.play.computer[LG_WHITE] && !ui.play.computer[LG_BLACK]; }
+
+/* A game that has moves and can go on: it is offered on the first screen and kept for another day. */
+static bool unfinished(void) { return ui.started && ui.play.recorded && ui.play.game.outcome == LG_ONGOING; }
+
+static void play_sound(uint8_t sound) {
+  if (ui.sound == SOUND_ON) ui.sound_now = sound;
+}
+
+uint8_t lg_ui_sound(uint8_t *set) {
+  uint8_t sound = ui.sound_now;
+  ui.sound_now = LG_SOUND_NONE;
+  *set = ui.sound_set;
+  return sound;
+}
 
 /* The hand on the lower screen: the side to move between two people, and otherwise the person's. */
 static uint8_t near_color(void) { return two_players() ? ui.play.game.position.turn : ui.bottom; }
@@ -325,11 +361,51 @@ static void draw_bar(const lg_canvas *canvas, const char *where) {
 
 /* Home */
 
+static bool home_shown(uint8_t item) { return item != HOME_CONTINUE || unfinished(); }
+
+/* Where an item of the first screen is. The game that was not over comes first, and the others make room for it. */
 static void home_box(uint8_t item, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  bool more = unfinished();
   *x = item == HOME_ABOUT ? 131 : 12;
-  *y = item == HOME_COMPUTER ? 12 : item == HOME_TWO ? 70 : 138;
   *width = item >= HOME_SETTINGS ? 113 : 232;
-  *height = item == HOME_COMPUTER ? 52 : 44;
+  if (item >= HOME_SETTINGS) {
+    *y = more ? 144 : 138;
+    *height = more ? 40 : 44;
+  } else if (more) {
+    *y = (int16_t)(6 + item * 46);
+    *height = 42;
+  } else {
+    *y = item == HOME_COMPUTER ? 12 : 70;
+    *height = item == HOME_COMPUTER ? 52 : 44;
+  }
+}
+
+static char *write_text(char *out, const char *text) {
+  size_t length = strlen(text);
+  memcpy(out, text, length + 1);
+  return out + length;
+}
+
+/*
+ * What the game that was not over is, as the site says it: its mode, who it is against and how far it went. `moves` is
+ * where the last of the three starts, for a place too narrow for all of them.
+ */
+static void write_unfinished(char *out, char **moves) {
+  uint8_t level = (uint8_t)(ui.play.computer[LG_WHITE] + ui.play.computer[LG_BLACK]);
+  out = write_text(out, t((uint8_t)(T_MODE_NAME + ui.play.game.position.mode)));
+  out = write_text(out, " \xC2\xB7 ");
+  if (two_players()) {
+    out = write_text(out, t(T_TWO_PLAYERS));
+  } else {
+    out = write_text(out, t(T_LEVEL));
+    *out++ = ' ';
+    out = write_number(out, level);
+  }
+  *moves = out;
+  out = write_text(out, " \xC2\xB7 ");
+  out = write_number(out, ui.play.recorded);
+  *out++ = ' ';
+  write_text(out, t(ui.play.recorded == 1 ? T_MOVES_ONE : T_MOVES_MANY));
 }
 
 /* The logo, the name and what the game is, from a line down the upper screen. */
@@ -340,7 +416,10 @@ static void draw_title(const lg_canvas *canvas, int16_t y) {
 }
 
 static void draw_home(const lg_canvas *top, const lg_canvas *bottom) {
-  static const uint8_t labels[HOME_ITEMS] = {T_AGAINST_COMPUTER, T_TWO_PLAYERS, T_SETTINGS, T_ABOUT};
+  static const uint8_t labels[HOME_ITEMS] = {T_CONTINUE, T_AGAINST_COMPUTER, T_TWO_PLAYERS, T_SETTINGS, T_ABOUT};
+  char text[96];
+  char *moves;
+  uint8_t first = unfinished() ? HOME_CONTINUE : HOME_COMPUTER;
   uint8_t item;
   int16_t x;
   int16_t y;
@@ -349,9 +428,19 @@ static void draw_home(const lg_canvas *top, const lg_canvas *bottom) {
 
   draw_page(top, bottom);
   draw_title(top, 30);
-  for (item = 0; item < HOME_ITEMS; item++) {
+  if (!ui.keeps) lg_text_centered(top, &LG_FONT_TEXT, t(T_NOT_KEPT), LG_SCREEN_WIDTH / 2, 178, C_DIM);
+  for (item = first; item < HOME_ITEMS; item++) {
     home_box(item, &x, &y, &width, &height);
-    draw_button(bottom, x, y, width, height, item < HOME_SETTINGS ? &LG_FONT_HEAD : &LG_FONT_BOLD, t(labels[item]), item == HOME_COMPUTER ? PRIMARY : METAL, ui.keys && ui.focus == item);
+    if (item != HOME_CONTINUE) {
+      draw_button(bottom, x, y, width, height, item < HOME_SETTINGS ? &LG_FONT_HEAD : &LG_FONT_BOLD, t(labels[item]), item == first ? PRIMARY : METAL, ui.keys && ui.focus == item);
+      continue;
+    }
+    /* The button that goes on is the game that was not over, with what it is under its name. */
+    draw_button(bottom, x, y, width, height, &LG_FONT_HEAD, "", PRIMARY, ui.keys && ui.focus == item);
+    lg_text_centered(bottom, &LG_FONT_HEAD, t(labels[item]), (int16_t)(x + width / 2), (int16_t)(y + 18), C_BRIGHT);
+    write_unfinished(text, &moves);
+    if (lg_text_width(&LG_FONT_TEXT, text) > width - 10) *moves = 0;
+    lg_text_centered(bottom, &LG_FONT_TEXT, text, (int16_t)(x + width / 2), (int16_t)(y + 34), C_BRIGHT);
   }
 }
 
@@ -380,29 +469,39 @@ static void draw_opening(const lg_canvas *top, const lg_canvas *bottom) {
   lg_fill(top, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_STUDIO_PAGE);
   lg_fill(bottom, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_STUDIO_PAGE);
   lg_glyph_draw(top, &LG_FONT_SHAPES, LG_SHAPE_STUDIO, LG_SCREEN_WIDTH / 2, LG_SCREEN_HEIGHT / 2, C_STUDIO_MARK);
-  lg_text_centered(bottom, &LG_FONT_HEAD, "ligungi.org", LG_SCREEN_WIDTH / 2, 100, C_STUDIO_STEEL);
+  lg_text_centered(bottom, &LG_FONT_HEAD, LG_SITE, LG_SCREEN_WIDTH / 2, 100, C_STUDIO_STEEL);
 }
 
 /* About */
 
 /* What the lower screen says of the game. Returns the baseline after its last line; with no canvas it only measures. */
 static int16_t draw_about_text(const lg_canvas *canvas) {
-  int16_t y = draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_FREE), 8, 40, 240, C_FONT);
+  int16_t y = draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_FREE), 8, 36, 240, C_FONT);
+  int16_t x;
   if (canvas) lg_text(canvas, &LG_FONT_BOLD, LG_SOURCE, 8, y, C_BRIGHT);
-  y = draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_FONTS), 8, (int16_t)(y + LG_FONT_BOLD.height + 6), 240, C_FONT);
-  return draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_OWNERS), 8, (int16_t)(y + 6), 240, C_DIM);
+  y = (int16_t)(y + LG_FONT_BOLD.height + 3);
+  if (LG_SUPPORT[0]) {
+    if (canvas) {
+      x = lg_text(canvas, &LG_FONT_TEXT, t(T_ABOUT_SUPPORT), 8, y, C_FONT);
+      lg_text(canvas, &LG_FONT_BOLD, LG_SUPPORT, (int16_t)(x + 5), y, C_BRIGHT);
+    }
+    y = (int16_t)(y + LG_FONT_BOLD.height + 3);
+  }
+  y = draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_CREDITS), 8, y, 240, C_FONT);
+  return draw_wrapped(canvas, &LG_FONT_TEXT, t(T_ABOUT_OWNERS), 8, (int16_t)(y + 3), 240, C_DIM);
 }
 
 static void draw_about(const lg_canvas *top, const lg_canvas *bottom) {
   char text[48];
   size_t length = strlen(t(T_VERSION));
   draw_page(top, bottom);
-  draw_title(top, 12);
+  draw_title(top, 4);
+  lg_text_centered(top, &LG_FONT_BOLD, LG_SITE, LG_SCREEN_WIDTH / 2, 132, C_PRIMARY);
   if (LG_VERSION[0] && length + sizeof LG_VERSION + 1 <= sizeof text) {
     memcpy(text, t(T_VERSION), length);
     text[length] = ' ';
     memcpy(text + length + 1, LG_VERSION, sizeof LG_VERSION);
-    lg_text_centered(top, &LG_FONT_BOLD, text, LG_SCREEN_WIDTH / 2, 144, C_CLEAR);
+    lg_text_centered(top, &LG_FONT_BOLD, text, LG_SCREEN_WIDTH / 2, 149, C_CLEAR);
   }
   lg_text_centered(top, &LG_FONT_TEXT, "\xC2\xA9 2026 " STUDIO, LG_SCREEN_WIDTH / 2, 166, C_DIM);
   lg_text_centered(top, &LG_FONT_TEXT, t(T_CONTRIBUTORS), LG_SCREEN_WIDTH / 2, 180, C_DIM);
@@ -412,26 +511,37 @@ static void draw_about(const lg_canvas *top, const lg_canvas *bottom) {
 
 /* Settings */
 
-static uint8_t setting_options(uint8_t row) { return row == SET_LANGUAGE ? LG_LANGUAGES : row == SET_BOARD ? BOARDS : row == SET_BACK ? 1 : 2; }
+static uint8_t setting_options(uint8_t setting) {
+  return setting == SET_LANGUAGE ? LG_LANGUAGES : setting == SET_BOARD ? BOARDS : setting == SET_SOUND_SET ? LG_SOUND_SETS : 2;
+}
 
-static uint8_t *setting_of(uint8_t row) { return row == SET_LANGUAGE ? &ui.language : row == SET_PIECES ? &ui.style : row == SET_BOARD ? &ui.board : &ui.coordinates; }
+static uint8_t *setting_of(uint8_t setting) {
+  static uint8_t *const places[SETTINGS] = {&ui.language, &ui.style, &ui.board, &ui.coordinates, &ui.sound, &ui.sound_set};
+  return places[setting];
+}
 
-/* Where an option of the settings is on the lower screen: the languages across it, the others beside their name. */
-static void setting_box(uint8_t row, uint8_t option, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
-  if (row == SET_BACK) {
-    back_box(x, y, width, height);
+static void page_box(uint8_t page, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  *x = (int16_t)(3 + page * 84);
+  *y = 25;
+  *width = 82;
+  *height = 20;
+}
+
+/*
+ * Where an option of a setting of the open page is on the lower screen: the languages across it, the others beside
+ * the name of their setting, with the boards as small pieces of wood and the sound sets in two rows.
+ */
+static void setting_box(uint8_t setting, uint8_t option, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+  *y = (int16_t)(52 + (setting - PAGE_FIRST[ui.page]) * 34);
+  *height = 28;
+  if (setting == SET_LANGUAGE) {
+    *x = (int16_t)(3 + option * 84);
+    *width = 82;
     return;
   }
-  *height = 28;
-  if (row == SET_LANGUAGE) {
-    *x = (int16_t)(3 + option * 84);
-    *y = 28;
-    *width = 82;
-  } else {
-    *width = row == SET_BOARD ? 37 : 77;
-    *x = (int16_t)(96 + option * (*width + 3));
-    *y = (int16_t)(68 + (row - SET_PIECES) * 38);
-  }
+  *width = setting == SET_BOARD ? 37 : 77;
+  *x = (int16_t)(96 + (setting == SET_SOUND_SET ? option % 2 : option) * (*width + 3));
+  if (setting == SET_SOUND_SET) *y = (int16_t)(*y + (option / 2) * 31);
 }
 
 /* A corner of a game as the settings leave it: pieces and towers of both sides, and the marks of a move. */
@@ -475,10 +585,13 @@ static void draw_sample(const lg_canvas *canvas) {
 }
 
 static void draw_settings(const lg_canvas *top, const lg_canvas *bottom) {
-  static const uint8_t labels[SET_BACK] = {T_COUNT, T_PIECES, T_BOARD, T_COORDINATES};
+  static const uint8_t labels[SETTINGS] = {T_COUNT, T_PIECES, T_BOARD, T_COORDINATES, T_SOUND, T_SOUND_SET};
+  static const uint8_t names[SETTINGS] = {T_COUNT, T_ILLUSTRATED, T_COUNT, T_SHOW, T_ON, T_SOUND_SET_NAME};
+  static const uint8_t hints[PAGES] = {T_TAGLINE, T_COORDINATES_HINT, T_SOUND_HINT};
   const board_look *look;
   const char *label;
-  uint8_t row;
+  uint8_t page;
+  uint8_t setting;
   uint8_t option;
   int16_t x;
   int16_t y;
@@ -489,18 +602,29 @@ static void draw_settings(const lg_canvas *top, const lg_canvas *bottom) {
   draw_page(top, bottom);
   draw_bar(top, t(T_SETTINGS));
   draw_sample(top);
+  /* Under the corner of a game, what the open page has chosen and a word about it. */
   draw_edged(top, 8, 122, 240, 62, 6, C_BORDER, C_BOX, C_BOX);
-  lg_text(top, &LG_FONT_HEAD, t((uint8_t)(T_BOARD_NAME + ui.board)), 18, 144, C_BRIGHT);
-  draw_wrapped(top, &LG_FONT_TEXT, t(T_COORDINATES_HINT), 18, 162, 220, C_FONT);
+  label = ui.page == PAGE_GAME ? LG_LANGUAGE_NAMES[ui.language] : t((uint8_t)(ui.page == PAGE_LOOK ? T_BOARD_NAME + ui.board : T_SOUND_SET_NAME + ui.sound_set));
+  lg_text(top, &LG_FONT_HEAD, label, 18, 144, C_BRIGHT);
+  draw_wrapped(top, &LG_FONT_TEXT, t(hints[ui.page]), 18, 162, 220, C_FONT);
 
-  draw_back_bar(bottom, t(T_SETTINGS), ui.keys && ui.focus == SET_BACK);
-  for (row = 0; row < SET_BACK; row++) {
-    for (option = 0; option < setting_options(row); option++) {
-      setting_box(row, option, &x, &y, &width, &height);
-      if (!option && labels[row] != T_COUNT) lg_text(bottom, &LG_FONT_TEXT, t(labels[row]), 6, (int16_t)(y + 18), C_FONT);
-      chosen = *setting_of(row) == option;
-      draw_card(bottom, x, y, width, height, chosen, ui.keys && ui.focus == row && chosen);
-      if (row == SET_BOARD) {
+  draw_back_bar(bottom, t(T_SETTINGS), ui.keys && ui.focus == ON_BACK);
+  for (page = 0; page < PAGES; page++) {
+    page_box(page, &x, &y, &width, &height);
+    draw_card(bottom, x, y, width, height, page == ui.page, ui.keys && ui.focus == ON_PAGES && page == ui.page);
+    lg_text_centered(bottom, &LG_FONT_BOLD, t((uint8_t)(T_PAGE_NAME + page)), (int16_t)(x + width / 2), (int16_t)(y + 14), page == ui.page ? C_BRIGHT : C_CLEAR);
+  }
+  for (setting = PAGE_FIRST[ui.page]; setting < PAGE_FIRST[ui.page + 1]; setting++) {
+    for (option = 0; option < setting_options(setting); option++) {
+      setting_box(setting, option, &x, &y, &width, &height);
+      if (!option && labels[setting] != T_COUNT) {
+        /* A name too long for its place goes on two lines. */
+        label = t(labels[setting]);
+        draw_wrapped(bottom, &LG_FONT_TEXT, label, 6, (int16_t)(y + (lg_text_width(&LG_FONT_TEXT, label) > 86 ? 12 : 18)), 86, C_FONT);
+      }
+      chosen = *setting_of(setting) == option;
+      draw_card(bottom, x, y, width, height, chosen, ui.keys && ui.focus == ON_SETTING + setting - PAGE_FIRST[ui.page] && chosen);
+      if (setting == SET_BOARD) {
         /* A board shows as a piece of its wood with its lines. */
         look = &LOOKS[option];
         lg_box(bottom, (int16_t)(x + 5), (int16_t)(y + 5), (int16_t)(width - 10), (int16_t)(height - 10), 2, look->board, look->board);
@@ -508,7 +632,7 @@ static void draw_settings(const lg_canvas *top, const lg_canvas *bottom) {
         lg_fill(bottom, (int16_t)(x + 5), (int16_t)(y + height / 2), (int16_t)(width - 10), 1, look->line);
         continue;
       }
-      label = row == SET_LANGUAGE ? LG_LANGUAGE_NAMES[option] : t((uint8_t)((row == SET_PIECES ? T_ILLUSTRATED : T_SHOW) + option));
+      label = setting == SET_LANGUAGE ? LG_LANGUAGE_NAMES[option] : t((uint8_t)(names[setting] + option));
       lg_text_centered(bottom, &LG_FONT_BOLD, label, (int16_t)(x + width / 2), (int16_t)(y + 18), chosen ? C_BRIGHT : C_CLEAR);
     }
   }
@@ -623,6 +747,24 @@ static void log_last(void) {
   if (ui.play.moved) log_move(&ui.play.last_parts, ui.play.last_color, ui.play.recorded);
 }
 
+/*
+ * A move was played: it joins the last moves and is heard as the site has it, the end of the game before a check, and
+ * a check before a capture or a plain move.
+ */
+static void moved(void) {
+  const lg_game *game = &ui.play.game;
+  log_last();
+  if (game->outcome == LG_MATE || game->outcome == LG_CAPTURE) {
+    play_sound(two_players() || game->winner == ui.bottom ? LG_SOUND_VICTORY : LG_SOUND_DEFEAT);
+  } else if (game->outcome != LG_ONGOING) {
+    play_sound(LG_SOUND_DRAW);
+  } else if (game->position.phase == LG_PLAY && lg_marshal_attacked(&game->position, game->position.turn)) {
+    play_sound(LG_SOUND_CHECK);
+  } else {
+    play_sound(ui.play.last.kind == LG_MOVE && LG_ACTION_OF(&ui.play.last) == LG_ACT_CAPTURE ? LG_SOUND_CAPTURE : LG_SOUND_MOVE);
+  }
+}
+
 /* After taking back, the last moves are read again from the record: they were legal, so they are only applied. */
 static void log_again(void) {
   lg_rulebook parts;
@@ -650,10 +792,27 @@ static void start_game(void) {
   lg_play_start(&ui.play, &scratch, ui.two || person == LG_WHITE ? 0 : level, ui.two || person == LG_BLACK ? 0 : level);
   ui.bottom = ui.two ? LG_WHITE : person;
   ui.cursor = LG_SQUARE(4, ui.bottom == LG_WHITE ? 2 : 6);
+  ui.started = true;
   ui.screen = LG_SCREEN_GAME;
   ui.overlay = OVER_NONE;
   ui.thinking = false;
   clear_log();
+}
+
+/* Back into the game that was not over, with the setup on what it is, so that playing again plays the same. */
+static void continue_game(void) {
+  if (!unfinished()) return;
+  ui.two = two_players();
+  ui.mode = ui.play.game.position.mode;
+  if (!ui.two) {
+    ui.level = (uint8_t)(ui.play.computer[LG_WHITE] + ui.play.computer[LG_BLACK] - 1);
+    ui.side = ui.bottom;
+  }
+  ui.screen = LG_SCREEN_GAME;
+  ui.overlay = OVER_NONE;
+  ui.thinking = false;
+  lg_play_unpick(&ui.play);
+  log_again();
 }
 
 static void square_place(uint8_t square, int16_t *x, int16_t *y) {
@@ -852,6 +1011,7 @@ static void draw_status(const lg_canvas *canvas) {
     if (lg_play_computer_to_move(&ui.play)) first = T_THINKING;
     else first = two_players() ? (position->turn == LG_WHITE ? T_WHITE_TO_MOVE : T_BLACK_TO_MOVE) : T_YOUR_TURN;
     if (position->phase == LG_DRAFT) second = lg_play_person_to_move(&ui.play) && position->hands[position->turn][LG_MARSHAL] ? T_MARSHAL_FIRST : T_DRAFT;
+    else if (ui.play.record_lost) second = T_LONG_GAME;
     else if (ui.play.recorded < 2 && ui.play.pick == LG_PICK_NONE) second = T_HINT_PICK;
   } else {
     second_color = C_GOOD;
@@ -1016,7 +1176,7 @@ void lg_ui_draw(const lg_canvas *top, const lg_canvas *bottom) {
 /* Input */
 
 static void after(uint8_t result) {
-  if (result == LG_PLAY_MOVED) log_last();
+  if (result == LG_PLAY_MOVED) moved();
   if (result == LG_PLAY_CHOICE) {
     ui.overlay = OVER_CHOICE;
     ui.item = 0;
@@ -1029,7 +1189,7 @@ static void go_home(uint8_t item) {
   ui.focus = item;
 }
 
-static void leave_game(void) { go_home(ui.two ? HOME_TWO : HOME_COMPUTER); }
+static void leave_game(void) { go_home(unfinished() ? HOME_CONTINUE : ui.two ? HOME_TWO : HOME_COMPUTER); }
 
 /* Ends the stay of the opening, which goes into black from however dark it is. */
 static void skip_opening(void) {
@@ -1041,7 +1201,7 @@ static void choose_item(uint8_t item) {
   if (ui.overlay == OVER_CHOICE) {
     ui.overlay = OVER_NONE;
     if (item < ui.play.choice_count) {
-      if (lg_play_choose(&ui.play, item)) log_last();
+      if (lg_play_choose(&ui.play, item)) moved();
     } else {
       /* Giving up the choice keeps the piece picked, as touching outside the menu does. */
       lg_play_pick_square(&ui.play, ui.play.target);
@@ -1066,9 +1226,11 @@ static void open_menu(void) {
 
 static void choose_home(uint8_t item) {
   ui.focus = item;
-  if (item == HOME_SETTINGS) {
+  if (item == HOME_CONTINUE) {
+    continue_game();
+  } else if (item == HOME_SETTINGS) {
     ui.screen = LG_SCREEN_SETTINGS;
-    ui.focus = SET_LANGUAGE;
+    ui.focus = ON_SETTING;
   } else if (item == HOME_ABOUT) {
     ui.screen = LG_SCREEN_ABOUT;
   } else {
@@ -1085,20 +1247,129 @@ static void choose_option(uint8_t group, uint8_t option) {
   else *chosen_of(group) = option;
 }
 
-static void choose_setting(uint8_t row, uint8_t option) {
-  ui.focus = row;
-  if (row == SET_BACK) go_home(HOME_SETTINGS);
-  else *setting_of(row) = option;
+/*
+ * A setting of the open page takes an option. A change to the sound is heard, and the sound set that is already chosen,
+ * chosen again, plays its next sound, so a player hears the whole set by touching it.
+ */
+static void choose_setting(uint8_t setting, uint8_t option) {
+  bool again = setting == SET_SOUND_SET && ui.sound_set == option;
+  ui.focus = (uint8_t)(ON_SETTING + setting - PAGE_FIRST[ui.page]);
+  *setting_of(setting) = option;
+  if (setting < SET_SOUND) return;
+  ui.heard = again ? (uint8_t)(ui.heard % (LG_SOUNDS - 1) + 1) : LG_SOUND_MOVE;
+  play_sound(ui.heard);
 }
 
-void lg_ui_start(uint8_t language, uint16_t seed) {
+static void choose_page(uint8_t page) {
+  ui.page = page;
+  ui.focus = ON_PAGES;
+}
+
+/* Keeping */
+
+/*
+ * What is kept starts with the number of its form, then goes in blocks: what a block is, how many bytes it has, and
+ * them. A block this game does not know, which a later one wrote, is carried along and written back untouched.
+ */
+#define KEPT_FORM 1
+enum { KEPT_SETTINGS = 1, KEPT_GAME };
+/* The settings, then what was last chosen for a game: each one byte, in the order they are read below. */
+#define KEPT_SETTINGS_SIZE 9
+#define KEPT_BLOCK 3
+#define FOREIGN_MAX 2048
+
+typedef char kept_fits[1 + KEPT_BLOCK + KEPT_SETTINGS_SIZE + KEPT_BLOCK + 1 + LG_PLAY_SAVED_MAX + FOREIGN_MAX <= LG_STORE_ROOM ? 1 : -1];
+
+static uint8_t last_kept[LG_STORE_ROOM];
+static uint16_t last_size;
+static uint8_t foreign[FOREIGN_MAX];
+static uint16_t foreign_size;
+
+static uint8_t *kept_field(uint8_t field) {
+  static uint8_t *const places[KEPT_SETTINGS_SIZE] = {&ui.language, &ui.style, &ui.board, &ui.coordinates, &ui.sound, &ui.sound_set, &ui.mode, &ui.level, &ui.side};
+  return places[field];
+}
+
+static uint8_t *write_block(uint8_t *out, uint8_t what, uint16_t size) {
+  out[0] = what;
+  out[1] = (uint8_t)size;
+  out[2] = (uint8_t)(size >> 8);
+  return out + KEPT_BLOCK;
+}
+
+static uint16_t write_kept(uint8_t *out) {
+  uint8_t *at = out;
+  uint16_t size;
+  uint8_t field;
+  *at++ = KEPT_FORM;
+  at = write_block(at, KEPT_SETTINGS, KEPT_SETTINGS_SIZE);
+  for (field = 0; field < KEPT_SETTINGS_SIZE; field++) *at++ = *kept_field(field);
+  /* A game that is over is not kept, nor one too long to be written by its moves. */
+  size = unfinished() ? lg_play_save(&ui.play, at + KEPT_BLOCK + 1) : 0;
+  if (size) {
+    at = write_block(at, KEPT_GAME, (uint16_t)(size + 1));
+    *at = ui.bottom;
+    at += size + 1;
+  }
+  memcpy(at, foreign, foreign_size);
+  return (uint16_t)(at + foreign_size - out);
+}
+
+/* A value out of what this game knows, as a later game may have written, leaves the setting as it is. */
+static void read_kept(const uint8_t *kept, uint16_t size) {
+  static const uint8_t limits[KEPT_SETTINGS_SIZE] = {LG_LANGUAGES, STYLES, BOARDS, 2, 2, LG_SOUND_SETS, 4, LG_AI_LEVELS, 3};
+  const uint8_t *block;
+  uint16_t at = 1;
+  uint16_t length;
+  uint8_t field;
+  if (!kept || !size || kept[0] != KEPT_FORM) return;
+  while (size - at >= KEPT_BLOCK) {
+    block = kept + at + KEPT_BLOCK;
+    length = (uint16_t)(kept[at + 1] | (kept[at + 2] << 8));
+    if (length > size - at - KEPT_BLOCK) return;
+    if (kept[at] == KEPT_SETTINGS) {
+      for (field = 0; field < KEPT_SETTINGS_SIZE && field < length; field++) {
+        if (block[field] < limits[field]) *kept_field(field) = block[field];
+      }
+    } else if (kept[at] == KEPT_GAME) {
+      ui.started = length > 1 && lg_play_load(&ui.play, block + 1, (uint16_t)(length - 1)) && ui.play.game.outcome == LG_ONGOING;
+      /* The computer on both sides is no game this one starts, and the person's side is the one the computer is not on. */
+      if (ui.started && ui.play.computer[LG_WHITE] && ui.play.computer[LG_BLACK]) ui.started = false;
+      if (ui.started) {
+        ui.bottom = ui.play.computer[LG_WHITE] ? LG_BLACK : LG_WHITE;
+        ui.cursor = LG_SQUARE(4, ui.bottom == LG_WHITE ? 2 : 6);
+      } else {
+        memset(&ui.play, 0, sizeof ui.play);
+      }
+    } else if (length <= FOREIGN_MAX - KEPT_BLOCK - foreign_size) {
+      memcpy(foreign + foreign_size, kept + at, (size_t)(KEPT_BLOCK + length));
+      foreign_size = (uint16_t)(foreign_size + KEPT_BLOCK + length);
+    }
+    at = (uint16_t)(at + KEPT_BLOCK + length);
+  }
+}
+
+uint16_t lg_ui_keep(uint8_t *out) {
+  uint16_t size = write_kept(out);
+  if (size == last_size && memcmp(out, last_kept, size) == 0) return 0;
+  memcpy(last_kept, out, size);
+  last_size = size;
+  return size;
+}
+
+void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t kept_size, bool keeps) {
   memset(&ui, 0, sizeof ui);
+  foreign_size = 0;
   ui.language = language < LG_LANGUAGES ? language : LG_ENGLISH;
   ui.seed = seed;
   ui.level = 1;
+  ui.keeps = keeps;
+  read_kept(kept, kept_size);
+  /* What was read is what the file has: nothing is written until something changes. */
+  last_size = write_kept(last_kept);
   ui.screen = LG_SCREEN_OPENING;
   ui.dark = FADE;
-  ui.focus = HOME_COMPUTER;
+  ui.focus = unfinished() ? HOME_CONTINUE : HOME_COMPUTER;
   ui.dirty = true;
 }
 
@@ -1125,14 +1396,25 @@ void lg_ui_touch(int16_t x, int16_t y) {
   if (ui.screen == LG_SCREEN_HOME) {
     for (option = 0; option < HOME_ITEMS; option++) {
       home_box(option, &left, &top, &width, &height);
-      if (!inside(x, y, left, top, width, height)) continue;
+      if (!home_shown(option) || !inside(x, y, left, top, width, height)) continue;
       choose_home(option);
       return;
     }
     return;
   }
   if (ui.screen == LG_SCREEN_SETTINGS) {
-    for (group = 0; group < SET_ROWS; group++) {
+    back_box(&left, &top, &width, &height);
+    if (inside(x, y, left, top, width, height)) {
+      go_home(HOME_SETTINGS);
+      return;
+    }
+    for (option = 0; option < PAGES; option++) {
+      page_box(option, &left, &top, &width, &height);
+      if (!inside(x, y, left, top, width, height)) continue;
+      choose_page(option);
+      return;
+    }
+    for (group = PAGE_FIRST[ui.page]; group < PAGE_FIRST[ui.page + 1]; group++) {
       for (option = 0; option < setting_options(group); option++) {
         setting_box(group, option, &left, &top, &width, &height);
         if (!inside(x, y, left, top, width, height)) continue;
@@ -1179,7 +1461,7 @@ void lg_ui_touch(int16_t x, int16_t y) {
     return;
   }
   if (inside(x, y, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
-    if (done_offered() && lg_play_declare_done(&ui.play)) log_last();
+    if (done_offered() && lg_play_declare_done(&ui.play)) moved();
     return;
   }
   if (x >= HAND_X && y >= HAND_Y && y < HAND_Y + 7 * HAND_CELL_HEIGHT) {
@@ -1216,27 +1498,38 @@ static void move_cursor(uint8_t key) {
 }
 
 static void home_key(uint8_t key) {
+  uint8_t first = unfinished() ? HOME_CONTINUE : HOME_COMPUTER;
+  if (ui.focus < first) ui.focus = first;
   if (key == LG_KEY_A || key == LG_KEY_START) {
-    choose_home(key == LG_KEY_START && ui.focus >= HOME_SETTINGS ? HOME_COMPUTER : ui.focus);
+    choose_home(key == LG_KEY_START && ui.focus >= HOME_SETTINGS ? first : ui.focus);
   } else if (key == LG_KEY_DOWN) {
-    ui.focus = ui.focus >= HOME_SETTINGS ? HOME_COMPUTER : (uint8_t)(ui.focus + 1);
+    ui.focus = ui.focus >= HOME_SETTINGS ? first : (uint8_t)(ui.focus + 1);
   } else if (key == LG_KEY_UP) {
-    ui.focus = ui.focus == HOME_COMPUTER ? HOME_SETTINGS : ui.focus >= HOME_SETTINGS ? HOME_TWO : HOME_COMPUTER;
+    ui.focus = ui.focus == first ? HOME_SETTINGS : ui.focus >= HOME_SETTINGS ? HOME_TWO : (uint8_t)(ui.focus - 1);
   } else if ((key == LG_KEY_LEFT || key == LG_KEY_RIGHT) && ui.focus >= HOME_SETTINGS) {
     ui.focus = ui.focus == HOME_SETTINGS ? HOME_ABOUT : HOME_SETTINGS;
   }
 }
 
+/* The directions go down the way back, the pages and the settings of the open page; L and R turn the page from anywhere. */
 static void settings_key(uint8_t key) {
-  uint8_t options = setting_options(ui.focus);
-  if (key == LG_KEY_B || key == LG_KEY_START || (key == LG_KEY_A && ui.focus == SET_BACK)) {
+  uint8_t places = (uint8_t)(ON_SETTING + PAGE_FIRST[ui.page + 1] - PAGE_FIRST[ui.page]);
+  uint8_t setting = (uint8_t)(PAGE_FIRST[ui.page] + ui.focus - ON_SETTING);
+  uint8_t options;
+  bool on_pages = ui.focus == ON_PAGES && (key == LG_KEY_LEFT || key == LG_KEY_RIGHT || key == LG_KEY_A);
+  if (key == LG_KEY_B || key == LG_KEY_START || (key == LG_KEY_A && ui.focus == ON_BACK)) {
     go_home(HOME_SETTINGS);
+  } else if (key == LG_KEY_L || key == LG_KEY_R || on_pages) {
+    ui.page = (uint8_t)((ui.page + (key == LG_KEY_L || key == LG_KEY_LEFT ? PAGES - 1 : 1)) % PAGES);
+    if (ui.focus > ON_PAGES) ui.focus = ON_SETTING;
   } else if (key == LG_KEY_UP || key == LG_KEY_DOWN) {
-    ui.focus = (uint8_t)((ui.focus + (key == LG_KEY_DOWN ? 1 : SET_ROWS - 1)) % SET_ROWS);
-  } else if (ui.focus != SET_BACK && (key == LG_KEY_RIGHT || key == LG_KEY_A)) {
-    *setting_of(ui.focus) = (uint8_t)((*setting_of(ui.focus) + 1) % options);
-  } else if (ui.focus != SET_BACK && key == LG_KEY_LEFT) {
-    *setting_of(ui.focus) = (uint8_t)((*setting_of(ui.focus) + options - 1) % options);
+    ui.focus = (uint8_t)((ui.focus + (key == LG_KEY_DOWN ? 1 : places - 1)) % places);
+  } else if (ui.focus >= ON_SETTING && key == LG_KEY_A && setting == SET_SOUND_SET) {
+    /* On the sound sets A is a touch on the one chosen, which plays its next sound; the directions change the set. */
+    choose_setting(setting, ui.sound_set);
+  } else if (ui.focus >= ON_SETTING && (key == LG_KEY_RIGHT || key == LG_KEY_A || key == LG_KEY_LEFT)) {
+    options = setting_options(setting);
+    choose_setting(setting, (uint8_t)((*setting_of(setting) + (key == LG_KEY_LEFT ? options - 1 : 1)) % options));
   }
 }
 
@@ -1296,7 +1589,7 @@ void lg_ui_key(uint8_t key) {
   else if (key == LG_KEY_B) lg_play_unpick(&ui.play);
   else if (key == LG_KEY_L || key == LG_KEY_R) pick_next_role(key == LG_KEY_R);
   else if (key == LG_KEY_Y) {
-    if (done_offered() && lg_play_declare_done(&ui.play)) log_last();
+    if (done_offered() && lg_play_declare_done(&ui.play)) moved();
   } else if (key == LG_KEY_START || key == LG_KEY_SELECT) open_menu();
 }
 
@@ -1319,7 +1612,7 @@ bool lg_ui_frame(void) {
       ui.thinking = true;
     } else {
       ui.thinking = false;
-      if (lg_play_computer_move(&ui.play)) log_last();
+      if (lg_play_computer_move(&ui.play)) moved();
     }
     ui.dirty = true;
   }
@@ -1356,6 +1649,13 @@ void lg_ui_where_option(uint8_t group, uint8_t option, int16_t *x, int16_t *y) {
   int16_t width;
   int16_t height;
   option_box(group, option, x, y, &width, &height);
+  middle(x, y, width, height);
+}
+
+void lg_ui_where_page(uint8_t page, int16_t *x, int16_t *y) {
+  int16_t width;
+  int16_t height;
+  page_box(page, x, y, &width, &height);
   middle(x, y, width, height);
 }
 
@@ -1401,11 +1701,26 @@ bool lg_ui_texts_fit(void) {
     fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_PIECES)) <= 86 && lg_text_width(&LG_FONT_TEXT, t(T_BOARD)) <= 86 && lg_text_width(&LG_FONT_TEXT, t(T_COORDINATES)) <= 86;
     for (i = 0; i < STYLES; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_ILLUSTRATED + i))) <= 71;
     fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_SHOW)) <= 71 && lg_text_width(&LG_FONT_BOLD, t(T_HIDE)) <= 71;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_ON)) <= 71 && lg_text_width(&LG_FONT_BOLD, t(T_OFF)) <= 71;
+    for (i = 0; i < LG_SOUND_SETS; i++) {
+      fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_SOUND_SET_NAME + i))) <= 71 && lg_text_width(&LG_FONT_HEAD, t((uint8_t)(T_SOUND_SET_NAME + i))) <= 220;
+    }
+    for (i = 0; i < PAGES; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_PAGE_NAME + i))) <= 76;
+    /* The name of a setting has two lines at most beside its options. */
+    fit = fit && draw_wrapped(0, &LG_FONT_TEXT, t(T_SOUND), 0, 0, 86, 0) <= 2 * LG_FONT_TEXT.height && draw_wrapped(0, &LG_FONT_TEXT, t(T_SOUND_SET), 0, 0, 86, 0) <= 2 * LG_FONT_TEXT.height;
+    fit = fit && draw_wrapped(0, &LG_FONT_TEXT, t(T_SOUND_HINT), 0, 0, 220, 0) <= 2 * LG_FONT_TEXT.height && lg_text_width(&LG_FONT_TEXT, t(T_TAGLINE)) <= 220;
+    fit = fit && lg_text_width(&LG_FONT_HEAD, t(T_CONTINUE)) <= 222 && lg_text_width(&LG_FONT_TEXT, t(T_NOT_KEPT)) <= LG_SCREEN_WIDTH - 8;
+    fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_LONG_GAME)) <= LG_SCREEN_WIDTH - 30;
+    /* Under the game that was not over, its mode and who it is against fit even when how far it went does not. */
+    for (i = 0; i < 4; i++) {
+      fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_MODE_NAME + i))) + lg_text_width(&LG_FONT_TEXT, t(T_TWO_PLAYERS)) + 14 <= 222;
+      fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_MODE_NAME + i))) + lg_text_width(&LG_FONT_TEXT, t(T_LEVEL)) + 24 <= 222;
+    }
     for (i = 0; i < BOARDS; i++) fit = fit && lg_text_width(&LG_FONT_HEAD, t((uint8_t)(T_BOARD_NAME + i))) <= 220;
     /* The hint under the name of the board has two lines at most, and what is said about the game ends on its screen. */
     fit = fit && draw_wrapped(0, &LG_FONT_TEXT, t(T_COORDINATES_HINT), 0, 0, 220, 0) <= 2 * LG_FONT_TEXT.height;
     fit = fit && draw_about_text(0) - LG_FONT_TEXT.height <= LG_SCREEN_HEIGHT - 4 && lg_text_width(&LG_FONT_TEXT, t(T_CONTRIBUTORS)) <= LG_SCREEN_WIDTH - 8;
-    fit = fit && lg_text_width(&LG_FONT_BOLD, LG_SOURCE) <= 240;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, LG_SOURCE) <= 240 && lg_text_width(&LG_FONT_TEXT, t(T_ABOUT_SUPPORT)) + 5 + lg_text_width(&LG_FONT_BOLD, LG_SUPPORT) <= 244;
     for (i = 0; i < 4; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_MODE_NAME + i))) <= 116;
     for (i = 0; i < 3; i++) {
       fit = fit && lg_text_width(&LG_FONT_TEXT, t((uint8_t)(T_LEVEL_NAME + i))) <= 76;

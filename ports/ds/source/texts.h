@@ -28,7 +28,8 @@ enum {
   T_VERSION,
   T_CONTRIBUTORS,
   T_ABOUT_FREE,
-  T_ABOUT_FONTS,
+  T_ABOUT_SUPPORT,
+  T_ABOUT_CREDITS,
   T_ABOUT_OWNERS,
   T_PLAY,
   /* The four modes and what each is, in the order of the rules. */
@@ -74,6 +75,20 @@ enum {
   T_LAST_MOVES,
   T_HINT_PICK,
   T_HINT_BUTTONS,
+  T_CONTINUE,
+  T_MOVES_ONE,
+  T_MOVES_MANY,
+  T_NOT_KEPT,
+  T_LONG_GAME,
+  /* The pages of the settings. */
+  T_PAGE_NAME,
+  T_SOUND = T_PAGE_NAME + 3,
+  T_ON,
+  T_OFF,
+  T_SOUND_SET,
+  /* The four sound sets of the site, by its names for them. */
+  T_SOUND_SET_NAME,
+  T_SOUND_HINT = T_SOUND_SET_NAME + 4,
   /* The names of the 14 pieces, in the order of the roles. */
   T_PIECE,
   T_COUNT = T_PIECE + 14

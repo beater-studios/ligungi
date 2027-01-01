@@ -34,7 +34,7 @@ The rules are not in these tables: every port plays through [core/](core/README.
 | The moves so far in rulebook notation | partly: the last moves only | pending |
 | Check announced, and how the game ended | yes | pending |
 | Taking a move back | yes | pending |
-| A game against the computer kept for later | pending | pending |
+| A game kept for later, and offered again as the site's "Unfinished game" | yes | pending |
 | A game against the computer from a position set up by hand | pending | pending |
 | A clock against the computer, the player's only | pending | pending |
 | Casual rule options: free draft, done with the last placement, every piece placed, who moves after the draft, blind draft, partial betrayal, drawing who starts | pending | pending |
@@ -115,13 +115,14 @@ Online is a later step of the ports, and it starts with the DSi.
 | Board theme: light wood, dark wood, gray, high contrast | yes | pending |
 | Board theme: the player's own colors | pending | pending |
 | Coordinates shown or hidden | yes | pending |
-| Settings kept for the next time | pending | pending |
+| Settings kept for the next time | yes: on the memory card | pending |
 | Confirming a move before it is made | pending | pending |
 | Hidden pieces, for memory training | pending | pending |
 | The pieces' names in Japanese | pending | pending |
 | The move list with the pieces' names | pending | pending |
 | Zen mode | pending | pending |
-| Sound, and the four sound sets | pending | pending |
+| Sound for a move, a capture, a check and the end of a game, and the four sound sets | yes | pending |
+| The other sounds: a chime on the player's turn, the countdown of the last seconds | pending: they come with the clock and with playing online | pending |
 | Piece shape (disc or koma), piece colors, kanji font, the opponent's pieces turned | pending | pending |
 | Light theme | pending | pending |
 | Moves animated | pending | pending |

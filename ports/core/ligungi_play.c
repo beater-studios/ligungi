@@ -9,6 +9,8 @@
 
 /* The moves of the pick, made again whenever they are needed instead of kept in every game. */
 static lg_move moves[LG_PLAY_MOVES];
+/* The start a saved game says it had, to tell whether it is one lg_setup gives. */
+static lg_position setup;
 
 static void clear_pick(lg_play *play) {
   play->pick = LG_PICK_NONE;
@@ -183,5 +185,55 @@ bool lg_play_take_back(lg_play *play) {
   }
   play->recorded = kept;
   clear_pick(play);
+  return true;
+}
+
+#define SAVED_FORMAT 1
+#define SAVED_HEAD 9
+
+uint16_t lg_play_save(const lg_play *play, uint8_t *out) {
+  const lg_position *start = &play->start;
+  uint16_t i;
+  if (play->record_lost || start->mode > LG_ADVANCED) return 0;
+  lg_setup(&setup, start->mode, start->first, start->options, start->after);
+  if (memcmp(&setup, start, sizeof setup) != 0) return 0;
+  out[0] = SAVED_FORMAT;
+  out[1] = start->mode;
+  out[2] = start->first;
+  out[3] = start->options;
+  out[4] = start->after;
+  out[5] = play->computer[LG_WHITE];
+  out[6] = play->computer[LG_BLACK];
+  out[7] = (uint8_t)(play->recorded & 0xFF);
+  out[8] = (uint8_t)(play->recorded >> 8);
+  out += SAVED_HEAD;
+  for (i = 0; i < play->recorded; i++) {
+    *out++ = (uint8_t)(play->record[i].kind | (play->record[i].detail << 2));
+    *out++ = play->record[i].from;
+    *out++ = play->record[i].to;
+  }
+  return (uint16_t)(SAVED_HEAD + play->recorded * 3);
+}
+
+bool lg_play_load(lg_play *play, const uint8_t *in, uint16_t size) {
+  lg_move move;
+  uint16_t count;
+  uint16_t i;
+  if (size < SAVED_HEAD || in[0] != SAVED_FORMAT) return false;
+  if (in[1] > LG_ADVANCED || in[2] > LG_BLACK || in[3] > (LG_FREE_DRAFT | LG_FULL_DRAFT | LG_DONE_WITH_LAST | LG_PARTIAL_BETRAYAL) || in[4] > LG_AFTER_FINISHED_LAST) return false;
+  if (in[5] > LG_AI_LEVELS || in[6] > LG_AI_LEVELS) return false;
+  count = (uint16_t)(in[7] | (in[8] << 8));
+  if (count > LG_PLAY_RECORD || size != SAVED_HEAD + count * 3) return false;
+  lg_setup(&setup, in[1], in[2], in[3], in[4]);
+  lg_play_start(play, &setup, in[5], in[6]);
+  in += SAVED_HEAD;
+  for (i = 0; i < count; i++, in += 3) {
+    move.kind = (uint8_t)(in[0] & 0x03);
+    move.detail = (uint8_t)(in[0] >> 2);
+    move.from = in[1];
+    move.to = in[2];
+    /* Asked first: a move is only written in the rulebook's way once the rules allow it. */
+    if (!lg_is_legal(&play->game.position, &move) || !play_move(play, &move)) return false;
+  }
   return true;
 }

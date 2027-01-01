@@ -1,12 +1,12 @@
 # Nintendo DS and DSi
 
-ligungi as a game for the Nintendo DS family: the rules and the computer opponent of [../core](../core/README.md) with two screens around them. One ROM runs on the DS, the DS Lite and the DSi. It plays offline, against the computer at three levels or between two people on one console, in the four modes of the official rules.
+ligungi as a game for the Nintendo DS family: the rules and the computer opponent of [../core](../core/README.md) with two screens around them. One ROM runs on the DS, the DS Lite and the DSi. It plays offline, against the computer at three levels or between two people on one console, in the four modes of the official rules, with the site's sounds, and keeps the settings and a game that is not over for the next day.
 
 ## Playing
 
 It has the site's look: its dark theme, its blue for what is chosen and for the button that goes on, its logo, its boards and its illustrated pieces, with the kanji of the physical game as a choice.
 
-After an opening, which a touch or a button sends on, the first screen has the ways to play, the settings and what the game says of itself: its version, its license and where its source is. In a game, the lower screen has the board, with the rulebook's numbers around it, and beside it the hand of whoever is to place a piece. The upper screen says whose turn it is and shows the other hand, then the tower that was picked, piece by piece, with how its top piece moves, or the last moves in rulebook notation.
+After an opening, which a touch or a button sends on, the first screen has the ways to play, the settings and what the game says of itself: its version, the official site, its license, where its source is and where the project is supported. A game that was left before its end comes first there, with its mode, who it is against and how far it went, as the site's "Unfinished game" does. In a game, the lower screen has the board, with the rulebook's numbers around it, and beside it the hand of whoever is to place a piece. The upper screen says whose turn it is and shows the other hand, then the tower that was picked, piece by piece, with how its top piece moves, or the last moves in rulebook notation.
 
 | To | Touch | Buttons |
 |---|---|---|
@@ -19,16 +19,28 @@ After an opening, which a touch or a button sends on, the first screen has the w
 
 A square the pick can go to has a dot, and a tower it can land on has a ring, red when it can be captured. When a square takes more than one move, as a tower that can be captured or stacked on, a menu asks which. Outside a game the directions move among the buttons, A takes one and B goes back.
 
+The settings are on three pages, which a touch or L and R turn: the game, its appearance and the sound.
+
 | Setting | Choices |
 |---|---|
-| Language | English, Portuguese or Spanish. The game opens in English, or in Spanish on a console set to it. |
+| Language | English, Portuguese or Spanish. A console that kept nothing yet opens in English, or in Spanish when set to it. |
 | Pieces | The site's illustrated ones, or kanji. |
 | Board | The site's four: light wood, dark wood, gray and high contrast, which has blue and yellow marks and pieces in plain black and white. |
 | Coordinates | Shown, or hidden, which leaves the board the whole height of the screen, with larger squares and pieces. |
+| Sound | On or off. A move, a capture, a check and the end of a game are heard as on the site. |
+| Sound set | The site's four, by Enigmahack: default, piano, futuristic and 8-bit. Choosing one plays it, and choosing it again plays its next sound, so the whole set is heard by touching it. |
 
-The upper screen shows a corner of a game as the settings leave it. They last until the console is turned off.
+The upper screen shows a corner of a game as the settings leave it.
 
-Not there yet: keeping the settings and a game for later, sound, the rule options of casual games, and playing online. [../features.md](../features.md) has the whole list of what the site has and this game does not.
+## What it keeps
+
+The settings, what was last chosen for a game, and a game that is not over are kept in `ligungi.dat`, beside the ROM on the memory card: the SD card of a DSi, or the card of whatever started the game on a DS. It is written after every move, so the console can be turned off at any time. Without a card to write on the game plays all the same, and its first screen says that nothing is kept.
+
+The file has two copies, each with a number that grows with every writing and a sum of its bytes. The newer whole one is read and a writing goes over the other, so a console turned off in the middle of a writing loses the move being written and nothing else. A game is kept as how it was set up and its moves, and read by playing them again through the rules, so a damaged file never becomes a position the rules do not allow.
+
+What is kept goes in blocks, each saying what it is and how long. A block this game does not know, which a later one wrote, is carried along and written back, and a value it does not know leaves its setting alone: a newer ROM reads what an older one kept, and an older one does not spoil what a newer one did. A game is kept, and can be taken back, up to its move 1,024, counting those of both sides; a longer one goes on, is no longer kept, and the upper screen says so. The longest of the site's games so far had 346.
+
+Not there yet: the rule options of casual games, and playing online. [../features.md](../features.md) has the whole list of what the site has and this game does not.
 
 ## Building it
 
@@ -38,7 +50,7 @@ make check      # the game played on this computer, with no console and no SDK
 make test       # that, then the ROMs built and run in an emulator
 ```
 
-The ROM needs [BlocksDS](https://blocksds.skylyrac.net/docs/setup/) 2.1.0 (`BLOCKSDS` and `WONDERFUL_TOOLCHAIN` say where it is when not under `/opt`). The version it shows is the project's, read from the root `package.json`, and a fork says where its own source is with `make SOURCE=example.org/source`. The tests need a C compiler, and Python with [py-desmume](https://github.com/SkyTemple/py-desmume) 0.0.9 (`pip install py-desmume==0.0.9` in a virtual environment, `PYTHON=/path/to/python` when it is not the one on the path). On Linux the emulator also loads the system's OpenGL and GLib libraries (`libgl1` and `libglib2.0-0` on Ubuntu), though it opens no window.
+The ROM needs [BlocksDS](https://blocksds.skylyrac.net/docs/setup/) 2.1.0 (`BLOCKSDS` and `WONDERFUL_TOOLCHAIN` say where it is when not under `/opt`). The version it shows is the project's, read from the root `package.json`, and a fork says where its own source is with `make SOURCE=example.org/source` (its site and where it is supported are `LG_SITE` and `LG_SUPPORT` in `source/ui.c`). The sounds are written from the site's by `tools/sounds.py`, which needs [ffmpeg](https://ffmpeg.org/) and is only run when they change. The tests need a C compiler, and Python with [py-desmume](https://github.com/SkyTemple/py-desmume) 0.0.9 (`pip install py-desmume==0.0.9` in a virtual environment, `PYTHON=/path/to/python` when it is not the one on the path). On Linux the emulator also loads the system's OpenGL and GLib libraries (`libgl1` and `libglib2.0-0` on Ubuntu), though it opens no window.
 
 `build/ligungi.nds` opens in an emulator (melonDS, DeSmuME) and on a console that starts homebrew from its SD card.
 
@@ -46,23 +58,25 @@ The ROM needs [BlocksDS](https://blocksds.skylyrac.net/docs/setup/) 2.1.0 (`BLOC
 
 | File | What it is |
 |---|---|
-| `source/ui.c` | The two screens and what the player does on them, over `ligungi_play` of the core. It knows nothing of the console: it is told of a touch or a button and draws on two pictures in memory. |
+| `source/ui.c` | The two screens and what the player does on them, over `ligungi_play` of the core. It knows nothing of the console: it is told of a touch or a button, draws on two pictures in memory, and says which sound to play and which bytes to keep. |
+| `source/store.c` | The two copies of the file that keeps them, as bytes: which one to read and which bytes to write. |
 | `source/canvas.c` | Drawing on such a picture: boxes with rounded corners, glyphs blended with a color, text with its letters spaced by quarters of a pixel, and pictures in color. |
 | `source/texts.c` | Every text, in English, Portuguese and Spanish, with the site's names for the pieces and the modes. |
 | `source/glyphs_*.c` | The letters, the kanji, the illustrated pieces, the logo and the discs as small pictures, written by `tools/glyphs.py` from what the site uses: its fonts (Noto Sans and Noto Serif JP, under the SIL Open Font License), its pieces (`packages/@ligungi/board/src/icons.ts`) and its logo, and from the studio's mark. They are kept here, so building needs neither the script nor the fonts. |
-| `source/main.c` | The console around it: the pen, the buttons, the copy of the two pictures to the screens, and their brightness, which the opening fades. |
+| `source/sounds_*.c` | The site's four sound sets (`apps/web/src/assets/sound`, by Enigmahack, under the AGPL) as the console's sound hardware plays them, written by `tools/sounds.py`: 4 bits a sample, or 8 for the sounds those 4 bits do not follow well. They are kept here too. |
+| `source/main.c` | The console around it: the pen, the buttons, the copy of the two pictures to the screens, their brightness, which the opening fades, the playing of a sound and the file on the memory card, read and written a sector at a time. |
 | `icon.png` | The site's icon in the 16 colors a ROM's icon has. |
 | `studio.png` | The mark of Beater Studios, its monogram over its name, which the opening shows in the studio's colors. |
 
-Since only `main.c` touches the console, the game is played whole on a computer: `test/screens.c` goes through the opening, the settings and every board, sets games up and plays them to the end, one move by touch and the next by buttons, against the computer from both sides, through the menu and the taking back, with both screens drawn after every step and the sanitizers watching. Given a folder (`build/screens <folder>`), it leaves pictures of the screens there.
+Since only `main.c` touches the console, the game is played whole on a computer: `test/screens.c` goes through the opening, the settings and every board, sets games up and plays them to the end, one move by touch and the next by buttons, against the computer from both sides, through the menu and the taking back, with both screens drawn after every step and the sanitizers watching. It checks the sound asked for after every move, and does with what the game wants kept what the console does: it writes it into the bytes of a file after every step, then turns the game off and on again, with the file whole, with a writing cut short, with every length of it and with changed and random bytes, and with what a later game would write. It all runs twice, the second time with room for only 48 moves a game, so that every game outgrows what is kept, as a very long one would. Given a folder (`build/screens <folder>`), it leaves pictures of the screens there, and the file as it is in the middle of a game.
 
-Three ROMs then run in the DeSmuME emulator, with no window: `conformance.nds` checks every vector of [../conformance](../conformance/README.md) with the rules as the console's compiler built them, `computer.nds` has the computer place two armies and play itself, and on the game itself `test/play.py` sends the opening on, starts a game, moves a piece by touching the screen, waits for the computer's answer and takes it back from the menu. The `Ports` workflow does all of it on every change under `ports/`, with the SDK's image and the emulator checked by their hashes.
+Three ROMs then run in the DeSmuME emulator, with no window: `conformance.nds` checks every vector of [../conformance](../conformance/README.md) with the rules as the console's compiler built them, `computer.nds` has the computer place two armies and play itself, and on the game itself `test/play.py` sends the opening on, starts a game, moves a piece by touching the screen, waits for the computer's answer, both of them heard, and takes it back from the menu. That emulator gives a game like this no memory card, so the few lines of `main.c` that open, read and write the file run in no automatic test: everything they are given and everything they write is checked on the computer. They were checked by hand on an emulated card (DeSmuME's R4, with the SDK's driver for it): a file left in the middle of a game was read and the game taken up, and a file was made, written and read back the same. The sounds were checked by hand too, by recording what the emulator played and comparing it with what was meant. The `Ports` workflow does all of it on every change under `ports/`, with the SDK's image and the emulator checked by their hashes.
 
 ## What it showed
 
 | | Nintendo DS |
 |---|---|
-| The ROM | 191 KB |
+| The ROM | 527 KB, 275 KB of it the sounds |
 | Every vector, 989 of them | 8 s in all |
 | A move of the computer at level 2 | 0.02 s |
 | A move of the computer at level 3 | 0.12 s on average, 0.18 s at most |

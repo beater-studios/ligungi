@@ -13,13 +13,16 @@
 static const uint16_t VALUE[LG_ROLES] = {0, 900, 600, 400, 280, 250, 230, 220, 210, 120, 300, 270, 260, 350};
 
 /*
- * The evaluation counts in halves of the site's units, so its fractions are whole numbers: a top piece gains 15% of
- * its value per level below it, and a piece in hand is worth 90% of one on the board.
+ * The evaluation counts in halves of the site's units, so its fractions are whole numbers: a piece on the board is
+ * worth twice VALUE, a top piece gains 15% of its value per level below it (three tenths of VALUE), and a piece in hand
+ * is worth 90% of one on the board (nine fifths of VALUE). Written out as tables, since an 8-bit processor multiplies
+ * and divides in software.
  */
-#define ON_BOARD(role) ((int16_t)(VALUE[role] * 2))
-#define PER_LEVEL(role) ((int16_t)(VALUE[role] * 3 / 10))
-#define IN_HAND(role) ((int16_t)(VALUE[role] * 9 / 5))
-#define PER_RANK 8
+static const int16_t ON_BOARD[LG_ROLES] = {0, 1800, 1200, 800, 560, 500, 460, 440, 420, 240, 600, 540, 520, 700};
+static const int16_t PER_LEVEL[LG_ROLES] = {0, 270, 180, 120, 84, 75, 69, 66, 63, 36, 90, 81, 78, 105};
+static const int16_t IN_HAND[LG_ROLES] = {0, 1620, 1080, 720, 504, 450, 414, 396, 378, 216, 540, 486, 468, 630};
+/* Eight per rank a top piece has advanced, as a shift. */
+#define PER_RANK_SHIFT 3
 #define ATTACKING_MARSHAL 80
 #define MARSHAL_ATTACKED_AFTER_REPLY 300
 #define WON 32767
@@ -106,23 +109,24 @@ int16_t lg_ai_evaluate(const lg_position *position, uint8_t color) {
   uint8_t piece;
   uint8_t role;
   uint8_t side;
+  uint8_t held;
   for (square = 0; square < LG_SQUARES; square++) {
     for (level = 0; level < position->height[square]; level++) {
       piece = position->board[square][level];
       role = LG_ROLE_OF(piece);
-      value = ON_BOARD(role);
+      value = ON_BOARD[role];
       /* Only the top piece acts: height gives it reach, and it is worth more the further it has advanced. */
       if (level == position->height[square] - 1) {
-        value = (int16_t)(value + PER_LEVEL(role) * level);
-        if (role != LG_MARSHAL) value = (int16_t)(value + PER_RANK * relative_rank(square, LG_COLOR_OF(piece)));
+        if (level) value = (int16_t)(value + PER_LEVEL[role]);
+        if (level > 1) value = (int16_t)(value + PER_LEVEL[role]);
+        if (role != LG_MARSHAL) value = (int16_t)(value + (relative_rank(square, LG_COLOR_OF(piece)) << PER_RANK_SHIFT));
       }
       score = (int16_t)(LG_COLOR_OF(piece) == color ? score + value : score - value);
     }
   }
   for (side = LG_WHITE; side <= LG_BLACK; side++) {
     for (role = 0; role < LG_ROLES; role++) {
-      value = (int16_t)(IN_HAND(role) * position->hands[side][role]);
-      score = (int16_t)(side == color ? score + value : score - value);
+      for (held = position->hands[side][role]; held; held--) score = (int16_t)(side == color ? score + IN_HAND[role] : score - IN_HAND[role]);
     }
   }
   if (position->phase == LG_PLAY && lg_marshal_attacked(position, OTHER(color))) score = (int16_t)(score + ATTACKING_MARSHAL);
@@ -180,18 +184,63 @@ static bool weighed(const lg_move *move, uint16_t placements) {
   return move->kind != LG_DROP || placements <= PLACEMENTS_WEIGHED || random_below(placements) < PLACEMENTS_WEIGHED;
 }
 
-static void choose_greedy(const lg_position *position, uint16_t placements, lg_move *out) {
+/*
+ * About how many placements there are, without making them: the free squares and own towers up to the furthest own
+ * piece, for every role in hand. Only used to weigh about PLACEMENTS_WEIGHED of them.
+ */
+static uint16_t placements_about(const lg_position *position) {
   uint8_t color = position->turn;
+  uint8_t roles = 0;
+  uint8_t squares = 0;
+  uint8_t frontier = 0;
+  uint8_t square;
+  uint8_t role;
+  uint8_t top;
+  for (role = 0; role < LG_ROLES; role++) roles = (uint8_t)(roles + (position->hands[color][role] ? 1 : 0));
+  if (!roles) return 0;
+  for (square = 0; square < LG_SQUARES; square++) {
+    top = top_of(position, square);
+    if (top != LG_NO_PIECE && LG_COLOR_OF(top) == color && relative_rank(square, color) > frontier) frontier = relative_rank(square, color);
+  }
+  for (square = 0; square < LG_SQUARES; square++) {
+    top = top_of(position, square);
+    if (relative_rank(square, color) <= frontier && (top == LG_NO_PIECE || LG_COLOR_OF(top) == color)) squares++;
+  }
+  return (uint16_t)(roles * squares);
+}
+
+/*
+ * Level 2 in one walk over the moves: a Marshal to capture is taken at once, a move that mates is kept unless a
+ * Marshal turns up, and otherwise the move that leaves the best position, with a little chance in it.
+ */
+static bool choose_greedy(const lg_position *position, lg_move *out) {
+  uint8_t color = position->turn;
+  uint8_t enemy = OTHER(color);
+  uint16_t placements = placements_about(position);
   int16_t best = -WON;
   int16_t score;
   uint8_t source;
   uint16_t count;
   uint16_t i;
+  bool any = false;
+  bool mates = false;
   for (source = 0; source < SOURCES; source++) {
     count = moves_of(position, source, moves);
     for (i = 0; i < count; i++) {
-      if (!weighed(&moves[i], placements)) continue;
+      if (takes_marshal(position, &moves[i])) {
+        copy_move(out, &moves[i]);
+        return true;
+      }
+      if (mates) continue;
+      if (!any) copy_move(out, &moves[i]);
+      any = true;
       play_on(&after, position, &moves[i]);
+      if (lg_marshal_attacked(&after, enemy) && !lg_has_move(&after)) {
+        copy_move(out, &moves[i]);
+        mates = true;
+        continue;
+      }
+      if (!weighed(&moves[i], placements)) continue;
       score = lg_has_move(&after) ? (int16_t)(lg_ai_evaluate(&after, color) + (int16_t)random_below(40)) : WON;
       if (score > best) {
         best = score;
@@ -199,6 +248,7 @@ static void choose_greedy(const lg_position *position, uint16_t placements, lg_m
       }
     }
   }
+  return any;
 }
 
 /* The worst the opponent's answer leaves a move, stopping once it is no better than `floor`, which is already had. */
@@ -433,10 +483,10 @@ bool lg_ai_choose(const lg_position *position, uint8_t level, lg_move *out) {
   uint16_t total;
   bool decided;
   if (position->phase == LG_DRAFT && choose_placement(position, out) && lg_is_legal(position, out)) return true;
+  if (level == 2 && position->phase == LG_PLAY) return choose_greedy(position, out);
   total = first_look(position, position->phase == LG_DRAFT ? 1 : level, out, &decided, &placements);
   if (!total) return false;
   if (decided || level <= 1 || position->phase == LG_DRAFT) return true;
-  if (level == 2) choose_greedy(position, placements, out);
-  else choose_two_deep(position, placements, out);
+  choose_two_deep(position, placements, out);
   return true;
 }

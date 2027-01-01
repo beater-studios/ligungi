@@ -36,3 +36,28 @@ jobs:
       # fail the build.
       - name: GCC
         run: make -C ports/core test CC=gcc BUILD=build/gcc CFLAGS="-std=c99 -pedantic -O2 -Wall -Wextra"
+
+  # The same C code built for the Game Boy and run in an emulator: every vector, then the computer opponent playing.
+  gameboy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Pinned by hand: the Tool versions workflow says when a newer one is out.
+      GBDK_VERSION: 4.6.0
+      GBDK_SHA256: c033dac026b99c080f07c2a659eb25976f65ca114cb15d1570bbb23c99c27e35
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: GBDK, checked by its hash
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/gbdk.tar.gz" \
+            "https://github.com/gbdk-2020/gbdk-2020/releases/download/$GBDK_VERSION/gbdk-linux64.tar.gz"
+          echo "$GBDK_SHA256  $RUNNER_TEMP/gbdk.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gbdk.tar.gz" -C "$RUNNER_TEMP"
+      - name: PyBoy, checked by its hashes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --require-hashes --only-binary :all: \
+            -r ports/gameboy/test/requirements.txt
+      - run: make -C ports/gameboy test GBDK_HOME="$RUNNER_TEMP/gbdk" PYTHON="$RUNNER_TEMP/venv/bin/python"

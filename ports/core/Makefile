@@ -9,6 +9,8 @@
 
 CC ?= cc
 CFLAGS ?= -std=c99 -pedantic -O2 -Wall -Wextra -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Werror
+# The tests ask the rules for checks of their own shortcuts, which a port leaves out.
+DEFINES = -DLG_TEST
 BUILD ?= build
 VECTORS ?= ../conformance
 SETS ?=
@@ -21,17 +23,29 @@ endif
 
 .PHONY: test clean
 
-test: $(BUILD)/conformance $(BUILD)/ai
+# The vectors are packed on every run, so the pack is always of the sets asked for.
+test: $(BUILD)/conformance $(BUILD)/ai $(BUILD)/packed $(BUILD)/pack
 	$(BUILD)/conformance $(VECTORS) $(SETS)
+	$(BUILD)/pack $(VECTORS) $(BUILD)/vectors.bin $(SETS)
+	$(BUILD)/packed $(BUILD)/vectors.bin
 	$(BUILD)/ai $(VECTORS)
 
 $(BUILD)/conformance: ligungi.c ligungi.h test/conformance.c
 	mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -o $@ ligungi.c test/conformance.c
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c test/conformance.c
 
 $(BUILD)/ai: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h test/ai.c
 	mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c test/ai.c
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c test/ai.c
+
+# The vectors packed for a console (test/packed.h), and the check a console runs on them, run here first.
+$(BUILD)/pack: ligungi.h test/packed.h test/pack.c
+	mkdir -p $(BUILD)
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ test/pack.c
+
+$(BUILD)/packed: ligungi.c ligungi.h test/packed.c test/packed.h test/packed_host.c
+	mkdir -p $(BUILD)
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c test/packed.c test/packed_host.c
 
 clean:
 	rm -rf $(BUILD)

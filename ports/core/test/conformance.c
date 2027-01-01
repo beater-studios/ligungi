@@ -7,7 +7,9 @@
  *   conformance <vectors folder> [set ...]
  *
  * Every row must be answered as written. On top of that, the lists made in parts (the moves of one square, the
- * placements of one role) must add up to the whole list, and every move of it must be found legal on its own.
+ * placements of one role) must add up to the whole list, every move of it must be found legal on its own, and the
+ * shortcuts the rules take for speed must agree with the plain way: where a Marshal is remembered to stand, whether a
+ * piece reaches a square, and whether a square is attacked.
  */
 #include "../ligungi.h"
 
@@ -67,6 +69,16 @@ static const char *outcome_text(const lg_game *played) {
   }
 }
 
+/* The Marshals a position remembers must be the ones a look at the whole board finds. */
+static void check_marshals(const lg_position *position) {
+  lg_position looked;
+  memcpy(&looked, position, sizeof looked);
+  lg_find_marshals(&looked);
+  if (looked.marshal[LG_WHITE] != position->marshal[LG_WHITE] || looked.marshal[LG_BLACK] != position->marshal[LG_BLACK]) {
+    fail("a Marshal is remembered on the wrong square", "the square it stands on", "another");
+  }
+}
+
 static bool read_position(lg_position *position, const char *fen) {
   char written[LG_FEN_MAX];
   if (!lg_parse_fen(position, fen)) {
@@ -117,6 +129,8 @@ static void check_position(char **columns) {
   char *end = joined;
 
   if (!read_position(&position, columns[0])) return;
+  if (!lg_test_reach_agrees(&position)) fail("the two ways of telling what a piece reaches disagree", "the same squares", "different ones");
+  if (!lg_test_attack_agrees(&position)) fail("the two ways of telling what is attacked disagree", "the same squares", "different ones");
   expect("whether the Marshal is attacked", columns[1], lg_marshal_attacked(&position, position.turn) ? "check" : "-");
   lg_game_start(&game, &position);
   expect("how the game stands", columns[2], outcome_text(&game));
@@ -166,6 +180,7 @@ static void check_game(char **columns) {
       fail("the move is refused", text, game.outcome == LG_ONGOING ? "illegal" : "the game was over");
       return;
     }
+    check_marshals(&game.position);
     if (!next) break;
     text = next + 1;
   }
@@ -185,6 +200,8 @@ static unsigned long perft(const lg_position *position, int depth) {
   for (i = 0; i < count && i < MOVES_MAX; i++) {
     memcpy(&next, position, sizeof next);
     lg_apply(&next, &moves[i]);
+    check_marshals(&next);
+    if (depth == 2 && !lg_test_attack_agrees(&next)) fail("the two ways of telling what is attacked disagree", "the same squares", "different ones");
     nodes += perft(&next, depth - 1);
   }
   return nodes;

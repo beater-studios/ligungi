@@ -82,14 +82,26 @@ static uint8_t hand_size(const uint8_t *hand) {
   return size;
 }
 
-/* The square of a color's Marshal when it is the top of a tower, as it always is in a game. */
-static uint8_t find_marshal(const lg_position *position, uint8_t color) {
+/* The first square with a color's Marshal as the top of a tower, as it always is in a game. */
+static uint8_t scan_for_marshal(const lg_position *position, uint8_t color) {
   uint8_t square;
   uint8_t marshal = LG_PIECE(LG_MARSHAL, color);
   for (square = 0; square < LG_SQUARES; square++) {
     if (top_of(position, square) == marshal) return square;
   }
   return LG_NO_SQUARE;
+}
+
+void lg_find_marshals(lg_position *position) {
+  position->marshal[LG_WHITE] = scan_for_marshal(position, LG_WHITE);
+  position->marshal[LG_BLACK] = scan_for_marshal(position, LG_BLACK);
+}
+
+#define find_marshal(position, color) ((position)->marshal[color])
+
+/* A top piece that came or went: when it is a Marshal, that color's is looked for again. */
+static void marshal_changed(lg_position *position, uint8_t piece) {
+  if (piece != LG_NO_PIECE && LG_ROLE_OF(piece) == LG_MARSHAL) position->marshal[LG_COLOR_OF(piece)] = scan_for_marshal(position, LG_COLOR_OF(piece));
 }
 
 /* The squares the top piece of `from` reaches, before what it may do there. */
@@ -185,25 +197,169 @@ static uint8_t actions_on(const lg_position *position, uint8_t mover, uint8_t ti
   return can_stack ? ACTION_CAPTURE | ACTION_STACK : ACTION_CAPTURE;
 }
 
-bool lg_marshal_attacked(const lg_position *position, uint8_t color) {
-  uint8_t squares[REACH_MAX];
-  uint8_t target = find_marshal(position, color);
+/*
+ * Whether the top piece of `from` reaches `target`: the answer of looking for it among `reachable`, found from where
+ * the two squares stand to each other, since the Marshal's safety asks it of every enemy piece after every move tried.
+ */
+static bool reaches(const lg_position *position, uint8_t from, uint8_t target) {
+  uint8_t tier = position->height[from];
+  uint8_t piece = position->board[from][tier - 1];
+  uint8_t role = LG_ROLE_OF(piece);
+  int8_t sign = LG_COLOR_OF(piece) == LG_WHITE ? 1 : -1;
+  int8_t files = (int8_t)(((int8_t)FILE_OF[target] - (int8_t)FILE_OF[from]) * sign);
+  int8_t ranks = (int8_t)(((int8_t)RANK_OF[target] - (int8_t)RANK_OF[from]) * sign);
+  uint8_t aside = (uint8_t)(files < 0 ? -files : files);
+  uint8_t ahead = (uint8_t)(ranks < 0 ? -ranks : ranks);
+  uint8_t distance = aside > ahead ? aside : ahead;
+  uint8_t direction;
+  uint8_t reach;
   uint8_t square;
+  uint8_t i;
+  int8_t step;
+  int8_t side;
+
+  if (!distance) return false;
+  if (!files || !ranks || aside == ahead) {
+    if (!files) direction = ranks > 0 ? 0 : 1;
+    else if (!ranks) direction = files > 0 ? 2 : 3;
+    else direction = (uint8_t)((ranks > 0 ? 4 : 6) + (files > 0 ? 0 : 1));
+    step = (int8_t)((DIRECTION_FILE[direction] + DIRECTION_RANK[direction] * LG_BOARD_SIZE) * sign);
+    reach = SLIDE[role][direction];
+    if (reach && (reach == ANY || distance <= (uint8_t)(reach + tier - 1))) {
+      square = from;
+      for (i = 1; i < distance; i++) {
+        square = (uint8_t)(square + step);
+        if (position->height[square]) break;
+      }
+      if (i >= distance) return true;
+    }
+    if (direction == 0 && JUMP[role] && distance >= JUMP[role] && distance <= (uint8_t)(JUMP[role] + tier - 1)) {
+      square = from;
+      for (i = 1; i < distance; i++) {
+        square = (uint8_t)(square + step);
+        if (position->height[square] > tier) return false;
+      }
+      return true;
+    }
+    return false;
+  }
+  if (role != LG_ARCHER || ranks != (int8_t)(aside + 1) || aside > tier) return false;
+  side = (int8_t)(files > 0 ? sign : -sign);
+  step = (int8_t)(LG_BOARD_SIZE * sign);
+  square = from;
+  for (i = 0; i < aside; i++) {
+    square = (uint8_t)(square + step);
+    if (position->height[square] > tier) return false;
+    square = (uint8_t)(square + side);
+    if (position->height[square] > tier) return false;
+  }
+  return true;
+}
+
+#ifdef LG_TEST
+/* For the tests: whether `reaches` and `reachable` agree on every pair of squares of a position. */
+bool lg_test_reach_agrees(const lg_position *position) {
+  uint8_t squares[REACH_MAX];
+  uint8_t from;
+  uint8_t target;
   uint8_t count;
   uint8_t i;
-  uint8_t top;
-  if (target == LG_NO_SQUARE) return false;
-  for (square = 0; square < LG_SQUARES; square++) {
-    top = top_of(position, square);
-    if (top == LG_NO_PIECE || LG_COLOR_OF(top) == color) continue;
-    /* A piece captures only on towers no taller than its own. */
-    if (position->height[target] > position->height[square]) continue;
-    count = reachable(position, square, squares);
-    for (i = 0; i < count; i++) {
-      if (squares[i] == target) return true;
+  bool listed;
+  for (from = 0; from < LG_SQUARES; from++) {
+    if (!position->height[from]) continue;
+    count = reachable(position, from, squares);
+    for (target = 0; target < LG_SQUARES; target++) {
+      listed = false;
+      for (i = 0; i < count; i++) listed = listed || squares[i] == target;
+      if (listed != reaches(position, from, target)) return false;
+    }
+  }
+  return true;
+}
+#endif
+
+/* Whether the top piece of `from` is the attacker's and could capture on `target`: only on a tower no taller than its own. */
+static bool attacks(const lg_position *position, uint8_t from, uint8_t target, uint8_t attacker) {
+  uint8_t height = position->height[from];
+  if (!height || height < position->height[target]) return false;
+  if (LG_COLOR_OF(position->board[from][height - 1]) != attacker) return false;
+  return reaches(position, from, target);
+}
+
+/* The furthest a piece jumps: a Cannon on the third tier. */
+#define JUMP_MAX 5
+
+/*
+ * Whether a piece of the attacker's could capture on `target`. Rather than ask every piece on the board, it looks at
+ * the only squares one can come from: the first piece met in each of the eight directions, since a slide stops at any
+ * piece; the squares straight behind the target, as the attacker sees the board, for the pieces that jump over
+ * others; and the six squares an Archer's arrow comes from.
+ */
+static bool attacked_by(const lg_position *position, uint8_t target, uint8_t attacker) {
+  int8_t sign = attacker == LG_WHITE ? 1 : -1;
+  int8_t file = (int8_t)FILE_OF[target];
+  int8_t rank = (int8_t)RANK_OF[target];
+  int8_t at_file;
+  int8_t at_rank;
+  int8_t side;
+  uint8_t direction;
+  uint8_t distance;
+  uint8_t square;
+
+  for (direction = 0; direction < DIRECTIONS; direction++) {
+    at_file = file;
+    at_rank = rank;
+    for (;;) {
+      at_file = (int8_t)(at_file + DIRECTION_FILE[direction]);
+      at_rank = (int8_t)(at_rank + DIRECTION_RANK[direction]);
+      if (at_file < 0 || at_file >= LG_BOARD_SIZE || at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
+      square = LG_SQUARE(at_file, at_rank);
+      if (!position->height[square]) continue;
+      if (attacks(position, square, target, attacker)) return true;
+      break;
+    }
+  }
+  at_rank = rank;
+  for (distance = 1; distance <= JUMP_MAX; distance++) {
+    at_rank = (int8_t)(at_rank - sign);
+    if (at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
+    square = LG_SQUARE(file, at_rank);
+    if (position->height[square] && JUMP[LG_ROLE_OF(position->board[square][position->height[square] - 1])] && attacks(position, square, target, attacker)) return true;
+  }
+  for (distance = 1; distance <= LG_MAX_HEIGHT; distance++) {
+    at_rank = (int8_t)(rank - ((int8_t)distance + 1) * sign);
+    if (at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
+    for (side = -1; side <= 1; side = (int8_t)(side + 2)) {
+      at_file = (int8_t)(file + side * (int8_t)distance);
+      if (at_file < 0 || at_file >= LG_BOARD_SIZE) continue;
+      square = LG_SQUARE(at_file, at_rank);
+      if (position->height[square] && LG_ROLE_OF(position->board[square][position->height[square] - 1]) == LG_ARCHER && attacks(position, square, target, attacker)) return true;
     }
   }
   return false;
+}
+
+#ifdef LG_TEST
+/* For the tests: whether `attacked_by` gives, for every square and both colors, the answer of asking every piece. */
+bool lg_test_attack_agrees(const lg_position *position) {
+  uint8_t target;
+  uint8_t from;
+  uint8_t attacker;
+  bool found;
+  for (target = 0; target < LG_SQUARES; target++) {
+    for (attacker = LG_WHITE; attacker <= LG_BLACK; attacker++) {
+      found = false;
+      for (from = 0; from < LG_SQUARES; from++) found = found || (from != target && attacks(position, from, target, attacker));
+      if (found != attacked_by(position, target, attacker)) return false;
+    }
+  }
+  return true;
+}
+#endif
+
+bool lg_marshal_attacked(const lg_position *position, uint8_t color) {
+  uint8_t target = find_marshal(position, color);
+  return target != LG_NO_SQUARE && attacked_by(position, target, OTHER(color));
 }
 
 static void land(lg_position *position, uint8_t to, uint8_t piece, uint8_t betrays) {
@@ -228,12 +384,16 @@ void lg_apply(lg_position *position, const lg_move *move) {
   uint8_t kept;
   uint8_t second;
   uint8_t finished_first;
+  uint8_t taken = LG_NO_PIECE;
+  uint8_t mover = LG_NO_PIECE;
   bool finished;
 
   /* Nothing here checks that the move is legal, but a move that names no square or role of the game changes nothing. */
   if (move->kind != LG_DONE && (move->to >= LG_SQUARES || move->from >= (move->kind == LG_DROP ? LG_ROLES : LG_SQUARES))) return;
+  if (move->kind != LG_DONE) taken = top_of(position, move->to);
 
   if (move->kind == LG_MOVE && position->height[move->from]) {
+    mover = top_of(position, move->from);
     piece = position->board[move->from][--position->height[move->from]];
     position->board[move->from][position->height[move->from]] = LG_NO_PIECE;
     if (LG_ACTION_OF(move) == LG_ACT_STACK) {
@@ -255,6 +415,16 @@ void lg_apply(lg_position *position, const lg_move *move) {
     if (LG_WITH_DONE(move)) position->done |= DONE_BIT(color);
   } else if (move->kind == LG_DONE) {
     position->done |= DONE_BIT(color);
+  }
+
+  /* The tops of two squares at most changed: the one left and the one landed on, before and after. */
+  if (move->kind != LG_DONE) {
+    marshal_changed(position, taken);
+    marshal_changed(position, top_of(position, move->to));
+    if (move->kind == LG_MOVE) {
+      marshal_changed(position, mover);
+      marshal_changed(position, top_of(position, move->from));
+    }
   }
 
   if (position->phase == LG_PLAY) {
@@ -292,6 +462,9 @@ static struct {
   bool found;
 } sink;
 
+/* The question asked has its answer: whoever is making moves stops, instead of walking the rest of the board. */
+#define SETTLED (sink.mode != SINK_LIST && sink.found)
+
 /* One position to try moves on, kept out of the stack. */
 static lg_position scratch;
 
@@ -310,7 +483,7 @@ static bool keeps_marshal_safe(const lg_position *position, const lg_move *move)
 
 static void emit(uint8_t kind, uint8_t from, uint8_t to, uint8_t detail) {
   lg_move move;
-  if (sink.mode != SINK_LIST && sink.found) return;
+  if (SETTLED) return;
   if (sink.mode == SINK_FIND && (kind != sink.wanted.kind || from != sink.wanted.from || to != sink.wanted.to || detail != sink.wanted.detail)) return;
   move.kind = kind;
   move.from = from;
@@ -384,7 +557,7 @@ static void make_moves_from(const lg_position *position, uint8_t from) {
   uint8_t actions;
   if (position->phase != LG_PLAY || piece == LG_NO_PIECE || LG_COLOR_OF(piece) != position->turn) return;
   count = reachable(position, from, squares);
-  for (i = 0; i < count; i++) {
+  for (i = 0; i < count && !SETTLED; i++) {
     actions = actions_on(position, piece, tier, squares[i]);
     if (actions & ACTION_MOVE) emit(LG_MOVE, from, squares[i], LG_DETAIL(LG_ACT_MOVE, 0, false));
     if (actions & ACTION_CAPTURE) emit(LG_MOVE, from, squares[i], LG_DETAIL(LG_ACT_CAPTURE, 0, false));
@@ -395,42 +568,57 @@ static void make_moves_from(const lg_position *position, uint8_t from) {
   }
 }
 
-/* The furthest rank, counted from the color's own back rank, with one of its pieces on top of a tower (FAQ Q25). */
+/*
+ * The furthest rank, counted from the color's own back rank, with one of its pieces on top of a tower (FAQ Q25), or -1
+ * with none. Looked for from the far side of the board, so it is found early.
+ */
 static int8_t drop_frontier(const lg_position *position, uint8_t color) {
-  int8_t frontier = -1;
   uint8_t square;
+  uint8_t at;
   uint8_t top;
   for (square = 0; square < LG_SQUARES; square++) {
-    top = top_of(position, square);
-    if (top != LG_NO_PIECE && LG_COLOR_OF(top) == color && (int8_t)relative_rank(square, color) > frontier) {
-      frontier = (int8_t)relative_rank(square, color);
-    }
+    at = color == LG_WHITE ? (uint8_t)(LG_SQUARES - 1 - square) : square;
+    top = top_of(position, at);
+    if (top != LG_NO_PIECE && LG_COLOR_OF(top) == color) return (int8_t)relative_rank(at, color);
   }
-  return frontier;
+  return -1;
 }
 
-static void make_drops(const lg_position *position, uint8_t role) {
+/* The placements of one role, or of every role in hand when `only` is LG_ROLES: one walk over the squares for all. */
+static void make_drops(const lg_position *position, uint8_t only) {
   uint8_t color = position->turn;
   const uint8_t *hand = position->hands[color];
   bool drafting = position->phase == LG_DRAFT;
+  /* The Marshal is the first piece placed in a draft. */
+  bool marshal_first = drafting && hand[LG_MARSHAL];
   bool with_done;
   int8_t limit;
+  uint8_t first;
+  uint8_t last;
   uint8_t square;
+  uint8_t role;
+  uint8_t height;
   uint8_t top;
-  if (role >= LG_ROLES || !hand[role]) return;
-  /* The Marshal is the first piece placed in a draft. */
-  if (drafting && hand[LG_MARSHAL] && role != LG_MARSHAL) return;
+  if (only > LG_ROLES || (only < LG_ROLES && !hand[only])) return;
   /* In a draft the pieces go on the player's own three ranks; in play, no further than the frontier. */
   limit = drafting ? 2 : drop_frontier(position, color);
+  if (limit < 0) return;
   /* With that option, done is declared together with a placement, except the last one, which ends the draft anyway. */
   with_done = drafting && !(position->options & LG_FULL_DRAFT) && (position->options & LG_DONE_WITH_LAST) && hand_size(hand) != 1;
-  for (square = 0; square < LG_SQUARES; square++) {
-    if ((int8_t)relative_rank(square, color) > limit) continue;
-    top = top_of(position, square);
-    if (top != LG_NO_PIECE && (LG_COLOR_OF(top) != color || LG_ROLE_OF(top) == LG_MARSHAL || position->height[square] + 1 > max_height(position))) continue;
-    emit(LG_DROP, role, square, LG_DETAIL(LG_ACT_MOVE, 0, false));
-    if (with_done) emit(LG_DROP, role, square, LG_DETAIL(LG_ACT_MOVE, 0, true));
-    if (role == LG_TACTICIAN && !drafting) emit_betrayals(position, LG_DROP, role, square, LG_ACT_MOVE);
+  first = color == LG_WHITE ? 0 : (uint8_t)((LG_BOARD_SIZE - 1 - limit) * LG_BOARD_SIZE);
+  last = color == LG_WHITE ? (uint8_t)((limit + 1) * LG_BOARD_SIZE - 1) : LG_SQUARES - 1;
+  for (square = first; square <= last && !SETTLED; square++) {
+    height = position->height[square];
+    if (height) {
+      top = position->board[square][height - 1];
+      if (LG_COLOR_OF(top) != color || LG_ROLE_OF(top) == LG_MARSHAL || height + 1 > max_height(position)) continue;
+    }
+    for (role = only < LG_ROLES ? only : 0; role <= (only < LG_ROLES ? only : LG_ROLES - 1); role++) {
+      if (!hand[role] || (marshal_first && role != LG_MARSHAL)) continue;
+      emit(LG_DROP, role, square, LG_DETAIL(LG_ACT_MOVE, 0, false));
+      if (with_done) emit(LG_DROP, role, square, LG_DETAIL(LG_ACT_MOVE, 0, true));
+      if (role == LG_TACTICIAN && !drafting) emit_betrayals(position, LG_DROP, role, square, LG_ACT_MOVE);
+    }
   }
 }
 
@@ -440,10 +628,10 @@ bool lg_can_declare_done(const lg_position *position) {
 
 static void make_all(const lg_position *position) {
   uint8_t i;
-  for (i = 0; i < LG_ROLES; i++) make_drops(position, i);
+  make_drops(position, LG_ROLES);
   if (lg_can_declare_done(position)) emit(LG_DONE, 0, 0, 0);
   if (position->phase != LG_PLAY) return;
-  for (i = 0; i < LG_SQUARES; i++) make_moves_from(position, i);
+  for (i = 0; i < LG_SQUARES && !SETTLED; i++) make_moves_from(position, i);
 }
 
 static void list_into(const lg_position *position, lg_move *out, uint16_t capacity) {
@@ -469,7 +657,7 @@ uint16_t lg_moves_from(const lg_position *position, uint8_t from, lg_move *out, 
 
 uint16_t lg_drops(const lg_position *position, uint8_t role, lg_move *out, uint16_t capacity) {
   list_into(position, out, capacity);
-  make_drops(position, role);
+  if (role < LG_ROLES) make_drops(position, role);
   return sink.count;
 }
 
@@ -488,7 +676,7 @@ bool lg_is_legal(const lg_position *position, const lg_move *move) {
   sink.wanted.to = move->to;
   sink.wanted.detail = move->detail;
   if (move->kind == LG_DROP) {
-    make_drops(position, move->from);
+    if (move->from < LG_ROLES) make_drops(position, move->from);
   } else if (move->kind == LG_MOVE) {
     if (move->from < LG_SQUARES) make_moves_from(position, move->from);
   } else if (move->kind == LG_DONE && lg_can_declare_done(position)) {
@@ -498,7 +686,7 @@ bool lg_is_legal(const lg_position *position, const lg_move *move) {
 }
 
 /* Rulebook coordinates, as the fixed setups are given: column 9 to 1 from White's left, row 9 on White's back rank. */
-#define AT(column, row) LG_SQUARE(LG_BOARD_SIZE - (column), LG_BOARD_SIZE - (row))
+#define RULEBOOK(column, row) LG_SQUARE(LG_BOARD_SIZE - (column), LG_BOARD_SIZE - (row))
 
 typedef struct {
   uint8_t square;
@@ -506,12 +694,12 @@ typedef struct {
 } placed;
 
 static const placed SHARED_LAYOUT[] = {
-    {AT(9, 7), LG_SOLDIER},  {AT(7, 7), LG_FORTRESS}, {AT(6, 7), LG_SAMURAI}, {AT(5, 7), LG_SOLDIER},    {AT(4, 7), LG_SAMURAI},
-    {AT(3, 7), LG_FORTRESS}, {AT(1, 7), LG_SOLDIER},  {AT(6, 9), LG_GENERAL}, {AT(5, 9), LG_MARSHAL},    {AT(4, 9), LG_LIEUTENANT},
-    {AT(8, 8), LG_SPY},      {AT(5, 8), LG_LANCER},
+    {RULEBOOK(9, 7), LG_SOLDIER},  {RULEBOOK(7, 7), LG_FORTRESS}, {RULEBOOK(6, 7), LG_SAMURAI}, {RULEBOOK(5, 7), LG_SOLDIER},    {RULEBOOK(4, 7), LG_SAMURAI},
+    {RULEBOOK(3, 7), LG_FORTRESS}, {RULEBOOK(1, 7), LG_SOLDIER},  {RULEBOOK(6, 9), LG_GENERAL}, {RULEBOOK(5, 9), LG_MARSHAL},    {RULEBOOK(4, 9), LG_LIEUTENANT},
+    {RULEBOOK(8, 8), LG_SPY},      {RULEBOOK(5, 8), LG_LANCER},
 };
-static const placed INTRO_LAYOUT[] = {{AT(2, 8), LG_SPY}};
-static const placed BEGINNER_LAYOUT[] = {{AT(7, 8), LG_ARCHER}, {AT(3, 8), LG_ARCHER}, {AT(2, 8), LG_RIDER}};
+static const placed INTRO_LAYOUT[] = {{RULEBOOK(2, 8), LG_SPY}};
+static const placed BEGINNER_LAYOUT[] = {{RULEBOOK(7, 8), LG_ARCHER}, {RULEBOOK(3, 8), LG_ARCHER}, {RULEBOOK(2, 8), LG_RIDER}};
 
 /* Major General, Lancer, Rider, Spy and Soldier, in the order of the roles. */
 static const uint8_t INTRO_HAND[LG_ROLES] = {0, 0, 0, 2, 0, 2, 2, 0, 0, 1, 0, 0, 0, 0};
@@ -548,6 +736,7 @@ void lg_setup(lg_position *position, uint8_t mode, uint8_t first, uint8_t option
       position->hands[LG_WHITE][role] = ROLE_COUNT[role];
       position->hands[LG_BLACK][role] = ROLE_COUNT[role];
     }
+    lg_find_marshals(position);
     return;
   }
   position->after = LG_AFTER_FIRST;
@@ -558,17 +747,29 @@ void lg_setup(lg_position *position, uint8_t mode, uint8_t first, uint8_t option
   else place_both(position, BEGINNER_LAYOUT, sizeof BEGINNER_LAYOUT / sizeof BEGINNER_LAYOUT[0]);
   memcpy(position->hands[LG_WHITE], mode == LG_INTRO ? INTRO_HAND : BEGINNER_HAND, LG_ROLES);
   memcpy(position->hands[LG_BLACK], mode == LG_INTRO ? INTRO_HAND : BEGINNER_HAND, LG_ROLES);
+  lg_find_marshals(position);
 }
 
-/* Board, hands and side to move, which is what a repetition compares, as a 32-bit FNV-1a hash. */
+/* CRC-32 four bits at a time: shifts and a table of 16 numbers, where an 8-bit processor would multiply in software. */
+static const uint32_t CRC_TABLE[16] = {
+    0x00000000UL, 0x1DB71064UL, 0x3B6E20C8UL, 0x26D930ACUL, 0x76DC4190UL, 0x6B6B51F4UL, 0x4DB26158UL, 0x5005713CUL,
+    0xEDB88320UL, 0xF00F9344UL, 0xD6D6A3E8UL, 0xCB61B38CUL, 0x9B64C2B0UL, 0x86D3D2D4UL, 0xA00AE278UL, 0xBDBDF21CUL,
+};
+
+static uint32_t crc_of(uint32_t crc, const uint8_t *bytes, uint16_t length) {
+  for (; length; length--) {
+    crc ^= *bytes++;
+    crc = (crc >> 4) ^ CRC_TABLE[crc & 0x0F];
+    crc = (crc >> 4) ^ CRC_TABLE[crc & 0x0F];
+  }
+  return crc;
+}
+
+/* Board, hands and side to move, which is what a repetition compares, as one 32-bit number. */
 static uint32_t repetition_key(const lg_position *position) {
-  uint32_t hash = 2166136261UL;
-  const uint8_t *bytes = (const uint8_t *)position->board;
-  uint16_t i;
-  for (i = 0; i < LG_SQUARES * LG_MAX_HEIGHT; i++) hash = (uint32_t)((hash ^ bytes[i]) * 16777619UL);
-  bytes = (const uint8_t *)position->hands;
-  for (i = 0; i < 2 * LG_ROLES; i++) hash = (uint32_t)((hash ^ bytes[i]) * 16777619UL);
-  return (uint32_t)((hash ^ position->turn) * 16777619UL);
+  uint32_t crc = crc_of(0xFFFFFFFFUL, (const uint8_t *)position->board, LG_SQUARES * LG_MAX_HEIGHT);
+  crc = crc_of(crc, (const uint8_t *)position->hands, 2 * LG_ROLES);
+  return crc_of(crc, &position->turn, 1);
 }
 
 static void remember(lg_game *game) {
@@ -583,6 +784,8 @@ static void remember(lg_game *game) {
 static bool has_marshal(const lg_position *position, uint8_t color) {
   uint8_t square;
   uint8_t level;
+  /* It is on top of a tower in any game; the look inside the towers is for positions set up by hand. */
+  if (find_marshal(position, color) != LG_NO_SQUARE) return true;
   for (square = 0; square < LG_SQUARES; square++) {
     for (level = 0; level < position->height[square]; level++) {
       if (position->board[square][level] == LG_PIECE(LG_MARSHAL, color)) return true;
@@ -628,7 +831,8 @@ static void evaluate(lg_game *game) {
     game->winner = OTHER(position->turn);
     return;
   }
-  key = repetition_key(position);
+  /* The position was just remembered, so its key is the last one. */
+  key = game->seen[game->seen_count - 1];
   for (i = 0; i < game->seen_count; i++) {
     if (game->seen[i] == key) times++;
   }
@@ -847,6 +1051,7 @@ bool lg_parse_fen(lg_position *position, const char *fen) {
     if (file > LG_BOARD_SIZE) return false;
   }
   if (tower || rank != 0 || file != LG_BOARD_SIZE) return false;
+  lg_find_marshals(position);
 
   fen = skip_spaces(fen);
   if (*fen != 'w' && *fen != 'b') return false;

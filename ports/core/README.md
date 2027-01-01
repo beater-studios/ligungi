@@ -8,6 +8,7 @@ The rules of Gungi and a computer opponent in C, shared by the ports. A port add
 | `ligungi_ai.h`, `ligungi_ai.c` | The computer opponent, in three levels. |
 | `test/conformance.c` | Checks the rules against every vector of [../conformance](../conformance/README.md). |
 | `test/ai.c` | Checks the computer opponent: a legal move in every position, mates found, and the levels playing each other. |
+| `test/pack.c`, `test/packed.c` | The vectors packed for a machine with no files, and the check a console runs on them (`test/packed.h` has the format). [../gameboy](../gameboy/README.md) runs it in a ROM. |
 
 ## How it is written
 
@@ -17,7 +18,8 @@ For the weakest machine a port targets, an 8-bit console with a few kilobytes of
 - Structures go by pointer, never by value, and are copied field by field or with `memcpy`.
 - Nothing large on the stack: the working positions and move buffers are static, so the functions are not reentrant.
 - A list of moves is never needed whole. `lg_moves_from` gives the moves of one piece and `lg_drops` the placements of one role, and the computer opponent walks the moves that way.
-- Tables instead of divisions, and scores in 16 bits.
+- Tables instead of multiplications and divisions, and scores in 16 bits.
+- Where the plain way was too slow for such a processor, a shortcut does the same and the tests compare the two: whether a square is attacked is looked for outwards from the square, not by asking every piece; each Marshal's square is remembered instead of looked for; and a question that has its answer stops the walk over the moves.
 
 ## Using it
 
@@ -45,9 +47,9 @@ if (game.outcome != LG_ONGOING) { /* LG_MATE, LG_CAPTURE, LG_REPETITION or LG_IN
 
 | What | Bytes |
 |---|---|
-| A position (`lg_position`) | 359 |
+| A position (`lg_position`) | 361 |
 | A move (`lg_move`) | 4 |
-| A game (`lg_game`), with `LG_HISTORY` of 256 | 1388 |
+| A game (`lg_game`), with `LG_HISTORY` of 256 | 1392 |
 | The rules' own working memory | about 380 |
 | The computer opponent's, with `LG_AI_MOVES` of 170 | about 2080 |
 
@@ -55,28 +57,28 @@ Three macros shrink it, defined when compiling:
 
 | Macro | Effect |
 |---|---|
-| `LG_HISTORY` | How many positions a game remembers to tell a repetition, counted since the last capture or placement. 32 is plenty for play and brings a game down to 492 bytes. |
+| `LG_HISTORY` | How many positions a game remembers to tell a repetition, counted since the last capture or placement. 32 is plenty for play and brings a game down to 496 bytes. |
 | `LG_AI_MOVES` | How many moves of one piece, or placements of one role, the computer weighs at a time. A smaller number only leaves some out. |
 | `LG_NO_TEXT` | Leaves out reading and writing positions and moves as text, for a port that never does. |
 
-Compiled for size on a 64-bit computer, the rules take about 10 KB of code (6.5 KB without text) and the computer opponent about 4 KB. An 8-bit processor needs several times that.
+Compiled for size on a 64-bit computer, the rules take about 11.5 KB of code (8 KB without text) and the computer opponent about 4.5 KB. For the Game Boy they come to 13.7 KB and about 5 KB.
 
 ## Checking it
 
 ```sh
-make test                 # every vector, then the computer opponent
+make test                 # every vector, the same vectors packed, then the computer opponent
 make test SETS=rulebook   # the official rules only
 make test SANITIZE=1      # the same, stopping at any invalid memory access or undefined behaviour
 ```
 
-It needs a C compiler and `make`, nothing else. The `Ports` workflow runs it with Clang (every warning an error, then with the sanitizers) and with GCC whenever something under `ports/` changes, which a change to the rules does, since it writes the vectors again.
+It needs a C compiler and `make`, nothing else. The `Ports` workflow runs it with Clang (every warning an error, then with the sanitizers) and with GCC whenever something under `ports/` changes, which a change to the rules does, since it writes the vectors again. It then builds the same code for the Game Boy and runs it in an emulator.
 
 ## Where it differs from the site's engine
 
 Nothing in the rules. In what surrounds them:
 
 - A position written with a tower of more than three pieces is refused. The site's engine reads it, and its board editor reports it as a problem.
-- A repetition compares positions by a 32-bit hash of the board, the hands and the side to move, where the site compares them whole. Two different positions sharing a hash, four times in one game, is not something that happens in practice.
+- A repetition compares positions by a 32-bit number made from the board, the hands and the side to move (a CRC-32), where the site compares them whole. Two different positions sharing a number, four times in one game, is not something that happens in practice.
 - A game forgets its earlier positions after a capture, a placement or a betrayal. None of them can come back: a hand never grows and a captured piece never returns. When more than `LG_HISTORY` positions pile up without one of those, the oldest is dropped.
 
 The computer opponent follows the site's levels 1 to 3 (`packages/@ligungi/bot`), with the same evaluation: both give the same number, counted in halves, for every position of the vectors. Its draft is simpler than the site's: it never stacks, and before declaring done it looks only at the best single capture it would leave, not at the exchanges that follow or at a mate on the first move.

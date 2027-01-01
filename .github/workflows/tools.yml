@@ -30,3 +30,10 @@ jobs:
       - if: ${{ !cancelled() }}
         run: |
           .github/tools/outdated.sh github/gh-actions-lock "$(sed -n 's/.*--pin \(v[0-9.]*\)$/\1/p' .github/workflows/actions-lock.yml)"
+      # The Game Boy compiler and emulator of the ports' tests: a new version needs its new hashes beside it.
+      - if: ${{ !cancelled() }}
+        run: |
+          .github/tools/outdated.sh gbdk-2020/gbdk-2020 "$(sed -n 's/^ *GBDK_VERSION: \([0-9.]*\)$/\1/p' .github/workflows/ports.yml)"
+      - if: ${{ !cancelled() }}
+        run: |
+          .github/tools/outdated.sh Baekalfen/PyBoy "v$(sed -n 's/^pyboy==\([0-9.]*\) .*/\1/p' ports/gameboy/test/requirements.txt)"

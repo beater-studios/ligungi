@@ -8,3 +8,4 @@ A port never changes a rule: [docs/rules.md](../docs/rules.md) is the source of 
 |---|---|
 | `conformance/` | The positions, games and expected answers every port is checked against, generated from the site's engine. |
 | `core/` | The rules and a computer opponent in C, written for the weakest machine a port targets and shared by all of them. |
+| `gameboy/` | The Game Boy: for now, the test ROMs that prove `core/` on the console, run in an emulator. |

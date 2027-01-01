@@ -69,6 +69,12 @@ typedef struct {
   uint8_t board[LG_SQUARES][LG_MAX_HEIGHT];
   uint8_t height[LG_SQUARES];
   uint8_t hands[2][LG_ROLES];
+  /*
+   * Where each color's Marshal stands as the top of a tower, or LG_NO_SQUARE: kept by lg_setup, lg_parse_fen and
+   * lg_apply, so that asking does not mean looking at the whole board. Code that edits `board` by hand calls
+   * lg_find_marshals after it.
+   */
+  uint8_t marshal[2];
   uint8_t mode;
   uint8_t phase;
   uint8_t turn;
@@ -117,6 +123,14 @@ bool lg_is_legal(const lg_position *position, const lg_move *move);
 
 /* Applies a move without checking it: ask lg_is_legal first, or play through lg_game_play. */
 void lg_apply(lg_position *position, const lg_move *move);
+
+/* Looks for the Marshals again, after the board was changed by anything but lg_apply. */
+void lg_find_marshals(lg_position *position);
+
+#ifdef LG_TEST
+bool lg_test_reach_agrees(const lg_position *position);
+bool lg_test_attack_agrees(const lg_position *position);
+#endif
 
 /* Whether the color's Marshal could be captured if its opponent were to move now. */
 bool lg_marshal_attacked(const lg_position *position, uint8_t color);

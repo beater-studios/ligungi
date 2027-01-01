@@ -3,12 +3,14 @@
 
 """Draws the letters, the kanji, the pieces and the shapes of the game as small pictures and writes them as C.
 
-    python glyphs.py <Noto Sans, variable> <Noto Serif JP, variable> <the site's icons.ts> <the site's logo.svg> <the studio's mark> <folder of the C files>
+    python glyphs.py <Noto Sans, variable> <Noto Serif JP, variable> <the site's icons.ts> <the site's logo.svg> <the studio's mark> <the content's texts.tsv> <folder of the C files>
 
 A console has no fonts, so each character the game shows is kept as a picture: 4 bits of coverage per pixel, which the
-game blends with a color. It writes `glyphs_latin.c` (Noto Sans: the texts), `glyphs_kanji.c` (Noto Serif JP: the
-pieces as kanji and the marks of the rulebook notation), `glyphs_pieces.c` (the site's illustrated pieces and its
-logo) and `glyphs_shapes.c` (the discs of the pieces and the marks on the board, drawn here, and the studio's mark).
+game blends with a color. It writes `glyphs_latin.c` (Noto Sans: the texts, with the characters of the site's texts
+in ../../content/texts.tsv that are not Latin, as the kanji the rules name, from Noto Serif JP), `glyphs_kanji.c`
+(Noto Serif JP: the pieces as kanji and the marks of the rulebook notation), `glyphs_pieces.c` (the site's illustrated pieces and its
+logo) and `glyphs_shapes.c` (the discs of the pieces, the marks on the board and the stars, drawn here, and the
+studio's mark).
 The C files are kept in the repository, so building the game needs neither this script nor the fonts. It needs Pillow,
 fontTools, brotli and resvg-py.
 
@@ -19,6 +21,7 @@ over its name, white on black, is ../studio.png.
 """
 
 import io
+import math
 import re
 import sys
 import tempfile
@@ -34,12 +37,20 @@ MARKS = "新取返済み"
 LATIN = "".join(chr(code) for code in list(range(0x20, 0x7F)) + list(range(0xA1, 0x100))) + "…‹›"
 ROLES = ["marshal", "general", "lieutenant", "major", "samurai", "lancer", "rider", "spy", "fortress", "soldier", "cannon", "archer", "musketeer", "tactician"]
 
-HEADER = """/* SPDX-FileCopyrightText: {copyright} */
+HEADER = """{copyright}
 /* SPDX-License-Identifier: {license} */
 
 /* Written by tools/glyphs.py from {source}: do not edit. */
 #include "glyphs.h"
 """
+
+NOTO_SANS = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+NOTO_SERIF = "2017-2024 Adobe (http://www.adobe.com/)"
+OURS = "2026 Beater Studios and the ligungi contributors"
+
+
+def header(copyrights, license, source):
+    return HEADER.format(copyright="\n".join(f"/* SPDX-FileCopyrightText: {holder} */" for holder in copyrights), license=license, source=source)
 
 
 def instance(path, weight):
@@ -172,27 +183,45 @@ def ring(width):
     return drawn
 
 
+def star(draw, size):
+    points = []
+    for corner in range(10):
+        reach = (size / 2 - 4) * (1 if corner % 2 == 0 else 0.45)
+        angle = math.pi * (corner / 5 - 0.5)
+        points.append((size / 2 + reach * math.cos(angle), size / 2 + 2 + reach * math.sin(angle)))
+    draw.polygon(points, fill=255)
+
+
+def beyond_latin(texts, sans):
+    """The characters of the site's texts that the Latin set lacks: those Noto Sans has, and the others."""
+    found = sorted(set(open(texts, encoding="utf-8").read()) - set(LATIN) - set("\t\n"))
+    known = TTFont(sans).getBestCmap()
+    return "".join(c for c in found if ord(c) in known), "".join(c for c in found if ord(c) not in known)
+
+
 def main():
-    if len(sys.argv) != 7:
+    if len(sys.argv) != 8:
         sys.exit(__doc__)
-    sans, serif, icons, logo, studio, folder = sys.argv[1:]
+    sans, serif, icons, logo, studio, texts, folder = sys.argv[1:]
+    more, other = beyond_latin(texts, sans)
 
     with open(f"{folder}/glyphs_latin.c", "w", encoding="ascii") as out:
-        out.write(HEADER.format(copyright="2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)", license="OFL-1.1", source="Noto Sans"))
-        Set("TEXT", 14, 11).text(sans, 500, 12, LATIN).write(out)
-        Set("BOLD", 14, 11).text(sans, 700, 12, LATIN).write(out)
-        Set("HEAD", 18, 14).text(sans, 700, 15, LATIN).write(out)
+        out.write(header([NOTO_SANS, NOTO_SERIF], "OFL-1.1", "Noto Sans and, for what the site's texts have beyond Latin, Noto Serif JP"))
+        # What the site's texts have beyond Latin is drawn with the font of the pieces, a little smaller to sit in a line.
+        Set("TEXT", 14, 11).text(sans, 500, 12, LATIN + more).text(serif, 500, 11, other).write(out)
+        Set("BOLD", 14, 11).text(sans, 700, 12, LATIN + more).text(serif, 700, 11, other).write(out)
+        Set("HEAD", 18, 14).text(sans, 700, 15, LATIN + more).text(serif, 700, 14, other).write(out)
         Set("TITLE", 28, 22).text(sans, 700, 24, LATIN).write(out)
 
     with open(f"{folder}/glyphs_kanji.c", "w", encoding="ascii") as out:
-        out.write(HEADER.format(copyright="2017-2024 Adobe (http://www.adobe.com/)", license="OFL-1.1", source="Noto Serif JP"))
+        out.write(header([NOTO_SERIF], "OFL-1.1", "Noto Serif JP"))
         Set("KANJI", 14, 12).centered(serif, 700, 14, PIECES).write(out)
         Set("KANJI_BOARD", 13, 11).centered(serif, 700, 13, PIECES).write(out)
         Set("KANJI_SMALL", 12, 10).centered(serif, 700, 12, PIECES + MARKS).write(out)
         Set("KANJI_LARGE", 28, 24).centered(serif, 700, 28, PIECES).write(out)
 
     with open(f"{folder}/glyphs_pieces.c", "w", encoding="ascii") as out:
-        out.write(HEADER.format(copyright="2026 Beater Studios and the ligungi contributors", license="AGPL-3.0-or-later", source="the site's illustrated pieces and logo"))
+        out.write(header([OURS], "AGPL-3.0-or-later", "the site's illustrated pieces and logo"))
         markup = pieces(icons)
         # The icons are drawn for a disc with the movement guides around them, so alone they are made larger.
         for name, size, scale in (("ICON", 19, 2.1), ("ICON_BOARD", 17, 2.2), ("ICON_LARGE", 37, 2.0)):
@@ -209,7 +238,7 @@ def main():
             write_image(out, "LOGO_SMALL", drawn(svg, 16, skip_system_fonts=True, font_files=[font.name], serif_family="Noto Serif JP"))
 
     with open(f"{folder}/glyphs_shapes.c", "w", encoding="ascii") as out:
-        out.write(HEADER.format(copyright="2026 Beater Studios and the ligungi contributors", license="AGPL-3.0-or-later", source="its own drawings and the studio's mark"))
+        out.write(header([OURS], "AGPL-3.0-or-later", "its own drawings and the studio's mark"))
         shapes = Set("SHAPES", 0, 0)
         for code, size in ((1, 19), (2, 17), (3, 37)):
             shapes.shape(code * 2 - 1, size, disc)
@@ -223,6 +252,8 @@ def main():
         mark = Image.open(studio).convert("L")
         mark = mark.resize((216, round(mark.height * 216 / mark.width)), Image.LANCZOS)
         shapes.add(11, mark, -(mark.width // 2), -(mark.height // 2), 0)
+        shapes.shape(12, 11, star)
+        shapes.shape(13, 15, star)
         shapes.write(out)
 
 

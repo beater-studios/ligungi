@@ -14,14 +14,12 @@
 #ifndef LIGUNGI_PUZZLE_H
 #define LIGUNGI_PUZZLE_H
 
-#include "ligungi.h"
+#include "ligungi_content.h"
 
 #ifndef LG_NO_TEXT
 
 /* A mate, in as many moves as the puzzle says; material to win; or the one move that stops a mate. */
 enum { LG_PUZZLE_MATE, LG_PUZZLE_MATERIAL, LG_PUZZLE_DEFENSE };
-
-enum { LG_ANSWER_WRONG, LG_ANSWER_RIGHT, LG_ANSWER_SOLVED };
 
 #define LG_PUZZLE_ID 8
 

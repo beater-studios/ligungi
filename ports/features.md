@@ -52,13 +52,13 @@ The rules are not in these tables: every port plays through [core/](core/README.
 
 | On the site | `ds` | `gameboy` |
 |---|---|---|
-| The rules explained (`/learn`), with the glossary and the pieces' names | pending | pending |
-| The guided tour (`/tour`) | pending | pending |
-| Lessons, in stages, with stars (`/lessons`) | pending | pending |
-| Practice positions (`/practice`) | pending | pending |
-| The piece trainer | pending | pending |
-| The coordinates trainer (`/coordinates`) | pending | pending |
-| The rules on one sheet (`/learn/sheet`) | pending | pending |
+| The rules explained (`/learn`), with the glossary and the pieces' names | partly: the site's own texts, part by part, and its glossary; no common questions, and no table of the pieces' other names | pending |
+| The guided tour (`/tour`) | partly: a tour of the two screens of a game on the console; the site's tours are of its own pages | pending |
+| Lessons, in stages, with stars (`/lessons`) | yes: every exercise, judged as on the site, with the site's texts | pending |
+| Practice positions (`/practice`) | partly: every position and the site's way of telling how it went, against the computer at level 3, the strongest the console has, and not 5 | pending |
+| The piece trainer | yes | pending |
+| The coordinates trainer (`/coordinates`) | partly: finding and naming a square, in the rulebook's notation only; the numbers on the edge follow the game's own setting | pending |
+| The rules on one sheet (`/learn/sheet`) | partly: its texts are a part of the rules, and each piece has its reach at the three levels on its own screen; nothing to print | pending |
 
 ## Puzzles
 

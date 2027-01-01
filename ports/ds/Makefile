@@ -40,8 +40,8 @@ LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -lm
 # The second processor runs the SDK's smallest program for it, which plays the sounds: the game uses no network yet.
 ARM7 = $(BLOCKSDS)/sys/arm7/main_core/arm7_minimal.elf
 
-RULES = ligungi ligungi_ai ligungi_play ligungi_puzzle
-GAME = main ui canvas texts store training glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
+RULES = ligungi ligungi_ai ligungi_play ligungi_content ligungi_puzzle ligungi_lesson
+GAME = main ui ui_learn canvas texts store training learn glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
 HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
 .PHONY: all roms check test run clean
@@ -56,8 +56,8 @@ roms: $(BUILD)/ligungi.nds $(BUILD)/conformance.nds $(BUILD)/computer.nds
 # The game played on this computer, by touches and buttons, with no console: the screens are drawn in memory.
 check: $(BUILD)/training $(BUILD)/screens $(BUILD)/screens-long
 	$(BUILD)/training $(CONTENT)/puzzles.tsv
-	$(BUILD)/screens $(CONTENT)/puzzles.tsv
-	$(BUILD)/screens-long $(CONTENT)/puzzles.tsv
+	$(BUILD)/screens $(CONTENT)
+	$(BUILD)/screens-long $(CONTENT)
 
 test: check roms
 	$(MAKE) run
@@ -91,7 +91,7 @@ $(BUILD)/pack: $(CORE)/test/pack.c $(CORE)/test/packed.h $(CORE)/ligungi.h
 	$(CC) -std=c99 -O2 -o $@ $(CORE)/test/pack.c
 
 # The sounds are only played by the console.
-HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(CORE)/ligungi_puzzle.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
+HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(CORE)/ligungi_content.c $(CORE)/ligungi_puzzle.c $(CORE)/ligungi_lesson.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
 
 # The same game with room for few moves, so that every game of the test outgrows it, as a very long one would.
 $(BUILD)/screens-long: RECORD = 48
@@ -101,9 +101,9 @@ $(BUILD)/screens $(BUILD)/screens-long: $(HOST) $(HEADERS) Makefile
 	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all $(DEFINES) -o $@ $(HOST) -lm
 
 # The puzzles as the console runs them, with no screen, against what the site does.
-$(BUILD)/training: $(CORE)/ligungi.c $(CORE)/ligungi_puzzle.c source/training.c test/training.c $(HEADERS) Makefile
+$(BUILD)/training: $(CORE)/ligungi.c $(CORE)/ligungi_content.c $(CORE)/ligungi_puzzle.c source/training.c test/training.c $(HEADERS) Makefile
 	mkdir -p $(BUILD)
-	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(CORE)/ligungi.c $(CORE)/ligungi_puzzle.c source/training.c test/training.c -lm
+	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(CORE)/ligungi.c $(CORE)/ligungi_content.c $(CORE)/ligungi_puzzle.c source/training.c test/training.c -lm
 
 $(BUILD)/vectors.bin: $(BUILD)/pack $(wildcard $(VECTORS)/*/*.tsv)
 	$(BUILD)/pack $(VECTORS) $@
@@ -118,20 +118,22 @@ $(BUILD)/test/vectors_bin.o: $(BUILD)/vectors_bin.c Makefile
 	mkdir -p $(@D)
 	$(ARM)gcc $(CFLAGS) -c -o $@ $<
 
-# The site's puzzles go into the ROM as the file they are, by the same tool.
-$(BUILD)/puzzles_tsv.h: $(CONTENT)/puzzles.tsv
+# The site's puzzles, lessons, practice positions and texts go into the ROM as the files they are, by the same tool.
+CARRIED = puzzles lessons practice texts
+
+$(BUILD)/%_tsv.h: $(CONTENT)/%.tsv
 	mkdir -p $(BUILD)
 	$(BIN2C) $< $(BUILD)
 
-$(BUILD)/puzzles_tsv.c: $(BUILD)/puzzles_tsv.h ;
+$(BUILD)/%_tsv.c: $(BUILD)/%_tsv.h ;
 
-$(BUILD)/game/puzzles_tsv.o: $(BUILD)/puzzles_tsv.c Makefile
+$(BUILD)/game/%_tsv.o: $(BUILD)/%_tsv.c Makefile
 	mkdir -p $(@D)
 	$(ARM)gcc $(CFLAGS) -c -o $@ $<
 
-$(BUILD)/game/main.o: $(BUILD)/puzzles_tsv.h
+$(BUILD)/game/main.o: $(CARRIED:%=$(BUILD)/%_tsv.h)
 
-$(BUILD)/ligungi.elf: $(RULES:%=$(BUILD)/core/%.o) $(GAME:%=$(BUILD)/game/%.o) $(BUILD)/game/puzzles_tsv.o
+$(BUILD)/ligungi.elf: $(RULES:%=$(BUILD)/core/%.o) $(GAME:%=$(BUILD)/game/%.o) $(CARRIED:%=$(BUILD)/game/%_tsv.o)
 $(BUILD)/conformance.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/test/packed.o $(BUILD)/test/conformance.o $(BUILD)/test/vectors_bin.o
 $(BUILD)/computer.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/ligungi_ai.o $(BUILD)/test/computer.o
 

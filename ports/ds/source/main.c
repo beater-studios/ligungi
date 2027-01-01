@@ -15,10 +15,14 @@
 #include <fat.h>
 #include <nds.h>
 
+#include "learn.h"
+#include "lessons_tsv.h"
+#include "practice_tsv.h"
 #include "puzzles_tsv.h"
 #include "sounds.h"
 #include "store.h"
 #include "texts.h"
+#include "texts_tsv.h"
 #include "training.h"
 #include "ui.h"
 
@@ -41,6 +45,9 @@ volatile uint32_t state_written;
 volatile uint32_t state_sounds;
 /* How many puzzles the game has. */
 volatile uint32_t state_puzzles;
+/* How many exercises the lessons have, and how many moves were made in the one on the screen. */
+volatile uint32_t state_exercises;
+volatile uint32_t state_lesson_moves;
 
 static lg_color top_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
 static lg_color bottom_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
@@ -170,10 +177,13 @@ int main(int argc, char **argv) {
   state_card = card;
   size = lg_store_read(file_bytes, &found);
   lg_ui_puzzles((const char *)puzzles_tsv, (const char *)puzzles_tsv + puzzles_tsv_size);
+  lg_ui_content((const char *)lessons_tsv, (const char *)lessons_tsv + lessons_tsv_size, (const char *)practice_tsv, (const char *)practice_tsv + practice_tsv_size, (const char *)texts_tsv,
+                (const char *)texts_tsv + texts_tsv_size);
   /* The console knows Spanish and not Portuguese, which is chosen in the game. */
   lg_ui_start(PersonalData->language == 5 ? LG_SPANISH : LG_ENGLISH, (uint16_t)(PersonalData->rtcOffset ^ REG_VCOUNT), found, size, card);
   tell_day();
   state_puzzles = lg_training_count();
+  state_exercises = lg_learn_exercises();
   for (;;) {
     swiWaitForVBlank();
     if (state_frames % 64 == 0) tell_day();
@@ -216,6 +226,7 @@ int main(int argc, char **argv) {
     }
     state_screen = lg_ui_screen();
     state_recorded = lg_ui_play()->recorded;
+    state_lesson_moves = lg_ui_lesson()->moves;
     state_outcome = lg_ui_play()->game.outcome;
     state_frames++;
   }

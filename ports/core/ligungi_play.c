@@ -28,6 +28,18 @@ void lg_play_start(lg_play *play, const lg_position *start, uint8_t white_level,
   play->moved = false;
   play->recorded = 0;
   play->record_lost = false;
+  play->study = false;
+  clear_pick(play);
+}
+
+void lg_play_study(lg_play *play, const lg_position *position) {
+  lg_play_start(play, position, 0, 0);
+  play->study = true;
+  play->game.outcome = LG_ONGOING;
+}
+
+void lg_play_set(lg_play *play, const lg_position *position) {
+  memcpy(&play->game.position, position, sizeof play->game.position);
   clear_pick(play);
 }
 
@@ -66,13 +78,20 @@ static bool play_move(lg_play *play, const lg_move *move) {
   lg_rulebook parts;
   uint8_t color = play->game.position.turn;
   lg_rulebook_parts(&play->game.position, move, &parts);
-  if (!lg_game_play(&play->game, move)) return false;
+  if (play->study) {
+    if (!lg_is_legal(&play->game.position, move)) return false;
+    lg_apply(&play->game.position, move);
+  } else if (!lg_game_play(&play->game, move)) {
+    return false;
+  }
   memcpy(&play->last, move, sizeof play->last);
   memcpy(&play->last_parts, &parts, sizeof play->last_parts);
   play->last_color = color;
   play->moved = true;
-  if (play->recorded < LG_PLAY_RECORD) memcpy(&play->record[play->recorded++], move, sizeof *move);
-  else play->record_lost = true;
+  if (!play->study) {
+    if (play->recorded < LG_PLAY_RECORD) memcpy(&play->record[play->recorded++], move, sizeof *move);
+    else play->record_lost = true;
+  }
   clear_pick(play);
   return true;
 }

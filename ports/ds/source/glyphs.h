@@ -62,7 +62,9 @@ enum {
   LG_SHAPE_RING,
   LG_SHAPE_DISC_TURN,
   LG_SHAPE_RIM_TURN,
-  LG_SHAPE_STUDIO
+  LG_SHAPE_STUDIO,
+  LG_SHAPE_STAR,
+  LG_SHAPE_STAR_LARGE
 };
 
 /* A picture in color: 15 bits a pixel, with its coverage kept as a glyph's is. */

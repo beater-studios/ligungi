@@ -4,7 +4,7 @@
 /*
  * Plays the game on a computer as a player would on the console, by touches and by buttons, with no console involved:
  *
- *   screens <ports/content/puzzles.tsv> [folder for pictures]
+ *   screens <ports/content folder> [folder for pictures]
  *
  * It goes through the opening, the settings and what the game says of itself, sets up games, plays them to the end one
  * move by touch and the next by buttons, opens the menu, takes moves back and plays against the computer from both
@@ -22,11 +22,12 @@
 #include <string.h>
 
 #include "../../core/ligungi_ai.h"
+#include "../source/learn.h"
 #include "../source/texts.h"
 #include "../source/training.h"
 #include "../source/ui.h"
 
-enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_SETTINGS, HOME_ABOUT };
+enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_LEARN, HOME_SETTINGS, HOME_ABOUT };
 enum { HUB_DAILY, HUB_TRAIN, HUB_STREAK, HUB_STORM };
 enum { PUZZLE_BACK, PUZZLE_SECOND, PUZZLE_THIRD };
 enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_SOUND, SET_SOUND_SET, SETTINGS };
@@ -764,6 +765,36 @@ static void puzzle_menu(uint8_t item) {
   touch(x, y);
 }
 
+/* The files of the site's content, each exactly its bytes, with nothing after them. */
+static char *puzzles;
+static char *lessons;
+static char *practice;
+static char *texts;
+static const char *texts_end;
+static char *plays;
+static const char *plays_end;
+
+static char *content(const char *from, const char *name, const char **end) {
+  char path[1024];
+  FILE *file;
+  char *text;
+  long size;
+  snprintf(path, sizeof path, "%s/%s", from, name);
+  file = fopen(path, "rb");
+  if (!file || fseek(file, 0, SEEK_END) != 0 || (size = ftell(file)) <= 0 || fseek(file, 0, SEEK_SET) != 0) {
+    fprintf(stderr, "cannot read %s\n", path);
+    exit(2);
+  }
+  text = malloc((size_t)size);
+  if (!text || fread(text, 1, (size_t)size, file) != (size_t)size) {
+    fprintf(stderr, "cannot read %s\n", path);
+    exit(2);
+  }
+  fclose(file);
+  *end = text + size;
+  return text;
+}
+
 static void the_puzzles(void) {
   const lg_play *play = lg_ui_play();
   lg_streak streak;
@@ -907,6 +938,362 @@ static void the_puzzles(void) {
   printf("puzzles: %u of %u solved, rating %d, a Streak of 4 and a Storm of 7\n", (unsigned)lg_training_solved(), (unsigned)lg_training_count(), lg_training_rating(&provisional, &tries));
 }
 
+
+enum { LEARN_LESSONS, LEARN_PRACTICE, LEARN_RULES, LEARN_PIECES, LEARN_COORDS, LEARN_TOUR };
+
+static void learn(uint8_t item) {
+  int16_t x;
+  int16_t y;
+  if (lg_ui_screen() != LG_SCREEN_LEARN) fail("the screen of what is learned from is not up");
+  lg_ui_where_learn(item, &x, &y);
+  touch(x, y);
+}
+
+/* The way back of a screen that does not lead to the first one, and the two ends of the pages of a list. */
+static void leave(void) {
+  int16_t x;
+  int16_t y;
+  lg_ui_where_back(&x, &y);
+  touch(x, y);
+}
+
+static void page(bool forwards) { touch(forwards ? 228 : 28, 182); }
+
+static void row(uint8_t which) {
+  int16_t x;
+  int16_t y;
+  if (lg_ui_screen() != LG_SCREEN_LIST) fail("a list is not up");
+  lg_ui_where_row(which, &x, &y);
+  touch(x, y);
+}
+
+/* The play of an exercise in the site's file that ends as asked: its moves, as the text between two places. */
+static bool play_of(const lg_exercise *exercise, const char *ending, const char **from, const char **to) {
+  const char *column[3];
+  const char *stop[3];
+  const char *at;
+  const char *last;
+  for (at = lg_rows_first(plays, plays_end); at; at = lg_rows_next(at, plays_end)) {
+    if (lg_row_columns(at, plays_end, column, stop, 3) != 3 || (size_t)(stop[0] - column[0]) != exercise->id_length || memcmp(column[0], exercise->id, exercise->id_length) != 0) continue;
+    for (last = stop[2]; last > column[2] && last[-1] != ' '; last--) {}
+    if ((size_t)(stop[2] - last) < strlen(ending) || memcmp(last, ending, strlen(ending)) != 0) continue;
+    *from = column[1];
+    *to = stop[1];
+    return true;
+  }
+  return false;
+}
+
+/* The moves of a play, by touch and by buttons in turn. */
+static void play_moves(const char *from, const char *to) {
+  lg_move move;
+  char word[LG_MOVE_TEXT_MAX];
+  const char *stop;
+  unsigned played = 0;
+  while (from < to) {
+    for (stop = from; stop < to && *stop != ' '; stop++) {}
+    if ((size_t)(stop - from) >= sizeof word) return;
+    memcpy(word, from, (size_t)(stop - from));
+    word[stop - from] = 0;
+    if (!lg_parse_move(&move, word)) {
+      fail("a move of the site's plays is not read");
+      return;
+    }
+    if (played++ % 2) key_move(&move);
+    else touch_move(&move);
+    frame();
+    from = stop < to ? stop + 1 : stop;
+  }
+}
+
+/* The exercise on the screen done in its fewest moves: the site's own play of it, or the first right moves of a mate. */
+static void do_exercise(void) {
+  const lg_exercise *exercise = lg_ui_exercise();
+  const char *from;
+  const char *to;
+  lg_move move;
+  uint8_t i;
+  if (exercise->goal != LG_GOAL_MATE) {
+    if (!play_of(exercise, "done=3", &from, &to)) fail("the site's plays do not have an exercise done");
+    else play_moves(from, to);
+    return;
+  }
+  for (i = 0; i < exercise->moves; i++) {
+    if (!lg_answers_first(&lg_ui_lesson()->answers, &move)) return;
+    if (i % 2) key_move(&move);
+    else touch_move(&move);
+    frames(40);
+  }
+}
+
+/* Every character of the site's texts has its picture in the font, so none is left out of a line. */
+static void every_character_is_drawn(void) {
+  const char *at = texts;
+  char one[5];
+  unsigned length;
+  unsigned missing = 0;
+  while (at < texts_end) {
+    length = (unsigned char)*at < 0x80 ? 1 : (unsigned char)*at < 0xE0 ? 2 : (unsigned char)*at < 0xF0 ? 3 : 4;
+    if ((unsigned char)*at >= 0x20 && at + length <= texts_end) {
+      memcpy(one, at, length);
+      one[length] = 0;
+      if (!lg_text_width(&LG_FONT_TEXT, one) || !lg_text_width(&LG_FONT_BOLD, one) || !lg_text_width(&LG_FONT_HEAD, one)) missing++;
+    }
+    at += length;
+  }
+  if (missing) fail("a character of the site's texts has no picture in the font");
+}
+
+static void the_learning(void) {
+  const lg_exercise *exercise = lg_ui_exercise();
+  const lg_lesson *lesson = lg_ui_lesson();
+  const char *from;
+  const char *to;
+  lg_move all[64];
+  lg_move move;
+  char name[48];
+  uint16_t score;
+  uint16_t count;
+  uint16_t stars = 0;
+  unsigned i;
+  unsigned turn;
+  int16_t x;
+  int16_t y;
+  uint8_t target;
+  uint8_t square;
+
+  every_character_is_drawn();
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  set(SET_SOUND, SOUND_ON, 0);
+  home(HOME_LEARN);
+  if (lg_ui_screen() != LG_SCREEN_LEARN) fail("the first screen did not lead to what is learned from");
+  picture("learn");
+
+  /* The lessons: every exercise of every stage done in its fewest moves, which earns every star. */
+  learn(LEARN_LESSONS);
+  picture("lessons");
+  row(0);
+  if (lg_ui_screen() != LG_SCREEN_LESSON || exercise->id_length != 14 || memcmp(exercise->id, "pieces-marshal", 14) != 0) fail("the first stage did not open on its first exercise");
+  picture("lesson");
+  act();
+  picture("lesson-hint");
+  for (i = 0; i < lg_learn_exercises(); i++) {
+    if (lg_ui_screen() != LG_SCREEN_LESSON) {
+      fail("an exercise did not lead to the next one");
+      break;
+    }
+    last_sound = LG_SOUND_NONE;
+    do_exercise();
+    if (lg_learn_stars((uint8_t)i) != LG_STARS_MAX || last_sound != LG_SOUND_VICTORY) {
+      fprintf(stderr, "  %.*s\n", exercise->id_length, exercise->id);
+      fail("an exercise done in its fewest moves did not earn three stars, or was not heard");
+    }
+    if (i == 0 || exercise->goal == LG_GOAL_TRAP || (exercise->goal == LG_GOAL_MATE && exercise->moves == 3) || exercise->goal == LG_GOAL_BUILD) {
+      snprintf(name, sizeof name, "lesson-%.*s", exercise->id_length, exercise->id);
+      picture(name);
+    }
+    act();
+  }
+  if (lg_ui_screen() != LG_SCREEN_LIST) fail("the last exercise did not lead back to the stages");
+  for (i = 0; i < lg_learn_stages(); i++) stars = (uint16_t)(stars + lg_learn_stage_stars((uint8_t)i));
+  if (stars != lg_learn_exercises() * LG_STARS_MAX) fail("every exercise done does not add up to every star");
+  picture("lessons-done");
+
+  /* A piece placed where the goal cannot be reached from: the exercise says so and starts over at the button. */
+  page(false);
+  row(2);
+  if (!play_of(exercise, "stuck", &from, &to)) {
+    fail("the site's plays have no play of this exercise that gets stuck");
+  } else {
+    last_sound = LG_SOUND_NONE;
+    play_moves(from, to);
+    if (last_sound != LG_SOUND_NOTIFY || !lesson->moves) fail("a move that leaves the goal out of reach was not heard as one");
+    picture("lesson-stuck");
+    lg_ui_where_square(LG_SQUARE(4, 4), &x, &y);
+    touch(x, y);
+    if (lg_ui_play()->pick != LG_PICK_NONE) fail("a piece was picked in an exercise that has to start over");
+    act();
+    if (lesson->moves || lg_ui_play()->moved) fail("the button did not start the exercise over");
+  }
+  /* From its menu: the next exercise, the one before, and the stages. */
+  puzzle_menu(2);
+  i = exercise->id_length == 9 && memcmp(exercise->id, "hand-zone", 9) == 0;
+  puzzle_menu(2);
+  puzzle_menu(1);
+  if (lg_ui_screen() != LG_SCREEN_LESSON || !i || exercise->id_length != 9 || memcmp(exercise->id, "hand-drop", 9) != 0) fail("the menu of an exercise did not go through the exercises");
+  puzzle_menu(3);
+  if (lg_ui_screen() != LG_SCREEN_LIST) fail("the menu of an exercise did not lead to the stages");
+
+  /* A mate: a move that does not force it stays a while, is taken back and costs a star. */
+  page(true);
+  row(6);
+  if (exercise->goal != LG_GOAL_MATE) {
+    fail("the seventh stage is not the one of the mates");
+  } else {
+    count = lg_moves(&lesson->position, all, 64);
+    for (i = 0; i < count && i < 64; i++) {
+      lg_answers answers = lesson->answers;
+      if (all[i].kind == LG_MOVE && lg_answers_judge(&answers, &all[i], &move) == LG_ANSWER_WRONG) break;
+    }
+    last_sound = LG_SOUND_NONE;
+    touch_move(&all[i < 64 ? i : 0]);
+    if (lesson->mistakes != 1 || last_sound != LG_SOUND_NOTIFY || !lg_ui_play()->moved) fail("a move that does not mate was not shown and heard as wrong");
+    picture("lesson-mate-wrong");
+    frames(70);
+    if (lg_ui_play()->moved || memcmp(&lg_ui_play()->game.position, &exercise->start, sizeof exercise->start) != 0) fail("a move that does not mate was not taken back");
+    do_exercise();
+    picture("lesson-mate-two-stars");
+    if (lg_learn_stars(lg_learn_stage_first(6)) != LG_STARS_MAX) fail("a worse result took the place of a better one");
+  }
+  puzzle_menu(3);
+  leave();
+
+  /* The practice positions: one failed by moving at random, started over, and the list of them. */
+  learn(LEARN_PRACTICE);
+  picture("practice");
+  row(0);
+  if (lg_ui_screen() != LG_SCREEN_GAME || lg_ui_practice() != LG_PRACTICE_PLAYING) fail("a practice position did not open as a game");
+  picture("practice-game");
+  for (turn = 0; turn < 40 && lg_ui_practice() == LG_PRACTICE_PLAYING; turn++) {
+    if (!lg_play_person_to_move(lg_ui_play())) {
+      frames(4);
+      continue;
+    }
+    count = lg_moves(&lg_ui_play()->game.position, all, 64);
+    if (!count) break;
+    touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
+    frames(4);
+  }
+  if (lg_ui_practice() != LG_PRACTICE_FAILED || lg_learn_practice_done(0)) fail("a practice position played at random was not failed");
+  picture("practice-failed");
+  lg_ui_where_square(LG_SQUARE(4, 2), &x, &y);
+  touch(x, y);
+  if (lg_ui_play()->pick != LG_PICK_NONE) fail("a piece was picked in a practice position that is over");
+  act();
+  if (lg_ui_practice() != LG_PRACTICE_PLAYING || lg_ui_play()->recorded) fail("the button did not start the practice position over");
+  puzzle_menu(2);
+  if (lg_ui_screen() != LG_SCREEN_LIST) fail("the menu of a practice position did not lead to the positions");
+  /* One that asks to hold on, played by the computer's own choice of move, which holds on. */
+  page(true);
+  row(6);
+  for (turn = 0; turn < 200 && lg_ui_practice() == LG_PRACTICE_PLAYING; turn++) {
+    if (lg_play_person_to_move(lg_ui_play()) && lg_ai_choose(&lg_ui_play()->game.position, 3, &move)) {
+      if (turn % 2) key_move(&move);
+      else touch_move(&move);
+    }
+    frames(4);
+  }
+  if (lg_ui_practice() != LG_PRACTICE_WON || lg_learn_practice_done(6) != 20) fail("a practice position held on to the end was not done");
+  picture("practice-won");
+  puzzle_menu(2);
+  picture("practice-done");
+  leave();
+
+  /* The rules: each part read, the long ones page by page. */
+  learn(LEARN_RULES);
+  picture("rules");
+  row(3);
+  picture("rules-towers");
+  row(3);
+  picture("rules-towers-2");
+  page(true);
+  picture("rules-glossary");
+  row(1);
+  picture("rules-sheet");
+  leave();
+
+  /* A piece on its own: moved about with the turn always its own, at each level, with other pieces, and the next piece. */
+  learn(LEARN_PIECES);
+  if (lg_ui_screen() != LG_SCREEN_PIECE || lg_ui_play()->game.position.height[LG_SQUARE(4, 4)] != 1) fail("a piece on its own is not on the middle of the board");
+  picture("piece");
+  for (turn = 0; turn < 3; turn++) {
+    for (square = 0; square < LG_SQUARES && !lg_ui_play()->game.position.height[square]; square++) {}
+    lg_ui_where_square(square, &x, &y);
+    touch(x, y);
+    for (target = 0; target < LG_SQUARES && !lg_ui_play()->marks[target]; target++) {}
+    if (target == LG_SQUARES) break;
+    lg_ui_where_square(target, &x, &y);
+    touch(x, y);
+    if (lg_ui_play()->game.position.turn != LG_WHITE || !lg_ui_play()->game.position.height[target]) fail("a piece on its own did not move and keep the turn");
+  }
+  touch(245, 27);
+  if (lg_ui_play()->game.position.height[LG_SQUARE(4, 4)] != 3) fail("the third level did not put the piece on a tower of three");
+  touch(224, 80);
+  if (!lg_ui_play()->game.position.height[LG_SQUARE(6, 4)]) fail("the other pieces did not come");
+  picture("piece-others");
+  touch(240, 121);
+  key(LG_KEY_R);
+  key(LG_KEY_SELECT);
+  key(LG_KEY_X);
+  if (LG_ROLE_OF(lg_ui_play()->game.position.board[LG_SQUARE(4, 4)][0]) != LG_LIEUTENANT || lg_ui_play()->game.position.height[LG_SQUARE(6, 4)]) fail("the buttons did not go on to another piece, level and board");
+  picture("piece-next");
+  puzzle_menu(1);
+
+  /* The coordinates: a round of finding, with a wrong square in it, to the end of its clock, and one of naming. */
+  learn(LEARN_COORDS);
+  picture("coordinates");
+  touch(96, 148);
+  if (lg_ui_coords(&score) == LG_NO_SQUARE) fail("a round of the coordinates did not start");
+  for (i = 0; i < 6; i++) {
+    target = lg_ui_coords(&score);
+    if (i == 3) target = (uint8_t)((target + 1) % LG_SQUARES);
+    lg_ui_where_square(target, &x, &y);
+    touch(x, y);
+    if (i == 1) picture("coordinates-find");
+  }
+  lg_ui_coords(&score);
+  if (score != 5) fail("the squares found were not counted, or a wrong one was");
+  for (i = 0; i < 2000 && lg_ui_coords(&score) != LG_NO_SQUARE; i++) frame();
+  if (i < 1600 || i > 1800 || lg_learn_coords_best(LG_COORDS_FIND) != 5) fail("a round of the coordinates did not end by its clock and keep its score");
+  picture("coordinates-over");
+  touch(96, 71);
+  touch(96, 148);
+  for (i = 0; i < 4; i++) {
+    target = lg_ui_coords(&score);
+    touch(209, (int16_t)(16 + (LG_BOARD_SIZE - lg_file_of[target] - 1) * 17 + 7));
+    if (i == 1) picture("coordinates-name");
+    touch(239, (int16_t)(16 + (LG_BOARD_SIZE - lg_rank_of[target] - 1) * 17 + 7));
+  }
+  lg_ui_coords(&score);
+  if (score != 4) fail("the squares named were not counted");
+  puzzle_menu(1);
+  if (lg_ui_screen() != LG_SCREEN_LEARN) fail("the menu of the coordinates did not leave them");
+
+  /* The tour: each step at a touch, and then it is told as gone through. */
+  learn(LEARN_TOUR);
+  for (i = 0; i < 7; i++) {
+    if (lg_ui_screen() != LG_SCREEN_GAME || lg_learn_toured()) fail("the tour ended before its last step");
+    snprintf(name, sizeof name, "tour-%u", i + 1);
+    picture(name);
+    if (i == 2) {
+      key(LG_KEY_B);
+      key(LG_KEY_A);
+    }
+    touch(128, 96);
+  }
+  if (lg_ui_screen() != LG_SCREEN_LEARN || !lg_learn_toured()) fail("the tour did not end where it started");
+  picture("learn-done");
+  back();
+
+  /* All of it is kept. */
+  turn_off_and_on(true);
+  if (lg_learn_stage_stars(0) != lg_learn_stage_size(0) * LG_STARS_MAX || lg_learn_practice_done(6) != 20 || lg_learn_coords_best(LG_COORDS_FIND) != 5 || !lg_learn_toured()) fail("what was learned did not come back");
+  set(SET_LANGUAGE, LG_PORTUGUESE, 0);
+  home(HOME_LEARN);
+  picture("learn-pt");
+  learn(LEARN_LESSONS);
+  row(10);
+  picture("lesson-pt");
+  act();
+  picture("lesson-hint-pt");
+  puzzle_menu(3);
+  leave();
+  back();
+  set(SET_LANGUAGE, LG_ENGLISH, 0);
+  printf("learning: %u exercises with %u stars, the practice positions, the rules, the pieces, the coordinates and the tour\n", (unsigned)lg_learn_exercises(), (unsigned)stars);
+}
+
 int main(int argc, char **argv) {
   static const char *const languages[LG_LANGUAGES] = {"en", "pt", "es"};
   char label[64];
@@ -914,25 +1301,19 @@ int main(int argc, char **argv) {
   unsigned waited;
   uint8_t language;
   uint8_t board;
-  FILE *file;
-  char *puzzles;
-  long size;
+  const char *end[4];
   if (argc < 2) {
-    fprintf(stderr, "usage: %s <puzzles.tsv> [folder for pictures]\n", argv[0]);
+    fprintf(stderr, "usage: %s <ports/content folder> [folder for pictures]\n", argv[0]);
     return 2;
   }
-  file = fopen(argv[1], "rb");
-  if (!file || fseek(file, 0, SEEK_END) != 0 || (size = ftell(file)) <= 0 || fseek(file, 0, SEEK_SET) != 0) {
-    fprintf(stderr, "cannot read %s\n", argv[1]);
-    return 2;
-  }
-  puzzles = malloc((size_t)size);
-  if (!puzzles || fread(puzzles, 1, (size_t)size, file) != (size_t)size) {
-    fprintf(stderr, "cannot read %s\n", argv[1]);
-    return 2;
-  }
-  fclose(file);
-  lg_ui_puzzles(puzzles, puzzles + size);
+  puzzles = content(argv[1], "puzzles.tsv", &end[0]);
+  lessons = content(argv[1], "lessons.tsv", &end[1]);
+  practice = content(argv[1], "practice.tsv", &end[2]);
+  texts = content(argv[1], "texts.tsv", &end[3]);
+  texts_end = end[3];
+  plays = content(argv[1], "lesson-plays.tsv", &plays_end);
+  lg_ui_puzzles(puzzles, end[0]);
+  lg_ui_content(lessons, end[1], practice, end[2], texts, end[3]);
   folder = argc > 2 ? argv[2] : 0;
   lg_ai_seed(0x51A7);
 
@@ -1039,9 +1420,14 @@ int main(int argc, char **argv) {
   the_file();
   kept_for_another_day();
   the_puzzles();
+  the_learning();
 
   if (failures > 20) fprintf(stderr, "... and %lu more\n", failures - 20);
   printf("%lu steps, %lu writings to the file, %lu sounds, %lu wrong, with room for %u moves a game\n", steps, writes, sounds, failures, (unsigned)LG_PLAY_RECORD);
   free(puzzles);
+  free(lessons);
+  free(practice);
+  free(texts);
+  free(plays);
   return failures ? 1 : 0;
 }

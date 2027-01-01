@@ -15,7 +15,7 @@ ligungi is a lichess-style site to play Gungi (the HUNTER×HUNTER board game) wi
 | `packages/@ligungi/protocol` | Types, validation and error codes shared by server and site. |
 | `apps/server` | Node 24 server: `node:http`, `ws`, `node:sqlite`. |
 | `apps/web` | Preact site with lila's (lichess) markup and styles. |
-| `ports` | ligungi on machines that cannot run the site, each port in a folder of its own outside the workspaces. `ports/conformance` holds the vectors every port's engine is checked against, `ports/content` the site's puzzles as the ports carry them, `ports/core` the rules, a computer opponent and the judging of the puzzles in C that the ports share (`make -C ports/core test`), `ports/gameboy` the test ROMs that prove them on a Game Boy, and `ports/ds` the game for the Nintendo DS and DSi (`make -C ports/ds check` plays it on a computer). |
+| `ports` | ligungi on machines that cannot run the site, each port in a folder of its own outside the workspaces. `ports/conformance` holds the vectors every port's engine is checked against, `ports/content` the site's puzzles, lessons, practice positions and texts for learning as the ports carry them, `ports/core` the rules, a computer opponent and the judging of the puzzles and the lessons in C that the ports share (`make -C ports/core test`), `ports/gameboy` the test ROMs that prove them on a Game Boy, and `ports/ds` the game for the Nintendo DS and DSi (`make -C ports/ds check` plays it on a computer). |
 
 Read [docs/architecture.md](docs/architecture.md) before structural changes, [docs/rules.md](docs/rules.md) before touching game logic and [docs/api.md](docs/api.md) before changing routes or messages.
 
@@ -32,7 +32,7 @@ npm run build                    # builds apps/web/dist
 npm run format                   # formats the code with Prettier (format:check only checks)
 npm run a11y:browser             # WCAG checks in headless Chrome, after npm run build
 npm run conformance              # writes ports/conformance again from the engine, after a change to the rules
-npm run content                  # writes ports/content again from the site's puzzles, after a change to them
+npm run content                  # writes ports/content again from the site's puzzles, lessons and texts, after a change to them
 ```
 
 Node and npm versions are enforced (`.nvmrc`, `engines`, `devEngines`, `engine-strict`). Never use `--force`, `--ignore-engines`, `--dangerously-allow-all-scripts` or similar flags to get past an install error.
@@ -92,7 +92,7 @@ A change is not done until `npm run typecheck`, `npm test`, `npm run build` and 
 ### Ports
 
 - [ports/features.md](ports/features.md) says what each port has of the site. A change that gives the site something new for players (a page, a way to play, a setting, a rule option) adds its row there in the same change, `pending` in each port, or `no` with the reason where the machine cannot have it. A change to how something works on the site turns the cell of each port that has it to `partly`, saying what the port lacks now. A change to a port updates its own cells.
-- The ports carry the site's puzzles as `ports/content/puzzles.tsv`, with every right answer worked out by the site's own judge. A change to the puzzles (`packages/@ligungi/content/src/puzzle-data.ts`) or to how they are judged (`judge.ts`) writes it again with `npm run content` (see `ports/content/README.md`), and `scripts/content/puzzles.test.ts` fails until it matches. Never edit it by hand.
+- The ports carry the site's puzzles, lessons, practice positions and texts for learning as the files of `ports/content`, with every right answer worked out by the site's own judge. A change to the puzzles (`packages/@ligungi/content/src/puzzle-data.ts`), the lessons (`lessons.ts`), the practice positions (`practice.ts`), how any of them is judged (`judge.ts`, the mate search of `@ligungi/bot`), or an English, Portuguese or Spanish message of the `coordinates`, `learn`, `lessons`, `practice`, `sheet` or `trainer` parts of the locale files writes them again with `npm run content` (see `ports/content/README.md`), and `scripts/content/puzzles.test.ts` and `lessons.test.ts` fail until they match. Never edit them by hand. A text with a character the Nintendo DS has no picture of fails that port's test until its letters are drawn again (`ports/ds/README.md`).
 - When work on a port starts again, read `CHANGELOG.md` from the version that file gives for the port to the current one, bring its tables up to date and move the port's version.
 
 ## Assets and legal

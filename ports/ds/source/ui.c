@@ -8,6 +8,8 @@
 #include "../../core/ligungi_ai.h"
 #include "texts.h"
 #include "training.h"
+#include "learn.h"
+#include "ui_parts.h"
 
 /* What the game says of itself, which the build gives: the project's version and where the source of the build is. */
 #ifndef LG_VERSION
@@ -28,26 +30,6 @@
 #define C_STUDIO_PAGE LG_RGB(0x0A, 0x0A, 0x0B)
 #define C_STUDIO_MARK LG_RGB(0xED, 0xED, 0xEE)
 #define C_STUDIO_STEEL LG_RGB(0x9F, 0xB1, 0xC4)
-
-/* The colors of the site's dark theme (lila's, with the site's hue) and of its board. */
-#define C_PAGE LG_RGB(0x16, 0x15, 0x12)
-#define C_BOX LG_RGB(0x26, 0x24, 0x21)
-#define C_ZEBRA LG_RGB(0x33, 0x31, 0x2E)
-#define C_BORDER LG_RGB(0x4A, 0x47, 0x42)
-#define C_METAL_TOP LG_RGB(0x46, 0x42, 0x3C)
-#define C_METAL_BOTTOM LG_RGB(0x33, 0x31, 0x2E)
-#define C_FONT LG_RGB(0xBA, 0xBA, 0xBA)
-#define C_CLEAR LG_RGB(0xD4, 0xD4, 0xD4)
-#define C_BRIGHT LG_RGB(0xF2, 0xF0, 0xEC)
-#define C_DIM LG_RGB(0x8C, 0x8A, 0x86)
-/* The site's blue, for what is chosen and for the button that goes on. */
-#define C_PRIMARY LG_RGB(0x36, 0x92, 0xE7)
-#define C_PRIMARY_TOP LG_RGB(0x4A, 0xA2, 0xF2)
-#define C_PRIMARY_BOTTOM LG_RGB(0x2A, 0x7C, 0xCC)
-#define C_PRIMARY_EDGE LG_RGB(0x1E, 0x62, 0xA8)
-#define C_CHOSEN LG_RGB(0x28, 0x36, 0x44)
-#define C_GOOD LG_RGB(0x62, 0x99, 0x24)
-#define C_RED LG_RGB(0xDC, 0x46, 0x3C)
 
 /* A board of the site: its wood, the marks that stay readable on it, and the pieces, White's and then Black's. */
 typedef struct {
@@ -80,60 +62,8 @@ static const board_look LOOKS[BOARDS] = {
      {LG_RGB(0xFF, 0xFF, 0xFF), LG_RGB(0x00, 0x00, 0x00)}, {LG_RGB(0x00, 0x00, 0x00), LG_RGB(0xFF, 0xFF, 0xFF)}, {LG_RGB(0x00, 0x00, 0x00), LG_RGB(0xFF, 0xFF, 0xFF)}},
 };
 
-/*
- * The board on the lower screen: nine squares of 20 pixels with the rulebook's numbers above and to the right, or of
- * 21 with no numbers, which is as large as the screen takes.
- */
-#define CELL (ui.coordinates == SHOWN ? 20 : 21)
-#define BOARD_X (ui.coordinates == SHOWN ? 0 : 1)
-#define BOARD_Y (ui.coordinates == SHOWN ? 12 : 1)
-#define BOARD_SIZE (CELL * LG_BOARD_SIZE)
-/* How far up each piece of a tower is drawn from the one under it: less in a tower of three, to stay in its square. */
-#define TOWER_STEP(height) ((height) == LG_MAX_HEIGHT ? 2 : 3)
-
-/* The hand beside it: the roles it has, in two columns, and two buttons under them. */
-#define HAND_X 192
-#define HAND_Y 2
-#define HAND_CELL_WIDTH 32
-#define HAND_CELL_HEIGHT 22
-#define BUTTON_X 194
-#define BUTTON_WIDTH 60
-#define BUTTON_HEIGHT 16
-#define DONE_Y 157
-#define MENU_Y 175
-
-/* A menu over the board. */
-#define MENU_X 38
-#define MENU_WIDTH 180
-#define MENU_ROW 26
-
-/* The first screen: the game that was not over, when there is one, the two ways to play, the puzzles, the settings and what the game is. */
-enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_SETTINGS, HOME_ABOUT, HOME_ITEMS };
-/* The settings, page by page: the game, its appearance and the sound. */
-enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_SOUND, SET_SOUND_SET, SETTINGS };
-enum { PAGE_GAME, PAGE_LOOK, PAGE_SOUND, PAGES };
+/* The first setting of each page of the settings, and where they end. */
 static const uint8_t PAGE_FIRST[PAGES + 1] = {SET_LANGUAGE, SET_PIECES, SET_SOUND, SETTINGS};
-/* Where the buttons are in the settings: on the way back, on the pages, or on a setting of the open page, from this on. */
-enum { ON_BACK, ON_PAGES, ON_SETTING };
-enum { SHOWN, HIDDEN };
-enum { SOUND_ON, SOUND_OFF };
-/* The screen before a game: what is chosen in it, then the button that starts it and the one that goes back. */
-enum { SETUP_MODE, SETUP_LEVEL, SETUP_SIDE, SETUP_PLAY, SETUP_BACK, SETUP_GROUPS };
-#define SIDE_RANDOM 2
-enum { ILLUSTRATED, KANJI_STYLE, STYLES };
-
-/* The opening comes out of black, stays, and goes back into it, in frames. A touch or a button ends the stay. */
-#define FADE 16
-#define OPENING_STAY 100
-
-enum { OVER_NONE, OVER_MENU, OVER_CHOICE, OVER_PUZZLE };
-/* What the menu of a puzzle can have. */
-enum { PM_BACK, PM_START_OVER, PM_SEE_SOLUTION, PM_LEAVE, PM_ITEMS };
-/* The ways to solve puzzles, which are also the items of their screen, and what a puzzle is waiting for. */
-enum { TRAIN_DAILY, TRAIN_RATED, TRAIN_STREAK, TRAIN_STORM };
-enum { HUB_DAILY, HUB_TRAIN, HUB_STREAK, HUB_STORM, HUB_ITEMS, HUB_BACK = HUB_ITEMS };
-enum { SOLVING, WAIT_REPLY, WAIT_WRONG, WAIT_NEXT, SHOWING, OVER, RUN_OVER };
-enum { MENU_RESUME, MENU_TAKE_BACK, MENU_AGAIN, MENU_NEW, MENU_ITEMS };
 
 /* The kanji of the pieces, in the order of the roles, then the marks of the rulebook notation. */
 static const uint16_t KANJI[LG_ROLES] = {0x5E25, 0x5927, 0x4E2D, 0x5C0F, 0x4F8D, 0x69CD, 0x99AC, 0x5FCD, 0x7826, 0x5175, 0x7832, 0x5F13, 0x7B52, 0x8B00};
@@ -143,103 +73,11 @@ static const uint16_t KANJI[LG_ROLES] = {0x5E25, 0x5927, 0x4E2D, 0x5C0F, 0x4F8D,
 #define KANJI_DONE_1 0x6E08
 #define KANJI_DONE_2 0x307F
 
-#define LOG_LINES 5
-
-typedef struct {
-  lg_rulebook parts;
-  uint8_t color;
-  uint16_t number;
-} logged;
-
-static struct {
-  uint8_t screen;
-  uint8_t overlay;
-  uint8_t language;
-  uint8_t style;
-  uint8_t board;
-  uint8_t coordinates;
-  uint8_t sound;
-  uint8_t sound_set;
-  /* The page of the settings that is open, the sound to play now, and whether the console has where to keep. */
-  uint8_t page;
-  uint8_t sound_now;
-  /* The sound of a set last played in the settings, so that choosing the set again plays the next one. */
-  uint8_t heard;
-  bool keeps;
-  /* Whether `play` holds a game: one started here, or one kept from another day. */
-  bool started;
-  /* How far the opening has gone, in frames, and how dark the screens are, from 0 to 16. */
-  uint8_t opening;
-  uint8_t dark;
-  /* Whether the game being set up is between two people, and what was chosen for it. */
-  bool two;
-  uint8_t mode;
-  uint8_t level;
-  uint8_t side;
-  uint8_t focus;
-  uint8_t item;
-  uint8_t cursor;
-  /* The color that sits at the bottom of the board, and whether a button was used last, which shows the cursor. */
-  uint8_t bottom;
-  bool keys;
-  bool thinking;
-  bool dirty;
-  uint16_t seed;
-  uint32_t frames;
-  logged log[LOG_LINES];
-  uint8_t logged_count;
-  /* The day, which the console tells, as it is written and as a count of days. */
-  uint16_t year;
-  uint8_t month;
-  uint8_t day;
-  uint32_t today;
-  uint8_t menu[PM_ITEMS];
-  uint8_t menu_count;
-  /* The puzzle on the screen and the run it belongs to. */
-  struct {
-    uint8_t mode;
-    uint8_t phase;
-    /* Frames until what is waited for happens. */
-    uint16_t wait;
-    uint16_t index;
-    /* A wrong move was played, the solution was asked for, and the first try moved the rating as `result` says. */
-    bool failed;
-    bool peeked;
-    bool rated;
-    lg_try result;
-    bool all_solved;
-    /* What the upper screen says of the last move, T_COUNT for nothing, in the color of good or bad news. */
-    uint8_t message;
-    bool message_good;
-    lg_move reply;
-    bool reply_waits;
-    const uint16_t *run;
-    uint16_t run_count;
-    uint16_t run_at;
-    uint16_t score;
-    uint32_t seed;
-    bool skipped;
-    bool lost;
-    /* A Storm: the time left in millionths of a second, running from the first move, and its moves. */
-    uint32_t left;
-    bool clock;
-    uint16_t combo;
-    uint16_t best_combo;
-    uint16_t right;
-    uint16_t wrong;
-    /* The seconds just given or taken, shown for a moment. */
-    int8_t flash;
-    uint8_t flash_frames;
-    uint8_t over;
-    uint8_t praise;
-  } tr;
-  /* The game on the screen: the one being played, or the position of a puzzle. */
-  lg_play *play;
-} ui;
+struct lg_ui_state ui;
 
 /* The game against the computer or between two people, which a puzzle leaves as it is, and the puzzle's own. */
-static lg_play game_play;
-static lg_play puzzle_play;
+lg_play game_play;
+lg_play puzzle_play;
 
 static lg_position scratch;
 static lg_move reach[64];
@@ -248,14 +86,12 @@ uint8_t lg_ui_screen(void) { return ui.screen; }
 uint8_t lg_ui_dark(void) { return ui.dark; }
 const lg_play *lg_ui_play(void) { return ui.play; }
 
-static const char *t(uint8_t text) { return lg_t(ui.language, text); }
-
 static bool two_players(void) { return !ui.play->computer[LG_WHITE] && !ui.play->computer[LG_BLACK]; }
 
 /* A game that has moves and can go on: it is offered on the first screen and kept for another day. */
 static bool unfinished(void) { return ui.started && game_play.recorded && game_play.game.outcome == LG_ONGOING; }
 
-static void play_sound(uint8_t sound) {
+void play_sound(uint8_t sound) {
   if (ui.sound == SOUND_ON) ui.sound_now = sound;
 }
 
@@ -267,14 +103,13 @@ uint8_t lg_ui_sound(uint8_t *set) {
 }
 
 /* The hand on the lower screen: the side to move between two people, and otherwise the person's. */
-static uint8_t near_color(void) { return ui.screen != LG_SCREEN_PUZZLE && two_players() ? ui.play->game.position.turn : ui.bottom; }
+static uint8_t near_color(void) { return ui.screen == LG_SCREEN_GAME && two_players() ? ui.play->game.position.turn : ui.bottom; }
 
 static void puzzle_moved(void);
 static uint8_t puzzle_action(void);
-static void go_home(uint8_t item);
 
 /* Numbers, since the console's own printing of them is far larger than this. */
-static char *write_number(char *out, uint16_t value) {
+char *write_number(char *out, uint16_t value) {
   char digits[6];
   uint8_t count = 0;
   do {
@@ -288,10 +123,8 @@ static char *write_number(char *out, uint16_t value) {
 
 /* Drawing */
 
-enum { ON_BOARD, IN_HAND, LARGE };
-
 /* A piece with its middle at a place. `covered` is one under another in a tower, which shows only its edge. */
-static void draw_piece(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t piece, uint8_t size, bool covered) {
+void draw_piece(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t piece, uint8_t size, bool covered) {
   const board_look *look = &LOOKS[ui.board];
   uint8_t side = LG_COLOR_OF(piece);
   bool kanji = ui.style == KANJI_STYLE;
@@ -334,20 +167,18 @@ static void draw_mark(const lg_canvas *canvas, int16_t x, int16_t y, bool tower,
 }
 
 /* A box with an edge of another color around it. */
-static void draw_edged(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, uint8_t radius, lg_color edge, lg_color top, lg_color bottom) {
+void draw_edged(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, uint8_t radius, lg_color edge, lg_color top, lg_color bottom) {
   lg_box(canvas, x, y, width, height, radius, edge, edge);
   lg_box(canvas, (int16_t)(x + 1), (int16_t)(y + 1), (int16_t)(width - 2), (int16_t)(height - 2), (uint8_t)(radius - 1), top, bottom);
 }
 
 /* The ring of a control the buttons have moved to. */
-static void draw_focus(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height) {
+void draw_focus(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height) {
   lg_frame(canvas, (int16_t)(x - 2), (int16_t)(y - 2), (int16_t)(width + 4), (int16_t)(height + 4), C_BRIGHT);
 }
 
-enum { METAL, PRIMARY, OFF };
-
 /* A button: the site's blue for the one that goes on, its gray for the others. */
-static void draw_button(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, const lg_font *font, const char *label, uint8_t kind, bool focused) {
+void draw_button(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, const lg_font *font, const char *label, uint8_t kind, bool focused) {
   if (kind == PRIMARY) draw_edged(canvas, x, y, width, height, 5, C_PRIMARY_EDGE, C_PRIMARY_TOP, C_PRIMARY_BOTTOM);
   else if (kind == METAL) draw_edged(canvas, x, y, width, height, 5, C_BORDER, C_METAL_TOP, C_METAL_BOTTOM);
   else draw_edged(canvas, x, y, width, height, 5, C_ZEBRA, C_BOX, C_BOX);
@@ -356,13 +187,13 @@ static void draw_button(const lg_canvas *canvas, int16_t x, int16_t y, int16_t w
 }
 
 /* A choice among others, as the site's option cards: the chosen one has the blue edge and a blue tint. */
-static void draw_card(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, bool chosen, bool focused) {
+void draw_card(const lg_canvas *canvas, int16_t x, int16_t y, int16_t width, int16_t height, bool chosen, bool focused) {
   draw_edged(canvas, x, y, width, height, 5, chosen ? C_PRIMARY : C_BORDER, chosen ? C_CHOSEN : C_ZEBRA, chosen ? C_CHOSEN : C_ZEBRA);
   if (focused) draw_focus(canvas, x, y, width, height);
 }
 
 /* A small piece with no face, for whose turn it is and who made a move. */
-static void draw_turn_disc(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t color) {
+void draw_turn_disc(const lg_canvas *canvas, int16_t x, int16_t y, uint8_t color) {
   lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DISC_TURN, x, y, LOOKS[ui.board].face[color]);
   lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_RIM_TURN, x, y, LOOKS[ui.board].rim[color]);
 }
@@ -407,13 +238,13 @@ static int16_t draw_wrapped(const lg_canvas *canvas, const lg_font *font, const 
 }
 
 /* The page behind everything. */
-static void draw_page(const lg_canvas *top, const lg_canvas *bottom) {
+void draw_page(const lg_canvas *top, const lg_canvas *bottom) {
   lg_fill(top, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_PAGE);
   lg_fill(bottom, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_PAGE);
 }
 
 /* The bar across the top of the upper screen: the logo and the name, and on the right where the player is. */
-static void draw_bar(const lg_canvas *canvas, const char *where) {
+void draw_bar(const lg_canvas *canvas, const char *where) {
   lg_fill(canvas, 0, 0, LG_SCREEN_WIDTH, 20, C_BOX);
   lg_image_draw(canvas, &LG_IMAGE_LOGO_SMALL, 4, 2);
   lg_text(canvas, &LG_FONT_BOLD, "ligungi", 24, 14, C_BRIGHT);
@@ -425,22 +256,27 @@ static void draw_bar(const lg_canvas *canvas, const char *where) {
 static bool home_shown(uint8_t item) { return item != HOME_CONTINUE || unfinished(); }
 
 /* The rows of the first screen: the game that was not over, the computer, two players beside the puzzles, and the rest. */
+static const uint8_t HOME_ROW_FIRST[5] = {HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_LEARN, HOME_ITEMS};
+
 static uint8_t home_row(uint8_t item) { return item <= HOME_COMPUTER ? item : item <= HOME_PUZZLES ? 2 : 3; }
 
-static bool home_right(uint8_t item) { return item == HOME_PUZZLES || item == HOME_ABOUT; }
+static uint8_t home_column(uint8_t item) { return (uint8_t)(item - HOME_ROW_FIRST[home_row(item)]); }
 
 /* Where an item of the first screen is. The game that was not over comes first, and the others make room for it. */
 static void home_box(uint8_t item, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
   static const int16_t tops[2][4] = {{0, 10, 72, 140}, {6, 52, 94, 144}};
   static const int16_t heights[2][4] = {{0, 54, 56, 44}, {42, 38, 44, 40}};
+  /* The last row is of three, as wide as the longest of their names in any language. */
+  static const int16_t lefts[3] = {12, 82, 180};
+  static const int16_t widths[3] = {66, 94, 64};
   uint8_t more = unfinished() ? 1 : 0;
-  *x = home_right(item) ? 131 : 12;
-  *width = item >= HOME_TWO ? 113 : 232;
+  *x = item >= HOME_LEARN ? lefts[home_column(item)] : home_column(item) ? 131 : 12;
+  *width = item >= HOME_LEARN ? widths[home_column(item)] : item >= HOME_TWO ? 113 : 232;
   *y = tops[more][home_row(item)];
   *height = heights[more][home_row(item)];
 }
 
-static char *write_text(char *out, const char *text) {
+char *write_text(char *out, const char *text) {
   size_t length = strlen(text);
   memcpy(out, text, length + 1);
   return out + length;
@@ -476,7 +312,7 @@ static void draw_title(const lg_canvas *canvas, int16_t y) {
 }
 
 static void draw_home(const lg_canvas *top, const lg_canvas *bottom) {
-  static const uint8_t labels[HOME_ITEMS] = {T_CONTINUE, T_AGAINST_COMPUTER, T_TWO_PLAYERS, T_PUZZLES, T_SETTINGS, T_ABOUT};
+  static const uint8_t labels[HOME_ITEMS] = {T_CONTINUE, T_AGAINST_COMPUTER, T_TWO_PLAYERS, T_PUZZLES, T_LEARN, T_SETTINGS, T_ABOUT};
   char text[96];
   char *moves;
   uint8_t first = unfinished() ? HOME_CONTINUE : HOME_COMPUTER;
@@ -505,14 +341,14 @@ static void draw_home(const lg_canvas *top, const lg_canvas *bottom) {
 }
 
 /* The bar across the top of the lower screen, on the screens that go back: the way back and where the player is. */
-static void back_box(int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
+void back_box(int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
   *x = 3;
   *y = 2;
   *width = 22;
   *height = 17;
 }
 
-static void draw_back_bar(const lg_canvas *canvas, const char *where, bool focused) {
+void draw_back_bar(const lg_canvas *canvas, const char *where, bool focused) {
   int16_t x;
   int16_t y;
   int16_t width;
@@ -790,7 +626,7 @@ static void draw_setup(const lg_canvas *top, const lg_canvas *bottom) {
 
 /* Game */
 
-static void clear_log(void) { ui.logged_count = 0; }
+void clear_log(void) { ui.logged_count = 0; }
 
 static void log_move(const lg_rulebook *parts, uint8_t color, uint16_t number) {
   if (ui.logged_count == LOG_LINES) {
@@ -817,6 +653,10 @@ static void moved(void) {
     puzzle_moved();
     return;
   }
+  if (learn_board()) {
+    learn_moved();
+    return;
+  }
   log_last();
   if (game->outcome == LG_MATE || game->outcome == LG_CAPTURE) {
     play_sound(two_players() || game->winner == ui.bottom ? LG_SOUND_VICTORY : LG_SOUND_DEFEAT);
@@ -827,6 +667,7 @@ static void moved(void) {
   } else {
     play_sound(ui.play->last.kind == LG_MOVE && LG_ACTION_OF(&ui.play->last) == LG_ACT_CAPTURE ? LG_SOUND_CAPTURE : LG_SOUND_MOVE);
   }
+  learn_played();
 }
 
 /* After taking back, the last moves are read again from the record: they were legal, so they are only applied. */
@@ -882,7 +723,7 @@ static void continue_game(void) {
   log_again();
 }
 
-static void square_place(uint8_t square, int16_t *x, int16_t *y) {
+void square_place(uint8_t square, int16_t *x, int16_t *y) {
   uint8_t file = lg_file_of[square];
   uint8_t rank = lg_rank_of[square];
   bool turned = ui.bottom == LG_BLACK;
@@ -890,7 +731,7 @@ static void square_place(uint8_t square, int16_t *x, int16_t *y) {
   *y = (int16_t)(BOARD_Y + (turned ? rank : LG_BOARD_SIZE - 1 - rank) * CELL);
 }
 
-static uint8_t square_at(int16_t x, int16_t y) {
+uint8_t square_at(int16_t x, int16_t y) {
   uint8_t column;
   uint8_t row;
   bool turned = ui.bottom == LG_BLACK;
@@ -927,7 +768,7 @@ static bool done_offered(void) { return ui.play->game.outcome == LG_ONGOING && u
 
 static bool done_allowed(void) { return lg_play_person_to_move(ui.play) && lg_can_declare_done(&ui.play->game.position); }
 
-static void draw_board(const lg_canvas *canvas) {
+void draw_board(const lg_canvas *canvas) {
   const lg_position *position = &ui.play->game.position;
   const board_look *look = &LOOKS[ui.board];
   char number[2] = {0, 0};
@@ -970,6 +811,7 @@ static void draw_board(const lg_canvas *canvas) {
     marks = ui.play->marks[square];
     if (marks) draw_mark(canvas, x, y, position->height[square] != 0, (marks & LG_MARK_CAPTURE) != 0);
   }
+  learn_marks(canvas);
   if (ui.keys) {
     square_place(ui.cursor, &x, &y);
     lg_frame(canvas, x, y, CELL + 1, CELL + 1, C_PRIMARY);
@@ -977,10 +819,11 @@ static void draw_board(const lg_canvas *canvas) {
   }
 }
 
-static void draw_hand(const lg_canvas *canvas) {
+void draw_hand(const lg_canvas *canvas) {
   const uint8_t *hand = ui.play->game.position.hands[near_color()];
   char count[4];
   uint8_t role;
+  uint8_t kind;
   int16_t x;
   int16_t y;
   lg_fill(canvas, HAND_X, 0, LG_SCREEN_WIDTH - HAND_X, LG_SCREEN_HEIGHT, C_BOX);
@@ -995,7 +838,9 @@ static void draw_hand(const lg_canvas *canvas) {
   if (ui.screen == LG_SCREEN_PUZZLE) {
     /* Where a game has "done", a puzzle has what can be done with it now. */
     if (puzzle_action() != T_COUNT) draw_button(canvas, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT, &LG_FONT_BOLD, t(puzzle_action()), puzzle_action() == T_SOLUTION || puzzle_action() == T_SKIP ? METAL : PRIMARY, false);
-  } else if (done_offered()) {
+  } else if (learn_action(&kind) != T_COUNT) {
+    draw_button(canvas, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT, &LG_FONT_BOLD, t(learn_action(&kind)), kind, false);
+  } else if (done_offered() && !learn_board()) {
     draw_button(canvas, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT, &LG_FONT_BOLD, t(T_DONE), done_allowed() ? PRIMARY : OFF, false);
   }
   draw_button(canvas, BUTTON_X, MENU_Y, BUTTON_WIDTH, BUTTON_HEIGHT, &LG_FONT_BOLD, t(T_MENU), METAL, false);
@@ -1008,7 +853,7 @@ static uint8_t choice_text(const lg_move *move) {
   return T_MOVE;
 }
 
-static uint8_t overlay_items(void) { return ui.overlay == OVER_MENU ? MENU_ITEMS : ui.overlay == OVER_PUZZLE ? ui.menu_count : (uint8_t)(ui.play->choice_count + 1); }
+static uint8_t overlay_items(void) { return ui.overlay == OVER_MENU ? MENU_ITEMS : ui.overlay == OVER_PUZZLE || ui.overlay == OVER_LEARN ? ui.menu_count : (uint8_t)(ui.play->choice_count + 1); }
 
 /* The item that closes what is open and changes nothing: the first of a menu, the last of a choice. */
 static uint8_t overlay_way_out(void) { return ui.overlay == OVER_CHOICE ? ui.play->choice_count : 0; }
@@ -1024,10 +869,11 @@ static const char *item_text(uint8_t item) {
   static const uint8_t of_puzzle[PM_ITEMS] = {T_BACK_TO_PUZZLE, T_START_OVER, T_SEE_SOLUTION, T_LEAVE};
   if (ui.overlay == OVER_MENU) return t(menu[item]);
   if (ui.overlay == OVER_PUZZLE) return t(of_puzzle[ui.menu[item]]);
+  if (ui.overlay == OVER_LEARN) return t(ui.menu[item]);
   return t(item < ui.play->choice_count ? choice_text(&ui.play->choices[item]) : T_CANCEL);
 }
 
-static void draw_overlay(const lg_canvas *canvas) {
+void draw_overlay(const lg_canvas *canvas) {
   int16_t top = overlay_top();
   uint8_t item;
   uint8_t kind;
@@ -1084,6 +930,7 @@ static void draw_status(const lg_canvas *canvas) {
   int16_t x;
   bool check = position->phase == LG_PLAY && lg_marshal_attacked(position, position->turn);
 
+  if (learn_status(canvas)) return;
   if (game->outcome == LG_ONGOING) {
     if (lg_play_computer_to_move(ui.play)) first = T_THINKING;
     else first = two_players() ? (position->turn == LG_WHITE ? T_WHITE_TO_MOVE : T_BLACK_TO_MOVE) : T_YOUR_TURN;
@@ -1130,10 +977,7 @@ static void draw_far_hand(const lg_canvas *canvas) {
 }
 
 /* Where a piece goes from the middle of an empty board, from a tower as tall as its own: how it moves, drawn small. */
-static void draw_reach(const lg_canvas *canvas, uint8_t piece, uint8_t height) {
-  const int16_t left = 168;
-  const int16_t top = 105;
-  const int16_t cell = 9;
+void draw_reach_at(const lg_canvas *canvas, uint8_t piece, uint8_t height, uint8_t mode, int16_t left, int16_t top, int16_t cell) {
   uint8_t middle = LG_SQUARE(4, 4);
   uint8_t color = LG_COLOR_OF(piece);
   uint16_t count;
@@ -1144,7 +988,7 @@ static void draw_reach(const lg_canvas *canvas, uint8_t piece, uint8_t height) {
   bool turned = ui.bottom == LG_BLACK;
 
   memset(&scratch, 0, sizeof scratch);
-  scratch.mode = ui.play->game.position.mode;
+  scratch.mode = mode;
   scratch.phase = LG_PLAY;
   scratch.turn = color;
   scratch.done = 3;
@@ -1165,8 +1009,11 @@ static void draw_reach(const lg_canvas *canvas, uint8_t piece, uint8_t height) {
     lg_fill(canvas, (int16_t)(left + i * cell - (i == LG_BOARD_SIZE)), top, 1, (int16_t)(cell * LG_BOARD_SIZE), LOOKS[ui.board].line);
     lg_fill(canvas, left, (int16_t)(top + i * cell - (i == LG_BOARD_SIZE)), (int16_t)(cell * LG_BOARD_SIZE), 1, LOOKS[ui.board].line);
   }
-  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DOT, (int16_t)(left + 4 * cell + 4), (int16_t)(top + 4 * cell + 4), LOOKS[ui.board].face[color]);
+  lg_glyph_draw(canvas, &LG_FONT_SHAPES, LG_SHAPE_DOT, (int16_t)(left + 4 * cell + cell / 2), (int16_t)(top + 4 * cell + cell / 2), LOOKS[ui.board].face[color]);
 }
+
+/* In the box on the right of the upper screen, for the tower that is picked. */
+static void draw_reach(const lg_canvas *canvas, uint8_t piece, uint8_t height) { draw_reach_at(canvas, piece, height, ui.play->game.position.mode, 168, 105, 9); }
 
 static void draw_picked(const lg_canvas *canvas) {
   const lg_position *position = &ui.play->game.position;
@@ -1245,8 +1092,6 @@ static void draw_game(const lg_canvas *top, const lg_canvas *bottom) {
 
 static lg_puzzle puzzle;
 
-/* Frames of the screen for the site's waits, which it has in milliseconds. */
-#define FRAMES(milliseconds) ((uint16_t)((milliseconds) * 60 / 1000))
 /* A frame of the screen in millionths of a second, for the clock of a Storm. */
 #define FRAME_US 16715u
 
@@ -1366,7 +1211,7 @@ static void try_puzzle(bool won) {
 }
 
 /* The move of the last one played, heard as in a game: a check before a capture or a plain move. */
-static void move_sound(void) {
+void move_sound(void) {
   const lg_position *position = &ui.play->game.position;
   if (position->phase == LG_PLAY && ui.play->game.outcome == LG_ONGOING && lg_marshal_attacked(position, position->turn)) play_sound(LG_SOUND_CHECK);
   else play_sound(ui.play->last.kind == LG_MOVE && LG_ACTION_OF(&ui.play->last) == LG_ACT_CAPTURE ? LG_SOUND_CAPTURE : LG_SOUND_MOVE);
@@ -1865,7 +1710,9 @@ void lg_ui_draw(const lg_canvas *top, const lg_canvas *bottom) {
   else if (ui.screen == LG_SCREEN_SETTINGS) draw_settings(top, bottom);
   else if (ui.screen == LG_SCREEN_ABOUT) draw_about(top, bottom);
   else if (ui.screen == LG_SCREEN_SETUP) draw_setup(top, bottom);
+  else if (learn_screen()) learn_draw(top, bottom);
   else draw_game(top, bottom);
+  learn_over(top, bottom);
 }
 
 /* Input */
@@ -1879,7 +1726,7 @@ static void after(uint8_t result) {
 }
 
 /* Back to the first screen, with the buttons on the item the player had gone into. */
-static void go_home(uint8_t item) {
+void go_home(uint8_t item) {
   ui.screen = LG_SCREEN_HOME;
   ui.focus = item;
 }
@@ -1907,6 +1754,11 @@ static void choose_item(uint8_t item) {
     choose_puzzle_item(item);
     return;
   }
+  if (ui.overlay == OVER_LEARN) {
+    ui.overlay = OVER_NONE;
+    if (item < ui.menu_count) learn_choose(ui.menu[item]);
+    return;
+  }
   ui.overlay = OVER_NONE;
   if (item == MENU_TAKE_BACK) {
     if (lg_play_take_back(ui.play)) log_again();
@@ -1923,6 +1775,7 @@ static void open_menu(void) {
     open_puzzle_menu();
     return;
   }
+  if (learn_menu()) return;
   ui.overlay = OVER_MENU;
   ui.item = MENU_RESUME;
 }
@@ -1936,6 +1789,8 @@ static void choose_home(uint8_t item) {
     ui.screen = LG_SCREEN_PUZZLES;
     ui.focus = HUB_DAILY;
     ui.tr.all_solved = false;
+  } else if (item == HOME_LEARN) {
+    learn_open();
   } else if (item == HOME_SETTINGS) {
     ui.screen = LG_SCREEN_SETTINGS;
     ui.focus = ON_SETTING;
@@ -1980,13 +1835,13 @@ static void choose_page(uint8_t page) {
  * them. A block this game does not know, which a later one wrote, is carried along and written back untouched.
  */
 #define KEPT_FORM 1
-enum { KEPT_SETTINGS = 1, KEPT_GAME, KEPT_TRAINING };
+enum { KEPT_SETTINGS = 1, KEPT_GAME, KEPT_TRAINING, KEPT_LEARN };
 /* The settings, then what was last chosen for a game: each one byte, in the order they are read below. */
 #define KEPT_SETTINGS_SIZE 9
 #define KEPT_BLOCK 3
 #define FOREIGN_MAX 2048
 
-typedef char kept_fits[1 + KEPT_BLOCK + KEPT_SETTINGS_SIZE + KEPT_BLOCK + 1 + LG_PLAY_SAVED_MAX + KEPT_BLOCK + LG_TRAINING_KEPT_MAX + FOREIGN_MAX <= LG_STORE_ROOM ? 1 : -1];
+typedef char kept_fits[1 + KEPT_BLOCK + KEPT_SETTINGS_SIZE + KEPT_BLOCK + 1 + LG_PLAY_SAVED_MAX + KEPT_BLOCK + LG_TRAINING_KEPT_MAX + KEPT_BLOCK + LG_LEARN_KEPT_MAX + FOREIGN_MAX <= LG_STORE_ROOM ? 1 : -1];
 
 /* The text of the puzzles, which the console carries and gives before it starts. */
 static const char *puzzles_text;
@@ -1995,6 +1850,18 @@ static const char *puzzles_end;
 void lg_ui_puzzles(const char *text, const char *end) {
   puzzles_text = text;
   puzzles_end = end;
+}
+
+/* The lessons, the practice positions and the texts: where each starts and ends. */
+static const char *content[6];
+
+void lg_ui_content(const char *lessons, const char *lessons_end, const char *practice, const char *practice_end, const char *texts, const char *texts_end) {
+  content[0] = lessons;
+  content[1] = lessons_end;
+  content[2] = practice;
+  content[3] = practice_end;
+  content[4] = texts;
+  content[5] = texts_end;
 }
 
 static uint8_t last_kept[LG_STORE_ROOM];
@@ -2031,6 +1898,9 @@ static uint16_t write_kept(uint8_t *out) {
   /* What the player did with the puzzles: the rating, the puzzles tried, the days and the records. */
   size = lg_training_keep(at + KEPT_BLOCK);
   at = write_block(at, KEPT_TRAINING, size) + size;
+  /* What the player learned: the stars of the lessons, the practice positions done, the best rounds of the coordinates. */
+  size = lg_learn_keep(at + KEPT_BLOCK);
+  at = write_block(at, KEPT_LEARN, size) + size;
   memcpy(at, foreign, foreign_size);
   return (uint16_t)(at + foreign_size - out);
 }
@@ -2061,6 +1931,8 @@ static void read_kept(const uint8_t *kept, uint16_t size) {
       } else {
         memset(&game_play, 0, sizeof game_play);
       }
+    } else if (kept[at] == KEPT_LEARN) {
+      lg_learn_restore(block, length);
     } else if (kept[at] == KEPT_TRAINING) {
       lg_training_restore(block, length);
     } else if (length <= FOREIGN_MAX - KEPT_BLOCK - foreign_size) {
@@ -2090,6 +1962,8 @@ void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t 
   ui.keeps = keeps;
   ui.tr.message = T_COUNT;
   lg_training_start(puzzles_text, puzzles_end, (uint32_t)seed * 2654435761u + 1);
+  lg_learn_start(content[0], content[1], content[2], content[3], content[4], content[5]);
+  learn_reset();
   read_kept(kept, kept_size);
   /* What was read is what the file has: nothing is written until something changes. */
   last_size = write_kept(last_kept);
@@ -2099,7 +1973,7 @@ void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t 
   ui.dirty = true;
 }
 
-static bool inside(int16_t x, int16_t y, int16_t left, int16_t top, int16_t width, int16_t height) {
+bool inside(int16_t x, int16_t y, int16_t left, int16_t top, int16_t width, int16_t height) {
   return x >= left && y >= top && x < left + width && y < top + height;
 }
 
@@ -2120,6 +1994,7 @@ void lg_ui_touch(int16_t x, int16_t y) {
   }
   ui.keys = false;
   ui.dirty = true;
+  if (learn_touch(x, y)) return;
   if (ui.screen == LG_SCREEN_HOME) {
     for (option = 0; option < HOME_ITEMS; option++) {
       home_box(option, &left, &top, &width, &height);
@@ -2192,7 +2067,7 @@ void lg_ui_touch(int16_t x, int16_t y) {
     return;
   }
   /* A puzzle takes moves only while it waits for the solver's. */
-  solving = ui.screen != LG_SCREEN_PUZZLE || ui.tr.phase == SOLVING;
+  solving = (ui.screen != LG_SCREEN_PUZZLE || ui.tr.phase == SOLVING) && learn_moves();
   square = square_at(x, y);
   if (square != LG_NO_SQUARE) {
     if (!solving) return;
@@ -2206,6 +2081,7 @@ void lg_ui_touch(int16_t x, int16_t y) {
   }
   if (inside(x, y, BUTTON_X, DONE_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
     if (ui.screen == LG_SCREEN_PUZZLE) do_puzzle_action();
+    else if (learn_act()) return;
     else if (done_offered() && lg_play_declare_done(ui.play)) moved();
     return;
   }
@@ -2245,18 +2121,21 @@ static void move_cursor(uint8_t key) {
 static void home_key(uint8_t key) {
   uint8_t first = unfinished() ? HOME_CONTINUE : HOME_COMPUTER;
   uint8_t row;
-  bool right;
+  uint8_t column;
+  uint8_t across;
   if (ui.focus < first || ui.focus >= HOME_ITEMS) ui.focus = first;
   row = home_row(ui.focus);
-  right = home_right(ui.focus);
+  column = home_column(ui.focus);
   if (key == LG_KEY_A || key == LG_KEY_START) {
     choose_home(key == LG_KEY_START && row == 3 ? first : ui.focus);
   } else if (key == LG_KEY_DOWN || key == LG_KEY_UP) {
     if (key == LG_KEY_DOWN) row = row == 3 ? first : (uint8_t)(row + 1);
     else row = row == first ? 3 : (uint8_t)(row - 1);
-    ui.focus = row < 2 ? row : (uint8_t)((row == 2 ? HOME_TWO : HOME_SETTINGS) + (right ? 1 : 0));
+    across = (uint8_t)(HOME_ROW_FIRST[row + 1] - HOME_ROW_FIRST[row]);
+    ui.focus = (uint8_t)(HOME_ROW_FIRST[row] + (column < across ? column : across - 1));
   } else if ((key == LG_KEY_LEFT || key == LG_KEY_RIGHT) && row >= 2) {
-    ui.focus = (uint8_t)((row == 2 ? HOME_TWO : HOME_SETTINGS) + (right ? 0 : 1));
+    across = (uint8_t)(HOME_ROW_FIRST[row + 1] - HOME_ROW_FIRST[row]);
+    ui.focus = (uint8_t)(HOME_ROW_FIRST[row] + (column + (key == LG_KEY_RIGHT ? 1 : across - 1)) % across);
   }
 }
 
@@ -2317,6 +2196,7 @@ void lg_ui_key(uint8_t key) {
   }
   ui.keys = true;
   ui.dirty = true;
+  if (learn_key(key)) return;
   if (ui.screen == LG_SCREEN_HOME) {
     home_key(key);
     return;
@@ -2345,13 +2225,14 @@ void lg_ui_key(uint8_t key) {
     else if (key == LG_KEY_B || key == LG_KEY_START) choose_item(overlay_way_out());
     return;
   }
-  solving = ui.screen != LG_SCREEN_PUZZLE || ui.tr.phase == SOLVING;
+  solving = (ui.screen != LG_SCREEN_PUZZLE || ui.tr.phase == SOLVING) && learn_moves();
   if (key <= LG_KEY_RIGHT) move_cursor(key);
   else if (key == LG_KEY_A && solving) after(lg_play_pick_square(ui.play, ui.cursor));
   else if (key == LG_KEY_B) lg_play_unpick(ui.play);
   else if ((key == LG_KEY_L || key == LG_KEY_R) && solving) pick_next_role(key == LG_KEY_R);
   else if (key == LG_KEY_Y) {
     if (ui.screen == LG_SCREEN_PUZZLE) do_puzzle_action();
+    else if (learn_act()) return;
     else if (done_offered() && lg_play_declare_done(ui.play)) moved();
   } else if (key == LG_KEY_START || key == LG_KEY_SELECT) open_menu();
 }
@@ -2371,7 +2252,8 @@ bool lg_ui_frame(void) {
     ui.dark--;
   }
   if (ui.screen == LG_SCREEN_PUZZLE && puzzle_frame()) ui.dirty = true;
-  if (ui.screen == LG_SCREEN_GAME && ui.overlay == OVER_NONE && lg_play_computer_to_move(ui.play)) {
+  if (learn_frame()) ui.dirty = true;
+  if (ui.screen == LG_SCREEN_GAME && ui.overlay == OVER_NONE && learn_moves() && lg_play_computer_to_move(ui.play)) {
     if (!ui.thinking) {
       ui.thinking = true;
     } else {
@@ -2478,7 +2360,8 @@ bool lg_ui_texts_fit(void) {
   for (ui.language = 0; ui.language < LG_LANGUAGES; ui.language++) {
     fit = fit && lg_text_width(&LG_FONT_HEAD, t(T_AGAINST_COMPUTER)) <= 222 && lg_text_width(&LG_FONT_HEAD, t(T_TWO_PLAYERS)) <= 222;
     fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_AGAINST_COMPUTER)) <= 216;
-    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_SETTINGS)) <= 105 && lg_text_width(&LG_FONT_BOLD, t(T_ABOUT)) <= 105;
+    fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_LEARN)) <= 60 && lg_text_width(&LG_FONT_BOLD, t(T_SETTINGS)) <= 88 && lg_text_width(&LG_FONT_BOLD, t(T_ABOUT)) <= 60;
+    fit = fit && learn_fits();
     fit = fit && lg_text_width(&LG_FONT_BOLD, LG_LANGUAGE_NAMES[ui.language]) <= 76;
     fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_PIECES)) <= 86 && lg_text_width(&LG_FONT_TEXT, t(T_BOARD)) <= 86 && lg_text_width(&LG_FONT_TEXT, t(T_COORDINATES)) <= 86;
     for (i = 0; i < STYLES; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t((uint8_t)(T_ILLUSTRATED + i))) <= 71;

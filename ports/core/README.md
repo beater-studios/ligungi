@@ -1,17 +1,20 @@
 # Core
 
-The rules of Gungi and a computer opponent in C, shared by the ports. A port adds its own screen, input and sound on top of it.
+The rules of Gungi, a computer opponent and the judging of the site's puzzles and lessons in C, shared by the ports. A port adds its own screen, input and sound on top of it.
 
 | File | What it is |
 |---|---|
 | `ligungi.h`, `ligungi.c` | The rules: positions, legal moves, applying a move, how a game ends, and reading and writing positions and moves as text. |
 | `ligungi_ai.h`, `ligungi_ai.c` | The computer opponent, in three levels. |
-| `ligungi_play.h`, `ligungi_play.c` | A game as a player handles it: a tower or a piece in hand is picked, the squares it can go to are marked, and picking one plays the move or offers the moves that go there. It keeps the moves to take them back, knows which side the computer plays, and writes a game as bytes for a port to keep (`lg_play_save`, `lg_play_load`, which plays the moves again through the rules), so every port plays the same way. |
-| `ligungi_puzzle.h`, `ligungi_puzzle.c` | The site's puzzles, read from [../content](../content/README.md): a row opened as a position, a move judged by looking it up among the answers the site's judge wrote, and the solution given. |
+| `ligungi_play.h`, `ligungi_play.c` | A game as a player handles it: a tower or a piece in hand is picked, the squares it can go to are marked, and picking one plays the move or offers the moves that go there. It keeps the moves to take them back, knows which side the computer plays, and writes a game as bytes for a port to keep (`lg_play_save`, `lg_play_load`, which plays the moves again through the rules), so every port plays the same way. A position that is no game, as a lesson's, is handled the same way with nothing that ends it (`lg_play_study`). |
+| `ligungi_content.h`, `ligungi_content.c` | Reading the files of [../content](../content/README.md) where they are, as in a ROM: their rows and columns, a row found by its key in a sorted file, and a move judged against the answers a row has for it. |
+| `ligungi_puzzle.h`, `ligungi_puzzle.c` | The site's puzzles: a row opened as a position, a move judged by looking it up among the answers the site's judge wrote, and the solution given. |
+| `ligungi_lesson.h`, `ligungi_lesson.c` | The site's lessons and practice positions: what an exercise asks judged as the site judges it (the squares to reach, a betrayal, towers to build, a trap, whether the goal went out of reach, the stars), its mates by looking the move up, and how a practice game stands. |
 | `test/conformance.c` | Checks the rules against every vector of [../conformance](../conformance/README.md). |
 | `test/ai.c` | Checks the computer opponent: a legal move in every position, mates found, and the levels playing each other. |
 | `test/play.c` | Checks the game as a player handles it: every game of the vectors played again by picking and taken back to its start, a person against the computer, and games written as bytes and read back, whole, cut short and with changed bytes. |
 | `test/puzzle.c` | Checks the puzzles: every row read, and every legal move of every position a solver can reach judged against the file, with a mate solved exactly by the moves that leave the opponent none. |
+| `test/lesson.c` | Checks the lessons and the practice positions: every play the site judged is played again and judged the same move by move, every legal move of every position of a mate is judged, the texts are found by their keys, and a lesson's position is handled by picking. |
 | `test/pack.c`, `test/packed.c` | The vectors packed for a machine with no files, and the check a console runs on them (`test/packed.h` has the format). [../gameboy](../gameboy/README.md) runs it in a ROM. |
 
 ## How it is written

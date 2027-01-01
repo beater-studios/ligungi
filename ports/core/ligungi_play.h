@@ -67,10 +67,19 @@ typedef struct {
   uint16_t recorded;
   /* Set when the game outgrew the record, which ends taking back. */
   bool record_lost;
+  /* Set by lg_play_study: the position is no game, so nothing ends it and no move is kept. */
+  bool study;
   lg_move record[LG_PLAY_RECORD];
 } lg_play;
 
 void lg_play_start(lg_play *play, const lg_position *start, uint8_t white_level, uint8_t black_level);
+/*
+ * A position to handle pieces on outside a game, as a lesson or a piece on its own has: two people's, with nothing
+ * that ends it, whatever is on the board, and no move kept to take back. lg_play_set puts another position there and
+ * keeps the last move to show, as after a move the opponent does not answer, when the turn comes back.
+ */
+void lg_play_study(lg_play *play, const lg_position *position);
+void lg_play_set(lg_play *play, const lg_position *position);
 
 /*
  * A square picked by the player. Any tower can be picked, to look at it; the marks are there when it is the turn of a

@@ -6,9 +6,10 @@
     python play.py build/ligungi.nds
 
 It sends the opening on with a touch, goes from the first screen into a game against the computer, moves a Soldier one
-square forward, waits for the computer's answer, which like the move is heard, takes the move back from the menu and
-opens the puzzle of the day, reading how far the game went from the variables named `state_...` (the symbol file
-written beside the ROM when it is built says where they are). It leaves pictures of both screens beside the ROM.
+square forward, waits for the computer's answer, which like the move is heard, takes the move back from the menu,
+opens the puzzle of the day and makes the first move of the first lesson, reading how far the game went from the
+variables named `state_...` (the symbol file written beside the ROM when it is built says where they are). It leaves
+pictures of both screens beside the ROM.
 """
 
 import os
@@ -21,7 +22,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 from desmume.controls import Keys, keymask  # noqa: E402
 from desmume.emulator import DeSmuME  # noqa: E402
 
-HOME, SETUP, GAME, OPENING, PUZZLES, PUZZLE = 0, 1, 2, 5, 6, 7
+HOME, SETUP, GAME, OPENING, PUZZLES, PUZZLE, LEARN, LIST, LESSON = 0, 1, 2, 5, 6, 7, 8, 9, 10
 # The middle of the lower screen, of the first screen's way into a game against the computer, of the button that
 # starts it, of the Soldier in front of White's Marshal, and of the square ahead.
 MIDDLE = (128, 96)
@@ -35,6 +36,15 @@ MENU = (224, 183)
 NEW_GAME = (128, 137)
 PUZZLES_ITEM = (187, 100)
 DAILY = (128, 44)
+# Out of a puzzle by the last item of its menu and the way back; then what is learned from on the first screen, the
+# lessons on theirs, the first stage, and the Marshal of its first exercise with the starred square ahead of it.
+LEAVE = (128, 122)
+BACK = (14, 10)
+LEARN_ITEM = (45, 162)
+LESSONS = (66, 51)
+FIRST_STAGE = (128, 36)
+MARSHAL = (90, 162)
+STAR = (90, 142)
 PREFIX = "state_"
 
 
@@ -120,9 +130,25 @@ def main():
     expect("the puzzle of the day did not open", read("screen") == PUZZLE)
     frames(5)
     emulator.screenshot().save(os.path.join(folder, "ligungi-puzzle.png"))
+    # Then the first lesson, which the ROM carries with the site's texts: its Marshal goes to the first star.
+    touch(MENU)
+    touch(LEAVE)
+    touch(BACK)
+    expect("the puzzles did not lead back to the first screen", read("screen") == HOME)
+    touch(LEARN_ITEM)
+    expect("the first screen did not lead to what is learned from", read("screen") == LEARN and read("exercises") > 50)
+    touch(LESSONS)
+    expect("the lessons did not open on their stages", read("screen") == LIST)
+    touch(FIRST_STAGE)
+    expect("the first stage did not open on an exercise", read("screen") == LESSON and read("lesson_moves") == 0)
+    touch(MARSHAL)
+    touch(STAR)
+    expect("a move of a lesson was not played", read("lesson_moves") == 1)
+    frames(5)
+    emulator.screenshot().save(os.path.join(folder, "ligungi-lesson.png"))
     slowest = read("slowest_draw")
     emulator.destroy()
-    print(f"{rom}: a game started, a move played by touch, the computer's answer after {waited} frames, both taken back, and the puzzle of the day opened")
+    print(f"{rom}: a game started, a move played by touch, the computer's answer after {waited} frames, both taken back, the puzzle of the day opened, and a move of the first lesson played")
     print(f"  slowest drawing of the screens: {slowest} frames; two sounds played; {'a' if card else 'no'} memory card to keep on")
 
 

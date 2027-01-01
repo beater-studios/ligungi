@@ -19,6 +19,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../../core/ligungi_lesson.h"
 #include "../../core/ligungi_play.h"
 #include "../../core/ligungi_puzzle.h"
 #include "canvas.h"
@@ -39,7 +40,22 @@ enum {
   LG_KEY_SELECT
 };
 
-enum { LG_SCREEN_HOME, LG_SCREEN_SETUP, LG_SCREEN_GAME, LG_SCREEN_SETTINGS, LG_SCREEN_ABOUT, LG_SCREEN_OPENING, LG_SCREEN_PUZZLES, LG_SCREEN_PUZZLE };
+enum {
+  LG_SCREEN_HOME,
+  LG_SCREEN_SETUP,
+  LG_SCREEN_GAME,
+  LG_SCREEN_SETTINGS,
+  LG_SCREEN_ABOUT,
+  LG_SCREEN_OPENING,
+  LG_SCREEN_PUZZLES,
+  LG_SCREEN_PUZZLE,
+  /* What is learned from: its ways, a list of one of them, an exercise of a lesson, a piece on its own, the coordinates. */
+  LG_SCREEN_LEARN,
+  LG_SCREEN_LIST,
+  LG_SCREEN_LESSON,
+  LG_SCREEN_PIECE,
+  LG_SCREEN_COORDS
+};
 
 /* The sounds, in the order each sound set has them, and the site's four sets. */
 enum { LG_SOUND_NONE, LG_SOUND_MOVE, LG_SOUND_CAPTURE, LG_SOUND_CHECK, LG_SOUND_VICTORY, LG_SOUND_DEFEAT, LG_SOUND_DRAW, LG_SOUND_NOTIFY, LG_SOUNDS };
@@ -57,6 +73,8 @@ void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t 
  * before lg_ui_start, which reads what was kept of them.
  */
 void lg_ui_puzzles(const char *text, const char *end);
+/* The site's lessons, practice positions and texts, as the text of lessons.tsv, practice.tsv and texts.tsv, given the same way. */
+void lg_ui_content(const char *lessons, const char *lessons_end, const char *practice, const char *practice_end, const char *texts, const char *texts_end);
 /* The day, by the console's clock: the puzzle of the day and the records of a day go by it. Told again when it changes. */
 void lg_ui_day(uint16_t year, uint8_t month, uint8_t day);
 /* The pen going down on the lower screen. */
@@ -89,13 +107,26 @@ void lg_ui_where_square(uint8_t square, int16_t *x, int16_t *y);
 void lg_ui_where_hand(uint8_t role, int16_t *x, int16_t *y);
 /*
  * An item of the first screen, from 0: the game that was not over, which is there only when there is one, against the
- * computer, two players, the puzzles, the settings, about the game.
+ * computer, two players, the puzzles, what is learned from, the settings, about the game.
  */
 void lg_ui_where_home(uint8_t item, int16_t *x, int16_t *y);
 /* A way to solve puzzles on their screen, from 0: the puzzle of the day, training, a Streak, a Storm. */
 void lg_ui_where_puzzles(uint8_t item, int16_t *x, int16_t *y);
 /* The puzzle on the screen, where its solver is. The button that acts on it is where a game has "done". */
 const lg_puzzle *lg_ui_puzzle(void);
+/*
+ * A way to learn on their screen, from 0: the lessons, the practice positions, the rules, a piece on its own, the
+ * coordinates, the tour. Then a row of the list one of them opens, from 0 on the page that is shown.
+ */
+void lg_ui_where_learn(uint8_t item, int16_t *x, int16_t *y);
+void lg_ui_where_row(uint8_t row, int16_t *x, int16_t *y);
+/* The exercise on the screen and how it is going. The button that acts on it is where a game has "done". */
+const lg_exercise *lg_ui_exercise(void);
+const lg_lesson *lg_ui_lesson(void);
+/* How the practice position being played stands, as lg_practice_result says it, or 0xFF when none is. */
+uint8_t lg_ui_practice(void);
+/* The square a round of the coordinates asks for, or LG_NO_SQUARE when none is going, and the score of the round. */
+uint8_t lg_ui_coords(uint16_t *score);
 /* A page of the settings, from 0: the game, its appearance, the sound. */
 void lg_ui_where_page(uint8_t page, int16_t *x, int16_t *y);
 /*

@@ -22,6 +22,7 @@ BIN2C = $(BLOCKSDS)/tools/bin2c/bin2c
 PYTHON ?= python3
 CORE = ../core
 VECTORS = ../conformance
+CONTENT = ../content
 BUILD ?= build
 # What the game says of itself: the project's one version, the site's, and where the source of this build is, which
 # a fork changes to its own (SOURCE=example.org/source).
@@ -35,12 +36,12 @@ ARCH = -mthumb -mcpu=arm946e-s+nofp
 SPECS = -specs=$(BLOCKSDS)/sys/crts/ds_arm9.specs
 CFLAGS = -O2 -Wall -Wextra $(ARCH) -ffunction-sections -fdata-sections $(SPECS) -D__NDS__ -D__BLOCKSDS__ -DARM9 \
 	$(DEFINES) -I$(BLOCKSDS)/libs/libnds/include -I$(BUILD)
-LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -Wl,--end-group $(SPECS)
+LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -lm -Wl,--end-group $(SPECS)
 # The second processor runs the SDK's smallest program for it, which plays the sounds: the game uses no network yet.
 ARM7 = $(BLOCKSDS)/sys/arm7/main_core/arm7_minimal.elf
 
-RULES = ligungi ligungi_ai ligungi_play
-GAME = main ui canvas texts store glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
+RULES = ligungi ligungi_ai ligungi_play ligungi_puzzle
+GAME = main ui canvas texts store training glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
 HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
 .PHONY: all roms check test run clean
@@ -53,9 +54,10 @@ all: $(BUILD)/ligungi.nds
 roms: $(BUILD)/ligungi.nds $(BUILD)/conformance.nds $(BUILD)/computer.nds
 
 # The game played on this computer, by touches and buttons, with no console: the screens are drawn in memory.
-check: $(BUILD)/screens $(BUILD)/screens-long
-	$(BUILD)/screens
-	$(BUILD)/screens-long
+check: $(BUILD)/training $(BUILD)/screens $(BUILD)/screens-long
+	$(BUILD)/training $(CONTENT)/puzzles.tsv
+	$(BUILD)/screens $(CONTENT)/puzzles.tsv
+	$(BUILD)/screens-long $(CONTENT)/puzzles.tsv
 
 test: check roms
 	$(MAKE) run
@@ -89,14 +91,19 @@ $(BUILD)/pack: $(CORE)/test/pack.c $(CORE)/test/packed.h $(CORE)/ligungi.h
 	$(CC) -std=c99 -O2 -o $@ $(CORE)/test/pack.c
 
 # The sounds are only played by the console.
-HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
+HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(CORE)/ligungi_puzzle.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
 
 # The same game with room for few moves, so that every game of the test outgrows it, as a very long one would.
 $(BUILD)/screens-long: RECORD = 48
 
 $(BUILD)/screens $(BUILD)/screens-long: $(HOST) $(HEADERS) Makefile
 	mkdir -p $(BUILD)
-	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all $(DEFINES) -o $@ $(HOST)
+	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all $(DEFINES) -o $@ $(HOST) -lm
+
+# The puzzles as the console runs them, with no screen, against what the site does.
+$(BUILD)/training: $(CORE)/ligungi.c $(CORE)/ligungi_puzzle.c source/training.c test/training.c $(HEADERS) Makefile
+	mkdir -p $(BUILD)
+	$(CC) -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(CORE)/ligungi.c $(CORE)/ligungi_puzzle.c source/training.c test/training.c -lm
 
 $(BUILD)/vectors.bin: $(BUILD)/pack $(wildcard $(VECTORS)/*/*.tsv)
 	$(BUILD)/pack $(VECTORS) $@
@@ -111,7 +118,20 @@ $(BUILD)/test/vectors_bin.o: $(BUILD)/vectors_bin.c Makefile
 	mkdir -p $(@D)
 	$(ARM)gcc $(CFLAGS) -c -o $@ $<
 
-$(BUILD)/ligungi.elf: $(RULES:%=$(BUILD)/core/%.o) $(GAME:%=$(BUILD)/game/%.o)
+# The site's puzzles go into the ROM as the file they are, by the same tool.
+$(BUILD)/puzzles_tsv.h: $(CONTENT)/puzzles.tsv
+	mkdir -p $(BUILD)
+	$(BIN2C) $< $(BUILD)
+
+$(BUILD)/puzzles_tsv.c: $(BUILD)/puzzles_tsv.h ;
+
+$(BUILD)/game/puzzles_tsv.o: $(BUILD)/puzzles_tsv.c Makefile
+	mkdir -p $(@D)
+	$(ARM)gcc $(CFLAGS) -c -o $@ $<
+
+$(BUILD)/game/main.o: $(BUILD)/puzzles_tsv.h
+
+$(BUILD)/ligungi.elf: $(RULES:%=$(BUILD)/core/%.o) $(GAME:%=$(BUILD)/game/%.o) $(BUILD)/game/puzzles_tsv.o
 $(BUILD)/conformance.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/test/packed.o $(BUILD)/test/conformance.o $(BUILD)/test/vectors_bin.o
 $(BUILD)/computer.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/ligungi_ai.o $(BUILD)/test/computer.o
 

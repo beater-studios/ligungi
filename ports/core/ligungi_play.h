@@ -91,6 +91,8 @@ bool lg_play_person_to_move(const lg_play *play);
 /* Whether the computer is, and its move: it can take long, so a port says it is thinking before asking. */
 bool lg_play_computer_to_move(const lg_play *play);
 bool lg_play_computer_move(lg_play *play);
+/* Plays a move that comes from elsewhere, as the answer a puzzle has for the solver's move: it says no to one that is not legal. */
+bool lg_play_move(lg_play *play, const lg_move *move);
 
 /* Takes back to the last turn of a person, which undoes the computer's answer with it. */
 bool lg_play_can_take_back(const lg_play *play);

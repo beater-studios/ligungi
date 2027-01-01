@@ -4,11 +4,13 @@
 /*
  * Plays the game on a computer as a player would on the console, by touches and by buttons, with no console involved:
  *
- *   screens [folder for pictures]
+ *   screens <ports/content/puzzles.tsv> [folder for pictures]
  *
  * It goes through the opening, the settings and what the game says of itself, sets up games, plays them to the end one
  * move by touch and the next by buttons, opens the menu, takes moves back and plays against the computer from both
  * sides, checking after each step that the game is where it should be and that the right sound was asked for.
+ * It solves the site's puzzles as a player would: the puzzle of the day, puzzles with a rating that moves, a wrong move
+ * and a solution asked for, a Streak to its first mistake and a Storm to the end of its clock.
  * It also does what the console does with what the game wants kept: it writes it into the bytes of a file after every
  * step, and then turns the game off and on again, with the file whole, cut short, damaged and written by a later game.
  * Both screens are drawn after every step, which a build with the sanitizers checks for drawing outside them. With a
@@ -16,20 +18,24 @@
  * (ligungi.dat), to put beside the ROM and see the console take the game up.
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../../core/ligungi_ai.h"
 #include "../source/texts.h"
+#include "../source/training.h"
 #include "../source/ui.h"
 
-enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_SETTINGS, HOME_ABOUT };
+enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_SETTINGS, HOME_ABOUT };
+enum { HUB_DAILY, HUB_TRAIN, HUB_STREAK, HUB_STORM };
+enum { PUZZLE_BACK, PUZZLE_SECOND, PUZZLE_THIRD };
 enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_SOUND, SET_SOUND_SET, SETTINGS };
 enum { PAGE_GAME, PAGE_LOOK, PAGE_SOUND };
 static const uint8_t PAGE_OF[SETTINGS] = {PAGE_GAME, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_SOUND, PAGE_SOUND};
 enum { SOUND_ON, SOUND_OFF };
 enum { SFX, PIANO, FUTURISTIC, NES };
 /* The file's bytes as the game writes them: the number of their form, then blocks, each with what it is and its size. */
-enum { KEPT_SETTINGS = 1, KEPT_GAME };
+enum { KEPT_SETTINGS = 1, KEPT_GAME, KEPT_TRAINING };
 #define KEPT_SETTINGS_SIZE 9
 enum { ILLUSTRATED, KANJI };
 enum { WOOD, WALNUT, SLATE, CONTRAST, BOARDS };
@@ -56,6 +62,17 @@ static bool sound_on = true;
 static void fail(const char *what) {
   failures++;
   if (failures <= 20) fprintf(stderr, "%s (step %lu)\n", what, steps);
+}
+
+/* The day the console's clock is on, which the test moves. */
+static uint16_t year = 2027;
+static uint8_t month = 1;
+static uint8_t day = 1;
+
+/* The game started as the console starts it: with what was kept, then told the day. */
+static void start(const uint8_t *kept, uint16_t size, bool keeps) {
+  lg_ui_start(LG_ENGLISH, 7, kept, size, keeps);
+  lg_ui_day(year, month, day);
 }
 
 /* A frame as the console has it: the screens when they changed, then what is to be kept, then the sound. */
@@ -464,7 +481,7 @@ static void turn_off_and_on(bool keeps) {
   const uint8_t *found = 0;
   uint16_t size = lg_store_read(file_bytes, &found);
   unsigned waited;
-  lg_ui_start(LG_ENGLISH, 7, found, size, keeps);
+  start(found, size, keeps);
   frame();
   touch(128, 96);
   for (waited = 0; waited < 60 && (lg_ui_screen() == LG_SCREEN_OPENING || lg_ui_dark()); waited++) frame();
@@ -619,13 +636,13 @@ static void kept_for_another_day(void) {
 
   /* The bytes kept, cut at every length and with every bit of one byte in five changed: nothing breaks. */
   for (at = 0; at <= size; at++) {
-    lg_ui_start(LG_ENGLISH, 7, whole, at, true);
+    start(whole, at, true);
     frame();
   }
   for (at = 0; at < size; at += 5) {
     memcpy(odd, whole, size);
     odd[at] = (uint8_t)(odd[at] ^ (1 << (at % 8)));
-    lg_ui_start(LG_ENGLISH, 7, odd, size, true);
+    start(odd, size, true);
     frame();
     touch(128, 96);
     frame();
@@ -644,7 +661,7 @@ static void kept_for_another_day(void) {
       odd[2] = (uint8_t)(next_chance() % (length - 3));
       odd[3] = 0;
     }
-    lg_ui_start(LG_ENGLISH, 7, odd, length, true);
+    start(odd, length, true);
     frame();
   }
 
@@ -652,7 +669,7 @@ static void kept_for_another_day(void) {
    * What a later game wrote: settings with values and with more of them than this game knows, and a block it does not
    * know at all. The values it knows are taken, the others leave the setting alone, and the block is written back.
    */
-  lg_ui_start(LG_ENGLISH, 7, later, sizeof later, true);
+  start(later, sizeof later, true);
   frame();
   touch(128, 96);
   for (turn = 0; turn < 60 && (lg_ui_screen() == LG_SCREEN_OPENING || lg_ui_dark()); turn++) frame();
@@ -673,6 +690,223 @@ static void kept_for_another_day(void) {
   if (!block || block[0] != LG_ENGLISH || block[2] != SLATE || block[5] != SFX) fail("a file with nothing whole in it did not leave the game as new");
 }
 
+/* The button beside the board that acts on the puzzle: where a game has "done". */
+static void act(void) {
+  int16_t x;
+  int16_t y;
+  lg_ui_where_done(&x, &y);
+  touch(x, y);
+}
+
+static void frames(unsigned count) {
+  while (count--) frame();
+}
+
+/* The next move of the solution, played by touch or by buttons, and the opponent's answer waited for. */
+static bool solve_move(bool by_touch) {
+  lg_move move;
+  if (!lg_puzzle_solution(lg_ui_puzzle(), &move)) return false;
+  if (by_touch) touch_move(&move);
+  else key_move(&move);
+  frames(60);
+  return true;
+}
+
+static void solve(void) {
+  uint8_t moves = lg_ui_puzzle()->moves;
+  uint8_t i;
+  for (i = 0; i < moves; i++) solve_move(i % 2 == 0);
+}
+
+/* A legal move the puzzle does not take, played by touch. */
+static bool miss(void) {
+  static lg_move all[1024];
+  const lg_play *play = lg_ui_play();
+  lg_puzzle copy;
+  lg_move reply;
+  uint16_t count = lg_moves(&play->game.position, all, 1024);
+  uint16_t i;
+  for (i = 0; i < count && i < 1024; i++) {
+    memcpy(&copy, lg_ui_puzzle(), sizeof copy);
+    if (lg_puzzle_answer(&copy, &all[i], &reply) != LG_ANSWER_WRONG) continue;
+    touch_move(&all[i]);
+    return true;
+  }
+  fail("a puzzle has no wrong move");
+  return false;
+}
+
+static uint16_t puzzle_on_screen(void) {
+  lg_puzzle other;
+  uint16_t i;
+  for (i = 0; i < lg_training_count(); i++) {
+    if (lg_training_open(i, &other) && memcmp(other.id, lg_ui_puzzle()->id, LG_PUZZLE_ID) == 0) return i;
+  }
+  fail("the puzzle on the screen is not one of the file");
+  return 0;
+}
+
+static void hub(uint8_t item) {
+  int16_t x;
+  int16_t y;
+  if (lg_ui_screen() != LG_SCREEN_PUZZLES) fail("the screen of the puzzles is not up");
+  lg_ui_where_puzzles(item, &x, &y);
+  touch(x, y);
+}
+
+/* The menu of a puzzle and one of its items, counted from the way back to the puzzle. */
+static void puzzle_menu(uint8_t item) {
+  int16_t x;
+  int16_t y;
+  lg_ui_where_menu(&x, &y);
+  touch(x, y);
+  lg_ui_where_item(item, &x, &y);
+  touch(x, y);
+}
+
+static void the_puzzles(void) {
+  const lg_play *play = lg_ui_play();
+  lg_streak streak;
+  uint32_t today = lg_day(year, month, day);
+  uint32_t tries;
+  uint32_t before;
+  uint16_t daily = lg_training_daily(year, month, day);
+  uint16_t index;
+  uint16_t of_today;
+  uint16_t of_week;
+  uint16_t ever;
+  uint16_t row;
+  uint16_t best;
+  uint16_t solved;
+  int16_t rating;
+  unsigned i;
+  uint8_t week;
+  bool provisional;
+
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  set(SET_SOUND, SOUND_ON, 0);
+  home(HOME_PUZZLES);
+  picture("puzzles");
+  /* The puzzle of the day, solved at the first try: the day counts, the rating goes up, and it is heard. */
+  hub(HUB_DAILY);
+  if (lg_ui_screen() != LG_SCREEN_PUZZLE || puzzle_on_screen() != daily || play->recorded) fail("the puzzle of the day is not the one of the day");
+  picture("puzzle-daily");
+  last_sound = LG_SOUND_NONE;
+  solve();
+  play = lg_ui_play();
+  if (!lg_training_is_solved(daily) || !lg_training_daily_is_solved(today)) fail("solving the puzzle of the day did not solve it, or did not count the day");
+  if (last_sound != LG_SOUND_VICTORY) fail("a solved puzzle was not heard as one");
+  rating = lg_training_rating(&provisional, &tries);
+  if (rating <= 1500 || tries != 1) fail("the first try at a puzzle did not move the rating");
+  picture("puzzle-solved");
+  /* On to a puzzle of training. A wrong move is heard, stays a while and is taken back, and the rating pays for it. */
+  act();
+  index = puzzle_on_screen();
+  if (lg_ui_screen() != LG_SCREEN_PUZZLE || index == daily || lg_ui_play()->recorded) fail("the next puzzle did not come");
+  last_sound = LG_SOUND_NONE;
+  if (!miss()) return;
+  if (last_sound != LG_SOUND_NOTIFY || lg_ui_play()->recorded != 1) fail("a wrong move was not played and heard as wrong");
+  picture("puzzle-wrong");
+  frames(70);
+  if (lg_ui_play()->recorded) fail("a wrong move was not taken back");
+  if (lg_training_rating(&provisional, &tries) >= rating || tries != 2 || lg_training_is_solved(index)) fail("a wrong move did not count as a missed try");
+  rating = lg_training_rating(&provisional, &tries);
+  solve();
+  if (!lg_training_is_solved(index) || lg_training_rating(&provisional, &tries) != rating || tries != 2) fail("a puzzle solved after a miss is not solved, or moved the rating again");
+  picture("puzzle-solved-after");
+  /* The next one has its solution asked for: it is played, it counts as a miss, and solving it then does not solve it. */
+  act();
+  index = puzzle_on_screen();
+  act();
+  frames(400);
+  if (lg_ui_play()->recorded != (unsigned)lg_ui_puzzle()->moves * 2 - 1) fail("the solution was not played to its end");
+  before = tries;
+  lg_training_rating(&provisional, &tries);
+  if (lg_training_is_solved(index) || tries != before + 1) fail("asking for the solution did not count as a miss");
+  picture("puzzle-solution");
+  puzzle_menu(PUZZLE_SECOND);
+  if (lg_ui_play()->recorded || puzzle_on_screen() != index) fail("starting over did not start the same puzzle over");
+  solve();
+  if (lg_training_is_solved(index)) fail("a puzzle is told as solved after its solution was shown");
+  puzzle_menu(PUZZLE_THIRD);
+  if (lg_ui_screen() != LG_SCREEN_PUZZLES) fail("leaving a puzzle did not lead to the screen of the puzzles");
+  picture("puzzles-after");
+
+  /* A Streak: three solved, one skipped, one more solved, and a wrong move ends it. */
+  hub(HUB_STREAK);
+  picture("streak-start");
+  for (i = 0; i < 3; i++) solve();
+  act();
+  solve();
+  picture("streak");
+  lg_training_streak_kept(&streak);
+  if (!streak.on || streak.score != 4 || streak.at != 5 || !streak.skipped) fail("a Streak is not kept as far as it went");
+  /* Left and taken up again, after turning the console off. */
+  puzzle_menu(PUZZLE_SECOND);
+  turn_off_and_on(true);
+  home(HOME_PUZZLES);
+  picture("puzzles-streak-kept");
+  hub(HUB_STREAK);
+  lg_training_streak_kept(&streak);
+  if (lg_ui_screen() != LG_SCREEN_PUZZLE || !streak.on || streak.score != 4) fail("a Streak left in its middle was not taken up");
+  last_sound = LG_SOUND_NONE;
+  if (!miss()) return;
+  lg_training_records(LG_RUN_STREAK, today, &of_today, &of_week, &ever);
+  lg_training_streak_kept(&streak);
+  if (of_today != 4 || ever != 4 || streak.on || last_sound != LG_SOUND_NOTIFY) fail("a wrong move did not end the Streak with its score as the record");
+  picture("streak-over");
+  puzzle_menu(PUZZLE_SECOND);
+  frames(400);
+  picture("streak-solution");
+  act();
+  lg_training_streak_kept(&streak);
+  if (!streak.on || streak.score || lg_ui_play()->recorded) fail("playing again did not start a new Streak");
+  puzzle_menu(PUZZLE_SECOND);
+
+  /* A Storm: the clock starts with the first move, a wrong move costs time and goes on, and the clock ends it. */
+  hub(HUB_STORM);
+  picture("storm-start");
+  frames(300);
+  for (i = 0; i < 6; i++) solve();
+  picture("storm");
+  if (!miss()) return;
+  frames(40);
+  solve();
+  for (i = 0; i < 12000 && (lg_training_records(LG_RUN_STORM, today, &of_today, &of_week, &ever), !ever); i++) frame();
+  if (of_today != 7 || i < 8000 || i > 10500) fail("a Storm did not end by its clock, with its score and the time a wrong move costs");
+  picture("storm-over");
+  act();
+  if (lg_ui_play()->recorded) fail("playing again did not start a new Storm");
+  puzzle_menu(PUZZLE_SECOND);
+  lg_training_streak_kept(&streak);
+  if (!streak.on) fail("a Storm ended the Streak that was left in its middle");
+  back();
+
+  /* All of it is kept: the rating, what was solved, the day and the records. */
+  solved = lg_training_solved();
+  rating = lg_training_rating(&provisional, &tries);
+  turn_off_and_on(true);
+  lg_training_days(today, &row, &best, &week);
+  lg_training_records(LG_RUN_STORM, today, &of_today, &of_week, &ever);
+  if (lg_training_solved() != solved || lg_training_rating(&provisional, &tries) != rating || row != 1 || week != 1 || ever != 7) fail("what was done with the puzzles did not come back");
+  /* The next day the row of days is still one, and the day after that it is none. */
+  day = 2;
+  lg_ui_day(year, month, day);
+  lg_training_days(lg_day(year, month, day), &row, &best, &week);
+  if (row != 1 || lg_training_daily_is_solved(lg_day(year, month, day))) fail("a new day did not keep the row of days");
+  home(HOME_PUZZLES);
+  picture("puzzles-next-day");
+  hub(HUB_DAILY);
+  if (puzzle_on_screen() == daily) fail("a new day has the puzzle of the day before");
+  solve();
+  lg_training_days(lg_day(year, month, day), &row, &best, &week);
+  if (row != 2 || week != 3) fail("two days in a row are not two");
+  puzzle_menu(PUZZLE_THIRD);
+  back();
+  printf("puzzles: %u of %u solved, rating %d, a Streak of 4 and a Storm of 7\n", (unsigned)lg_training_solved(), (unsigned)lg_training_count(), lg_training_rating(&provisional, &tries));
+}
+
 int main(int argc, char **argv) {
   static const char *const languages[LG_LANGUAGES] = {"en", "pt", "es"};
   char label[64];
@@ -680,10 +914,29 @@ int main(int argc, char **argv) {
   unsigned waited;
   uint8_t language;
   uint8_t board;
-  folder = argc > 1 ? argv[1] : 0;
+  FILE *file;
+  char *puzzles;
+  long size;
+  if (argc < 2) {
+    fprintf(stderr, "usage: %s <puzzles.tsv> [folder for pictures]\n", argv[0]);
+    return 2;
+  }
+  file = fopen(argv[1], "rb");
+  if (!file || fseek(file, 0, SEEK_END) != 0 || (size = ftell(file)) <= 0 || fseek(file, 0, SEEK_SET) != 0) {
+    fprintf(stderr, "cannot read %s\n", argv[1]);
+    return 2;
+  }
+  puzzles = malloc((size_t)size);
+  if (!puzzles || fread(puzzles, 1, (size_t)size, file) != (size_t)size) {
+    fprintf(stderr, "cannot read %s\n", argv[1]);
+    return 2;
+  }
+  fclose(file);
+  lg_ui_puzzles(puzzles, puzzles + size);
+  folder = argc > 2 ? argv[2] : 0;
   lg_ai_seed(0x51A7);
 
-  lg_ui_start(LG_ENGLISH, 1, 0, 0, true);
+  start(0, 0, true);
   frame();
   if (lg_ui_screen() != LG_SCREEN_OPENING || lg_ui_dark() != 15) fail("the game does not open on its opening, coming out of black");
   /* The opening stays for a while and goes by itself; the second start is sent on by a touch. */
@@ -695,7 +948,7 @@ int main(int argc, char **argv) {
     }
   }
   if (lg_ui_screen() != LG_SCREEN_HOME || waited < 100) fail("the opening did not stay and then lead to the first screen");
-  lg_ui_start(LG_ENGLISH, 1, 0, 0, true);
+  start(0, 0, true);
   for (waited = 0; waited < 40; waited++) frame();
   touch(128, 96);
   for (waited = 0; waited < 40 && (lg_ui_screen() == LG_SCREEN_OPENING || lg_ui_dark()); waited++) frame();
@@ -785,8 +1038,10 @@ int main(int argc, char **argv) {
   if (sounds != heard) fail("a sound was asked for with the sound off");
   the_file();
   kept_for_another_day();
+  the_puzzles();
 
   if (failures > 20) fprintf(stderr, "... and %lu more\n", failures - 20);
   printf("%lu steps, %lu writings to the file, %lu sounds, %lu wrong, with room for %u moves a game\n", steps, writes, sounds, failures, (unsigned)LG_PLAY_RECORD);
+  free(puzzles);
   return failures ? 1 : 0;
 }

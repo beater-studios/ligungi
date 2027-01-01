@@ -9,14 +9,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <fat.h>
 #include <nds.h>
 
+#include "puzzles_tsv.h"
 #include "sounds.h"
 #include "store.h"
 #include "texts.h"
+#include "training.h"
 #include "ui.h"
 
 #define FILE_NAME "ligungi.dat"
@@ -36,6 +39,8 @@ volatile uint32_t state_card;
 volatile uint32_t state_kept;
 volatile uint32_t state_written;
 volatile uint32_t state_sounds;
+/* How many puzzles the game has. */
+volatile uint32_t state_puzzles;
 
 static lg_color top_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
 static lg_color bottom_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
@@ -119,6 +124,13 @@ static bool write_file(uint16_t offset, uint16_t length) {
   return written;
 }
 
+/* The day by the console's clock, which the puzzle of the day and the records of a day go by. */
+static void tell_day(void) {
+  time_t now = time(NULL);
+  const struct tm *day = localtime(&now);
+  if (day) lg_ui_day((uint16_t)(day->tm_year + 1900), (uint8_t)(day->tm_mon + 1), (uint8_t)day->tm_mday);
+}
+
 static volatile uint32_t vblanks;
 
 static void count_vblank(void) { vblanks++; }
@@ -157,10 +169,14 @@ int main(int argc, char **argv) {
   read_file();
   state_card = card;
   size = lg_store_read(file_bytes, &found);
+  lg_ui_puzzles((const char *)puzzles_tsv, (const char *)puzzles_tsv + puzzles_tsv_size);
   /* The console knows Spanish and not Portuguese, which is chosen in the game. */
   lg_ui_start(PersonalData->language == 5 ? LG_SPANISH : LG_ENGLISH, (uint16_t)(PersonalData->rtcOffset ^ REG_VCOUNT), found, size, card);
+  tell_day();
+  state_puzzles = lg_training_count();
   for (;;) {
     swiWaitForVBlank();
+    if (state_frames % 64 == 0) tell_day();
     scanKeys();
     down = keysDown();
     if (down & KEY_TOUCH) {

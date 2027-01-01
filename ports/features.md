@@ -64,12 +64,13 @@ The rules are not in these tables: every port plays through [core/](core/README.
 
 | On the site | `ds` | `gameboy` |
 |---|---|---|
-| Puzzles, with the player's puzzle rating (`/puzzles`) | pending | pending |
-| The daily puzzle | pending | no: the console has no clock |
-| Streak | pending | pending |
-| Storm | pending | pending |
+| Puzzles, with the player's puzzle rating (`/puzzles`) | partly: every puzzle, judged as on the site, with a rating of the console's one player worked out as the site does for an account; no choosing by theme or mode, and each puzzle keeps the rating the site starts it with | pending |
+| The daily puzzle, with the days in a row | yes: the site's own draw for the day, by the console's clock | no: the console has no clock |
+| Streak | yes | pending |
+| Storm | yes | pending |
 | Racer, against other players | pending: needs playing online | no: the console has no network |
-| The puzzle dashboard | pending | pending |
+| The puzzle dashboard | partly: the rating, how many are solved and the records; no history by theme | pending |
+| Liking or disliking a puzzle, and opening it on the analysis board | pending: they need playing online, or the analysis board | pending |
 | The puzzle ranking | pending: needs playing online | no: the console has no network |
 
 ## Analysis

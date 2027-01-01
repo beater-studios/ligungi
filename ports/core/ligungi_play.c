@@ -156,6 +156,8 @@ bool lg_play_computer_move(lg_play *play) {
   return play_move(play, &move);
 }
 
+bool lg_play_move(lg_play *play, const lg_move *move) { return lg_is_legal(&play->game.position, move) && play_move(play, move); }
+
 bool lg_play_can_take_back(const lg_play *play) {
   return play->recorded && !play->record_lost && !(play->computer[LG_WHITE] && play->computer[LG_BLACK]);
 }

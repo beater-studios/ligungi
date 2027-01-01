@@ -34,6 +34,7 @@
     "puzzles": "node scripts/puzzles.ts",
     "tune": "node scripts/tune.ts",
     "conformance": "node scripts/conformance/generate.ts",
+    "content": "node scripts/content/generate.ts",
     "build": "npm run build -w @ligungi/web",
     "start": "STATIC_DIR=../web/dist npm run start -w @ligungi/server",
     "test": "npm run test --workspaces --if-present && npm run test:scripts",

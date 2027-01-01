@@ -13,6 +13,7 @@ CFLAGS ?= -std=c99 -pedantic -O2 -Wall -Wextra -Wconversion -Wshadow -Wstrict-pr
 DEFINES = -DLG_TEST
 BUILD ?= build
 VECTORS ?= ../conformance
+CONTENT ?= ../content
 SETS ?=
 
 # A build with the sanitizers goes to a folder of its own, so it never passes for the plain one or the other way round.
@@ -24,12 +25,13 @@ endif
 .PHONY: test clean
 
 # The vectors are packed on every run, so the pack is always of the sets asked for.
-test: $(BUILD)/conformance $(BUILD)/ai $(BUILD)/play $(BUILD)/packed $(BUILD)/pack
+test: $(BUILD)/conformance $(BUILD)/ai $(BUILD)/play $(BUILD)/puzzle $(BUILD)/packed $(BUILD)/pack
 	$(BUILD)/conformance $(VECTORS) $(SETS)
 	$(BUILD)/pack $(VECTORS) $(BUILD)/vectors.bin $(SETS)
 	$(BUILD)/packed $(BUILD)/vectors.bin
 	$(BUILD)/ai $(VECTORS)
 	$(BUILD)/play $(VECTORS) $(SETS)
+	$(BUILD)/puzzle $(CONTENT)/puzzles.tsv
 
 $(BUILD)/conformance: ligungi.c ligungi.h test/conformance.c
 	mkdir -p $(BUILD)
@@ -42,6 +44,10 @@ $(BUILD)/ai: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h test/ai.c
 $(BUILD)/play: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h ligungi_play.c ligungi_play.h test/play.c
 	mkdir -p $(BUILD)
 	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c ligungi_play.c test/play.c
+
+$(BUILD)/puzzle: ligungi.c ligungi.h ligungi_puzzle.c ligungi_puzzle.h test/puzzle.c
+	mkdir -p $(BUILD)
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_puzzle.c test/puzzle.c
 
 # The vectors packed for a console (test/packed.h), and the check a console runs on them, run here first.
 $(BUILD)/pack: ligungi.h test/packed.h test/pack.c

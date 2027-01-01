@@ -6,9 +6,9 @@
     python play.py build/ligungi.nds
 
 It sends the opening on with a touch, goes from the first screen into a game against the computer, moves a Soldier one
-square forward, waits for the computer's answer, which like the move is heard, and takes the move back from the menu,
-reading how far the game went from the variables named `state_...` (the symbol file written beside the ROM when it is
-built says where they are). It leaves a picture of both screens beside the ROM.
+square forward, waits for the computer's answer, which like the move is heard, takes the move back from the menu and
+opens the puzzle of the day, reading how far the game went from the variables named `state_...` (the symbol file
+written beside the ROM when it is built says where they are). It leaves pictures of both screens beside the ROM.
 """
 
 import os
@@ -21,7 +21,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 from desmume.controls import Keys, keymask  # noqa: E402
 from desmume.emulator import DeSmuME  # noqa: E402
 
-HOME, SETUP, GAME, OPENING = 0, 1, 2, 5
+HOME, SETUP, GAME, OPENING, PUZZLES, PUZZLE = 0, 1, 2, 5, 6, 7
 # The middle of the lower screen, of the first screen's way into a game against the computer, of the button that
 # starts it, of the Soldier in front of White's Marshal, and of the square ahead.
 MIDDLE = (128, 96)
@@ -29,6 +29,12 @@ AGAINST_COMPUTER = (128, 38)
 PLAY = (128, 168)
 SOLDIER = (90, 142)
 AHEAD = (90, 122)
+# The menu beside the board and its last item, which leaves the game; then the puzzles on the first screen and the
+# puzzle of the day on theirs.
+MENU = (224, 183)
+NEW_GAME = (128, 137)
+PUZZLES_ITEM = (187, 100)
+DAILY = (128, 44)
 PREFIX = "state_"
 
 
@@ -103,9 +109,20 @@ def main():
     press(Keys.KEY_DOWN)
     press(Keys.KEY_A)
     expect("the menu did not take the move back", read("recorded") == 0)
+    # Out of the game and into the puzzle of the day, which the ROM carries with the rest of the site's puzzles and
+    # draws by the console's clock.
+    touch(MENU)
+    touch(NEW_GAME)
+    expect("the menu did not leave the game", read("screen") == HOME)
+    touch(PUZZLES_ITEM)
+    expect("the first screen did not lead to the puzzles", read("screen") == PUZZLES and read("puzzles") > 500)
+    touch(DAILY)
+    expect("the puzzle of the day did not open", read("screen") == PUZZLE)
+    frames(5)
+    emulator.screenshot().save(os.path.join(folder, "ligungi-puzzle.png"))
     slowest = read("slowest_draw")
     emulator.destroy()
-    print(f"{rom}: a game started, a move played by touch, the computer's answer after {waited} frames, and both taken back")
+    print(f"{rom}: a game started, a move played by touch, the computer's answer after {waited} frames, both taken back, and the puzzle of the day opened")
     print(f"  slowest drawing of the screens: {slowest} frames; two sounds played; {'a' if card else 'no'} memory card to keep on")
 
 

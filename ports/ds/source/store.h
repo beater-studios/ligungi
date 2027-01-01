@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-#define LG_STORE_COPY 8192
+#define LG_STORE_COPY 16384
 #define LG_STORE_SIZE (2 * LG_STORE_COPY)
 #define LG_STORE_HEAD 12
 /* The most one copy keeps. */

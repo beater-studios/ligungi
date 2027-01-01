@@ -23,7 +23,7 @@ import sys
 RATE = 22050
 # The sets in the order of the site's setting, and the sounds in the order of ui.h, from LG_SOUND_MOVE.
 SETS = ["sfx", "piano", "futuristic", "nes"]
-SOUNDS = ["Move", "Capture", "Check", "Victory", "Defeat", "Draw"]
+SOUNDS = ["Move", "Capture", "Check", "Victory", "Defeat", "Draw", "GenericNotify"]
 # Below this a sample is taken for silence: about 56 dB under the loudest.
 QUIET = 48
 # How many times the sound must be louder than what ADPCM gets wrong in it: 20 dB.

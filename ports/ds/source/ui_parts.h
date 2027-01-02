@@ -91,12 +91,14 @@ enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_LEARN, HOME_AN
 /* The achievements of the site that a player earns alone: the first by the puzzle of the day, the others in a game. */
 enum { FEAT_DAILY, FEAT_TRAITOR, FEAT_SHADOW, FEATS };
 /* The settings, page by page: the game, its appearance, the upper screen and the sound. */
-enum { SET_LANGUAGE, SET_CONFIRM, SET_VISIBILITY, SET_PIECES, SET_SHAPE, SET_COLORS, SET_BOARD, SET_COORDINATES, SET_THEME, SET_NOTATION, SET_ZEN, SET_NAMES, SET_SOUND, SET_SOUND_SET, SETTINGS };
+enum { SET_LANGUAGE, SET_CONFIRM, SET_VISIBILITY, SET_SPEED, SET_PIECES, SET_SHAPE, SET_COLORS, SET_BOARD, SET_COORDINATES, SET_THEME, SET_NOTATION, SET_ZEN, SET_NAMES, SET_SOUND, SET_SOUND_SET, SETTINGS };
 /* The shapes of a piece, and how many colors each shape, the boards and a holiday have to choose from. */
 enum { SHAPE_DISC, SHAPE_KOMA, SHAPES };
 #define PALETTES 4
 #define HOLIDAY_LOOKS 4
 enum { PAGE_GAME, PAGE_LOOK, PAGE_SCREEN, PAGE_SOUND, PAGES };
+/* What a console at twice the speed does with it: the stronger levels move sooner, or look at more positions. */
+enum { THINK_FASTER, THINK_FURTHER };
 /* How much of the pieces on the board is shown, for training the memory: all of them, only whose they are, or nothing. */
 enum { VISIBLE, COLOR_ONLY, INVISIBLE };
 /* Where the buttons are in the settings: on the way back, on the pages, or on a setting of the open page, from this on. */
@@ -148,6 +150,7 @@ struct lg_ui_state {
   uint8_t sound_set;
   uint8_t confirm;
   uint8_t visibility;
+  uint8_t speed;
   uint8_t notation;
   uint8_t zen;
   uint8_t names;

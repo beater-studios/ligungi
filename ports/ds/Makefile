@@ -7,6 +7,7 @@
 #   make check      plays the game on this computer, with no console and no SDK
 #   make test       that, then builds the test ROMs too and runs all three in an emulator
 #   make dist       the game as it is published, in build/dist/ligungi-ds: the ROM, a README and the licenses
+#   make dsi        runs the ROMs as a DSi, by hand, with a DSi's own files: DSI=/folder EMULATOR=/its/core (test/dsi.py)
 #
 # It needs BlocksDS installed (BLOCKSDS and WONDERFUL_TOOLCHAIN say where, when not in /opt), a C compiler for the
 # packer of the vectors, and for the tests Python with py-desmume (PYTHON=/path/to/python when it is not the one on the
@@ -45,7 +46,7 @@ RULES = ligungi ligungi_ai ligungi_search ligungi_analysis ligungi_play ligungi_
 GAME = main ui ui_learn ui_analysis canvas texts store training learn glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
 HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
-.PHONY: all roms check test run dist clean
+.PHONY: all roms check test run dsi dist clean
 
 # A ROM whose last step failed is not left behind to pass for a built one.
 .DELETE_ON_ERROR:
@@ -68,6 +69,11 @@ run:
 	$(PYTHON) test/run.py $(BUILD)/conformance.nds
 	$(PYTHON) test/run.py $(BUILD)/computer.nds
 	$(PYTHON) test/play.py $(BUILD)/ligungi.nds
+
+# As a DSi, which only another emulator imitates, and only with files of a real one that no workflow can have: it is
+# run by hand (test/dsi.py says with what).
+dsi:
+	$(PYTHON) test/dsi.py "$(DSI)" "$(EMULATOR)" $(BUILD)
 
 # The rules and the computer are where the processor's time goes: they are built as its full instructions and not
 # as the short ones of the rest, which are smaller and slower.

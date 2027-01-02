@@ -98,6 +98,18 @@ static const piece_look CONTRAST_PIECES = {{LG_RGB(0xFF, 0xFF, 0xFF), LG_RGB(0x0
 /* The first setting of each page of the settings, and where they end. */
 static const uint8_t PAGE_FIRST[PAGES + 1] = {SET_LANGUAGE, SET_PIECES, SET_THEME, SET_SOUND, SETTINGS};
 
+/* How many positions the stronger levels look at between two frames: about what the console gets through in one. */
+static uint16_t think_nodes = 28;
+
+/*
+ * A console whose processor runs at twice the speed, as a DSi, with the positions a move of each stronger level looks at
+ * on a console that does not. The last setting of the game's page is for such a console only.
+ */
+static bool fast_console;
+static uint32_t plain_thinking[2];
+
+static uint8_t page_end(uint8_t page) { return (uint8_t)(PAGE_FIRST[page + 1] - (page == PAGE_GAME && !fast_console ? 1 : 0)); }
+
 /* The kanji of the pieces, in the order of the roles, then the marks of the rulebook notation. */
 static const uint16_t KANJI[LG_ROLES] = {0x5E25, 0x5927, 0x4E2D, 0x5C0F, 0x4F8D, 0x69CD, 0x99AC, 0x5FCD, 0x7826, 0x5175, 0x7832, 0x5F13, 0x7B52, 0x8B00};
 #define KANJI_PLACED 0x65B0
@@ -591,16 +603,27 @@ static uint8_t setting_options(uint8_t setting) {
   return setting == SET_LANGUAGE ? LG_LANGUAGES : setting == SET_VISIBILITY ? 3 : setting == SET_SOUND_SET ? LG_SOUND_SETS : 2;
 }
 
+/*
+ * What a console at twice the speed makes of it: the stronger levels look at twice the positions between two frames,
+ * and so play the same move in half the time, or look at twice the positions for a move in the time it took.
+ */
+static void apply_speed(void) {
+  if (!fast_console) return;
+  ui.think_nodes = (uint16_t)(think_nodes * 2);
+  lg_play_thinking(4, plain_thinking[0] << (ui.speed == THINK_FURTHER));
+  lg_play_thinking(5, plain_thinking[1] << (ui.speed == THINK_FURTHER));
+}
+
 /* What a setting is on. The board and the colors of the pieces count a holiday's after the player's own. */
 static uint8_t setting_get(uint8_t setting) {
-  static uint8_t *const places[SETTINGS] = {&ui.language, &ui.confirm, &ui.visibility, &ui.style, &ui.shape, 0, 0, &ui.coordinates, &ui.theme, &ui.notation, &ui.zen, &ui.names, &ui.sound, &ui.sound_set};
+  static uint8_t *const places[SETTINGS] = {&ui.language, &ui.confirm, &ui.visibility, &ui.speed, &ui.style, &ui.shape, 0, 0, &ui.coordinates, &ui.theme, &ui.notation, &ui.zen, &ui.names, &ui.sound, &ui.sound_set};
   if (setting == SET_BOARD) return board_shown();
   if (setting == SET_COLORS) return pieces_shown() >= SHAPES * PALETTES ? (uint8_t)(pieces_shown() - (SHAPES - 1) * PALETTES) : (uint8_t)(pieces_shown() % PALETTES);
   return *places[setting];
 }
 
 static void setting_set(uint8_t setting, uint8_t option) {
-  static uint8_t *const places[SETTINGS] = {&ui.language, &ui.confirm, &ui.visibility, &ui.style, &ui.shape, 0, 0, &ui.coordinates, &ui.theme, &ui.notation, &ui.zen, &ui.names, &ui.sound, &ui.sound_set};
+  static uint8_t *const places[SETTINGS] = {&ui.language, &ui.confirm, &ui.visibility, &ui.speed, &ui.style, &ui.shape, 0, 0, &ui.coordinates, &ui.theme, &ui.notation, &ui.zen, &ui.names, &ui.sound, &ui.sound_set};
   if (setting == SET_BOARD) {
     ui.holiday_board = option < BOARDS ? 0 : (uint8_t)(option - BOARDS + 1);
     if (option < BOARDS) ui.board = option;
@@ -609,6 +632,7 @@ static void setting_set(uint8_t setting, uint8_t option) {
     if (option < PALETTES) *(ui.shape == SHAPE_KOMA ? &ui.koma_palette : &ui.disc_palette) = option;
   } else {
     *places[setting] = option;
+    if (setting == SET_SPEED) apply_speed();
   }
 }
 
@@ -633,7 +657,7 @@ static const char *pieces_name(void) {
 
 /* What a setting is called beside its choices: the port's own word for it, or the site's. */
 static const char *setting_label(uint8_t setting) {
-  static const uint16_t labels[SETTINGS] = {T_COUNT, T_CONFIRM, T_VISIBILITY, T_PIECES, T_COUNT, T_COUNT, T_BOARD, T_COORDINATES, T_COUNT, T_NOTATION, T_ZEN, T_PIECE_NAMES, T_SOUND, T_SOUND_SET};
+  static const uint16_t labels[SETTINGS] = {T_COUNT, T_CONFIRM, T_VISIBILITY, T_SPEED, T_PIECES, T_COUNT, T_COUNT, T_BOARD, T_COORDINATES, T_COUNT, T_NOTATION, T_ZEN, T_PIECE_NAMES, T_SOUND, T_SOUND_SET};
   if (setting == SET_SHAPE) return site_text("settings.pieceShape");
   if (setting == SET_COLORS) return site_text("settings.pieceColors");
   if (setting == SET_THEME) return site_text("settings.theme");
@@ -650,6 +674,8 @@ static const char *setting_name(uint8_t setting, uint8_t option) {
       return t(option ? T_ON : T_OFF);
     case SET_VISIBILITY:
       return t((uint16_t)(T_VISIBLE + option));
+    case SET_SPEED:
+      return t(option ? T_FURTHER : T_FASTER);
     case SET_PIECES:
       return t((uint16_t)(T_ILLUSTRATED + option));
     case SET_SHAPE:
@@ -682,7 +708,7 @@ static void page_box(uint8_t page, int16_t *x, int16_t *y, int16_t *width, int16
  */
 static void setting_box(uint8_t setting, uint8_t option, int16_t *x, int16_t *y, int16_t *width, int16_t *height) {
   /* A page of five settings has them closer together, and a row of more than four choices has them narrower. */
-  bool close = PAGE_FIRST[ui.page + 1] - PAGE_FIRST[ui.page] > 4;
+  bool close = page_end(ui.page) - PAGE_FIRST[ui.page] > 4;
   *y = (int16_t)(52 + (setting - PAGE_FIRST[ui.page]) * (close ? 28 : 34));
   *height = close ? 25 : 28;
   if (setting == SET_LANGUAGE) {
@@ -768,7 +794,7 @@ static void draw_settings(const lg_canvas *top, const lg_canvas *bottom) {
     draw_card(bottom, x, y, width, height, page == ui.page, ui.keys && ui.focus == ON_PAGES && page == ui.page);
     lg_text_centered(bottom, &LG_FONT_BOLD, t((uint16_t)(T_PAGE_NAME + page)), (int16_t)(x + width / 2), (int16_t)(y + 14), page == ui.page ? C_BRIGHT : C_CLEAR);
   }
-  for (setting = PAGE_FIRST[ui.page]; setting < PAGE_FIRST[ui.page + 1]; setting++) {
+  for (setting = PAGE_FIRST[ui.page]; setting < page_end(ui.page); setting++) {
     for (option = 0; option < setting_options(setting); option++) {
       setting_box(setting, option, &x, &y, &width, &height);
       if (!option && setting != SET_LANGUAGE) {
@@ -2520,7 +2546,7 @@ static void choose_page(uint8_t page) {
 #define KEPT_FORM 1
 enum { KEPT_SETTINGS = 1, KEPT_GAME, KEPT_TRAINING, KEPT_LEARN, KEPT_FEATS };
 /* The settings, then what was last chosen for a game: each one byte, in the order they are read below. */
-#define KEPT_SETTINGS_SIZE 25
+#define KEPT_SETTINGS_SIZE 26
 #define KEPT_BLOCK 3
 #define FOREIGN_MAX 2048
 
@@ -2535,10 +2561,13 @@ void lg_ui_puzzles(const char *text, const char *end) {
   puzzles_end = end;
 }
 
-/* How many positions the stronger levels look at between two frames: about what the console gets through in one. */
-static uint16_t think_nodes = 28;
-
 void lg_ui_thinking(uint16_t nodes) { think_nodes = nodes ? nodes : 1; }
+
+void lg_ui_fast(uint32_t level4, uint32_t level5) {
+  fast_console = level4 && level5;
+  plain_thinking[0] = level4;
+  plain_thinking[1] = level5;
+}
 
 /* The lessons, the practice positions and the texts: where each starts and ends. */
 static const char *content[6];
@@ -2561,7 +2590,7 @@ static uint8_t *kept_field(uint8_t field) {
   static uint8_t *const places[KEPT_SETTINGS_SIZE] = {&ui.language, &ui.style, &ui.board, &ui.coordinates, &ui.sound, &ui.sound_set, &ui.mode, &ui.level, &ui.side,
                                                         &ui.rules[RULE_DRAFT], &ui.rules[RULE_DONE], &ui.rules[RULE_AFTER], &ui.rules[RULE_BETRAYAL], &ui.rules[RULE_FIRST],
                                                         &ui.confirm, &ui.visibility, &ui.notation, &ui.zen, &ui.names,
-                                                        &ui.theme, &ui.shape, &ui.disc_palette, &ui.koma_palette, &ui.holiday_board, &ui.holiday_pieces};
+                                                        &ui.theme, &ui.shape, &ui.disc_palette, &ui.koma_palette, &ui.holiday_board, &ui.holiday_pieces, &ui.speed};
   return places[field];
 }
 
@@ -2603,7 +2632,7 @@ static uint16_t write_kept(uint8_t *out) {
 
 /* A value out of what this game knows, as a later game may have written, leaves the setting as it is. */
 static void read_kept(const uint8_t *kept, uint16_t size) {
-  static const uint8_t limits[KEPT_SETTINGS_SIZE] = {LG_LANGUAGES, STYLES, BOARDS, 2, 2, LG_SOUND_SETS, 4, LG_PLAY_LEVELS, 3, 3, 2, 4, 2, 2, 2, 3, 2, 2, 2, THEMES, SHAPES, PALETTES, PALETTES, HOLIDAY_LOOKS + 1, HOLIDAY_LOOKS + 1};
+  static const uint8_t limits[KEPT_SETTINGS_SIZE] = {LG_LANGUAGES, STYLES, BOARDS, 2, 2, LG_SOUND_SETS, 4, LG_PLAY_LEVELS, 3, 3, 2, 4, 2, 2, 2, 3, 2, 2, 2, THEMES, SHAPES, PALETTES, PALETTES, HOLIDAY_LOOKS + 1, HOLIDAY_LOOKS + 1, 2};
   const uint8_t *block;
   uint16_t at = 1;
   uint16_t length;
@@ -2669,6 +2698,7 @@ void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t 
   learn_reset();
   analysis_reset();
   read_kept(kept, kept_size);
+  apply_speed();
   /* What was read is what the file has: nothing is written until something changes. */
   last_size = write_kept(last_kept);
   ui.screen = LG_SCREEN_OPENING;
@@ -2720,7 +2750,7 @@ void lg_ui_touch(int16_t x, int16_t y) {
       choose_page(option);
       return;
     }
-    for (group = PAGE_FIRST[ui.page]; group < PAGE_FIRST[ui.page + 1]; group++) {
+    for (group = PAGE_FIRST[ui.page]; group < page_end(ui.page); group++) {
       for (option = 0; option < setting_options(group); option++) {
         setting_box(group, option, &left, &top, &width, &height);
         if (!inside(x, y, left, top, width, height)) continue;
@@ -2887,7 +2917,7 @@ static void hub_key(uint8_t key) {
 
 /* The directions go down the way back, the pages and the settings of the open page; L and R turn the page from anywhere. */
 static void settings_key(uint8_t key) {
-  uint8_t places = (uint8_t)(ON_SETTING + PAGE_FIRST[ui.page + 1] - PAGE_FIRST[ui.page]);
+  uint8_t places = (uint8_t)(ON_SETTING + page_end(ui.page) - PAGE_FIRST[ui.page]);
   uint8_t setting = (uint8_t)(PAGE_FIRST[ui.page] + ui.focus - ON_SETTING);
   uint8_t options;
   bool on_pages = ui.focus == ON_PAGES && (key == LG_KEY_LEFT || key == LG_KEY_RIGHT || key == LG_KEY_A);

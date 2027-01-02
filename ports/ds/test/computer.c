@@ -6,7 +6,8 @@
  * from there, with the hands still full of pieces to place, which is where a move takes longest. Every move goes
  * through the rules, which refuse an illegal one, and how long each level took is left in memory for the emulator
  * (run.py), as in conformance.c. Then the stronger levels' search looks at a count of positions from where that game
- * got to, which says how many the console gets through in a second.
+ * got to, which says how many the console gets through in a second. On a DSi it also times that search at the plain
+ * speed and at twice it, which is what the game's setting for a DSi goes by.
  */
 #include <nds.h>
 #include <stdio.h>
@@ -44,6 +45,13 @@ volatile uint32_t result_mate_frames;
 volatile uint32_t result_mate_steps;
 volatile uint32_t result_no_mate_frames;
 volatile uint32_t result_no_mate_steps;
+/*
+ * On a DSi, whose processor runs at twice the speed of a DS: whether the ROM runs as one, and the same search from the
+ * start of an Introductory game at the speed of a DS and at its own.
+ */
+volatile uint32_t result_dsi;
+volatile uint32_t result_plain_speed_frames;
+volatile uint32_t result_twice_speed_frames;
 
 static volatile uint32_t frames;
 static lg_game game;
@@ -51,6 +59,22 @@ static lg_position start;
 static lg_move move;
 
 static void count_frame(void) { frames++; }
+
+/* The search of SEARCH_NODES positions from the start of an Introductory game, and how many frames it took. */
+static uint32_t search_from_the_start(void) {
+  int32_t score;
+  uint32_t nodes;
+  uint32_t started;
+  uint8_t depth;
+  lg_setup(&start, LG_INTRO, LG_WHITE, 0, LG_AFTER_FIRST);
+  lg_game_start(&game, &start);
+  started = frames;
+  lg_search_start(&game, LG_SEARCH_DEPTH_5, SEARCH_NODES, 1);
+  while (!lg_search_step(64)) {}
+  if (!lg_search_best(&move, &score, &depth, &nodes) || !lg_is_legal(&game.position, &move)) result_failed++;
+  result_checked++;
+  return frames - started;
+}
 
 /* Asks a level for a move, plays it, and returns how many frames choosing took. */
 static uint32_t ask(uint8_t level) {
@@ -139,6 +163,19 @@ int main(int argc, char **argv) {
     if (lg_mate_line(line, &moves)) result_failed++;
     result_checked++;
   }
+  if (isDSiMode() && !result_failed) {
+    /* A DSi starts a game like this one at twice the speed already, so the plain speed is asked for too. */
+    bool was = setCpuClock(false);
+    result_dsi = 1;
+    result_plain_speed_frames = search_from_the_start();
+    setCpuClock(true);
+    result_twice_speed_frames = search_from_the_start();
+    setCpuClock(was);
+    printf("DSi: %lu positions in\n%lu frames, and in %lu at\ntwice the speed\n", (unsigned long)SEARCH_NODES, (unsigned long)result_plain_speed_frames, (unsigned long)result_twice_speed_frames);
+  } else {
+    printf("not a DSi\n");
+  }
+  printf("search: %lu frames\n", (unsigned long)result_search_frames);
   printf("%lu moves\n%lu refused\n", (unsigned long)result_checked, (unsigned long)result_failed);
   printf(result_failed || !result_checked ? "FAILED\n" : "PASSED\n");
   result_done = FINISHED;

@@ -233,6 +233,10 @@ enum {
   /* The achievements: where the ones of a game are earned on the console, and the days in a row, with a # for how many. */
   T_FEATS_NOTE = T_PROBLEM + 5,
   T_FEATS_DAYS,
+  /* On a console at twice the speed, what the computer's stronger levels make of it. */
+  T_SPEED,
+  T_FASTER,
+  T_FURTHER,
   /* The names of the 14 pieces, in the order of the roles. */
   T_PIECE,
   T_COUNT = T_PIECE + 14

@@ -149,5 +149,6 @@ Online is a later step of the ports, and it starts with the DSi.
 | Two people on one console, taking turns | yes | pending |
 | Played by touch alone, or by the buttons alone | yes | no: the console has buttons only |
 | An opening with the studio's mark, and an "About" screen with the version, the license and where the source is | yes | pending |
+| On a console with a faster processor, the stronger levels of the computer moving sooner or looking further, as the player chooses | yes: on a DSi, in the settings; run as a DSi in an emulator only, not yet on a console | no: one console, one speed |
 | The hand on the left, for the left-handed | pending | pending |
 | Two consoles, one game, over their own link | pending | pending |

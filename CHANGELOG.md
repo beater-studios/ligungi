@@ -15,7 +15,7 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ### Nintendo DS
 
-- ligungi as a game for the Nintendo DS and DSi, for the first time: `ligungi-ds.zip`, among the files of this release, has the ROM. It plays offline, against the computer at five levels or between two people on one console, in the four modes and with the casual rule options, and has the site's puzzles (the puzzle of the day, Streak and Storm), lessons, practice positions, analysis board with the search for a mate, board editor and three achievements, in English, Portuguese and Spanish. It was tried only in emulators so far, not on a console.
+- ligungi as a game for the Nintendo DS and DSi, for the first time: `ligungi-ds.zip`, among the files of this release, has the ROM. It plays offline, against the computer at five levels or between two people on one console, in the four modes and with the casual rule options, and has the site's puzzles (the puzzle of the day, Streak and Storm), lessons, practice positions, analysis board with the search for a mate, board editor and three achievements, in English, Portuguese and Spanish. It was tried only in emulators so far, not on a console. On a DSi, whose processor is faster, a setting says whether the computer's two stronger levels move sooner or look further.
 
 ## [0.32.3] - 2026-12-31
 

@@ -31,15 +31,15 @@
 enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_LEARN, HOME_ANALYSIS, HOME_FEATS, HOME_SETTINGS, HOME_ABOUT };
 enum { HUB_DAILY, HUB_TRAIN, HUB_STREAK, HUB_STORM };
 enum { PUZZLE_BACK, PUZZLE_SECOND, PUZZLE_THIRD };
-enum { SET_LANGUAGE, SET_CONFIRM, SET_VISIBILITY, SET_PIECES, SET_SHAPE, SET_COLORS, SET_BOARD, SET_COORDINATES, SET_THEME, SET_NOTATION, SET_ZEN, SET_NAMES, SET_SOUND, SET_SOUND_SET, SETTINGS };
+enum { SET_LANGUAGE, SET_CONFIRM, SET_VISIBILITY, SET_SPEED, SET_PIECES, SET_SHAPE, SET_COLORS, SET_BOARD, SET_COORDINATES, SET_THEME, SET_NOTATION, SET_ZEN, SET_NAMES, SET_SOUND, SET_SOUND_SET, SETTINGS };
 enum { PAGE_GAME, PAGE_LOOK, PAGE_SCREEN, PAGE_SOUND };
 enum { VISIBLE, COLOR_ONLY, INVISIBLE };
-static const uint8_t PAGE_OF[SETTINGS] = {PAGE_GAME, PAGE_GAME, PAGE_GAME, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_SCREEN, PAGE_SCREEN, PAGE_SCREEN, PAGE_SCREEN, PAGE_SOUND, PAGE_SOUND};
+static const uint8_t PAGE_OF[SETTINGS] = {PAGE_GAME, PAGE_GAME, PAGE_GAME, PAGE_GAME, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_SCREEN, PAGE_SCREEN, PAGE_SCREEN, PAGE_SCREEN, PAGE_SOUND, PAGE_SOUND};
 enum { SOUND_ON, SOUND_OFF };
 enum { SFX, PIANO, FUTURISTIC, NES };
 /* The file's bytes as the game writes them: the number of their form, then blocks, each with what it is and its size. */
 enum { KEPT_SETTINGS = 1, KEPT_GAME, KEPT_TRAINING };
-#define KEPT_SETTINGS_SIZE 25
+#define KEPT_SETTINGS_SIZE 26
 enum { ILLUSTRATED, KANJI };
 enum { WOOD, WALNUT, SLATE, CONTRAST, BOARDS };
 enum { SHOWN, HIDDEN };
@@ -542,11 +542,11 @@ static uint32_t next_chance(void) {
  * costs one move, and a file that is damaged, cut, random or written by a later game never breaks anything.
  */
 static void kept_for_another_day(void) {
-  static const uint8_t wanted[KEPT_SETTINGS_SIZE] = {LG_PORTUGUESE, KANJI, WALNUT, HIDDEN, SOUND_ON, NES, LG_INTERMEDIATE, 1, LG_BLACK, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  static const uint8_t wanted[KEPT_SETTINGS_SIZE] = {LG_PORTUGUESE, KANJI, WALNUT, HIDDEN, SOUND_ON, NES, LG_INTERMEDIATE, 1, LG_BLACK, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
   /* Settings with three fields more than this game has, then a block it does not know. */
   static const uint8_t later[] = {1,    KEPT_SETTINGS, KEPT_SETTINGS_SIZE + 3, 0,    LG_SPANISH, 7,    SLATE, HIDDEN, SOUND_ON, 9,    LG_ADVANCED, 2,    LG_BLACK, 0xEE, 0xEE, 0xEE,
                                   0xEE, 0xEE,          0xEE,                   0xEE, 0xEE,       0xEE, 0xEE,  0xEE,   0xEE,     0xEE, 0xEE,        0xEE, 0xEE,     0xEE, 0xEE, 0xEE,
-                                  9,    2,             0,                      0xAB, 0xCD};
+                                  0xEE, 9,             2,                      0,    0xAB, 0xCD};
   static uint8_t before_move[LG_STORE_SIZE];
   static uint8_t whole[LG_STORE_ROOM];
   static uint8_t odd[LG_STORE_ROOM];
@@ -1342,6 +1342,78 @@ static void the_analysis(void) {
   if (lg_ui_screen() != LG_SCREEN_GAME || !lg_ui_analysis(&state, &moves)) fail("the buttons did not open the editor's position on the analysis board");
   menu(3);
   if (lg_ui_screen() != LG_SCREEN_HOME) fail("the analysis board was not left for the first screen");
+}
+
+/* How many frames the computer takes for its first move of a game at the fourth level, with the player as Black. */
+static unsigned frames_of_a_move(void) {
+  const lg_play *play;
+  unsigned taken;
+  home(HOME_COMPUTER);
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_LEVEL, 3);
+  choose(SETUP_SIDE, LG_BLACK);
+  choose(SETUP_PLAY, 0);
+  play = lg_ui_play();
+  for (taken = 0; taken < 2000 && !play->recorded; taken++) frame();
+  if (!play->recorded) fail("the fourth level did not move");
+  menu(MENU_NEW);
+  return taken;
+}
+
+/*
+ * A console at twice the speed, as a DSi: only there do the settings ask what the stronger levels make of it, and they
+ * move in half the time or take the time they took, looking at twice the positions. The choice is kept.
+ */
+static void the_speed(void) {
+  enum { KEPT_SPEED = 25, FURTHER = 1 };
+  const uint8_t *block;
+  uint16_t length;
+  unsigned plain;
+  unsigned faster;
+  unsigned further;
+  int16_t x;
+  int16_t y;
+
+  memset(file_bytes, 0, sizeof file_bytes);
+  lg_play_thinking(4, 280);
+  lg_ui_fast(0, 0);
+  turn_off_and_on(true);
+  /* At the plain speed the setting is not there: a touch where it would be changes nothing. */
+  set(SET_SPEED, FURTHER, "settings-game-plain");
+  block = block_of(KEPT_SETTINGS, &length);
+  if (block && length > KEPT_SPEED && block[KEPT_SPEED]) fail("a console at the plain speed has the setting of one at twice the speed");
+  plain = frames_of_a_move();
+
+  lg_ui_fast(280, 560);
+  turn_off_and_on(true);
+  set(SET_SPEED, 0, "settings-speed");
+  faster = frames_of_a_move();
+  set(SET_SPEED, FURTHER, "settings-speed-further");
+  block = block_of(KEPT_SETTINGS, &length);
+  if (!block || length != KEPT_SETTINGS_SIZE || block[KEPT_SPEED] != FURTHER) fail("what a console at twice the speed makes of it is not kept");
+  further = frames_of_a_move();
+  if (faster >= plain || faster * 2 > plain + 3) fail("at twice the speed the computer does not move in half the time");
+  if (further + 2 < plain || further > plain + 2) fail("thinking further does not take the time the plain speed takes");
+  turn_off_and_on(true);
+  if (frames_of_a_move() + 2 < plain) fail("the choice to think further did not come back as it was kept");
+  /* By the buttons, down to the setting and across to the other choice. */
+  home(HOME_SETTINGS);
+  lg_ui_where_page(PAGE_GAME, &x, &y);
+  touch(x, y);
+  key(LG_KEY_DOWN);
+  key(LG_KEY_DOWN);
+  key(LG_KEY_DOWN);
+  key(LG_KEY_DOWN);
+  key(LG_KEY_RIGHT);
+  back();
+  block = block_of(KEPT_SETTINGS, &length);
+  if (!block || block[KEPT_SPEED]) fail("the buttons did not reach the setting of a console at twice the speed");
+  printf("the fourth level's first move: %u frames at the plain speed, %u at twice the speed, %u thinking further\n", plain, faster, further);
+
+  lg_ui_fast(0, 0);
+  lg_play_thinking(4, 300);
+  lg_play_thinking(5, 600);
+  turn_off_and_on(true);
 }
 
 static void frames(unsigned count) {
@@ -2188,6 +2260,7 @@ int main(int argc, char **argv) {
   the_looks();
   the_analysis();
   the_feats();
+  the_speed();
   the_puzzles();
   the_learning();
 

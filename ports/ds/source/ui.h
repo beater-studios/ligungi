@@ -84,6 +84,13 @@ void lg_ui_puzzles(const char *text, const char *end);
  * console gets through in one: they think while the screens go on being drawn. Given before lg_ui_start.
  */
 void lg_ui_thinking(uint16_t nodes);
+/*
+ * A console whose processor runs at twice the speed, as a DSi: the stronger levels look at twice the positions between
+ * two frames, and a setting that only such a console shows says what they make of it, the same move in half the time
+ * or twice the positions in the time it took. `level4` and `level5` are the positions a move of each looks at on a
+ * console that does not, as given to lg_play_thinking; 0 for a console at the plain speed. Given before lg_ui_start.
+ */
+void lg_ui_fast(uint32_t level4, uint32_t level5);
 /* The site's lessons, practice positions and texts, as the text of lessons.tsv, practice.tsv and texts.tsv, given the same way. */
 void lg_ui_content(const char *lessons, const char *lessons_end, const char *practice, const char *practice_end, const char *texts, const char *texts_end);
 /* The day, by the console's clock: the puzzle of the day and the records of a day go by it. Told again when it changes. */
@@ -144,9 +151,9 @@ uint8_t lg_ui_coords(uint16_t *score);
 /* A page of the settings, from 0: the game, its look, the upper screen, the sound. */
 void lg_ui_where_page(uint8_t page, int16_t *x, int16_t *y);
 /*
- * An option of a setting of the page that is open: the setting from 0 (language, confirming a move, pieces shown;
- * pieces, their shape, their colors, board, coordinates; theme, move list, zen, piece names; sound, sound set) and the
- * option in it.
+ * An option of a setting of the page that is open: the setting from 0 (language, confirming a move, pieces shown, how
+ * a console at twice the speed thinks; pieces, their shape, their colors, board, coordinates; theme, move list, zen,
+ * piece names; sound, sound set) and the option in it.
  */
 void lg_ui_where_setting(uint8_t setting, uint8_t option, int16_t *x, int16_t *y);
 /*

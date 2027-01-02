@@ -27,6 +27,9 @@
 #include "ui.h"
 
 #define FILE_NAME "ligungi.dat"
+/* The positions a move of levels 4 and 5 looks at on a DS. */
+#define LEVEL_4_POSITIONS 3000
+#define LEVEL_5_POSITIONS 10000
 
 /* What the emulator's test reads to know how far the game went (test/play.py). */
 volatile uint32_t state_screen;
@@ -183,9 +186,17 @@ int main(int argc, char **argv) {
    * The console looks at some 1,900 positions a second (test/computer.c measures it): the two stronger levels get
    * what that makes of about 2 and 6 seconds, thought through a little every frame.
    */
-  lg_play_thinking(4, 3000);
-  lg_play_thinking(5, 10000);
+  lg_play_thinking(4, LEVEL_4_POSITIONS);
+  lg_play_thinking(5, LEVEL_5_POSITIONS);
   lg_ui_thinking(28);
+  /*
+   * A DSi runs its processor at twice the speed, and starts a game like this one that way; it is asked for all the
+   * same. A setting then says what the stronger levels make of it.
+   */
+  if (isDSiMode()) {
+    setCpuClock(true);
+    lg_ui_fast(LEVEL_4_POSITIONS, LEVEL_5_POSITIONS);
+  }
   /* The console knows Spanish and not Portuguese, which is chosen in the game. */
   lg_ui_start(PersonalData->language == 5 ? LG_SPANISH : LG_ENGLISH, (uint16_t)(PersonalData->rtcOffset ^ REG_VCOUNT), found, size, card);
   tell_day();

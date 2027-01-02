@@ -374,6 +374,7 @@
     "contact": "Contact",
     "costs": "Costs",
     "lag": "Connection",
+    "platforms": "Other platforms",
     "support": "Support ligungi",
     "discord": "Discord",
     "reportProblem": "Report a problem",
@@ -3476,6 +3477,10 @@
         "title": "Connection delay to ligungi · ligungi",
         "description": "Check the delay between you and ligungi, live: whether it is your connection or our server, what to do about it and what to expect in each region."
       },
+      "platforms": {
+        "title": "Other platforms · ligungi",
+        "description": "ligungi beyond the browser: the game for the Nintendo DS and DSi to download, and the site as an app on phones and computers, in the Microsoft Store and as a Discord Activity."
+      },
       "sites": {
         "title": "Friendly sites · ligungi",
         "description": "ligungi's partners, The Hunters' Tavern and a Gungi board made in Brazil, and other free board game sites built on lila, such as lichess."
@@ -3616,6 +3621,44 @@
       "forgot": "Reset your password · ligungi",
       "reset": "New password · ligungi",
       "verify": "Confirm your email · ligungi"
+    }
+  },
+  "platforms": {
+    "consoles": "Consoles",
+    "apps": "Apps",
+    "screens": "The two screens of ligungi on the Nintendo DS, a few moves into a game",
+    "ds": {
+      "title": "Nintendo DS and DSi",
+      "lead": "The whole game on a console, with no connection and no account.",
+      "computer": "Against the computer, at five levels, or two people on one console",
+      "puzzles": "The site's puzzles, with the puzzle of the day, Streak and Storm",
+      "learn": "Lessons, practice positions, the analysis board and the board editor",
+      "languages": "In English, Portuguese and Spanish",
+      "download": "Download the game",
+      "how": "How to play it",
+      "what": "What it has of the site",
+      "meta": "ligungi-ds.zip, at the same version as the site · for an emulator (melonDS, DeSmuME), a flashcard, or a DSi that starts homebrew",
+      "note": "So far the game was tried only in emulators, not on a console. ligungi is a fan project, not affiliated with, endorsed by or sponsored by Nintendo."
+    },
+    "gameBoy": {
+      "title": "Game Boy",
+      "state": "In the works",
+      "text": "The rules and the computer opponent already run on the console, in test ROMs. The game itself comes next."
+    },
+    "install": {
+      "title": "On your phone or computer",
+      "text": "Install this site as an app: on a phone, Add to Home Screen; on a computer, the install icon in the address bar. The computer opponent, the lessons, the analysis board and the rules then work with no connection.",
+      "more": "More in the FAQ"
+    },
+    "windows": {
+      "title": "Windows",
+      "text": "The same site as an app from the Microsoft Store, with its own window and its icon in the Start menu.",
+      "open": "Open the Microsoft Store"
+    },
+    "discord": {
+      "title": "Discord",
+      "text": "ligungi as an Activity, inside a voice call: open the Activities in the call, pick ligungi and play with whoever is there, without leaving Discord.",
+      "open": "Open our Discord"
     }
   },
   "discordActivity": {

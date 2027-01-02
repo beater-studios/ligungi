@@ -8,6 +8,7 @@ import { DiscordInviteCard } from '../home/DiscordInvite.tsx';
 import { EmailInviteCard } from '../account/EmailGate.tsx';
 import { Signal } from '../../lag/Lag.tsx';
 import { NewsCardView } from '../../news/NewsCard.tsx';
+import { Platforms } from '../Platforms.tsx';
 import { SupportCardView } from '../home/SupportCard.tsx';
 import { Avatar, PlayerTitle } from '../../players/Avatar.tsx';
 import { ContributorMark } from '../../players/ContributorMark.tsx';
@@ -382,6 +383,9 @@ export const PageBlocksSection = () => (
     </Example>
     <Example label="An email and its state (Account > Security, and the screen asking to confirm it): the address, then Confirmed with a check mark or Waiting for confirmation, as text in a bordered pill">
       <EmailStates />
+    </Example>
+    <Example label="Platform cards (.ligungi-platform, the page of other platforms): a wide one with a picture, text and its actions, a plain one with a tag for what is not ready, and a row of small ones whose link sits on the last line">
+      <Platforms />
     </Example>
     <Example label="Support card (home, at the end of the first column): from the fifth day a browser visits the site, closed with the X until the next Arena season">
       <div style={{ maxWidth: '20rem' }}>

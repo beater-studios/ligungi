@@ -10,6 +10,7 @@ import { useT } from '../i18n/index.ts';
 import { LagPanel, LagRegions } from '../lag/Lag.tsx';
 import { NewsList } from '../news/NewsList.tsx';
 import { INFO_KINDS, type InfoKind } from './infoKinds.ts';
+import { Platforms } from './Platforms.tsx';
 import { PressAssets } from './PressKit.tsx';
 
 /** The pages that say when they were last updated. */
@@ -41,12 +42,13 @@ const LongPageBody = ({ kind }: { kind: Exclude<InfoKind, 'news'> }) => {
       sources={sources !== null && <Markdown source={sources} />}
       assets={kind === 'press' && <PressAssets />}
       costs={kind === 'costs' && <CostsTable />}
+      platforms={kind === 'platforms' && <Platforms />}
       {...(kind === 'sites' || kind === 'mentions' ? { listClass: 'ligungi-sites' } : {})}
     />
   );
 };
 
-/** About, what's new, FAQ, contact, the costs, the connection, friendly sites, mentions, the press kit, legal pages and the accessibility statement: a menu between them beside (on phones above) the article. */
+/** About, what's new, FAQ, contact, the costs, the connection, the other platforms, friendly sites, mentions, the press kit, legal pages and the accessibility statement: a menu between them beside (on phones above) the article. */
 export const InfoPage = ({ kind }: { kind: InfoKind }) => {
   const t = useT();
   const updated = UPDATED[kind];

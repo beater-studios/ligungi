@@ -74,10 +74,14 @@ jobs:
       # are packed here too: that takes this machine's compiler, which the SDK's image does not have.
       - name: The game, played with no console
         run: make -C ports/ds check build/vectors.bin CC=clang
+      # The game is also packed as a release carries it, so that the first time that runs is not a release.
       - name: The ROMs, built with BlocksDS
         run: |
           image="$(.github/tools/image.sh blocksds)"
-          docker run --rm --volume "$PWD:/work" --workdir /work/ports/ds --entrypoint make "$image" roms
+          docker run --rm --volume "$PWD:/work" --workdir /work/ports/ds --entrypoint make "$image" roms dist
+          test -s ports/ds/build/dist/ligungi-ds/ligungi.nds
+          test -s ports/ds/build/dist/ligungi-ds/README.txt
+          ls ports/ds/build/dist/ligungi-ds/LICENSES ports/ds/build/dist/ligungi-ds/LICENSES/BlocksDS
       # DeSmuME loads the system's OpenGL and GLib even with no window. They are installed only if the image lacks them.
       - name: The libraries DeSmuME loads
         run: |

@@ -38,6 +38,18 @@ A free platform to play Gungi (軍儀), the board game from HUNTER×HUNTER, onli
 | [packages/@ligungi/protocol](packages/@ligungi/protocol) | Types and validation shared by the server and the site. |
 | [apps/server](apps/server) | Node server: HTTP, WebSocket and SQLite (built into Node). |
 | [apps/web](apps/web) | The site, in Preact. |
+| [ports](ports) | ligungi as native games for machines that cannot run the site, with the rules written again in C for all of them. See [Ports](#ports). |
+
+## Ports
+
+ligungi is also being taken to machines that cannot open the site, as native games that play by the same rules. Each port has a folder of its own in [ports/](ports/README.md), with a README that says what it has, how to play it and how to build it:
+
+| Port | What it is today |
+|---|---|
+| [Nintendo DS and DSi](ports/ds/README.md) | A whole game, offline: against the computer or between two people on one console, with the site's puzzles, lessons, analysis board and board editor. It runs in an emulator and was not yet tried on a console. The ROM comes with each release of the project, from the one after 0.32.3, as `ligungi-ds.zip` among the files of [the latest release](https://github.com/beater-studios/ligungi/releases/latest). |
+| [Game Boy](ports/gameboy/README.md) | No game yet: test ROMs that prove the rules and the computer opponent on the console. |
+
+[ports/features.md](ports/features.md) says what each port already has of the site and what it still lacks. The ports are fan projects like the site, not affiliated with, endorsed by or sponsored by the makers of the consoles.
 
 ## Development
 
@@ -114,7 +126,7 @@ There is a [Dockerfile](Dockerfile) that builds an image with the server and the
 
 ## Versions
 
-The site and the server share one version, following semver; see [CHANGELOG.md](CHANGELOG.md). The footer of the site shows the running version and commit.
+The site, the server and the ports share one version, following semver; see [CHANGELOG.md](CHANGELOG.md). The footer of the site shows the running version and commit.
 
 To upgrade a running copy, back up the SQLite file, check out the latest release (its tag, `vX.Y.Z`), run `npm ci` and `npm run build`, and restart the server. The database is migrated when the server starts: migrations run in order and are only ever added, never changed, so a database from any older version moves forward on its own. Read the changelog entries between your version and the new one first, for new or changed environment variables. Only the latest release receives fixes, security fixes included ([SECURITY.md](SECURITY.md#supported-versions)).
 

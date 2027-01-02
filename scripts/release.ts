@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,7 +11,8 @@ import { join } from 'node:path';
  * Publishes a GitHub release, with its tag, for each version of CHANGELOG.md newer than the latest release, from the
  * first commit with that version in the root package.json whose checks passed. [Unreleased] is never published.
  * Releases that already exist and have no notes get them from the changelog. Each new release carries the CycloneDX
- * SBOM of its commit. Run by CI on every push to main; `--dry-run` only prints the plan.
+ * SBOM of its commit and the game for the Nintendo DS built from it (`ligungi-ds.zip`, with its SHA-256 beside it). Run
+ * by CI on every push to main; `--dry-run` only prints the plan.
  */
 
 interface Entry {
@@ -161,6 +163,69 @@ export const writeSbom = (commit: string, version: string, dir: string): string 
   }
 };
 
+/** The name the game for the Nintendo DS has in every release, so the address of the latest one never changes. */
+export const ROM_ASSET = 'ligungi-ds.zip';
+
+/** A file's SHA-256 as `sha256sum` writes it, for whoever downloads the file to check it. */
+export const checksumLine = (content: Uint8Array, name: string): string => `${createHash('sha256').update(content).digest('hex')}  ${name}\n`;
+
+/** Whether a commit has what packs the Nintendo DS game for a release: the ones before it are published without it. */
+const packsRom = (commit: string): boolean => {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${commit}:ports/ds/release/README.txt`], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Builds the Nintendo DS game of a commit, with the SDK's image the commit itself names, and writes it into `dir` as
+ * one archive with its checksum beside it: the ROM, what to do with it and the licenses (`make dist` of ports/ds).
+ */
+export const writeRom = (commit: string, dir: string, tree = join(dir, 'rom')): string[] => {
+  run('git', ['worktree', 'add', '--detach', tree, commit]);
+  try {
+    const image = run(join(tree, '.github/tools/image.sh'), ['blocksds']);
+    const inSdk = (command: string, ...args: string[]) =>
+      execFileSync('docker', ['run', '--rm', '--volume', `${tree}:/work`, '--workdir', '/work/ports/ds', '--entrypoint', command, image, ...args], {
+        stdio: ['ignore', 'inherit', 'inherit'],
+      });
+    try {
+      inSdk('make', 'dist');
+      const archive = join(dir, ROM_ASSET);
+      execFileSync('zip', ['-r', '-X', '-q', archive, 'ligungi-ds'], { cwd: join(tree, 'ports/ds/build/dist'), stdio: ['ignore', 'inherit', 'inherit'] });
+      const checksum = `${archive}.sha256`;
+      writeFileSync(checksum, checksumLine(readFileSync(archive), ROM_ASSET));
+      return [archive, checksum];
+    } finally {
+      // The container writes as root, so it also takes away what it wrote: the worktree could not be removed otherwise.
+      try {
+        inSdk('make', 'clean');
+      } catch {
+        console.log('::warning::could not clean the build of the Nintendo DS game');
+      }
+    }
+  } finally {
+    run('git', ['worktree', 'remove', '--force', tree]);
+  }
+};
+
+/**
+ * The game is built again once when it fails, since what fails is most often the download of the SDK's image, in a
+ * folder of its own each time, so that what a failed build left behind is not in the way.
+ */
+const romFiles = (commit: string, dir: string): string[] | null => {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return writeRom(commit, dir, join(dir, `rom-${attempt}`));
+    } catch (error) {
+      console.log(`the Nintendo DS game did not build (attempt ${attempt}): ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return null;
+};
+
 const main = () => {
   const dryRun = process.argv.includes('--dry-run');
   const entries = changelogEntries(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'));
@@ -206,7 +271,7 @@ const main = () => {
     if (tags.has(tag)) {
       commit = run('git', ['rev-list', '-n', '1', tag]);
       args.push('--verify-tag');
-      console.log(`${tag}: publishing the release of the existing tag, with its SBOM`);
+      console.log(`${tag}: publishing the release of the existing tag, with its SBOM${packsRom(commit) ? ' and the Nintendo DS game' : ''}`);
     } else {
       const checked = checkedCommit(entry.version);
       if (!checked) {
@@ -216,15 +281,31 @@ const main = () => {
       }
       commit = checked;
       args.push('--target', commit);
-      console.log(`${tag}: tagging ${commit.slice(0, 7)} and publishing the release, with its SBOM`);
+      console.log(`${tag}: tagging ${commit.slice(0, 7)} and publishing the release, with its SBOM${packsRom(commit) ? ' and the Nintendo DS game' : ''}`);
     }
     if (dryRun) continue;
     // A draft left by a run that failed while uploading (gh publishes only after the upload) is started over.
     if (drafts.has(tag)) run('gh', ['release', 'delete', tag, '--yes']);
     const dir = mkdtempSync(join(tmpdir(), 'ligungi-release-'));
     try {
+      const files = [writeSbom(commit, entry.version, dir)];
+      // A release cannot take a file once it is published, and the site's release does not wait for a console's game:
+      // when the game does not build, the release goes without it and this run fails, to be seen.
+      const rom = packsRom(commit) ? romFiles(commit, dir) : [];
+      if (rom) {
+        files.push(...rom);
+      } else {
+        console.log(`::error::${tag} is published without the Nintendo DS game, which did not build`);
+        process.exitCode = 1;
+      }
       // With an asset, gh publishes the release only once the upload is done, as immutable releases require.
-      run('gh', [...args, writeSbom(commit, entry.version, dir)], entry.notes);
+      run('gh', [...args, ...files], entry.notes);
+      // The workflow signs where and from what the game was built, from a copy kept for it.
+      if (rom?.length && process.env.RELEASE_ASSETS) {
+        const kept = join(process.env.RELEASE_ASSETS, tag);
+        mkdirSync(kept, { recursive: true });
+        cpSync(rom[0]!, join(kept, ROM_ASSET));
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

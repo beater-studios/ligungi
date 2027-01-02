@@ -6,6 +6,7 @@
 #   make            builds the game, build/ligungi.nds
 #   make check      plays the game on this computer, with no console and no SDK
 #   make test       that, then builds the test ROMs too and runs all three in an emulator
+#   make dist       the game as it is published, in build/dist/ligungi-ds: the ROM, a README and the licenses
 #
 # It needs BlocksDS installed (BLOCKSDS and WONDERFUL_TOOLCHAIN say where, when not in /opt), a C compiler for the
 # packer of the vectors, and for the tests Python with py-desmume (PYTHON=/path/to/python when it is not the one on the
@@ -44,7 +45,7 @@ RULES = ligungi ligungi_ai ligungi_search ligungi_analysis ligungi_play ligungi_
 GAME = main ui ui_learn ui_analysis canvas texts store training learn glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
 HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
-.PHONY: all roms check test run clean
+.PHONY: all roms check test run dist clean
 
 # A ROM whose last step failed is not left behind to pass for a built one.
 .DELETE_ON_ERROR:
@@ -150,6 +151,18 @@ $(BUILD)/ligungi.nds: SUBTITLE = Gungi, official 2022 rules
 
 $(BUILD)/%.nds: $(BUILD)/%.elf icon.png
 	$(NDSTOOL) -c $@ -7 $(ARM7) -9 $< -b icon.png "ligungi;$(SUBTITLE);Beater Studios"
+
+# The game as a release carries it (scripts/release.ts zips this folder): the ROM, what to do with it, and the licenses
+# of the game, of its letters and of the SDK it is built with. The SDK's own are copied from where it is installed.
+DIST = $(BUILD)/dist/ligungi-ds
+SDK_LICENSES = $(wildcard $(BLOCKSDS)/licenses/*) $(wildcard $(BLOCKSDS)/libs/libnds/licenses/*) $(wildcard $(BLOCKSDS)/sys/crts/COPYING*)
+
+dist: $(BUILD)/ligungi.nds release/README.txt ../../LICENSES/AGPL-3.0-or-later.txt ../../LICENSES/OFL-1.1.txt
+	mkdir -p $(DIST)/LICENSES/BlocksDS
+	cp $(BUILD)/ligungi.nds $(DIST)/ligungi.nds
+	sed -e 's|@VERSION@|$(VERSION)|g' -e 's|@SOURCE@|$(SOURCE)|g' release/README.txt > $(DIST)/README.txt
+	cp ../../LICENSES/AGPL-3.0-or-later.txt ../../LICENSES/OFL-1.1.txt $(DIST)/LICENSES/
+	for license in $(SDK_LICENSES); do cp "$$license" "$(DIST)/LICENSES/BlocksDS/$$(basename "$$(dirname "$$license")")-$$(basename "$$license")"; done
 
 clean:
 	rm -rf $(BUILD)

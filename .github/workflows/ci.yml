@@ -96,14 +96,18 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" -w /data "$image" lint
 
   # Publishes the tag and release of each new CHANGELOG.md version, once the checks pass on main (scripts/release.ts).
+  # A release carries the game for the Nintendo DS, built here from the release's commit with the SDK's pinned image,
+  # and a signed record of how and from which commit it was built (SLSA build provenance).
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, audit]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write # Creates the release tags and releases, nothing else.
       checks: read # Looks for the commit of the version whose checks passed.
+      id-token: write # Signs the provenance of the Nintendo DS game.
+      attestations: write # Stores the provenance.
     concurrency:
       group: release
       cancel-in-progress: false
@@ -119,3 +123,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_ASSETS: ${{ github.workspace }}/release-assets
+      # Only a run that published a release with the game has something to sign.
+      - if: ${{ !cancelled() && hashFiles('release-assets/*/ligungi-ds.zip') != '' }}
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-path: release-assets/*/ligungi-ds.zip

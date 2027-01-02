@@ -4,10 +4,18 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- A page of other platforms, in the site's footer and beside About: the game for the Nintendo DS and DSi to download, and the ways to have the site as an app, from the browser, from the Microsoft Store and as a Discord Activity.
+
 ### Changed
 
 - The Oni mask symbol has a new drawing, chosen by the players in a vote on Discord. Emblems that use it change on their own.
 - The Daruma and Phoenix symbols have new drawings, close to the ones they had. Emblems that use them change on their own.
+
+### Nintendo DS
+
+- ligungi as a game for the Nintendo DS and DSi, for the first time: `ligungi-ds.zip`, among the files of this release, has the ROM. It plays offline, against the computer at five levels or between two people on one console, in the four modes and with the casual rule options, and has the site's puzzles (the puzzle of the day, Streak and Storm), lessons, practice positions, analysis board with the search for a mate, board editor and three achievements, in English, Portuguese and Spanish. It was tried only in emulators so far, not on a console.
 
 ## [0.32.3] - 2026-12-31
 

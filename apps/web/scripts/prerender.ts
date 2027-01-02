@@ -299,6 +299,7 @@ The site works like lichess: rated and casual games with Glicko-2 ratings, live 
 - [What's new](${en('/news')}): what changed in each version, in a few words
 - [FAQ](${en('/faq')}): common questions about the rules and the site
 - [Contact](${en('/contact')})
+- [Other platforms](${en('/platforms')}): ligungi as a game for the Nintendo DS and DSi to download, and the site as an app from the browser, from the Microsoft Store and as a Discord Activity
 - [Friendly sites](${en('/sites')}): other free board game sites built on lila (lichess, lishogi, lidraughts, PlayStrategy) and libaduk for go
 - [Terms of service](${en('/terms')})
 - [Privacy policy](${en('/privacy')})

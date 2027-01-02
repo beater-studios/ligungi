@@ -64,6 +64,10 @@ export const LINKS = {
   /** The studio's channel, where ligungi videos are published. */
   youtube: 'https://www.youtube.com/@BeaterStudios',
   microsoftStore: 'https://apps.microsoft.com/detail/9nf5zjpld95c',
+  /** The game for the Nintendo DS, which every release carries under the same name, and what is said of it in the repository. */
+  dsGame: `${SOURCE_URL}/releases/latest/download/ligungi-ds.zip`,
+  dsReadme: `${SOURCE_URL}/blob/main/ports/ds/README.md`,
+  portsFeatures: `${SOURCE_URL}/blob/main/ports/features.md`,
   /** The studio's Ko-fi, whose goal covers ligungi's server and domain; the repository's Sponsor button points to it too. */
   support: 'https://ko-fi.com/beaterstudios',
   wcag: 'https://www.w3.org/TR/WCAG22/',

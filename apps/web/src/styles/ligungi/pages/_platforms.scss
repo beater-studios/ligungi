@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 Beater Studios and the ligungi contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The page of other platforms: a card for each place ligungi plays besides the site in a browser.
+.ligungi-platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+
+  .ligungi-platform {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  // The link of each card sits on its last line, whatever the length of its text.
+  .ligungi-platform__actions {
+    margin-top: auto;
+    padding-top: 0.8rem;
+  }
+}
+
+.ligungi-platform {
+  background: $c-bg-zebra;
+  border: 1px solid $c-border;
+  border-radius: 8px;
+  padding: 1.2rem 1.4rem;
+  margin: 1rem 0;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.25em;
+    color: $c-font-clear;
+  }
+
+  p {
+    margin: 0.4rem 0;
+  }
+
+  ul {
+    margin: 0.6rem 0 0.8rem;
+    padding-inline-start: 1.2rem;
+  }
+}
+
+.ligungi-platform--wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.8rem;
+}
+
+// The console's two screens, one over the other, in a dark case in either theme: the picture is the game's own pixels.
+.ligungi-platform__screens {
+  flex: none;
+  box-sizing: content-box;
+  width: 256px;
+  height: 384px;
+  image-rendering: pixelated;
+  background: #1b1a19;
+  border: 1px solid #3a3835;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.ligungi-platform__text {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.ligungi-platform__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+
+  .ligungi-platform--wide & {
+    margin-top: 1rem;
+  }
+}
+
+.ligungi-platform__meta {
+  color: $c-font-dim;
+  font-size: 0.9em;
+}
+
+// What a platform that is not ready yet says beside its name.
+.ligungi-platform__tag {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 0.6em;
+  border: 1px solid $c-border;
+  border-radius: 99px;
+  padding: 0.15em 0.7em;
+  color: $c-font-dim;
+  font-size: 0.62em;
+  font-weight: normal;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}

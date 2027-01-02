@@ -12,6 +12,7 @@ export const LONG_PAGES = [
   'contact',
   'costs',
   'lag',
+  'platforms',
   'sites',
   'mentions',
   'press',

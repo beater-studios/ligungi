@@ -104,6 +104,7 @@ Online is a later step of the ports, and it starts with the DSi.
 | Progress in lessons and puzzles shared with the site | pending | no: the console has no network |
 | The events calendar, the news, notifications | pending | no: the console has no network |
 | Insights, Wrapped | no: pages of the site, about a player's year and games there | no: the console has no network |
+| The page of other platforms (`/platforms`) | no: a page of the site, about the ports themselves | no: the same |
 | Managing the account (email, password, privacy, data), moderation, the overlays for streams | no: done on the site | no: the console has no network |
 
 ## Settings

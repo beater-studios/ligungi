@@ -1,5 +1,5 @@
 ligungi for the Nintendo DS and DSi
-Version @VERSION@
+LGG-NDS-001, version @VERSION@
 
 Gungi, the board game of two armies and towers of up to three pieces, with the
 official 2022 rules, as a game for the Nintendo DS family. It is the site
@@ -20,6 +20,8 @@ HOW TO PLAY IT
 On a console, copy ligungi.nds to the memory card of a flashcard, or to the SD
 card of a DSi that starts homebrew, and start it from there. On a computer or a
 phone, open it in an emulator of the Nintendo DS, such as melonDS or DeSmuME.
+Use a recent one: an old DeSmuME, such as 0.9.11 of 2015, which some programs
+still carry inside them, shows only a black screen.
 
 The game keeps its settings, a game that is not over and what was done with the
 puzzles and the lessons in a file named ligungi.dat, beside ligungi.nds. Keep

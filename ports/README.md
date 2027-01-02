@@ -4,6 +4,8 @@ ligungi on machines that cannot run the site. Each port has a folder of its own 
 
 A port never changes a rule: [docs/rules.md](../docs/rules.md) is the source of truth for all of them, as it is for the site. An engine written for a port must give the same answers as the site's engine for every vector of [conformance/](conformance/README.md) before it is released.
 
+A port's game has a catalog code of the project's own, `LGG-<platform>-<edition>`, for its releases and for whatever is ever printed for it. The edition is a number that counts the editions of that game, from 001, the one the project's releases carry: `LGG-NDS-001` is the game for the Nintendo DS and DSi, and the Game Boy's will be `LGG-GB-001`. Which version of a game it is comes beside the code, and is the project's own version. The code is not a product code of the console's maker and does not take the form of one.
+
 [features.md](features.md) says what each port has of the site and what it still owes, and is updated with every change that gives the site something new for players.
 
 | Folder | What it is |

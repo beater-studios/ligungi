@@ -4,7 +4,9 @@ ligungi as a game for the Nintendo DS family: the rules and the computer opponen
 
 ## Getting it
 
-Each release of the project from the one after 0.32.3 carries the game as `ligungi-ds.zip`, among the files of [the latest release](https://github.com/beater-studios/ligungi/releases/latest): the ROM (`ligungi.nds`), a README and the licenses of what it carries. It is built by the project's CI from the release's own commit, with a record of that build that `gh attestation verify ligungi-ds.zip --repo beater-studios/ligungi` checks, and `ligungi-ds.zip.sha256` beside it is its checksum. The ROM opens in an emulator (melonDS, DeSmuME), on a console with a flashcard and on a DSi that starts homebrew from its SD card.
+Each release of the project from the one after 0.32.3 carries the game as `ligungi-ds.zip`, among the files of [the latest release](https://github.com/beater-studios/ligungi/releases/latest): the ROM (`ligungi.nds`), a README and the licenses of what it carries. It is built by the project's CI from the release's own commit, with a record of that build that `gh attestation verify ligungi-ds.zip --repo beater-studios/ligungi` checks, and `ligungi-ds.zip.sha256` beside it is its checksum. The ROM opens in an emulator (melonDS, DeSmuME), on a console with a flashcard and on a DSi that starts homebrew from its SD card. The emulator has to be a recent one: an old DeSmuME, such as 0.9.11 of 2015, which some programs still carry inside them, shows only a black screen.
+
+The game's catalog code is `LGG-NDS-001`, the project's own ([../README.md](../README.md) has the scheme). In its header the ROM is named `LIGUNGI`, with the game code homebrew goes by (`####`): a code of four letters is the console maker's to give, and a loader may tell homebrew by that one.
 
 ligungi is a fan project, not affiliated with, endorsed by or sponsored by Nintendo. Nintendo DS and Nintendo DSi are trademarks of Nintendo, named here only to say which consoles the game runs on.
 

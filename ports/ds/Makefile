@@ -154,16 +154,23 @@ $(BUILD)/%.elf:
 # The second line of the title the console's menu shows: the game's own, and the name of a test ROM.
 SUBTITLE = $*
 $(BUILD)/ligungi.nds: SUBTITLE = Gungi, official 2022 rules
+# What the ROM's header names it: the game by the project's name, with the code homebrew goes by (####) and 00 for
+# its maker, since a code of either kind is the console maker's to give; a test ROM keeps what the tool writes. The
+# number signs are escaped for make, which would take them for a comment.
+HEADER =
+$(BUILD)/ligungi.nds: HEADER = -g "\#\#\#\#" 00 LIGUNGI
 
 $(BUILD)/%.nds: $(BUILD)/%.elf icon.png
-	$(NDSTOOL) -c $@ -7 $(ARM7) -9 $< -b icon.png "ligungi;$(SUBTITLE);Beater Studios"
+	$(NDSTOOL) -c $@ -7 $(ARM7) -9 $< -b icon.png "ligungi;$(SUBTITLE);Beater Studios" $(HEADER)
 
 # The game as a release carries it (scripts/release.ts zips this folder): the ROM, what to do with it, and the licenses
 # of the game, of its letters and of the SDK it is built with. The SDK's own are copied from where it is installed.
+# The ROM's header is looked at first: one that named itself wrongly would build and run all the same.
 DIST = $(BUILD)/dist/ligungi-ds
 SDK_LICENSES = $(wildcard $(BLOCKSDS)/licenses/*) $(wildcard $(BLOCKSDS)/libs/libnds/licenses/*) $(wildcard $(BLOCKSDS)/sys/crts/COPYING*)
 
 dist: $(BUILD)/ligungi.nds release/README.txt ../../LICENSES/AGPL-3.0-or-later.txt ../../LICENSES/OFL-1.1.txt
+	test "$$(head -c 16 $(BUILD)/ligungi.nds | tr -d '\000')" = "LIGUNGI####"
 	mkdir -p $(DIST)/LICENSES/BlocksDS
 	cp $(BUILD)/ligungi.nds $(DIST)/ligungi.nds
 	sed -e 's|@VERSION@|$(VERSION)|g' -e 's|@SOURCE@|$(SOURCE)|g' release/README.txt > $(DIST)/README.txt

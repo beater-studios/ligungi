@@ -75,12 +75,20 @@ const sections = (messages: Messages): Map<string, string> => {
   return out;
 };
 
+/** A message with its markup taken out, again until none is left, so that what is taken out never leaves a tag behind. */
+const unmarked = (text: string): string => {
+  let plain = text;
+  let before: string;
+  do {
+    before = plain;
+    plain = plain.replace(/<\/?[a-z]+>/g, '');
+  } while (plain !== before);
+  return plain;
+};
+
 /** A message as one cell of the file: its markup taken out, and a line break and a backslash written `\n` and `\\`. */
 const cell = (text: string): string => {
-  const plain = text
-    .replace(/<\/?[a-z]+>/g, '')
-    .replace(/\\/g, '\\\\')
-    .replace(/\n/g, '\\n');
+  const plain = unmarked(text).replace(/\\/g, '\\\\').replace(/\n/g, '\\n');
   if (/[\t\r]/.test(plain)) throw new Error(`a text has a tab or a carriage return: ${text}`);
   return plain;
 };

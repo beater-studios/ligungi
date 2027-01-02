@@ -4,6 +4,11 @@ Notable changes to ligungi. The format follows [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Changed
+
+- The Oni mask symbol has a new drawing, chosen by the players in a vote on Discord. Emblems that use it change on their own.
+- The Daruma and Phoenix symbols have new drawings, close to the ones they had. Emblems that use them change on their own.
+
 ## [0.32.3] - 2026-12-31
 
 ### Fixed

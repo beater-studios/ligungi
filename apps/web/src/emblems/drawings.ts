@@ -110,6 +110,49 @@ const tiger = () =>
   b('M43 58H57L50 66Z') +
   bs('M50 66V70M50 70Q44 75 39 71M50 70Q56 75 61 71', 2);
 
+/** The oni as the hannya (般若) mask of Noh: two horns, slanted brows over round eyes, and a wide open mouth with its fangs, moved and scaled to fill the grid as the others do. */
+const oni = () =>
+  m(f('M27 38Q15 26 16 6Q24 19 41 23.5V36Z')) +
+  f('M50 22C32 22 20 32 19 50C18 66 24 78 34 86Q42 92 50 92Q58 92 66 86C76 78 82 66 81 50C80 32 68 22 50 22Z') +
+  m(b('M24 38.5L45 45.5V50Q32 49 24 43.5Z') + be(35.5, 56, 6, 4.4) + fe(36.5, 56, 2.2)) +
+  b('M46 61H54L50 66Z') +
+  bs('M44 30.5Q50 34.5 56 30.5', 2.2) +
+  b('M31.5 70.5Q50 66 68.5 70.5Q65 84.5 50 84.5Q35 84.5 31.5 70.5Z') +
+  m(f('M35.5 66L42.5 66L39.2 78Z') + f('M42.8 87L48.2 87L45.6 77.5Z'));
+
+/** The daruma (達磨): round, its face in a window, heavy brows, one eye painted and the other still to be, a moustache and the folds of its robe, moved and scaled to fill the grid as the others do. */
+const daruma = () =>
+  f('M50 8C76 8 89 31 88 54C87 78 72 91 50 91C28 91 13 78 12 54C11 31 24 8 50 8Z') +
+  b('M50 24C64 18 78 25 78 41C78 58 65 65 50 65C35 65 22 58 22 41C22 25 36 18 50 24Z') +
+  f('M28 34Q35 26 45 33Q38 32 30 38Z') +
+  f('M72 34Q65 26 55 33Q62 32 70 38Z') +
+  fe(37, 43, 5.5) +
+  be(37, 43, 2.2) +
+  `<circle class="fs" cx="63" cy="43" r="5" stroke-width="2.2" fill="none"/>` +
+  f('M46 50H54L50 54Z') +
+  f('M36 56Q43 52 50 57Q57 52 64 56Q58 63 50 61Q42 63 36 56Z') +
+  bs('M30 72Q38 82 48 83M70 72Q62 82 52 83M22 66Q26 80 36 86M78 66Q74 80 64 86', 2.4);
+
+/** The eye at the end of a tail plume. */
+const plumeEye = (x: number, y: number, r: number): string => fe(x, y, r) + be(x, y, r * 0.55) + fe(x, y, r * 0.22);
+
+/** The phoenix (hōō, 鳳凰) facing us with its wings spread, two feather lines cut in each, the head with its crest turned to one side, and three plumes of the tail ending in eyes, moved and scaled to fill the grid as the others do. */
+const phoenix = () =>
+  m(
+    f('M48 46C37 42 22 28 10 10C6 25 11 35 18 41L8 38C10 48 17 54 26 56L18 58C26 66 38 65 48 59Z') +
+      bs('M43 48Q28 40 18 26M42 54Q30 51 20 45', 1.9) +
+      fs('M48 62Q44 76 30 82', 4) +
+      plumeEye(27, 82.5, 5.6),
+  ) +
+  fs('M50 60V82', 4) +
+  plumeEye(50, 86.5, 5.8) +
+  f('M50 24C58 30 58 56 50 66C42 56 42 30 50 24Z') +
+  fe(50, 24, 6.5) +
+  f('M45 22L36 27L46 28Z') +
+  be(51.5, 22.5, 1.6) +
+  fs('M50 18Q46 10 50 4M53 18Q57 10 62 10', 2) +
+  fe(47, 30, 1.8);
+
 export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
   fox:
     m(f('M50 86L31 66Q19 54 19 42L21 13L41 30Q46 28.5 50.2 28.5V86Z')) +
@@ -214,13 +257,7 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
     b('M50 30Q56 38 50 46Q44 38 50 30Z') +
     b('M46.5 74H53.5L50 79Z') +
     bs('M44 81Q50 86 56 81', 2),
-  oni:
-    m(f('M27 35Q15 24 19 7Q27 19 40 25Z') + f('M50.2 24C30 24 20 36 20 52C20 64 24 70 28 74C32 84 40 90 50.2 90Z') + fe(18, 54, 5, 7)) +
-    m(b('M26 41L45 49V53Q32 51 26 45Z') + be(36, 55.5, 5.5, 4.5) + fe(37, 56, 2) + b('M50.2 70Q36 68 30 72Q33 83 50.2 83Z')) +
-    m(f('M33 70L38 70L36 79Z') + fs('M43 70V84', 1.8)) +
-    be(45.5, 63, 2.2, 1.7) +
-    be(54.5, 63, 2.2, 1.7) +
-    bs('M46 32Q50 38 54 32', 2.4),
+  oni: `<g transform="translate(50 50) scale(0.9557) translate(-50 -49.1)">${oni()}</g>`,
   tengu:
     f('M44 24C60 14 84 24 86 48C88 70 76 88 56 88C46 88 41 82 41 76L45 72L40 68L43 61L12 54Q5 51 7 46Q9 41 16 42L42 45Q39 33 44 24Z') +
     f('M52 18L60 7L73 13L70 22Z') +
@@ -273,12 +310,7 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
     ]
       .map(([x, y]) => be(x!, y!, 1.9))
       .join(''),
-  daruma:
-    f('M50 9C76 9 88 32 87 54C86 78 72 90 50 90C28 90 14 78 13 54C12 32 24 9 50 9Z') +
-    b('M50 26C62 20 76 26 76 41C76 57 64 63 50 63C36 63 24 57 24 41C24 26 38 20 50 26Z') +
-    m(f('M29 34Q36 25 46 33Q38 33 31 39Z') + fe(38.5, 43, 5.5) + be(38.5, 43, 2.2) + fs('M47 55Q38 53 34 58', 2.2)) +
-    fs('M46 57H54', 2.4) +
-    m(bs('M30 70Q38 82 47 83M22 64Q26 78 36 84', 2.4)),
+  daruma: `<g transform="translate(50 50) scale(0.9880) translate(-50 -49.5)">${daruma()}</g>`,
   beetle:
     f('M47 34V20Q47 14 38 8L43 6Q50 9 50 13Q50 9 57 6L62 8Q53 14 53 20V34Z') +
     m(
@@ -303,22 +335,7 @@ export const DRAWINGS: Readonly<Record<EmblemSymbol, string>> = {
     m(b('M32 45L46 53Q39 58 33 52Z') + be(45, 76, 2.4, 1.8) + bs('M41 63Q46 60 48 66', 2)) +
     b('M50 32L54 40L50 48L46 40Z') +
     bs('M42 83Q50 79 58 83', 2.2),
-  phoenix:
-    m(
-      f('M48 46C37 42 22 28 10 10C6 25 11 35 18 41L8 38C10 48 17 54 26 56L18 58C26 66 38 65 48 59Z') +
-        bs('M43 48Q28 40 18 26M42 54Q30 51 20 45', 1.9) +
-        fs('M48 62Q44 76 30 82', 3.6) +
-        fe(27, 82, 5.5, 4.5, -20) +
-        be(27, 82, 2),
-    ) +
-    fs('M50 60V82', 3.8) +
-    fe(50, 86, 5, 6.5) +
-    be(50, 86, 2) +
-    f('M50 24C58 30 58 56 50 66C42 56 42 30 50 24Z') +
-    fe(50, 24, 6.5) +
-    f('M45 22L36 27L46 28Z') +
-    fs('M50 18Q48 10 52 6M54 19Q56 12 61 10', 2.4) +
-    be(48, 23, 1.4),
+  phoenix: `<g transform="translate(50 50) scale(0.9183) translate(-50 -47.6)">${phoenix()}</g>`,
   tree:
     f('M50 18L70 43H60L78 64H66L86 86H14L34 64H22L40 43H30Z') +
     f('M44 86H56V95H44Z') +

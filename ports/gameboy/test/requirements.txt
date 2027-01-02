@@ -1,10 +1,10 @@
-# The emulator the test ROMs run in, for the workflow's machine (Linux x86-64, Python 3.12), by hash:
+# The emulator the test ROMs run in, for the workflow's machine (Linux x86-64, Python 3.12 or 3.14), by hash:
 #
 #   pip install --require-hashes --only-binary :all: -r requirements.txt
 #
 # On another machine, `pip install pyboy==2.9.1` in a virtual environment does. numpy and the SDL packages are what
 # PyBoy asks for; they are updated with it.
-pyboy==2.9.1 --hash=sha256:41d190d39c556140aa4d440ec23ff5441cbab4f61150a7b382314f2f0249f642
-numpy==2.5.5 --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507
+pyboy==2.9.1 --hash=sha256:41d190d39c556140aa4d440ec23ff5441cbab4f61150a7b382314f2f0249f642 --hash=sha256:76fc0f477eaef51e0537b35e0a035ca94104ff8f2c7f5f746d9b57801af4051f
+numpy==2.5.5 --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507 --hash=sha256:c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe
 PySDL2==0.9.17 --hash=sha256:fe923dbf5c7b27bbc1eb2bf58abfa793f8f13fd7ae8b27b1bc2de49920bcbd41
 pysdl2-dll==2.32.10 --hash=sha256:12b136c38114ae0f8a85453a879795ba5d61663d98673ba19c36c3008ff00353 --hash=sha256:1e6139e3ce832d95d8376b77f4c9288bef34d6b131f844f2a5fcc8873ce8e6da

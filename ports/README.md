@@ -10,6 +10,6 @@ A port never changes a rule: [docs/rules.md](../docs/rules.md) is the source of 
 |---|---|
 | `conformance/` | The positions, games and expected answers every port is checked against, generated from the site's engine. |
 | `content/` | The site's puzzles, lessons, practice positions and texts for learning as the ports carry them, with every right answer worked out by the site's own judge. |
-| `core/` | The rules, a computer opponent and the judging of the puzzles and the lessons in C, written for the weakest machine a port targets and shared by all of them. |
+| `core/` | The rules, a computer opponent, the judging of the puzzles and the lessons and what the analysis board asks of the rules in C, written for the weakest machine a port targets and shared by all of them. |
 | `gameboy/` | The Game Boy: for now, the test ROMs that prove `core/` on the console, run in an emulator. |
-| `ds/` | The Nintendo DS and DSi: the first whole game, offline, against the computer or between two people on one console, with the site's puzzles and what it teaches the game with. |
+| `ds/` | The Nintendo DS and DSi: the first whole game, offline, against the computer or between two people on one console, with the site's puzzles, what it teaches the game with, its analysis board and its board editor. |

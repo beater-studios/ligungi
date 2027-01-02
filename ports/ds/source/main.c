@@ -179,6 +179,13 @@ int main(int argc, char **argv) {
   lg_ui_puzzles((const char *)puzzles_tsv, (const char *)puzzles_tsv + puzzles_tsv_size);
   lg_ui_content((const char *)lessons_tsv, (const char *)lessons_tsv + lessons_tsv_size, (const char *)practice_tsv, (const char *)practice_tsv + practice_tsv_size, (const char *)texts_tsv,
                 (const char *)texts_tsv + texts_tsv_size);
+  /*
+   * The console looks at some 1,900 positions a second (test/computer.c measures it): the two stronger levels get
+   * what that makes of about 2 and 6 seconds, thought through a little every frame.
+   */
+  lg_play_thinking(4, 3000);
+  lg_play_thinking(5, 10000);
+  lg_ui_thinking(28);
   /* The console knows Spanish and not Portuguese, which is chosen in the game. */
   lg_ui_start(PersonalData->language == 5 ? LG_SPANISH : LG_ENGLISH, (uint16_t)(PersonalData->rtcOffset ^ REG_VCOUNT), found, size, card);
   tell_day();

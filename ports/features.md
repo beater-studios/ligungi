@@ -31,21 +31,21 @@ The rules are not in these tables: every port plays through [core/](core/README.
 | The rulebook's draft, ended by the second player's "done" | yes | pending |
 | Choosing a side, or leaving it to chance | yes | pending |
 | A tower shown piece by piece, with how its top piece moves | yes | pending |
-| The moves so far in rulebook notation | partly: the last moves only | pending |
+| The moves so far in rulebook notation | yes: the last ones during the game, and all of them when going through it | pending |
 | Check announced, and how the game ended | yes | pending |
 | Taking a move back | yes | pending |
 | A game kept for later, and offered again as the site's "Unfinished game" | yes | pending |
-| A game against the computer from a position set up by hand | pending | pending |
+| A game against the computer from a position set up by hand | yes: from the analysis board, at any level and as either side; such a game is not kept when the console is turned off | pending |
 | A clock against the computer, the player's only | pending | pending |
-| Casual rule options: free draft, done with the last placement, every piece placed, who moves after the draft, blind draft, partial betrayal, drawing who starts | pending | pending |
-| Going through a finished game move by move | pending | pending |
+| Casual rule options: free draft, done with the last placement, every piece placed, who moves after the draft, blind draft, partial betrayal, drawing who starts | partly: all of them against the computer and between two people, but the blind draft, which needs two screens that do not see each other | pending |
+| Going through a finished game move by move | yes: a game that is over or still going, past its draft | pending |
 
 ## Computer opponents
 
 | On the site | `ds` | `gameboy` |
 |---|---|---|
 | The built-in computer, levels 1 to 3 | yes | partly: in a test ROM, where level 3 takes about 26 seconds a move |
-| The built-in computer, levels 4 and 5 | pending: their search has to be measured on the console | pending |
+| The built-in computer, levels 4 and 5 | partly: the site's search, checked against it move for move, with the time the console gives it (about 2 and 6 seconds a move, some 3,000 and 10,000 positions, where the site's computer looks at many more in 0.8 and 2.5 seconds); in the draft they place as level 3 does | no: the console is too slow for their search |
 | Komugi, the neural network | no: it does not run on the console | no: it does not run on the console |
 
 ## Learning
@@ -55,7 +55,7 @@ The rules are not in these tables: every port plays through [core/](core/README.
 | The rules explained (`/learn`), with the glossary and the pieces' names | partly: the site's own texts, part by part, and its glossary; no common questions, and no table of the pieces' other names | pending |
 | The guided tour (`/tour`) | partly: a tour of the two screens of a game on the console; the site's tours are of its own pages | pending |
 | Lessons, in stages, with stars (`/lessons`) | yes: every exercise, judged as on the site, with the site's texts | pending |
-| Practice positions (`/practice`) | partly: every position and the site's way of telling how it went, against the computer at level 3, the strongest the console has, and not 5 | pending |
+| Practice positions (`/practice`) | yes: every position and the site's way of telling how it went, against the computer at its strongest | pending |
 | The piece trainer | yes | pending |
 | The coordinates trainer (`/coordinates`) | partly: finding and naming a square, in the rulebook's notation only; the numbers on the edge follow the game's own setting | pending |
 | The rules on one sheet (`/learn/sheet`) | partly: its texts are a part of the rules, and each piece has its reach at the three levels on its own screen; nothing to print | pending |
@@ -70,15 +70,15 @@ The rules are not in these tables: every port plays through [core/](core/README.
 | Storm | yes | pending |
 | Racer, against other players | pending: needs playing online | no: the console has no network |
 | The puzzle dashboard | partly: the rating, how many are solved and the records; no history by theme | pending |
-| Liking or disliking a puzzle, and opening it on the analysis board | pending: they need playing online, or the analysis board | pending |
+| Liking or disliking a puzzle, and opening it on the analysis board | pending: the votes need playing online, and a puzzle does not open on the analysis board yet | pending |
 | The puzzle ranking | pending: needs playing online | no: the console has no network |
 
 ## Analysis
 
 | On the site | `ds` | `gameboy` |
 |---|---|---|
-| The analysis board, with the mate search | pending | pending |
-| The position editor | pending | pending |
+| The analysis board, with the mate search | partly: one line with both sides moving and taking back, from the starting position, from a game at the move shown, or from the editor, and the site's mate search with its line; no pasting a position as text | pending |
+| The position editor | partly: any position past its draft, piece by piece on the board and in the hands, in any mode, with what keeps it from being valid told; no link to copy, and it never lets a piece stand on a Marshal, which the site lets and then reports | pending |
 | Komugi's evaluation and the game review | no: they are Komugi's | no: they are Komugi's |
 | The opening explorer and the search of games | no: they read the site's games | no: they read the site's games |
 | Studies | no: they are written, and the console has no keyboard | no: the console has no keyboard |
@@ -100,7 +100,7 @@ Online is a later step of the ports, and it starts with the DSi.
 | Profiles, friends and the list of players | pending | no: the console has no network |
 | Watching games (`/tv`) | pending | no: the console has no network |
 | Chat | pending: with ready-made sentences only, since the console has no keyboard | no: the console has no network |
-| Achievements and emblems | pending: the ones a player earns alone could be kept on the console | pending: the ones a player earns alone |
+| Achievements and emblems | partly: the three a player earns alone (the days in a row of the puzzle of the day, with its levels, a win with a betrayal and a mate by the Ninja), the last two in a game against the computer since the console has no rated games; no emblem, and none of what they unlock for it | pending: the ones a player earns alone |
 | Progress in lessons and puzzles shared with the site | pending | no: the console has no network |
 | The events calendar, the news, notifications | pending | no: the console has no network |
 | Insights, Wrapped | no: pages of the site, about a player's year and games there | no: the console has no network |
@@ -117,18 +117,18 @@ Online is a later step of the ports, and it starts with the DSi.
 | Board theme: the player's own colors | pending | pending |
 | Coordinates shown or hidden | yes | pending |
 | Settings kept for the next time | yes: on the memory card | pending |
-| Confirming a move before it is made | pending | pending |
-| Hidden pieces, for memory training | pending | pending |
-| The pieces' names in Japanese | pending | pending |
-| The move list with the pieces' names | pending | pending |
-| Zen mode | pending | pending |
+| Confirming a move before it is made | yes: in every game, where the site has it for games against people only | pending |
+| Hidden pieces, for memory training | yes | pending |
+| The pieces' names in Japanese | yes | pending |
+| The move list with the pieces' names | yes | pending |
+| Zen mode | yes: the upper screen keeps only whose turn it is and the hand | pending |
 | Sound for a move, a capture, a check and the end of a game, and the four sound sets | yes | pending |
 | The other sounds: a chime on the player's turn, the countdown of the last seconds | pending: they come with the clock and with playing online | pending |
-| Piece shape (disc or koma), piece colors, kanji font, the opponent's pieces turned | pending | pending |
-| Light theme | pending | pending |
+| Piece shape (disc or koma), piece colors, kanji font, the opponent's pieces turned | partly: both shapes, with the site's four colors of each; no colors of the player's own, one kanji font, and the opponent's pieces are never turned | pending |
+| Light theme | yes: chosen in the settings; it does not follow the console, which has no theme of its own | pending |
 | Moves animated | pending | pending |
 | The pieces under the top of a tower shown on its square | pending | pending |
-| The holiday boards and pieces, on their dates | pending | no: the console has no clock |
+| The holiday boards and pieces, on their dates | partly: the four boards and the four sets of pieces, as flat colors, offered from 20 December to 7 January of every year by the console's clock; none of the site's decorations, gifts or events of those days | no: the console has no clock |
 | Marks around each piece showing how it moves | no: unreadable on pieces of 17 to 19 pixels, and the upper screen shows how a piece moves | no: unreadable at the console's size |
 | The board in three dimensions | no: the console's screen is too small for it | no: the console draws tiles only |
 | Board size, the squares a hovered piece reaches, moves typed on a keyboard, the tower balloon on a phone | no: they belong to a browser | no: they belong to a browser |

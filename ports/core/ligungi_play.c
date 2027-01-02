@@ -6,6 +6,9 @@
 #include <string.h>
 
 #include "ligungi_ai.h"
+#ifndef LG_NO_SEARCH
+#include "ligungi_search.h"
+#endif
 
 /* The moves of the pick, made again whenever they are needed instead of kept in every game. */
 static lg_move moves[LG_PLAY_MOVES];
@@ -29,6 +32,7 @@ void lg_play_start(lg_play *play, const lg_position *start, uint8_t white_level,
   play->recorded = 0;
   play->record_lost = false;
   play->study = false;
+  play->thinking = false;
   clear_pick(play);
 }
 
@@ -39,6 +43,7 @@ void lg_play_study(lg_play *play, const lg_position *position) {
 }
 
 void lg_play_set(lg_play *play, const lg_position *position) {
+  play->thinking = false;
   memcpy(&play->game.position, position, sizeof play->game.position);
   clear_pick(play);
 }
@@ -168,11 +173,52 @@ bool lg_play_declare_done(lg_play *play) {
   return play_move(play, &move);
 }
 
-bool lg_play_computer_move(lg_play *play) {
+/* What the two stronger levels may look at for a move, until a port says what its machine does in time. */
+static uint32_t thinking[2] = {6000, 20000};
+#ifndef LG_NO_SEARCH
+/* The search thinks about one position at a time: the game it is thinking for, which another game's move takes it from. */
+static const lg_play *thinker;
+#endif
+
+void lg_play_thinking(uint8_t level, uint32_t nodes) {
+  if (level > LG_AI_LEVELS && level <= LG_AI_LEVELS + 2) thinking[level - LG_AI_LEVELS - 1] = nodes;
+}
+
+bool lg_play_computer_think(lg_play *play, uint32_t nodes) {
   lg_move move;
+  uint8_t level;
   if (!lg_play_computer_to_move(play)) return false;
-  if (!lg_ai_choose(&play->game.position, play->computer[play->game.position.turn], &move)) return false;
+  level = play->computer[play->game.position.turn];
+#ifndef LG_NO_SEARCH
+  if (level > LG_AI_LEVELS && play->game.position.phase == LG_PLAY) {
+    int32_t score;
+    uint32_t looked;
+    uint8_t depth;
+    if (!play->thinking || thinker != play) {
+      /* A Marshal to capture or a move that mates is played at once, as at every level. */
+      if (lg_ai_wins(&play->game.position, &move)) return play_move(play, &move);
+      lg_search_start(&play->game, level == LG_AI_LEVELS + 1 ? LG_SEARCH_DEPTH_4 : LG_SEARCH_DEPTH_5, thinking[level > LG_AI_LEVELS + 1], (uint16_t)(lg_ai_chance() | 1));
+      play->thinking = true;
+      thinker = play;
+    }
+    if (!lg_search_step(nodes)) return false;
+    play->thinking = false;
+    return lg_search_best(&move, &score, &depth, &looked) && lg_is_legal(&play->game.position, &move) && play_move(play, &move);
+  }
+#else
+  (void)nodes;
+#endif
+  if (!lg_ai_choose(&play->game.position, level, &move)) return false;
   return play_move(play, &move);
+}
+
+bool lg_play_computer_move(lg_play *play) {
+  if (!lg_play_computer_to_move(play)) return false;
+  /* A level that thinks in steps thinks its move through here; any other has played at the first call. */
+  while (!lg_play_computer_think(play, 0xFFFFu)) {
+    if (!play->thinking) return false;
+  }
+  return true;
 }
 
 bool lg_play_move(lg_play *play, const lg_move *move) { return lg_is_legal(&play->game.position, move) && play_move(play, move); }
@@ -186,6 +232,7 @@ bool lg_play_take_back(lg_play *play) {
   uint16_t kept = play->recorded;
   uint16_t i;
   if (!lg_play_can_take_back(play)) return false;
+  play->thinking = false;
   /* The game is played again from its start, which also brings back what it remembered for repetitions. */
   do {
     kept--;
@@ -242,7 +289,7 @@ bool lg_play_load(lg_play *play, const uint8_t *in, uint16_t size) {
   uint16_t i;
   if (size < SAVED_HEAD || in[0] != SAVED_FORMAT) return false;
   if (in[1] > LG_ADVANCED || in[2] > LG_BLACK || in[3] > (LG_FREE_DRAFT | LG_FULL_DRAFT | LG_DONE_WITH_LAST | LG_PARTIAL_BETRAYAL) || in[4] > LG_AFTER_FINISHED_LAST) return false;
-  if (in[5] > LG_AI_LEVELS || in[6] > LG_AI_LEVELS) return false;
+  if (in[5] > LG_PLAY_LEVELS || in[6] > LG_PLAY_LEVELS) return false;
   count = (uint16_t)(in[7] | (in[8] << 8));
   if (count > LG_PLAY_RECORD || size != SAVED_HEAD + count * 3) return false;
   lg_setup(&setup, in[1], in[2], in[3], in[4]);

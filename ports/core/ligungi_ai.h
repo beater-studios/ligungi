@@ -27,6 +27,14 @@ void lg_ai_seed(uint16_t seed);
 bool lg_ai_choose(const lg_position *position, uint8_t level, lg_move *out);
 
 /*
+ * The move that wins at once, when there is one: a Marshal to capture, or a move that mates. Every level from the
+ * second looks for it first, and so does whoever thinks deeper than these levels (ligungi_search.h) before it starts.
+ */
+bool lg_ai_wins(const lg_position *position, lg_move *out);
+/* A number of chance from the same source as the levels', for whoever plays beside them. */
+uint16_t lg_ai_chance(void);
+
+/*
  * What a position is worth to a color in the eyes of levels 2 and 3: twice the site's shallow evaluation, which keeps
  * it in whole numbers.
  */

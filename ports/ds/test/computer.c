@@ -5,17 +5,21 @@
  * The computer opponent run on a Nintendo DS: it places both armies of an Advanced game, then level 3 plays level 2
  * from there, with the hands still full of pieces to place, which is where a move takes longest. Every move goes
  * through the rules, which refuse an illegal one, and how long each level took is left in memory for the emulator
- * (run.py), as in conformance.c.
+ * (run.py), as in conformance.c. Then the stronger levels' search looks at a count of positions from where that game
+ * got to, which says how many the console gets through in a second.
  */
 #include <nds.h>
 #include <stdio.h>
 
 #include "../../core/ligungi.h"
 #include "../../core/ligungi_ai.h"
+#include "../../core/ligungi_analysis.h"
+#include "../../core/ligungi_search.h"
 
 #define FINISHED 0xA5
 #define DRAFT_PLIES 80
 #define GAME_PLIES 40
+#define SEARCH_NODES 3000
 
 volatile uint32_t result_done;
 volatile uint32_t result_checked;
@@ -28,6 +32,18 @@ volatile uint32_t result_level2_slowest_frames;
 volatile uint32_t result_level3_moves;
 volatile uint32_t result_level3_frames;
 volatile uint32_t result_level3_slowest_frames;
+volatile uint32_t result_search_nodes;
+volatile uint32_t result_search_frames;
+volatile uint32_t result_search_depth;
+/* The same from the start of an Introductory game, where the hands are nearly empty and a position is lighter. */
+volatile uint32_t result_search_intro_frames;
+volatile uint32_t result_search_intro_depth;
+/* The search for a mate of the analysis board: a mate in 2 found, and none found looking 3 moves ahead, 64 positions a step. */
+volatile uint32_t result_mate_moves;
+volatile uint32_t result_mate_frames;
+volatile uint32_t result_mate_steps;
+volatile uint32_t result_no_mate_frames;
+volatile uint32_t result_no_mate_steps;
 
 static volatile uint32_t frames;
 static lg_game game;
@@ -81,6 +97,48 @@ int main(int argc, char **argv) {
     }
   }
 
+  if (game.outcome == LG_ONGOING && !result_failed) {
+    int32_t score;
+    uint32_t nodes;
+    uint32_t started = frames;
+    uint8_t depth;
+    lg_search_start(&game, LG_SEARCH_DEPTH_5, SEARCH_NODES, 1);
+    while (!lg_search_step(64)) {}
+    result_search_frames = frames - started;
+    if (!lg_search_best(&move, &score, &depth, &nodes) || !lg_game_play(&game, &move)) result_failed++;
+    result_search_nodes = nodes;
+    result_search_depth = depth;
+    result_checked++;
+    lg_setup(&start, LG_INTRO, LG_WHITE, 0, LG_AFTER_FIRST);
+    lg_game_start(&game, &start);
+    started = frames;
+    lg_search_start(&game, LG_SEARCH_DEPTH_5, SEARCH_NODES, 1);
+    while (!lg_search_step(64)) {}
+    result_search_intro_frames = frames - started;
+    if (!lg_search_best(&move, &score, &depth, &nodes) || !lg_game_play(&game, &move)) result_failed++;
+    result_search_intro_depth = depth;
+    result_checked++;
+  }
+  if (!result_failed) {
+    lg_move line[LG_MATE_LINE];
+    uint32_t started = frames;
+    uint8_t moves = 0;
+    if (!lg_parse_fen(&start, "9/8(fRm)/9/9/5(Py)(PCL)2/9/6M2/9/9 w - advanced p w")) result_failed++;
+    lg_mate_start(&start, lg_mate_reach(&start));
+    while (lg_mate_step(64) == LG_MATE_LOOKING) result_mate_steps++;
+    result_mate_frames = frames - started;
+    if (!lg_mate_line(line, &moves) || moves != 2) result_failed++;
+    result_mate_moves = moves;
+    result_checked++;
+    /* The start of a game, with its few pieces in hand: no mate, and every attack looked at three moves deep. */
+    lg_setup(&start, LG_INTRO, LG_WHITE, 0, LG_AFTER_FIRST);
+    started = frames;
+    lg_mate_start(&start, LG_MATE_DEPTH);
+    while (lg_mate_step(64) == LG_MATE_LOOKING) result_no_mate_steps++;
+    result_no_mate_frames = frames - started;
+    if (lg_mate_line(line, &moves)) result_failed++;
+    result_checked++;
+  }
   printf("%lu moves\n%lu refused\n", (unsigned long)result_checked, (unsigned long)result_failed);
   printf(result_failed || !result_checked ? "FAILED\n" : "PASSED\n");
   result_done = FINISHED;

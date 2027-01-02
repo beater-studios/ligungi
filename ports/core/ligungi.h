@@ -127,6 +127,20 @@ void lg_apply(lg_position *position, const lg_move *move);
 /* Looks for the Marshals again, after the board was changed by anything but lg_apply. */
 void lg_find_marshals(lg_position *position);
 
+/*
+ * For a search that looks many moves ahead (ligungi_search.c). The squares the top piece of `from` reaches, whatever
+ * stands there: at most LG_REACH_MAX, and how many. The moves of a tower and the placements of a role as lg_moves_from
+ * and lg_drops list them, but without asking whether each leaves the mover's own Marshal to be captured, which costs a
+ * copy of the position a move: the search finds that out from the reply that captures it. They come in the order the
+ * site's own search meets them, which is each role's own order of its ways of moving and not that of lg_moves_from.
+ * And the number a repetition is told by: the board, the hands and the side to move.
+ */
+#define LG_REACH_MAX 32
+uint8_t lg_reach(const lg_position *position, uint8_t from, uint8_t *out);
+uint16_t lg_loose_moves_from(const lg_position *position, uint8_t from, lg_move *out, uint16_t capacity);
+uint16_t lg_loose_drops(const lg_position *position, uint8_t role, lg_move *out, uint16_t capacity);
+uint32_t lg_position_key(const lg_position *position);
+
 #ifdef LG_TEST
 bool lg_test_reach_agrees(const lg_position *position);
 bool lg_test_attack_agrees(const lg_position *position);

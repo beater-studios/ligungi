@@ -68,6 +68,8 @@ import {
   type VectorKind,
   type VectorSet,
 } from './vectors.ts';
+import { MATES_PATH, PROBLEMS_PATH, matesText, problemsText } from './analysis.ts';
+import { SEARCHED_PATH, WEIGHED_PATH, searchedText, weighedText } from './computer.ts';
 
 /** How many of the kept positions show each thing a position can show. */
 const POSITION_COVER = 2;
@@ -536,5 +538,21 @@ for (const set of SETS) {
   }
   const names = new Set([...pool[set].values()].flatMap((candidate) => candidate.names));
   written.push(`  ${set}: ${pool[set].size} positions and ${games[set].length} games played, ${names.size} things to show`);
+}
+// The stronger computer is weighed and searched on positions the loop above has just written, and the editor and the
+// analysis are asked about them too.
+mkdirSync(`${VECTORS_DIR}/computer`, { recursive: true });
+mkdirSync(`${VECTORS_DIR}/analysis`, { recursive: true });
+for (const [path, write] of [
+  [WEIGHED_PATH, weighedText],
+  [SEARCHED_PATH, searchedText],
+  [PROBLEMS_PATH, problemsText],
+  [MATES_PATH, matesText],
+] as const) {
+  const text = write();
+  writeFileSync(path, text);
+  written.push(
+    `${relative(process.cwd(), path)}: ${text.split('\n').filter((line) => line && !line.startsWith('#')).length} rows, ${Math.round(text.length / 1024)} KiB`,
+  );
 }
 console.log(written.join('\n'));

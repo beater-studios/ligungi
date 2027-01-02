@@ -56,7 +56,7 @@ static const uint8_t SLIDE[LG_ROLES][DIRECTIONS] = {
 static const uint8_t JUMP[LG_ROLES] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 2, 2, 0};
 
 /* The most squares one piece reaches: a General or a Lieutenant General on the third tier. */
-#define REACH_MAX 32
+#define REACH_MAX LG_REACH_MAX
 
 #define ACTION_MOVE 0x01
 #define ACTION_STACK 0x02
@@ -104,8 +104,32 @@ static void marshal_changed(lg_position *position, uint8_t piece) {
   if (piece != LG_NO_PIECE && LG_ROLE_OF(piece) == LG_MARSHAL) position->marshal[LG_COLOR_OF(piece)] = scan_for_marshal(position, LG_COLOR_OF(piece));
 }
 
-/* The squares the top piece of `from` reaches, before what it may do there. */
-static uint8_t reachable(const lg_position *position, uint8_t from, uint8_t *out) {
+/*
+ * The order a piece's ways of moving are gone through: the eight directions it may slide in, its jump, and the
+ * Archer's arrows. The rules list them in the order of the directions. A search that has to look at the moves in the
+ * very order the site's does (ligungi_search.c) asks for the site's, which is each role's own (MOVE_RULES of roles.ts).
+ */
+enum { WAY_JUMP = DIRECTIONS, WAY_VOLLEY, WAY_END };
+static const uint8_t PLAIN_WAYS[] = {0, 1, 2, 3, 4, 5, 6, 7, WAY_JUMP, WAY_VOLLEY, WAY_END};
+static const uint8_t SITE_WAYS[LG_ROLES][DIRECTIONS + 1] = {
+    /* marshal    */ {0, 1, 2, 3, 4, 5, 6, 7, WAY_END},
+    /* general    */ {0, 1, 2, 3, 4, 5, 6, 7, WAY_END},
+    /* lieutenant */ {4, 5, 6, 7, 0, 1, 2, 3, WAY_END},
+    /* major      */ {0, 4, 5, 2, 3, 1, WAY_END},
+    /* samurai    */ {0, 4, 5, 1, WAY_END},
+    /* lancer     */ {0, 4, 5, 1, WAY_END},
+    /* rider      */ {0, 1, 2, 3, WAY_END},
+    /* spy        */ {4, 5, 6, 7, WAY_END},
+    /* fortress   */ {0, 2, 3, 6, 7, WAY_END},
+    /* soldier    */ {0, 1, WAY_END},
+    /* cannon     */ {WAY_JUMP, 2, 3, 1, WAY_END},
+    /* archer     */ {WAY_JUMP, WAY_VOLLEY, 1, WAY_END},
+    /* musketeer  */ {WAY_JUMP, 6, 7, WAY_END},
+    /* tactician  */ {4, 5, 1, WAY_END},
+};
+
+/* The squares the top piece of `from` reaches, before what it may do there, its ways of moving in the order given. */
+static uint8_t reachable_by(const lg_position *position, uint8_t from, uint8_t *out, const uint8_t *ways) {
   uint8_t tier = position->height[from];
   uint8_t piece;
   uint8_t role;
@@ -131,57 +155,59 @@ static uint8_t reachable(const lg_position *position, uint8_t from, uint8_t *out
   file = (int8_t)FILE_OF[from];
   rank = (int8_t)RANK_OF[from];
 
-  for (direction = 0; direction < DIRECTIONS; direction++) {
-    reach = SLIDE[role][direction];
-    if (!reach) continue;
-    reach = (uint8_t)(reach == ANY ? LG_BOARD_SIZE - 1 : reach + tier - 1);
-    at_file = file;
-    at_rank = rank;
-    for (distance = 1; distance <= reach; distance++) {
-      at_file = (int8_t)(at_file + DIRECTION_FILE[direction] * sign);
-      at_rank = (int8_t)(at_rank + DIRECTION_RANK[direction] * sign);
-      if (at_file < 0 || at_file >= LG_BOARD_SIZE || at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
-      square = LG_SQUARE(at_file, at_rank);
-      out[count++] = square;
-      if (position->height[square]) break;
-    }
-  }
-
-  if (JUMP[role]) {
-    reach = (uint8_t)(JUMP[role] + tier - 1);
-    at_rank = rank;
-    for (distance = 1; distance <= reach; distance++) {
-      at_rank = (int8_t)(at_rank + sign);
-      if (at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
-      square = LG_SQUARE(file, at_rank);
-      if (distance >= JUMP[role]) out[count++] = square;
-      if (position->height[square] > tier) break;
-    }
-  }
-
-  /*
-   * The Archer's arrows land k files aside and k + 1 ranks ahead, for k up to its tier, when no tower on the way is
-   * taller than the Archer. The squares on the way are those the straight line between the two centers crosses.
-   */
-  if (role == LG_ARCHER) {
-    for (k = 1; k <= tier; k++) {
-      for (side = -1; side <= 1; side = (int8_t)(side + 2)) {
-        at_file = (int8_t)(file + side * (int8_t)k * sign);
-        at_rank = (int8_t)(rank + ((int8_t)k + 1) * sign);
-        if (at_file < 0 || at_file >= LG_BOARD_SIZE || at_rank < 0 || at_rank >= LG_BOARD_SIZE) continue;
-        clear = true;
-        for (i = 0; i < k && clear; i++) {
-          square = LG_SQUARE(file + side * (int8_t)i * sign, rank + ((int8_t)i + 1) * sign);
-          if (position->height[square] > tier) clear = false;
-          square = LG_SQUARE(file + side * ((int8_t)i + 1) * sign, rank + ((int8_t)i + 1) * sign);
-          if (position->height[square] > tier) clear = false;
+  for (; *ways != WAY_END; ways++) {
+    if (*ways < DIRECTIONS) {
+      direction = *ways;
+      reach = SLIDE[role][direction];
+      if (!reach) continue;
+      reach = (uint8_t)(reach == ANY ? LG_BOARD_SIZE - 1 : reach + tier - 1);
+      at_file = file;
+      at_rank = rank;
+      for (distance = 1; distance <= reach; distance++) {
+        at_file = (int8_t)(at_file + DIRECTION_FILE[direction] * sign);
+        at_rank = (int8_t)(at_rank + DIRECTION_RANK[direction] * sign);
+        if (at_file < 0 || at_file >= LG_BOARD_SIZE || at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
+        square = LG_SQUARE(at_file, at_rank);
+        out[count++] = square;
+        if (position->height[square]) break;
+      }
+    } else if (*ways == WAY_JUMP) {
+      if (!JUMP[role]) continue;
+      reach = (uint8_t)(JUMP[role] + tier - 1);
+      at_rank = rank;
+      for (distance = 1; distance <= reach; distance++) {
+        at_rank = (int8_t)(at_rank + sign);
+        if (at_rank < 0 || at_rank >= LG_BOARD_SIZE) break;
+        square = LG_SQUARE(file, at_rank);
+        if (distance >= JUMP[role]) out[count++] = square;
+        if (position->height[square] > tier) break;
+      }
+    } else if (role == LG_ARCHER) {
+      /*
+       * The Archer's arrows land k files aside and k + 1 ranks ahead, for k up to its tier, when no tower on the way
+       * is taller than the Archer. The squares on the way are those the straight line between the two centers crosses.
+       */
+      for (k = 1; k <= tier; k++) {
+        for (side = -1; side <= 1; side = (int8_t)(side + 2)) {
+          at_file = (int8_t)(file + side * (int8_t)k * sign);
+          at_rank = (int8_t)(rank + ((int8_t)k + 1) * sign);
+          if (at_file < 0 || at_file >= LG_BOARD_SIZE || at_rank < 0 || at_rank >= LG_BOARD_SIZE) continue;
+          clear = true;
+          for (i = 0; i < k && clear; i++) {
+            square = LG_SQUARE(file + side * (int8_t)i * sign, rank + ((int8_t)i + 1) * sign);
+            if (position->height[square] > tier) clear = false;
+            square = LG_SQUARE(file + side * ((int8_t)i + 1) * sign, rank + ((int8_t)i + 1) * sign);
+            if (position->height[square] > tier) clear = false;
+          }
+          if (clear) out[count++] = LG_SQUARE(at_file, at_rank);
         }
-        if (clear) out[count++] = LG_SQUARE(at_file, at_rank);
       }
     }
   }
   return count;
 }
+
+static uint8_t reachable(const lg_position *position, uint8_t from, uint8_t *out) { return reachable_by(position, from, out, PLAIN_WAYS); }
 
 /* What a piece standing on a tower of `tier` pieces may do on `to`, as ACTION_ bits. */
 static uint8_t actions_on(const lg_position *position, uint8_t mover, uint8_t tier, uint8_t to) {
@@ -460,6 +486,8 @@ static struct {
   lg_move wanted;
   uint8_t mode;
   bool found;
+  /* Set for a search: the moves are listed without asking about the mover's own Marshal. */
+  bool loose;
 } sink;
 
 /* The question asked has its answer: whoever is making moves stops, instead of walking the rest of the board. */
@@ -489,7 +517,7 @@ static void emit(uint8_t kind, uint8_t from, uint8_t to, uint8_t detail) {
   move.from = from;
   move.to = to;
   move.detail = detail;
-  if (sink.position->phase == LG_PLAY && !keeps_marshal_safe(sink.position, &move)) return;
+  if (sink.position->phase == LG_PLAY && !sink.loose && !keeps_marshal_safe(sink.position, &move)) return;
   if (sink.mode != SINK_LIST) {
     sink.found = true;
     return;
@@ -556,7 +584,7 @@ static void make_moves_from(const lg_position *position, uint8_t from) {
   uint8_t i;
   uint8_t actions;
   if (position->phase != LG_PLAY || piece == LG_NO_PIECE || LG_COLOR_OF(piece) != position->turn) return;
-  count = reachable(position, from, squares);
+  count = sink.loose ? reachable_by(position, from, squares, SITE_WAYS[LG_ROLE_OF(piece)]) : reachable(position, from, squares);
   for (i = 0; i < count && !SETTLED; i++) {
     actions = actions_on(position, piece, tier, squares[i]);
     if (actions & ACTION_MOVE) emit(LG_MOVE, from, squares[i], LG_DETAIL(LG_ACT_MOVE, 0, false));
@@ -641,6 +669,7 @@ static void list_into(const lg_position *position, lg_move *out, uint16_t capaci
   sink.count = 0;
   sink.mode = SINK_LIST;
   sink.found = false;
+  sink.loose = false;
 }
 
 uint16_t lg_moves(const lg_position *position, lg_move *out, uint16_t capacity) {
@@ -658,6 +687,24 @@ uint16_t lg_moves_from(const lg_position *position, uint8_t from, lg_move *out, 
 uint16_t lg_drops(const lg_position *position, uint8_t role, lg_move *out, uint16_t capacity) {
   list_into(position, out, capacity);
   if (role < LG_ROLES) make_drops(position, role);
+  return sink.count;
+}
+
+uint8_t lg_reach(const lg_position *position, uint8_t from, uint8_t *out) { return from < LG_SQUARES ? reachable(position, from, out) : 0; }
+
+uint16_t lg_loose_moves_from(const lg_position *position, uint8_t from, lg_move *out, uint16_t capacity) {
+  list_into(position, out, capacity);
+  sink.loose = true;
+  if (from < LG_SQUARES) make_moves_from(position, from);
+  sink.loose = false;
+  return sink.count;
+}
+
+uint16_t lg_loose_drops(const lg_position *position, uint8_t role, lg_move *out, uint16_t capacity) {
+  list_into(position, out, capacity);
+  sink.loose = true;
+  if (role < LG_ROLES) make_drops(position, role);
+  sink.loose = false;
   return sink.count;
 }
 
@@ -771,6 +818,8 @@ static uint32_t repetition_key(const lg_position *position) {
   crc = crc_of(crc, (const uint8_t *)position->hands, 2 * LG_ROLES);
   return crc_of(crc, &position->turn, 1);
 }
+
+uint32_t lg_position_key(const lg_position *position) { return repetition_key(position); }
 
 static void remember(lg_game *game) {
   if (game->position.phase != LG_PLAY) return;

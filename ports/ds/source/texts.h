@@ -24,7 +24,6 @@ enum {
   T_COORDINATES = T_BOARD_NAME + 4,
   T_SHOW,
   T_HIDE,
-  T_COORDINATES_HINT,
   T_VERSION,
   T_CONTRIBUTORS,
   T_ABOUT_FREE,
@@ -36,10 +35,10 @@ enum {
   T_MODE_NAME,
   T_MODE_ABOUT = T_MODE_NAME + 4,
   T_LEVEL = T_MODE_ABOUT + 4,
-  /* The three levels of the computer, as the site names and explains them. */
+  /* The five levels of the computer, as the site names and explains them, with the console's own time for the last two. */
   T_LEVEL_NAME,
-  T_LEVEL_HINT = T_LEVEL_NAME + 3,
-  T_WHITE = T_LEVEL_HINT + 3,
+  T_LEVEL_HINT = T_LEVEL_NAME + 5,
+  T_WHITE = T_LEVEL_HINT + 5,
   T_BLACK,
   T_RANDOM,
   T_YOUR_TURN,
@@ -82,7 +81,7 @@ enum {
   T_LONG_GAME,
   /* The pages of the settings. */
   T_PAGE_NAME,
-  T_SOUND = T_PAGE_NAME + 3,
+  T_SOUND = T_PAGE_NAME + 4,
   T_ON,
   T_OFF,
   T_SOUND_SET,
@@ -186,6 +185,54 @@ enum {
   T_TOUR_STEP,
   T_TOUR_END = T_TOUR_STEP + 6,
   T_TOUR_HOW,
+  T_BACK_TO_GAME,
+  T_REVIEW_HINT,
+  /* Who moves first after the draft, in as few words as a choice has room for, and how many casual rules are on. */
+  T_AFTER_SHORT,
+  T_RULES_ON = T_AFTER_SHORT + 4,
+  /* The settings that came after the first ones: a move confirmed, the pieces hidden, the move list, zen, the names. */
+  T_CONFIRM,
+  T_CONFIRM_MOVE,
+  T_VISIBILITY,
+  T_VISIBLE,
+  T_NOTATION = T_VISIBLE + 3,
+  T_WITH_NAMES,
+  T_ZEN,
+  T_PIECE_NAMES,
+  T_JAPANESE,
+  T_SCREEN_HINT,
+  /* The wooden piece of shogi, as a shape of the pieces: the site's name for it is too long for its place. */
+  T_KOMA,
+  /*
+   * The analysis board and the board editor: the search for a mate, with the side that mates and a # where the number
+   * of moves is written, and what the editor says.
+   */
+  T_ANALYSIS,
+  T_ANALYZE,
+  T_MATE_ASK,
+  T_MATE_STOP,
+  T_MATE_HINT,
+  T_MATE_LOOKING,
+  T_MATE_NONE_ONE,
+  T_MATE_NONE_MANY,
+  T_MATES_IN,
+  T_MATE_LINE = T_MATES_IN + 2,
+  T_EDIT_POSITION,
+  T_PLAY_FROM_HERE,
+  T_FROM_POSITION,
+  T_EDITOR,
+  T_EDIT_TURN,
+  T_EDIT_MODE,
+  T_EDIT_START,
+  T_EDIT_MARSHALS,
+  T_EDIT_HINT,
+  T_EDIT_HINT_HAND,
+  T_BACK_TO_BOARD,
+  /* What keeps a position from being one a game can be in. */
+  T_PROBLEM,
+  /* The achievements: where the ones of a game are earned on the console, and the days in a row, with a # for how many. */
+  T_FEATS_NOTE = T_PROBLEM + 5,
+  T_FEATS_DAYS,
   /* The names of the 14 pieces, in the order of the roles. */
   T_PIECE,
   T_COUNT = T_PIECE + 14
@@ -193,6 +240,7 @@ enum {
 
 extern const char *const LG_LANGUAGE_NAMES[LG_LANGUAGES];
 
-const char *lg_t(uint8_t language, uint8_t text);
+/* A text by its place in the list above, which has more of them than a byte counts. */
+const char *lg_t(uint8_t language, uint16_t text);
 
 #endif

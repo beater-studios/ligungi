@@ -13,8 +13,43 @@ import { CONTENT_DIR } from './puzzles.ts';
 export const TEXTS_PATH = `${CONTENT_DIR}/texts.tsv`;
 
 export const LANGUAGES = ['en', 'pt', 'es'] as const;
-/** The parts of the site's messages a port carries. */
-export const SECTIONS = ['coordinates', 'learn', 'lessons', 'practice', 'sheet', 'trainer'] as const;
+/**
+ * The parts of the site's messages a port carries, each by where it is among them: a whole part, a part of a part
+ * (`create.rules`, the casual rule options), or one message.
+ */
+export const SECTIONS = [
+  'achievements.list.dayByDay.how',
+  'achievements.list.dayByDay.title',
+  'achievements.list.shadow.how',
+  'achievements.list.shadow.title',
+  'achievements.list.traitor.how',
+  'achievements.list.traitor.title',
+  'achievements.title',
+  'coordinates',
+  'create.rules',
+  'freeDraftHint',
+  'holiday.boards',
+  'holiday.pieceSets',
+  'learn',
+  'lessons',
+  'pieces.short',
+  'practice',
+  'settings.dark',
+  'settings.light',
+  'settings.paletteBamboo',
+  'settings.paletteCherry',
+  'settings.paletteIndigo',
+  'settings.paletteIvory',
+  'settings.paletteJade',
+  'settings.paletteLacquer',
+  'settings.paletteWood',
+  'settings.pieceColors',
+  'settings.pieceShape',
+  'settings.shapeDisc',
+  'settings.theme',
+  'sheet',
+  'trainer',
+] as const;
 
 type Messages = { readonly [key: string]: string | Messages };
 
@@ -32,8 +67,10 @@ const flatten = (messages: Messages, prefix: string, out: Map<string, string>): 
 const sections = (messages: Messages): Map<string, string> => {
   const out = new Map<string, string>();
   for (const section of SECTIONS) {
-    const part = messages[section];
-    if (part && typeof part !== 'string') flatten(part, `${section}.`, out);
+    let part: string | Messages | undefined = messages;
+    for (const name of section.split('.')) part = typeof part === 'object' ? part[name] : undefined;
+    if (typeof part === 'string') out.set(section, part);
+    else if (part) flatten(part, `${section}.`, out);
   }
   return out;
 };

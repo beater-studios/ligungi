@@ -14,6 +14,7 @@
 #define LIGUNGI_PLAY_H
 
 #include "ligungi.h"
+#include "ligungi_ai.h"
 
 /* The moves of one piece, or the placements of one role, looked at when something is picked. */
 #ifndef LG_PLAY_MOVES
@@ -69,6 +70,8 @@ typedef struct {
   bool record_lost;
   /* Set by lg_play_study: the position is no game, so nothing ends it and no move is kept. */
   bool study;
+  /* Set while a level that thinks in steps is in the middle of its move. */
+  bool thinking;
   lg_move record[LG_PLAY_RECORD];
 } lg_play;
 
@@ -100,6 +103,25 @@ bool lg_play_person_to_move(const lg_play *play);
 /* Whether the computer is, and its move: it can take long, so a port says it is thinking before asking. */
 bool lg_play_computer_to_move(const lg_play *play);
 bool lg_play_computer_move(lg_play *play);
+/*
+ * The computer's levels: those of ligungi_ai.c and, above them, the site's levels 4 and 5 (ligungi_search.c), which
+ * look much further and so think in steps. lg_play_computer_think thinks through at most `nodes` positions more and
+ * says whether the move was played; the lower levels play theirs at once. A port calls it between two drawings of its
+ * screen, so that it goes on listening to the player meanwhile, and lg_play_computer_move when it can wait. The search
+ * is one for every game: a game whose thinking another game's interrupted thinks its move again from the start. In the
+ * draft the stronger levels place as level 3 does. With LG_NO_SEARCH the levels are only those of ligungi_ai.c.
+ */
+#ifdef LG_NO_SEARCH
+#define LG_PLAY_LEVELS LG_AI_LEVELS
+#else
+#define LG_PLAY_LEVELS 5
+#endif
+bool lg_play_computer_think(lg_play *play, uint32_t nodes);
+/*
+ * How many positions a stronger level may look at for one move, which is how long it takes: the site stops them by
+ * its clock, at 0.8 and 2.5 seconds, and a port sets what its own machine gets through in the time it gives them.
+ */
+void lg_play_thinking(uint8_t level, uint32_t nodes);
 /* Plays a move that comes from elsewhere, as the answer a puzzle has for the solver's move: it says no to one that is not legal. */
 bool lg_play_move(lg_play *play, const lg_move *move);
 

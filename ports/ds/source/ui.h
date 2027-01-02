@@ -54,7 +54,13 @@ enum {
   LG_SCREEN_LIST,
   LG_SCREEN_LESSON,
   LG_SCREEN_PIECE,
-  LG_SCREEN_COORDS
+  LG_SCREEN_COORDS,
+  /* The casual rule options of a game, from its setup. */
+  LG_SCREEN_RULES,
+  /* The board editor. The analysis board is the game's own screen. */
+  LG_SCREEN_EDITOR,
+  /* The achievements a player earns alone. */
+  LG_SCREEN_FEATS
 };
 
 /* The sounds, in the order each sound set has them, and the site's four sets. */
@@ -73,6 +79,11 @@ void lg_ui_start(uint8_t language, uint16_t seed, const uint8_t *kept, uint16_t 
  * before lg_ui_start, which reads what was kept of them.
  */
 void lg_ui_puzzles(const char *text, const char *end);
+/*
+ * How many positions the two stronger levels of the computer look at between two frames, which is about what the
+ * console gets through in one: they think while the screens go on being drawn. Given before lg_ui_start.
+ */
+void lg_ui_thinking(uint16_t nodes);
 /* The site's lessons, practice positions and texts, as the text of lessons.tsv, practice.tsv and texts.tsv, given the same way. */
 void lg_ui_content(const char *lessons, const char *lessons_end, const char *practice, const char *practice_end, const char *texts, const char *texts_end);
 /* The day, by the console's clock: the puzzle of the day and the records of a day go by it. Told again when it changes. */
@@ -94,7 +105,7 @@ void lg_ui_draw(const lg_canvas *top, const lg_canvas *bottom);
 uint8_t lg_ui_dark(void);
 /*
  * What is to be kept, written into `out`, which has room for LG_STORE_ROOM bytes. Returns how many bytes it is when it
- * changed since it was last asked, and 0 when there is nothing new to write.
+ * changed since it was last asked, and 0 when there is nothing new to write, or while a move waits to be confirmed.
  */
 uint16_t lg_ui_keep(uint8_t *out);
 /* The sound to play now, asked once a frame, and the set it is from: LG_SOUND_NONE most of the time. */
@@ -107,13 +118,16 @@ void lg_ui_where_square(uint8_t square, int16_t *x, int16_t *y);
 void lg_ui_where_hand(uint8_t role, int16_t *x, int16_t *y);
 /*
  * An item of the first screen, from 0: the game that was not over, which is there only when there is one, against the
- * computer, two players, the puzzles, what is learned from, the settings, about the game.
+ * computer, two players, the puzzles, what is learned from, the analysis board, the achievements, the settings, about
+ * the game.
  */
 void lg_ui_where_home(uint8_t item, int16_t *x, int16_t *y);
 /* A way to solve puzzles on their screen, from 0: the puzzle of the day, training, a Streak, a Storm. */
 void lg_ui_where_puzzles(uint8_t item, int16_t *x, int16_t *y);
 /* The puzzle on the screen, where its solver is. The button that acts on it is where a game has "done". */
 const lg_puzzle *lg_ui_puzzle(void);
+/* Whether the moves of the game are being gone through, and how many of them the board shows. */
+bool lg_ui_review(uint16_t *ply);
 /*
  * A way to learn on their screen, from 0: the lessons, the practice positions, the rules, a piece on its own, the
  * coordinates, the tour. Then a row of the list one of them opens, from 0 on the page that is shown.
@@ -127,20 +141,44 @@ const lg_lesson *lg_ui_lesson(void);
 uint8_t lg_ui_practice(void);
 /* The square a round of the coordinates asks for, or LG_NO_SQUARE when none is going, and the score of the round. */
 uint8_t lg_ui_coords(uint16_t *score);
-/* A page of the settings, from 0: the game, its appearance, the sound. */
+/* A page of the settings, from 0: the game, its look, the upper screen, the sound. */
 void lg_ui_where_page(uint8_t page, int16_t *x, int16_t *y);
 /*
- * An option of a setting of the page that is open: the setting from 0 (language; pieces, board, coordinates; sound,
- * sound set) and the option in it.
+ * An option of a setting of the page that is open: the setting from 0 (language, confirming a move, pieces shown;
+ * pieces, their shape, their colors, board, coordinates; theme, move list, zen, piece names; sound, sound set) and the
+ * option in it.
  */
 void lg_ui_where_setting(uint8_t setting, uint8_t option, int16_t *x, int16_t *y);
+/*
+ * The analysis board: whether it is up, where its search for a mate is (0 not asked, 1 looking, 2 found, 3 none found)
+ * and in how many moves the mate it found is. The editor: its position, a piece to place by its role, and its two
+ * switches, whose pieces are placed and whether they go to the hand.
+ */
+bool lg_ui_analysis(uint8_t *mate, uint8_t *moves);
+const lg_position *lg_ui_edited(void);
+void lg_ui_where_palette(uint8_t role, int16_t *x, int16_t *y);
+void lg_ui_where_switch(bool target, int16_t *x, int16_t *y);
+/*
+ * The achievements of a game. What the winner of a finished one did in it, whatever the game, as bits: bit 1 a
+ * betrayal on the way, which only a game with all its moves recorded tells, and bit 2 the mate given with the Ninja.
+ * And what the player has earned so far, as the same bits, with the level of the days in a row, and where each of the
+ * three is on its screen.
+ */
+uint8_t lg_ui_feats_of(const lg_play *play);
+uint8_t lg_ui_feats(uint8_t *daily_level);
+void lg_ui_where_feat(uint8_t feat, int16_t *x, int16_t *y);
 /* The way back to the first screen, where a screen has one. */
 void lg_ui_where_back(int16_t *x, int16_t *y);
-/* An option of the setup: the group from 0 (mode, level, side, play, back) and the option in it. */
+/* An option of the setup: the group from 0 (mode, level, side, play, the casual rules, back) and the option in it. */
 void lg_ui_where_option(uint8_t group, uint8_t option, int16_t *x, int16_t *y);
 /*
- * The buttons beside the board, and an item of the menu that is open: back to the game, take back, play again and new
- * game from 0, or the moves offered for a square and then giving up.
+ * A choice of a casual rule option on their screen: the draft (0), how done is declared, who moves first after the
+ * draft, the betrayal, who starts, then the way back to the rulebook (5), which has one choice.
+ */
+void lg_ui_where_rule(uint8_t group, uint8_t option, int16_t *x, int16_t *y);
+/*
+ * The buttons beside the board, and an item of the menu that is open: back to the game, take back, analyze, play again
+ * and new game from 0, or the moves offered for a square and then giving up.
  */
 void lg_ui_where_done(int16_t *x, int16_t *y);
 void lg_ui_where_menu(int16_t *x, int16_t *y);

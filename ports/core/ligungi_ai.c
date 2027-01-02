@@ -478,6 +478,14 @@ static bool choose_placement(const lg_position *position, lg_move *out) {
   return true;
 }
 
+bool lg_ai_wins(const lg_position *position, lg_move *out) {
+  uint16_t placements;
+  bool decided;
+  return position->phase == LG_PLAY && first_look(position, 2, out, &decided, &placements) && decided;
+}
+
+uint16_t lg_ai_chance(void) { return next_random(); }
+
 bool lg_ai_choose(const lg_position *position, uint8_t level, lg_move *out) {
   uint16_t placements;
   uint16_t total;

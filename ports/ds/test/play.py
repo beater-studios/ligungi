@@ -33,14 +33,14 @@ AHEAD = (90, 122)
 # The menu beside the board and its last item, which leaves the game; then the puzzles on the first screen and the
 # puzzle of the day on theirs.
 MENU = (224, 183)
-NEW_GAME = (128, 137)
-PUZZLES_ITEM = (187, 100)
+NEW_GAME = (128, 148)
+PUZZLES_ITEM = (144, 82)
 DAILY = (128, 44)
 # Out of a puzzle by the last item of its menu and the way back; then what is learned from on the first screen, the
 # lessons on theirs, the first stage, and the Marshal of its first exercise with the starred square ahead of it.
 LEAVE = (128, 122)
 BACK = (14, 10)
-LEARN_ITEM = (45, 162)
+LEARN_ITEM = (211, 82)
 LESSONS = (66, 51)
 FIRST_STAGE = (128, 36)
 MARSHAL = (90, 162)

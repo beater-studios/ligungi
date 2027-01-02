@@ -27,6 +27,8 @@ static struct {
   bool toured;
 } learn;
 
+const char *const LG_ROLE_KEYS[LG_ROLES] = {"marshal", "general", "lieutenant", "major", "samurai", "lancer", "rider", "spy", "fortress", "soldier", "cannon", "archer", "musketeer", "tactician"};
+
 /* FNV-1a. */
 static uint32_t sum_of(const char *text, uint8_t length) {
   uint32_t sum = 2166136261u;

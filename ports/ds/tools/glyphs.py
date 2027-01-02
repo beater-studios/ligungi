@@ -3,18 +3,20 @@
 
 """Draws the letters, the kanji, the pieces and the shapes of the game as small pictures and writes them as C.
 
-    python glyphs.py <Noto Sans, variable> <Noto Serif JP, variable> <the site's icons.ts> <the site's logo.svg> <the studio's mark> <the content's texts.tsv> <folder of the C files>
+    python glyphs.py <Noto Sans, variable> <Noto Sans beyond Latin, variable> <Noto Serif JP, variable> <the site's icons.ts> <the site's logo.svg> <the studio's mark> <the content's texts.tsv> <folder of the C files>
 
 A console has no fonts, so each character the game shows is kept as a picture: 4 bits of coverage per pixel, which the
-game blends with a color. It writes `glyphs_latin.c` (Noto Sans: the texts, with the characters of the site's texts
-in ../../content/texts.tsv that are not Latin, as the kanji the rules name, from Noto Serif JP), `glyphs_kanji.c`
+game blends with a color. It writes `glyphs_latin.c` (Noto Sans: the texts, with the long vowels of the pieces'
+Japanese readings, and the characters of the site's texts in ../../content/texts.tsv that are not Latin, as the kanji
+the rules name, from Noto Serif JP), `glyphs_kanji.c`
 (Noto Serif JP: the pieces as kanji and the marks of the rulebook notation), `glyphs_pieces.c` (the site's illustrated pieces and its
-logo) and `glyphs_shapes.c` (the discs of the pieces, the marks on the board and the stars, drawn here, and the
+logo) and `glyphs_shapes.c` (the discs and the koma of the pieces, the marks on the board and the stars, drawn here, and the
 studio's mark).
 The C files are kept in the repository, so building the game needs neither this script nor the fonts. It needs Pillow,
 fontTools, brotli and resvg-py.
 
-Noto Sans is the site's own file, apps/web/src/assets/font/noto-sans-latin.woff2. Noto Serif JP, whole, is
+Noto Sans is the site's own files, apps/web/src/assets/font/noto-sans-latin.woff2 and, for what is beyond Latin,
+noto-sans-latin-ext.woff2 beside it. Noto Serif JP, whole, is
 `ofl/notoserifjp/NotoSerifJP[wght].ttf` of https://github.com/google/fonts. The illustrated pieces are
 packages/@ligungi/board/src/icons.ts, the logo is apps/web/src/assets/logo.svg and the studio's mark, its monogram
 over its name, white on black, is ../studio.png.
@@ -34,6 +36,10 @@ from PIL import Image, ImageDraw, ImageFont
 PIECES = "帥大中小侍槍馬忍砦兵砲弓筒謀"
 # Placed from the hand, captures, betrays, and "done" declared: the marks of the rulebook notation.
 MARKS = "新取返済み"
+# What the game writes that no text of the site has: the long vowels of the Japanese readings of the pieces, and the
+# mark of a betrayal in the moves written with names.
+READINGS = "ŌōŪū"
+BETRAYAL = "⇄"
 LATIN = "".join(chr(code) for code in list(range(0x20, 0x7F)) + list(range(0xA1, 0x100))) + "…‹›"
 ROLES = ["marshal", "general", "lieutenant", "major", "samurai", "lancer", "rider", "spy", "fortress", "soldier", "cannon", "archer", "musketeer", "tactician"]
 
@@ -183,6 +189,28 @@ def ring(width):
     return drawn
 
 
+def koma(down, inset=0):
+    """The wooden piece of shogi, which points at the opponent: five corners, or their edge alone with an inset."""
+    corners = ((0.5, 0.02), (0.87, 0.26), (0.96, 0.98), (0.04, 0.98), (0.13, 0.26))
+
+    def points(size, by):
+        middle = size / 2
+        found = []
+        for x, y in corners:
+            x, y = x * size, (1 - y if down else y) * size
+            # Towards the middle by so many pixels, which is close enough to an edge of even width at these sizes.
+            reach = math.hypot(x - middle, y - middle)
+            found.append((x + (middle - x) * by / reach, y + (middle - y) * by / reach))
+        return found
+
+    def drawn(draw, size):
+        draw.polygon(points(size, 0), fill=255)
+        if inset:
+            draw.polygon(points(size, inset * 8 * 1.4), fill=0)
+
+    return drawn
+
+
 def star(draw, size):
     points = []
     for corner in range(10):
@@ -194,23 +222,24 @@ def star(draw, size):
 
 def beyond_latin(texts, sans):
     """The characters of the site's texts that the Latin set lacks: those Noto Sans has, and the others."""
-    found = sorted(set(open(texts, encoding="utf-8").read()) - set(LATIN) - set("\t\n"))
+    found = sorted(set(open(texts, encoding="utf-8").read()) - set(LATIN) - set(READINGS) - set("\t\n"))
     known = TTFont(sans).getBestCmap()
     return "".join(c for c in found if ord(c) in known), "".join(c for c in found if ord(c) not in known)
 
 
 def main():
-    if len(sys.argv) != 8:
+    if len(sys.argv) != 9:
         sys.exit(__doc__)
-    sans, serif, icons, logo, studio, texts, folder = sys.argv[1:]
+    sans, wider, serif, icons, logo, studio, texts, folder = sys.argv[1:]
     more, other = beyond_latin(texts, sans)
+    other = "".join(sorted(set(other + BETRAYAL)))
 
     with open(f"{folder}/glyphs_latin.c", "w", encoding="ascii") as out:
         out.write(header([NOTO_SANS, NOTO_SERIF], "OFL-1.1", "Noto Sans and, for what the site's texts have beyond Latin, Noto Serif JP"))
         # What the site's texts have beyond Latin is drawn with the font of the pieces, a little smaller to sit in a line.
-        Set("TEXT", 14, 11).text(sans, 500, 12, LATIN + more).text(serif, 500, 11, other).write(out)
-        Set("BOLD", 14, 11).text(sans, 700, 12, LATIN + more).text(serif, 700, 11, other).write(out)
-        Set("HEAD", 18, 14).text(sans, 700, 15, LATIN + more).text(serif, 700, 14, other).write(out)
+        Set("TEXT", 14, 11).text(sans, 500, 12, LATIN + more).text(wider, 500, 12, READINGS).text(serif, 500, 11, other).write(out)
+        Set("BOLD", 14, 11).text(sans, 700, 12, LATIN + more).text(wider, 700, 12, READINGS).text(serif, 700, 11, other).write(out)
+        Set("HEAD", 18, 14).text(sans, 700, 15, LATIN + more).text(wider, 700, 15, READINGS).text(serif, 700, 14, other).write(out)
         Set("TITLE", 28, 22).text(sans, 700, 24, LATIN).write(out)
 
     with open(f"{folder}/glyphs_kanji.c", "w", encoding="ascii") as out:
@@ -254,6 +283,11 @@ def main():
         shapes.add(11, mark, -(mark.width // 2), -(mark.height // 2), 0)
         shapes.shape(12, 11, star)
         shapes.shape(13, 15, star)
+        # The koma in the three sizes of a piece: whole and its edge, pointing up the board and then down it.
+        for index, size in enumerate((19, 17, 37)):
+            for turn, down in enumerate((False, True)):
+                shapes.shape(14 + index * 4 + turn * 2, size, koma(down))
+                shapes.shape(15 + index * 4 + turn * 2, size, koma(down, 1))
         shapes.write(out)
 
 

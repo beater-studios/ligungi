@@ -23,6 +23,9 @@
 /* The longest text of the site a screen shows at once, with the 0 that ends it. */
 #define LG_TEXT_MAX 1024
 
+/* The pieces by the names the site's texts are kept under, in the order of the roles: `learn.notes.marshal`. */
+extern const char *const LG_ROLE_KEYS[LG_ROLES];
+
 /* Reads the files, whose texts stay where they are, and starts with nothing done. */
 void lg_learn_start(const char *lessons, const char *lessons_end, const char *practice, const char *practice_end, const char *texts, const char *texts_end);
 

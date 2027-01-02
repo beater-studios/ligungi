@@ -22,27 +22,33 @@
 #include <string.h>
 
 #include "../../core/ligungi_ai.h"
+#include "../../core/ligungi_analysis.h"
 #include "../source/learn.h"
 #include "../source/texts.h"
 #include "../source/training.h"
 #include "../source/ui.h"
 
-enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_LEARN, HOME_SETTINGS, HOME_ABOUT };
+enum { HOME_CONTINUE, HOME_COMPUTER, HOME_TWO, HOME_PUZZLES, HOME_LEARN, HOME_ANALYSIS, HOME_FEATS, HOME_SETTINGS, HOME_ABOUT };
 enum { HUB_DAILY, HUB_TRAIN, HUB_STREAK, HUB_STORM };
 enum { PUZZLE_BACK, PUZZLE_SECOND, PUZZLE_THIRD };
-enum { SET_LANGUAGE, SET_PIECES, SET_BOARD, SET_COORDINATES, SET_SOUND, SET_SOUND_SET, SETTINGS };
-enum { PAGE_GAME, PAGE_LOOK, PAGE_SOUND };
-static const uint8_t PAGE_OF[SETTINGS] = {PAGE_GAME, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_SOUND, PAGE_SOUND};
+enum { SET_LANGUAGE, SET_CONFIRM, SET_VISIBILITY, SET_PIECES, SET_SHAPE, SET_COLORS, SET_BOARD, SET_COORDINATES, SET_THEME, SET_NOTATION, SET_ZEN, SET_NAMES, SET_SOUND, SET_SOUND_SET, SETTINGS };
+enum { PAGE_GAME, PAGE_LOOK, PAGE_SCREEN, PAGE_SOUND };
+enum { VISIBLE, COLOR_ONLY, INVISIBLE };
+static const uint8_t PAGE_OF[SETTINGS] = {PAGE_GAME, PAGE_GAME, PAGE_GAME, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_LOOK, PAGE_SCREEN, PAGE_SCREEN, PAGE_SCREEN, PAGE_SCREEN, PAGE_SOUND, PAGE_SOUND};
 enum { SOUND_ON, SOUND_OFF };
 enum { SFX, PIANO, FUTURISTIC, NES };
 /* The file's bytes as the game writes them: the number of their form, then blocks, each with what it is and its size. */
 enum { KEPT_SETTINGS = 1, KEPT_GAME, KEPT_TRAINING };
-#define KEPT_SETTINGS_SIZE 9
+#define KEPT_SETTINGS_SIZE 25
 enum { ILLUSTRATED, KANJI };
 enum { WOOD, WALNUT, SLATE, CONTRAST, BOARDS };
 enum { SHOWN, HIDDEN };
-enum { SETUP_MODE, SETUP_LEVEL, SETUP_SIDE, SETUP_PLAY, SETUP_BACK };
-enum { MENU_RESUME, MENU_TAKE_BACK, MENU_AGAIN, MENU_NEW };
+enum { SETUP_MODE, SETUP_LEVEL, SETUP_SIDE, SETUP_PLAY, SETUP_RULES, SETUP_BACK };
+enum { RULE_DRAFT, RULE_DONE, RULE_AFTER, RULE_BETRAYAL, RULE_FIRST, RULE_RESET };
+enum { MENU_RESUME, MENU_TAKE_BACK, MENU_ANALYZE, MENU_AGAIN, MENU_NEW };
+/* Where the search for a mate of the analysis board is, and the items of the editor's menu. */
+enum { MATE_IDLE, MATE_LOOKING, MATE_FOUND, MATE_NONE };
+enum { EDIT_RESUME, EDIT_TURN, EDIT_MODE, EDIT_START, EDIT_MARSHALS, EDIT_LEAVE };
 
 static lg_color top_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
 static lg_color bottom_pixels[LG_SCREEN_WIDTH * LG_SCREEN_HEIGHT];
@@ -433,12 +439,16 @@ static bool one_turn(uint8_t person) {
   const lg_play *play = lg_ui_play();
   char position[LG_FEN_MAX];
   uint16_t before = play->recorded;
+  unsigned waited;
   if (!lg_play_computer_to_move(play)) return person_moves(true);
   lg_write_fen(&play->game.position, position);
   last_sound = LG_SOUND_NONE;
-  /* One frame says it is thinking, so the player sees it, and the next has the move. */
+  /* One frame says it is thinking, so the player sees it, and the next has the move: the levels that think deeper take more. */
   frame();
   if (!went_on(before, position)) frame();
+  if (play->computer[play->game.position.turn] > LG_AI_LEVELS) {
+    for (waited = 0; waited < 200 && !went_on(before, position); waited++) frame();
+  }
   if (!went_on(before, position)) {
     fail("the computer did not move");
     return false;
@@ -532,8 +542,11 @@ static uint32_t next_chance(void) {
  * costs one move, and a file that is damaged, cut, random or written by a later game never breaks anything.
  */
 static void kept_for_another_day(void) {
-  static const uint8_t wanted[KEPT_SETTINGS_SIZE] = {LG_PORTUGUESE, KANJI, WALNUT, HIDDEN, SOUND_ON, NES, LG_INTERMEDIATE, 1, LG_BLACK};
-  static const uint8_t later[] = {1, KEPT_SETTINGS, 12, 0, LG_SPANISH, 7, SLATE, HIDDEN, SOUND_ON, 9, LG_ADVANCED, 2, LG_BLACK, 0xEE, 0xEE, 0xEE, 9, 2, 0, 0xAB, 0xCD};
+  static const uint8_t wanted[KEPT_SETTINGS_SIZE] = {LG_PORTUGUESE, KANJI, WALNUT, HIDDEN, SOUND_ON, NES, LG_INTERMEDIATE, 1, LG_BLACK, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  /* Settings with three fields more than this game has, then a block it does not know. */
+  static const uint8_t later[] = {1,    KEPT_SETTINGS, KEPT_SETTINGS_SIZE + 3, 0,    LG_SPANISH, 7,    SLATE, HIDDEN, SOUND_ON, 9,    LG_ADVANCED, 2,    LG_BLACK, 0xEE, 0xEE, 0xEE,
+                                  0xEE, 0xEE,          0xEE,                   0xEE, 0xEE,       0xEE, 0xEE,  0xEE,   0xEE,     0xEE, 0xEE,        0xEE, 0xEE,     0xEE, 0xEE, 0xEE,
+                                  9,    2,             0,                      0xAB, 0xCD};
   static uint8_t before_move[LG_STORE_SIZE];
   static uint8_t whole[LG_STORE_ROOM];
   static uint8_t odd[LG_STORE_ROOM];
@@ -697,6 +710,638 @@ static void act(void) {
   int16_t y;
   lg_ui_where_done(&x, &y);
   touch(x, y);
+}
+
+/* The moves of a game gone through one by one, each way there is, and the game taken up again where it was. */
+static void the_review(void) {
+  static lg_position after[8];
+  static lg_move all[64];
+  const lg_play *play;
+  lg_position first;
+  uint16_t count;
+  uint16_t ply;
+  unsigned i;
+
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  home(HOME_TWO);
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_PLAY, 0);
+  play = lg_ui_play();
+  memcpy(&first, &play->game.position, sizeof first);
+  for (i = 0; i < 7; i++) {
+    count = lg_moves(&play->game.position, all, 64);
+    touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
+    memcpy(&after[i], &play->game.position, sizeof after[i]);
+  }
+  if (play->recorded != 7 || lg_ui_review(&ply)) fail("a game of seven moves was not played before going through them");
+  act();
+  if (!lg_ui_review(&ply) || ply != 7 || memcmp(&lg_ui_play()->game.position, &after[6], sizeof first) != 0) fail("going through the moves does not start at the last one");
+  picture("review");
+  key(LG_KEY_LEFT);
+  key(LG_KEY_L);
+  lg_ui_review(&ply);
+  if (ply != 5 || memcmp(&lg_ui_play()->game.position, &after[4], sizeof first) != 0 || !lg_ui_play()->moved) fail("two moves back do not show the position of two moves before");
+  picture("review-back");
+  key(LG_KEY_UP);
+  lg_ui_review(&ply);
+  if (ply || memcmp(&lg_ui_play()->game.position, &first, sizeof first) != 0 || lg_ui_play()->moved) fail("the start of the game is not shown as it was");
+  key(LG_KEY_LEFT);
+  touch(150, 100);
+  touch(150, 100);
+  touch(30, 100);
+  lg_ui_review(&ply);
+  if (ply != 1 || memcmp(&lg_ui_play()->game.position, &after[0], sizeof first) != 0 || lg_ui_play()->pick != LG_PICK_NONE) fail("the halves of the board do not go a move on and a move back");
+  key(LG_KEY_DOWN);
+  key(LG_KEY_RIGHT);
+  lg_ui_review(&ply);
+  if (ply != 7) fail("the end of the game is not the last move");
+  /* Back in the game, which is as it was and goes on. */
+  act();
+  if (lg_ui_review(&ply) || lg_ui_play()->recorded != 7 || memcmp(&lg_ui_play()->game.position, &after[6], sizeof first) != 0) fail("going through the moves changed the game");
+  count = lg_moves(&lg_ui_play()->game.position, all, 64);
+  touch_move(&all[0]);
+  if (lg_ui_play()->recorded != 8) fail("the game did not go on after its moves were gone through");
+  /* The menu is the game's own even from the middle of its moves. */
+  act();
+  key(LG_KEY_LEFT);
+  menu(MENU_TAKE_BACK);
+  if (lg_ui_review(&ply) || lg_ui_play()->recorded != 7) fail("the menu opened from the moves did not act on the game");
+  menu(MENU_NEW);
+}
+
+/* A piece of the board that can move is touched: picked, or put down if it was. */
+static void pick_one(void) {
+  static lg_move all[64];
+  const lg_play *play = lg_ui_play();
+  uint16_t count = lg_moves(&play->game.position, all, 64);
+  uint16_t i;
+  int16_t x;
+  int16_t y;
+  for (i = 0; i < count && i < 64; i++) {
+    if (all[i].kind != LG_MOVE) continue;
+    lg_ui_where_square(all[i].from, &x, &y);
+    touch(x, y);
+    return;
+  }
+}
+
+/*
+ * The ways a game is shown and played that the settings have: a move that waits to be confirmed, the pieces hidden,
+ * their names in Japanese, the moves written with names and the upper screen with nothing but the game.
+ */
+static void the_ways(void) {
+  static lg_move all[64];
+  const lg_play *play;
+  lg_position before;
+  uint16_t count;
+  uint16_t length;
+  int16_t x;
+  int16_t y;
+  unsigned i;
+
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  set(SET_CONFIRM, 1, "settings-game");
+  set(SET_NOTATION, 1, "settings-look");
+  home(HOME_TWO);
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_PLAY, 0);
+  play = lg_ui_play();
+  memcpy(&before, &play->game.position, sizeof before);
+  count = lg_moves(&play->game.position, all, 64);
+  last_sound = LG_SOUND_NONE;
+  touch_move(&all[0]);
+  if (play->recorded != 1 || last_sound != LG_SOUND_NONE) fail("a move to be confirmed is not shown on the board, or is heard before it is confirmed");
+  if (block_of(KEPT_GAME, &length)) fail("a move that waits to be confirmed is written to the file");
+  picture("confirm");
+  /* While it waits the board takes nothing, and giving it up leaves the game as it was. */
+  lg_ui_where_square(all[0].to, &x, &y);
+  touch(x, y);
+  if (play->recorded != 1 || play->pick != LG_PICK_NONE) fail("the board took a touch while a move waited to be confirmed");
+  lg_ui_where_menu(&x, &y);
+  touch(x, y);
+  if (play->recorded || memcmp(&play->game.position, &before, sizeof before) != 0) fail("a move given up was not taken off the board");
+  touch_move(&all[0]);
+  key(LG_KEY_B);
+  if (play->recorded) fail("the button that gives a move up did not");
+  touch_move(&all[0]);
+  act();
+  if (play->recorded != 1 || last_sound == LG_SOUND_NONE) fail("a move confirmed was not played, or not heard");
+  if (!block_of(KEPT_GAME, &length)) fail("a move confirmed is not written to the file");
+  count = lg_moves(&play->game.position, all, 64);
+  touch_move(&all[count < 64 ? count - 1 : 63]);
+  key(LG_KEY_A);
+  if (play->recorded != 2) fail("the button that confirms a move did not");
+  /* The menu is not opened by the button that gives a move up, and is there again after it. */
+  count = lg_moves(&play->game.position, all, 64);
+  touch_move(&all[0]);
+  key(LG_KEY_START);
+  key(LG_KEY_START);
+  key(LG_KEY_B);
+  if (play->recorded != 2 || lg_ui_screen() != LG_SCREEN_GAME) fail("the button of the menu did not give a move up before opening it");
+  menu(MENU_NEW);
+  set(SET_CONFIRM, 0, 0);
+
+  /* Moves with names, which are the readings in Japanese when the setting says so. */
+  home(HOME_TWO);
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_PLAY, 0);
+  for (i = 0; i < 6; i++) {
+    count = lg_moves(&play->game.position, all, 64);
+    touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
+  }
+  if (play->recorded != 6) fail("a game with the moves written with names did not go on");
+  picture("moves-named");
+  menu(MENU_NEW);
+  set(SET_NAMES, 1, "settings-screen");
+  home(HOME_CONTINUE);
+  picture("moves-japanese");
+  pick_one();
+  picture("picked-japanese");
+  pick_one();
+  menu(MENU_NEW);
+  set(SET_NAMES, 0, 0);
+  set(SET_NOTATION, 0, 0);
+
+  /* Pieces with no faces, then no pieces at all: the game is played the same. */
+  set(SET_VISIBILITY, COLOR_ONLY, "settings-faceless");
+  home(HOME_CONTINUE);
+  picture("pieces-faceless");
+  count = lg_moves(&play->game.position, all, 64);
+  touch_move(&all[0]);
+  menu(MENU_NEW);
+  set(SET_VISIBILITY, INVISIBLE, 0);
+  home(HOME_CONTINUE);
+  picture("pieces-unseen");
+  for (i = 0; i < 4; i++) {
+    count = lg_moves(&play->game.position, all, 64);
+    touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
+  }
+  if (play->recorded != 11) fail("a game with the pieces hidden did not go on");
+  pick_one();
+  picture("pieces-unseen-picked");
+  pick_one();
+  menu(MENU_NEW);
+  set(SET_VISIBILITY, VISIBLE, 0);
+
+  /* Zen: the upper screen keeps the turn and the hand, and the moves come back to be gone through. */
+  set(SET_ZEN, 1, 0);
+  home(HOME_CONTINUE);
+  picture("zen");
+  act();
+  picture("zen-review");
+  act();
+  menu(MENU_NEW);
+  set(SET_ZEN, 0, 0);
+}
+
+/*
+ * Two games the site's own judge of its achievements was asked about (winningFeats of apps/server/src/achievements.ts):
+ * an Introductory one White wins by a mate given with the Ninja, with no betrayal, and an Advanced one White wins
+ * having used betrayal, by a mate another piece gives.
+ */
+static const char SHADOW_GAME[] =
+    "R*i1 g7f7= N*f2 e8e7= P*d2 R*f9 J*b1 P*d8 f2g3= d8d9= N*f2 J*e8 J*h3 e7e4 e2e3= N*a5 b1b2= N*f4 d3e4x R*e8 e1e2 f4f5 R*c3 h8g9 h3i4 J*e7 b2a3= e7f6 "
+    "i4h4 e8c8 g3g1 f5e4= h2i1= f9f8 i3i2 b8c9 g3g4 f8g8 d1c1 e4c2 g1g2 f7h7 f3f4 e8f8 c1b1 f8f9= e3d4 f9d7= c3d3 c8d8 a3c3= a7a6 c3b3 g8g7 h4g4= c7c6 "
+    "i1g3 d7d6 f1g2= d9d8= d4d6= a6a7 i2i1= d9a6 c3b2= a6b6 i1i2 e7e6 b2a1 g7h7= e4f5 a7a8 a3a4 g9i7= b1c2= b6a6 d6d7= f6g5 b2a3 a6c4 g4f4= h7h5 g3i1= "
+    "f7f8 f4d4 g5f5x b3b4 c4d5 i1h2 d5e5 c2b2 e5h8 d3d4= h8g9 b2a1= h7h6 a1b2 c2d1 b2c1 d6e6= c1c4 e6e8 g4h4 f8e7 c4d5 d8d9 d5e4 a8a7 h2f4= f5g5 e3e4= "
+    "e8f8 d4d3 c6d6 f4g5= a5a4x a3c1 a4a5 c1b2 e6e5 g5e7x g9h8 e7f8=";
+static const char TRAITOR_GAME[] =
+    "M*d1 M*b7 L*e1 S*i8 N*e3 T*f8 T*c3 L*a7 done A*c8 J*c7 F*h9 R*h7 F*c9 R*a8 J*f8 K*d8 G*a9 P*c8 C*g9 done F*h2 A*i9 N*d3 N*b8 R*a2 Y*b9 K*h3 P*f8 Y*g3 "
+    "a9a8= J*b3 h7h5 Y*d2 h9h8 J*d2 P*h8 G*c3 f8f6 C*g3 h5h4 d2e3= S*d7 P*a3 P*d7 P*a2 Y*g8 R*h3 N*f4 c3a1 N*b4 c3b4=^1 f4f3 S*d2 f8h6 F*g3 f6f5 P*e3 b7b6 "
+    "P*b4 b6a6 S*c2 h4g4 e1f2 b8a7= A*a2";
+
+/* A game of two people played from its start by its moves as text, all of them or all but the last few. */
+static bool play_game(lg_play *play, uint8_t mode, const char *moves, unsigned left_out, uint8_t black_level) {
+  static lg_position start;
+  char text[LG_MOVE_TEXT_MAX + 4];
+  const char *at;
+  const char *end;
+  lg_move move;
+  unsigned count = 1;
+  unsigned played = 0;
+  for (at = moves; *at; at++) count += *at == ' ';
+  lg_setup(&start, mode, LG_WHITE, 0, LG_AFTER_FIRST);
+  lg_play_start(play, &start, 0, black_level);
+  for (at = moves; *at && played + left_out < count; at = *end ? end + 1 : end, played++) {
+    for (end = at; *end && *end != ' '; end++) {}
+    if ((size_t)(end - at) >= sizeof text) return false;
+    memcpy(text, at, (size_t)(end - at));
+    text[end - at] = 0;
+    if (!lg_parse_move(&move, text) || !lg_play_move(play, &move)) return false;
+  }
+  return true;
+}
+
+/*
+ * The achievements: what a finished game earns is what the site's judge says of it, one earned in a game against the
+ * computer is told and kept, and none is earned between two people.
+ */
+static void the_feats(void) {
+  enum { TRAITOR = 1 << 1, SHADOW = 1 << 2, KEPT_FEATS = 5 };
+  static lg_play played;
+  static uint8_t saved[LG_STORE_ROOM];
+  const lg_play *play;
+  const uint8_t *block;
+  lg_move last;
+  uint16_t length;
+  uint16_t size;
+  uint8_t level = 0;
+  int16_t x;
+  int16_t y;
+
+  if (!play_game(&played, LG_INTRO, SHADOW_GAME, 0, 0) || played.game.outcome != LG_MATE || played.game.winner != LG_WHITE) fail("the game that ends with the Ninja's mate is not played to its end");
+  if (lg_ui_feats_of(&played) != SHADOW) fail("a mate given with the Ninja is not what the game earns");
+  if (LG_PLAY_RECORD < 128) {
+    /* A game that outgrew its record still has its last move, but no longer the betrayal on its way, and is not kept. */
+    if (!play_game(&played, LG_ADVANCED, TRAITOR_GAME, 0, 0) || !played.record_lost || lg_ui_feats_of(&played)) fail("a game that outgrew its record earns what is no longer known of it");
+    return;
+  }
+  if (!play_game(&played, LG_ADVANCED, TRAITOR_GAME, 0, 0) || played.game.outcome != LG_MATE || played.game.winner != LG_WHITE) fail("the game won with a betrayal is not played to its end");
+  if (lg_ui_feats_of(&played) != TRAITOR) fail("a win with a betrayal is not what the game earns");
+  if (!play_game(&played, LG_ADVANCED, TRAITOR_GAME, 1, 0) || lg_ui_feats_of(&played)) fail("a game that is not over earns something");
+
+  /* The Ninja's game against the computer, kept a move before its end: the player gives the mate, and it is told and kept. */
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  if (lg_ui_feats(&level) || level) fail("a console that kept nothing has achievements");
+  home(HOME_FEATS);
+  if (lg_ui_screen() != LG_SCREEN_FEATS) fail("the first screen did not lead to the achievements");
+  picture("achievements");
+  lg_ui_where_feat(2, &x, &y);
+  touch(x, y);
+  picture("achievements-shadow");
+  back();
+  if (!play_game(&played, LG_INTRO, SHADOW_GAME, 1, 1)) fail("the game is not played up to its last move");
+  saved[0] = 1;
+  saved[1] = KEPT_GAME;
+  size = lg_play_save(&played, saved + 5);
+  saved[2] = (uint8_t)((size + 1) & 0xFF);
+  saved[3] = (uint8_t)((size + 1) >> 8);
+  saved[4] = LG_WHITE;
+  if (!size) fail("a game a move before its end is not written");
+  start(saved, (uint16_t)(size + 5), true);
+  frame();
+  touch(128, 96);
+  while (lg_ui_screen() == LG_SCREEN_OPENING || lg_ui_dark()) frame();
+  home(HOME_CONTINUE);
+  play = lg_ui_play();
+  if (lg_ui_screen() != LG_SCREEN_GAME || !lg_play_person_to_move(play)) fail("the game kept a move before its end did not come back");
+  play_game(&played, LG_INTRO, SHADOW_GAME, 0, 1);
+  last = played.last;
+  touch_move(&last);
+  if (play->game.outcome != LG_MATE || lg_ui_feats(&level) != SHADOW) fail("the mate given with the Ninja against the computer did not earn its achievement");
+  picture("achievement-earned");
+  block = block_of(KEPT_FEATS, &length);
+  if (!block || length != 1 || block[0] != SHADOW) fail("an achievement earned is not kept");
+  turn_off_and_on(true);
+  if (lg_ui_feats(&level) != SHADOW) fail("an achievement did not come back as it was kept");
+  home(HOME_FEATS);
+  picture("achievements-earned");
+  back();
+
+  /* A win between two people on the console, by the other game's last move, earns nothing. */
+  play_game(&played, LG_ADVANCED, TRAITOR_GAME, 1, 0);
+  saved[1] = KEPT_GAME;
+  size = lg_play_save(&played, saved + 5);
+  saved[2] = (uint8_t)((size + 1) & 0xFF);
+  saved[3] = (uint8_t)((size + 1) >> 8);
+  start(saved, (uint16_t)(size + 5), true);
+  frame();
+  touch(128, 96);
+  while (lg_ui_screen() == LG_SCREEN_OPENING || lg_ui_dark()) frame();
+  home(HOME_CONTINUE);
+  play_game(&played, LG_ADVANCED, TRAITOR_GAME, 0, 0);
+  last = played.last;
+  touch_move(&last);
+  if (lg_ui_play()->game.outcome != LG_MATE || lg_ui_feats(&level)) fail("a game between two people earned an achievement");
+  menu(MENU_NEW);
+}
+
+/* The color of the board where nothing is drawn on it: inside a square of the middle, at the start of a game. */
+static lg_color wood(void) {
+  int16_t x;
+  int16_t y;
+  lg_ui_where_square(LG_SQUARE(4, 4), &x, &y);
+  return bottom_pixels[(y - 5) * LG_SCREEN_WIDTH + x - 5];
+}
+
+/*
+ * How the game looks: the light theme, the pieces as koma and in other colors, and the boards and pieces of the
+ * site's holidays, which are offered by the console's clock and give way to the player's own once they are over.
+ */
+static void the_looks(void) {
+  enum { SHAPE_KOMA = 1, BOARDS_OWN = 4, COLORS_OWN = 4, KEPT_HOLIDAY_BOARD = 23, KEPT_HOLIDAY_PIECES = 24 };
+  const uint8_t *block;
+  uint16_t length;
+  uint16_t was_year = year;
+  uint8_t was_month = month;
+  uint8_t was_day = day;
+  lg_color own;
+  lg_color page;
+  int16_t x;
+  int16_t y;
+
+  /* A day out of the holidays first. */
+  month = 3;
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  page = bottom_pixels[0];
+  set(SET_THEME, 1, "settings-light");
+  if (bottom_pixels[0] == page) fail("the light theme did not change the page");
+  picture("home-light");
+  home(HOME_TWO);
+  picture("setup-light");
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_PLAY, 0);
+  own = wood();
+  picture("game-light");
+  menu(MENU_RESUME);
+  lg_ui_where_menu(&x, &y);
+  touch(x, y);
+  picture("menu-light");
+  lg_ui_where_item(MENU_NEW, &x, &y);
+  touch(x, y);
+  set(SET_THEME, 0, 0);
+  if (bottom_pixels[0] != page) fail("the dark theme did not come back");
+
+  /* The koma, in its own colors, and the disc in another of its own. */
+  set(SET_SHAPE, SHAPE_KOMA, "settings-koma");
+  set(SET_COLORS, 2, "settings-koma-colors");
+  home(HOME_TWO);
+  choose(SETUP_PLAY, 0);
+  picture("game-koma");
+  menu(MENU_NEW);
+  set(SET_SHAPE, 0, 0);
+  set(SET_COLORS, 1, "settings-lacquer");
+  block = block_of(KEPT_SETTINGS, &length);
+  if (!block || length != KEPT_SETTINGS_SIZE || block[KEPT_HOLIDAY_BOARD] || block[KEPT_HOLIDAY_PIECES]) fail("a board or pieces of a holiday are kept out of one");
+
+  /* Christmas offers three boards and three sets of pieces more; the fourth of each comes with the New Year. */
+  year = 2027;
+  month = 12;
+  day = 21;
+  lg_ui_day(year, month, day);
+  set(SET_BOARD, BOARDS_OWN + 1, "settings-christmas");
+  set(SET_COLORS, COLORS_OWN + 1, "settings-christmas-pieces");
+  block = block_of(KEPT_SETTINGS, &length);
+  if (!block || block[KEPT_HOLIDAY_BOARD] != 2 || block[KEPT_HOLIDAY_PIECES] != 2) fail("the board and the pieces of a holiday were not chosen");
+  home(HOME_TWO);
+  choose(SETUP_PLAY, 0);
+  if (wood() == own) fail("the board of a holiday is not the one shown");
+  picture("game-christmas");
+  menu(MENU_NEW);
+  day = 28;
+  lg_ui_day(year, month, day);
+  set(SET_BOARD, BOARDS_OWN + 3, "settings-new-year");
+  set(SET_COLORS, COLORS_OWN + 3, 0);
+  block = block_of(KEPT_SETTINGS, &length);
+  if (!block || block[KEPT_HOLIDAY_BOARD] != 4 || block[KEPT_HOLIDAY_PIECES] != 4) fail("the New Year did not offer its own board and pieces");
+  home(HOME_TWO);
+  choose(SETUP_PLAY, 0);
+  picture("game-new-year");
+  /* Once the holidays are over the board is the player's own again, and a holiday's is no longer among the choices. */
+  year = 2028;
+  month = 1;
+  day = 8;
+  lg_ui_day(year, month, day);
+  frame();
+  if (wood() != own) fail("the board of a holiday stayed after it was over");
+  menu(MENU_NEW);
+  set(SET_COLORS, 0, "settings-after-holidays");
+  year = was_year;
+  month = was_month;
+  day = was_day;
+  lg_ui_day(year, month, day);
+}
+
+/* The search for a mate of the analysis board, asked for and waited for: where it ends, and in how many moves the mate is. */
+static uint8_t ask_mate(uint8_t *moves) {
+  uint8_t state = MATE_IDLE;
+  unsigned waited;
+  act();
+  lg_ui_analysis(&state, moves);
+  if (state != MATE_LOOKING) fail("the button beside the analysis board did not start looking for a mate");
+  for (waited = 0; waited < 20000 && state == MATE_LOOKING; waited++) {
+    frame();
+    lg_ui_analysis(&state, moves);
+  }
+  return state;
+}
+
+/*
+ * The analysis board and the board editor: a position of a game and one set up by hand, piece by piece, on the board
+ * and in the hands; the mate found in it, which is the one the rules' own search finds; and a game against the
+ * computer from it.
+ */
+static void the_analysis(void) {
+  static const char wanted[] = "9/8(fRm)/9/9/5(Py)(PCL)2/9/6M2/9/9 w - advanced p w";
+  static lg_move all[64];
+  static lg_move line[LG_MATE_LINE];
+  const lg_play *play;
+  const lg_position *edited = lg_ui_edited();
+  lg_position target;
+  char fen[LG_FEN_MAX];
+  char shown[LG_FEN_MAX];
+  uint8_t limits[LG_ROLES];
+  uint16_t count;
+  uint8_t state = MATE_IDLE;
+  uint8_t moves = 0;
+  uint8_t in_line = 0;
+  uint8_t length;
+  uint8_t square;
+  uint8_t level;
+  uint8_t piece;
+  uint8_t color = LG_WHITE;
+  uint8_t role = LG_ROLES;
+  uint8_t pieces;
+  int16_t x;
+  int16_t y;
+  unsigned i;
+
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  home(HOME_ANALYSIS);
+  play = lg_ui_play();
+  if (lg_ui_screen() != LG_SCREEN_GAME || !lg_ui_analysis(&state, &moves) || play->computer[LG_WHITE] || play->computer[LG_BLACK]) fail("the first screen did not lead to the analysis board");
+  for (i = 0; i < 3; i++) {
+    count = lg_moves(&play->game.position, all, 64);
+    touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
+  }
+  if (play->recorded != 3) fail("both sides do not move on the analysis board");
+  picture("analysis");
+  state = ask_mate(&moves);
+  if (state != MATE_NONE || moves) fail("a mate was found three moves into a game");
+  picture("analysis-none");
+  menu(1);
+  if (play->recorded != 2 || !lg_ui_analysis(&state, &moves) || state != MATE_IDLE) fail("a move was not taken back on the analysis board");
+
+  /* Into the editor with the board's position, which is emptied but for the Marshals, in the mode with the tallest towers. */
+  menu(2);
+  if (lg_ui_screen() != LG_SCREEN_EDITOR || edited->mode != LG_INTRO || edited->phase != LG_PLAY) fail("the analysis board did not lead to the editor with its position");
+  picture("editor");
+  menu(EDIT_MARSHALS);
+  for (square = 0, pieces = 0; square < LG_SQUARES; square++) pieces = (uint8_t)(pieces + edited->height[square]);
+  if (pieces != 2 || lg_position_problems(edited)) fail("the Marshals alone are not what the editor leaves");
+  lg_ui_where_menu(&x, &y);
+  touch(x, y);
+  for (i = 0; i < 3; i++) {
+    lg_ui_where_item(EDIT_MODE, &x, &y);
+    touch(x, y);
+  }
+  picture("editor-menu");
+  lg_ui_where_item(EDIT_RESUME, &x, &y);
+  touch(x, y);
+  if (edited->mode != LG_ADVANCED || lg_ui_screen() != LG_SCREEN_EDITOR) fail("the editor's menu did not change the mode");
+  /* Pieces into a hand and out of it again: one more a touch, and none after the last. */
+  lg_ui_where_switch(true, &x, &y);
+  touch(x, y);
+  lg_ui_where_palette(LG_MAJOR, &x, &y);
+  touch(x, y);
+  touch(x, y);
+  lg_ui_where_palette(LG_MARSHAL, &x, &y);
+  touch(x, y);
+  if (edited->hands[LG_WHITE][LG_MAJOR] != 2 || edited->hands[LG_WHITE][LG_MARSHAL]) fail("pieces do not go into a hand as they are touched");
+  picture("editor-hand");
+  lg_ui_where_palette(LG_MAJOR, &x, &y);
+  touch(x, y);
+  if (edited->hands[LG_WHITE][LG_MAJOR]) fail("a hand does not go back to none after its last piece");
+  lg_ui_where_switch(true, &x, &y);
+  touch(x, y);
+  /* With no piece picked a touch takes the top piece off: the Marshals, so the board is empty and says what it lacks. */
+  lg_ui_where_palette(LG_MAJOR, &x, &y);
+  touch(x, y);
+  for (square = 0; square < LG_SQUARES; square++) {
+    if (!edited->height[square]) continue;
+    lg_ui_where_square(square, &x, &y);
+    touch(x, y);
+  }
+  for (square = 0, pieces = 0; square < LG_SQUARES; square++) pieces = (uint8_t)(pieces + edited->height[square]);
+  if (pieces || !(lg_position_problems(edited) & LG_PROBLEM_MARSHAL_COUNT)) fail("the top pieces were not taken off the board");
+  act();
+  if (lg_ui_screen() != LG_SCREEN_EDITOR) fail("a position with problems was opened on the analysis board");
+  picture("editor-problem");
+  /* A position of the site's puzzles, piece by piece, each tower from its bottom up. */
+  if (!lg_parse_fen(&target, wanted)) fail("the position to set up is not read");
+  for (square = 0; square < LG_SQUARES; square++) {
+    for (level = 0; level < target.height[square]; level++) {
+      piece = target.board[square][level];
+      if (LG_COLOR_OF(piece) != color) {
+        lg_ui_where_switch(false, &x, &y);
+        touch(x, y);
+        color = LG_COLOR_OF(piece);
+      }
+      if (LG_ROLE_OF(piece) != role) {
+        role = LG_ROLE_OF(piece);
+        lg_ui_where_palette(role, &x, &y);
+        touch(x, y);
+      }
+      lg_ui_where_square(square, &x, &y);
+      touch(x, y);
+    }
+  }
+  if (memcmp(edited->board, target.board, sizeof target.board) != 0 || memcmp(edited->height, target.height, sizeof target.height) != 0 || memcmp(edited->hands, target.hands, sizeof target.hands) != 0) fail("the editor did not set up the position piece by piece");
+  if (lg_position_problems(edited)) fail("the editor finds problems in a position of a puzzle");
+  picture("editor-set");
+  /* The mate the rules' own search finds there, before the board's looks for it with the same search. */
+  lg_mate_start(&target, lg_mate_reach(&target));
+  while (lg_mate_step(100000) == LG_MATE_LOOKING) {}
+  length = lg_mate_line(line, &in_line);
+  act();
+  lg_write_fen(&play->game.position, fen);
+  if (lg_ui_screen() != LG_SCREEN_GAME || !lg_ui_analysis(&state, &moves) || strcmp(fen, wanted) != 0) fail("the editor did not open its position on the analysis board");
+  state = ask_mate(&moves);
+  if (state != MATE_FOUND || !length || moves != in_line) fail("the analysis board did not find the mate of its position");
+  picture("analysis-mate");
+  touch_move(&line[0]);
+  lg_ui_analysis(&state, &moves);
+  if (play->recorded != 1 || state != MATE_IDLE) fail("the first move of the mate was not played on the analysis board");
+  menu(1);
+  if (play->recorded) fail("the move of the mate was not taken back");
+
+  /* A game against the computer from there, and back from its setup to the board. */
+  menu(2);
+  if (lg_ui_screen() != LG_SCREEN_SETUP) fail("the analysis board did not lead to the setup of a game from its position");
+  key(LG_KEY_B);
+  if (lg_ui_screen() != LG_SCREEN_GAME || !lg_ui_analysis(&state, &moves)) fail("the setup of a game from a position did not go back to the analysis board");
+  menu(2);
+  choose(SETUP_LEVEL, 1);
+  choose(SETUP_SIDE, LG_WHITE);
+  picture("setup-position");
+  choose(SETUP_PLAY, 0);
+  play = lg_ui_play();
+  lg_write_fen(&play->game.position, fen);
+  if (lg_ui_screen() != LG_SCREEN_GAME || lg_ui_analysis(&state, &moves) || strcmp(fen, wanted) != 0 || play->computer[LG_BLACK] != 2 || play->computer[LG_WHITE]) fail("a game against the computer did not start from the position");
+  if (!one_turn(LG_WHITE) || !one_turn(LG_WHITE)) return;
+  if (play->recorded != 2) fail("the game from a position did not go on");
+  menu(MENU_AGAIN);
+  lg_write_fen(&play->game.position, fen);
+  if (play->recorded || strcmp(fen, wanted) != 0) fail("playing again did not start from the position again");
+  menu(MENU_NEW);
+
+  /* From a game: its moves up to the one shown when the menu was opened, and the game itself left as it was. */
+  home(HOME_TWO);
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_PLAY, 0);
+  play = lg_ui_play();
+  for (i = 0; i < 5; i++) {
+    count = lg_moves(&play->game.position, all, 64);
+    touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
+  }
+  act();
+  key(LG_KEY_LEFT);
+  key(LG_KEY_LEFT);
+  lg_write_fen(&lg_ui_play()->game.position, fen);
+  menu(MENU_ANALYZE);
+  play = lg_ui_play();
+  lg_write_fen(&play->game.position, shown);
+  if (!lg_ui_analysis(&state, &moves) || play->recorded != 3 || strcmp(fen, shown) != 0) fail("the analysis of a game does not start at the move that was shown");
+  menu(1);
+  if (play->recorded != 2) fail("the moves of a game are not taken back on the analysis board");
+  menu(4);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the analysis board was not left");
+  home(HOME_CONTINUE);
+  if (lg_ui_analysis(&state, &moves) || lg_ui_play()->recorded != 5) fail("analysing a game changed it");
+  menu(MENU_NEW);
+
+  /* By the buttons: the editor from the board, a piece placed and taken off, one into a hand, and the way out and back in. */
+  home(HOME_ANALYSIS);
+  key(LG_KEY_START);
+  key(LG_KEY_DOWN);
+  key(LG_KEY_DOWN);
+  key(LG_KEY_A);
+  if (lg_ui_screen() != LG_SCREEN_EDITOR) fail("the buttons did not lead to the editor");
+  key(LG_KEY_START);
+  for (i = 0; i < EDIT_MARSHALS; i++) key(LG_KEY_DOWN);
+  key(LG_KEY_A);
+  /* The other side's pieces, the second of those the mode has, after the Marshal, on a square in the middle. */
+  lg_piece_limits(edited->mode, limits);
+  for (role = LG_MARSHAL + 1; !limits[role]; role++) {}
+  key(LG_KEY_X);
+  color ^= 1;
+  key(LG_KEY_R);
+  key(LG_KEY_R);
+  cursor_to(LG_SQUARE(4, 4));
+  key(LG_KEY_A);
+  if (edited->height[LG_SQUARE(4, 4)] != 1 || edited->board[LG_SQUARE(4, 4)][0] != LG_PIECE(role, color)) fail("the buttons did not place a piece in the editor");
+  picture("editor-buttons");
+  key(LG_KEY_B);
+  for (square = 0, pieces = 0; square < LG_SQUARES; square++) pieces = (uint8_t)(pieces + edited->height[square]);
+  if (pieces != 2) fail("the buttons did not take a piece off in the editor");
+  key(LG_KEY_SELECT);
+  key(LG_KEY_A);
+  if (edited->hands[color][role] != 1) fail("the buttons did not put a piece into a hand in the editor");
+  key(LG_KEY_START);
+  key(LG_KEY_UP);
+  key(LG_KEY_A);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the buttons did not leave the editor");
+  home(HOME_ANALYSIS);
+  if (lg_ui_screen() != LG_SCREEN_EDITOR || edited->hands[color][role] != 1) fail("the editor was not found as it was left");
+  key(LG_KEY_Y);
+  if (lg_ui_screen() != LG_SCREEN_GAME || !lg_ui_analysis(&state, &moves)) fail("the buttons did not open the editor's position on the analysis board");
+  menu(3);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the analysis board was not left for the first screen");
 }
 
 static void frames(unsigned count) {
@@ -1044,6 +1689,109 @@ static void every_character_is_drawn(void) {
   if (missing) fail("a character of the site's texts has no picture in the font");
 }
 
+static void rule(uint8_t group, uint8_t option) {
+  int16_t x;
+  int16_t y;
+  if (lg_ui_screen() != LG_SCREEN_RULES) fail("the casual rule options are not up");
+  lg_ui_where_rule(group, option, &x, &y);
+  touch(x, y);
+}
+
+/* A game by casual rules: every option set from the setup, played through its draft, then kept and put back. */
+static void the_rules(void) {
+  static lg_move all[400];
+  const lg_play *play;
+  uint16_t count;
+  uint16_t i;
+  uint16_t chosen;
+  unsigned ply;
+  unsigned with_done = 0;
+
+  memset(file_bytes, 0, sizeof file_bytes);
+  turn_off_and_on(true);
+  home(HOME_TWO);
+  choose(SETUP_MODE, LG_ADVANCED);
+  choose(SETUP_RULES, 0);
+  if (lg_ui_screen() != LG_SCREEN_RULES) fail("the setup did not lead to the casual rule options");
+  picture("rules-options");
+  rule(RULE_DRAFT, 1);
+  rule(RULE_DONE, 1);
+  rule(RULE_AFTER, 3);
+  rule(RULE_BETRAYAL, 1);
+  rule(RULE_FIRST, 1);
+  picture("rules-options-on");
+  leave();
+  if (lg_ui_screen() != LG_SCREEN_SETUP) fail("the casual rule options did not lead back to the setup");
+  picture("rules-setup");
+  choose(SETUP_PLAY, 0);
+  play = lg_ui_play();
+  if (play->start.options != (LG_FREE_DRAFT | LG_DONE_WITH_LAST | LG_PARTIAL_BETRAYAL) || play->start.after != LG_AFTER_FINISHED_LAST || play->game.position.phase != LG_DRAFT) {
+    fail("the game did not start by the casual rules chosen");
+  }
+  /* The draft: each side places a few pieces, then one with which it declares done, which is a choice of the move. */
+  for (ply = 0; ply < 40 && play->game.position.phase == LG_DRAFT; ply++) {
+    count = lg_moves(&play->game.position, all, 400);
+    if (!count || count > 400) break;
+    chosen = (uint16_t)(next_chance() % count);
+    for (i = 0; ply >= 8 && i < count; i++) {
+      if (LG_WITH_DONE(&all[i])) chosen = i;
+    }
+    if (LG_WITH_DONE(&all[chosen])) {
+      with_done++;
+      if (with_done == 1) {
+        touch_move(&all[chosen]);
+        continue;
+      }
+    }
+    if (ply % 2) key_move(&all[chosen]);
+    else touch_move(&all[chosen]);
+  }
+  if (play->game.position.phase != LG_PLAY || with_done != 2) fail("the draft did not end by two placements that declared done");
+  picture("rules-game");
+  menu(MENU_NEW);
+
+  /* Back to the rulebook, then every piece placed: nobody declares done, so its button does nothing. */
+  home(HOME_TWO);
+  choose(SETUP_RULES, 0);
+  rule(RULE_RESET, 0);
+  rule(RULE_DRAFT, 2);
+  rule(RULE_DONE, 1);
+  leave();
+  choose(SETUP_PLAY, 0);
+  if (lg_ui_play()->start.options != LG_FULL_DRAFT || lg_ui_play()->start.after != LG_AFTER_FIRST || lg_ui_play()->start.first != LG_WHITE) fail("a full draft did not start as one, by the rulebook in the rest");
+  act();
+  if (lg_ui_play()->recorded) fail("done was declared in a draft where nobody declares it");
+  menu(MENU_NEW);
+
+  /* What was chosen is kept for the next game, as the mode is. */
+  turn_off_and_on(true);
+  home(HOME_TWO);
+  choose(SETUP_PLAY, 0);
+  if (lg_ui_play()->start.options != LG_FULL_DRAFT) fail("the casual rules chosen were not kept");
+  menu(MENU_NEW);
+  /* The modes with no draft have only who starts to choose. */
+  home(HOME_TWO);
+  choose(SETUP_MODE, LG_INTRO);
+  choose(SETUP_RULES, 0);
+  rule(RULE_DRAFT, 1);
+  picture("rules-options-intro");
+  leave();
+  choose(SETUP_PLAY, 0);
+  if (lg_ui_play()->start.options) fail("a mode with no draft took an option of the draft");
+  menu(MENU_NEW);
+  home(HOME_TWO);
+  choose(SETUP_RULES, 0);
+  rule(RULE_RESET, 0);
+  leave();
+  back();
+}
+
+/* The computer's answer in a practice position waited for: it thinks in steps, some of them every frame. */
+static void answered(void) {
+  unsigned waited;
+  for (waited = 0; waited < 400 && lg_ui_practice() == LG_PRACTICE_PLAYING && !lg_play_person_to_move(lg_ui_play()); waited++) frame();
+}
+
 static void the_learning(void) {
   const lg_exercise *exercise = lg_ui_exercise();
   const lg_lesson *lesson = lg_ui_lesson();
@@ -1156,14 +1904,10 @@ static void the_learning(void) {
   if (lg_ui_screen() != LG_SCREEN_GAME || lg_ui_practice() != LG_PRACTICE_PLAYING) fail("a practice position did not open as a game");
   picture("practice-game");
   for (turn = 0; turn < 40 && lg_ui_practice() == LG_PRACTICE_PLAYING; turn++) {
-    if (!lg_play_person_to_move(lg_ui_play())) {
-      frames(4);
-      continue;
-    }
     count = lg_moves(&lg_ui_play()->game.position, all, 64);
     if (!count) break;
     touch_move(&all[next_chance() % (count < 64 ? count : 64)]);
-    frames(4);
+    answered();
   }
   if (lg_ui_practice() != LG_PRACTICE_FAILED || lg_learn_practice_done(0)) fail("a practice position played at random was not failed");
   picture("practice-failed");
@@ -1174,16 +1918,20 @@ static void the_learning(void) {
   if (lg_ui_practice() != LG_PRACTICE_PLAYING || lg_ui_play()->recorded) fail("the button did not start the practice position over");
   puzzle_menu(2);
   if (lg_ui_screen() != LG_SCREEN_LIST) fail("the menu of a practice position did not lead to the positions");
-  /* One that asks to hold on, played by the computer's own choice of move, which holds on. */
+  /*
+   * One that asks to hold on, played by the third level's choice of move against a computer left with no time to
+   * think, which plays the first move it sees: the player holds on to the end.
+   */
+  lg_play_thinking(5, 1);
   page(true);
   row(6);
-  for (turn = 0; turn < 200 && lg_ui_practice() == LG_PRACTICE_PLAYING; turn++) {
-    if (lg_play_person_to_move(lg_ui_play()) && lg_ai_choose(&lg_ui_play()->game.position, 3, &move)) {
-      if (turn % 2) key_move(&move);
-      else touch_move(&move);
-    }
-    frames(4);
+  for (turn = 0; turn < 40 && lg_ui_practice() == LG_PRACTICE_PLAYING; turn++) {
+    if (!lg_ai_choose(&lg_ui_play()->game.position, 3, &move)) break;
+    if (turn % 2) key_move(&move);
+    else touch_move(&move);
+    answered();
   }
+  lg_play_thinking(5, 600);
   if (lg_ui_practice() != LG_PRACTICE_WON || lg_learn_practice_done(6) != 20) fail("a practice position held on to the end was not done");
   picture("practice-won");
   puzzle_menu(2);
@@ -1355,13 +2103,15 @@ int main(int argc, char **argv) {
   set(SET_BOARD, WOOD, 0);
   /*
    * By the buttons, which are on the settings: into them, where the page of the appearance is open on the pieces, to
-   * kanji and back, on to the page of the sound with R, where another set is chosen and heard, back with L, and out.
+   * kanji and back, on to the page of the sound with R, past that of the screen, where another set is chosen and heard,
+   * back to the pages, and out.
    */
   key(LG_KEY_A);
   if (lg_ui_screen() != LG_SCREEN_SETTINGS) fail("the buttons did not lead to the settings");
   key(LG_KEY_RIGHT);
   picture("settings-buttons");
   key(LG_KEY_LEFT);
+  key(LG_KEY_R);
   key(LG_KEY_R);
   key(LG_KEY_DOWN);
   last_sound = LG_SOUND_NONE;
@@ -1380,6 +2130,14 @@ int main(int argc, char **argv) {
   if (lg_ui_screen() != LG_SCREEN_ABOUT) fail("the buttons did not lead to what the game is");
   key(LG_KEY_B);
   if (lg_ui_screen() != LG_SCREEN_HOME) fail("the buttons did not leave what the game is");
+  /* Up a row to the achievements, in and out of them, and up to the way to play at the top. */
+  key(LG_KEY_UP);
+  key(LG_KEY_A);
+  if (lg_ui_screen() != LG_SCREEN_FEATS) fail("the buttons did not lead to the achievements");
+  key(LG_KEY_DOWN);
+  picture("achievements-buttons");
+  key(LG_KEY_B);
+  if (lg_ui_screen() != LG_SCREEN_HOME) fail("the buttons did not leave the achievements");
   key(LG_KEY_UP);
   key(LG_KEY_UP);
   /* By the buttons: down to the second way to play, into its setup, and back. */
@@ -1416,9 +2174,20 @@ int main(int argc, char **argv) {
   set(SET_SOUND, SOUND_OFF, "settings-sound-off");
   heard = sounds;
   against_computer(LG_INTRO, 1, LG_BLACK, "easy");
+  /* The two levels that think in steps, with few positions to look at so the test stays short. */
+  lg_play_thinking(4, 300);
+  lg_play_thinking(5, 600);
+  against_computer(LG_BEGINNER, 4, LG_WHITE, "strong");
+  against_computer(LG_ADVANCED, 5, LG_BLACK, "strongest");
   if (sounds != heard) fail("a sound was asked for with the sound off");
   the_file();
   kept_for_another_day();
+  the_review();
+  the_rules();
+  the_ways();
+  the_looks();
+  the_analysis();
+  the_feats();
   the_puzzles();
   the_learning();
 

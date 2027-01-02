@@ -40,8 +40,8 @@ LDFLAGS = $(ARCH) -L$(BLOCKSDS)/libs/libnds/lib -Wl,--start-group -lnds9 -lc -lm
 # The second processor runs the SDK's smallest program for it, which plays the sounds: the game uses no network yet.
 ARM7 = $(BLOCKSDS)/sys/arm7/main_core/arm7_minimal.elf
 
-RULES = ligungi ligungi_ai ligungi_play ligungi_content ligungi_puzzle ligungi_lesson
-GAME = main ui ui_learn canvas texts store training learn glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
+RULES = ligungi ligungi_ai ligungi_search ligungi_analysis ligungi_play ligungi_content ligungi_puzzle ligungi_lesson
+GAME = main ui ui_learn ui_analysis canvas texts store training learn glyphs_latin glyphs_kanji glyphs_pieces glyphs_shapes sounds_sfx sounds_piano sounds_futuristic sounds_nes
 HEADERS = $(wildcard $(CORE)/*.h $(CORE)/test/*.h source/*.h) ../../package.json
 
 .PHONY: all roms check test run clean
@@ -68,9 +68,11 @@ run:
 	$(PYTHON) test/run.py $(BUILD)/computer.nds
 	$(PYTHON) test/play.py $(BUILD)/ligungi.nds
 
+# The rules and the computer are where the processor's time goes: they are built as its full instructions and not
+# as the short ones of the rest, which are smaller and slower.
 $(BUILD)/core/%.o: $(CORE)/%.c $(HEADERS) Makefile
 	mkdir -p $(@D)
-	$(ARM)gcc $(CFLAGS) -c -o $@ $<
+	$(ARM)gcc $(CFLAGS) -marm -c -o $@ $<
 
 $(BUILD)/game/%.o: source/%.c $(HEADERS) Makefile
 	mkdir -p $(@D)
@@ -91,7 +93,7 @@ $(BUILD)/pack: $(CORE)/test/pack.c $(CORE)/test/packed.h $(CORE)/ligungi.h
 	$(CC) -std=c99 -O2 -o $@ $(CORE)/test/pack.c
 
 # The sounds are only played by the console.
-HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_play.c $(CORE)/ligungi_content.c $(CORE)/ligungi_puzzle.c $(CORE)/ligungi_lesson.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
+HOST = $(CORE)/ligungi.c $(CORE)/ligungi_ai.c $(CORE)/ligungi_search.c $(CORE)/ligungi_analysis.c $(CORE)/ligungi_play.c $(CORE)/ligungi_content.c $(CORE)/ligungi_puzzle.c $(CORE)/ligungi_lesson.c $(filter-out source/main.c source/sounds_%.c,$(wildcard source/*.c)) test/screens.c
 
 # The same game with room for few moves, so that every game of the test outgrows it, as a very long one would.
 $(BUILD)/screens-long: RECORD = 48
@@ -135,7 +137,7 @@ $(BUILD)/game/main.o: $(CARRIED:%=$(BUILD)/%_tsv.h)
 
 $(BUILD)/ligungi.elf: $(RULES:%=$(BUILD)/core/%.o) $(GAME:%=$(BUILD)/game/%.o) $(CARRIED:%=$(BUILD)/game/%_tsv.o)
 $(BUILD)/conformance.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/test/packed.o $(BUILD)/test/conformance.o $(BUILD)/test/vectors_bin.o
-$(BUILD)/computer.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/ligungi_ai.o $(BUILD)/test/computer.o
+$(BUILD)/computer.elf: $(BUILD)/core/ligungi.o $(BUILD)/core/ligungi_ai.o $(BUILD)/core/ligungi_search.o $(BUILD)/core/ligungi_analysis.o $(BUILD)/test/computer.o
 
 # The symbols go beside each ROM, so the tests know where in memory to look.
 $(BUILD)/%.elf:

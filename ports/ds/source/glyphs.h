@@ -64,7 +64,11 @@ enum {
   LG_SHAPE_RIM_TURN,
   LG_SHAPE_STUDIO,
   LG_SHAPE_STAR,
-  LG_SHAPE_STAR_LARGE
+  LG_SHAPE_STAR_LARGE,
+  /* The koma, as the discs: for the hand, the board and large, each whole and then its edge, pointing up and then down. */
+  LG_SHAPE_KOMA,
+  LG_SHAPE_KOMA_BOARD = LG_SHAPE_KOMA + 4,
+  LG_SHAPE_KOMA_LARGE = LG_SHAPE_KOMA_BOARD + 4
 };
 
 /* A picture in color: 15 bits a pixel, with its coverage kept as a glyph's is. */

@@ -1,12 +1,12 @@
 # Nintendo DS and DSi
 
-ligungi as a game for the Nintendo DS family: the rules and the computer opponent of [../core](../core/README.md) with two screens around them. One ROM runs on the DS, the DS Lite and the DSi. It plays offline, against the computer at three levels or between two people on one console, in the four modes of the official rules, and has the site's puzzles, with a rating, the puzzle of the day, Streak and Storm, and what the site teaches the game with: its lessons, its practice positions, its rules, each piece on its own, the coordinates and a tour. It has the site's sounds, and keeps the settings, a game that is not over and what was done with the puzzles and the lessons for the next day.
+ligungi as a game for the Nintendo DS family: the rules and the computer opponent of [../core](../core/README.md) with two screens around them. One ROM runs on the DS, the DS Lite and the DSi. It plays offline, against the computer at the site's five levels or between two people on one console, in the four modes of the official rules and with the site's casual rule options, and has the site's puzzles, with a rating, the puzzle of the day, Streak and Storm, what the site teaches the game with (its lessons, its practice positions, its rules, each piece on its own, the coordinates and a tour), its analysis board with the search for a mate, its board editor, and the achievements a player earns alone. It has the site's sounds, and keeps the settings, a game that is not over and what was done with the puzzles and the lessons for the next day.
 
 ## Playing
 
-It has the site's look: its dark theme, its blue for what is chosen and for the button that goes on, its logo, its boards and its illustrated pieces, with the kanji of the physical game as a choice.
+It has the site's look: its dark theme or its light one, its blue for what is chosen and for the button that goes on, its logo, its boards and its illustrated pieces, with the kanji of the physical game as a choice.
 
-After an opening, which a touch or a button sends on, the first screen has the ways to play, the puzzles, what to learn from, the settings and what the game says of itself: its version, the official site, its license, where its source is and where the project is supported. A game that was left before its end comes first there, with its mode, who it is against and how far it went, as the site's "Unfinished game" does. In a game, the lower screen has the board, with the rulebook's numbers around it, and beside it the hand of whoever is to place a piece. The upper screen says whose turn it is and shows the other hand, then the tower that was picked, piece by piece, with how its top piece moves, or the last moves in rulebook notation.
+After an opening, which a touch or a button sends on, the first screen has the ways to play, the puzzles, what to learn from, the analysis board, the achievements, the settings and what the game says of itself: its version, the official site, its license, where its source is and where the project is supported. A game that was left before its end comes first there, with its mode, who it is against and how far it went, as the site's "Unfinished game" does. In a game, the lower screen has the board, with the rulebook's numbers around it, and beside it the hand of whoever is to place a piece. The upper screen says whose turn it is and shows the other hand, then the tower that was picked, piece by piece, with how its top piece moves, or the last moves in rulebook notation.
 
 | To | Touch | Buttons |
 |---|---|---|
@@ -15,18 +15,30 @@ After an opening, which a touch or a button sends on, the first screen has the w
 | Move or place what was picked | a marked square | the directions, then A |
 | Drop the pick | the same tower or piece again | B |
 | Declare done in a draft | Done | Y |
-| Open the menu (take back, play again, new game) | Menu | START |
+| Go through the game's moves, past its draft | Moves, then the halves of the board | Y, then left and right, up and down for its start and its end |
+| Confirm a move or give it up, with that setting on | Confirm, Cancel | A or Y, B |
+| Open the menu (take back, analyze, play again, new game) | Menu | START |
 
 A square the pick can go to has a dot, and a tower it can land on has a ring, red when it can be captured. When a square takes more than one move, as a tower that can be captured or stacked on, a menu asks which. Outside a game the directions move among the buttons, A takes one and B goes back.
 
-The settings are on three pages, which a touch or L and R turn: the game, its appearance and the sound.
+The computer has the site's five levels. The first three answer at once; levels 4 and 5 are the site's search, which thinks while the screens go on being drawn, for about 2 and 6 seconds a move. The setup of a game has the site's casual rule options behind its Rules button: the free draft and the one where every piece is placed, done declared with the last placement, who moves first after the draft, partial betrayal and drawing who starts, with the site's own words for each. The blind draft is not there, since two people at one console see the same screen.
+
+The settings are on four pages, which a touch or L and R turn: the game, its look, the screens and the sound.
 
 | Setting | Choices |
 |---|---|
 | Language | English, Portuguese or Spanish. A console that kept nothing yet opens in English, or in Spanish when set to it. |
+| Confirm move | A move waits on the board to be confirmed or given up, since a pen lands on the wrong square more easily than a mouse. It is kept only once it is confirmed. |
+| Pieces shown | All of them, their colors only, or none, for training the memory as on the site. A puzzle and a practice position never show less than the colors. |
 | Pieces | The site's illustrated ones, or kanji. |
-| Board | The site's four: light wood, dark wood, gray and high contrast, which has blue and yellow marks and pieces in plain black and white. |
+| Piece shape | A disc, or the wooden koma, which points at the opponent. |
+| Piece colors | The site's four of each shape: ivory and ebony, lacquer, indigo, and jade and bronze for the disc, and three woods and lacquer for the koma. |
+| Board | The site's four: light wood, dark wood, gray and high contrast, which has blue and yellow marks and pieces in plain black and white. From 20 December to 7 January, by the console's clock, the boards and the piece colors of the site's holidays are offered too, three of each until 26 December and the fourth from the 27th; after that the player's own come back by themselves. |
 | Coordinates | Shown, or hidden, which leaves the board the whole height of the screen, with larger squares and pieces. |
+| Theme | Dark or light. |
+| Move list | As the rulebook writes a move, with the kanji of the piece, or with its name and the site's marks: `+` from the hand, `×` a capture, `⇄` a betrayal. |
+| Zen | The upper screen keeps only whose turn it is and the hand. |
+| Piece names | In the language of the game, or the Japanese readings. |
 | Sound | On or off. A move, a capture, a check and the end of a game are heard as on the site. |
 | Sound set | The site's four, by Enigmahack: default, piano, futuristic and 8-bit. Choosing one plays it, and choosing it again plays its next sound, so the whole set is heard by touching it. |
 
@@ -54,7 +66,7 @@ What the site teaches with is here with the site's own words: the texts are its 
 | Way | What it is |
 |---|---|
 | Lessons | The site's twelve stages and every exercise of them, judged by [../core](../core/README.md) as the site judges them: squares to reach, which have a star, a betrayal, towers to build, the draft, a trap, and mates against the longest defense. The upper screen has what the exercise asks and, when asked for, its hint. Three stars for the fewest moves, or in a mate for no wrong move, and the best result of each exercise is kept. An exercise whose goal went out of reach says so and starts over. |
-| Practice | The site's positions against the computer, each with what it asks: a mate, a win, or holding on, in so many moves. The computer plays at level 3, the strongest the console has, where the site plays at its level 5. The fewest moves each one was done in are kept. |
+| Practice | The site's positions against the computer, each with what it asks: a mate, a win, or holding on, in so many moves. The computer plays at its level 5, as on the site. The fewest moves each one was done in are kept. |
 | Rules | The site's rules page part by part, its glossary and its quick reference, read on the upper screen, the long ones page by page. |
 | Pieces | One piece on the middle of an empty board, at any of the three levels of a tower, with other pieces around it or not, moved about freely. The upper screen has what the site says of it and how far it reaches at each level. |
 | Coordinates | Thirty seconds to find the square that is named, or to name the square that lights up, column then row, in the rulebook's notation. The best round of each is kept. The numbers on the edge of the board are there or not as the game's own setting says. |
@@ -62,15 +74,27 @@ What the site teaches with is here with the site's own words: the texts are its 
 
 Left for later: the common questions of the rules page and the table of the pieces' other names.
 
+## Analysis
+
+The analysis board is the game's own screen with both sides moved by the player: from the start of the Introductory mode, from a game (Analyze, in its menu, opens it at the move the board was showing, with the moves before it to take back) or from the editor. Where a game has Done, it has the site's search for a forced mate: the shortest one in which every move of the attacker attacks the Marshal, looking three of its moves ahead with few pieces in the hands and fewer with more, as the site does. The upper screen then says who mates and in how many moves and lists the line, with the defense that holds out longest, and the first move is marked on the board. The search runs while the screens go on being drawn, and can be stopped.
+
+The editor sets up any position past its draft. Where a game has the hand it has the pieces of the side chosen, each with how many are left to place in the mode: a touch on a square stacks the piece picked, and with none picked takes the top piece off. Two switches under them turn to the other side's pieces and from the board to the hand, where a touch on a piece adds one. Its menu has who is to move, the mode, the mode's starting position and the Marshals alone. The upper screen shows the hands and says what keeps the position from being one a game can be in, as the site's editor does, and once nothing does, the position opens on the analysis board. From there Play from here starts a game against the computer from it, at a level and as a side chosen.
+
+What is valid and what the search finds are [../core](../core/README.md)'s, checked against the site's own answers ([../conformance](../conformance/README.md)).
+
+## Achievements
+
+The three of the site's achievements that a player earns alone, with the site's names and words for them: the days in a row with the puzzle of the day solved, with its levels at 7, 30 and 100 days, a win in a game where the winner used betrayal, and a mate given with the Ninja. The site counts the last two in rated games between two accounts; the console has neither, so they count in a game against the computer, at any level, that started from the mode's own position. They unlock nothing: the emblem they dress on the site is not here.
+
 ## What it keeps
 
-The settings, what was last chosen for a game, a game that is not over, what the player did with the puzzles (the rating, the puzzles tried and solved, the days, the records, a Streak in its middle) and what was learned (the stars of each exercise, the practice positions done, the best rounds of the coordinates) are kept in `ligungi.dat`, beside the ROM on the memory card: the SD card of a DSi, or the card of whatever started the game on a DS. It is written after every move, so the console can be turned off at any time. Without a card to write on the game plays all the same, and its first screen says that nothing is kept.
+The settings, what was last chosen for a game, a game that is not over, the achievements, what the player did with the puzzles (the rating, the puzzles tried and solved, the days, the records, a Streak in its middle) and what was learned (the stars of each exercise, the practice positions done, the best rounds of the coordinates) are kept in `ligungi.dat`, beside the ROM on the memory card: the SD card of a DSi, or the card of whatever started the game on a DS. It is written after every move, so the console can be turned off at any time. Without a card to write on the game plays all the same, and its first screen says that nothing is kept.
 
 The file has two copies, each with a number that grows with every writing and a sum of its bytes. The newer whole one is read and a writing goes over the other, so a console turned off in the middle of a writing loses the move being written and nothing else. A game is kept as how it was set up and its moves, and read by playing them again through the rules, so a damaged file never becomes a position the rules do not allow.
 
 What is kept goes in blocks, each saying what it is and how long. A block this game does not know, which a later one wrote, is carried along and written back, and a value it does not know leaves its setting alone: a newer ROM reads what an older one kept, and an older one does not spoil what a newer one did. The puzzles tried are kept by their names, and the exercises and practice positions by a sum of theirs, so they are still the right ones when a later ROM has others. A game is kept, and can be taken back, up to its move 1,024, counting those of both sides; a longer one goes on, is no longer kept, and the upper screen says so. The longest of the site's games so far had 346.
 
-Not there yet: the rule options of casual games, and playing online. [../features.md](../features.md) has the whole list of what the site has and this game does not.
+Not there yet: playing online. A game started from a position of the analysis board is not kept when the console is turned off. [../features.md](../features.md) has the whole list of what the site has and this game does not.
 
 ## Building it
 
@@ -89,7 +113,8 @@ The ROM needs [BlocksDS](https://blocksds.skylyrac.net/docs/setup/) 2.1.0 (`BLOC
 | File | What it is |
 |---|---|
 | `source/ui.c` | The two screens and what the player does on them, over `ligungi_play` of the core. It knows nothing of the console: it is told of a touch or a button, draws on two pictures in memory, and says which sound to play and which bytes to keep. |
-| `source/ui_learn.c` | The screens of what is learned from: the lessons, the practice positions, the rules, a piece on its own, the coordinates and the tour. `source/ui_parts.h` is what the two files share. |
+| `source/ui_learn.c` | The screens of what is learned from: the lessons, the practice positions, the rules, a piece on its own, the coordinates and the tour. |
+| `source/ui_analysis.c` | The analysis board, which is the game's own screen with the search for a forced mate beside it, and the board editor, over `ligungi_analysis` of the core. `source/ui_parts.h` is what the three files share. |
 | `source/learn.c` | What is learned from with no screen: the stages and their exercises, the practice positions, a text of the site by its key, what the player did with them, and all of that as bytes to keep. |
 | `source/training.c` | The puzzles with no screen: which one comes next, the rating, the puzzle of the day and its days in a row, the puzzles of a Streak and of a Storm, the records, and all of it as bytes to keep. |
 | `source/store.c` | The two copies of the file that keeps them, as bytes: which one to read and which bytes to write. |
@@ -101,21 +126,23 @@ The ROM needs [BlocksDS](https://blocksds.skylyrac.net/docs/setup/) 2.1.0 (`BLOC
 | `icon.png` | The site's icon in the 16 colors a ROM's icon has. |
 | `studio.png` | The mark of Beater Studios, its monogram over its name, which the opening shows in the studio's colors. |
 
-Since only `main.c` touches the console, the game is played whole on a computer. `test/training.c` checks the puzzles with no screen against the site: the rating after a row of tries and the puzzle of a day are the ones the site's own code gives, and the next puzzle and the puzzles of a run follow the site's rule, worked out there the slow way. `test/screens.c` goes through the opening, the settings and every board, sets games up and plays them to the end, one move by touch and the next by buttons, against the computer from both sides, through the menu and the taking back, with both screens drawn after every step and the sanitizers watching. It solves puzzles as a player would: the puzzle of the day, a wrong move, a solution asked for, a Streak to its first mistake, left and taken up again, and a Storm to the end of its clock. It learns as one would: every exercise of every lesson done in its fewest moves, by the plays the site itself judged, one that gets stuck and a mate missed, a practice position failed and one held to its end, the rules read, a piece moved about, a round of each way of the coordinates, and the tour. It checks that every label and every text of the site fits where it is drawn in the three languages, and that every character of those texts has its picture. It checks the sound asked for after every move, and does with what the game wants kept what the console does: it writes it into the bytes of a file after every step, then turns the game off and on again, with the file whole, with a writing cut short, with every length of it and with changed and random bytes, and with what a later game would write. It all runs twice, the second time with room for only 48 moves a game, so that every game outgrows what is kept, as a very long one would. Given a folder (`build/screens <folder>`), it leaves pictures of the screens there, and the file as it is in the middle of a game.
+Since only `main.c` touches the console, the game is played whole on a computer. `test/training.c` checks the puzzles with no screen against the site: the rating after a row of tries and the puzzle of a day are the ones the site's own code gives, and the next puzzle and the puzzles of a run follow the site's rule, worked out there the slow way. `test/screens.c` goes through the opening, the settings and every board, sets games up and plays them to the end, one move by touch and the next by buttons, against the computer from both sides, through the menu and the taking back, with both screens drawn after every step and the sanitizers watching. It solves puzzles as a player would: the puzzle of the day, a wrong move, a solution asked for, a Streak to its first mistake, left and taken up again, and a Storm to the end of its clock. It learns as one would: every exercise of every lesson done in its fewest moves, by the plays the site itself judged, one that gets stuck and a mate missed, a practice position failed and one held to its end, the rules read, a piece moved about, a round of each way of the coordinates, and the tour. It goes through a game's moves, plays with each casual rule option and each setting that changes how a game is played or shown, sets a position of a puzzle up in the editor piece by piece and finds its mate on the analysis board, which has to be the one the core's own search finds, plays a game against the computer from it, and earns an achievement by the last move of a game that the site's own judge of them says earns it. It checks that every label and every text of the site fits where it is drawn in the three languages, and that every character of those texts has its picture. It checks the sound asked for after every move, and does with what the game wants kept what the console does: it writes it into the bytes of a file after every step, then turns the game off and on again, with the file whole, with a writing cut short, with every length of it and with changed and random bytes, and with what a later game would write. It all runs twice, the second time with room for only 48 moves a game, so that every game outgrows what is kept, as a very long one would. Given a folder (`build/screens <folder>`), it leaves pictures of the screens there, and the file as it is in the middle of a game.
 
-Three ROMs then run in the DeSmuME emulator, with no window: `conformance.nds` checks every vector of [../conformance](../conformance/README.md) with the rules as the console's compiler built them, `computer.nds` has the computer place two armies and play itself, and on the game itself `test/play.py` sends the opening on, starts a game, moves a piece by touching the screen, waits for the computer's answer, both of them heard, takes it back from the menu, opens the puzzle of the day, and makes the first move of the first lesson. That emulator gives a game like this no memory card, so the few lines of `main.c` that open, read and write the file run in no automatic test: everything they are given and everything they write is checked on the computer. They were checked by hand on an emulated card (DeSmuME's R4, with the SDK's driver for it): a file left in the middle of a game was read and the game taken up, and a file was made, written and read back the same. The sounds were checked by hand too, by recording what the emulator played and comparing it with what was meant. The `Ports` workflow does all of it on every change under `ports/`, with the SDK's image and the emulator checked by their hashes.
+Three ROMs then run in the DeSmuME emulator, with no window: `conformance.nds` checks every vector of [../conformance](../conformance/README.md) with the rules as the console's compiler built them, `computer.nds` has the computer place two armies and play itself, then times the search of the stronger levels and the search for a mate, and on the game itself `test/play.py` sends the opening on, starts a game, moves a piece by touching the screen, waits for the computer's answer, both of them heard, takes it back from the menu, opens the puzzle of the day, and makes the first move of the first lesson. That emulator gives a game like this no memory card, so the few lines of `main.c` that open, read and write the file run in no automatic test: everything they are given and everything they write is checked on the computer. They were checked by hand on an emulated card (DeSmuME's R4, with the SDK's driver for it): a file left in the middle of a game was read and the game taken up, and a file was made, written and read back the same. The sounds were checked by hand too, by recording what the emulator played and comparing it with what was meant. The `Ports` workflow does all of it on every change under `ports/`, with the SDK's image and the emulator checked by their hashes.
 
 ## What it showed
 
 | | Nintendo DS |
 |---|---|
-| The ROM | 778 KB, 307 KB of it the sounds, 76 KB the puzzles and 74 KB the site's texts in three languages |
-| Every vector, 989 of them | 8 s in all |
+| The ROM | 835 KB, 307 KB of it the sounds, 75 KB the puzzles and 82 KB the site's texts in three languages |
+| Every vector, 989 of them | 6 s in all |
 | A move of the computer at level 2 | 0.02 s |
-| A move of the computer at level 3 | 0.12 s on average, 0.18 s at most |
+| A move of the computer at level 3 | 0.10 s on average, 0.15 s at most |
+| The search of levels 4 and 5 | about 1,900 positions a second: 3,000 for a move of level 4 and 10,000 for one of level 5 |
+| The search for a mate | a mate in 2 found in 0.03 s, and none found three moves deep from the start of a game in 0.02 s |
 | Drawing both screens again | up to 4 frames of the screen |
 
-So far it has run only in the emulator, as a DS: not yet on a console, nor as a DSi, which the emulator does not imitate. Times are the emulator's count of the console's frames, and DeSmuME is not exact about how long each instruction takes, so they are an order of size and not a measure. On a Game Boy the same vectors take 57 minutes and level 3 takes 26 s a move ([../gameboy](../gameboy/README.md)): this console has room for a stronger opponent than the three levels the core has.
+So far it has run only in the emulator, as a DS: not yet on a console, nor as a DSi, which the emulator does not imitate. Times are the emulator's count of the console's frames, and DeSmuME is not exact about how long each instruction takes, so they are an order of size and not a measure. On a Game Boy the same vectors take 57 minutes and level 3 takes 26 s a move ([../gameboy](../gameboy/README.md)): this console has the room for the two stronger levels, which that one has not.
 
 ## What the ROM carries
 

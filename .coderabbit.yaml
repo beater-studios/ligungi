@@ -45,8 +45,10 @@ reviews:
         An entry for something players did not have before (a page, a way to play, a setting, a rule option) comes
         with its row in ports/features.md, pending in each port, or no with the reason where the machine cannot have
         it. A change to how something works turns the cell of each port that has it to partly. A change to the
-        puzzles, the lessons, the practice positions, how they are judged or the texts about them comes with
-        ports/content written again by npm run content.
+        puzzles, the lessons, the practice positions, how they are judged or the texts a port carries comes with
+        ports/content written again by npm run content. A change to the rules, to the search or the weights of the
+        computer's levels 4 and 5, to what makes a position valid or to the mate search comes with ports/conformance
+        written again by npm run conformance.
     - path: '**/package.json'
       instructions: |
         Dependencies are pinned to exact versions and new ones need the maintainer's approval. Flag ranges and any

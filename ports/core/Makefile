@@ -25,7 +25,7 @@ endif
 .PHONY: test clean
 
 # The vectors are packed on every run, so the pack is always of the sets asked for.
-test: $(BUILD)/conformance $(BUILD)/ai $(BUILD)/play $(BUILD)/puzzle $(BUILD)/lesson $(BUILD)/packed $(BUILD)/pack
+test: $(BUILD)/conformance $(BUILD)/ai $(BUILD)/play $(BUILD)/puzzle $(BUILD)/lesson $(BUILD)/search $(BUILD)/analysis $(BUILD)/packed $(BUILD)/pack
 	$(BUILD)/conformance $(VECTORS) $(SETS)
 	$(BUILD)/pack $(VECTORS) $(BUILD)/vectors.bin $(SETS)
 	$(BUILD)/packed $(BUILD)/vectors.bin
@@ -33,6 +33,8 @@ test: $(BUILD)/conformance $(BUILD)/ai $(BUILD)/play $(BUILD)/puzzle $(BUILD)/le
 	$(BUILD)/play $(VECTORS) $(SETS)
 	$(BUILD)/puzzle $(CONTENT)/puzzles.tsv
 	$(BUILD)/lesson $(CONTENT)
+	$(BUILD)/search $(VECTORS)
+	$(BUILD)/analysis $(VECTORS)
 
 $(BUILD)/conformance: ligungi.c ligungi.h test/conformance.c
 	mkdir -p $(BUILD)
@@ -42,17 +44,25 @@ $(BUILD)/ai: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h test/ai.c
 	mkdir -p $(BUILD)
 	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c test/ai.c
 
-$(BUILD)/play: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h ligungi_play.c ligungi_play.h test/play.c
+$(BUILD)/play: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h ligungi_play.c ligungi_play.h ligungi_search.c ligungi_search.h test/play.c
 	mkdir -p $(BUILD)
-	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c ligungi_play.c test/play.c
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c ligungi_play.c ligungi_search.c test/play.c
 
 $(BUILD)/puzzle: ligungi.c ligungi.h ligungi_content.c ligungi_content.h ligungi_puzzle.c ligungi_puzzle.h test/puzzle.c
 	mkdir -p $(BUILD)
 	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_content.c ligungi_puzzle.c test/puzzle.c
 
-$(BUILD)/lesson: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h ligungi_play.c ligungi_play.h ligungi_content.c ligungi_content.h ligungi_lesson.c ligungi_lesson.h test/lesson.c
+$(BUILD)/lesson: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h ligungi_play.c ligungi_play.h ligungi_search.c ligungi_search.h ligungi_content.c ligungi_content.h ligungi_lesson.c ligungi_lesson.h test/lesson.c
 	mkdir -p $(BUILD)
-	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c ligungi_play.c ligungi_content.c ligungi_lesson.c test/lesson.c
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c ligungi_play.c ligungi_search.c ligungi_content.c ligungi_lesson.c test/lesson.c
+
+$(BUILD)/search: ligungi.c ligungi.h ligungi_ai.c ligungi_ai.h ligungi_play.c ligungi_play.h ligungi_content.c ligungi_content.h ligungi_search.c ligungi_search.h test/search.c
+	mkdir -p $(BUILD)
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_ai.c ligungi_play.c ligungi_content.c ligungi_search.c test/search.c
+
+$(BUILD)/analysis: ligungi.c ligungi.h ligungi_content.c ligungi_content.h ligungi_analysis.c ligungi_analysis.h test/analysis.c
+	mkdir -p $(BUILD)
+	$(CC) $(DEFINES) $(CFLAGS) -o $@ ligungi.c ligungi_content.c ligungi_analysis.c test/analysis.c
 
 # The vectors packed for a console (test/packed.h), and the check a console runs on them, run here first.
 $(BUILD)/pack: ligungi.h test/packed.h test/pack.c

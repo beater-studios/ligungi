@@ -35,8 +35,6 @@ enum { PART_GLOSSARY = 6, PART_SHEET, PARTS };
 static const char *const PART_TITLES[PARTS] = {"learn.title", "learn.objectiveTitle", "learn.boardTitle", "learn.towersTitle", "learn.handTitle", "learn.setupTitle", "learn.glossaryTitle", "sheet.title"};
 static const char *const PART_TEXTS[PART_GLOSSARY] = {"learn.lead", "learn.objective", "learn.board", "learn.towers", "learn.hand", "learn.setup"};
 static const char *const TERMS[] = {"tower", "tier", "stack", "capture", "hand", "drop", "draft", "done", "territory", "jumpers", "betrayal", "check", "mate", "repetition"};
-/* The pieces by the site's names for them in its texts, in the order of the roles. */
-static const char *const ROLE_KEYS[LG_ROLES] = {"marshal", "general", "lieutenant", "major", "samurai", "lancer", "rider", "spy", "fortress", "soldier", "cannon", "archer", "musketeer", "tactician"};
 
 static struct {
   uint8_t list;
@@ -102,21 +100,6 @@ static const char *site(const char *key) {
 static const char *site_of(const char *before, const char *name, uint8_t length, const char *after) {
   lg_learn_text_of(before, name, length, after, ui.language, text, sizeof text);
   return text;
-}
-
-/* A label with its numbers written where it has a #. */
-static char *write_with(char *out, const char *label, uint16_t first, uint16_t second) {
-  bool was_first = false;
-  for (; *label; label++) {
-    if (*label != '#') {
-      *out++ = *label;
-      continue;
-    }
-    out = write_number(out, was_first ? second : first);
-    was_first = true;
-  }
-  *out = 0;
-  return out;
 }
 
 /*
@@ -564,8 +547,8 @@ static void open_practice(uint8_t index) {
   le.result = LG_PRACTICE_PLAYING;
   le.player_moves = 0;
   ui.play = &puzzle_play;
-  /* The computer at its strongest here, as the site has it at its own. */
-  lg_play_start(ui.play, &le.practice.start, player == LG_WHITE ? 0 : 3, player == LG_BLACK ? 0 : 3);
+  /* Against the computer at its strongest, as on the site. */
+  lg_play_start(ui.play, &le.practice.start, player == LG_WHITE ? 0 : LG_PLAY_LEVELS, player == LG_BLACK ? 0 : LG_PLAY_LEVELS);
   ui.bottom = player;
   ui.cursor = LG_SQUARE(4, ui.bottom == LG_WHITE ? 2 : 6);
   ui.thinking = false;
@@ -686,12 +669,12 @@ static void draw_alone(const lg_canvas *top, const lg_canvas *bottom) {
   draw_page(top, bottom);
   draw_bar(top, t(T_PIECE_MOVES));
   draw_piece(top, 28, 46, LG_PIECE(le.role, LG_WHITE), LARGE, false);
-  lg_text(top, &LG_FONT_HEAD, t((uint8_t)(T_PIECE + le.role)), 54, 44, C_BRIGHT);
+  lg_text(top, &LG_FONT_HEAD, piece_name(le.role), 54, 44, C_BRIGHT);
   end = write_number(line, (uint16_t)(le.role + 1));
   *end++ = '/';
   write_number(end, LG_ROLES);
   lg_text(top, &LG_FONT_TEXT, line, 54, 58, C_DIM);
-  draw_text_lines(top, &LG_FONT_TEXT, site_of("learn.notes.", ROLE_KEYS[le.role], (uint8_t)strlen(ROLE_KEYS[le.role]), ""), 10, 80, 238, C_FONT, 0, 4);
+  draw_text_lines(top, &LG_FONT_TEXT, site_of("learn.notes.", LG_ROLE_KEYS[le.role], (uint8_t)strlen(LG_ROLE_KEYS[le.role]), ""), 10, 80, 238, C_FONT, 0, 4);
   /* How far it reaches at each level of a tower, as the site's quick reference shows it. */
   for (tier = 1; tier <= LG_MAX_HEIGHT; tier++) {
     x = (int16_t)(20 + (tier - 1) * 82);
@@ -935,7 +918,7 @@ static void draw_coords(const lg_canvas *top, const lg_canvas *bottom) {
         chosen = row == ASK_WAY ? le.way == option : le.side == option;
         draw_card(bottom, x, y, width, height, chosen, ui.keys && ui.focus == row && chosen);
         if (row == ASK_WAY) lg_text(bottom, &LG_FONT_TEXT, site(option == LG_COORDS_FIND ? "coordinates.find" : "coordinates.name"), (int16_t)(x + 8), (int16_t)(y + 13), chosen ? C_BRIGHT : C_CLEAR);
-        else lg_text_centered(bottom, &LG_FONT_TEXT, t((uint8_t)(T_WHITE + option)), (int16_t)(x + width / 2), (int16_t)(y + 13), chosen ? C_BRIGHT : C_CLEAR);
+        else lg_text_centered(bottom, &LG_FONT_TEXT, t((uint16_t)(T_WHITE + option)), (int16_t)(x + width / 2), (int16_t)(y + 13), chosen ? C_BRIGHT : C_CLEAR);
       }
     }
     lg_text(bottom, &LG_FONT_TEXT, t(T_SIDE), 14, 98, C_DIM);
@@ -1041,7 +1024,7 @@ void learn_over(const lg_canvas *top, const lg_canvas *bottom) {
   lg_frame(shown, x, y, width, height, C_PRIMARY);
   lg_frame(shown, (int16_t)(x + 1), (int16_t)(y + 1), (int16_t)(width - 2), (int16_t)(height - 2), C_PRIMARY);
   lg_tint(told, 0, 0, LG_SCREEN_WIDTH, LG_SCREEN_HEIGHT, C_PAGE, 11);
-  lines = draw_text_lines(0, &LG_FONT_TEXT, t((uint8_t)(T_TOUR_STEP + le.step)), 0, 0, 200, 0, 0, 0);
+  lines = draw_text_lines(0, &LG_FONT_TEXT, t((uint16_t)(T_TOUR_STEP + le.step)), 0, 0, 200, 0, 0, 0);
   height = (int16_t)(lines * 14 + 50);
   y = (int16_t)((LG_SCREEN_HEIGHT - height) / 2);
   draw_edged(told, 18, y, 220, height, 7, C_PRIMARY, C_BOX, C_BOX);
@@ -1049,7 +1032,7 @@ void learn_over(const lg_canvas *top, const lg_canvas *bottom) {
   *end++ = '/';
   write_number(end, TOUR_STEPS);
   lg_text(told, &LG_FONT_BOLD, line, 28, (int16_t)(y + 18), C_PRIMARY);
-  draw_text_lines(told, &LG_FONT_TEXT, t((uint8_t)(T_TOUR_STEP + le.step)), 28, (int16_t)(y + 34), 200, C_BRIGHT, 0, lines);
+  draw_text_lines(told, &LG_FONT_TEXT, t((uint16_t)(T_TOUR_STEP + le.step)), 28, (int16_t)(y + 34), 200, C_BRIGHT, 0, lines);
   lg_text(told, &LG_FONT_TEXT, t(T_TOUR_HOW), 28, (int16_t)(y + height - 8), C_DIM);
 }
 
@@ -1104,7 +1087,7 @@ static void write_item(char *out, uint8_t item) {
 }
 
 static void draw_items(const lg_canvas *top, const lg_canvas *bottom) {
-  static const uint8_t titles[ITEMS] = {T_LESSONS, T_PRACTICE, T_RULES, T_PIECE_MOVES, T_COORDS, T_TOUR};
+  static const uint16_t titles[ITEMS] = {T_LESSONS, T_PRACTICE, T_RULES, T_PIECE_MOVES, T_COORDS, T_TOUR};
   char line[96];
   uint8_t item;
   int16_t x;
@@ -1442,7 +1425,7 @@ void learn_moved(void) {
   }
 }
 
-uint8_t learn_action(uint8_t *kind) {
+uint16_t learn_action(uint8_t *kind) {
   *kind = PRIMARY;
   if (ui.screen == LG_SCREEN_LESSON) {
     if (le.phase == FINISHED) return T_NEXT;
@@ -1462,7 +1445,7 @@ uint8_t learn_action(uint8_t *kind) {
 
 bool learn_act(void) {
   uint8_t kind;
-  uint8_t action = learn_action(&kind);
+  uint16_t action = learn_action(&kind);
   if (ui.screen == LG_SCREEN_LESSON) {
     if (action == T_NEXT) next_exercise();
     else if (action == T_RESTART) open_exercise(le.index);
@@ -1507,7 +1490,7 @@ bool learn_menu(void) {
   return true;
 }
 
-void learn_choose(uint8_t chosen) {
+void learn_choose(uint16_t chosen) {
   if (chosen == T_START_OVER) {
     if (ui.screen == LG_SCREEN_LESSON) open_exercise(le.index);
     else open_practice(le.practice_index);
@@ -1551,9 +1534,9 @@ void lg_ui_where_row(uint8_t row, int16_t *x, int16_t *y) {
 }
 
 bool learn_fits(void) {
-  static const uint8_t titles[ITEMS] = {T_LESSONS, T_PRACTICE, T_RULES, T_PIECE_MOVES, T_COORDS, T_TOUR};
-  static const uint8_t abouts[] = {T_RULES_ABOUT, T_PIECE_MOVES_ABOUT, T_TOUR_ABOUT};
-  static const uint8_t in_menu[] = {T_START_OVER, T_PREVIOUS_EXERCISE, T_NEXT_EXERCISE, T_ALL_STAGES, T_ALL_POSITIONS, T_LEAVE};
+  static const uint16_t titles[ITEMS] = {T_LESSONS, T_PRACTICE, T_RULES, T_PIECE_MOVES, T_COORDS, T_TOUR};
+  static const uint16_t abouts[] = {T_RULES_ABOUT, T_PIECE_MOVES_ABOUT, T_TOUR_ABOUT};
+  static const uint16_t in_menu[] = {T_START_OVER, T_PREVIOUS_EXERCISE, T_NEXT_EXERCISE, T_ALL_STAGES, T_ALL_POSITIONS, T_LEAVE};
   static const char *const says[] = {"lessons.done", "lessons.stuck", "lessons.trapMissed", "lessons.mateDefends", "lessons.mateWrong", "lessons.mateNotCheck"};
   lg_exercise exercise;
   lg_practice practice;
@@ -1566,13 +1549,13 @@ bool learn_fits(void) {
   uint8_t i;
   bool fit = true;
   for (i = 0; i < ITEMS; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(titles[i])) <= 104;
-  for (i = 0; i < sizeof abouts; i++) fit = fit && draw_text_lines(0, &LG_FONT_TEXT, t(abouts[i]), 0, 0, 106, 0, 0, 0) <= 2;
-  for (i = 0; i < sizeof in_menu; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(in_menu[i])) <= MENU_WIDTH - 24;
+  for (i = 0; i < sizeof abouts / sizeof abouts[0]; i++) fit = fit && draw_text_lines(0, &LG_FONT_TEXT, t(abouts[i]), 0, 0, 106, 0, 0, 0) <= 2;
+  for (i = 0; i < sizeof in_menu / sizeof in_menu[0]; i++) fit = fit && lg_text_width(&LG_FONT_BOLD, t(in_menu[i])) <= MENU_WIDTH - 24;
   fit = fit && lg_text_width(&LG_FONT_BOLD, t(T_HINT)) <= BUTTON_WIDTH - 2 && lg_text_width(&LG_FONT_BOLD, t(T_RESTART)) <= BUTTON_WIDTH - 2;
   fit = fit && draw_text_lines(0, &LG_FONT_TEXT, t(T_OTHER_PIECES), 0, 0, 58, 0, 0, 0) <= 2 && lg_text_width(&LG_FONT_TEXT, t(T_TIER)) <= 56;
   fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_COLUMN)) <= 28 && lg_text_width(&LG_FONT_TEXT, t(T_ROW)) <= 28;
   fit = fit && lg_text_width(&LG_FONT_TEXT, site("coordinates.find")) <= 150 && lg_text_width(&LG_FONT_TEXT, site("coordinates.name")) <= 150;
-  for (i = 0; i <= TOUR_STEPS; i++) fit = fit && draw_text_lines(0, &LG_FONT_TEXT, t((uint8_t)(T_TOUR_STEP + i)), 0, 0, 200, 0, 0, 0) <= 8;
+  for (i = 0; i <= TOUR_STEPS; i++) fit = fit && draw_text_lines(0, &LG_FONT_TEXT, t((uint16_t)(T_TOUR_STEP + i)), 0, 0, 200, 0, 0, 0) <= 8;
   fit = fit && lg_text_width(&LG_FONT_TEXT, t(T_TOUR_HOW)) <= 200;
   /* What the site says of each of its own things has to be there and to fit where it goes. */
   for (i = 0; i < sizeof says / sizeof says[0]; i++) {
@@ -1603,7 +1586,7 @@ bool learn_fits(void) {
   }
   for (i = 0; i < PARTS; i++) fit = fit && lg_text_width(&LG_FONT_HEAD, site(PART_TITLES[i])) <= 238 && lg_text_width(&LG_FONT_HEAD, site(PART_TITLES[i])) > 0 && part_pages(i) <= 9;
   for (i = 0; i < LG_ROLES; i++) {
-    lines = draw_text_lines(0, &LG_FONT_TEXT, site_of("learn.notes.", ROLE_KEYS[i], (uint8_t)strlen(ROLE_KEYS[i]), ""), 0, 0, 238, 0, 0, 0);
+    lines = draw_text_lines(0, &LG_FONT_TEXT, site_of("learn.notes.", LG_ROLE_KEYS[i], (uint8_t)strlen(LG_ROLE_KEYS[i]), ""), 0, 0, 238, 0, 0, 0);
     fit = fit && lines > 0 && lines <= 4;
   }
   fit = fit && draw_text_lines(0, &LG_FONT_TEXT, site("practice.failed"), 0, 0, 236, 0, 0, 0) <= 2 && draw_text_lines(0, &LG_FONT_TEXT, site("coordinates.intro"), 0, 0, 238, 0, 0, 0) <= 4;
